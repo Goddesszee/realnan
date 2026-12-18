@@ -3,6 +3,8 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, cardBox, shortName } from '../home/shared'
 import { useEscrow } from '../../hooks/useEscrow'
 import { escrowEnabled, money, orderActions, readOrder, type ChainOrder, type OrderState } from '../../lib/escrow'
+import { fetchCaseStatus, type CaseStatus } from '../../lib/escrow-cases'
+import { ReportProblemSheet } from './ReportProblemSheet'
 
 const LABEL: Record<OrderState, string> = { none: 'Not found', held: 'Held safely', released: 'Paid to seller', disputed: 'Problem reported', refunded: 'Refunded' }
 const when = (s: number) => new Date(s * 1000).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -21,6 +23,13 @@ export function OrderCard({ C, id, note, me, initial, onChanged }: { C: NanTheme
   const hasInitial = !!initial
   useEffect(() => { if (!hasInitial) load() }, [hasInitial, load])
 
+  // Once a problem is reported, show what NAN has received and any note NAN left for both sides.
+  const [sheet, setSheet] = useState<'report' | 'buyer' | 'seller' | null>(null)
+  const [caseInfo, setCaseInfo] = useState<CaseStatus | null>(null)
+  const disputed = order?.state === 'disputed'
+  const loadCase = useCallback(() => { fetchCaseStatus(id.toString()).then(setCaseInfo).catch(() => setCaseInfo(null)) }, [id])
+  useEffect(() => { if (disputed) loadCase() }, [disputed, loadCase])
+
   if (order === undefined) return <div style={{ ...cardBox(C), color: C.t2, fontSize: 14 }}>Loading order {id.toString()}…</div>
   if (order === null) return <div style={{ ...cardBox(C), color: C.t2, fontSize: 14 }}>Order {id.toString()} was not found.</div>
 
@@ -29,6 +38,15 @@ export function OrderCard({ C, id, note, me, initial, onChanged }: { C: NanTheme
   const run = async (fn: Parameters<typeof act>[0]) => { if (await act(fn, id)) { if (hasInitial) onChanged?.(); else load() } }
   const btn = (primary: boolean, danger = false) => ({ flex: 1, height: 42, minHeight: 0, borderRadius: 21, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: primary ? C.blue : C.surf2, color: primary ? '#fff' : danger ? C.red : C.text, opacity: busy ? 0.6 : 1 }) as const
   const payout = money(order.amount - order.fee)
+  const refresh = () => { if (hasInitial) onChanged?.(); else load() }
+  // Putting the order on hold is an onchain step. If the message fails to send afterwards, the retry skips it.
+  const putOnHold = async () => {
+    const fresh = await readOrder(id).catch(() => null)
+    if (fresh && fresh.state !== 'held') return true
+    const ok = await act('disputeOrder', id)
+    if (ok) refresh()
+    return Boolean(ok)
+  }
 
   return (
     <div style={{ ...cardBox(C), padding: 16, marginBottom: 10 }}>
@@ -43,6 +61,11 @@ export function OrderCard({ C, id, note, me, initial, onChanged }: { C: NanTheme
       {order.state === 'held' && !isSeller && !a.release && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>The seller is paid automatically on {when(a.releaseAt)} unless you report a problem.</div>}
       {order.state === 'disputed' && isSeller && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>The buyer reported a problem. NAN reviews it and pays out to the right person.</div>}
       {order.state === 'disputed' && !isSeller && !a.refund && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>NAN is reviewing your problem. You can claim a refund from {when(a.refundAt)} if there is no decision by then.</div>}
+      {order.state === 'disputed' && caseInfo?.publicNote && (
+        <div style={{ marginTop: 8, padding: '10px 12px', borderRadius: 10, background: C.blueDim, fontSize: 13, color: C.text, lineHeight: 1.5 }}><strong>Note from NAN:</strong> {caseInfo.publicNote}</div>
+      )}
+      {order.state === 'disputed' && caseInfo && !isSeller && caseInfo.buyerStatements > 0 && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>NAN has your message and will contact you.</div>}
+      {order.state === 'disputed' && caseInfo && isSeller && caseInfo.sellerStatements > 0 && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>NAN has your message and may contact you.</div>}
       {error && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: C.red }}>{error}</div>}
 
       {escrowEnabled && (a.confirm || a.release || a.refund) && (
@@ -50,14 +73,36 @@ export function OrderCard({ C, id, note, me, initial, onChanged }: { C: NanTheme
           {a.confirm && <button disabled={busy} onClick={() => { void run('confirmOrder') }} style={btn(true)}>I got my item</button>}
           {a.release && <button disabled={busy} onClick={() => { void run('releaseAfterTimeout') }} style={btn(true)}>Pay the seller now</button>}
           {a.refund && <button disabled={busy} onClick={() => { void run('claimRefundAfterDisputeTimeout') }} style={btn(true)}>Claim refund</button>}
-          {a.dispute && <button disabled={busy} onClick={() => { void run('disputeOrder') }} style={btn(false, true)}>Report a problem</button>}
+          {a.dispute && <button disabled={busy} onClick={() => setSheet('report')} style={btn(false, true)}>Report a problem</button>}
           {a.cancel && <button disabled={busy} onClick={() => { void run('cancelOrder') }} style={btn(false)}>Cancel and refund</button>}
         </div>
       )}
       {escrowEnabled && !a.confirm && !a.release && !a.refund && order.state === 'held' && a.dispute && (
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-          <button disabled={busy} onClick={() => { void run('disputeOrder') }} style={btn(false, true)}>Report a problem</button>
+          <button disabled={busy} onClick={() => setSheet('report')} style={btn(false, true)}>Report a problem</button>
         </div>
+      )}
+      {escrowEnabled && order.state === 'disputed' && caseInfo && !isSeller && caseInfo.buyerStatements === 0 && (
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <button onClick={() => setSheet('buyer')} style={btn(true)}>Tell us what went wrong</button>
+        </div>
+      )}
+      {escrowEnabled && order.state === 'disputed' && caseInfo && isSeller && caseInfo.sellerStatements === 0 && (
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <button onClick={() => setSheet('seller')} style={btn(true)}>Add your side</button>
+        </div>
+      )}
+      {sheet && (
+        <ReportProblemSheet
+          C={C}
+          orderId={id.toString()}
+          side={sheet === 'seller' ? 'seller' : 'buyer'}
+          startsReport={sheet === 'report'}
+          wallet={me}
+          beforeSend={sheet === 'report' ? putOnHold : undefined}
+          onClose={() => { setSheet(null); loadCase() }}
+          onSent={() => { setSheet(null); loadCase(); refresh() }}
+        />
       )}
     </div>
   )

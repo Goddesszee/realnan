@@ -25,7 +25,7 @@ export interface TxVerification {
   blockNumber?: number
 }
 
-function arcRpcUrl(): string {
+export function arcRpcUrl(): string {
   const base   = process.env.RPC_PROXY_BASE_URL
   const token  = process.env.RPC_PROXY_TOKEN
   const chains = process.env.RPC_PROXY_CHAINS ?? ''
@@ -34,7 +34,7 @@ function arcRpcUrl(): string {
   return 'https://rpc.mainnet.arc.io' // arc-studio-allow-onchain-literal
 }
 
-async function rpc(method: string, params: unknown[]): Promise<unknown> {
+export async function rpc(method: string, params: unknown[]): Promise<unknown> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 8000)
   try {

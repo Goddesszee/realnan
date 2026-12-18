@@ -17,6 +17,7 @@ import crypto from 'crypto'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
 import { verifyArcTx, TX_HASH_RE } from './_txverify.js'
+import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -242,6 +243,49 @@ async function countTx(kv: RedisClient, key: string, walletType: string, type: s
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0 }
 const r2 = (n: number) => Math.round(n * 100) / 100
 
+
+// ── escrow cases ──────────────────────────────────────────────────────────────
+// When a buyer reports a problem with a protected order, they (and the seller) can leave a statement.
+//   escrow:case:<orderId>   JSON EscrowCase (statements, contacts, public note)
+//   escrow:cases            set of order ids that have a case
+//   escrow:photo:<pid>      one JPEG data URL, kept 90 days
+// Statements and contacts are private to the admin. The public status only exposes counts and the admin's public note.
+// The chain is the source of truth for who got paid; the server never moves money.
+
+interface CaseMessage { id: string; side: 'buyer' | 'seller'; text: string; contact: string; wallet: string; photoId?: string; at: string }
+interface EscrowCase { orderId: string; createdAt: string; updatedAt: string; messages: CaseMessage[]; publicNote: string; status: 'open' | 'closed' }
+
+const MAX_TEXT = 800
+const MAX_PHOTO_CHARS = 350_000
+const MAX_STATEMENTS_PER_SIDE = 6
+
+function htmlEscape(v: string) { return v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string)) }
+
+/** Best-effort email to the admin when a statement arrives. Never blocks or fails the request. */
+async function alertAdmin(subject: string, text: string) {
+  const to = cleanSecret(process.env.ALERT_EMAIL_TO)
+  if (!to) return
+  const html = `<div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.5"><pre style="white-space:pre-wrap;font-family:inherit">${htmlEscape(text)}</pre></div>`
+  try {
+    if (process.env.RESEND_API_KEY && process.env.RESEND_FROM) {
+      await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM, to, subject, html }) })
+    } else if (process.env.SMTP_HOST) {
+      const nm = await import('nodemailer')
+      const t = nm.default.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT ?? 587), secure: process.env.SMTP_PORT === '465', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } })
+      await t.sendMail({ from: process.env.SMTP_USER, to, subject, html })
+    }
+  } catch (e) { console.error('[escrow] admin alert failed:', e) }
+}
+
+function parseOrderId(v: unknown): bigint | null {
+  const s = String(v ?? '').trim()
+  return /^\d{1,12}$/.test(s) ? BigInt(s) : null
+}
+
+async function loadCase(kv: RedisClient, orderId: string): Promise<EscrowCase | null> {
+  return (await kv.get<EscrowCase>(`escrow:case:${orderId}`)) ?? null
+}
+
 // ── handler ───────────────────────────────────────────────────────────────────
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -309,6 +353,112 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       loginType: (['email', 'passkey', 'wallet'].includes(lt) ? lt : 'unknown') as UserProfile['loginType'],
       mainWallet: addr(b.walletAddress), circleWallet: addr(b.circleWalletAddress), agentWallet: addr(b.agentWalletAddress),
     }, { session: b.newSession === true })
+    return res.status(200).json({ success: true })
+  }
+
+  // ── escrow cases ─────────────────────────────────────────────────────────────
+
+  // Public: is there a case for this order, and what has NAN said about it? No statements or contacts leave the server.
+  if (route === 'escrow/case' && req.method === 'GET') {
+    const oid = parseOrderId(req.query.orderId)
+    if (oid === null) return res.status(400).json({ success: false, error: 'orderId required' })
+    const c = await loadCase(kv, oid.toString())
+    return res.status(200).json({
+      success: true, exists: Boolean(c), status: c?.status ?? null, publicNote: c?.publicNote ?? '',
+      buyerStatements: c?.messages.filter(m => m.side === 'buyer').length ?? 0,
+      sellerStatements: c?.messages.filter(m => m.side === 'seller').length ?? 0,
+    })
+  }
+
+  // Public: a buyer or seller leaves a statement about an order that is in dispute.
+  if (route === 'escrow/issue' && req.method === 'POST') {
+    if (!ESCROW_ADDRESS) return res.status(503).json({ success: false, error: 'Safe payments are not switched on.' })
+    const b = (req.body ?? {}) as Record<string, unknown>
+    const oid = parseOrderId(b.orderId)
+    const side = b.side === 'seller' ? 'seller' : b.side === 'buyer' ? 'buyer' : null
+    const text = String(b.text ?? '').trim().slice(0, MAX_TEXT)
+    const contact = String(b.contact ?? '').trim().slice(0, 80)
+    const wallet = addr(b.wallet)
+    const photo = typeof b.photo === 'string' ? b.photo : ''
+    if (oid === null || !side) return res.status(400).json({ success: false, error: 'orderId and side are required.' })
+    if (text.length < 10) return res.status(400).json({ success: false, error: 'Please explain what went wrong in a few words.' })
+    if (contact.length < 5) return res.status(400).json({ success: false, error: 'Please add an email or phone number so we can reach you.' })
+    if (photo && (!photo.startsWith('data:image/jpeg;base64,') || photo.length > MAX_PHOTO_CHARS)) return res.status(400).json({ success: false, error: 'The photo is too large. Try a smaller one.' })
+
+    const ip = String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
+    const rlKey = `escrow:rl:${ip}`
+    try { const n = await kv.incr(rlKey); if (n === 1) await kv.expire(rlKey, 3600); if (n > 12) return res.status(429).json({ success: false, error: 'Too many messages. Try again later.' }) } catch { /* best effort */ }
+
+    let order
+    try { order = await readChainOrder(oid) } catch { return res.status(503).json({ success: false, error: 'Could not check the order right now. Please try again.' }) }
+    if (!order) return res.status(404).json({ success: false, error: 'Order not found.' })
+    // Only orders that are really in dispute can have a case, so this cannot be used to spam random orders.
+    if (order.state !== 'disputed') return res.status(409).json({ success: false, error: 'This order has no problem reported on it.' })
+
+    const orderId = oid.toString()
+    const existing = await loadCase(kv, orderId)
+    const nowIso = new Date().toISOString()
+    const c: EscrowCase = existing ?? { orderId, createdAt: nowIso, updatedAt: nowIso, messages: [], publicNote: '', status: 'open' }
+    if (c.messages.filter(m => m.side === side).length >= MAX_STATEMENTS_PER_SIDE) return res.status(429).json({ success: false, error: 'You have sent the maximum number of messages for this order.' })
+
+    let photoId: string | undefined
+    if (photo) { photoId = genId('ph'); await kv.set(`escrow:photo:${photoId}`, photo, { ex: 90 * 86400 }) }
+    c.messages.push({ id: genId('msg'), side, text, contact, wallet, photoId, at: nowIso })
+    c.updatedAt = nowIso
+    if (c.status === 'closed') c.status = 'open'
+    await kv.set(`escrow:case:${orderId}`, c)
+    await kv.sadd('escrow:cases', orderId)
+
+    await alertAdmin(
+      `Order ${orderId}: ${side} sent a statement`,
+      `A ${side} left a statement on order ${orderId} ($${order.amount.toFixed(2)}).\n\n"${text}"\n\nContact: ${contact}\n\nOpen the admin dashboard, Disputes tab, to review it.`,
+    )
+    return res.status(200).json({ success: true })
+  }
+
+  // Admin: every case, plus disputed orders nobody has written about yet.
+  if (route === 'admin/escrow/cases' && req.method === 'GET') {
+    const ids = ((await kv.smembers('escrow:cases')) ?? []).map(String)
+    const cases = (await Promise.all(ids.map(id => loadCase(kv, id)))).filter((c): c is EscrowCase => c !== null)
+    const chain = new Map<string, Awaited<ReturnType<typeof readChainOrder>>>()
+    let chainError = ''
+    await Promise.all(cases.slice(0, 100).map(async c => {
+      try { chain.set(c.orderId, await readChainOrder(BigInt(c.orderId))) } catch { chainError = 'Some order states could not be read.' }
+    }))
+    let bareDisputes: Awaited<ReturnType<typeof readRecentDisputed>> = []
+    try { bareDisputes = (await readRecentDisputed(100)).filter(o => !ids.includes(o.id)) } catch { chainError = 'Recent orders could not be read.' }
+    const out = cases
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map(c => ({
+        ...c,
+        order: chain.get(c.orderId) ?? null,
+        messages: c.messages.map(m => ({ ...m, hasPhoto: Boolean(m.photoId) })),
+      }))
+    return res.status(200).json({ success: true, cases: out, noStatement: bareDisputes, chainError })
+  }
+
+  // Admin: one statement photo.
+  if (route === 'admin/escrow/photo' && req.method === 'GET') {
+    const pid = String(req.query.pid ?? '')
+    if (!/^ph-[0-9a-f]{12}$/.test(pid)) return res.status(400).json({ success: false, error: 'Bad photo id' })
+    const photo = await kv.get<string>(`escrow:photo:${pid}`)
+    return photo ? res.status(200).json({ success: true, photo }) : res.status(404).json({ success: false, error: 'Photo expired or not found' })
+  }
+
+  // Admin: set the note both sides can see, and open or close the case.
+  if (route === 'admin/escrow/note' && req.method === 'POST') {
+    const b = (req.body ?? {}) as Record<string, unknown>
+    const oid = parseOrderId(b.orderId)
+    if (oid === null) return res.status(400).json({ success: false, error: 'orderId required' })
+    const orderId = oid.toString()
+    const nowIso = new Date().toISOString()
+    const c = (await loadCase(kv, orderId)) ?? { orderId, createdAt: nowIso, updatedAt: nowIso, messages: [], publicNote: '', status: 'open' as const }
+    c.publicNote = String(b.publicNote ?? '').trim().slice(0, 300)
+    if (b.status === 'closed' || b.status === 'open') c.status = b.status
+    c.updatedAt = nowIso
+    await kv.set(`escrow:case:${orderId}`, c)
+    await kv.sadd('escrow:cases', orderId)
+    await auditLog(kv, 'escrow_note', `Order ${orderId}: ${c.status}${c.publicNote ? `, note: ${c.publicNote.slice(0, 80)}` : ''}`, orderId)
     return res.status(200).json({ success: true })
   }
 

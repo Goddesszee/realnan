@@ -82,3 +82,4 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - Sellers get an in-app alert when a buyer pays them (polls nextOrderId once a minute).
 - The escrow owner wallet sees a Disputes tab to pay the seller or refund the buyer (irreversible).
 - Safe-payment links: `?safe=` (pay) and `?order=` (come back to an order) open as a public checkout page (SafeCheckoutPage), no sign-in wall. Sellers can price in naira; the buyer is charged in USDC at the rate when the link is made.
+- Problem reports: buyers and sellers send a statement (text, contact, optional photo) via /api/escrow-issue; admin reads them in the admin dashboard, Disputes tab (/api/admin/escrow/*), all in api/community.ts. Rulings are still signed by the escrow owner wallet in Sell safely. Optional env: ALERT_EMAIL_TO (admin email for alerts) with SMTP_* or RESEND_API_KEY + RESEND_FROM. The Express dev server (server/index.ts) does not implement these routes.
