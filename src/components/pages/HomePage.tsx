@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useAccount, useReadContract } from 'wagmi'
 import { erc20Abi } from 'viem'
-import { Send, ArrowLeftRight, Banknote, ArrowDownToLine, Bot } from 'lucide-react'
+import { Send, ArrowLeftRight, ArrowDownToLine, Bot } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { getUsdc } from '../../onchain-facts'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -11,11 +11,12 @@ import { useFxRates } from '../../hooks/useFxRates'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { showAddMoneySheet } from '../../lib/add-money-sheet'
-import { useDisplayCurrency } from '../../lib/display-currency'
+import { useDisplayCurrency, useFxRate, formatLocalNumber } from '../../lib/display-currency'
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeHeader } from '../home/HomeHeader'
-import { BalanceHero, type HeroAction } from '../home/BalanceHero'
+import { BalanceHero } from '../home/BalanceHero'
+import { QuickActions, type QuickAction } from '../home/QuickActions'
 import { AccountCards } from '../home/AccountCards'
 import { FxTicker, type FxPair } from '../home/FxTicker'
 import { PayLinkCard } from '../home/PayLinkCard'
@@ -62,10 +63,17 @@ export function HomePage() {
   const portfolio = usePortfolioBalances(address)
   const { usdPerEur, rates } = useFxRates()
   const localCcy  = useDisplayCurrency()
+  const ngnPerUsd = useFxRate('NGN')
 
   const displayTotal     = portfolio.totalUsd
   const totalUsdNum      = Number(String(displayTotal).replace(/[^0-9.-]/g, ''))
   const totalLocalNumber = localCcy.code !== 'USD' ? localCcy.localNumber(totalUsdNum) : null
+  // Account card: the chosen display currency, otherwise NGN from its live rate. Never invented.
+  const localCard = totalLocalNumber
+    ? { code: localCcy.code, amount: totalLocalNumber }
+    : ngnPerUsd && Number.isFinite(totalUsdNum)
+      ? { code: 'NGN', amount: formatLocalNumber(totalUsdNum, ngnPerUsd) }
+      : null
 
   useEffect(() => {
     const arcBal = rawBalance !== undefined ? (Number(rawBalance) / 1e6).toFixed(2) : undefined
@@ -98,11 +106,10 @@ export function HomePage() {
     return list
   }, [usdPerEur, rates])
 
-  const actions: HeroAction[] = [
+  const actions: QuickAction[] = [
     { id: 'send',    label: 'Send',    Icon: Send,            primary: true, onClick: () => setActiveView('send') },
     { id: 'receive', label: 'Receive', Icon: ArrowDownToLine, onClick: () => setActiveView('receive') },
     { id: 'trade',   label: 'Trade',   Icon: ArrowLeftRight,  onClick: () => setActiveView('trade') },
-    ...(nairaRampVisible() ? [{ id: 'cashout', label: 'Cash out', Icon: Banknote, onClick: () => setActiveView('cashout') }] : []),
     { id: 'ai',      label: 'NAN AI',  Icon: Bot,             ai: true, onClick: () => setActiveView('agent') },
   ]
 
@@ -124,7 +131,6 @@ export function HomePage() {
       <div className="nan-home-cols">
         <div style={{ minWidth: 0 }}>
           <BalanceHero
-            C={C}
             hidden={hidden}
             onToggleHidden={() => setHidden(h => !h)}
             isLoading={portfolio.isLoading}
@@ -135,7 +141,6 @@ export function HomePage() {
             subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
             updatedAt={portfolio.lastUpdated}
             onRefresh={() => portfolio.refetch()}
-            actions={actions}
           />
 
           <AccountCards
@@ -144,13 +149,14 @@ export function HomePage() {
             isLoading={portfolio.isLoading}
             usdc={portfolio.byToken.USDC.quantity}
             eurc={portfolio.byToken.EURC.quantity}
-            local={totalLocalNumber ? { code: localCcy.code, amount: totalLocalNumber } : null}
+            local={localCard}
+            onLocal={nairaRampVisible() ? () => setActiveView('cashout') : undefined}
             other={{ networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
             onOtherChains={() => setTokenSheet('USDC')}
             onRewards={() => setRewardsOpen(true)}
           />
 
-          <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
+          <QuickActions C={C} actions={actions} />
 
           <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} />
         </div>
@@ -162,6 +168,9 @@ export function HomePage() {
             onViewAll={() => setActiveView('activity')}
             onSend={() => setActiveView('send')}
           />
+          <div style={{ marginTop: 16 }}>
+            <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
+          </div>
         </div>
       </div>
 

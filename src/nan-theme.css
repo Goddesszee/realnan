@@ -559,7 +559,7 @@ html, body, #root {
 }
 
 /* ── Home dashboard layout + interaction primitives ───────────────────────── */
-.nan-home { width: 100%; max-width: 560px; margin: 0 auto; padding-bottom: 32px; }
+.nan-home { width: 100%; max-width: 560px; margin: 0 auto; padding-bottom: 12px; }
 .nan-home-cols { display: block; }
 @media (min-width: 1100px) {
   .nan-home { max-width: 1040px; }
@@ -574,4 +574,10 @@ html, body, #root {
 @media (prefers-reduced-motion: reduce) {
   .nan-home-hit { transition: none; }
   .nan-home-hit:active { transform: none; }
+}
+
+/* Account cards: horizontal carousel on mobile, a grid on desktop */
+@media (min-width: 1100px) {
+  .nan-home-accounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; scroll-snap-type: none; }
+  .nan-home-accounts > * { width: auto !important; }
 }
