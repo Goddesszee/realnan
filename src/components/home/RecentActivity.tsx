@@ -6,8 +6,8 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, MONO, NUM, ellipsis, sectionTitle } from './shared'
 
-type Filter = 'all' | 'sent' | 'received' | 'swaps' | 'agent'
-const FILTERS: { key: Filter; label: string }[] = [
+export type Filter = 'all' | 'sent' | 'received' | 'swaps' | 'agent'
+export const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' }, { key: 'sent', label: 'Sent' }, { key: 'received', label: 'Received' },
   { key: 'swaps', label: 'Swaps' }, { key: 'agent', label: 'Agent' },
 ]
@@ -16,7 +16,7 @@ const MAX_ROWS = 6
 const isAgent = (i: ActivityItem) => !!i.agentInitiated || i.type === 'agent_purchase'
 const isSwapLike = (i: ActivityItem) => i.type === 'swap' || i.type === 'bridge'
 
-function matches(i: ActivityItem, f: Filter): boolean {
+export function matches(i: ActivityItem, f: Filter): boolean {
   if (f === 'sent') return i.sign === '-' && !isAgent(i) && !isSwapLike(i)
   if (f === 'received') return i.sign === '+'
   if (f === 'swaps') return isSwapLike(i)

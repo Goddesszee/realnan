@@ -14,7 +14,10 @@ interface Props {
   /** Formatted total without currency symbol, e.g. "1,234.56" or "402,500". */
   headline: string
   /** "USD", or the user's chosen display currency. */
-  currencyCode: string
+  /** Account line under the balance, e.g. US Dollar and Active */
+  accountLabel: string
+  /** Flag emoji of the currency shown */
+  flag: string
   /** "$" for USD; empty for other display currencies (the code carries it). */
   symbol: string
   /** "≈ $12.34 USD" when a local display currency is active. */
@@ -44,7 +47,7 @@ function Figure({ C, text, symbol }: { C: NanTheme; text: string; symbol: string
 
 export function BalanceHero({
   C, hidden, onToggleHidden, isLoading, hasWallet, hydrated,
-  headline, currencyCode, symbol, subline, updatedAt, onRefresh, children, footer, onOpenAccounts,
+  headline, accountLabel, flag, symbol, subline, updatedAt, onRefresh, children, footer, onOpenAccounts,
 }: Props) {
   const ghost = {
     width: 32, height: 32, borderRadius: 16, border: 'none', background: 'transparent', color: C.t3, padding: 0, flexShrink: 0,
@@ -79,6 +82,8 @@ export function BalanceHero({
         </div>
       </div>
 
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ minWidth: 0 }}>
       <button
         onClick={onOpenAccounts}
         className="nan-home-hit"
@@ -102,8 +107,12 @@ export function BalanceHero({
       </button>
 
       <div style={{ marginTop: 2, fontSize: 13, color: C.t2, ...NUM }}>
-        <span style={{ fontWeight: 600 }}>{currencyCode}</span>
+        <span style={{ fontWeight: 600 }}>{accountLabel}</span>
         {!isLoading && !hidden && subline && <span style={{ color: C.t3 }}> · {subline}</span>}
+      </div>
+
+        </div>
+        <span role="img" aria-label="Currency flag" style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, marginTop: 6, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, lineHeight: 1, overflow: 'hidden' }}>{flag}</span>
       </div>
 
       {hydrated && !hasWallet && (

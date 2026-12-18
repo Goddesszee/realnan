@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useAccount, useReadContract } from 'wagmi'
 import { erc20Abi } from 'viem'
 import { Plus, Send, ArrowLeftRight, Bot } from 'lucide-react'
-import { useAppStore } from '../../store/appStore'
+import { useAppStore, type ActivityItem } from '../../store/appStore'
 import { getUsdc } from '../../onchain-facts'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useSyncMultiChainBalances } from '../../hooks/useMultiChainBalances'
@@ -10,7 +10,7 @@ import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { useFxRates } from '../../hooks/useFxRates'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
-import { useDisplayCurrency, useFxRate, formatLocalNumber } from '../../lib/display-currency'
+import { useDisplayCurrency, useFxRate, formatLocalNumber, currencyFlag } from '../../lib/display-currency'
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeHeader } from '../home/HomeHeader'
@@ -22,9 +22,10 @@ import { AddMoneyOptions } from '../home/AddMoneyOptions'
 import { InsightCards, type Insight, type Period } from '../home/InsightCards'
 import { FxTicker, type FxPair } from '../home/FxTicker'
 import { PayLinkCard } from '../home/PayLinkCard'
-import { RecentActivity } from '../home/RecentActivity'
-import { LatestTransaction } from '../home/LatestTransaction'
-import { F, cardBox, currencySymbol } from '../home/shared'
+import { TransactionsPreview } from '../home/TransactionsPreview'
+import { TransactionsPage } from '../home/TransactionsPage'
+import { TxDetailSheet } from '../home/TxDetailSheet'
+import { F, currencyName, currencySymbol } from '../home/shared'
 import '../home/home.css'
 
 const ARC = 5042
@@ -92,6 +93,8 @@ export function HomePage() {
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(false)
   const [addMoneyOpen, setAddMoneyOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [selectedTx, setSelectedTx] = useState<ActivityItem | null>(null)
   const [period, setPeriod] = useState<Period>('week')
 
   /* eslint-disable react/set-state-in-effect */
@@ -163,18 +166,21 @@ export function HomePage() {
   const net = current.income - current.expenditure
   const who = (name: string) => (/^0x[0-9a-fA-F]{40}$/.test(name) ? `${name.slice(0, 6)}…${name.slice(-4)}` : name)
   const times = (n: number) => `${n} payment${n === 1 ? '' : 's'}`
-  const hasPeriodData = current.income > 0 || current.expenditure > 0
-  const insights: Insight[] = hasPeriodData ? [
-    ...(current.income > 0 ? [{ id: 'income', tone: 'income' as const, label: 'You received', value: money(current.income) }] : []),
-    ...(current.expenditure > 0 ? [{ id: 'spend', tone: 'spend' as const, label: 'You spent', value: money(current.expenditure) }] : []),
-    // Only shown when the activity actually names a counterparty. Nothing is invented.
+  // Income, expenditure and net are always shown (a real $0.00 is still true). Counterparty cards only appear
+  // when the activity actually names someone, so nothing is invented.
+  const insights: Insight[] = [
+    { id: 'income', tone: 'income', label: 'You received', value: money(current.income) },
+    { id: 'spend', tone: 'spend', label: 'You spent', value: money(current.expenditure) },
     ...(current.topTo ? [{ id: 'to', tone: 'to' as const, label: 'You sent the most to', value: who(current.topTo.name), sub: `${money(current.topTo.total)} · ${times(current.topTo.count)}` }] : []),
     ...(current.topFrom ? [{ id: 'from', tone: 'from' as const, label: 'You received the most from', value: who(current.topFrom.name), sub: `${money(current.topFrom.total)} · ${times(current.topFrom.count)}` }] : []),
-    { id: 'net', tone: 'net' as const, label: 'Your balance changed by', value: `${net >= 0 ? '+' : '−'}${money(Math.abs(net))}` },
-  ] : []
-  // Hide the whole section until there is real activity in either period, so a new wallet never sees empty cards.
-  const showInsights = [totals.week, totals.month].some(t => t.income > 0 || t.expenditure > 0)
-  const latest = [...activity].sort((x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime())[0]
+    { id: 'net', tone: 'net', label: 'Your balance changed by', value: `${net >= 0 ? '+' : '−'}${money(Math.abs(net))}` },
+  ]
+  const recent = useMemo(
+    () => [...activity].sort((x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime()),
+    [activity],
+  )
+  const shownCode = totalLocalNumber ? localCcy.code : 'USD'
+  const accountLabel = `${currencyName(shownCode)} · ${hasWallet ? 'Active' : 'No wallet'}`
 
   const positionsFor = (sym: 'USDC' | 'EURC' | 'USDT') =>
     portfolio.networks.flatMap(n => n.positions.filter(p => p.symbol === sym))
@@ -198,14 +204,15 @@ export function HomePage() {
             hasWallet={hasWallet}
             hydrated={hydrated}
             headline={totalLocalNumber ?? displayTotal}
-            currencyCode={totalLocalNumber ? localCcy.code : 'USD'}
+            accountLabel={accountLabel}
+            flag={currencyFlag(shownCode)}
             symbol={totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
             subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
             updatedAt={portfolio.lastUpdated}
             onRefresh={() => portfolio.refetch()}
             footer={
               <>
-                {latest && <LatestTransaction C={C} item={latest} onSeeAll={() => setActiveView('activity')} />}
+                <TransactionsPreview C={C} items={recent} onSeeAll={() => setHistoryOpen(true)} onSelect={setSelectedTx} />
                 <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} embedded />
               </>
             }
@@ -213,31 +220,29 @@ export function HomePage() {
             <QuickActions C={C} actions={actions} />
           </BalanceHero>
 
-          {showInsights && (
-            <InsightCards
-              C={C}
-              period={period}
-              onPeriod={setPeriod}
-              rangeLabel={current.label}
-              hidden={hidden}
-              insights={insights}
-              emptyText="No activity in this period yet."
-            />
-          )}
         </div>
 
         <div style={{ minWidth: 0 }}>
-          <div style={cardBox(C)}>
-            <RecentActivity
-              C={C}
-              activity={activity}
-              onViewAll={() => setActiveView('activity')}
-            />
-          </div>
+          <InsightCards
+            C={C}
+            period={period}
+            onPeriod={setPeriod}
+            rangeLabel={current.label}
+            hidden={hidden}
+            insights={insights}
+          />
 
           <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
         </div>
       </div>
+
+      {historyOpen && (
+        <TransactionsPage C={C} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
+      )}
+
+      {selectedTx && (
+        <TxDetailSheet C={C} item={selectedTx} ownAddress={address} onClose={() => setSelectedTx(null)} />
+      )}
 
       {addMoneyOpen && (
         <AccountsSheet C={C} title="Add money" onClose={() => setAddMoneyOpen(false)}>

@@ -34,3 +34,23 @@ export const cardBox = (C: NanTheme): CSSProperties => ({
   background: C.surf, border: C.isDark ? `1px solid ${C.bdr}` : 'none', borderRadius: R.card, padding: 16, marginBottom: 12,
   boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)', fontFamily: F, boxSizing: 'border-box',
 })
+
+/** Mainnet explorers, same set the activity page uses. */
+const EXPLORERS: Record<string, string> = {
+  arc: 'https://explorer.arc.io', eth: 'https://etherscan.io', base: 'https://basescan.org',
+  arbitrum: 'https://arbiscan.io', polygon: 'https://polygonscan.com', avalanche: 'https://snowtrace.io',
+  op: 'https://optimistic.etherscan.io', unichain: 'https://uniscan.xyz',
+}
+export function explorerTxUrl(txHash: string, chain?: string): string {
+  return `${EXPLORERS[(chain ?? 'arc').toLowerCase()] ?? EXPLORERS.arc}/tx/${txHash}`
+}
+
+/** 0x addresses are shortened; names and handles are left alone. */
+export function shortName(v: string): string {
+  return /^0x[0-9a-fA-F]{40}$/.test(v) ? `${v.slice(0, 6)}…${v.slice(-4)}` : v
+}
+
+/** "US Dollar", "Nigerian Naira"… falls back to the code. */
+export function currencyName(code: string): string {
+  try { return new Intl.DisplayNames(['en'], { type: 'currency' }).of(code) ?? code } catch { return code }
+}
