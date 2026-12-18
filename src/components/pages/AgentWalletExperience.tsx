@@ -22,7 +22,7 @@ import {
   Copy, Check, ChevronDown, ChevronRight,
   RefreshCw, AlertTriangle, Coins, Clock,
   CheckCircle, Wifi, Mail, Loader, X as XIcon,
-  Settings, Info, ExternalLink,
+  Settings, Info, ExternalLink, Bot, ArrowDownToLine, Send,
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { executeWithGuard } from '../../lib/circle-execute'
@@ -30,6 +30,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { AgentRecurringTab } from './AgentRecurringTab'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { syncAgentWallet } from '../../hooks/useBackendSync'
+import { LocalWorth } from '../ui/LocalWorth'
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
@@ -1298,7 +1299,7 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
         walletState: d.walletState,
       }
       setAgentWallet(patch)
-      if (d.address) syncAgentWallet(d.address, patch)
+      if (d.address) void syncAgentWallet(d.address, patch)
     } catch { /* keep stale state */ }
     setRefreshing(false)
   }, [agentWallet.userToken, setAgentWallet])
@@ -1373,88 +1374,120 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
         boxSizing: 'border-box',
       }}>
 
-      {/* ── Slim status + refresh row ─────────────────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: isActive ? GREEN : AMBER }} />
-          <span style={{ fontSize: 11, color: C.t3 }}>Circle Agent Stack</span>
-        </div>
-        <button
-          onClick={() => void refresh()}
-          aria-label="Refresh balance"
-          style={{ width: 28, height: 28, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
-        >
-          <RefreshCw size={11} color={refreshing ? BLUE : C.t2} style={{ animation: refreshing ? 'aw-spin 1s linear infinite' : 'none' }} />
-        </button>
-      </div>
+      <style>{`
+        @keyframes aw-rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+        @keyframes aw-pulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.55) } 70% { box-shadow: 0 0 0 7px rgba(34,197,94,0) } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0) } }
+        .aw-hero { animation: aw-rise 0.35s ease-out both }
+        .aw-live { animation: aw-pulse 2.2s ease-out infinite }
+        .aw-act { transition: transform 0.12s ease, background 0.15s ease }
+        .aw-act:active { transform: scale(0.97) }
+        @media (prefers-reduced-motion: reduce) { .aw-hero, .aw-live { animation: none } .aw-act { transition: none } }
+      `}</style>
 
-      {/* ── Balance card — white card matching NAN design system ──── */}
-      <div style={{
-        background: C.surf, border: `1px solid ${C.bdr}`,
-        borderRadius: 20, overflow: 'hidden',
-        marginBottom: 8, boxSizing: 'border-box' as const,
-        boxShadow: C.isDark ? 'none' : '0 1px 6px rgba(0,0,0,0.05)',
-      }}>
-        {/* Blue accent top border */}
-        <div style={{ height: 3, background: BLUE }} />
+      {/* ── Hero: one balance, three actions ─────────────────────────────── */}
+      <section
+        aria-label="Agent wallet balance"
+        className="aw-hero"
+        style={{
+          position: 'relative', overflow: 'hidden', borderRadius: 26, marginBottom: 14, boxSizing: 'border-box',
+          padding: '18px 18px 16px', color: '#fff',
+          background: 'radial-gradient(120% 90% at 100% 0%, rgba(22,119,255,0.30) 0%, rgba(22,119,255,0) 58%), #0A1730',
+          border: '1px solid rgba(255,255,255,0.08)',
+          boxShadow: C.isDark ? '0 1px 0 rgba(255,255,255,0.04) inset' : '0 14px 34px rgba(10,23,48,0.22), 0 2px 6px rgba(10,23,48,0.10)',
+        }}
+      >
+        {/* Fine dotted texture, purely decorative */}
+        <svg aria-hidden="true" width="100%" height="100%" style={{ position: 'absolute', inset: 0, opacity: 0.5, pointerEvents: 'none' }}>
+          <defs><pattern id="aw-dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,0.07)" /></pattern></defs>
+          <rect width="100%" height="100%" fill="url(#aw-dots)" />
+        </svg>
 
-        <div style={{ padding: '12px 16px 12px' }}>
-          {/* Top row: label + status badge */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <span style={{ fontSize: 12, color: C.t2, fontWeight: 500 }}>Available balance</span>
-            <div style={{
-              background: isActive ? 'rgba(16,185,129,0.10)' : 'rgba(255,149,0,0.10)',
-              border: `1px solid ${isActive ? 'rgba(16,185,129,0.25)' : 'rgba(255,149,0,0.25)'}`,
-              borderRadius: 20, padding: '3px 9px',
-              display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0,
-            }}>
-              <div style={{ width: 5, height: 5, borderRadius: '50%', background: isActive ? GREEN : AMBER }} />
-              <span style={{ fontSize: 10, fontWeight: 700, color: isActive ? GREEN : AMBER }}>{isActive ? 'Active' : 'Inactive'}</span>
-            </div>
-          </div>
-
-          {/* Balance amount */}
-          {refreshing ? (
-            <div style={{ height: 40, width: 140, background: C.surf2, borderRadius: 10, marginBottom: 10, animation: 'nan-shimmer 1.4s ease infinite' }} />
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 5, marginBottom: 6 }}>
-              <span style={{ fontSize: 28, fontWeight: 800, color: C.text, fontFamily: MONO, letterSpacing: '-0.03em', lineHeight: 1 }}>
-                {balance.toFixed(2)}
+        <div style={{ position: 'relative' }}>
+          {/* Header: identity, status, refresh */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+              <span style={{ width: 36, height: 36, borderRadius: 12, flexShrink: 0, background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Bot size={18} color="#fff" strokeWidth={1.8} />
               </span>
-              <span style={{ fontSize: 14, fontWeight: 600, color: C.t2 }}>USDC</span>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.01em' }}>Agent Wallet</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                  <span className={isActive ? 'aw-live' : undefined} style={{ width: 7, height: 7, borderRadius: '50%', background: isActive ? '#22C55E' : AMBER, flexShrink: 0 }} />
+                  <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.68)' }}>{isActive ? 'Active' : 'Inactive'} · Circle Agent Stack</span>
+                </div>
+              </div>
             </div>
-          )}
-
-          {/* Network tag */}
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 5,
-            background: C.surf2, border: `1px solid ${C.bdr}`,
-            borderRadius: 8, padding: '3px 7px', marginBottom: 8,
-          }}>
-            <svg width="10" height="10" viewBox="0 0 20 20" fill="none">
-              <rect x="2" y="5" width="16" height="12" rx="2" stroke={C.t3} strokeWidth="1.6"/>
-              <path d="M2 8h16" stroke={C.t3} strokeWidth="1.6"/>
-            </svg>
-            <span style={{ fontSize: 10, fontWeight: 600, color: C.t2 }}>{chainLabel} · USDC</span>
-          </div>
-
-          {/* Address row */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ flex: 1, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 9, padding: '7px 10px', overflow: 'hidden' }}>
-              <span style={{ fontSize: 11, color: C.t3, fontFamily: MONO, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
-                {agentWallet.address ? shortenAddress(agentWallet.address) : '—'}
-              </span>
-            </div>
-            <button onClick={copyAddress} aria-label="Copy address" style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-              {copied ? <Check size={13} color={GREEN} /> : <Copy size={13} color={C.t2} />}
+            <button
+              onClick={() => void refresh()}
+              aria-label="Refresh balance"
+              className="aw-act"
+              style={{ width: 44, height: 44, borderRadius: 15, flexShrink: 0, background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
+            >
+              <RefreshCw size={15} color="#fff" style={{ animation: refreshing ? 'aw-spin 1s linear infinite' : 'none' }} />
             </button>
           </div>
 
+          {/* Balance */}
+          <div style={{ marginTop: 22 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.62)' }}>Available balance</div>
+            {refreshing && balance === 0 ? (
+              <div style={{ height: 46, width: 170, marginTop: 8, borderRadius: 12, background: 'rgba(255,255,255,0.10)', animation: 'nan-shimmer 1.4s ease infinite' }} />
+            ) : (
+              <div aria-live="polite" style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 6 }}>
+                <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{balance.toFixed(2)}</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.72)' }}>USDC</span>
+              </div>
+            )}
+            <LocalWorth amount={balance} style={{ color: 'rgba(255,255,255,0.62)', fontSize: 13 }} />
+          </div>
+
+          {/* Network + address */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,0.86)' }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#60A5FA' }} />
+              {chainLabel} · USDC
+            </span>
+            <button
+              onClick={copyAddress}
+              aria-label={copied ? 'Address copied' : 'Copy wallet address'}
+              className="aw-act"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.86)', fontFamily: MONO, fontSize: 12, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
+            >
+              {agentWallet.address ? shortenAddress(agentWallet.address) : '—'}
+              {copied ? <Check size={13} color="#22C55E" /> : <Copy size={13} color="rgba(255,255,255,0.72)" />}
+            </button>
+          </div>
+
+          {/* Actions */}
+          <div role="group" aria-label="Wallet actions" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: 8, marginTop: 18 }}>
+            {([
+              { label: 'Fund',      Icon: ArrowDownToLine, view: 'fund',      primary: true  },
+              { label: 'Send',      Icon: Send,            view: 'send',      primary: false },
+              { label: 'Recurring', Icon: Repeat,          view: 'recurring', primary: false },
+            ] as { label: string; Icon: React.ElementType; view: Exclude<DrawerView, null>; primary: boolean }[]).map(({ label, Icon, view: v, primary }) => (
+              <button
+                key={label}
+                onClick={() => setDrawerView(v)}
+                className="aw-act"
+                style={{
+                  height: 50, minHeight: 44, borderRadius: 16, cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: 700,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, WebkitTapHighlightColor: 'transparent',
+                  background: primary ? '#fff' : 'rgba(255,255,255,0.10)',
+                  color: primary ? '#0A1730' : '#fff',
+                  border: primary ? 'none' : '1px solid rgba(255,255,255,0.16)',
+                }}
+              >
+                <Icon size={17} strokeWidth={2} />
+                {label}
+              </button>
+            ))}
+          </div>
+
           {lastRefreshedLabel && (
-            <div style={{ fontSize: 10, color: C.t3, marginTop: 8 }}>Updated {lastRefreshedLabel}</div>
+            <div style={{ marginTop: 12, textAlign: 'center', fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>Updated {lastRefreshedLabel}</div>
           )}
         </div>
-      </div>
+      </section>
 
       {/* ── Daily budget meter ────────────────────────────────────────────── */}
       {(() => {
@@ -1495,42 +1528,17 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
         )
       })()}
 
-      {/* ── Action buttons — circular icons matching HomePage ActionBtn ────── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, gap: 4 }}>
-        {([
-          { label: 'Fund',      Icon: Coins,       view: 'fund',      primary: true  },
-          { label: 'Send',      Icon: ArrowRight,  view: 'send',      primary: false },
-          { label: 'Recurring', Icon: Repeat,      view: 'recurring', primary: false },
-        ] as { label: string; Icon: React.ElementType; view: Exclude<DrawerView, null>; primary: boolean }[]).map(({ label, Icon, view: v, primary }) => (
-          <button key={label} onClick={() => setDrawerView(v)} style={{
-            display: 'flex', flexDirection: 'column' as const, alignItems: 'center', gap: 6,
-            background: 'none', border: 'none', cursor: 'pointer', fontFamily: F,
-            WebkitTapHighlightColor: 'transparent', flex: 1, padding: '4px 0', minWidth: 0,
-          }}>
-            <div style={{
-              width: 46, height: 46, borderRadius: 23, flexShrink: 0,
-              background: primary ? BLUE : C.surf,
-              border: primary ? 'none' : `1.5px solid ${C.bdr}`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: primary ? `0 4px 16px rgba(8,102,245,0.30)` : C.isDark ? 'none' : '0 1px 4px rgba(0,0,0,0.06)',
-            }}>
-              <Icon size={18} color={primary ? '#fff' : BLUE} strokeWidth={primary ? 2.2 : 1.8} />
-            </div>
-            <span style={{ fontSize: 11, fontWeight: 600, color: primary ? BLUE : C.t2, whiteSpace: 'nowrap' as const }}>{label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* ── Tab bar ───────────────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 10, gap: 0 }}>
+      {/* ── Tabs ──────────────────────────────────────────────────────────── */}
+      <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 14, background: C.surf2, marginBottom: 14 }}>
         {PRIMARY_TABS.map(t => {
           const active = dashTab === t.id
           return (
-            <button key={t.id} onClick={() => setDashTab(t.id)} style={{
-              flex: 1, padding: '10px 4px', border: 'none', borderBottom: active ? `2px solid ${BLUE}` : '2px solid transparent',
-              background: 'transparent', cursor: 'pointer', fontFamily: F, fontSize: 13,
-              fontWeight: active ? 700 : 500, color: active ? BLUE : C.t2,
-              transition: 'all 0.15s', WebkitTapHighlightColor: 'transparent', marginBottom: -1,
+            <button key={t.id} role="tab" aria-selected={active} onClick={() => setDashTab(t.id)} style={{
+              flex: 1, height: 40, minHeight: 40, border: 'none', borderRadius: 11,
+              background: active ? C.surf : 'transparent', cursor: 'pointer', fontFamily: F, fontSize: 13.5,
+              fontWeight: active ? 700 : 500, color: active ? C.text : C.t2,
+              boxShadow: active && !C.isDark ? '0 1px 3px rgba(10,23,48,0.10)' : 'none',
+              transition: 'background 0.15s, color 0.15s', WebkitTapHighlightColor: 'transparent',
             }}>
               {t.label}
             </button>
@@ -1704,16 +1712,16 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
                 Manage <ChevronRight size={11} color={BLUE} />
               </button>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, padding: 12 }}>
               {[
                 { label: 'Policy',    value: isActive ? 'Active' : 'Inactive',   color: isActive ? GREEN : AMBER },
                 { label: 'Source',    value: 'Circle Agent Stack',                color: BLUE },
                 { label: 'Spent',     value: `${totalSpent.toFixed(2)} USDC`,     color: C.text },
                 { label: 'Network',   value: chainLabel,                           color: C.text },
-              ].map(({ label, value, color }, i) => (
-                <div key={label} style={{ padding: '11px 16px', borderBottom: i < 2 ? `1px solid ${C.bdr}` : 'none', borderRight: i % 2 === 0 ? `1px solid ${C.bdr}` : 'none' }}>
-                  <div style={{ fontSize: 10, color: C.t3, marginBottom: 3 }}>{label}</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{value}</div>
+              ].map(({ label, value, color }) => (
+                <div key={label} style={{ padding: '11px 12px', borderRadius: 12, background: C.surf2, minWidth: 0 }}>
+                  <div style={{ fontSize: 11, color: C.t3, marginBottom: 4 }}>{label}</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{value}</div>
                 </div>
               ))}
             </div>
@@ -1909,7 +1917,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
               encryptionKey: loginRes.encryptionKey,
             }
             setAgentWallet(provisionPatch)
-            syncAgentWallet(d.address, provisionPatch)
+            void syncAgentWallet(d.address, provisionPatch)
             setNewAddress(d.address)
             setNewWalletId(d.walletId ?? '')
             try { sessionStorage.removeItem('aw_login_res') } catch { /* ignore */ }
