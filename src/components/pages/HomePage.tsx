@@ -12,6 +12,8 @@ import { useDisplayCurrency, useFxRate, formatLocalNumber } from '../../lib/disp
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeCalm } from '../home/HomeCalm'
+import { MyCodeSheet } from '../home/MyCodeSheet'
+import { QRScanModal } from './WalletPage'
 import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
 import { AddMoneyPage } from '../home/AddMoneyPage'
@@ -85,6 +87,8 @@ export function HomePage() {
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(false)
   const [addMoneyOpen, setAddMoneyOpen] = useState(false)
+  const [scanOpen, setScanOpen] = useState(false)
+  const [myCodeOpen, setMyCodeOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [selectedTx, setSelectedTx] = useState<ActivityItem | null>(null)
   const [period, setPeriod] = useState<Period>('week')
@@ -186,9 +190,24 @@ export function HomePage() {
         rangeLabel={current.label}
         go={setActiveView}
         onAddMoney={addMoney}
+        onScan={() => setScanOpen(true)}
+        onMyCode={() => setMyCodeOpen(true)}
         onSeeAll={() => setHistoryOpen(true)}
         onSelectTx={setSelectedTx}
       />
+
+      {scanOpen && (
+        <QRScanModal
+          onClose={() => setScanOpen(false)}
+          onScan={to => {
+            setScanOpen(false)
+            try { localStorage.setItem('nan_send_prefill', JSON.stringify({ to, amount: '', note: '', currency: 'USDC' })) } catch { /* ignore */ }
+            setActiveView('send')
+          }}
+        />
+      )}
+
+      {myCodeOpen && <MyCodeSheet C={C} address={address} nanHandle={nanHandle} onClose={() => setMyCodeOpen(false)} />}
 
       {historyOpen && (
         <TransactionsPage C={C} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />

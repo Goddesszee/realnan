@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { QrCode, ScanLine } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
 import { F, ellipsis } from './shared'
@@ -8,7 +8,10 @@ interface Props {
   name: string
   avatarUrl?: string
   onProfile: () => void
-  onSearch: () => void
+  /** Opens the camera to scan a code and pay. */
+  onScan: () => void
+  /** Shows the user's own code for others to scan. */
+  onMyCode: () => void
 }
 
 /** "Hi Name". An email falls back to the part before the @. */
@@ -18,8 +21,8 @@ function greetingFor(name: string): string {
   return `Hi ${n.includes('@') && !n.startsWith('@') ? n.split('@')[0] : n}`
 }
 
-/** One compact row: profile photo and greeting on the left, search and notifications on the right. */
-export function HomeHeader({ C, name, avatarUrl, onProfile, onSearch }: Props) {
+/** One compact row: profile photo and greeting on the left, scan, your code and notifications on the right. */
+export function HomeHeader({ C, name, avatarUrl, onProfile, onScan, onMyCode }: Props) {
   const greeting = greetingFor(name)
   const initial = (name.trim().replace(/^@/, '').charAt(0) || 'N').toUpperCase()
   const icon = { width: 38, height: 38, minHeight: 0, borderRadius: 19, border: 'none', background: 'transparent', color: C.t2, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
@@ -37,7 +40,8 @@ export function HomeHeader({ C, name, avatarUrl, onProfile, onSearch }: Props) {
         <h1 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3, color: C.text, ...ellipsis }}>{greeting}</h1>
       </button>
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginRight: -6 }}>
-        <button onClick={onSearch} className="nan-home-hit" aria-label="Search" style={icon}><Search size={20} /></button>
+        <button onClick={onScan} className="nan-home-hit" aria-label="Scan to pay" style={icon}><ScanLine size={20} /></button>
+        <button onClick={onMyCode} className="nan-home-hit" aria-label="My code" style={icon}><QrCode size={20} /></button>
         <NotificationBell color={C.t2} size={20} plain />
       </div>
     </div>

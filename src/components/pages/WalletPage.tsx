@@ -54,7 +54,7 @@ function parseScanned(raw: string): string {
   return handle && /^@/.test(text) ? `@${handle.toLowerCase()}` : ''
 }
 
-function QRScanModal({ onScan, onClose }: { onScan: (addr: string) => void; onClose: () => void }) {
+export function QRScanModal({ onScan, onClose }: { onScan: (addr: string) => void; onClose: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [err, setErr] = useState('')
   const [hint, setHint] = useState('Point camera at a wallet QR code')
