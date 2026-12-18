@@ -19,11 +19,11 @@ import { BalanceHero } from '../home/BalanceHero'
 import { QuickActions, type QuickAction } from '../home/QuickActions'
 import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
-import { MonthSummary } from '../home/MonthSummary'
+import { PeriodSummary, type Period } from '../home/PeriodSummary'
 import { FxTicker, type FxPair } from '../home/FxTicker'
 import { PayLinkCard } from '../home/PayLinkCard'
 import { RecentActivity } from '../home/RecentActivity'
-import { F, currencySymbol } from '../home/shared'
+import { F, cardBox, currencySymbol } from '../home/shared'
 import '../home/home.css'
 
 const ARC = 5042
@@ -90,6 +90,7 @@ export function HomePage() {
   const [tokenSheet,  setTokenSheet]  = useState<'USDC' | 'EURC' | 'USDT' | null>(null)
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(false)
+  const [period, setPeriod] = useState<Period>('week')
 
   /* eslint-disable react/set-state-in-effect */
   useEffect(() => { setHydrated(true) }, [])
@@ -120,19 +121,28 @@ export function HomePage() {
     { id: 'ai',      label: 'NAN AI',  Icon: Bot,             ai: true, onClick: () => setActiveView('agent') },
   ]
 
-  // Income and spending for the current calendar month, from this wallet's confirmed activity.
-  const month = useMemo(() => {
+  // Income and expenditure from this wallet's confirmed activity: the last 7 days, or the current calendar month.
+  // Swaps and bridges only convert money, and a '-' payment request is not spending, so they are left out.
+  const totals = useMemo(() => {
     const now = new Date()
-    let income = 0, spending = 0
-    for (const i of activity) {
-      const d = new Date(i.timestamp)
-      if (d.getFullYear() !== now.getFullYear() || d.getMonth() !== now.getMonth()) continue
-      if (i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge') continue
-      const amt = Math.abs(Number(i.amount)) || 0
-      if (i.sign === '+') income += amt
-      else if (i.type !== 'request') spending += amt
+    const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+    const weekStart = startOfDay(now) - 6 * 86_400_000
+    const sum = (inRange: (d: Date) => boolean) => {
+      let income = 0, expenditure = 0
+      for (const i of activity) {
+        if (!inRange(new Date(i.timestamp))) continue
+        if (i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge') continue
+        const amt = Math.abs(Number(i.amount)) || 0
+        if (i.sign === '+') income += amt
+        else if (i.type !== 'request') expenditure += amt
+      }
+      return { income, expenditure }
     }
-    return { income, spending, label: now.toLocaleDateString('en', { month: 'long' }) }
+    const short = (d: Date | number) => new Date(d).toLocaleDateString('en', { month: 'short', day: 'numeric' })
+    return {
+      week:  { ...sum(d => d.getTime() >= weekStart), label: `${short(weekStart)} – ${short(now)}` },
+      month: { ...sum(d => d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()), label: now.toLocaleDateString('en', { month: 'long' }) },
+    }
   }, [activity])
 
   // Same display currency as the balance: converted with the live rate when one is set, otherwise USD.
@@ -142,7 +152,8 @@ export function HomePage() {
       ? `${currencySymbol(localCcy.code)}${local}`
       : `$${usd.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   }
-  const net = month.income - month.spending
+  const current = totals[period]
+  const net = current.income - current.expenditure
 
   const positionsFor = (sym: 'USDC' | 'EURC' | 'USDT') =>
     portfolio.networks.flatMap(n => n.positions.filter(p => p.symbol === sym))
@@ -175,29 +186,32 @@ export function HomePage() {
             subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
             updatedAt={portfolio.lastUpdated}
             onRefresh={() => portfolio.refetch()}
-            footer={
-              <RecentActivity
-                C={C}
-                activity={activity}
-                onViewAll={() => setActiveView('activity')}
-                onSend={() => setActiveView('send')}
-                onReceive={() => setActiveView('receive')}
-              />
-            }
           >
             <div style={{ display: 'grid', gap: 12 }}>
               <QuickActions C={C} actions={actions} />
               <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} embedded />
             </div>
           </BalanceHero>
+
+          <div style={cardBox(C)}>
+            <RecentActivity
+              C={C}
+              activity={activity}
+              onViewAll={() => setActiveView('activity')}
+              onSend={() => setActiveView('send')}
+              onReceive={() => setActiveView('receive')}
+            />
+          </div>
         </div>
 
         <div style={{ minWidth: 0 }}>
-          <MonthSummary
+          <PeriodSummary
             C={C}
-            month={month.label}
-            income={money(month.income)}
-            spending={money(month.spending)}
+            period={period}
+            onPeriod={setPeriod}
+            rangeLabel={current.label}
+            income={money(current.income)}
+            expenditure={money(current.expenditure)}
             net={`${net >= 0 ? '+' : '−'}${money(Math.abs(net))}`}
             netPositive={net > 0}
             hidden={hidden}

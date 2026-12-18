@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import type { NanTheme } from '../../hooks/useNanTheme'
 
 /** Typography shared by every home dashboard section. Inter is loaded in index.html. */
 export const F = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
@@ -27,3 +28,9 @@ export function currencySymbol(code: string): string {
     return part && part.value !== code ? part.value : ''
   } catch { return '' }
 }
+
+/** The standard white dashboard card. */
+export const cardBox = (C: NanTheme): CSSProperties => ({
+  background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 16, marginBottom: 12,
+  boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04)', fontFamily: F, boxSizing: 'border-box',
+})
