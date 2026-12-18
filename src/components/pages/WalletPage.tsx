@@ -19,6 +19,7 @@ import { formatAddress, formatUSDC, parseOnchainError } from '../../utils/format
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { TokenLogo } from '../ui/TokenLogo'
+import { RateNote } from '../ui/RateNote'
 import { getUsdc, requireChain, buildTxExplorerUrl } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
 import { downloadReceipt, shareReceipt } from '../../lib/receipt'
@@ -1299,6 +1300,8 @@ function SendFlow({
               MAX
             </button>
           </div>
+
+          <RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} />
 
           <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
             {['20%', '50%', '75%'].map(pct => (

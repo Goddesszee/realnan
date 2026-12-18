@@ -1,0 +1,126 @@
+/**
+ * Sell safely: helpers for the PaywellEscrow contract.
+ *
+ * The buyer pays into escrow, and the seller is paid when the buyer confirms, or automatically after the
+ * dispute window. The contract address comes from VITE_ESCROW_ADDRESS. Until a mainnet deployment is set there,
+ * the feature shows as unavailable and nothing is sent.
+ */
+import { createPublicClient, formatUnits, http, parseAbi, parseEventLogs, parseUnits, type PublicClient } from 'viem'
+import { requireChain } from '@/onchain-facts'
+
+const ARC_ID = 5042
+export const USDC_DECIMALS = 6
+
+const raw = ((import.meta.env.VITE_ESCROW_ADDRESS as string | undefined) ?? '').trim()
+export const ESCROW_ADDRESS = (/^0x[0-9a-fA-F]{40}$/.test(raw) ? raw : '') as `0x${string}` | ''
+export const escrowEnabled = ESCROW_ADDRESS !== ''
+
+export const ESCROW_ABI = parseAbi([
+  'function createOrder(address merchant, uint256 amount) returns (uint256 orderId)',
+  'function confirmOrder(uint256 orderId)',
+  'function disputeOrder(uint256 orderId)',
+  'function cancelOrder(uint256 orderId)',
+  'function releaseAfterTimeout(uint256 orderId)',
+  'function claimRefundAfterDisputeTimeout(uint256 orderId)',
+  'function orders(uint256) view returns (address buyer, address merchant, uint256 amount, uint256 fee, uint256 createdAt, uint8 status)',
+  'event OrderCreated(uint256 indexed orderId, address indexed buyer, address indexed merchant, uint256 amount, uint256 fee, uint256 createdAt)',
+])
+
+/** Fee the contract keeps from the seller's payout (FEE_BPS = 100). Shown to sellers before they create a link. */
+export const ESCROW_FEE_PERCENT = 1
+
+/** Timings from the contract. */
+export const CANCEL_WINDOW_S = 60 * 60
+export const RELEASE_AFTER_S = 3 * 24 * 60 * 60
+export const REFUND_AFTER_DISPUTE_S = CANCEL_WINDOW_S + 14 * 24 * 60 * 60
+
+export type OrderState = 'none' | 'held' | 'released' | 'disputed' | 'refunded'
+const STATES: OrderState[] = ['none', 'held', 'released', 'disputed', 'refunded']
+
+export interface ChainOrder {
+  id: bigint
+  buyer: string
+  merchant: string
+  amount: bigint
+  fee: bigint
+  createdAt: number
+  state: OrderState
+}
+
+let client: PublicClient | null = null
+export function escrowClient(): PublicClient {
+  if (client) return client
+  const chain = requireChain(ARC_ID)
+  client = createPublicClient({
+    chain: {
+      id: ARC_ID,
+      name: chain.name,
+      nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: chain.nativeCurrency.decimals },
+      rpcUrls: { default: { http: [chain.rpcUrls[0]] } },
+    },
+    transport: http(chain.rpcUrls[0]),
+  })
+  return client
+}
+
+export async function readOrder(id: bigint): Promise<ChainOrder | null> {
+  if (!ESCROW_ADDRESS) return null
+  const r = await escrowClient().readContract({ address: ESCROW_ADDRESS, abi: ESCROW_ABI, functionName: 'orders', args: [id] })
+  const [buyer, merchant, amount, fee, createdAt, status] = r
+  if (status === 0) return null
+  return { id, buyer, merchant, amount, fee, createdAt: Number(createdAt), state: STATES[status] ?? 'none' }
+}
+
+/** The order number created by a transaction, read from its receipt. */
+export async function orderIdFromTx(hash: `0x${string}`): Promise<bigint | null> {
+  const receipt = await escrowClient().waitForTransactionReceipt({ hash, timeout: 90_000 })
+  const logs = parseEventLogs({ abi: ESCROW_ABI, eventName: 'OrderCreated', logs: receipt.logs })
+  return logs[0]?.args.orderId ?? null
+}
+
+export const toUnits = (amount: string) => parseUnits(amount, USDC_DECIMALS)
+export const fromUnits = (v: bigint) => formatUnits(v, USDC_DECIMALS)
+export const money = (v: bigint) => Number(fromUnits(v)).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+// ── Sale link: who is selling, how much, for what. Public details only, never a secret. ──
+export interface SaleLink { m: string; a: string; d: string }
+
+const b64url = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const unb64url = (s: string) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))
+
+export function encodeSale(s: SaleLink): string { return b64url(JSON.stringify(s)) }
+export function decodeSale(payload: string): SaleLink | null {
+  try {
+    const o = JSON.parse(unb64url(payload)) as Partial<SaleLink>
+    if (!o.m || !/^0x[0-9a-fA-F]{40}$/.test(o.m)) return null
+    const amt = Number(o.a)
+    if (!Number.isFinite(amt) || amt <= 0 || amt > 1_000_000) return null
+    return { m: o.m, a: String(o.a), d: String(o.d ?? '').slice(0, 80) }
+  } catch { return null }
+}
+
+// ── The buyer's own list of protected purchases, kept on this device ──
+export interface BookEntry { id: string; merchant: string; amount: string; note: string; hash: string; at: number }
+const bookKey = (a: string) => `nan_safe_orders_${a.toLowerCase()}`
+export function readBook(address: string): BookEntry[] {
+  try { return JSON.parse(localStorage.getItem(bookKey(address)) ?? '[]') as BookEntry[] } catch { return [] }
+}
+export function addToBook(address: string, e: BookEntry) {
+  try { localStorage.setItem(bookKey(address), JSON.stringify([e, ...readBook(address).filter(x => x.id !== e.id)].slice(0, 100))) } catch { /* ignore */ }
+}
+
+/** What the person can do with an order right now. */
+export function orderActions(o: ChainOrder, me: string, now = Math.floor(Date.now() / 1000)) {
+  const mine = o.buyer.toLowerCase() === me.toLowerCase()
+  const seller = o.merchant.toLowerCase() === me.toLowerCase()
+  return {
+    confirm: mine && o.state === 'held',
+    dispute: mine && o.state === 'held',
+    cancel: mine && o.state === 'held' && now < o.createdAt + CANCEL_WINDOW_S,
+    release: o.state === 'held' && now >= o.createdAt + RELEASE_AFTER_S && (mine || seller),
+    refund: mine && o.state === 'disputed' && now >= o.createdAt + REFUND_AFTER_DISPUTE_S,
+    releaseAt: o.createdAt + RELEASE_AFTER_S,
+    cancelUntil: o.createdAt + CANCEL_WINDOW_S,
+    refundAt: o.createdAt + REFUND_AFTER_DISPUTE_S,
+  }
+}

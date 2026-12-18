@@ -16,6 +16,7 @@ import { getUsdc } from '@/onchain-facts'
 import { parseAmount } from '@/onchain-money'
 import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
+import { LocalWorth } from '../ui/LocalWorth'
 import { getClientKey } from '../../lib/circle-session'
 
 // ── Design tokens ────────────────────────────────────────────────────────────
@@ -300,6 +301,12 @@ export function BatchPayrollPage() {
               </div>
             ))}
           </div>
+
+          {totalAmount > 0 && (
+            <div style={{ margin: '-6px 2px 12px', textAlign: 'right' }}>
+              <LocalWorth amount={totalAmount} /> <span style={{ fontSize: 11.5, color: T3 }}>at the live rate</span>
+            </div>
+          )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
             {rows.map(row => {

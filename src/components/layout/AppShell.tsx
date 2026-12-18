@@ -5,7 +5,7 @@ import {
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle, Gift,
+  FileText, AtSign, Sparkles, AlertTriangle, Gift, ShieldCheck,
 } from 'lucide-react'
 import '../home/home.css'
 import { useAppStore } from '../../store/appStore'
@@ -36,6 +36,7 @@ const ALL_RESULTS: SearchResult[] = [
   { id:'gateway',     title:'Gateway',              subtitle:'Unified cross-chain balance',        category:'Finance',     Icon:Layers,         iconColor:NAN_BLUE,      action:'gateway' },
 
   { id:'invoices',    title:'Invoices & Requests',  subtitle:'Quick requests and full invoices',    category:'Business',    Icon:FileText,       iconColor:NAN_BLUE,      action:'invoices' },
+  { id:'safe-sale',   title:'Sell safely',          subtitle:'Get paid with escrow protection',    category:'Business',    Icon:ShieldCheck,    iconColor:NAN_BLUE,      action:'safe-sale' },
   { id:'payroll',     title:'Batch Payroll',        subtitle:'Send USDC to multiple recipients',   category:'Business',    Icon:Users,          iconColor:NAN_BLUE,      action:'payroll' },
 
   { id:'agent',        title:'AI Agents',            subtitle:'Autonomous service & payment agent', category:'Agents',      Icon:Bot,            iconColor:NAN_BLUE,      action:'agent' },
@@ -312,6 +313,7 @@ const SIDEBAR_SECTIONS = [
   ]},
   { title: 'Business', items: [
     { id: 'payroll',  label: 'Batch Payroll', Icon: Users,    desc: 'Send USDC to multiple recipients' },
+    { id: 'safe-sale', label: 'Sell safely',  Icon: ShieldCheck, desc: 'Get paid with escrow protection' },
     { id: 'contacts', label: 'Contacts',      Icon: User,     desc: 'People you have paid' },
   ]},
   { title: 'Account', items: [

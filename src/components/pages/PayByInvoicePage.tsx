@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner'
 import { useAppStore, type Invoice } from '../../store/appStore'
 import { buildTxExplorerUrl } from '@/onchain-facts'
+import { LocalWorth } from '../ui/LocalWorth'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
@@ -331,6 +332,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                   <span style={{ fontSize: 14, fontWeight: 700, color: '#111827' }}>Total due</span>
                   <span style={{ fontSize: 18, fontWeight: 800, color: BLUE, fontFamily: MONO, letterSpacing: '-0.02em' }}>{fmtAmt(invoice.amountDue, invoice.currency)}</span>
                 </div>
+                <div style={{ marginTop: -6, marginBottom: 12, textAlign: 'right' }}><LocalWorth amount={invoice.amountDue} token={invoice.currency} /></div>
 
                 {invoice.notes && (
                   <div style={{ margin: '0 0 16px', padding: '12px 14px', borderRadius: 10, background: SURF, border: `1px solid ${BORDER}`, fontSize: 13, color: GREY, lineHeight: 1.55 }}>

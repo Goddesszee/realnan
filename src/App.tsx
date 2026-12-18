@@ -11,6 +11,7 @@ import { nairaRampVisible } from './lib/naira-ramp'
 import { PayByInvoicePage } from './components/pages/PayByInvoicePage'
 import { InvoicePage } from './components/pages/InvoicePage'
 import { BatchPayrollPage } from './components/pages/BatchPayrollPage'
+import { SafeSalePage } from './components/pages/SafeSalePage'
 import { SplashScreen } from './components/SplashScreen'
 import { AppShell } from './components/layout/AppShell'
 import { AgentWalletExperience } from './components/pages/AgentWalletExperience'
@@ -243,6 +244,8 @@ export default function App() {
     if (pr || (pay && amount > 0)) return { nanpay: '', invoice: '', pr, pay, split: '', onramp: '', send: '', to: '', amount, note, currency }
     if (onramp) return { nanpay: '', invoice: '', pr: '', pay: '', split: '', onramp, send: '', to, amount, note, currency }
     if (send && to) return { nanpay: '', invoice: '', pr: '', pay: '', split: '', onramp: '', send, to, amount, note, currency }
+    const safe = p.get('safe') ?? ''
+    if (safe) return { nanpay: '', invoice: '', pr: '', pay: '', split: '', onramp: '', send: '', to: '', amount: 0, note: '', currency: 'USDC' as const, safe }
     const invoiceCheck = p.get('invoiceCheck') ?? ''
     if (invoiceCheck) return { nanpay: '', invoice: '', pr: '', pay: '', split: '', onramp: '', send: '', to: '', amount: 0, note: '', currency: 'USDC' as const, invoiceCheck }
     // Clean pay link: nanarc.xyz/@zara (only the "@name" form, so no existing path is affected)
@@ -261,6 +264,14 @@ export default function App() {
 
     if (p.invoiceCheck) {
       setActiveView('invoices')
+      try { window.history.replaceState({}, '', '/') } catch { /* ignore */ }
+      return
+    }
+
+    // Protected-sale link: keep the details for the Sell safely page, then take the person there.
+    if (p.safe) {
+      try { localStorage.setItem('nan_safe_pending', p.safe as string) } catch { /* storage unavailable */ }
+      setActiveView('safe-sale')
       try { window.history.replaceState({}, '', '/') } catch { /* ignore */ }
       return
     }
@@ -365,6 +376,7 @@ export default function App() {
         {activeView === 'referral' && <ReferralPage />}
         {activeView === 'invoices' && <InvoicePage />}
         {activeView === 'payroll' && <BatchPayrollPage />}
+        {activeView === 'safe-sale' && <SafeSalePage />}
         {activeView === 'more' && <MorePage />}
         {activeView === 'terms' && <TermsPage />}
         {activeView === 'privacy' && <PrivacyPage />}

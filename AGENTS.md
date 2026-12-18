@@ -21,6 +21,7 @@
 - USDC ERC-20: `0x3600000000000000000000000000000000000000`
 - Permit2: `0x000000000022D473030F116dDEE9F6B43aC78BA3`
 - VITE_NAME_REGISTRY: `0x7b839c3bE9394b2a6baC286776f37042609f83b2`
+- VITE_ESCROW_ADDRESS: set to a mainnet PaywellEscrow address to switch on "Sell safely" (src/lib/escrow.ts). Unset = the page shows as not live and sends nothing. Contract fee is 1% from the seller's payout (FEE_BPS=100); VITE_FEE_MARKETPLACE_BPS (2%) is not used by the contract.
 
 ## Deployed Contracts (Arc Testnet — chain ID 5042002)
 - PaywellEscrow: `0x1d33876fa77b0d0026f8cee30448941c0cf075cb`

@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react'
+import { ArrowLeft, CheckCircle2 } from 'lucide-react'
+import { useAccount } from 'wagmi'
+import { useAppStore } from '../../store/appStore'
+import { useNanTheme } from '../../hooks/useNanTheme'
+import { useGoBack } from '../../hooks/useGoBack'
+import { decodeSale, escrowEnabled, type SaleLink } from '../../lib/escrow'
+import { F } from '../home/shared'
+import { PayConfirm } from '../safe/PayConfirm'
+import { SellTab } from '../safe/SellTab'
+import { PurchasesTab } from '../safe/PurchasesTab'
+import '../home/home.css'
+
+type Tab = 'sell' | 'buy'
+const PENDING_KEY = 'nan_safe_pending'
+
+/** Sell safely: payments held in escrow until the buyer confirms. */
+export function SafeSalePage() {
+  const C = useNanTheme()
+  const goBack = useGoBack('safe-sale')
+  const { address: wagmiAddress } = useAccount()
+  const auth = useAppStore(s => s.auth)
+  const address = wagmiAddress ?? auth?.circleWalletAddress
+  const [tab, setTab] = useState<Tab>('buy')
+  const [version, setVersion] = useState(0)
+  const [paid, setPaid] = useState('')
+  const [sale, setSale] = useState<SaleLink | null>(() => {
+    try {
+      const raw = localStorage.getItem(PENDING_KEY)
+      return raw ? decodeSale(raw) : null
+    } catch { return null }
+  })
+  useEffect(() => { try { localStorage.removeItem(PENDING_KEY) } catch { /* ignore */ } }, [])
+
+  const tabBtn = (t: Tab, label: string) => (
+    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, height: 38, minHeight: 0, borderRadius: 10, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: tab === t ? C.surf : 'transparent', color: tab === t ? C.text : C.t2, boxShadow: tab === t ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
+  )
+
+  return (
+    <div className="nan-home" style={{ fontFamily: F, maxWidth: 560, margin: '0 auto', paddingBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <button onClick={goBack} aria-label="Back" style={{ width: 36, height: 36, minHeight: 0, borderRadius: 10, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={16} /></button>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Sell safely</h1>
+          <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>Payments held until the buyer is happy</div>
+        </div>
+      </div>
+
+      {!escrowEnabled && (
+        <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: C.blueDim, color: C.text, fontSize: 13.5, lineHeight: 1.5 }}>
+          Protected payments are being set up and are not live yet. You can look around, but no payment can be made until they are switched on.
+        </div>
+      )}
+
+      {paid && (
+        <div role="status" style={{ marginBottom: 12, padding: '14px', borderRadius: 14, background: C.surf, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+          <CheckCircle2 size={20} color={C.green} style={{ flexShrink: 0, marginTop: 1 }} />
+          <div style={{ fontSize: 14, color: C.text, lineHeight: 1.5 }}>Paid into escrow. Your order number is <strong>{paid}</strong>. Send it to the seller so they can find the order. Confirm below once you have the item.</div>
+        </div>
+      )}
+
+      {sale && !paid && (
+        <div style={{ marginBottom: 12 }}>
+          <PayConfirm C={C} sale={sale} onDismiss={() => setSale(null)} onPaid={id => { setPaid(id); setSale(null); setTab('buy'); setVersion(v => v + 1) }} />
+        </div>
+      )}
+
+      <div role="tablist" aria-label="Sell safely" style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 12, background: C.surf2, marginBottom: 12 }}>
+        {tabBtn('buy', 'My purchases')}
+        {tabBtn('sell', 'Sell')}
+      </div>
+
+      {tab === 'sell' ? <SellTab C={C} address={address} /> : <PurchasesTab C={C} address={address} version={version} />}
+    </div>
+  )
+}
