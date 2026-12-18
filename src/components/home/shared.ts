@@ -18,3 +18,12 @@ export const SECTION_GAP = 24
 
 /** Section title typography (medium weight, consistent everywhere). */
 export const sectionTitle: CSSProperties = { margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 }
+
+/** Narrow currency symbol for an ISO code ("£" for GBP), or "" when the runtime has none. */
+export function currencySymbol(code: string): string {
+  try {
+    const part = new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' })
+      .formatToParts(0).find(p => p.type === 'currency')
+    return part && part.value !== code ? part.value : ''
+  } catch { return '' }
+}

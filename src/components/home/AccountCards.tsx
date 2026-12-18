@@ -2,7 +2,7 @@ import type { ElementType, ReactNode } from 'react'
 import { ChevronRight, Gift, Layers } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { TokenLogo } from '../ui/TokenLogo'
-import { F, NUM, R, ellipsis } from './shared'
+import { F, NUM, R, currencySymbol, ellipsis } from './shared'
 
 interface Props {
   C: NanTheme
@@ -17,14 +17,6 @@ interface Props {
   other: { networks: number; totalUsd: string }
   onOtherChains: () => void
   onRewards: () => void
-}
-
-function currencySymbol(code: string): string {
-  try {
-    const part = new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' })
-      .formatToParts(0).find(p => p.type === 'currency')
-    return part && part.value !== code ? part.value : ''
-  } catch { return '' }
 }
 
 function Row({ C, label, icon, name, sub, right, onClick, divider }: {

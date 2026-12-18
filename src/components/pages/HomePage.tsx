@@ -21,7 +21,7 @@ import { AccountCards } from '../home/AccountCards'
 import { FxTicker, type FxPair } from '../home/FxTicker'
 import { PayLinkCard } from '../home/PayLinkCard'
 import { RecentActivity } from '../home/RecentActivity'
-import { F } from '../home/shared'
+import { F, currencySymbol } from '../home/shared'
 
 const ARC = 5042
 const FX_PAIRS = ['GBP', 'NGN', 'GHS', 'KES', 'ZAR', 'JPY'] as const
@@ -97,7 +97,7 @@ export function HomePage() {
     : null
   const name = nanHandle
     ? `@${nanHandle}`
-    : emailPrefix || profile.displayName?.split(' ')[0] || 'there'
+    : emailPrefix || profile.displayName?.split(' ')[0] || ''
 
   const fxPairs = useMemo<FxPair[]>(() => {
     const list: FxPair[] = []
@@ -142,14 +142,25 @@ export function HomePage() {
             hydrated={hydrated}
             headline={totalLocalNumber ?? displayTotal}
             currencyCode={totalLocalNumber ? localCcy.code : 'USD'}
-            symbol={totalLocalNumber ? '' : '$'}
+            symbol={totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
             subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
             updatedAt={portfolio.lastUpdated}
             onRefresh={() => portfolio.refetch()}
+            footer={
+              <RecentActivity
+                C={C}
+                activity={activity}
+                onViewAll={() => setActiveView('activity')}
+                onSend={() => setActiveView('send')}
+                onReceive={() => setActiveView('receive')}
+              />
+            }
           >
             <QuickActions C={C} actions={actions} />
           </BalanceHero>
+        </div>
 
+        <div style={{ minWidth: 0 }}>
           <AccountCards
             C={C}
             hidden={hidden}
@@ -164,19 +175,8 @@ export function HomePage() {
           />
 
           <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} />
-        </div>
 
-        <div style={{ minWidth: 0 }}>
-          <RecentActivity
-            C={C}
-            activity={activity}
-            onViewAll={() => setActiveView('activity')}
-            onSend={() => setActiveView('send')}
-            onReceive={() => setActiveView('receive')}
-          />
-          <div style={{ marginTop: 16 }}>
-            <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
-          </div>
+          <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
         </div>
       </div>
 

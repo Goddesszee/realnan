@@ -22,7 +22,7 @@ export function HomeHeader({ C, name, avatarUrl, showNameNudge, onProfile, onGet
         <div style={{ minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, color: C.text }}>Home</h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 14, color: C.t2, ...ellipsis }}>{name}</span>
+            {name && <span style={{ fontSize: 14, color: C.t2, ...ellipsis }}>{name}</span>}
             {showNameNudge && (
               <button
                 onClick={onGetName}

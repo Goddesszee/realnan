@@ -196,7 +196,7 @@ export function RecentActivity({ C, activity, onViewAll, onSend, onReceive }: Pr
         <button
           onClick={onViewAll}
           className="nan-home-hit"
-          style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'none', border: 'none', padding: '10px 0 10px 10px', fontFamily: F, fontSize: 13, fontWeight: 500, color: C.t2 }}
+          style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'none', border: 'none', padding: '10px 0 10px 10px', fontFamily: F, fontSize: 14, fontWeight: 600, color: C.blue }}
         >
           View all <ChevronRight size={14} />
         </button>

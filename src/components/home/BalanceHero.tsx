@@ -24,6 +24,8 @@ interface Props {
   onRefresh: () => void
   /** Quick action pills render inside the card, under the balance. */
   children?: ReactNode
+  /** Rendered under a hairline at the bottom of the card (recent transactions). */
+  footer?: ReactNode
 }
 
 function Figure({ C, text, symbol }: { C: NanTheme; text: string; symbol: string }) {
@@ -41,7 +43,7 @@ function Figure({ C, text, symbol }: { C: NanTheme; text: string; symbol: string
 
 export function BalanceHero({
   C, hidden, onToggleHidden, isLoading, hasWallet, hydrated,
-  headline, currencyCode, symbol, subline, updatedAt, onRefresh, children,
+  headline, currencyCode, symbol, subline, updatedAt, onRefresh, children, footer,
 }: Props) {
   const ghost = {
     width: 32, height: 32, borderRadius: 16, border: 'none', background: 'transparent', color: C.t3, padding: 0, flexShrink: 0,
@@ -69,6 +71,11 @@ export function BalanceHero({
             >
               {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
+            {hasWallet && updatedAt && (
+              <button onClick={onRefresh} className="nan-home-hit" aria-label="Refresh balance" style={ghost}>
+                <RefreshCw size={14} />
+              </button>
+            )}
           </div>
 
           <div aria-live="polite" style={{ minHeight: 44, display: 'flex', alignItems: 'center', marginTop: 2 }}>
@@ -88,9 +95,6 @@ export function BalanceHero({
               <>
                 <span aria-hidden style={{ color: C.t3 }}>·</span>
                 <span style={{ color: C.t3 }}>Updated {updatedAt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}</span>
-                <button onClick={onRefresh} className="nan-home-hit" aria-label="Refresh balance" style={{ ...ghost, width: 28, height: 28 }}>
-                  <RefreshCw size={12} />
-                </button>
               </>
             )}
           </div>
@@ -107,6 +111,10 @@ export function BalanceHero({
       )}
 
       {children && <div style={{ marginTop: SECTION_GAP - 8 }}>{children}</div>}
+
+      {footer && (
+        <div style={{ marginTop: SECTION_GAP - 8, paddingTop: 14, borderTop: `1px solid ${C.bdr}` }}>{footer}</div>
+      )}
     </section>
   )
 }
