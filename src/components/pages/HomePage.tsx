@@ -259,7 +259,7 @@ export function HomePage() {
       )}
 
       {accountsOpen && (
-        <AccountsSheet C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
+        <AccountsSheet C={C} flush title="Accounts" onClose={() => setAccountsOpen(false)}>
           <AccountCards
             C={C}
             bare

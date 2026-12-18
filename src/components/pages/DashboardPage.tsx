@@ -150,7 +150,12 @@ export function DashboardPage() {
   }
 
   return (
-    <div style={{ fontFamily: F, minHeight: '100%' }}>
+    <div style={{ fontFamily: F, minHeight: '100%', maxWidth: '100%', minWidth: 0 }}>
+      <style>{`
+        .nan-dash-cols { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,320px); gap: 16px; }
+        @media (max-width: 760px) { .nan-dash-cols { grid-template-columns: minmax(0,1fr); } }
+        .nan-dash-bal button { min-height: 0; }
+      `}</style>
 
       {/* ── Header row ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, gap: 16 }}>
@@ -159,7 +164,7 @@ export function DashboardPage() {
           onClick={() => setActiveView('onramp')}
           style={{
             display: 'flex', alignItems: 'center', gap: 7,
-            padding: '11px 22px', borderRadius: 50,
+            padding: '11px 18px', borderRadius: 50, flexShrink: 0, whiteSpace: 'nowrap',
             background: C.blue, border: 'none',
             color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F,
             boxShadow: `0 4px 18px ${C.blueDim}`,
@@ -172,8 +177,8 @@ export function DashboardPage() {
 
       {/* ── Total portfolio balance card ── */}
       <div style={{ ...card, marginBottom: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
-          <div>
+        <div className="nan-dash-bal" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+          <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <span style={{ fontSize: 11, fontWeight: 700, color: C.t3, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
                 Total Portfolio Balance
@@ -198,7 +203,7 @@ export function DashboardPage() {
           </div>
 
           {/* Deposit / Withdraw */}
-          <div style={{ display: 'flex', gap: 10, flexShrink: 0, alignItems: 'center', marginTop: 8 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
             <button
               onClick={() => setShowReceive(true)}
               style={{
@@ -228,14 +233,14 @@ export function DashboardPage() {
       </div>
 
       {/* ── Two column row ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,320px)', gap: 16 }}>
+      <div className="nan-dash-cols">
 
 
         {/* Portfolio Performance */}
         <div style={{ ...card }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginBottom: 16 }}>
             <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Portfolio Performance</span>
-            <div style={{ display: 'flex', gap: 4 }}>
+            <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
               {PERIODS.map(p => (
                 <button
                   key={p}

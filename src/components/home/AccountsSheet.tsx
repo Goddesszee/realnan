@@ -8,10 +8,12 @@ interface Props {
   title: string
   onClose: () => void
   children: ReactNode
+  /** Skip the side padding when the content already pads its own rows. */
+  flush?: boolean
 }
 
 /** Bottom sheet: closes on backdrop tap, the close button or Escape, and returns focus to what opened it. */
-export function AccountsSheet({ C, title, onClose, children }: Props) {
+export function AccountsSheet({ C, title, onClose, children, flush }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
@@ -56,7 +58,7 @@ export function AccountsSheet({ C, title, onClose, children }: Props) {
             <X size={18} />
           </button>
         </div>
-        {children}
+        <div style={{ padding: flush ? 0 : '0 16px', boxSizing: 'border-box', minWidth: 0 }}>{children}</div>
       </div>
     </div>
   )
