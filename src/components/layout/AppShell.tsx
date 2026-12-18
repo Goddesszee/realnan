@@ -339,7 +339,6 @@ export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== '
   items: s.items.filter(i =>
     i.id !== 'home' &&
     i.id !== 'dashboard' &&
-    i.id !== 'invoices' &&      // Invoices is in the bottom nav
     i.id !== 'agent-wallet' &&  // Agent Wallet is in the bottom nav
     i.id !== 'favorites' &&
     i.id !== 'contacts' &&
@@ -745,14 +744,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* Mobile bottom nav: compact, five items. Rewards opens the same sheet as on Home, from any page. */}
+      {/* Mobile bottom nav: compact, four items. Rewards opens the same sheet as on Home, from any page. */}
       <nav aria-label="Primary" className="nan-bottom-nav" style={{
         flexShrink: 0, zIndex: 100, background: C.surf, borderTop: `1px solid ${C.bdr}`,
       }}>
         <div style={{ display: 'flex', maxWidth: 480, margin: '0 auto' }}>
           {[
             { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
-            { id: 'invoices',     label: 'Invoices',     Icon: FileText, active: navActive('invoices'),     onClick: () => go('invoices') },
             { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true), dialog: true },
             { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
             { id: 'more',         label: 'More',         Icon: Menu,     active: activeView === 'more',     onClick: () => go('more') },

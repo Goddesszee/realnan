@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowDownToLine, ArrowLeftRight, AtSign, Bot, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Repeat, Send, Users } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, AtSign, Bot, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Repeat, Send, Users, Wallet } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM, cardBox } from './shared'
@@ -100,7 +100,7 @@ export function HomeCalm(p: Props) {
       <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8, padding: '0 4px 20px' }}>
         <Round C={C} Icon={ArrowDownToLine} label="Add money" onClick={p.onAddMoney} />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
-        <Round C={C} Icon={ArrowLeftRight} label="Swap" onClick={() => p.go('swap')} />
+        <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
         <Round C={C} Icon={Bot} label="NAN AI" onClick={() => p.go('agent')} />
       </div>
 
@@ -130,7 +130,7 @@ export function HomeCalm(p: Props) {
           <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
           <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
           <Tile C={C} Icon={Users} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
-          <Tile C={C} Icon={ArrowLeftRight} label="Bridge" color="#7A5AF8" onClick={() => p.go('bridge')} />
+          <Tile C={C} Icon={Wallet} label="Agent Wallet" color="#7A5AF8" onClick={() => p.go('agent-wallet')} />
         </div>
       </section>
 
