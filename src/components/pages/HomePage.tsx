@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useAccount, useReadContract } from 'wagmi'
 import { erc20Abi } from 'viem'
-import { Plus, Send, ArrowLeftRight, ArrowDownToLine, Bot } from 'lucide-react'
+import { Plus, Send, ArrowLeftRight, Bot } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { getUsdc } from '../../onchain-facts'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -10,7 +10,6 @@ import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { useFxRates } from '../../hooks/useFxRates'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
-import { showAddMoneySheet } from '../../lib/add-money-sheet'
 import { useDisplayCurrency, useFxRate, formatLocalNumber } from '../../lib/display-currency'
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
@@ -19,6 +18,7 @@ import { BalanceHero } from '../home/BalanceHero'
 import { QuickActions, type QuickAction } from '../home/QuickActions'
 import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
+import { AddMoneyOptions } from '../home/AddMoneyOptions'
 import { InsightCards, type Insight, type Period } from '../home/InsightCards'
 import { FxTicker, type FxPair } from '../home/FxTicker'
 import { PayLinkCard } from '../home/PayLinkCard'
@@ -90,6 +90,7 @@ export function HomePage() {
   const [tokenSheet,  setTokenSheet]  = useState<'USDC' | 'EURC' | 'USDT' | null>(null)
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(false)
+  const [addMoneyOpen, setAddMoneyOpen] = useState(false)
   const [period, setPeriod] = useState<Period>('week')
 
   /* eslint-disable react/set-state-in-effect */
@@ -107,12 +108,11 @@ export function HomePage() {
     return list
   }, [usdPerEur, rates])
 
-  const addMoney = () => (nairaRampVisible() ? showAddMoneySheet(setActiveView) : setActiveView('onramp'))
+  const addMoney = () => setAddMoneyOpen(true)
 
   const actions: QuickAction[] = [
     { id: 'add',     label: 'Add money', Icon: Plus,           onClick: addMoney },
     { id: 'send',    label: 'Send',    Icon: Send,            primary: true, onClick: () => setActiveView('send') },
-    { id: 'receive', label: 'Receive', Icon: ArrowDownToLine, onClick: () => setActiveView('receive') },
     { id: 'trade',   label: 'Trade',   Icon: ArrowLeftRight,  onClick: () => setActiveView('trade') },
     { id: 'ai',      label: 'NAN AI',  Icon: Bot,             ai: true, onClick: () => setActiveView('agent') },
   ]
@@ -179,8 +179,6 @@ export function HomePage() {
       <HomeHeader
         C={C}
         name={name}
-        avatarUrl={profile.avatarUrl}
-        onProfile={() => setActiveView('profile')}
         onSearch={() => setActiveView('search')}
       />
 
@@ -229,6 +227,17 @@ export function HomePage() {
           <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
         </div>
       </div>
+
+      {addMoneyOpen && (
+        <AccountsSheet C={C} title="Add money" onClose={() => setAddMoneyOpen(false)}>
+          <AddMoneyOptions
+            C={C}
+            address={address}
+            bankAvailable={nairaRampVisible()}
+            onGo={view => { setAddMoneyOpen(false); setActiveView(view) }}
+          />
+        </AccountsSheet>
+      )}
 
       {accountsOpen && (
         <AccountsSheet C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
