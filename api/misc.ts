@@ -16,6 +16,7 @@ import crypto from 'crypto'
 import nodemailer from 'nodemailer'
 import { getAllServices } from '../src/lib/agent-registry.js'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
+import { scanAndPush } from './_pushscan.js'
 
 const OTP_TTL_SECONDS = 10 * 60
 const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
@@ -552,6 +553,19 @@ NAN integrates deeply with the Circle stack: Circle Agent Stack for agent paymen
   if (route === 'push-vapid-key') {
     const publicKey = process.env.VAPID_PUBLIC_KEY ?? null
     return res.status(200).json({ publicKey })
+  }
+
+  // Scans the newest Arc blocks and pushes an alert to every subscribed wallet that received USDC or a protected order.
+  // Called after each recorded transaction, and safe for any scheduler to call. When CRON_SECRET is set, the caller must send it
+  // as `Authorization: Bearer <secret>` (Vercel Cron does this) or as `?secret=`.
+  if (route === 'push-scan') {
+    const secret = (process.env.CRON_SECRET ?? '').trim()
+    if (secret) {
+      const given = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '') || String(req.query.secret ?? '')
+      if (given !== secret) return res.status(401).json({ success: false, error: 'Unauthorized' })
+    }
+    const result = await scanAndPush()
+    return res.status(200).json({ success: result.ok, ...result })
   }
 
   if (route === 'push-subscribe') {

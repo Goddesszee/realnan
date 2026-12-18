@@ -18,6 +18,7 @@ import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
 import { verifyArcTx, TX_HASH_RE } from './_txverify.js'
 import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js'
+import { scanSoon } from './_pushscan.js'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -750,6 +751,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       if (userKey) await upsertUser(kv, userKey, walletType === 'agent' ? { agentWallet: addr(walletAddress) } : { mainWallet: addr(walletAddress) })
       if (firstForStats) await countTx(kv, userKey, walletType, type, v.amount)
     } catch (e) { console.error('[community] registry update failed:', e) }
+    // A verified transaction just landed: alert any wallet that received money in the newest blocks. Bounded wait, never fails the request.
+    await scanSoon()
     return res.status(200).json({ success: true, verified: true, id: record.id })
   }
 

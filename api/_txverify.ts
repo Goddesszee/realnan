@@ -8,7 +8,7 @@
  */
 
 const ARC_CHAIN_ID = 5042
-const USDC_ARC     = '0x3600000000000000000000000000000000000000' // arc-studio-allow-onchain-literal
+export const USDC_ARC = '0x3600000000000000000000000000000000000000' // arc-studio-allow-onchain-literal
 const TRANSFER_SIG = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef' // arc-studio-allow-onchain-literal
 const USDC_DECIMALS = 6
 const NATIVE_TO_USDC = 10n ** 12n // native gas view is 18 decimals, ERC-20 view is 6
@@ -26,6 +26,8 @@ export interface TxVerification {
 }
 
 export function arcRpcUrl(): string {
+  // A dedicated provider URL for this chain wins when set (needed for sustained reads once deployed; never VITE_-prefixed).
+  if (process.env.RPC_URL_Arc) return process.env.RPC_URL_Arc
   const base   = process.env.RPC_PROXY_BASE_URL
   const token  = process.env.RPC_PROXY_TOKEN
   const chains = process.env.RPC_PROXY_CHAINS ?? ''

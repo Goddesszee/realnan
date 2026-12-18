@@ -110,6 +110,7 @@
     { "source": "/api/referral/qualify",                         "destination": "/api/misc?route=referral-qualify" },
     { "source": "/api/rewards/balance",                          "destination": "/api/misc?route=rewards-balance" },
     { "source": "/api/rewards/claim",                            "destination": "/api/misc?route=rewards-claim" },
+    { "source": "/api/push-scan",                                  "destination": "/api/misc?route=push-scan" },
     { "source": "/api/push/vapid-public-key",                    "destination": "/api/misc?route=push-vapid-key" },
     { "source": "/api/push/subscribe",                           "destination": "/api/misc?route=push-subscribe" },
     { "source": "/api/push/unsubscribe",                         "destination": "/api/misc?route=push-unsubscribe" },
