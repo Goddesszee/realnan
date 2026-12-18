@@ -19,7 +19,7 @@ import { BalanceHero } from '../home/BalanceHero'
 import { QuickActions, type QuickAction } from '../home/QuickActions'
 import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
-import { PeriodSummary, type Period } from '../home/PeriodSummary'
+import { InsightCards, type Insight, type Period } from '../home/InsightCards'
 import { FxTicker, type FxPair } from '../home/FxTicker'
 import { PayLinkCard } from '../home/PayLinkCard'
 import { RecentActivity } from '../home/RecentActivity'
@@ -127,16 +127,26 @@ export function HomePage() {
     const now = new Date()
     const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
     const weekStart = startOfDay(now) - 6 * 86_400_000
+    type Top = { name: string; total: number; count: number }
+    const bump = (m: Map<string, Top>, name: string, amt: number) => {
+      const key = name.toLowerCase()
+      const cur = m.get(key) ?? { name, total: 0, count: 0 }
+      cur.total += amt; cur.count += 1
+      m.set(key, cur)
+    }
+    const top = (m: Map<string, Top>): Top | null => [...m.values()].sort((x, y) => y.total - x.total)[0] ?? null
     const sum = (inRange: (d: Date) => boolean) => {
       let income = 0, expenditure = 0
+      const from = new Map<string, Top>(), to = new Map<string, Top>()
       for (const i of activity) {
         if (!inRange(new Date(i.timestamp))) continue
         if (i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge') continue
         const amt = Math.abs(Number(i.amount)) || 0
-        if (i.sign === '+') income += amt
-        else if (i.type !== 'request') expenditure += amt
+        const who = typeof i.counterparty === 'string' ? i.counterparty.trim() : ''
+        if (i.sign === '+') { income += amt; if (who) bump(from, who, amt) }
+        else if (i.type !== 'request') { expenditure += amt; if (who) bump(to, who, amt) }
       }
-      return { income, expenditure }
+      return { income, expenditure, topFrom: top(from), topTo: top(to) }
     }
     const short = (d: Date | number) => new Date(d).toLocaleDateString('en', { month: 'short', day: 'numeric' })
     return {
@@ -154,6 +164,16 @@ export function HomePage() {
   }
   const current = totals[period]
   const net = current.income - current.expenditure
+  const who = (name: string) => (/^0x[0-9a-fA-F]{40}$/.test(name) ? `${name.slice(0, 6)}…${name.slice(-4)}` : name)
+  const times = (n: number) => `${n} payment${n === 1 ? '' : 's'}`
+  const insights: Insight[] = [
+    { id: 'income', tone: 'income', label: 'Income', value: money(current.income) },
+    { id: 'spend', tone: 'spend', label: 'Expenditure', value: money(current.expenditure) },
+    { id: 'net', tone: 'net', label: 'Net', value: `${net >= 0 ? '+' : '−'}${money(Math.abs(net))}` },
+    // Only shown when the activity actually names a counterparty. Nothing is invented.
+    ...(current.topFrom ? [{ id: 'from', tone: 'from' as const, label: 'Received most from', value: money(current.topFrom.total), sub: `${who(current.topFrom.name)} · ${times(current.topFrom.count)}` }] : []),
+    ...(current.topTo ? [{ id: 'to', tone: 'to' as const, label: 'Sent most to', value: money(current.topTo.total), sub: `${who(current.topTo.name)} · ${times(current.topTo.count)}` }] : []),
+  ]
 
   const positionsFor = (sym: 'USDC' | 'EURC' | 'USDT') =>
     portfolio.networks.flatMap(n => n.positions.filter(p => p.symbol === sym))
@@ -193,18 +213,14 @@ export function HomePage() {
             </div>
           </BalanceHero>
 
-          <PeriodSummary
+          <InsightCards
             C={C}
             period={period}
             onPeriod={setPeriod}
             rangeLabel={current.label}
-            income={money(current.income)}
-            expenditure={money(current.expenditure)}
-            net={`${net >= 0 ? '+' : '−'}${money(Math.abs(net))}`}
-            netPositive={net > 0}
             hidden={hidden}
+            insights={insights}
           />
-
         </div>
 
         <div style={{ minWidth: 0 }}>
