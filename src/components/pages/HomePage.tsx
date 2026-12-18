@@ -14,6 +14,7 @@ import { useDisplayCurrency, useFxRate, formatLocalNumber, currencyFlag } from '
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeHeader } from '../home/HomeHeader'
+import { HomeCalm } from '../home/HomeCalm'
 import { BalanceHero } from '../home/BalanceHero'
 import { QuickActions, type QuickAction } from '../home/QuickActions'
 import { AccountCards } from '../home/AccountCards'
@@ -97,6 +98,9 @@ export function HomePage() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [selectedTx, setSelectedTx] = useState<ActivityItem | null>(null)
   const [period, setPeriod] = useState<Period>('week')
+  // Calmer layout preview. Shown by default; the choice is remembered on this device.
+  const [calm, setCalm] = useState(() => { try { return localStorage.getItem('nan_home_look') !== 'old' } catch { return true } })
+  const setLook = (v: boolean) => { setCalm(v); try { localStorage.setItem('nan_home_look', v ? 'calm' : 'old') } catch { /* ignore */ } }
 
   /* eslint-disable react/set-state-in-effect */
   useEffect(() => { setHydrated(true) }, [])
@@ -188,6 +192,34 @@ export function HomePage() {
 
   return (
     <div className="nan-home" style={{ fontFamily: F }}>
+      {calm ? (
+        <HomeCalm
+          C={C}
+          name={name}
+          avatarUrl={profile.avatarUrl}
+          hidden={hidden}
+          onToggleHidden={() => setHidden(h => !h)}
+          onOpenAccounts={() => setAccountsOpen(true)}
+          isLoading={portfolio.isLoading}
+          hasWallet={hasWallet}
+          hydrated={hydrated}
+          headline={totalLocalNumber ?? displayTotal}
+          symbol={totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
+          currencyCode={shownCode}
+          subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
+          nanHandle={nanHandle}
+          recent={recent}
+          weekIncome={money(totals.week.income)}
+          weekSpent={money(totals.week.expenditure)}
+          weekLabel={totals.week.label}
+          go={setActiveView}
+          onAddMoney={addMoney}
+          onSeeAll={() => setHistoryOpen(true)}
+          onSelectTx={setSelectedTx}
+          onSwitchOld={() => setLook(false)}
+        />
+      ) : (
+        <>
       <HomeHeader
         C={C}
         name={name}
@@ -241,6 +273,12 @@ export function HomePage() {
           <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
         </div>
       </div>
+
+          <button onClick={() => setLook(true)} style={{ display: 'block', margin: '0 auto', minHeight: 0, padding: '8px 12px', border: 'none', background: 'none', fontFamily: F, fontSize: 12.5, color: C.t3, textDecoration: 'underline' }}>
+            Try the calmer look
+          </button>
+        </>
+      )}
 
       {historyOpen && (
         <TransactionsPage C={C} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
