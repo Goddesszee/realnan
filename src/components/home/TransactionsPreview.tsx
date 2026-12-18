@@ -4,7 +4,7 @@ import { F } from './shared'
 import { TransactionRow } from './TransactionRow'
 
 const PREVIEW = 3
-const STANDALONE_ROWS = 5
+const STANDALONE_ROWS = 1
 
 /** Latest transactions inside the balance card, with "See all" opening the full page. */
 export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone }: { C: NanTheme; items: ActivityItem[]; onSeeAll: () => void; onSelect: (i: ActivityItem) => void; standalone?: boolean }) {
