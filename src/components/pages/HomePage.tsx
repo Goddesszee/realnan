@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useAccount, useReadContract } from 'wagmi'
 import { erc20Abi } from 'viem'
-import { Send, ArrowLeftRight, ArrowDownToLine, Bot } from 'lucide-react'
+import { Plus, Send, ArrowLeftRight, ArrowDownToLine, Bot } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { getUsdc } from '../../onchain-facts'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -106,7 +106,10 @@ export function HomePage() {
     return list
   }, [usdPerEur, rates])
 
+  const addMoney = () => (nairaRampVisible() ? showAddMoneySheet(setActiveView) : setActiveView('onramp'))
+
   const actions: QuickAction[] = [
+    { id: 'add',     label: 'Add money', Icon: Plus,           onClick: addMoney },
     { id: 'send',    label: 'Send',    Icon: Send,            primary: true, onClick: () => setActiveView('send') },
     { id: 'receive', label: 'Receive', Icon: ArrowDownToLine, onClick: () => setActiveView('receive') },
     { id: 'trade',   label: 'Trade',   Icon: ArrowLeftRight,  onClick: () => setActiveView('trade') },
@@ -125,7 +128,7 @@ export function HomePage() {
         showNameNudge={hydrated && !nanHandle}
         onProfile={() => setActiveView('profile')}
         onGetName={() => setActiveView('nan-name')}
-        onAddMoney={() => (nairaRampVisible() ? showAddMoneySheet(setActiveView) : setActiveView('onramp'))}
+        onSearch={() => setActiveView('search')}
       />
 
       <div className="nan-home-cols">
@@ -143,7 +146,9 @@ export function HomePage() {
             subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
             updatedAt={portfolio.lastUpdated}
             onRefresh={() => portfolio.refetch()}
-          />
+          >
+            <QuickActions C={C} actions={actions} />
+          </BalanceHero>
 
           <AccountCards
             C={C}
@@ -157,8 +162,6 @@ export function HomePage() {
             onOtherChains={() => setTokenSheet('USDC')}
             onRewards={() => setRewardsOpen(true)}
           />
-
-          <QuickActions C={C} actions={actions} />
 
           <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} />
         </div>

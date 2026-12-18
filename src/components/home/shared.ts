@@ -11,7 +11,7 @@ export const ellipsis: CSSProperties = { overflow: 'hidden', textOverflow: 'elli
 
 /** Spacing scale (px) and corner radii used across the dashboard. */
 export const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const
-export const R = { card: 16, control: 12, pill: 999 } as const
+export const R = { card: 20, control: 12, pill: 999 } as const
 
 /** Vertical rhythm between top-level dashboard sections. */
 export const SECTION_GAP = 24
