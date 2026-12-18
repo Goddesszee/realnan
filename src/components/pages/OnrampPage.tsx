@@ -4,6 +4,7 @@ import { ShoppingCart, AlertCircle, Check, X, RefreshCw, Loader2, ArrowLeft, Mai
 import { useAppStore } from '../../store/appStore'
 import { onrampFee } from '../../lib/fees'
 import { InlineAuthPicker } from '../InlineAuthPicker'
+import { useGoBack } from '../../hooks/useGoBack'
 
 // NAN design tokens
 const F     = "'Inter', -apple-system, sans-serif"
@@ -53,6 +54,7 @@ type OnrampState = 'idle' | 'loading' | 'widget' | 'success' | 'error'
 const PRESETS = [20, 50, 100, 200]
 
 export function OnrampPage() {
+  const goBack = useGoBack('onramp')
   const { address: wagmiAddress, isConnected } = useAccount()
   const { auth, onrampPrefill, setOnrampPrefill, setAuth, setActiveView, setShowWelcome } = useAppStore()
   const userAddress = wagmiAddress ?? (auth?.circleWalletAddress as `0x${string}` | undefined)
@@ -235,6 +237,9 @@ export function OnrampPage() {
       {/* ── Header ── */}
       <div style={{ padding: '20px 0 18px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 2 }}>
+          <button onClick={goBack} aria-label="Back" style={{ width: 36, height: 36, minHeight: 0, borderRadius: 10, flexShrink: 0, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+            <ArrowLeft size={16} color="var(--nan-text)" />
+          </button>
           <div style={{ width: 38, height: 38, borderRadius: 12, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(22,119,255,0.28)' }}>
             <ShoppingCart size={18} color="#fff" strokeWidth={2} />
           </div>
