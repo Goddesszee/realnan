@@ -42,7 +42,7 @@ export function usePaymentWatcher() {
       if (cancelled) return
       try {
         const wasFirst = isFirst
-        const { items, newReceived } = await fetchOnchainActivity(address!, seen, isFirst)
+        const { items, newReceived } = await fetchOnchainActivity(address!, seen, isFirst, !isFirst || existingActivity.length > 0)
         isFirst = false
         if (cancelled) return
 

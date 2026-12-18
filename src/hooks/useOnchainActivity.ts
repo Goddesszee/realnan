@@ -27,8 +27,10 @@ export async function fetchOnchainActivity(
   address: string,
   /** Set of txHashes already seen — mutated in place to add new ones. */
   seenSet: Set<string>,
-  /** True on the very first call — seeds seenSet without firing onNewReceived. */
+  /** True on the very first call: seeds seenSet without firing onNewReceived. */
   isFirst: boolean,
+  /** True when the store already holds activity, so a saved scan position can be trusted. */
+  resume = false,
 ): Promise<{ items: ActivityItem[]; newReceived: ActivityItem[] }> {
   const usdc = getUsdc(ARC_ID)
   if (!usdc) throw new Error('USDC not found for Arc')
@@ -40,10 +42,21 @@ export async function fetchOnchainActivity(
 
   const latest = await client.getBlockNumber()
 
-  // Arc RPC rejects ranges > ~1 000 blocks with "requested range too large".
-  // Paginate over up to 5 pages of 1 000 blocks each (5 000 blocks of history).
-  const PAGE_SIZE = 1_000n
-  const MAX_PAGES = 5
+  // Arc produces about two blocks a second and its RPC rejects wide log ranges, so history is scanned in
+  // pages. A first scan covers the last day; after that only the blocks since the last scan are read,
+  // up to three days back, so money received while the app was closed is still found.
+  const PAGE_SIZE = 4_000n
+  const FIRST_LOOKBACK = 172_800n // about 24 hours
+  const MAX_LOOKBACK = 518_400n // about 3 days
+  const cursorKey = `nan_activity_cursor_${addr}`
+  let cursor: bigint | null = null
+  try {
+    const saved = resume ? localStorage.getItem(cursorKey) : null
+    cursor = saved ? BigInt(saved) : null
+  } catch { /* ignore */ }
+  const floor = latest > MAX_LOOKBACK ? latest - MAX_LOOKBACK : 0n
+  let startBlock = cursor !== null ? cursor + 1n : (latest > FIRST_LOOKBACK ? latest - FIRST_LOOKBACK : 0n)
+  if (startBlock < floor) startBlock = floor
   const transferEvent = parseAbiItem(
     'event Transfer(address indexed from, address indexed to, uint256 value)',
   )
@@ -52,22 +65,35 @@ export async function fetchOnchainActivity(
   const sentLogs: TransferLog[] = []
   const receivedLogs: TransferLog[] = []
 
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const toBlock   = latest - BigInt(page) * PAGE_SIZE
-    const fromBlock = toBlock > PAGE_SIZE ? toBlock - PAGE_SIZE + 1n : 0n
-    if (toBlock < 0n) break
-    try {
-      const [s, r] = await Promise.all([
-        client.getLogs({ address: usdcAddr, event: transferEvent, args: { from: addr }, fromBlock, toBlock }),
-        client.getLogs({ address: usdcAddr, event: transferEvent, args: { to: addr },   fromBlock, toBlock }),
-      ])
-      sentLogs.push(...(s as TransferLog[]))
-      receivedLogs.push(...(r as TransferLog[]))
-    } catch {
-      // Range rejected — stop paginating
-      break
+  const pages: { fromBlock: bigint; toBlock: bigint }[] = []
+  for (let to = latest; to >= startBlock; to -= PAGE_SIZE) {
+    const from = to - PAGE_SIZE + 1n > startBlock ? to - PAGE_SIZE + 1n : startBlock
+    pages.push({ fromBlock: from, toBlock: to })
+  }
+  let allPagesRead = true
+  const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+  // Pages are read one at a time, newest first, and a rate-limited page is retried after a short wait.
+  for (const { fromBlock, toBlock } of pages) {
+    let ok = false
+    for (let attempt = 0; attempt < 4 && !ok; attempt++) {
+      try {
+        const [s, r] = await Promise.all([
+          client.getLogs({ address: usdcAddr, event: transferEvent, args: { from: addr }, fromBlock, toBlock }),
+          client.getLogs({ address: usdcAddr, event: transferEvent, args: { to: addr },   fromBlock, toBlock }),
+        ])
+        sentLogs.push(...(s as TransferLog[]))
+        receivedLogs.push(...(r as TransferLog[]))
+        ok = true
+      } catch {
+        await sleep(800 * (attempt + 1))
+      }
     }
-    if (fromBlock === 0n) break
+    if (!ok) { allPagesRead = false; break }
+    if (pages.length > 1) await sleep(120)
+  }
+  // Only move the saved position forward when every page was read, so a failed page is retried next time.
+  if (allPagesRead) {
+    try { localStorage.setItem(cursorKey, latest.toString()) } catch { /* ignore */ }
   }
 
   // Fetch block timestamps for all unique block numbers so we show real times
