@@ -95,3 +95,51 @@ export async function verifyArcTx(hash: string, claimedWallet = ''): Promise<TxV
     blockNumber: receipt.blockNumber ? Number(receipt.blockNumber) : undefined,
   }
 }
+
+export interface PaymentToVerification {
+  verified: boolean
+  reason?: 'bad_hash' | 'bad_address' | 'not_found' | 'reverted' | 'no_payment_to_recipient' | 'rpc_error'
+  /** USDC this transaction delivered to the recipient, from chain logs and native value. 0 when none. */
+  amount: number
+  from?: string
+  blockNumber?: number
+  /** ISO time of the block that contains the transaction. */
+  at?: string
+}
+
+/**
+ * Did this transaction pay `to`? Only the chain is trusted: the amount is the USDC the transaction delivered to that wallet,
+ * never a number from the request. Used to prove a payment to a NAN name.
+ */
+export async function verifyPaymentTo(hash: string, to: string): Promise<PaymentToVerification> {
+  if (!TX_HASH_RE.test(hash)) return { verified: false, reason: 'bad_hash', amount: 0 }
+  if (!ADDR_RE.test(to)) return { verified: false, reason: 'bad_address', amount: 0 }
+  const recipient = to.toLowerCase()
+  let receipt: Receipt | null, tx: Tx | null
+  try {
+    ;[receipt, tx] = await Promise.all([
+      rpc('eth_getTransactionReceipt', [hash]) as Promise<Receipt | null>,
+      rpc('eth_getTransactionByHash', [hash]) as Promise<Tx | null>,
+    ])
+  } catch { return { verified: false, reason: 'rpc_error', amount: 0 } }
+  if (!receipt || !tx) return { verified: false, reason: 'not_found', amount: 0 }
+  if (receipt.status !== '0x1') return { verified: false, reason: 'reverted', amount: 0 }
+
+  const from = String(receipt.from ?? tx.from ?? '').toLowerCase()
+  const toRecipient = (receipt.logs ?? [])
+    .filter(l => l.address?.toLowerCase() === USDC_ARC && l.topics?.[0] === TRANSFER_SIG && l.topics.length >= 3 && topicAddr(l.topics[2]) === recipient)
+    .reduce((s, l) => s + BigInt(l.data && l.data !== '0x' ? l.data : '0x0'), 0n)
+  // A native USDC send straight to the wallet. On Arc this can also appear as an ERC-20 log, so take the larger, never the sum.
+  let native = 0n
+  try { if (String(tx.to ?? '').toLowerCase() === recipient && tx.value) native = BigInt(tx.value) / NATIVE_TO_USDC } catch { /* ignore */ }
+  const raw = toRecipient > native ? toRecipient : native
+  if (raw <= 0n) return { verified: false, reason: 'no_payment_to_recipient', amount: 0, from }
+
+  let at: string | undefined
+  try {
+    const block = await rpc('eth_getBlockByNumber', [receipt.blockNumber, false]) as { timestamp?: string } | null
+    if (block?.timestamp) at = new Date(Number(BigInt(block.timestamp)) * 1000).toISOString()
+  } catch { /* the time is a nice-to-have */ }
+
+  return { verified: true, amount: Number(raw) / 10 ** USDC_DECIMALS, from, blockNumber: receipt.blockNumber ? Number(receipt.blockNumber) : undefined, at }
+}

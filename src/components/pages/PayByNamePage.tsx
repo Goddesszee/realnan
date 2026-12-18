@@ -114,8 +114,35 @@ function Avatar({ handle, size = 56 }: { handle: string; size?: number }) {
 }
 
 // ── Share receipt helper ───────────────────────────────────────────────────────
+// Proof of payment: the server reads the transaction from Arc and reports what it really delivered to this wallet.
+interface PaymentProof { verified: boolean; reason?: string; amount: number; from?: string; at?: string }
+
+async function checkPayment(txHash: string, to: string): Promise<PaymentProof> {
+  try {
+    const r = await fetch(`/api/pay-proof?txHash=${encodeURIComponent(txHash)}&to=${encodeURIComponent(to)}`)
+    const j = await r.json() as PaymentProof & { success?: boolean; error?: string }
+    if (!r.ok || j.success === false) return { verified: false, reason: r.status === 429 ? 'rate_limited' : 'rpc_error', amount: 0 }
+    return j
+  } catch { return { verified: false, reason: 'rpc_error', amount: 0 } }
+}
+
+function proofMessage(reason: string | undefined, handle: string): string {
+  switch (reason) {
+    case 'bad_hash': return "That doesn't look like a transaction hash. It starts with 0x and is 66 characters long."
+    case 'not_found': return "We can't find that transaction yet. Wait a minute and try again, or check you copied the whole hash."
+    case 'reverted': return 'That transaction failed, so no money moved.'
+    case 'no_payment_to_recipient': return `That transaction did not pay @${handle}. Check you copied the right one.`
+    case 'rate_limited': return 'Too many checks. Try again in a minute.'
+    default: return "We couldn't check right now. Try again in a moment."
+  }
+}
+
+/** A link anyone can open to see this payment checked against the chain. */
+const proofUrl = (handle: string, txHash: string) => `${window.location.origin}/@${handle}?proof=${txHash}`
+const shortAddr = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '')
+
 function shareReceipt(txHash: string, handle: string, amount: number) {
-  const url = `https://explorer.arc.io/tx/${txHash}`
+  const url = proofUrl(handle, txHash)
   const text = `I just sent ${fmt(amount)} USDC to @${handle} on NAN ⚡`
   if (navigator.share) {
     void navigator.share({ title: 'NAN Payment Receipt', text, url }).catch(() => {})
@@ -235,7 +262,7 @@ function WalletPayPanel({
 }
 
 // ── QR tab ─────────────────────────────────────────────────────────────────────
-function QrTab({ toAddress, amount, onConfirm }: { toAddress: string; amount: number; onConfirm: () => void }) {
+function QrTab({ toAddress, amount, handle, onConfirm }: { toAddress: string; amount: number; handle: string; onConfirm: (proof: PaymentProof, hash: string) => void }) {
   const hasAmt = amount > 0
   const amountHex = hasAmt ? `0x${(BigInt(Math.round(amount * 10 ** USDC_DECIMALS))).toString(16)}` : ''
   const qrValue   = hasAmt
@@ -251,13 +278,13 @@ function QrTab({ toAddress, amount, onConfirm }: { toAddress: string; amount: nu
           ? <>Scan with MetaMask, Trust Wallet, or any EVM wallet.<br />Amount pre-fills automatically.</>
           : <>Scan to load the recipient address in your wallet.<br />Enter an amount above to pre-fill the payment.</>}
       </div>
-      <TxConfirmField onConfirm={onConfirm} />
+      <TxConfirmField toAddress={toAddress} handle={handle} onVerified={onConfirm} />
     </div>
   )
 }
 
 // ── Copy address panel ─────────────────────────────────────────────────────────
-function CopyAddressPanel({ toAddress, amount, handle, onConfirm }: { toAddress: string; amount: number; handle: string; onConfirm: () => void }) {
+function CopyAddressPanel({ toAddress, amount, handle, onConfirm }: { toAddress: string; amount: number; handle: string; onConfirm: (proof: PaymentProof, hash: string) => void }) {
   const [copiedAddr, setCopiedAddr] = useState(false)
   const [copiedAmt, setCopiedAmt]   = useState(false)
 
@@ -329,29 +356,26 @@ function CopyAddressPanel({ toAddress, amount, handle, onConfirm }: { toAddress:
         Paying @{handle} · USDC on Arc
       </div>
 
-      <TxConfirmField onConfirm={onConfirm} />
+      <TxConfirmField toAddress={toAddress} handle={handle} onVerified={onConfirm} />
     </div>
   )
 }
 
 // ── Tx hash confirm field (shared by QR + Copy) ────────────────────────────────
-function TxConfirmField({ onConfirm }: { onConfirm: () => void }) {
+function TxConfirmField({ toAddress, handle, onVerified }: { toAddress: string; handle: string; onVerified: (proof: PaymentProof, hash: string) => void }) {
   const [open, setOpen]   = useState(false)
   const [hash, setHash]   = useState('')
   const [busy, setBusy]   = useState(false)
+  const [error, setError] = useState('')
 
   const submit = async () => {
-    if (!hash.trim()) return
-    setBusy(true)
-    try {
-      await fetch('/api/invoice-claim', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ txHash: hash.trim(), payerName: 'Payer' }),
-      })
-    } catch { /* best effort */ }
+    const h = hash.trim()
+    if (!h) { setError('Paste the transaction hash from your wallet or exchange.'); return }
+    setBusy(true); setError('')
+    const proof = await checkPayment(h, toAddress)
     setBusy(false)
-    onConfirm()
+    if (proof.verified) onVerified(proof, h)
+    else setError(proofMessage(proof.reason, handle))
   }
 
   return (
@@ -367,22 +391,26 @@ function TxConfirmField({ onConfirm }: { onConfirm: () => void }) {
       </button>
       {open && (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
+            Paste the transaction hash (it starts with 0x) from your wallet or exchange. We check it on Arc and show you a proof you can share.
+          </div>
           <input
             value={hash}
-            onChange={e => setHash(e.target.value)}
-            placeholder="Paste transaction hash (optional)"
+            onChange={e => { setHash(e.target.value); setError('') }}
+            placeholder="Paste transaction hash (0x…)"
             style={{ width: '100%', padding: '11px 14px', borderRadius: 10, border: `1px solid ${BDR}`,
               background: SURF2, color: TEXT, fontSize: 13, fontFamily: MONO, outline: 'none',
               boxSizing: 'border-box' }}
           />
+          {error && <div role="alert" style={{ fontSize: 13, color: '#DC2626', lineHeight: 1.45 }}>{error}</div>}
           <button onClick={() => void submit()} disabled={busy}
             style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : '#16A34A',
               border: 'none', color: '#fff', fontSize: 14, fontWeight: 700,
               cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
             {busy
-              ? <><Loader2 size={15} style={{ animation: 'nbspin 1s linear infinite' }} />Confirming…</>
-              : <><CheckCircle2 size={15} />Confirm payment</>}
+              ? <><Loader2 size={15} style={{ animation: 'nbspin 1s linear infinite' }} />Checking…</>
+              : <><CheckCircle2 size={15} />Check my payment</>}
           </button>
         </div>
       )}
@@ -453,7 +481,7 @@ function SuccessScreen({ txHash, handle, amount }: { txHash: string; handle: str
   const [copied, setCopied] = useState(false)
 
   const copyLink = () => {
-    const url = `https://explorer.arc.io/tx/${txHash}`
+    const url = proofUrl(handle, txHash)
     void navigator.clipboard.writeText(url)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
@@ -529,26 +557,77 @@ function SuccessScreen({ txHash, handle, amount }: { txHash: string; handle: str
   )
 }
 
-// ── Copy-confirm success (no tx hash) ─────────────────────────────────────────
-function CopyConfirmSuccess({ handle, amount }: { handle: string; amount: number }) {
+// ── Verified proof of payment ───────────────────────────────────────────────
+function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: PaymentProof; hash: string }) {
+  const [copied, setCopied] = useState(false)
+  const link = proofUrl(handle, hash)
+  const when = proof.at ? new Date(proof.at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' }) : ''
+  const copy = () => { void navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); toast.success('Proof link copied!') }
+  const share = () => {
+    const text = `Proof of payment: ${fmt(proof.amount)} USDC to @${handle} on NAN`
+    if (navigator.share) void navigator.share({ title: 'NAN proof of payment', text, url: link }).catch(() => {})
+    else copy()
+  }
+  const row = (label: string, value: string) => (
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderTop: `1px solid ${BDR}`, fontSize: 13 }}>
+      <span style={{ color: TEXT3 }}>{label}</span>
+      <span style={{ color: TEXT, fontWeight: 600, textAlign: 'right', wordBreak: 'break-all' }}>{value}</span>
+    </div>
+  )
   return (
     <Shell>
-      <div style={{ textAlign: 'center', padding: '20px 0' }}>
-        <div style={{ width: 72, height: 72, borderRadius: '50%',
-          background: 'rgba(16,185,129,0.12)', border: '2px solid rgba(16,185,129,0.25)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 18px' }}>
+      <div style={{ textAlign: 'center', padding: '12px 0 4px' }}>
+        <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', border: '2px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
           <CheckCircle2 size={34} color={GREEN} />
         </div>
-        <h2 style={{ fontSize: 22, fontWeight: 800, color: TEXT, marginBottom: 8 }}>Payment claimed!</h2>
-        <p style={{ fontSize: 14, color: TEXT2, lineHeight: 1.6, marginBottom: 20 }}>
-          Your payment of <strong style={{ color: TEXT }}>{fmt(amount)} USDC</strong> to{' '}
-          <strong style={{ color: BLUE }}>@{handle}</strong> has been recorded.
+        <h2 style={{ fontSize: 24, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', marginBottom: 6 }}>Payment verified</h2>
+        <p style={{ fontSize: 14.5, color: TEXT2, lineHeight: 1.6, marginBottom: 18 }}>
+          <strong style={{ color: TEXT }}>{fmt(proof.amount)} USDC</strong> was delivered to <strong style={{ color: BLUE }}>@{handle}</strong>. We checked it on Arc.
         </p>
-        <a href="https://nanarc.xyz"
-          style={{ display: 'inline-block', padding: '12px 28px', borderRadius: 12, background: BLUE,
-            color: '#fff', fontSize: 14, fontWeight: 700, textDecoration: 'none', fontFamily: F,
-            boxShadow: '0 4px 16px rgba(0,102,255,0.30)' }}>
-          Get your own NAN name
+        <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 14, padding: '6px 16px 8px', marginBottom: 18, textAlign: 'left' }}>
+          {row('Amount', `${fmt(proof.amount)} USDC`)}
+          {row('To', `@${handle}`)}
+          {proof.from && row('From', shortAddr(proof.from))}
+          {when && row('Time', when)}
+          {row('Transaction', `${hash.slice(0, 10)}…${hash.slice(-8)}`)}
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <a href={`https://explorer.arc.io/tx/${hash}`} target="_blank" rel="noreferrer"
+            style={{ flex: 1, height: 46, borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <ExternalLink size={14} />Explorer
+          </a>
+          <button onClick={share}
+            style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <Share2 size={14} />Share proof
+          </button>
+          <button onClick={copy} aria-label="Copy proof link"
+            style={{ width: 46, height: 46, borderRadius: 12, background: copied ? GREEN_L : SURF2, border: `1px solid ${copied ? '#86EFAC' : BDR}`, color: copied ? GREEN : TEXT2, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+          </button>
+        </div>
+        <p style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5, margin: '14px 0 0' }}>Anyone with the proof link can open it and see this check again.</p>
+        <div style={{ marginTop: 20 }}>
+          <a href="https://nanarc.xyz" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none', fontFamily: F }}>
+            Get your own NAN name
+          </a>
+        </div>
+      </div>
+    </Shell>
+  )
+}
+
+// ── Proof link that could not be verified ───────────────────────────────────
+function ProofFailedScreen({ handle, message }: { handle: string; message: string }) {
+  return (
+    <Shell>
+      <div style={{ textAlign: 'center', padding: '28px 0' }}>
+        <div style={{ width: 60, height: 60, borderRadius: '50%', background: 'rgba(239,68,68,0.10)', border: '1px solid rgba(239,68,68,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+          <AlertCircle size={26} color="#EF4444" />
+        </div>
+        <h2 style={{ fontSize: 20, fontWeight: 800, color: TEXT, marginBottom: 8 }}>Payment not verified</h2>
+        <p style={{ fontSize: 14, color: TEXT2, lineHeight: 1.6 }}>{message}</p>
+        <a href={`/@${handle}`} style={{ display: 'inline-block', marginTop: 18, padding: '11px 24px', borderRadius: 12, background: BLUE, color: '#fff', fontSize: 14, fontWeight: 700, textDecoration: 'none', fontFamily: F }}>
+          Pay @{handle}
         </a>
       </div>
     </Shell>
@@ -586,7 +665,11 @@ export function PayByNamePage({ handle }: { handle: string }) {
   const [method, setMethod]             = useState<PayMethod>('card')
   const [note, setNote]                 = useState('')
   const [successHash, setSuccessHash]   = useState<string | null>(null)
-  const [copyConfirmed, setCopyConfirmed] = useState(false)
+  const [verified, setVerified]       = useState<{ proof: PaymentProof; hash: string } | null>(null)
+  // A shared proof link: /@name?proof=<hash>. Checked once the name has resolved.
+  const [proofParam]                    = useState(() => { try { const h = new URLSearchParams(window.location.search).get('proof') ?? ''; return /^0x[0-9a-fA-F]{64}$/.test(h) ? h : '' } catch { return '' } })
+  const [proofCheck, setProofCheck]     = useState<'idle' | 'checking' | 'failed'>(proofParam ? 'checking' : 'idle')
+  const [proofError, setProofError]     = useState('')
   const [showMore, setShowMore]         = useState(false)
 
   useEffect(() => {
@@ -598,6 +681,18 @@ export function PayByNamePage({ handle }: { handle: string }) {
     })()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleanHandle])
+
+  useEffect(() => {
+    if (!proofParam || resolveState !== 'found' || !toAddress) return
+    let live = true
+    void checkPayment(proofParam, toAddress).then(p => {
+      if (!live) return
+      if (p.verified) { setVerified({ proof: p, hash: proofParam }); setProofCheck('idle') }
+      else { setProofError(proofMessage(p.reason, cleanHandle)); setProofCheck('failed') }
+    })
+    return () => { live = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proofParam, resolveState, toAddress])
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (resolveState === 'loading') return (
@@ -637,8 +732,17 @@ export function PayByNamePage({ handle }: { handle: string }) {
   // ── Success (wallet pay) ───────────────────────────────────────────────────
   if (successHash) return <SuccessScreen txHash={successHash} handle={cleanHandle} amount={amount} />
 
-  // ── Success (copy/QR confirm) ──────────────────────────────────────────────
-  if (copyConfirmed) return <CopyConfirmSuccess handle={cleanHandle} amount={amount} />
+  // ── Verified proof (QR/copy payers, and shared proof links) ──────────────────────
+  if (verified) return <VerifiedScreen handle={cleanHandle} proof={verified.proof} hash={verified.hash} />
+  if (proofParam && proofCheck === 'checking') return (
+    <Shell>
+      <div style={{ textAlign: 'center', padding: '48px 0' }}>
+        <Loader2 size={36} color={BLUE} style={{ animation: 'nbspin 1s linear infinite', marginBottom: 14 }} />
+        <div style={{ fontSize: 15, color: TEXT2 }}>Checking the payment on Arc…</div>
+      </div>
+    </Shell>
+  )
+  if (proofParam && proofCheck === 'failed') return <ProofFailedScreen handle={cleanHandle} message={proofError} />
 
   // ── Main pay page ──────────────────────────────────────────────────────────
   return (
@@ -680,10 +784,10 @@ export function PayByNamePage({ handle }: { handle: string }) {
           <UniversalPayPanel toAddress={toAddress} amount={amount} handle={cleanHandle} onSuccess={setSuccessHash} />
         )}
         {method === 'qr' && (
-          <QrTab toAddress={toAddress} amount={amount} onConfirm={() => setCopyConfirmed(true)} />
+          <QrTab toAddress={toAddress} amount={amount} handle={cleanHandle} onConfirm={(proof, hash) => setVerified({ proof, hash })} />
         )}
         {method === 'copy' && (
-          <CopyAddressPanel toAddress={toAddress} amount={amount} handle={cleanHandle} onConfirm={() => setCopyConfirmed(true)} />
+          <CopyAddressPanel toAddress={toAddress} amount={amount} handle={cleanHandle} onConfirm={(proof, hash) => setVerified({ proof, hash })} />
         )}
 
         {/* Primary method pills: Card + Wallet + Any Chain */}

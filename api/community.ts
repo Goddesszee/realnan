@@ -16,7 +16,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import crypto from 'crypto'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
-import { verifyArcTx, TX_HASH_RE } from './_txverify.js'
+import { verifyArcTx, verifyPaymentTo, TX_HASH_RE } from './_txverify.js'
 import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js'
 import { scanSoon } from './_pushscan.js'
 
@@ -357,6 +357,20 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       mainWallet: addr(b.walletAddress), circleWallet: addr(b.circleWalletAddress), agentWallet: addr(b.agentWalletAddress),
     }, { session: b.newSession === true })
     return res.status(200).json({ success: true })
+  }
+
+  // ── pay-proof: did this transaction pay this wallet? (public, read-only, chain-verified) ──────
+  // Used by NAN name pay links so a payer can prove a payment and show the recipient a link that anyone can check.
+  if (route === 'pay-proof' && (req.method === 'GET' || req.method === 'POST')) {
+    const src = (req.method === 'GET' ? req.query : (req.body ?? {})) as Record<string, unknown>
+    const txHash = String(src.txHash ?? '').trim()
+    const to = addr(src.to)
+    const ip = String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
+    try { const rl = `rl:payproof:${ip}`; const n = num(await kv.incr(rl)); if (n === 1) await kv.expire(rl, 60); if (n > 30) return res.status(429).json({ success: false, error: 'Too many checks. Try again in a minute.' }) } catch { /* best effort */ }
+    const v = await verifyPaymentTo(txHash, to)
+    // A verified payment just landed: let the recipient's phone alert go out now rather than on the next scan.
+    if (v.verified) await scanSoon()
+    return res.status(200).json({ success: true, ...v })
   }
 
   // ── escrow cases ─────────────────────────────────────────────────────────────

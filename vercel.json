@@ -92,6 +92,7 @@
     { "source": "/api/admin/users/:id",                          "destination": "/api/community?route=admin/users/item&_id=:id" },
     { "source": "/api/admin/audit",                              "destination": "/api/community?route=admin/audit" },
     { "source": "/api/admin/backfill",                           "destination": "/api/community?route=admin/backfill" },
+    { "source": "/api/pay-proof",                                   "destination": "/api/community?route=pay-proof" },
     { "source": "/api/escrow-case",                                 "destination": "/api/community?route=escrow/case" },
     { "source": "/api/escrow-issue",                                "destination": "/api/community?route=escrow/issue" },
     { "source": "/api/admin/escrow/cases",                          "destination": "/api/community?route=admin/escrow/cases" },
