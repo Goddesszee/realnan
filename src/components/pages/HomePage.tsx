@@ -1,37 +1,28 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useAccount, useReadContract } from 'wagmi'
 import { erc20Abi } from 'viem'
-import { Plus, Send, ArrowLeftRight, Bot } from 'lucide-react'
 import { useAppStore, type ActivityItem } from '../../store/appStore'
 import { getUsdc } from '../../onchain-facts'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useSyncMultiChainBalances } from '../../hooks/useMultiChainBalances'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
-import { useFxRates } from '../../hooks/useFxRates'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
-import { useDisplayCurrency, useFxRate, formatLocalNumber, currencyFlag } from '../../lib/display-currency'
+import { useDisplayCurrency, useFxRate, formatLocalNumber } from '../../lib/display-currency'
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
-import { HomeHeader } from '../home/HomeHeader'
 import { HomeCalm } from '../home/HomeCalm'
-import { BalanceHero } from '../home/BalanceHero'
-import { QuickActions, type QuickAction } from '../home/QuickActions'
 import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
 import { AddMoneyPage } from '../home/AddMoneyPage'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
-import { InsightCards, type Insight, type Period } from '../home/InsightCards'
-import { FxTicker, type FxPair } from '../home/FxTicker'
-import { PayLinkCard } from '../home/PayLinkCard'
-import { TransactionsPreview } from '../home/TransactionsPreview'
+import type { Insight, Period } from '../home/InsightCards'
 import { TransactionsPage } from '../home/TransactionsPage'
 import { TxDetailSheet } from '../home/TxDetailSheet'
-import { F, cardBox, currencyName, currencySymbol } from '../home/shared'
+import { F, currencySymbol } from '../home/shared'
 import '../home/home.css'
 
 const ARC = 5042
-const FX_PAIRS = ['GBP', 'NGN', 'GHS', 'KES', 'ZAR', 'JPY'] as const
 
 /**
  * Home dashboard. This file owns the data (wallet, portfolio, FX, activity, NAN name)
@@ -68,7 +59,6 @@ export function HomePage() {
   })
 
   const portfolio = usePortfolioBalances(address)
-  const { usdPerEur, rates } = useFxRates()
   const localCcy  = useDisplayCurrency()
   const ngnPerUsd = useFxRate('NGN')
 
@@ -98,9 +88,6 @@ export function HomePage() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [selectedTx, setSelectedTx] = useState<ActivityItem | null>(null)
   const [period, setPeriod] = useState<Period>('week')
-  // Calmer layout preview. Shown by default; the choice is remembered on this device.
-  const [calm, setCalm] = useState(() => { try { return localStorage.getItem('nan_home_look') !== 'old' } catch { return true } })
-  const setLook = (v: boolean) => { setCalm(v); try { localStorage.setItem('nan_home_look', v ? 'calm' : 'old') } catch { /* ignore */ } }
 
   /* eslint-disable react/set-state-in-effect */
   useEffect(() => { setHydrated(true) }, [])
@@ -110,21 +97,7 @@ export function HomePage() {
   const email = auth?.email && auth.email.includes('@') && !auth.email.startsWith('0x') ? auth.email : ''
   const name = profile.displayName?.trim() || (nanHandle ? `@${nanHandle.replace(/^@/, '')}` : '') || email
 
-  const fxPairs = useMemo<FxPair[]>(() => {
-    const list: FxPair[] = []
-    if (usdPerEur) list.push({ pair: 'EUR/USD', value: usdPerEur })
-    for (const c of FX_PAIRS) if (rates[c]) list.push({ pair: `${c}/USD`, value: 1 / rates[c] })
-    return list
-  }, [usdPerEur, rates])
-
   const addMoney = () => setAddMoneyOpen(true)
-
-  const actions: QuickAction[] = [
-    { id: 'add',     label: 'Add money', Icon: Plus,           onClick: addMoney },
-    { id: 'send',    label: 'Send',    Icon: Send,            primary: true, onClick: () => setActiveView('send') },
-    { id: 'trade',   label: 'Trade',   Icon: ArrowLeftRight,  onClick: () => setActiveView('trade') },
-    { id: 'ai',      label: 'NAN AI',  Icon: Bot,             ai: true, onClick: () => setActiveView('agent') },
-  ]
 
   // Income and expenditure from this wallet's confirmed activity: the last 7 days, or the current calendar month.
   // Swaps and bridges only convert money, and a '-' payment request is not spending, so they are left out.
@@ -185,101 +158,37 @@ export function HomePage() {
     [activity],
   )
   const shownCode = totalLocalNumber ? localCcy.code : 'USD'
-  const accountLabel = `${currencyName(shownCode)} · ${hasWallet ? 'Active' : 'No wallet'}`
 
   const positionsFor = (sym: 'USDC' | 'EURC' | 'USDT') =>
     portfolio.networks.flatMap(n => n.positions.filter(p => p.symbol === sym))
 
   return (
     <div className="nan-home" style={{ fontFamily: F }}>
-      {calm ? (
-        <HomeCalm
-          C={C}
-          name={name}
-          avatarUrl={profile.avatarUrl}
-          hidden={hidden}
-          onToggleHidden={() => setHidden(h => !h)}
-          onOpenAccounts={() => setAccountsOpen(true)}
-          isLoading={portfolio.isLoading}
-          hasWallet={hasWallet}
-          hydrated={hydrated}
-          headline={totalLocalNumber ?? displayTotal}
-          symbol={totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
-          currencyCode={shownCode}
-          subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
-          nanHandle={nanHandle}
-          recent={recent}
-          insights={insights}
-          period={period}
-          onPeriod={setPeriod}
-          rangeLabel={current.label}
-          go={setActiveView}
-          onAddMoney={addMoney}
-          onSeeAll={() => setHistoryOpen(true)}
-          onSelectTx={setSelectedTx}
-          onSwitchOld={() => setLook(false)}
-        />
-      ) : (
-        <>
-      <HomeHeader
+      <HomeCalm
         C={C}
         name={name}
         avatarUrl={profile.avatarUrl}
-        onProfile={() => setActiveView('profile')}
-        onSearch={() => setActiveView('search')}
+        hidden={hidden}
+        onToggleHidden={() => setHidden(h => !h)}
+        onOpenAccounts={() => setAccountsOpen(true)}
+        isLoading={portfolio.isLoading}
+        hasWallet={hasWallet}
+        hydrated={hydrated}
+        headline={totalLocalNumber ?? displayTotal}
+        symbol={totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
+        currencyCode={shownCode}
+        subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
+        nanHandle={nanHandle}
+        recent={recent}
+        insights={insights}
+        period={period}
+        onPeriod={setPeriod}
+        rangeLabel={current.label}
+        go={setActiveView}
+        onAddMoney={addMoney}
+        onSeeAll={() => setHistoryOpen(true)}
+        onSelectTx={setSelectedTx}
       />
-
-      <div className="nan-home-cols">
-        <div style={{ minWidth: 0 }}>
-          <BalanceHero
-            C={C}
-            hidden={hidden}
-            onToggleHidden={() => setHidden(h => !h)}
-            onOpenAccounts={() => setAccountsOpen(true)}
-            isLoading={portfolio.isLoading}
-            hasWallet={hasWallet}
-            hydrated={hydrated}
-            headline={totalLocalNumber ?? displayTotal}
-            accountLabel={accountLabel}
-            flag={currencyFlag(shownCode)}
-            symbol={totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
-            subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
-            updatedAt={portfolio.lastUpdated}
-            onRefresh={() => portfolio.refetch()}
-            footer={
-              <>
-                <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} embedded />
-              </>
-            }
-          >
-            <QuickActions C={C} actions={actions} />
-          </BalanceHero>
-
-        </div>
-
-        <div style={{ minWidth: 0 }}>
-          <div style={cardBox(C)}>
-            <TransactionsPreview C={C} items={recent} standalone onSeeAll={() => setHistoryOpen(true)} onSelect={setSelectedTx} />
-          </div>
-
-          <InsightCards
-            C={C}
-            period={period}
-            onPeriod={setPeriod}
-            rangeLabel={current.label}
-            hidden={hidden}
-            insights={insights}
-          />
-
-          <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
-        </div>
-      </div>
-
-          <button onClick={() => setLook(true)} style={{ display: 'block', margin: '0 auto', minHeight: 0, padding: '8px 12px', border: 'none', background: 'none', fontFamily: F, fontSize: 12.5, color: C.t3, textDecoration: 'underline' }}>
-            Try the calmer look
-          </button>
-        </>
-      )}
 
       {historyOpen && (
         <TransactionsPage C={C} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />

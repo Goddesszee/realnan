@@ -35,7 +35,6 @@ interface Props {
   onAddMoney: () => void
   onSeeAll: () => void
   onSelectTx: (i: ActivityItem) => void
-  onSwitchOld: () => void
 }
 
 /** Page background that fills the shell's side padding so the white cards stand out. */
@@ -137,10 +136,6 @@ export function HomeCalm(p: Props) {
 
       {/* Insights keep their original design */}
       <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} />
-
-      <button onClick={p.onSwitchOld} style={{ display: 'block', margin: '4px auto 0', minHeight: 0, padding: '8px 12px', border: 'none', background: 'none', fontFamily: F, fontSize: 12.5, color: C.t3, textDecoration: 'underline' }}>
-        Switch back to the current look
-      </button>
     </div>
   )
 }

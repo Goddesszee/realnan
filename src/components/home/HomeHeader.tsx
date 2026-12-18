@@ -31,10 +31,10 @@ export function HomeHeader({ C, name, avatarUrl, onProfile, onSearch }: Props) {
         aria-label="Open profile"
         style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1, padding: 0, border: 'none', background: 'none', textAlign: 'left', fontFamily: F }}
       >
-        <span style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, overflow: 'hidden', background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700 }}>
+        <span style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, overflow: 'hidden', background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 600 }}>
           {avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initial}
         </span>
-        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, color: C.text, ...ellipsis }}>{greeting}</h1>
+        <h1 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3, color: C.text, ...ellipsis }}>{greeting}</h1>
       </button>
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginRight: -6 }}>
         <button onClick={onSearch} className="nan-home-hit" aria-label="Search" style={icon}><Search size={20} /></button>
