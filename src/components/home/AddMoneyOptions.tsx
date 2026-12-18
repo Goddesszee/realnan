@@ -11,13 +11,13 @@ interface Props {
   address?: string
   /** True only when the Naira bank-transfer partner is switched on. */
   bankAvailable: boolean
-  /** Navigate to another screen (the sheet closes first). */
+  /** Navigate to another screen (the page closes first). */
   onGo: (view: string) => void
 }
 
-function Row({ C, Icon, title, sub, onClick, disabled, tag, expanded, divider }: {
+function Row({ C, Icon, title, sub, onClick, disabled, tag, expanded }: {
   C: NanTheme; Icon: ElementType; title: string; sub: string; onClick?: () => void
-  disabled?: boolean; tag?: string; expanded?: boolean; divider: boolean
+  disabled?: boolean; tag?: string; expanded?: boolean
 }) {
   const isToggle = expanded !== undefined
   return (
@@ -27,16 +27,16 @@ function Row({ C, Icon, title, sub, onClick, disabled, tag, expanded, divider }:
       aria-expanded={isToggle ? expanded : undefined}
       className="nan-home-hit"
       style={{
-        width: '100%', minHeight: 64, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0',
-        background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', textAlign: 'left', fontFamily: F,
+        width: '100%', minHeight: 76, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
+        background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, textAlign: 'left', fontFamily: F,
         color: C.text, opacity: disabled ? 0.6 : 1, cursor: disabled ? 'default' : 'pointer',
       }}
     >
-      <span style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={19} strokeWidth={1.9} />
+      <span style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon size={22} strokeWidth={1.9} />
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{title}</span>
         <span style={{ display: 'block', fontSize: 13, color: C.t2, lineHeight: 1.35, marginTop: 2 }}>{sub}</span>
       </span>
       {tag && <span style={{ fontSize: 12, fontWeight: 600, color: C.t2, background: C.surf2, borderRadius: 999, padding: '3px 10px', flexShrink: 0 }}>{tag}</span>}
@@ -64,20 +64,20 @@ export function AddMoneyOptions({ C, address, bankAvailable, onGo }: Props) {
   }
 
   return (
-    <div style={{ fontFamily: F }}>
+    <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <Row
-        C={C} Icon={Landmark} divider={false} disabled={!bankAvailable} tag={bankAvailable ? undefined : 'Soon'}
+        C={C} Icon={Landmark} disabled={!bankAvailable} tag={bankAvailable ? undefined : 'Soon'}
         title="Bank transfer" sub={bankAvailable ? 'Send naira from any Nigerian bank or OPay' : 'Nigerian bank transfer is launching soon'}
         onClick={() => onGo('naira-in')}
       />
-      <Row C={C} Icon={CreditCard} divider title="Buy with card" sub="Debit or credit card, powered by Circle" onClick={() => onGo('onramp')} />
+      <Row C={C} Icon={CreditCard} title="Buy with card" sub="Debit or credit card, powered by Circle" onClick={() => onGo('onramp')} />
       <Row
-        C={C} Icon={QrCode} divider title="Receive crypto" sub="Your wallet address and QR code"
+        C={C} Icon={QrCode} title="Receive crypto" sub="Your wallet address and QR code"
         expanded={receiveOpen} onClick={() => setReceiveOpen(o => !o)}
       />
 
       {receiveOpen && (
-        <div style={{ padding: '4px 0 8px' }}>
+        <div style={{ padding: '16px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16 }}>
           {address ? (
             <>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>

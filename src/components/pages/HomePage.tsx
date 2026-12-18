@@ -18,6 +18,7 @@ import { BalanceHero } from '../home/BalanceHero'
 import { QuickActions, type QuickAction } from '../home/QuickActions'
 import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
+import { AddMoneyPage } from '../home/AddMoneyPage'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
 import { InsightCards, type Insight, type Period } from '../home/InsightCards'
 import { FxTicker, type FxPair } from '../home/FxTicker'
@@ -248,14 +249,14 @@ export function HomePage() {
       )}
 
       {addMoneyOpen && (
-        <AccountsSheet C={C} title="Add money" onClose={() => setAddMoneyOpen(false)}>
+        <AddMoneyPage C={C} onClose={() => setAddMoneyOpen(false)}>
           <AddMoneyOptions
             C={C}
             address={address}
             bankAvailable={nairaRampVisible()}
             onGo={view => { setAddMoneyOpen(false); setActiveView(view) }}
           />
-        </AccountsSheet>
+        </AddMoneyPage>
       )}
 
       {accountsOpen && (
