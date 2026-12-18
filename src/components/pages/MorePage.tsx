@@ -33,7 +33,7 @@ function BlinkDot() {
 
 export function MorePage() {
   const C = useNanTheme()
-  const { setActiveView, nanHandle, auth, profile } = useAppStore()
+  const { setActiveView, nanHandle, auth } = useAppStore()
   const { address: wagmiAddress } = useAccount()
 
   const go = (id: string) => setActiveView(id)
@@ -45,33 +45,6 @@ export function MorePage() {
 
   return (
     <div style={{ fontFamily: F, paddingBottom: 24 }}>
-
-      {/* ── Profile: always the first item ── */}
-      <button
-        onClick={() => go('profile')}
-        aria-label="Open profile"
-        style={{
-          width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', marginBottom: 4,
-          background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, textAlign: 'left',
-          WebkitTapHighlightColor: 'transparent',
-        }}
-      >
-        <span style={{
-          width: 44, height: 44, borderRadius: 22, flexShrink: 0, overflow: 'hidden', background: C.surf2, color: C.text,
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700,
-        }}>
-          {profile.avatarUrl
-            ? <img src={profile.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : (profile.displayName?.trim() || auth?.email || nanHandle || 'N').replace(/^@/, '').charAt(0).toUpperCase()}
-        </span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: C.text, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {profile.displayName?.trim() || (auth?.email && auth.email.includes('@') ? auth.email : '') || (nanHandle ? `@${nanHandle.replace(/^@/, '')}` : 'Your profile')}
-          </span>
-          <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>View profile</span>
-        </span>
-        <ChevronRight size={16} color={C.t3} style={{ flexShrink: 0 }} />
-      </button>
 
       {/* ── NAN name row ── */}
       <button

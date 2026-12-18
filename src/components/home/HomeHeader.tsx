@@ -1,11 +1,13 @@
 import { Search } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
-import { F, R, ellipsis } from './shared'
+import { F, ellipsis } from './shared'
 
 interface Props {
   C: NanTheme
   name: string
+  avatarUrl?: string
+  onProfile: () => void
   onSearch: () => void
 }
 
@@ -16,31 +18,28 @@ function greetingFor(name: string): string {
   return `Hi ${n.includes('@') && !n.startsWith('@') ? n.split('@')[0] : n}`
 }
 
-export function HomeHeader({ C, name, onSearch }: Props) {
+/** One compact row: profile photo and greeting on the left, search and notifications on the right. */
+export function HomeHeader({ C, name, avatarUrl, onProfile, onSearch }: Props) {
   const greeting = greetingFor(name)
+  const initial = (name.trim().replace(/^@/, '').charAt(0) || 'N').toUpperCase()
+  const icon = { width: 38, height: 38, minHeight: 0, borderRadius: 19, border: 'none', background: 'transparent', color: C.t2, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
   return (
-    <header style={{ marginBottom: 12, fontFamily: F }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.2, color: C.text, ...ellipsis }}>{greeting}</h1>
-        </div>
-        <div style={{ flexShrink: 0, marginRight: -6 }}>
-          <NotificationBell color={C.t2} size={20} plain />
-        </div>
-      </div>
-
+    <header style={{ marginBottom: 10, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}>
       <button
-        onClick={onSearch}
+        onClick={onProfile}
         className="nan-home-hit"
-        aria-label="Search"
-        style={{
-          marginTop: 10, width: '100%', height: 42, borderRadius: R.control, border: 'none',
-          background: C.surf2, color: C.t3, fontFamily: F, fontSize: 15, textAlign: 'left',
-          display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px',
-        }}
+        aria-label="Open profile"
+        style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1, padding: 0, border: 'none', background: 'none', textAlign: 'left', fontFamily: F }}
       >
-        <Search size={17} /> Search
+        <span style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, overflow: 'hidden', background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700 }}>
+          {avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initial}
+        </span>
+        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, color: C.text, ...ellipsis }}>{greeting}</h1>
       </button>
+      <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginRight: -6 }}>
+        <button onClick={onSearch} className="nan-home-hit" aria-label="Search" style={icon}><Search size={20} /></button>
+        <NotificationBell color={C.t2} size={20} plain />
+      </div>
     </header>
   )
 }

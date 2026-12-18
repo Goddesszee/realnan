@@ -102,9 +102,9 @@ export function HomePage() {
   useEffect(() => { setHydrated(true) }, [])
   /* eslint-enable react/set-state-in-effect */
 
-  // Welcome name: the person's name, else their email, else their NAN handle. Never a raw 0x address.
+  // Greeting name: the person's name, else their NAN name, else their email. Never a raw 0x address.
   const email = auth?.email && auth.email.includes('@') && !auth.email.startsWith('0x') ? auth.email : ''
-  const name = profile.displayName?.trim() || email || (nanHandle ? `@${nanHandle.replace(/^@/, '')}` : '')
+  const name = profile.displayName?.trim() || (nanHandle ? `@${nanHandle.replace(/^@/, '')}` : '') || email
 
   const fxPairs = useMemo<FxPair[]>(() => {
     const list: FxPair[] = []
@@ -191,6 +191,8 @@ export function HomePage() {
       <HomeHeader
         C={C}
         name={name}
+        avatarUrl={profile.avatarUrl}
+        onProfile={() => setActiveView('profile')}
         onSearch={() => setActiveView('search')}
       />
 

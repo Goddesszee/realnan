@@ -731,7 +731,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         minHeight: 0,           /* critical: lets flex item shrink below content height */
         overflowY: activeView === 'agent' ? 'hidden' : 'auto',
         overflowX: 'hidden',
-        paddingTop: activeView === 'agent' ? 0 : 12,
+        paddingTop: activeView === 'agent' ? 0 : activeView === 'home' ? 6 : 12,
         paddingLeft: activeView === 'agent' ? 0 : 'max(16px,env(safe-area-inset-left))',
         paddingRight: activeView === 'agent' ? 0 : 'max(16px,env(safe-area-inset-right))',
         paddingBottom: activeView === 'agent' ? 0 : 'max(20px,env(safe-area-inset-bottom))',
