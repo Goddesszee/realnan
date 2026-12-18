@@ -25,43 +25,37 @@ interface Props {
   insights: Insight[]
 }
 
-// NAN blue, emerald, burnt orange, teal and navy. Every start colour keeps white text readable. No purple.
-const TONES: Record<InsightTone, { bg: string; Icon: ElementType; accent: string }> = {
-  income: { bg: 'linear-gradient(155deg, #036B4C 0%, #059669 100%)', Icon: ArrowDownLeft, accent: '#059669' },
-  spend:  { bg: 'linear-gradient(155deg, #A83F08 0%, #D65A10 100%)', Icon: ArrowUpRight,  accent: '#C2410C' },
-  net:    { bg: 'linear-gradient(155deg, #0B52C4 0%, #1677FF 100%)', Icon: TrendingUp,    accent: '#1677FF' },
-  from:   { bg: 'linear-gradient(155deg, #0A6279 0%, #0C8CAB 100%)', Icon: User,          accent: '#0C8CAB' },
-  to:     { bg: 'linear-gradient(155deg, #090F1C 0%, #22314A 100%)', Icon: Send,          accent: '#22314A' },
+// One soft tint per card. No purple, no gradients, no decoration: quiet by default.
+const TONES: Record<InsightTone, { Icon: ElementType; light: { bg: string; icon: string }; dark: { bg: string; icon: string } }> = {
+  income: { Icon: ArrowDownLeft, light: { bg: '#E8F6EF', icon: '#059669' }, dark: { bg: 'rgba(16,185,129,0.13)', icon: '#34D399' } },
+  spend:  { Icon: ArrowUpRight,  light: { bg: '#FBEFE5', icon: '#C2410C' }, dark: { bg: 'rgba(234,88,12,0.14)',  icon: '#FB923C' } },
+  net:    { Icon: TrendingUp,    light: { bg: '#E7F0FF', icon: '#1677FF' }, dark: { bg: 'rgba(22,119,255,0.15)', icon: '#5AA2FF' } },
+  from:   { Icon: User,          light: { bg: '#E3F2F6', icon: '#0C8CAB' }, dark: { bg: 'rgba(12,140,171,0.17)', icon: '#38BDF8' } },
+  to:     { Icon: Send,          light: { bg: '#ECEFF4', icon: '#334155' }, dark: { bg: 'rgba(148,163,184,0.12)', icon: '#CBD5E1' } },
 }
 
-function InsightCard({ insight, hidden }: { insight: Insight; hidden: boolean }) {
+function InsightCard({ C, insight, hidden }: { C: NanTheme; insight: Insight; hidden: boolean }) {
   const t = TONES[insight.tone]
+  const k = C.isDark ? t.dark : t.light
   return (
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}${insight.sub ? `, ${insight.sub}` : ''}`}
       style={{
-        position: 'relative', overflow: 'hidden', flexShrink: 0, width: 168, minHeight: 176, boxSizing: 'border-box',
-        padding: 14, borderRadius: 20, background: t.bg, color: '#fff', fontFamily: F,
+        flexShrink: 0, width: 152, minHeight: 148, boxSizing: 'border-box', padding: 14, borderRadius: 18,
+        background: k.bg, color: C.text, fontFamily: F,
         display: 'flex', flexDirection: 'column', justifyContent: 'space-between', scrollSnapAlign: 'start',
-        boxShadow: '0 6px 16px rgba(9,15,28,0.14)',
       }}
     >
-      {/* soft decorative rings */}
-      <span aria-hidden style={{ position: 'absolute', top: -34, right: -34, width: 112, height: 112, borderRadius: '50%', background: 'rgba(255,255,255,0.10)' }} />
-      <span aria-hidden style={{ position: 'absolute', top: 30, right: -58, width: 96, height: 96, borderRadius: '50%', background: 'rgba(255,255,255,0.07)' }} />
-
-      <span style={{ position: 'relative', width: 38, height: 38, borderRadius: 19, background: '#fff', color: t.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.14)' }}>
-        <t.Icon size={19} strokeWidth={2.2} />
+      <span style={{ width: 34, height: 34, borderRadius: 17, background: C.isDark ? 'rgba(255,255,255,0.08)' : '#fff', color: k.icon, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <t.Icon size={17} strokeWidth={2.2} />
       </span>
 
-      <div style={{ position: 'relative', minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.3, color: 'rgba(255,255,255,0.88)' }}>{insight.label}</div>
-        <div style={{ marginTop: 4, fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.3, color: C.t2 }}>{insight.label}</div>
+        <div style={{ marginTop: 4, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
           {hidden ? '••••' : insight.value}
         </div>
-        {insight.sub && (
-          <div style={{ marginTop: 4, fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,0.82)', ...ellipsis }}>{insight.sub}</div>
-        )}
+        {insight.sub && <div style={{ marginTop: 3, fontSize: 12, color: C.t2, ...ellipsis }}>{insight.sub}</div>}
       </div>
     </article>
   )
@@ -107,7 +101,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
           scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', paddingBottom: 4,
         }}
       >
-        {insights.map(i => <InsightCard key={i.id} insight={i} hidden={hidden} />)}
+        {insights.map(i => <InsightCard key={i.id} C={C} insight={i} hidden={hidden} />)}
       </div>
     </section>
   )

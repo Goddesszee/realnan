@@ -31,6 +31,6 @@ export function currencySymbol(code: string): string {
 
 /** The standard white dashboard card. */
 export const cardBox = (C: NanTheme): CSSProperties => ({
-  background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 16, marginBottom: 12,
-  boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04)', fontFamily: F, boxSizing: 'border-box',
+  background: C.surf, border: C.isDark ? `1px solid ${C.bdr}` : 'none', borderRadius: R.card, padding: 16, marginBottom: 12,
+  boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)', fontFamily: F, boxSizing: 'border-box',
 })

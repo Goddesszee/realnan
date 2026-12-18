@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
 import { ChevronDown, Eye, EyeOff, RefreshCw } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import { F, NUM, R, SECTION_GAP } from './shared'
+import { F, NUM, SECTION_GAP, cardBox } from './shared'
 
 interface Props {
   C: NanTheme
@@ -52,67 +52,58 @@ export function BalanceHero({
   } as const
 
   return (
-    <section
-      aria-label="Total balance"
-      style={{
-        background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 16, marginBottom: 12, fontFamily: F,
-        boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04)',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 2, marginLeft: -2 }}>
-            <span style={{ fontSize: 14, fontWeight: 500, color: C.t2, marginLeft: 2 }}>Total balance</span>
+    <section aria-label="Total balance" style={cardBox(C)}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <span style={{ fontSize: 14, fontWeight: 500, color: C.t2 }}>Total balance</span>
+        <div style={{ display: 'flex', alignItems: 'center', marginRight: -6 }}>
+          {hasWallet && updatedAt && (
             <button
-              onClick={onToggleHidden}
+              onClick={onRefresh}
               className="nan-home-hit"
-              aria-label={hidden ? 'Show balance' : 'Hide balance'}
-              aria-pressed={hidden}
+              aria-label={`Refresh balance. Updated ${updatedAt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}`}
+              title={`Updated ${updatedAt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}`}
               style={ghost}
             >
-              {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+              <RefreshCw size={15} />
             </button>
-            {hasWallet && updatedAt && (
-              <button onClick={onRefresh} className="nan-home-hit" aria-label="Refresh balance" style={ghost}>
-                <RefreshCw size={14} />
-              </button>
-            )}
-          </div>
-
+          )}
           <button
-            onClick={onOpenAccounts}
+            onClick={onToggleHidden}
             className="nan-home-hit"
-            aria-haspopup="dialog"
-            aria-label="Show accounts"
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 2, padding: 0, border: 'none',
-              background: 'none', textAlign: 'left', fontFamily: F, color: C.text, maxWidth: '100%',
-            }}
+            aria-label={hidden ? 'Show balance' : 'Hide balance'}
+            aria-pressed={hidden}
+            style={ghost}
           >
-            <span aria-live="polite" style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
-              {isLoading ? (
-                <span style={{ display: 'block', width: 170, height: 36, borderRadius: 10, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
-              ) : hidden ? (
-                <span style={{ fontSize: 'clamp(32px, 9.5vw, 40px)', fontWeight: 700, letterSpacing: '0.08em', color: C.text, lineHeight: 1.1 }}>••••••</span>
-              ) : (
-                <Figure C={C} text={headline} symbol={symbol} />
-              )}
-            </span>
-            <ChevronDown size={20} color={C.t3} style={{ flexShrink: 0, marginTop: 6 }} />
+            {hidden ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4, fontSize: 13, color: C.t2, ...NUM }}>
-            <span style={{ fontWeight: 600 }}>{currencyCode}</span>
-            {!isLoading && !hidden && subline && <><span aria-hidden style={{ color: C.t3 }}>·</span><span>{subline}</span></>}
-            {hasWallet && updatedAt && (
-              <>
-                <span aria-hidden style={{ color: C.t3 }}>·</span>
-                <span style={{ color: C.t3 }}>Updated {updatedAt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}</span>
-              </>
-            )}
-          </div>
         </div>
+      </div>
 
+      <button
+        onClick={onOpenAccounts}
+        className="nan-home-hit"
+        aria-haspopup="dialog"
+        aria-label="Show accounts"
+        style={{
+          display: 'flex', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 2, padding: 0, border: 'none',
+          background: 'none', textAlign: 'left', fontFamily: F, color: C.text, maxWidth: '100%',
+        }}
+      >
+        <span aria-live="polite" style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+          {isLoading ? (
+            <span style={{ display: 'block', width: 170, height: 36, borderRadius: 10, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
+          ) : hidden ? (
+            <span style={{ fontSize: 'clamp(32px, 9.5vw, 40px)', fontWeight: 700, letterSpacing: '0.08em', color: C.text, lineHeight: 1.1 }}>••••••</span>
+          ) : (
+            <Figure C={C} text={headline} symbol={symbol} />
+          )}
+        </span>
+        <ChevronDown size={20} color={C.t3} style={{ flexShrink: 0, marginTop: 6 }} />
+      </button>
+
+      <div style={{ marginTop: 2, fontSize: 13, color: C.t2, ...NUM }}>
+        <span style={{ fontWeight: 600 }}>{currencyCode}</span>
+        {!isLoading && !hidden && subline && <span style={{ color: C.t3 }}> · {subline}</span>}
       </div>
 
       {hydrated && !hasWallet && (

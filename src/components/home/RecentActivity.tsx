@@ -50,9 +50,9 @@ function dayLabel(d: Date): string {
 
 function iconFor(i: ActivityItem, C: NanTheme): { node: ReactNode; bg: string; fg: string } {
   if (i.status === 'failed') return { node: <ArrowUpRight size={17} />, bg: 'rgba(239,68,68,0.10)', fg: C.red }
-  if (isAgent(i)) return { node: <Bot size={17} />, bg: C.blueDim, fg: C.blue }
-  if (i.type === 'swap') return { node: <Repeat2 size={17} />, bg: C.blueDim, fg: C.blue }
-  if (i.type === 'bridge') return { node: <ArrowLeftRight size={17} />, bg: C.blueDim, fg: C.blue }
+  if (isAgent(i)) return { node: <Bot size={17} />, bg: C.surf2, fg: C.t2 }
+  if (i.type === 'swap') return { node: <Repeat2 size={17} />, bg: C.surf2, fg: C.t2 }
+  if (i.type === 'bridge') return { node: <ArrowLeftRight size={17} />, bg: C.surf2, fg: C.t2 }
   if (i.type === 'purchase') return { node: <ShoppingBag size={17} />, bg: C.surf2, fg: C.t2 }
   if (i.sign === '+') return { node: <ArrowDownLeft size={17} />, bg: 'rgba(34,197,94,0.12)', fg: C.green }
   return { node: <ArrowUpRight size={17} />, bg: C.surf2, fg: C.text }
@@ -207,7 +207,7 @@ export function RecentActivity({ C, activity, onViewAll }: Props) {
               style={{
                 flexShrink: 0, minHeight: 40, padding: 0, marginBottom: -1, background: 'none', fontFamily: F, fontSize: 14,
                 fontWeight: active ? 600 : 500, color: active ? C.text : C.t2, border: 'none',
-                borderBottom: `2px solid ${active ? C.blue : 'transparent'}`,
+                borderBottom: `2px solid ${active ? C.text : 'transparent'}`,
               }}
             >
               {text}

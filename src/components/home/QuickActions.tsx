@@ -29,7 +29,7 @@ export function QuickActions({ C, actions }: { C: NanTheme; actions: QuickAction
 
   const pill = (primary?: boolean) => ({
     flexShrink: 0, height: HEIGHT, minHeight: HEIGHT, padding: '0 14px', borderRadius: HEIGHT / 2, border: 'none',
-    background: primary ? C.blue : C.blueDim, color: primary ? '#fff' : C.blue,
+    background: primary ? C.blue : C.surf2, color: primary ? '#fff' : C.text,
     display: 'flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', lineHeight: 1,
   }) as const
 

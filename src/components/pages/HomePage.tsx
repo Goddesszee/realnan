@@ -169,10 +169,10 @@ export function HomePage() {
   const insights: Insight[] = [
     { id: 'income', tone: 'income', label: 'Income', value: money(current.income) },
     { id: 'spend', tone: 'spend', label: 'Expenditure', value: money(current.expenditure) },
-    { id: 'net', tone: 'net', label: 'Net', value: `${net >= 0 ? '+' : '−'}${money(Math.abs(net))}` },
     // Only shown when the activity actually names a counterparty. Nothing is invented.
-    ...(current.topFrom ? [{ id: 'from', tone: 'from' as const, label: 'Received most from', value: money(current.topFrom.total), sub: `${who(current.topFrom.name)} · ${times(current.topFrom.count)}` }] : []),
     ...(current.topTo ? [{ id: 'to', tone: 'to' as const, label: 'Sent most to', value: money(current.topTo.total), sub: `${who(current.topTo.name)} · ${times(current.topTo.count)}` }] : []),
+    ...(current.topFrom ? [{ id: 'from', tone: 'from' as const, label: 'Received most from', value: money(current.topFrom.total), sub: `${who(current.topFrom.name)} · ${times(current.topFrom.count)}` }] : []),
+    { id: 'net', tone: 'net', label: 'Net', value: `${net >= 0 ? '+' : '−'}${money(Math.abs(net))}` },
   ]
 
   const positionsFor = (sym: 'USDC' | 'EURC' | 'USDT') =>
@@ -184,9 +184,7 @@ export function HomePage() {
         C={C}
         name={name}
         avatarUrl={profile.avatarUrl}
-        showNameNudge={hydrated && !nanHandle}
         onProfile={() => setActiveView('profile')}
-        onGetName={() => setActiveView('nan-name')}
         onSearch={() => setActiveView('search')}
       />
 

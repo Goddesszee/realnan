@@ -53,35 +53,29 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
   if (embedded) {
     const row = {
       width: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10,
-      padding: '8px 8px 8px 12px', minHeight: 56, borderRadius: 14, background: C.surf2, fontFamily: F,
+      padding: '12px 0 0', minHeight: 48, borderTop: `1px solid ${C.bdr}`, fontFamily: F, background: 'transparent',
     } as const
     if (!handle) {
       return (
-        <button onClick={onGetName} className="nan-home-hit" aria-label={`${TITLE}. Claim your NAN name`} style={{ ...row, border: 'none', textAlign: 'left', paddingRight: 12 }}>
-          <span style={{ ...disc, width: 36, height: 36, borderRadius: 18 }}><Link2 size={16} /></span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{TITLE}</span>
-            <span style={{ display: 'block', fontSize: 12, color: C.t2, lineHeight: 1.3 }}>Claim your NAN name to get a pay link</span>
-          </span>
+        <button onClick={onGetName} className="nan-home-hit" aria-label={`${TITLE}. Claim your NAN name`} style={{ ...row, borderLeft: 'none', borderRight: 'none', borderBottom: 'none', textAlign: 'left' }}>
+          <Link2 size={17} color={C.t2} style={{ flexShrink: 0 }} />
+          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 500, color: C.text, ...ellipsis }}>Claim your NAN name to get a pay link</span>
           <ChevronRight size={16} color={C.t3} />
         </button>
       )
     }
-    const small = { width: 40, height: 40, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
+    const ghost = { width: 40, height: 40, borderRadius: 12, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, padding: 0 } as const
     return (
       <div role="group" aria-label="Your pay link" style={row}>
-        <span style={{ ...disc, width: 36, height: 36, borderRadius: 18 }}><Link2 size={16} /></span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 12, color: C.t2, lineHeight: 1.3 }}>Your pay link</span>
-          <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.3, ...ellipsis }}>
-            nanarc.xyz/<span style={{ color: C.blue }}>@{handle}</span>
-          </span>
+        <Link2 size={17} color={C.t2} style={{ flexShrink: 0 }} />
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', ...ellipsis }}>
+          nanarc.xyz/@{handle}
         </span>
-        <button onClick={doCopy} className="nan-home-hit" aria-label={copied ? 'Link copied' : 'Copy pay link'} style={{ ...small, border: 'none', background: copied ? C.green : C.blue, color: '#fff' }}>
-          {copied ? <Check size={17} strokeWidth={2.4} /> : <Copy size={17} />}
+        <button onClick={doCopy} className="nan-home-hit" aria-label={copied ? 'Link copied' : 'Copy pay link'} style={{ ...ghost, color: copied ? C.green : C.t2, marginTop: -6 }}>
+          {copied ? <Check size={18} strokeWidth={2.4} /> : <Copy size={18} />}
         </button>
-        <button onClick={doShare} className="nan-home-hit" aria-label="Share pay link" style={{ ...small, border: `1px solid ${C.bdr2}`, background: C.surf, color: C.text }}>
-          <Share2 size={17} />
+        <button onClick={doShare} className="nan-home-hit" aria-label="Share pay link" style={{ ...ghost, color: C.t2, marginTop: -6, marginRight: -8 }}>
+          <Share2 size={18} />
         </button>
       </div>
     )
