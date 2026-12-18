@@ -266,7 +266,7 @@ export function NanNamePage() {
   useEffect(() => {
     if (!registerSuccess) return
     const { handle } = pendingRef.current
-    onSuccess(handle)
+    onSuccess(handle, registerHash)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [registerSuccess])
 
@@ -287,7 +287,7 @@ export function NanNamePage() {
         const client = createPublicClient({ chain: arc, transport: http('https://rpc.mainnet.arc.io') })
         const receipt = await client.waitForTransactionReceipt({ hash: registerHash, timeout: 30_000 })
         if (!cancelled && receipt.status === 'success') {
-          onSuccess(pendingRef.current.handle)
+          onSuccess(pendingRef.current.handle, registerHash)
         }
       } catch { /* silent — wagmi receipt hook is still running */ }
     }
@@ -327,7 +327,7 @@ export function NanNamePage() {
   }, [registerWrite.error])
 
   // ── success helper ─────────────────────────────────────────────────────────
-  const onSuccess = useCallback((handle: string) => {
+  const onSuccess = useCallback((handle: string, txHash?: string) => {
     setJustRegistered(handle)
     setMyHandle(handle)
     setStoreHandle(handle)   // update global store so ProfilePage shows it immediately
@@ -343,7 +343,8 @@ export function NanNamePage() {
         body: JSON.stringify({
           walletType: 'main', userEmail: st.auth?.email ?? '',
           walletAddress: st.auth?.walletAddress ?? st.auth?.circleWalletAddress ?? st.mainWalletAddress ?? '',
-          type: 'name_registration', amount: price, description: `Registered @${handle} (${duration}y)`, chain: 'Arc',
+          // The server counts this only if txHash verifies on Arc; the amount is read from the chain, not from here.
+          type: 'name_registration', amount: price, description: `Registered @${handle} (${duration}y)`, chain: 'Arc', txHash,
         }),
       }).catch(() => {})
     } catch { /* never block the UI */ }
@@ -459,9 +460,9 @@ export function NanNamePage() {
         if (!internal) throw e2
         op2Hash = await bundler.sendUserOperation({ account, calls: calls2 })
       }
-      await bundler.waitForUserOperationReceipt({ hash: op2Hash })
+      const op2Receipt = await bundler.waitForUserOperationReceipt({ hash: op2Hash })
 
-      onSuccess(h)
+      onSuccess(h, op2Receipt?.receipt?.transactionHash)
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Passkey transaction failed'
       const lower = msg.toLowerCase()

@@ -16,6 +16,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import crypto from 'crypto'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
+import { verifyArcTx, TX_HASH_RE } from './_txverify.js'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -25,7 +26,8 @@ const CORS = {
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
-interface Session { email: string; walletAddress: string; walletId: string; createdAt: number }
+/** `verified` is true only for sessions the server itself issued (found in Redis). Decoded/guessed tokens are never verified. */
+interface Session { email: string; walletAddress: string; walletId: string; createdAt: number; verified?: boolean }
 
 interface FeedbackEntry {
   id: string; userEmail: string; rating: number; comment: string
@@ -68,7 +70,7 @@ async function resolveSession(authHeader: string | undefined, kv: RedisClient): 
   // 1. Try Redis (works for OTP tokens stored at login time)
   try {
     const stored = await kv.get<Session>(`session:${token}`)
-    if (stored?.email) return stored
+    if (stored?.email) return { ...stored, verified: true }
   } catch { /* fall through */ }
 
   // 2. JWT decode — handles Circle userToken (3-part dot-separated JWT)
@@ -517,25 +519,58 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
   if (route === 'tx-track' && req.method === 'POST') {
     const b = (req.body ?? {}) as Record<string, unknown>
     if (!b.type) return res.status(400).json({ success: false, error: 'type required' })
+
+    // Best-effort per-IP rate limit (60/min) so the endpoint can't be used to spam the ledger.
+    const ip = String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
+    try {
+      const rlKey = `rl:txtrack:${ip}`
+      const hits = num(await kv.incr(rlKey))
+      if (hits === 1) await kv.expire(rlKey, 60)
+      if (hits > 60) return res.status(429).json({ success: false, error: 'Too many requests' })
+    } catch { /* rate limit is best-effort */ }
+
     const type = String(b.type).slice(0, 40)
     const walletType = b.walletType === 'agent' ? 'agent' : 'main'
-    const amount = Math.abs(num(b.amount))
-    const walletAddress = String(b.walletAddress ?? sess?.walletAddress ?? '')
-    const userKey = pickUserKey(sess?.email, b.userEmail, walletAddress)
+    const claimedWallet = addr(b.walletAddress ?? sess?.walletAddress)
+    const description = String(b.description ?? type).slice(0, 300)
+    const txHash = String(b.txHash ?? '').trim()
+    const timestamp = new Date().toISOString()
+
+    // Only the chain is trusted. Without a hash that verifies on Arc, the entry is parked
+    // in a separate capped list for review and never touches volume, fees or user history.
+    const v = TX_HASH_RE.test(txHash) ? await verifyArcTx(txHash, claimedWallet) : { verified: false as const, reason: 'no_hash' as const, amount: 0 }
+    if (!v.verified) {
+      try {
+        await kv.lpush('tx:unverified', { id: genId('utx'), type, walletType, walletAddress: claimedWallet, claimedAmount: Math.abs(num(b.amount)), txHash: txHash.slice(0, 80), reason: v.reason, ip, description, timestamp })
+        await kv.ltrim('tx:unverified', 0, 499)
+        await kv.expire('tx:unverified', 60 * 60 * 24 * 30)
+      } catch { /* parking is best-effort */ }
+      return res.status(200).json({ success: true, verified: false, reason: v.reason })
+    }
+
+    const walletAddress = claimedWallet || ('from' in v && v.from ? String(v.from) : '')
+    // Identity comes only from a server-issued session or the chain-verified wallet, never from the request body.
+    const userKey = pickUserKey(sess?.verified ? sess.email : '', walletAddress)
     const record = {
       id: genId('tx'),
       walletType, walletAddress,
       userEmail: userKey || 'anonymous',
-      type, amount,
-      description: String(b.description ?? type).slice(0, 300),
-      counterparty: b.counterparty, txHash: b.txHash,
-      chain: b.chain ?? 'Arc',
-      timestamp: new Date().toISOString(),
+      type, amount: v.amount,
+      description,
+      counterparty: b.counterparty, txHash,
+      chain: 'Arc', verified: true,
+      timestamp,
     }
-    await kv.lpush('tx:ledger', record)
-    await kv.ltrim('tx:ledger', 0, 1999)
-    // Per-wallet index so /api/activity-feed can restore history on any device
-    if (walletAddress) {
+    const hashKey = txHash.toLowerCase()
+    const YEAR = 60 * 60 * 24 * 400
+    // Count each hash once for stats/ledger, no matter how many parties report it.
+    const firstForStats = (await kv.set(`txcounted:${hashKey}`, 1, { nx: true, ex: YEAR })) !== null
+    if (firstForStats) {
+      await kv.lpush('tx:ledger', record)
+      await kv.ltrim('tx:ledger', 0, 1999)
+    }
+    // Per-wallet index so /api/activity-feed can restore history on any device (once per wallet+hash)
+    if (walletAddress && (await kv.set(`txw:${walletAddress.toLowerCase()}:${hashKey}`, 1, { nx: true, ex: YEAR })) !== null) {
       const walletKey = `activity:${walletAddress.toLowerCase()}`
       await kv.lpush(walletKey, record)
       await kv.ltrim(walletKey, 0, 499)          // keep last 500 per wallet
@@ -543,9 +578,9 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     }
     try {
       if (userKey) await upsertUser(kv, userKey, walletType === 'agent' ? { agentWallet: addr(walletAddress) } : { mainWallet: addr(walletAddress) })
-      await countTx(kv, userKey, walletType, type, amount)
+      if (firstForStats) await countTx(kv, userKey, walletType, type, v.amount)
     } catch (e) { console.error('[community] registry update failed:', e) }
-    return res.status(200).json({ success: true, id: record.id })
+    return res.status(200).json({ success: true, verified: true, id: record.id })
   }
 
   type LedgerTx = { id: string; walletType: string; amount: number; type: string; timestamp: string; walletAddress: string; userEmail: string; description: string; txHash?: string; chain?: string }
@@ -573,6 +608,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       mainVolume:  r2(hasStats ? num(stats.mainVolume) : sum(t => t.walletType === 'main')),
       agentVolume: r2(hasStats ? num(stats.agentVolume) : sum(t => t.walletType === 'agent')),
       txCount: hasStats ? num(stats.txCount) : all.length,
+      // Reports that could not be verified on Arc. They are parked for review and excluded from every figure above.
+      unverifiedCount: num(await kv.llen('tx:unverified')),
       byType,
       recent: all.slice(0, 200),
     })

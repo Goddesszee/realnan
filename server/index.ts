@@ -10,6 +10,7 @@ import crypto from 'crypto'
 import path from 'path'
 import fs from 'fs'
 import { createGatewayMiddleware } from '@circle-fin/x402-batching/server'
+import { verifyArcTx, TX_HASH_RE } from '../api/_txverify.js'
 
 // ── Persistence helpers ───────────────────────────────────────────────────────
 // Stores are persisted to DATA_DIR as JSON files so they survive Railway restarts.
@@ -1576,24 +1577,38 @@ app.get('/api/admin/analytics', requireAdmin, (_req, res) => {
 
 // ── Transaction tracker ───────────────────────────────────────────────────────
 // Called by the frontend whenever a transaction completes (main wallet or agent).
-app.post('/api/tx-track', (req, res) => {
+app.post('/api/tx-track', async (req, res) => {
   const session = getSession(req.headers.authorization)
   const body = req.body as Partial<TxRecord>
-  if (!body.type || body.amount === undefined) {
-    res.status(400).json({ success: false, error: 'type and amount required' })
+  if (!body.type) {
+    res.status(400).json({ success: false, error: 'type required' })
+    return
+  }
+  // Only the chain is trusted: a report counts toward volume only if its txHash verifies on Arc.
+  // The amount is taken from the chain, and the wallet must have taken part in the transaction.
+  const claimedWallet = /^0x[0-9a-fA-F]{40}$/.test(String(body.walletAddress ?? '')) ? String(body.walletAddress) : ''
+  const txHash = String(body.txHash ?? '').trim()
+  const v = TX_HASH_RE.test(txHash) ? await verifyArcTx(txHash, claimedWallet) : null
+  if (!v || !v.verified) {
+    console.warn(`[tx-track] unverified report ignored (${v ? v.reason : 'no_hash'}) type=${String(body.type).slice(0, 40)}`)
+    res.json({ success: true, verified: false, reason: v ? v.reason : 'no_hash' })
+    return
+  }
+  if (txLedger.some(t => t.txHash?.toLowerCase() === txHash.toLowerCase())) {
+    res.json({ success: true, verified: true, duplicate: true })
     return
   }
   const record: TxRecord = {
     id: `tx-${genToken(8)}`,
-    walletType: body.walletType ?? 'main',
-    walletAddress: body.walletAddress ?? session?.walletAddress ?? 'unknown',
-    userEmail: session?.email ?? body.userEmail ?? 'anonymous',
+    walletType: body.walletType === 'agent' ? 'agent' : 'main',
+    walletAddress: claimedWallet || v.from || 'unknown',
+    userEmail: session?.email ?? 'anonymous',
     type: body.type,
-    amount: Math.abs(Number(body.amount)),
+    amount: v.amount,
     description: String(body.description ?? body.type),
     counterparty: body.counterparty,
-    txHash: body.txHash,
-    chain: body.chain ?? 'Arc',
+    txHash,
+    chain: 'Arc',
     timestamp: new Date().toISOString(),
   }
   txLedger.unshift(record)
