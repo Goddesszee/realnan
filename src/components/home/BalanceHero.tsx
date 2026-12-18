@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { Eye, EyeOff, RefreshCw } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, RefreshCw } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { NanLogo } from '../NanLogo'
 import { F, NUM, R, SECTION_GAP } from './shared'
@@ -26,6 +26,8 @@ interface Props {
   children?: ReactNode
   /** Rendered under a hairline at the bottom of the card (recent transactions). */
   footer?: ReactNode
+  /** Tapping the balance opens the accounts sheet. */
+  onOpenAccounts: () => void
 }
 
 function Figure({ C, text, symbol }: { C: NanTheme; text: string; symbol: string }) {
@@ -43,7 +45,7 @@ function Figure({ C, text, symbol }: { C: NanTheme; text: string; symbol: string
 
 export function BalanceHero({
   C, hidden, onToggleHidden, isLoading, hasWallet, hydrated,
-  headline, currencyCode, symbol, subline, updatedAt, onRefresh, children, footer,
+  headline, currencyCode, symbol, subline, updatedAt, onRefresh, children, footer, onOpenAccounts,
 }: Props) {
   const ghost = {
     width: 32, height: 32, borderRadius: 16, border: 'none', background: 'transparent', color: C.t3, padding: 0, flexShrink: 0,
@@ -78,15 +80,27 @@ export function BalanceHero({
             )}
           </div>
 
-          <div aria-live="polite" style={{ minHeight: 44, display: 'flex', alignItems: 'center', marginTop: 2 }}>
-            {isLoading ? (
-              <div style={{ width: 170, height: 36, borderRadius: 10, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
-            ) : hidden ? (
-              <span style={{ fontSize: 'clamp(32px, 9.5vw, 40px)', fontWeight: 700, letterSpacing: '0.08em', color: C.text, lineHeight: 1.1 }}>••••••</span>
-            ) : (
-              <Figure C={C} text={headline} symbol={symbol} />
-            )}
-          </div>
+          <button
+            onClick={onOpenAccounts}
+            className="nan-home-hit"
+            aria-haspopup="dialog"
+            aria-label="Show accounts"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 2, padding: 0, border: 'none',
+              background: 'none', textAlign: 'left', fontFamily: F, color: C.text, maxWidth: '100%',
+            }}
+          >
+            <span aria-live="polite" style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+              {isLoading ? (
+                <span style={{ display: 'block', width: 170, height: 36, borderRadius: 10, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
+              ) : hidden ? (
+                <span style={{ fontSize: 'clamp(32px, 9.5vw, 40px)', fontWeight: 700, letterSpacing: '0.08em', color: C.text, lineHeight: 1.1 }}>••••••</span>
+              ) : (
+                <Figure C={C} text={headline} symbol={symbol} />
+              )}
+            </span>
+            <ChevronDown size={20} color={C.t3} style={{ flexShrink: 0, marginTop: 6 }} />
+          </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4, fontSize: 13, color: C.t2, ...NUM }}>
             <span style={{ fontWeight: 600 }}>{currencyCode}</span>

@@ -17,3 +17,12 @@
   .nan-home-hit { transition: none; }
   .nan-home-hit:active { transform: none; }
 }
+
+/* Bottom sheet (accounts) */
+@keyframes nan-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes nan-sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+.nan-sheet-backdrop { animation: nan-sheet-fade .16s ease-out; }
+.nan-sheet { animation: nan-sheet-up .2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .nan-sheet-backdrop, .nan-sheet { animation: none; }
+}

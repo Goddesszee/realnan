@@ -17,6 +17,8 @@ interface Props {
   other: { networks: number; totalUsd: string }
   onOtherChains: () => void
   onRewards: () => void
+  /** Inside the accounts sheet: no card chrome and no title (the sheet provides both). */
+  bare?: boolean
 }
 
 function Row({ C, label, icon, name, sub, right, onClick, divider }: {
@@ -56,16 +58,18 @@ function Disc({ C, Icon }: { C: NanTheme; Icon: ElementType }) {
   )
 }
 
-export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal, other, onOtherChains, onRewards }: Props) {
+export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal, other, onOtherChains, onRewards, bare }: Props) {
   return (
     <section
       aria-label="Accounts"
-      style={{
-        background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, overflow: 'hidden', marginBottom: 12, fontFamily: F,
-        boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04)',
-      }}
+      style={bare
+        ? { fontFamily: F }
+        : {
+            background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, overflow: 'hidden', marginBottom: 12, fontFamily: F,
+            boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04)',
+          }}
     >
-      <h2 style={{ margin: 0, padding: '14px 16px 6px', fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em' }}>Accounts</h2>
+      {!bare && <h2 style={{ margin: 0, padding: '14px 16px 6px', fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em' }}>Accounts</h2>}
 
       <Row
         C={C} divider={false} label="USDC balance on Arc"

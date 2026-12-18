@@ -18,6 +18,8 @@ import { HomeHeader } from '../home/HomeHeader'
 import { BalanceHero } from '../home/BalanceHero'
 import { QuickActions, type QuickAction } from '../home/QuickActions'
 import { AccountCards } from '../home/AccountCards'
+import { AccountsSheet } from '../home/AccountsSheet'
+import { MonthSummary } from '../home/MonthSummary'
 import { FxTicker, type FxPair } from '../home/FxTicker'
 import { PayLinkCard } from '../home/PayLinkCard'
 import { RecentActivity } from '../home/RecentActivity'
@@ -87,6 +89,7 @@ export function HomePage() {
   const [hydrated,    setHydrated]    = useState(false)
   const [tokenSheet,  setTokenSheet]  = useState<'USDC' | 'EURC' | 'USDT' | null>(null)
   const [rewardsOpen, setRewardsOpen] = useState(false)
+  const [accountsOpen, setAccountsOpen] = useState(false)
 
   /* eslint-disable react/set-state-in-effect */
   useEffect(() => { setHydrated(true) }, [])
@@ -117,6 +120,30 @@ export function HomePage() {
     { id: 'ai',      label: 'NAN AI',  Icon: Bot,             ai: true, onClick: () => setActiveView('agent') },
   ]
 
+  // Income and spending for the current calendar month, from this wallet's confirmed activity.
+  const month = useMemo(() => {
+    const now = new Date()
+    let income = 0, spending = 0
+    for (const i of activity) {
+      const d = new Date(i.timestamp)
+      if (d.getFullYear() !== now.getFullYear() || d.getMonth() !== now.getMonth()) continue
+      if (i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge') continue
+      const amt = Math.abs(Number(i.amount)) || 0
+      if (i.sign === '+') income += amt
+      else if (i.type !== 'request') spending += amt
+    }
+    return { income, spending, label: now.toLocaleDateString('en', { month: 'long' }) }
+  }, [activity])
+
+  // Same display currency as the balance: converted with the live rate when one is set, otherwise USD.
+  const money = (usd: number) => {
+    const local = totalLocalNumber ? localCcy.localNumber(usd) : null
+    return local
+      ? `${currencySymbol(localCcy.code)}${local}`
+      : `$${usd.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  }
+  const net = month.income - month.spending
+
   const positionsFor = (sym: 'USDC' | 'EURC' | 'USDT') =>
     portfolio.networks.flatMap(n => n.positions.filter(p => p.symbol === sym))
 
@@ -138,6 +165,7 @@ export function HomePage() {
             C={C}
             hidden={hidden}
             onToggleHidden={() => setHidden(h => !h)}
+            onOpenAccounts={() => setAccountsOpen(true)}
             isLoading={portfolio.isLoading}
             hasWallet={hasWallet}
             hydrated={hydrated}
@@ -157,29 +185,45 @@ export function HomePage() {
               />
             }
           >
-            <QuickActions C={C} actions={actions} />
+            <div style={{ display: 'grid', gap: 12 }}>
+              <QuickActions C={C} actions={actions} />
+              <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} embedded />
+            </div>
           </BalanceHero>
         </div>
 
         <div style={{ minWidth: 0 }}>
+          <MonthSummary
+            C={C}
+            month={month.label}
+            income={money(month.income)}
+            spending={money(month.spending)}
+            net={`${net >= 0 ? '+' : '−'}${money(Math.abs(net))}`}
+            netPositive={net > 0}
+            hidden={hidden}
+          />
+
+          <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
+        </div>
+      </div>
+
+      {accountsOpen && (
+        <AccountsSheet C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
           <AccountCards
             C={C}
+            bare
             hidden={hidden}
             isLoading={portfolio.isLoading}
             usdc={portfolio.byToken.USDC.quantity}
             eurc={portfolio.byToken.EURC.quantity}
             local={localCard}
-            onLocal={nairaRampVisible() ? () => setActiveView('cashout') : undefined}
+            onLocal={nairaRampVisible() ? () => { setAccountsOpen(false); setActiveView('cashout') } : undefined}
             other={{ networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
-            onOtherChains={() => setTokenSheet('USDC')}
-            onRewards={() => setRewardsOpen(true)}
+            onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
+            onRewards={() => { setAccountsOpen(false); setRewardsOpen(true) }}
           />
-
-          <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} />
-
-          <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
-        </div>
-      </div>
+        </AccountsSheet>
+      )}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
 
