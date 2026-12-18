@@ -1,29 +1,27 @@
 import type { ElementType } from 'react'
 import { Sparkles } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import { F } from './shared'
+import { F, SECTION_GAP } from './shared'
 
 export interface QuickAction {
   id: string
   label: string
   Icon: ElementType
   onClick: () => void
+  /** The single blue action. */
   primary?: boolean
-  /** Marks the AI entry with a small sparkle badge. */
+  /** Adds the small sparkle badge for the AI entry. */
   ai?: boolean
 }
 
-/**
- * Four equal columns on every screen width. Primary action is electric blue; the rest sit on
- * a theme surface with a visible border and a dark (theme text) icon, so nothing depends on
- * the page background. A div with role="group", not <nav>: global light-mode rules restyle <nav>.
- */
 export function QuickActions({ C, actions }: { C: NanTheme; actions: QuickAction[] }) {
   return (
-    <div
-      role="group"
+    <nav
       aria-label="Quick actions"
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))`, gap: 8, marginBottom: 16, fontFamily: F }}
+      style={{
+        display: 'grid', gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))`, gap: 8,
+        marginBottom: SECTION_GAP, fontFamily: F,
+      }}
     >
       {actions.map(({ id, label, Icon, onClick, primary, ai }) => (
         <button
@@ -31,32 +29,32 @@ export function QuickActions({ C, actions }: { C: NanTheme; actions: QuickAction
           onClick={onClick}
           className="nan-home-hit"
           style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
-            background: 'none', border: 'none', padding: '2px 0', minWidth: 0, fontFamily: F,
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+            background: 'none', border: 'none', padding: '2px 0', fontFamily: F, minWidth: 0, color: C.text,
           }}
         >
           <span style={{
-            position: 'relative', width: 52, height: 52, borderRadius: 26, flexShrink: 0,
+            position: 'relative', width: 56, height: 56, borderRadius: 28,
             background: primary ? C.blue : C.surf,
             border: primary ? 'none' : `1px solid ${C.bdr2}`,
-            color: primary ? '#FFFFFF' : C.text,
-            boxShadow: !primary && !C.isDark ? '0 1px 2px rgba(16,24,40,0.06)' : 'none',
+            color: primary ? '#fff' : C.text,
+            boxShadow: primary ? '0 6px 16px rgba(22,119,255,0.28)' : 'none',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
-            <Icon size={22} strokeWidth={primary ? 2.2 : 1.9} />
+            <Icon size={22} strokeWidth={primary ? 2.1 : 1.8} />
             {ai && (
               <span style={{
-                position: 'absolute', top: -2, right: -2, width: 16, height: 16, borderRadius: 8,
+                position: 'absolute', top: -1, right: -1, width: 17, height: 17, borderRadius: 9,
                 background: C.blue, border: `2px solid ${C.bg}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
-                <Sparkles size={8} color="#FFFFFF" strokeWidth={2.6} />
+                <Sparkles size={8} color="#fff" strokeWidth={2.6} />
               </span>
             )}
           </span>
-          <span style={{ fontSize: 12, fontWeight: 600, color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
+          <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{label}</span>
         </button>
       ))}
-    </div>
+    </nav>
   )
 }

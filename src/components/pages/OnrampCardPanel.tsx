@@ -6,7 +6,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { CreditCard, Loader2, CheckCircle2 } from 'lucide-react'
 
 const F    = "'Inter', -apple-system, sans-serif"
-const BLUE = '#2563EB'
+const BLUE = '#1677FF'
 const GREEN = '#16A34A'
 const GREEN_L = '#DCFCE7'
 
@@ -149,7 +149,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
           fontSize: 16, fontWeight: 700,
           cursor: (state === 'loading' || amount <= 0) ? 'not-allowed' : 'pointer',
           fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
-          boxShadow: (state === 'loading' || amount <= 0) ? 'none' : '0 4px 24px rgba(37,99,235,0.30)',
+          boxShadow: (state === 'loading' || amount <= 0) ? 'none' : '0 4px 24px rgba(22,119,255,0.30)',
           transition: 'all 0.15s' }}>
         {state === 'loading'
           ? <><Loader2 size={18} style={{ animation: 'onramp-spin 1s linear infinite' }} />Opening checkout…</>

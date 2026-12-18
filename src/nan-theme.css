@@ -1,40 +1,41 @@
 /* ═══════════════════════════════════════════════════════
-   NAN DESIGN SYSTEM — v5.0
-   Brand: Electric Blue #2563EB · Deep Navy #0B0F19 · White #F9FAFB
-   Premium, professional, clean. Blue for actions — nowhere else.
+   NAN DESIGN SYSTEM — v6.0
+   Midnight #090B10 · Graphite #171B24 · Electric Blue #1677FF
+   White #FFFFFF · Soft #F5F7FA · Grey #929BAA · Border #E7EAF0
+   Black and white are the foundation. Blue is for actions and active states.
 ═══════════════════════════════════════════════════════ */
 
 :root {
   /* ── Core backgrounds ── */
-  --nan-bg:        #0B0F19;
-  --nan-bg-2:      #0F1520;
-  --nan-surface:   #111827;
-  --nan-surface-2: #1A2235;
-  --nan-surface-3: #202C42;
+  --nan-bg:        #090B10;
+  --nan-bg-2:      #0D1017;
+  --nan-surface:   #171B24;
+  --nan-surface-2: #202632;
+  --nan-surface-3: #2A3140;
 
   /* ── Borders ── */
-  --nan-border:    rgba(255,255,255,0.07);
-  --nan-border-2:  rgba(255,255,255,0.13);
+  --nan-border:    #292D38;
+  --nan-border-2:  #363C4A;
 
   /* ── Brand blue — single source of truth ── */
-  --nan-blue:       #2563EB;
-  --nan-blue-dim:   rgba(37,99,235,0.10);
-  --nan-blue-glow:  rgba(37,99,235,0.22);
-  --nan-blue-hover: #2563EB;
+  --nan-blue:       #1677FF;
+  --nan-blue-dim:   rgba(22,119,255,0.12);
+  --nan-blue-glow:  rgba(22,119,255,0.24);
+  --nan-blue-hover: #0F68E8;
 
   /* ── Text ── */
   --nan-white:  #FFFFFF;
-  --nan-text:   #F9FAFB;
-  --nan-text-2: #9CA3AF;
-  --nan-text-3: #4B5563;
+  --nan-text:   #F5F7FA;
+  --nan-text-2: #A6AEBB;
+  --nan-text-3: #6B7384;
 
   /* ── Semantic ── */
-  --nan-green:      #10B981;
-  --nan-green-dim:  rgba(16,185,129,0.10);
+  --nan-green:      #22C55E;
+  --nan-green-dim:  rgba(34,197,94,0.12);
   --nan-red:        #EF4444;
-  --nan-red-dim:    rgba(239,68,68,0.10);
+  --nan-red-dim:    rgba(239,68,68,0.12);
   --nan-gold:       #F59E0B;
-  --nan-gold-dim:   rgba(245,158,11,0.10);
+  --nan-gold-dim:   rgba(245,158,11,0.12);
 
   /* ── Spacing / Radii ── */
   --nan-r-sm:  8px;
@@ -47,43 +48,43 @@
   --nan-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
 
   /* ── v3 no-dash aliases (used by legacy CSS classes + UI atom inline styles) ── */
-  --nan-bdr:      rgba(255,255,255,0.07);
-  --nan-bdr2:     rgba(255,255,255,0.13);
-  --nan-surface2: #1A2235;
-  --nan-surface3: #202C42;
-  --nan-text2:    #9CA3AF;
-  --nan-text3:    #4B5563;
+  --nan-bdr:      #292D38;
+  --nan-bdr2:     #363C4A;
+  --nan-surface2: #202632;
+  --nan-surface3: #2A3140;
+  --nan-text2:    #A6AEBB;
+  --nan-text3:    #6B7384;
 }
 
 /* ── Light mode ── */
 [data-theme="light"] {
-  --nan-bg:        #F4F6F9;
-  --nan-bg-2:      #ECEEF2;
+  --nan-bg:        #F5F7FA;
+  --nan-bg-2:      #ECEFF4;
   --nan-surface:   #FFFFFF;
-  --nan-surface-2: #F2F4F7;
-  --nan-surface-3: #E8EBF0;
-  --nan-border:    rgba(0,0,0,0.07);
-  --nan-border-2:  rgba(0,0,0,0.12);
-  --nan-blue:       #2563EB;
-  --nan-blue-dim:   rgba(37,99,235,0.08);
-  --nan-blue-glow:  rgba(37,99,235,0.18);
-  --nan-blue-hover: #2563EB;
-  --nan-text:   #111827;
-  --nan-text-2: #4B5563;
-  --nan-text-3: #9CA3AF;
-  --nan-green:     #059669;
-  --nan-green-dim: rgba(5,150,105,0.09);
+  --nan-surface-2: #F0F2F6;
+  --nan-surface-3: #E7EAF0;
+  --nan-border:    #E7EAF0;
+  --nan-border-2:  #D7DCE5;
+  --nan-blue:       #1677FF;
+  --nan-blue-dim:   rgba(22,119,255,0.08);
+  --nan-blue-glow:  rgba(22,119,255,0.18);
+  --nan-blue-hover: #0F68E8;
+  --nan-text:   #090B10;
+  --nan-text-2: #5B6472;
+  --nan-text-3: #929BAA;
+  --nan-green:     #16A34A;
+  --nan-green-dim: rgba(22,163,74,0.09);
   --nan-red:       #DC2626;
   --nan-red-dim:   rgba(220,38,38,0.09);
   --nan-gold:      #D97706;
   --nan-gold-dim:  rgba(217,119,6,0.09);
   /* v3 no-dash aliases */
-  --nan-bdr:      rgba(0,0,0,0.08);
-  --nan-bdr2:     rgba(0,0,0,0.14);
-  --nan-surface2: #F0F2F5;
-  --nan-surface3: #E5E8EF;
-  --nan-text2:    #4B5563;
-  --nan-text3:    #9CA3AF;
+  --nan-bdr:      #E7EAF0;
+  --nan-bdr2:     #D7DCE5;
+  --nan-surface2: #F0F2F6;
+  --nan-surface3: #E7EAF0;
+  --nan-text2:    #5B6472;
+  --nan-text3:    #929BAA;
 }
 
 /* ── Light mode — force app shell chrome ── */
@@ -225,11 +226,11 @@ html, body, #root {
 
 .nan-btn-primary {
   background: var(--nan-blue); color: #fff;
-  box-shadow: 0 2px 12px rgba(37,99,235,0.28);
+  box-shadow: 0 2px 12px rgba(22,119,255,0.28);
 }
 .nan-btn-primary:hover:not(:disabled) {
   background: var(--nan-blue-hover);
-  box-shadow: 0 4px 20px rgba(37,99,235,0.38);
+  box-shadow: 0 4px 20px rgba(22,119,255,0.38);
 }
 
 .nan-btn-secondary {
@@ -398,7 +399,7 @@ html, body, #root {
 }
 .nan-action-btn:hover { background: var(--nan-surface-2); border-color: var(--nan-border-2); transform: translateY(-1px); }
 .nan-action-btn.primary-action { background: var(--nan-blue-dim); border-color: var(--nan-blue-glow); }
-.nan-action-btn.primary-action:hover { background: rgba(37,99,235,0.16); }
+.nan-action-btn.primary-action:hover { background: rgba(22,119,255,0.16); }
 .nan-action-icon {
   width: 36px; height: 36px; border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
@@ -579,5 +580,14 @@ html, body, #root {
 /* Account cards: horizontal carousel on mobile, a grid on desktop */
 @media (min-width: 1100px) {
   .nan-home-accounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; scroll-snap-type: none; }
+  .nan-home-accounts > * { width: auto !important; }
+}
+
+/* ── Home: accounts carousel (mobile) → grid (tablet/desktop) ── */
+.nan-home-accounts { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none; margin: 0 -16px; padding: 0 16px 2px; scroll-padding-left: 16px; }
+.nan-home-accounts::-webkit-scrollbar { display: none; }
+.nan-home-accounts > * { scroll-snap-align: start; }
+@media (min-width: 640px) {
+  .nan-home-accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); overflow: visible; margin: 0; padding: 0; scroll-snap-type: none; }
   .nan-home-accounts > * { width: auto !important; }
 }

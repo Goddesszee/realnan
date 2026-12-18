@@ -11,7 +11,7 @@
  *
  * NAN Brand Direction
  * -------------------
- * Premium, professional, clean. Electric blue (#2563EB) as the sole
+ * Premium, professional, clean. Electric blue (#1677FF) as the sole
  * accent. Deep navy backgrounds. Restrained use of color — only for
  * meaningful signals (actions, status, highlights).
  */
@@ -39,19 +39,19 @@ export interface NanTheme {
 // ── DARK palette ─────────────────────────────────────────────────────────────
 // Deep navy + electric blue. Restrained — no purple, no neon.
 const DARK: NanTheme = {
-  bg:      '#0B0F19',
-  surf:    '#111827',
-  surf2:   '#1A2235',
-  surf3:   '#202C42',
-  bdr:     'rgba(255,255,255,0.07)',
-  bdr2:    'rgba(255,255,255,0.13)',
-  text:    '#F9FAFB',
-  t2:      '#9CA3AF',
-  t3:      '#4B5563',
-  blue:    '#2563EB',
-  blueDim: 'rgba(37,99,235,0.10)',
-  blueBd:  'rgba(37,99,235,0.28)',
-  green:   '#10B981',
+  bg:      '#090B10',
+  surf:    '#171B24',
+  surf2:   '#202632',
+  surf3:   '#2A3140',
+  bdr:     '#292D38',
+  bdr2:    '#363C4A',
+  text:    '#F5F7FA',
+  t2:      '#A6AEBB',
+  t3:      '#6B7384',
+  blue:    '#1677FF',
+  blueDim: 'rgba(22,119,255,0.12)',
+  blueBd:  'rgba(22,119,255,0.32)',
+  green:   '#22C55E',
   red:     '#EF4444',
   gold:    '#F59E0B',
   isDark:  true,
@@ -60,19 +60,19 @@ const DARK: NanTheme = {
 // ── LIGHT palette ─────────────────────────────────────────────────────────────
 // Clean white + electric blue. High contrast, minimal shadows.
 const LIGHT: NanTheme = {
-  bg:      '#F4F6F9',
+  bg:      '#F5F7FA',
   surf:    '#FFFFFF',
-  surf2:   '#F2F4F7',
-  surf3:   '#E8EBF0',
-  bdr:     'rgba(0,0,0,0.07)',
-  bdr2:    'rgba(0,0,0,0.12)',
-  text:    '#111827',
-  t2:      '#4B5563',
-  t3:      '#9CA3AF',
-  blue:    '#2563EB',
-  blueDim: 'rgba(37,99,235,0.08)',
-  blueBd:  'rgba(37,99,235,0.22)',
-  green:   '#059669',
+  surf2:   '#F0F2F6',
+  surf3:   '#E7EAF0',
+  bdr:     '#E7EAF0',
+  bdr2:    '#D7DCE5',
+  text:    '#090B10',
+  t2:      '#5B6472',
+  t3:      '#929BAA',
+  blue:    '#1677FF',
+  blueDim: 'rgba(22,119,255,0.08)',
+  blueBd:  'rgba(22,119,255,0.24)',
+  green:   '#16A34A',
   red:     '#DC2626',
   gold:    '#D97706',
   isDark:  false,

@@ -148,7 +148,7 @@ export function MorePage() {
             >
               <div style={{
                 width: 32, height: 32, borderRadius: 9, flexShrink: 0,
-                background: 'rgba(37,99,235,0.10)', border: '1px solid rgba(37,99,235,0.18)',
+                background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.18)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 <Shield size={15} color={C.blue} strokeWidth={1.8} />

@@ -34,7 +34,7 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 // ── Constants ──────────────────────────────────────────────────────────────────
 const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
-const BLUE  = '#2563EB'
+const BLUE  = '#1677FF'
 const BG    = '#F3F4F6'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
@@ -209,7 +209,7 @@ function WalletPayPanel({
           color: (busy || noAmt) ? TEXT3 : '#fff',
           fontSize: 16, fontWeight: 700, cursor: (busy || noAmt) ? 'not-allowed' : 'pointer',
           fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          boxShadow: (busy || noAmt) ? 'none' : `0 4px 16px rgba(37,99,235,0.3)`,
+          boxShadow: (busy || noAmt) ? 'none' : `0 4px 16px rgba(22,119,255,0.3)`,
           transition: 'all 0.15s' }}>
         {switching ? 'Switching to Arc…'
           : isPending ? 'Approve in wallet…'
@@ -503,7 +503,7 @@ function SuccessScreen({ txHash, handle, amount }: { txHash: string; handle: str
             style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none',
               color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              boxShadow: '0 4px 16px rgba(37,99,235,0.25)' }}>
+              boxShadow: '0 4px 16px rgba(22,119,255,0.25)' }}>
             <Share2 size={14} />Share receipt
           </button>
           <button onClick={copyLink}

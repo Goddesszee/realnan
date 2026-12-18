@@ -131,13 +131,15 @@ export function HomePage() {
       <div className="nan-home-cols">
         <div style={{ minWidth: 0 }}>
           <BalanceHero
+            C={C}
             hidden={hidden}
             onToggleHidden={() => setHidden(h => !h)}
             isLoading={portfolio.isLoading}
             hasWallet={hasWallet}
             hydrated={hydrated}
             headline={totalLocalNumber ?? displayTotal}
-            currencyLabel={totalLocalNumber ? localCcy.code : 'USD'}
+            currencyCode={totalLocalNumber ? localCcy.code : 'USD'}
+            symbol={totalLocalNumber ? '' : '$'}
             subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
             updatedAt={portfolio.lastUpdated}
             onRefresh={() => portfolio.refetch()}
@@ -167,6 +169,7 @@ export function HomePage() {
             activity={activity}
             onViewAll={() => setActiveView('activity')}
             onSend={() => setActiveView('send')}
+            onReceive={() => setActiveView('receive')}
           />
           <div style={{ marginTop: 16 }}>
             <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />

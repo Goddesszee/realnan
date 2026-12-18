@@ -7,14 +7,14 @@ export const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 /** Financial figures always use tabular numerals so digits line up. */
 export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
 
-/** The balance card is NAN midnight black in both themes. */
-export const HERO = {
-  bg: '#090B10',
-  graphite: '#171B24',
-  border: 'rgba(255,255,255,0.08)',
-  text: '#FFFFFF',
-  t2: '#929BAA',
-  chipBd: 'rgba(255,255,255,0.12)',
-} as const
-
 export const ellipsis: CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+
+/** Spacing scale (px) and corner radii used across the dashboard. */
+export const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const
+export const R = { card: 16, control: 12, pill: 999 } as const
+
+/** Vertical rhythm between top-level dashboard sections. */
+export const SECTION_GAP = 24
+
+/** Section title typography (medium weight, consistent everywhere). */
+export const sectionTitle: CSSProperties = { margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 }

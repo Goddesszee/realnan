@@ -64,8 +64,8 @@ function computeTotals(items: InvoiceLineItem[]) {
 function makeStatusMeta(blue: string, green: string, red: string, t3: string, surf2: string): Record<InvoiceStatus, { label: string; color: string; bg: string }> {
   return {
     draft:          { label: 'Draft',     color: t3,    bg: surf2 },
-    sent:           { label: 'Sent',      color: blue,  bg: 'rgba(37,99,235,0.10)' },
-    viewed:         { label: 'Viewed',    color: blue,  bg: 'rgba(37,99,235,0.10)' },
+    sent:           { label: 'Sent',      color: blue,  bg: 'rgba(22,119,255,0.10)' },
+    viewed:         { label: 'Viewed',    color: blue,  bg: 'rgba(22,119,255,0.10)' },
     partially_paid: { label: 'Partial',   color: AMBER, bg: 'rgba(245,158,11,0.10)' },
     paid:           { label: 'Paid',      color: green, bg: 'rgba(34,197,94,0.10)' },
     overdue:        { label: 'Overdue',   color: red,   bg: 'rgba(239,68,68,0.10)' },
@@ -119,7 +119,7 @@ function CurrencyPicker({ value, onChange }: { value: string; onChange: (v: stri
             <div style={{ height: 1, background: 'var(--nan-border)' }} />
             {CURRENCIES.map(c => (
               <button key={c} type="button" onClick={() => { onChange(c); setOpen(false) }}
-                style={{ width: '100%', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 12, background: c === value ? 'rgba(37,99,235,0.08)' : 'transparent', border: 'none', borderBottom: '1px solid var(--nan-border)', cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
+                style={{ width: '100%', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 12, background: c === value ? 'rgba(22,119,255,0.08)' : 'transparent', border: 'none', borderBottom: '1px solid var(--nan-border)', cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
                 <TokenLogo symbol={c} size={24} />
                 <span style={{ fontSize: 15, fontWeight: 600, color: c === value ? 'var(--nan-blue)' : 'var(--nan-text)', flex: 1, textAlign: 'left' }}>{c}</span>
                 {c === value && <Check size={16} color="var(--nan-blue)" />}
@@ -163,8 +163,8 @@ function AutopayToggle({ invoice, recurringTasks, addRecurringTask, updateRecurr
   }, [autopayTask, isEnabled, invoice, addRecurringTask, updateRecurringTask])
 
   return (
-    <div style={{ background: surf, border: `1px solid ${isEnabled ? 'rgba(37,99,235,0.3)' : bdr}`, borderRadius: 14, padding: '14px 16px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
-      <div style={{ width: 38, height: 38, borderRadius: 11, background: isEnabled ? 'rgba(37,99,235,0.08)' : surf2, border: `1px solid ${isEnabled ? 'rgba(37,99,235,0.2)' : bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+    <div style={{ background: surf, border: `1px solid ${isEnabled ? 'rgba(22,119,255,0.3)' : bdr}`, borderRadius: 14, padding: '14px 16px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ width: 38, height: 38, borderRadius: 11, background: isEnabled ? 'rgba(22,119,255,0.08)' : surf2, border: `1px solid ${isEnabled ? 'rgba(22,119,255,0.2)' : bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         <RefreshCw size={17} color={isEnabled ? blue : t3} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -699,7 +699,7 @@ export function InvoicePage() {
                 {/* Name + ref + type pill */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                    <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: isQuick ? 'rgba(16,185,129,0.10)' : 'rgba(37,99,235,0.08)', color: isQuick ? 'var(--nan-green)' : BLUE, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                    <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: isQuick ? 'rgba(16,185,129,0.10)' : 'rgba(22,119,255,0.08)', color: isQuick ? 'var(--nan-green)' : BLUE, whiteSpace: 'nowrap', flexShrink: 0 }}>
                       {isQuick ? 'REQUEST' : 'INVOICE'}
                     </span>
                   </div>
@@ -799,7 +799,7 @@ export function InvoicePage() {
           )
         })()}
 
-        <div style={{ background: 'rgba(37,99,235,0.06)', border: `1px solid rgba(37,99,235,0.12)`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
+        <div style={{ background: 'rgba(22,119,255,0.06)', border: `1px solid rgba(22,119,255,0.12)`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 8 }}>Payment link</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ flex: 1, fontSize: 12, color: T2, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{payLink}</div>

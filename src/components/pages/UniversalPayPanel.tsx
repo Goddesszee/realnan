@@ -33,7 +33,7 @@ import { toast } from 'sonner'
 // ── Design tokens (match PayByNamePage light theme) ──────────────────────────
 const F     = "'Inter', -apple-system, sans-serif"
 const MONO  = "'JetBrains Mono', Menlo, monospace"
-const BLUE  = '#2563EB'
+const BLUE  = '#1677FF'
 const BLUE_L = '#EFF6FF'
 const BLUE_M = '#BFDBFE'
 const SURF  = '#FFFFFF'
@@ -263,7 +263,7 @@ function pickRoute(balances: TokenBalance[], amountUsdc: number): Route | null {
 // ── Spinner ──────────────────────────────────────────────────────────────────
 function Spin({ size = 18 }: { size?: number }) {
   return (
-    <span style={{ width: size, height: size, border: `2.5px solid rgba(37,99,235,0.2)`,
+    <span style={{ width: size, height: size, border: `2.5px solid rgba(22,119,255,0.2)`,
       borderTopColor: BLUE, borderRadius: '50%', display: 'inline-block',
       animation: 'upSpin 0.8s linear infinite', flexShrink: 0 }} />
   )
@@ -273,7 +273,7 @@ function Spin({ size = 18 }: { size?: number }) {
 function ChainBadge({ chain, token }: { chain: string; token: string }) {
   const CHAIN_COLORS: Record<string, string> = {
     Ethereum: '#627EEA', Base: '#0052FF', Arbitrum: '#28A0F0',
-    Polygon: '#8247E5', Optimism: '#FF0420', Arc: '#2563EB',
+    Polygon: '#8247E5', Optimism: '#FF0420', Arc: '#1677FF',
   }
   const color = CHAIN_COLORS[chain] ?? '#6B7280'
   return (
@@ -580,7 +580,7 @@ export function UniversalPayPanel({
           style={{ width: '100%', height: 54, borderRadius: 14, background: BLUE, border: 'none',
             color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: F,
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            boxShadow: '0 4px 20px rgba(37,99,235,0.35)', transition: 'all 0.15s' }}>
+            boxShadow: '0 4px 20px rgba(22,119,255,0.35)', transition: 'all 0.15s' }}>
           <Zap size={18} />
           {route.type === 'transfer' ? `Send ${fmt(amount)} USDC` : route.type === 'bridge' ? 'Bridge & Pay' : 'Swap & Pay'}
         </button>
@@ -644,7 +644,7 @@ export function UniversalPayPanel({
             border: scanning ? `1px solid ${BDR}` : 'none', color: scanning ? TEXT3 : '#fff',
             fontSize: 15, fontWeight: 700, cursor: scanning ? 'not-allowed' : 'pointer',
             fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            gap: 8, boxShadow: scanning ? 'none' : '0 4px 16px rgba(37,99,235,0.3)',
+            gap: 8, boxShadow: scanning ? 'none' : '0 4px 16px rgba(22,119,255,0.3)',
             transition: 'all 0.15s' }}>
           {scanning ? <><Spin />Scanning 6 chains…</> : <><Globe size={17} />Scan my balances</>}
         </button>
@@ -711,7 +711,7 @@ export function UniversalPayPanel({
               style={{ width: '100%', height: 52, borderRadius: 14, background: BLUE, border: 'none',
                 color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F,
                 marginTop: 14, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                gap: 8, boxShadow: '0 4px 20px rgba(37,99,235,0.35)', transition: 'all 0.15s' }}>
+                gap: 8, boxShadow: '0 4px 20px rgba(22,119,255,0.35)', transition: 'all 0.15s' }}>
               <Wallet size={17} />
               Review payment
             </button>
