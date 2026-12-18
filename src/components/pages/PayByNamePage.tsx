@@ -126,6 +126,16 @@ async function checkPayment(txHash: string, to: string): Promise<PaymentProof> {
   } catch { return { verified: false, reason: 'rpc_error', amount: 0 } }
 }
 
+/** Looks for a payment of about this size that reached the wallet recently. Proves money arrived, not who sent it. */
+async function findArrival(to: string, min: number, since: number): Promise<PaymentProof & { txHash?: string }> {
+  try {
+    const r = await fetch(`/api/pay-arrival?to=${encodeURIComponent(to)}&min=${encodeURIComponent(String(min))}&since=${since}`)
+    const j = await r.json() as PaymentProof & { txHash?: string; success?: boolean }
+    if (!r.ok || j.success === false) return { verified: false, reason: r.status === 429 ? 'rate_limited' : 'rpc_error', amount: 0 }
+    return j
+  } catch { return { verified: false, reason: 'rpc_error', amount: 0 } }
+}
+
 function proofMessage(reason: string | undefined, handle: string): string {
   switch (reason) {
     case 'bad_hash': return "That doesn't look like a transaction hash. It starts with 0x and is 66 characters long."
@@ -141,8 +151,7 @@ function proofMessage(reason: string | undefined, handle: string): string {
 const proofUrl = (handle: string, txHash: string) => `${window.location.origin}/@${handle}?proof=${txHash}`
 const shortAddr = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '')
 
-function shareReceipt(txHash: string, handle: string, amount: number) {
-  const url = proofUrl(handle, txHash)
+function shareReceipt(url: string, handle: string, amount: number) {
   const text = `I just sent ${fmt(amount)} USDC to @${handle} on NAN ⚡`
   if (navigator.share) {
     void navigator.share({ title: 'NAN Payment Receipt', text, url }).catch(() => {})
@@ -418,6 +427,53 @@ function TxConfirmField({ toAddress, handle, onVerified }: { toAddress: string; 
   )
 }
 
+// ── "I've already paid": for card, Arc wallet and any-chain payers ────────────
+function AlreadyPaid({ toAddress, handle, amount, since, onVerified }: { toAddress: string; handle: string; amount: number; since: number; onVerified: (proof: PaymentProof, hash: string) => void }) {
+  const [open, setOpen]   = useState(false)
+  const [busy, setBusy]   = useState(false)
+  const [notice, setNotice] = useState('')
+
+  const find = async () => {
+    if (!(amount > 0)) { setNotice('Enter the amount you paid at the top first.'); return }
+    setBusy(true); setNotice('')
+    // Fees can shave a little off, so look for slightly less than the amount.
+    const r = await findArrival(toAddress, Math.round(amount * 0.98 * 100) / 100, since)
+    setBusy(false)
+    if (r.verified && r.txHash) { onVerified(r, r.txHash); return }
+    setNotice(r.reason === 'not_found'
+      ? `We haven't seen a payment of ${fmt(amount)} USDC reach @${handle} yet. Card and cross-chain payments can take a few minutes. Try again shortly.`
+      : proofMessage(r.reason, handle))
+  }
+
+  return (
+    <div style={{ marginTop: 10 }}>
+      <button onClick={() => setOpen(v => !v)}
+        style={{ width: '100%', height: 44, borderRadius: 12, background: 'rgba(16,185,129,0.08)',
+          border: '1px solid rgba(16,185,129,0.20)', color: GREEN, fontSize: 13, fontWeight: 600,
+          cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+        <CheckCircle2 size={15} />
+        I've already paid
+        {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+      </button>
+      {open && (
+        <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
+            Paid by card or from another chain? We look for your payment on Arc. This shows that {fmt(amount > 0 ? amount : 0)} USDC reached @{handle}, so use it once your payment has gone through.
+          </div>
+          <button onClick={() => void find()} disabled={busy}
+            style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : '#16A34A', border: 'none', color: '#fff', fontSize: 14, fontWeight: 700,
+              cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+            {busy ? <><Loader2 size={15} style={{ animation: 'nbspin 1s linear infinite' }} />Looking…</> : <><CheckCircle2 size={15} />Find my payment</>}
+          </button>
+          {notice && <div role="status" style={{ fontSize: 13, color: TEXT2, lineHeight: 1.5 }}>{notice}</div>}
+          <div style={{ fontSize: 12, color: TEXT3, textAlign: 'center' }}>Have the Arc transaction hash instead?</div>
+          <TxConfirmField toAddress={toAddress} handle={handle} onVerified={onVerified} />
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Amount editor ──────────────────────────────────────────────────────────────
 const QUICK = [10, 25, 50, 100]
 
@@ -477,12 +533,19 @@ function NoteInput({ value, onChange }: { value: string; onChange: (s: string) =
 }
 
 // ── Success screen ─────────────────────────────────────────────────────────────
-function SuccessScreen({ txHash, handle, amount }: { txHash: string; handle: string; amount: number }) {
+function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; handle: string; amount: number; toAddress: string }) {
   const [copied, setCopied] = useState(false)
+  // A payment made on another chain has a hash Arc does not know. Only use the NAN proof link when Arc confirms this one.
+  const [proofOk, setProofOk] = useState(false)
+  useEffect(() => {
+    let live = true
+    void checkPayment(txHash, toAddress).then(p => { if (live) setProofOk(p.verified) })
+    return () => { live = false }
+  }, [txHash, toAddress])
+  const shareUrl = proofOk ? proofUrl(handle, txHash) : `https://explorer.arc.io/tx/${txHash}`
 
   const copyLink = () => {
-    const url = proofUrl(handle, txHash)
-    void navigator.clipboard.writeText(url)
+    void navigator.clipboard.writeText(shareUrl)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
     toast.success('Link copied!')
@@ -527,7 +590,7 @@ function SuccessScreen({ txHash, handle, amount }: { txHash: string; handle: str
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <ExternalLink size={14} />View
           </a>
-          <button onClick={() => shareReceipt(txHash, handle, amount)}
+          <button onClick={() => shareReceipt(shareUrl, handle, amount)}
             style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none',
               color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -671,6 +734,8 @@ export function PayByNamePage({ handle }: { handle: string }) {
   const [proofCheck, setProofCheck]     = useState<'idle' | 'checking' | 'failed'>(proofParam ? 'checking' : 'idle')
   const [proofError, setProofError]     = useState('')
   const [showMore, setShowMore]         = useState(false)
+  // Only payments that arrive from a little before this page opened can be matched to it.
+  const [openedAt]                      = useState(() => Date.now() - 10 * 60 * 1000)
 
   useEffect(() => {
     if (resolveState !== 'loading') return
@@ -730,7 +795,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
   )
 
   // ── Success (wallet pay) ───────────────────────────────────────────────────
-  if (successHash) return <SuccessScreen txHash={successHash} handle={cleanHandle} amount={amount} />
+  if (successHash) return <SuccessScreen txHash={successHash} handle={cleanHandle} amount={amount} toAddress={toAddress} />
 
   // ── Verified proof (QR/copy payers, and shared proof links) ──────────────────────
   if (verified) return <VerifiedScreen handle={cleanHandle} proof={verified.proof} hash={verified.hash} />
@@ -810,6 +875,10 @@ export function PayByNamePage({ handle }: { handle: string }) {
               </button>
             ))}
           </div>
+        )}
+
+        {(method === 'card' || method === 'wallet' || method === 'universal') && (
+          <AlreadyPaid toAddress={toAddress} handle={cleanHandle} amount={amount} since={openedAt} onVerified={(proof, hash) => setVerified({ proof, hash })} />
         )}
 
         {/* "More options" toggle */}

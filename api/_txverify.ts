@@ -143,3 +143,52 @@ export async function verifyPaymentTo(hash: string, to: string): Promise<Payment
 
   return { verified: true, amount: Number(raw) / 10 ** USDC_DECIMALS, from, blockNumber: receipt.blockNumber ? Number(receipt.blockNumber) : undefined, at }
 }
+
+export interface ArrivalResult extends PaymentToVerification { txHash?: string }
+
+/** The widest block range one filtered log read covers. 5000 worked and 20000 was refused when measured. */
+const ARRIVAL_CHUNK = 5000
+const ARRIVAL_CHUNKS = 4
+
+/**
+ * Looks for a USDC payment to `to` of at least `minUsdc` that arrived after `sinceMs`. Used for card and cross-chain
+ * payments, where the payer has no Arc transaction hash to paste. It proves that money arrived, not who sent it.
+ * Reads at most ARRIVAL_CHUNK * ARRIVAL_CHUNKS blocks back, so an old payment will not be found.
+ */
+export async function findRecentPaymentTo(to: string, minUsdc: number, sinceMs: number): Promise<ArrivalResult> {
+  if (!ADDR_RE.test(to)) return { verified: false, reason: 'bad_address', amount: 0 }
+  const recipient = to.toLowerCase()
+  try {
+    const hexNum = (v: string) => Number(BigInt(v))
+    const head = hexNum(await rpc('eth_blockNumber', []) as string)
+    const oldest = Math.max(1, head - ARRIVAL_CHUNK * ARRIVAL_CHUNKS + 1)
+    // Work out roughly how many blocks ago `sinceMs` was, from the real block times.
+    const [headBlock, oldBlock] = await Promise.all([
+      rpc('eth_getBlockByNumber', ['0x' + head.toString(16), false]) as Promise<{ timestamp?: string } | null>,
+      rpc('eth_getBlockByNumber', ['0x' + oldest.toString(16), false]) as Promise<{ timestamp?: string } | null>,
+    ])
+    const tHead = headBlock?.timestamp ? hexNum(headBlock.timestamp) : 0
+    const tOld = oldBlock?.timestamp ? hexNum(oldBlock.timestamp) : 0
+    const secPerBlock = head > oldest && tHead > tOld ? (tHead - tOld) / (head - oldest) : 0.5
+    const blocksBack = Math.ceil(Math.max(0, tHead - sinceMs / 1000) / secPerBlock) + 30
+    const startBlock = Math.max(oldest, head - blocksBack)
+
+    const topicTo = '0x' + recipient.slice(2).padStart(64, '0')
+    let best: { block: number; idx: number; hash: string; from: string; raw: bigint } | null = null
+    for (let hi = head; hi >= startBlock && !best; hi -= ARRIVAL_CHUNK) {
+      const lo = Math.max(startBlock, hi - ARRIVAL_CHUNK + 1)
+      const logs = await rpc('eth_getLogs', [{ fromBlock: '0x' + lo.toString(16), toBlock: '0x' + hi.toString(16), address: USDC_ARC, topics: [TRANSFER_SIG, null, topicTo] }]) as (Log & { transactionHash: string; blockNumber: string; logIndex?: string })[]
+      for (const l of logs) {
+        const raw = BigInt(l.data && l.data !== '0x' ? l.data : '0x0')
+        const from = topicAddr(l.topics[1])
+        if (from === recipient || Number(raw) / 10 ** USDC_DECIMALS < minUsdc) continue
+        const block = hexNum(l.blockNumber), idx = l.logIndex ? hexNum(l.logIndex) : 0
+        if (!best || block > best.block || (block === best.block && idx > best.idx)) best = { block, idx, hash: l.transactionHash, from, raw }
+      }
+    }
+    if (!best) return { verified: false, reason: 'not_found', amount: 0 }
+    const block = await rpc('eth_getBlockByNumber', ['0x' + best.block.toString(16), false]) as { timestamp?: string } | null
+    const at = block?.timestamp ? new Date(hexNum(block.timestamp) * 1000).toISOString() : undefined
+    return { verified: true, amount: Number(best.raw) / 10 ** USDC_DECIMALS, from: best.from, blockNumber: best.block, at, txHash: best.hash }
+  } catch { return { verified: false, reason: 'rpc_error', amount: 0 } }
+}

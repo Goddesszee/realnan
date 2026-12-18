@@ -16,7 +16,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import crypto from 'crypto'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
-import { verifyArcTx, verifyPaymentTo, TX_HASH_RE } from './_txverify.js'
+import { verifyArcTx, verifyPaymentTo, findRecentPaymentTo, TX_HASH_RE } from './_txverify.js'
 import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js'
 import { scanSoon } from './_pushscan.js'
 
@@ -371,6 +371,22 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     // A verified payment just landed: let the recipient's phone alert go out now rather than on the next scan.
     if (v.verified) await scanSoon()
     return res.status(200).json({ success: true, ...v })
+  }
+
+  // ── pay-arrival: did a payment of at least `min` USDC reach this wallet since `since`? (public, read-only) ──
+  // For card and cross-chain payments, where the payer has no Arc transaction hash to paste.
+  if (route === 'pay-arrival' && (req.method === 'GET' || req.method === 'POST')) {
+    const src = (req.method === 'GET' ? req.query : (req.body ?? {})) as Record<string, unknown>
+    const to = addr(src.to)
+    const min = Math.max(0, num(src.min))
+    const since = num(src.since)
+    if (!to || !(min > 0)) return res.status(400).json({ success: false, error: 'to and min are required' })
+    // Never look further back than about two and a half hours, and never into the future.
+    const sinceMs = Math.min(Date.now(), Math.max(since, Date.now() - 150 * 60 * 1000))
+    const ip = String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
+    try { const rl = `rl:payarrival:${ip}`; const n = num(await kv.incr(rl)); if (n === 1) await kv.expire(rl, 60); if (n > 10) return res.status(429).json({ success: false, error: 'Too many checks. Try again in a minute.' }) } catch { /* best effort */ }
+    const found = await findRecentPaymentTo(to, min, sinceMs)
+    return res.status(200).json({ success: true, ...found })
   }
 
   // ── escrow cases ─────────────────────────────────────────────────────────────
