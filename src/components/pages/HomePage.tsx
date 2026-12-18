@@ -222,6 +222,10 @@ export function HomePage() {
         </div>
 
         <div style={{ minWidth: 0 }}>
+          <div style={cardBox(C)}>
+            <TransactionsPreview C={C} items={recent} standalone onSeeAll={() => setHistoryOpen(true)} onSelect={setSelectedTx} />
+          </div>
+
           <InsightCards
             C={C}
             period={period}
@@ -230,10 +234,6 @@ export function HomePage() {
             hidden={hidden}
             insights={insights}
           />
-
-          <div style={cardBox(C)}>
-            <TransactionsPreview C={C} items={recent} standalone onSeeAll={() => setHistoryOpen(true)} onSelect={setSelectedTx} />
-          </div>
 
           <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
         </div>

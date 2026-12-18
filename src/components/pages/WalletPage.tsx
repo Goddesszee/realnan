@@ -8,6 +8,8 @@ import { ConnectKitButton } from 'connectkit'
 import { QRCodeSVG } from 'qrcode.react'
 import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain, useAccount, useReadContract } from 'wagmi'
 import { erc20Abi, isAddress } from 'viem'
+import { RecipientModeTabs, BankTransferPanel, type RecipientMode } from '../ui/RecipientModeTabs'
+import { nairaRampVisible } from '../../lib/naira-ramp'
 import { toast } from 'sonner'
 import { Card } from '../ui/Card'
 import { Textarea } from '../ui/Input'
@@ -527,7 +529,24 @@ function SendFlow({
   const [amountError, setAmountError] = useState('')
   const [resolvedName, setResolvedName] = useState<string | null>(null)
   const [showQRScan, setShowQRScan] = useState(false)
+  const [mode, setMode] = useState<RecipientMode>(() => (initPrefill?.to?.startsWith('0x') ? 'address' : 'name'))
+  const goToView = useAppStore(st => st.setActiveView)
   const { resolveHandle, resolving: nameResolving } = useNanName()
+
+  const onRecipientInput = (raw: string) => {
+    // In NAN-name mode the @ is added for the user, so "zara" becomes "@zara".
+    const v = mode === 'name' && raw.trim() && !raw.trim().startsWith('@') && !raw.trim().startsWith('0x') ? `@${raw.trim()}` : raw
+    setRecipient(v); setRecipientError(''); setResolvedName(null)
+  }
+  const changeMode = (m: RecipientMode) => {
+    if (m === mode) return
+    setMode(m)
+    // Clear a value that does not fit the newly chosen way of entering the recipient.
+    if (m === 'bank' || (m === 'name' && recipient.startsWith('0x')) || (m === 'address' && recipient.startsWith('@'))) {
+      setRecipient(''); setRecipientError(''); setResolvedName(null)
+    }
+  }
+  const scanned = (addr: string) => { setMode(addr.startsWith('@') ? 'name' : 'address') }
   const recipientRef = React.useRef(recipient)
   const amountRef = React.useRef(amount)
   const noteRef = React.useRef(note)
@@ -930,18 +949,21 @@ function SendFlow({
               <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text3)', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'block', marginBottom: 12 }}>
                 Recipient
               </label>
+              <RecipientModeTabs mode={mode} onChange={changeMode} />
+              {mode === 'bank' && <BankTransferPanel available={nairaRampVisible()} onContinue={() => goToView('cashout')} />}
               {showQRScan && (
                 <QRScanModal
-                  onScan={addr => { setRecipient(addr); setResolvedName(null); setRecipientError(''); setShowQRScan(false); setAutoAdvance(true) }}
+                  onScan={addr => { scanned(addr); setRecipient(addr); setResolvedName(null); setRecipientError(''); setShowQRScan(false); setAutoAdvance(true) }}
                   onClose={() => setShowQRScan(false)}
                 />
               )}
+              {mode !== 'bank' && (<>
               <div style={{ position: 'relative' }}>
                 <input
                   type="text"
-                  placeholder="0x… or @nanhandle"
+                  placeholder={mode === 'name' ? '@nanname' : '0x…'}
                   value={recipient}
-                  onChange={e => { setRecipient(e.target.value); setRecipientError(''); setResolvedName(null) }}
+                  onChange={e => onRecipientInput(e.target.value)}
                   style={{
                     width: '100%', padding: '14px 16px', borderRadius: 12,
                     background: 'var(--nan-surface2)',
@@ -973,6 +995,7 @@ function SendFlow({
                 </div>
               )}
               {recipientError && <p style={{ fontSize: 12, color: '#EF4444', marginTop: 6 }}>{recipientError}</p>}
+              </>)}
             </div>
 
             {/* Note (optional) */}
@@ -1107,7 +1130,7 @@ function SendFlow({
 
       {showQRScan && (
         <QRScanModal
-          onScan={addr => { setRecipient(addr); setResolvedName(null); setRecipientError(''); setShowQRScan(false); setAutoAdvance(true) }}
+          onScan={addr => { scanned(addr); setRecipient(addr); setResolvedName(null); setRecipientError(''); setShowQRScan(false); setAutoAdvance(true) }}
           onClose={() => setShowQRScan(false)}
         />
       )}
@@ -1143,13 +1166,17 @@ function SendFlow({
           </div>
 
           {/* Recipient */}
+          <RecipientModeTabs mode={mode} onChange={changeMode} />
+          {mode === 'bank' ? (
+            <BankTransferPanel available={nairaRampVisible()} onContinue={() => goToView('cashout')} />
+          ) : (<>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Recipient</div>
           <div style={{ position: 'relative' }}>
             <input
               type="text"
-              placeholder="0x… or @nanhandle"
+              placeholder={mode === 'name' ? '@nanname' : '0x…'}
               value={recipient}
-              onChange={e => { setRecipient(e.target.value); setRecipientError(''); setResolvedName(null) }}
+              onChange={e => onRecipientInput(e.target.value)}
               autoFocus
               style={{
                 width: '100%', padding: '14px 44px 14px 16px', borderRadius: 12, boxSizing: 'border-box',
@@ -1194,6 +1221,7 @@ function SendFlow({
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
             }}
           >Continue <ChevronRight size={16} /></button>
+          </>)}
         </div>
       )}
 
