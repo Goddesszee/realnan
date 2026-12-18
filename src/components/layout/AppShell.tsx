@@ -750,58 +750,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile bottom nav — hidden on agent view so chat fills the full screen */}
-      <nav style={{
+      <nav aria-label="Primary" style={{
         flexShrink: 0, zIndex: 100,
-        background: C.isDark ? '#08090B' : '#FFFFFF',
+        background: C.surf,
         borderTop: `1px solid ${C.bdr}`,
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         transition: 'background 0.25s',
-        display: undefined,
-        boxShadow: C.isDark ? 'none' : '0 -1px 8px rgba(0,0,0,0.06)',
+        boxShadow: C.isDark ? 'none' : '0 -1px 8px rgba(0,0,0,0.05)',
       }}>
         <div style={{ display: 'flex', maxWidth: 480, margin: '0 auto' }}>
-          {NAV_ITEMS.map(({ id, label, Icon }) => {
-            const isActive = navActive(id)
-            return (
-              <button key={id} onClick={() => go(id)} aria-label={label} style={{
-                flex: 1, display: 'flex', flexDirection: 'column',
-                alignItems: 'center', justifyContent: 'flex-start', gap: 3,
-                paddingTop: 10, paddingBottom: 12,
-                border: 'none', background: 'transparent',
-                cursor: 'pointer', transition: 'all 0.12s',
-                fontFamily: F, WebkitTapHighlightColor: 'transparent',
-                minWidth: 0,
+          {[...NAV_ITEMS.map(({ id, label, Icon }) => ({ id, label, Icon, active: navActive(id) })),
+            { id: 'more', label: 'More', Icon: Menu, active: activeView === 'more' }].map(({ id, label, Icon, active }) => (
+            <button
+              key={id}
+              onClick={() => go(id)}
+              aria-label={label}
+              aria-current={active ? 'page' : undefined}
+              className="nan-home-hit"
+              style={{
+                flex: 1, minWidth: 0, minHeight: 56,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 4,
+                paddingTop: 8, paddingBottom: 8,
+                border: 'none', background: 'transparent', fontFamily: F,
+              }}
+            >
+              <span style={{
+                width: 48, height: 28, borderRadius: 14, flexShrink: 0,
+                background: active ? C.blue : 'transparent',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'background 0.15s',
               }}>
-                <div style={{
-                  width: 36, height: 28, borderRadius: 14,
-                  background: isActive ? C.blue : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'background 0.15s', flexShrink: 0,
-                }}>
-                  <Icon size={17} color={isActive ? '#fff' : C.t3} strokeWidth={isActive ? 2.2 : 1.7} />
-                </div>
-                <span style={{ fontSize: 10, fontWeight: isActive ? 700 : 500, color: isActive ? C.blue : C.t3, lineHeight: 1 }}>{label}</span>
-              </button>
-            )
-          })}
-          <button onClick={() => go('more')} aria-label="More" style={{
-            flex: 1, display: 'flex', flexDirection: 'column',
-            alignItems: 'center', justifyContent: 'flex-start', gap: 3,
-            paddingTop: 10, paddingBottom: 12,
-            border: 'none', background: 'transparent',
-            cursor: 'pointer', transition: 'all 0.12s',
-            fontFamily: F, WebkitTapHighlightColor: 'transparent',
-            minWidth: 0,
-          }}>
-            <div style={{
-              width: 36, height: 28, borderRadius: 14,
-              background: activeView === 'more' ? C.blue : 'transparent',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              transition: 'background 0.15s', flexShrink: 0,
-            }}>
-              <Menu size={17} color={activeView === 'more' ? '#fff' : C.t3} strokeWidth={activeView === 'more' ? 2.2 : 1.7} />
-            </div>
-            <span style={{ fontSize: 10, fontWeight: activeView === 'more' ? 700 : 500, color: activeView === 'more' ? C.blue : C.t3, lineHeight: 1 }}>More</span>
-          </button>
+                <Icon size={18} color={active ? '#fff' : C.t2} strokeWidth={active ? 2.2 : 1.8} />
+              </span>
+              <span style={{ fontSize: 11, fontWeight: active ? 700 : 500, color: active ? C.blue : C.t2, lineHeight: 1 }}>{label}</span>
+            </button>
+          ))}
         </div>
       </nav>
     </div>
