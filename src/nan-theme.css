@@ -577,17 +577,13 @@ html, body, #root {
   .nan-home-hit:active { transform: none; }
 }
 
-/* Account cards: horizontal carousel on mobile, a grid on desktop */
-@media (min-width: 1100px) {
-  .nan-home-accounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; scroll-snap-type: none; }
-  .nan-home-accounts > * { width: auto !important; }
-}
-
-/* ── Home: accounts carousel (mobile) → grid (tablet/desktop) ── */
-.nan-home-accounts { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none; margin: 0 -16px; padding: 0 16px 2px; scroll-padding-left: 16px; }
+/* Account cards: the swipeable row is set inline in AccountCards.tsx. From 640px up it becomes a grid. */
 .nan-home-accounts::-webkit-scrollbar { display: none; }
 .nan-home-accounts > * { scroll-snap-align: start; }
 @media (min-width: 640px) {
-  .nan-home-accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); overflow: visible; margin: 0; padding: 0; scroll-snap-type: none; }
+  .nan-home-accounts { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); overflow: visible !important; scroll-snap-type: none !important; }
   .nan-home-accounts > * { width: auto !important; }
+}
+@media (min-width: 1100px) {
+  .nan-home-accounts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

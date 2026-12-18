@@ -75,7 +75,16 @@ function Disc({ C, Icon }: { C: NanTheme; Icon: ElementType }) {
 export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal, other, onOtherChains, onRewards }: Props) {
   return (
     <section aria-label="Accounts" style={{ marginBottom: SECTION_GAP }}>
-      <div className="nan-home-accounts">
+      {/* Layout is inline on purpose: a swipeable row on phones must never depend on stylesheet order or a cached CSS file.
+          The desktop grid override in nan-theme.css uses !important. */}
+      <div
+        className="nan-home-accounts"
+        style={{
+          display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', gap: 10,
+          overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollSnapType: 'x proximity',
+          scrollbarWidth: 'none', paddingBottom: 2,
+        }}
+      >
         <Card C={C} label="USDC balance on Arc" icon={<TokenLogo symbol="USDC" size={32} radius={16} />} name="USDC" sub="Arc network">
           <Amount C={C} loading={isLoading} hidden={hidden}>{`$${usdc}`}</Amount>
         </Card>
@@ -101,7 +110,7 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
           </Card>
         )}
 
-        <Card C={C} label="Balances on other chains" onClick={onOtherChains} icon={<Disc C={C} Icon={Layers} />} name="Other chains" sub={`${other.networks} ${other.networks === 1 ? 'network' : 'networks'}`}>
+        <Card C={C} label="Balances on other chains" onClick={onOtherChains} icon={<Disc C={C} Icon={Layers} />} name="Chains" sub={`${other.networks} ${other.networks === 1 ? 'network' : 'networks'}`}>
           <Amount C={C} loading={isLoading} hidden={hidden}>{`$${other.totalUsd}`}</Amount>
         </Card>
 
