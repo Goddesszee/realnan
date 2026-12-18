@@ -2,11 +2,14 @@ import { ShieldCheck } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, cardBox, shortName } from '../home/shared'
 import { useEscrow } from '../../hooks/useEscrow'
+import { useAppStore } from '../../store/appStore'
+import { InlineAuthPicker } from '../InlineAuthPicker'
 import { escrowEnabled, type SaleLink } from '../../lib/escrow'
 
 /** A buyer opened a protected sale link: show what they are paying for and take the payment into escrow. */
 export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: SaleLink; onPaid: (orderId: string) => void; onDismiss: () => void }) {
   const { address, busy, error, pay } = useEscrow()
+  const setAuth = useAppStore(s => s.setAuth)
   const amount = Number(sale.a).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
   const go = async () => {
@@ -29,7 +32,13 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
       {!escrowEnabled ? (
         <div style={{ fontSize: 13, color: C.t2 }}>Protected payments are not switched on yet, so nothing was charged.</div>
       ) : !address ? (
-        <div style={{ fontSize: 13, color: C.t2 }}>Sign in or connect a wallet to pay.</div>
+        <InlineAuthPicker
+          dark={false}
+          onCircleSuccess={(walletAddress, userToken, email, encryptionKey) => {
+            const existing = useAppStore.getState().auth
+            setAuth({ ...existing, email, sessionToken: userToken, userToken, encryptionKey: encryptionKey ?? existing?.encryptionKey, walletAddress, walletId: existing?.walletId ?? walletAddress, circleWalletAddress: walletAddress, circleWalletId: existing?.circleWalletId ?? walletAddress })
+          }}
+        />
       ) : (
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={onDismiss} disabled={busy} style={{ height: 46, minHeight: 0, padding: '0 16px', borderRadius: 23, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 15, fontWeight: 600 }}>Not now</button>

@@ -102,9 +102,25 @@ export async function readOrders(from: bigint, to: bigint): Promise<ChainOrder[]
 
 /** The newest orders, read straight from the chain, so a list is the same on every device. */
 export async function readRecentOrders(limit = RECENT_ORDER_WINDOW): Promise<ChainOrder[]> {
-  const next = await readNextOrderId()
-  const from = next > BigInt(limit) ? next - BigInt(limit) : 0n
-  return readOrders(from, next)
+  let lastError: unknown
+  // The public network endpoint can drop a request now and then, so try a few times before giving up.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const next = await readNextOrderId()
+      const from = next > BigInt(limit) ? next - BigInt(limit) : 0n
+      return await readOrders(from, next)
+    } catch (e) {
+      lastError = e
+      await new Promise(r => setTimeout(r, 800 * (attempt + 1)))
+    }
+  }
+  throw lastError
+}
+
+/** A short, readable reason for a failed network read. */
+export function readFailureReason(e: unknown): string {
+  const m = e as { shortMessage?: string; message?: string } | null
+  return String(m?.shortMessage ?? m?.message ?? 'unknown error').split('\n')[0].slice(0, 90)
 }
 
 /** The order number created by a transaction, read from its receipt. */

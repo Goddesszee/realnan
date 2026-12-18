@@ -104,7 +104,7 @@ export function HomeCalm(p: Props) {
         <Round C={C} Icon={ArrowDownToLine} label="Add money" onClick={p.onAddMoney} />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
-        <Round C={C} Icon={Bot} label="NAN AI" onClick={() => p.go('agent')} />
+        <Round C={C} Icon={ShieldCheck} label="Sell safely" onClick={() => p.go('safe-sale')} />
       </div>
 
       {/* NAN name: a quiet row until claimed, then the pay link */}
@@ -133,7 +133,7 @@ export function HomeCalm(p: Props) {
           <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
           <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
           <Tile C={C} Icon={Users} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
-          <Tile C={C} Icon={ShieldCheck} label="Sell safely" color="#7A5AF8" onClick={() => p.go('safe-sale')} />
+          <Tile C={C} Icon={Bot} label="NAN AI" color="#7A5AF8" onClick={() => p.go('agent')} />
         </div>
       </section>
 
