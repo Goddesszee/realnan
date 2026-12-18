@@ -5,13 +5,14 @@ import {
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle,
+  FileText, AtSign, Sparkles, AlertTriangle, Gift,
 } from 'lucide-react'
 import '../home/home.css'
 import { useAppStore } from '../../store/appStore'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
+import { RewardsSheet } from '../pages/RewardsSheet'
 import { NanLogo } from '../NanLogo'
 import { usePaymentWatcher } from '../../hooks/usePaymentWatcher'
 import { usePushNotifications } from '../../hooks/usePushNotifications'
@@ -287,13 +288,6 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
   )
 }
 
-// ── Nav items (mobile bottom bar) ─────────────────────────────────────────────
-const NAV_ITEMS = [
-  { id: 'home',         label: 'Home',         Icon: Home },
-  { id: 'invoices',     label: 'Invoices',     Icon: FileText },
-  { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet },
-]
-
 // ── Sidebar sections (desktop sidebar only — mobile drawer uses MOBILE_SECTIONS) ──
 const SIDEBAR_SECTIONS = [
   { title: 'Main', items: [
@@ -521,6 +515,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { address } = useAccount()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [rewardsOpen, setRewardsOpen] = useState(false)
 
   // Global payment watcher — polls every 30 s regardless of which screen is open.
   // Fires notifications + adds to the activity store on new incoming USDC transfers.
@@ -750,44 +745,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* Mobile bottom nav — hidden on agent view so chat fills the full screen */}
+      {/* Mobile bottom nav: compact, five items. Rewards opens the same sheet as on Home, from any page. */}
       <nav aria-label="Primary" style={{
-        flexShrink: 0, zIndex: 100,
-        background: C.surf,
-        borderTop: `1px solid ${C.bdr}`,
+        flexShrink: 0, zIndex: 100, background: C.surf, borderTop: `1px solid ${C.bdr}`,
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-        transition: 'background 0.25s',
-        boxShadow: C.isDark ? 'none' : '0 -1px 8px rgba(0,0,0,0.05)',
       }}>
         <div style={{ display: 'flex', maxWidth: 480, margin: '0 auto' }}>
-          {[...NAV_ITEMS.map(({ id, label, Icon }) => ({ id, label, Icon, active: navActive(id) })),
-            { id: 'more', label: 'More', Icon: Menu, active: activeView === 'more' }].map(({ id, label, Icon, active }) => (
+          {[
+            { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
+            { id: 'invoices',     label: 'Invoices',     Icon: FileText, active: navActive('invoices'),     onClick: () => go('invoices') },
+            { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true), dialog: true },
+            { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
+            { id: 'more',         label: 'More',         Icon: Menu,     active: activeView === 'more',     onClick: () => go('more') },
+          ].map(({ id, label, Icon, active, onClick, dialog }) => (
             <button
               key={id}
-              onClick={() => go(id)}
+              onClick={onClick}
               aria-label={label}
-              aria-current={active ? 'page' : undefined}
+              aria-current={active && !dialog ? 'page' : undefined}
+              aria-haspopup={dialog ? 'dialog' : undefined}
               className="nan-home-hit"
               style={{
-                flex: 1, minWidth: 0, minHeight: 56,
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 4,
-                paddingTop: 8, paddingBottom: 8,
+                flex: 1, minWidth: 0, height: 52, minHeight: 0, padding: 0,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
                 border: 'none', background: 'transparent', fontFamily: F,
+                color: active ? C.blue : C.t2,
               }}
             >
-              <span style={{
-                width: 48, height: 28, borderRadius: 14, flexShrink: 0,
-                background: active ? C.blue : 'transparent',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                transition: 'background 0.15s',
-              }}>
-                <Icon size={18} color={active ? '#fff' : C.t2} strokeWidth={active ? 2.2 : 1.8} />
-              </span>
-              <span style={{ fontSize: 11, fontWeight: active ? 700 : 500, color: active ? C.blue : C.t2, lineHeight: 1 }}>{label}</span>
+              <Icon size={22} strokeWidth={active ? 2.3 : 1.8} />
+              <span style={{ fontSize: 10.5, fontWeight: active ? 700 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
             </button>
           ))}
         </div>
       </nav>
+
+      {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
     </div>
   )
 }
