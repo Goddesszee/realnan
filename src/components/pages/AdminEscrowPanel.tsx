@@ -5,6 +5,7 @@ const SANS = "'Inter', -apple-system, sans-serif"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
 const BLUE = 'var(--nan-blue)'
+const ref = (id: string) => `NAN-${id.padStart(6, '0')}`
 const short = (a: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : 'N/A')
 const when = (iso: string) => new Date(iso).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 const usd = (n: number) => `$${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -22,13 +23,13 @@ const smallBtn: React.CSSProperties = { padding: '7px 12px', borderRadius: 9, bo
 /** A link that opens the person's email or WhatsApp, depending on what they gave as contact. */
 function contactLinks(contact: string, orderId: string) {
   const c = contact.trim()
-  if (c.includes('@')) return [{ label: 'Email', href: `mailto:${c}?subject=${encodeURIComponent(`Your NAN order ${orderId}`)}` }]
+  if (c.includes('@')) return [{ label: 'Email', href: `mailto:${c}?subject=${encodeURIComponent(`Your NAN order ${ref(orderId)}`)}` }]
   const digits = c.replace(/[^0-9]/g, '')
   if (digits.length >= 7) {
     // Nigerian numbers written as 0801… need the country code for WhatsApp.
     const intl = digits.startsWith('0') ? `234${digits.slice(1)}` : digits
     return [
-      { label: 'WhatsApp', href: `https://wa.me/${intl}?text=${encodeURIComponent(`Hello, this is NAN about your order ${orderId}.`)}` },
+      { label: 'WhatsApp', href: `https://wa.me/${intl}?text=${encodeURIComponent(`Hello, this is NAN about your order ${ref(orderId)}.`)}` },
       { label: 'Call', href: `tel:${c.replace(/\s/g, '')}` },
     ]
   }
@@ -72,7 +73,7 @@ function CaseCard({ c, onSaved }: { c: Case; onSaved: () => void }) {
   return (
     <div style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <div style={{ fontSize: 16, fontWeight: 700 }}>Order {c.orderId}{o ? ` · ${usd(o.amount)}` : ''}</div>
+        <div style={{ fontSize: 16, fontWeight: 700 }}>Order {ref(c.orderId)}{o ? ` · ${usd(o.amount)}` : ''}</div>
         <div style={{ display: 'flex', gap: 6 }}>
           {o && <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: o.state === 'disputed' ? 'rgba(220,38,38,0.12)' : 'rgba(22,163,74,0.12)', color: o.state === 'disputed' ? '#DC2626' : '#16A34A' }}>{STATE_LABEL[o.state]}</span>}
           <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: 'var(--nan-surface2)', color: 'var(--nan-text2)' }}>{c.status === 'closed' ? 'Case closed' : 'Case open'}</span>
@@ -160,7 +161,7 @@ export function AdminEscrowPanel() {
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>Problem reported, no message yet ({data.noStatement.length})</div>
           {data.noStatement.map(o => (
             <div key={o.id} style={{ fontSize: 13, padding: '6px 0', borderTop: `1px solid ${B}` }}>
-              Order {o.id} · {usd(o.amount)} · Buyer {short(o.buyer)} · Seller {short(o.merchant)}
+              Order {ref(o.id)} · {usd(o.amount)} · Buyer {short(o.buyer)} · Seller {short(o.merchant)}
             </div>
           ))}
           <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 6 }}>These buyers put the order on hold but did not send a reason. You can still decide from Sell safely.</div>

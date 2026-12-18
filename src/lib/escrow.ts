@@ -153,6 +153,15 @@ export function decodeSale(payload: string): SaleLink | null {
   } catch { return null }
 }
 
+/** The order reference people see and quote, for example NAN-000012. It always maps back to the order number on the contract. */
+export const orderRef = (id: string | bigint) => `NAN-${id.toString().padStart(6, '0')}`
+
+/** Reads what someone typed: "NAN-000012", "nan 12", "#12" or just "12". Returns the order number, or null. */
+export function parseOrderRef(input: string): string | null {
+  const m = input.trim().replace(/^#/, '').match(/^(?:nan[\s-]*)?(\d{1,12})$/i)
+  return m ? BigInt(m[1]).toString() : null
+}
+
 /** The public link a buyer opens to pay for an item. */
 export const saleUrl = (s: SaleLink) => `${window.location.origin}/?safe=${encodeSale(s)}`
 /** A link to one order, so a buyer can come back to it from any device. */

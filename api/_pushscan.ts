@@ -36,6 +36,7 @@ const topicAddr = (t: string | undefined) => (t ? '0x' + t.slice(-40).toLowerCas
 const shortAddr = (a: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : 'someone')
 const usd = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const hexNum = (v: string) => Number(BigInt(v))
+const orderRef = (id: bigint) => `NAN-${id.toString().padStart(6, '0')}`
 
 export function pushConfigured(): boolean {
   return Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
@@ -84,8 +85,9 @@ export async function scanAndPush(): Promise<ScanResult> {
       if (l.topics.length < 4) continue
       const buyer = topicAddr(l.topics[2]), merchant = topicAddr(l.topics[3])
       const amount = Number(BigInt('0x' + l.data.slice(2, 66))) / 1e6
+      const ref = orderRef(BigInt(l.topics[1]))
       if (!merchant) continue
-      alerts.push({ to: merchant, title: `New protected order: $${usd(amount)}`, body: 'Held safely until the buyer confirms.', txHash: l.transactionHash, amount, from: buyer })
+      alerts.push({ to: merchant, title: `New protected order: $${usd(amount)}`, body: `${ref} · held safely until the buyer confirms.`, txHash: l.transactionHash, amount, from: buyer })
     }
     if (alerts.length === 0) return { ok: true, from, to: head, alerts: 0, sent: 0 }
 

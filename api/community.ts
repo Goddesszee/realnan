@@ -260,6 +260,8 @@ const MAX_TEXT = 800
 const MAX_PHOTO_CHARS = 350_000
 const MAX_STATEMENTS_PER_SIDE = 6
 
+const orderRefOf = (id: string) => `NAN-${id.padStart(6, '0')}`
+
 function htmlEscape(v: string) { return v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string)) }
 
 /** Best-effort email to the admin when a statement arrives. Never blocks or fails the request. */
@@ -411,8 +413,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     await kv.sadd('escrow:cases', orderId)
 
     await alertAdmin(
-      `Order ${orderId}: ${side} sent a statement`,
-      `A ${side} left a statement on order ${orderId} ($${order.amount.toFixed(2)}).\n\n"${text}"\n\nContact: ${contact}\n\nOpen the admin dashboard, Disputes tab, to review it.`,
+      `Order ${orderRefOf(orderId)}: ${side} sent a statement`,
+      `A ${side} left a statement on order ${orderRefOf(orderId)} ($${order.amount.toFixed(2)}).\n\n"${text}"\n\nContact: ${contact}\n\nOpen the admin dashboard, Disputes tab, to review it.`,
     )
     return res.status(200).json({ success: true })
   }

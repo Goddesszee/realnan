@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, cardBox, shortName } from '../home/shared'
 import { useEscrow } from '../../hooks/useEscrow'
-import { escrowEnabled, money, orderActions, readOrder, type ChainOrder, type OrderState } from '../../lib/escrow'
+import { escrowEnabled, money, orderActions, orderRef, parseOrderRef, readOrder, type ChainOrder, type OrderState } from '../../lib/escrow'
 import { fetchCaseStatus, type CaseStatus } from '../../lib/escrow-cases'
 import { ReportProblemSheet } from './ReportProblemSheet'
 
@@ -30,8 +30,8 @@ export function OrderCard({ C, id, note, me, initial, onChanged }: { C: NanTheme
   const loadCase = useCallback(() => { fetchCaseStatus(id.toString()).then(setCaseInfo).catch(() => setCaseInfo(null)) }, [id])
   useEffect(() => { if (disputed) loadCase() }, [disputed, loadCase])
 
-  if (order === undefined) return <div style={{ ...cardBox(C), color: C.t2, fontSize: 14 }}>Loading order {id.toString()}…</div>
-  if (order === null) return <div style={{ ...cardBox(C), color: C.t2, fontSize: 14 }}>Order {id.toString()} was not found.</div>
+  if (order === undefined) return <div style={{ ...cardBox(C), color: C.t2, fontSize: 14 }}>Loading order {orderRef(id)}…</div>
+  if (order === null) return <div style={{ ...cardBox(C), color: C.t2, fontSize: 14 }}>Order {orderRef(id)} was not found.</div>
 
   const a = orderActions(order, me)
   const isSeller = order.merchant.toLowerCase() === me.toLowerCase() && order.buyer.toLowerCase() !== me.toLowerCase()
@@ -51,10 +51,10 @@ export function OrderCard({ C, id, note, me, initial, onChanged }: { C: NanTheme
   return (
     <div style={{ ...cardBox(C), padding: 16, marginBottom: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <div style={{ fontSize: 16, fontWeight: 600, color: C.text, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note || `Order ${id.toString()}`}</div>
+        <div style={{ fontSize: 16, fontWeight: 600, color: C.text, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note || `Order ${orderRef(id)}`}</div>
         <div style={{ fontSize: 16, fontWeight: 600, color: C.text, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>${money(order.amount)}</div>
       </div>
-      <div style={{ marginTop: 2, fontSize: 13, color: C.t2 }}>Order {id.toString()} · {LABEL[order.state]}</div>
+      <div style={{ marginTop: 2, fontSize: 13, color: C.t2 }}>{orderRef(id)} · {LABEL[order.state]}</div>
       <div style={{ marginTop: 2, fontSize: 12.5, color: C.t3 }}>{isSeller ? `Buyer ${shortName(order.buyer)}` : `Seller ${shortName(order.merchant)}`} · {when(order.createdAt)}</div>
 
       {order.state === 'held' && isSeller && !a.release && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>You receive ${payout} when the buyer confirms, or automatically on {when(a.releaseAt)} unless they report a problem.</div>}
@@ -112,14 +112,15 @@ export function OrderCard({ C, id, note, me, initial, onChanged }: { C: NanTheme
 export function OrderLookup({ C, address }: { C: NanTheme; address?: string }) {
   const [value, setValue] = useState('')
   const [id, setId] = useState<bigint | null>(null)
-  const valid = /^\d{1,12}$/.test(value.trim())
+  const parsed = parseOrderRef(value)
+  const valid = parsed !== null
   return (
     <section style={{ ...cardBox(C), padding: 16, marginTop: 12 }}>
       <h2 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600, color: C.text }}>Find an order</h2>
-      <p style={{ margin: '0 0 12px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Look up any order by its number, including older ones that are not in your list.</p>
+      <p style={{ margin: '0 0 12px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Look up any order by its reference (like NAN-000012), including older ones that are not in your list.</p>
       <div style={{ display: 'flex', gap: 8 }}>
-        <input value={value} onChange={e => { setValue(e.target.value.replace(/\D/g, '')); setId(null) }} inputMode="numeric" placeholder="Order number" aria-label="Order number" style={{ flex: 1, minWidth: 0, height: 46, padding: '0 14px', borderRadius: 12, border: `1px solid ${C.bdr2}`, background: C.surf2, color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }} />
-        <button disabled={!valid} onClick={() => setId(BigInt(value.trim()))} style={{ height: 46, minHeight: 0, padding: '0 18px', borderRadius: 23, border: 'none', background: valid ? C.blue : C.surf2, color: valid ? '#fff' : C.t3, fontFamily: F, fontSize: 15, fontWeight: 600 }}>Find</button>
+        <input value={value} onChange={e => { setValue(e.target.value.replace(/[^0-9a-zA-Z# -]/g, '')); setId(null) }} placeholder="Order number, e.g. NAN-000012" aria-label="Order number" style={{ flex: 1, minWidth: 0, height: 46, padding: '0 14px', borderRadius: 12, border: `1px solid ${C.bdr2}`, background: C.surf2, color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }} />
+        <button disabled={!valid} onClick={() => { if (parsed !== null) setId(BigInt(parsed)) }} style={{ height: 46, minHeight: 0, padding: '0 18px', borderRadius: 23, border: 'none', background: valid ? C.blue : C.surf2, color: valid ? '#fff' : C.t3, fontFamily: F, fontSize: 15, fontWeight: 600 }}>Find</button>
       </div>
       {id !== null && address && escrowEnabled && <div style={{ marginTop: 12 }}><OrderCard C={C} id={id} me={address} /></div>}
       {id !== null && !escrowEnabled && <div style={{ marginTop: 12, fontSize: 13, color: C.t2 }}>Protected payments are not switched on yet.</div>}

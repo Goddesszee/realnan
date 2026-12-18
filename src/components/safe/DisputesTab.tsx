@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, cardBox, shortName } from '../home/shared'
 import { useEscrow } from '../../hooks/useEscrow'
-import { money, type ChainOrder } from '../../lib/escrow'
+import { money, orderRef, type ChainOrder } from '../../lib/escrow'
 import { fetchCaseStatus, type CaseStatus } from '../../lib/escrow-cases'
 
 interface Props {
@@ -61,7 +61,7 @@ export function DisputesTab({ C, orders, loading, error, reload }: Props) {
       {disputed.map(o => (
         <div key={o.id.toString()} style={{ ...cardBox(C), padding: 16, marginBottom: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Order {o.id.toString()}</div>
+            <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Order {orderRef(o.id)}</div>
             <div style={{ fontSize: 16, fontWeight: 600, color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(o.amount)}</div>
           </div>
           <div style={{ marginTop: 2, fontSize: 12.5, color: C.t3 }}>Buyer {shortName(o.buyer)} · Seller {shortName(o.merchant)} · {when(o.createdAt)}</div>

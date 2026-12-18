@@ -18,7 +18,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useEscrow } from '../../hooks/useEscrow'
 import { useAppStore } from '../../store/appStore'
 import { F, cardBox } from '../home/shared'
-import { decodeSale, escrowEnabled, orderUrl, readOrder, type ChainOrder } from '../../lib/escrow'
+import { decodeSale, escrowEnabled, orderRef, orderUrl, parseOrderRef, readOrder, type ChainOrder } from '../../lib/escrow'
 import { shareLink } from '../../lib/share-sheet'
 
 const STATUS: Record<ChainOrder['state'], string> = {
@@ -36,9 +36,9 @@ function OrderStatus({ id }: { id: bigint }) {
     readOrder(id).then(o => { if (live) setOrder(o) }).catch(() => { if (live) setOrder(null) })
     return () => { live = false }
   }, [id])
-  if (order === undefined) return <>Checking order {id.toString()}…</>
-  if (order === null) return <>Order {id.toString()} was not found.</>
-  return <><strong>Order {id.toString()}.</strong> {STATUS[order.state]}</>
+  if (order === undefined) return <>Checking order {orderRef(id)}…</>
+  if (order === null) return <>Order {orderRef(id)} was not found.</>
+  return <><strong>Order {orderRef(id)}.</strong> {STATUS[order.state]}</>
 }
 
 export function SafeCheckoutPage({ safe, order }: { safe?: string; order?: string }) {
@@ -48,11 +48,11 @@ export function SafeCheckoutPage({ safe, order }: { safe?: string; order?: strin
   const setAuth = useAppStore(s => s.setAuth)
   const sale = useMemo(() => (safe ? decodeSale(safe) : null), [safe])
   const [paidId, setPaidId] = useState('')
-  const orderId = paidId || (order && /^\d{1,12}$/.test(order) ? order : '')
+  const orderId = paidId || (order ? parseOrderRef(order) ?? '' : '')
 
   const bg = C.isDark ? C.bg : '#F1F4F9'
   const copyLink = () => { navigator.clipboard.writeText(orderUrl(orderId)).then(() => toast.success('Order link copied')).catch(() => toast.error('Could not copy the link')) }
-  const shareOrder = () => { void shareLink({ title: 'My order', text: `My order number is ${orderId}. Track it here:`, url: orderUrl(orderId) }) }
+  const shareOrder = () => { void shareLink({ title: 'My order', text: `My order reference is ${orderRef(orderId)}. Track it here:`, url: orderUrl(orderId) }) }
   const btn = { flex: 1, height: 44, minHeight: 0, borderRadius: 22, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 } as const
 
   return (
@@ -72,7 +72,7 @@ export function SafeCheckoutPage({ safe, order }: { safe?: string; order?: strin
             <div role="status" style={{ ...cardBox(C), padding: 16, marginBottom: 12, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
               <CheckCircle2 size={22} color={C.green} style={{ flexShrink: 0, marginTop: 1 }} />
               <div style={{ fontSize: 14, color: C.text, lineHeight: 1.5 }}>
-                <strong>Payment sent.</strong> Your money is held safely. Your order number is <strong>{paidId}</strong>. When you have your item, tap <strong>I got my item</strong> below to pay the seller.
+                <strong>Payment sent.</strong> Your money is held safely. Your order reference is <strong>{orderRef(paidId)}</strong>. Keep it, it is how the seller and NAN find your order. When you have your item, tap <strong>I got my item</strong> below to pay the seller.
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
