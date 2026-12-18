@@ -13,6 +13,7 @@ import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeCalm } from '../home/HomeCalm'
 import { MyCodeSheet } from '../home/MyCodeSheet'
+import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
 import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
@@ -88,6 +89,7 @@ export function HomePage() {
   const [accountsOpen, setAccountsOpen] = useState(false)
   const [addMoneyOpen, setAddMoneyOpen] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
+  const [nameOpen, setNameOpen] = useState(false)
   const [myCodeOpen, setMyCodeOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [selectedTx, setSelectedTx] = useState<ActivityItem | null>(null)
@@ -97,9 +99,8 @@ export function HomePage() {
   useEffect(() => { setHydrated(true) }, [])
   /* eslint-enable react/set-state-in-effect */
 
-  // Greeting name: the person's name, else their NAN name, else their email. Never a raw 0x address.
-  const email = auth?.email && auth.email.includes('@') && !auth.email.startsWith('0x') ? auth.email : ''
-  const name = profile.displayName?.trim() || (nanHandle ? `@${nanHandle.replace(/^@/, '')}` : '') || email
+  // Greeting name: the NAN name once claimed, otherwise the name the person gave us. Empty prompts them to add one.
+  const name = nanHandle ? `@${nanHandle.replace(/^@/, '')}` : profile.displayName?.trim() || ''
 
   const addMoney = () => setAddMoneyOpen(true)
 
@@ -190,6 +191,7 @@ export function HomePage() {
         rangeLabel={current.label}
         go={setActiveView}
         onAddMoney={addMoney}
+        onAddName={() => setNameOpen(true)}
         onScan={() => setScanOpen(true)}
         onMyCode={() => setMyCodeOpen(true)}
         onSeeAll={() => setHistoryOpen(true)}
@@ -206,6 +208,8 @@ export function HomePage() {
           }}
         />
       )}
+
+      {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
       {myCodeOpen && <MyCodeSheet C={C} address={address} nanHandle={nanHandle} onClose={() => setMyCodeOpen(false)} />}
 

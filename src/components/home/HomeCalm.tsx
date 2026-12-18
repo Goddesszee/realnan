@@ -33,6 +33,7 @@ interface Props {
   rangeLabel: string
   go: (view: string) => void
   onAddMoney: () => void
+  onAddName: () => void
   onScan: () => void
   onMyCode: () => void
   onSeeAll: () => void
@@ -73,7 +74,7 @@ export function HomeCalm(p: Props) {
   const card = { ...cardBox(C), marginBottom: 12, padding: 16 }
   return (
     <div style={{ background: pageBg(C), margin: '-6px -16px -20px', padding: '6px 16px 24px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
-      <HomeHeader C={C} name={p.name} avatarUrl={p.avatarUrl} onProfile={() => p.go('profile')} onScan={p.onScan} onMyCode={p.onMyCode} />
+      <HomeHeader C={C} name={p.name} avatarUrl={p.avatarUrl} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
 
       {/* Balance, no card */}
       <section aria-label="Total balance" style={{ textAlign: 'center', padding: '14px 0 18px' }}>
