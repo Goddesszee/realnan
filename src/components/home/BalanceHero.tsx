@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
 import { ChevronDown, Eye, EyeOff, RefreshCw } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import { NanLogo } from '../NanLogo'
 import { F, NUM, R, SECTION_GAP } from './shared'
 
 interface Props {
@@ -114,7 +113,6 @@ export function BalanceHero({
           </div>
         </div>
 
-        <NanLogo height={40} showText={false} />
       </div>
 
       {hydrated && !hasWallet && (
