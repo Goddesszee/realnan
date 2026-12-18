@@ -277,7 +277,7 @@ export function AgentPage() {
   const { setActiveView } = useAppStore()
 
   return (
-    /* Fill 100% of AppShell's <main> with no padding — chat manages its own insets */
+    /* Chat fills AppShell's flex container — no padding, no gaps */
     <div style={{
       fontFamily: F,
       display: 'flex',
@@ -295,7 +295,6 @@ export function AgentPage() {
         alignItems: 'center',
         gap: 10,
         padding: '8px 12px',
-        paddingTop: 'max(8px, env(safe-area-inset-top))',
         borderBottom: `1px solid ${BDR}`,
         background: SURF,
         position: 'relative',
@@ -1735,7 +1734,6 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         alignItems: 'center',
         gap: 8,
         padding: '8px 12px',
-        paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
         background: SURF,
         borderTop: `1px solid ${BORDER}`,
       }}>

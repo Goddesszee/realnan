@@ -11,12 +11,14 @@
  *  5. After QR/Copy: tx hash confirmation field → /api/invoice-claim
  *  6. No NAN account required on either side
  */
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
-  CreditCard, Wallet, ArrowUpRight, AlertCircle,
+  Wallet, ArrowUpRight, AlertCircle,
   CheckCircle2, ExternalLink, Copy, Check, Loader2,
-  Smartphone, AtSign, Share2, ChevronDown, ChevronUp,
+  Smartphone, AtSign, Share2, ChevronDown, ChevronUp, Globe, CreditCard,
 } from 'lucide-react'
+import { OnrampCardPanel } from './OnrampCardPanel'
+import { UniversalPayPanel } from './UniversalPayPanel'
 import {
   useWriteContract, useWaitForTransactionReceipt,
   useAccount, useChainId, useSwitchChain,
@@ -32,22 +34,23 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 // ── Constants ──────────────────────────────────────────────────────────────────
 const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
-const BLUE = 'var(--nan-blue)'
-const BG   = '#0A0C10'
-const SURF = '#13151A'
-const SURF2= '#1C1F28'
-const BDR  = 'rgba(255,255,255,0.08)'
-const TEXT  = '#F2F3F5'
-const TEXT2 = '#8A8F9E'
-const TEXT3 = 'rgba(138,143,158,0.5)'
-const GREEN = 'var(--nan-green)'
+const BLUE  = '#2563EB'
+const BG    = '#F3F4F6'
+const SURF  = '#FFFFFF'
+const SURF2 = '#F9FAFB'
+const BDR   = '#E5E7EB'
+const TEXT  = '#111827'
+const TEXT2 = '#6B7280'
+const TEXT3 = '#9CA3AF'
+const GREEN  = '#16A34A'
+const GREEN_L = '#DCFCE7'
 
 const ARC_ID        = 5042
 const USDC_ADDRESS  = '0x3600000000000000000000000000000000000000' as `0x${string}`
 const USDC_DECIMALS = 6
 const ARC_RPC       = 'https://rpc.mainnet.arc.io'
 const NAME_REGISTRY = (import.meta.env.VITE_NAME_REGISTRY as string | undefined) ?? ''
-const CIRCLE_APP_ID = (import.meta.env.VITE_CIRCLE_APP_ID as string | undefined) ?? ''
+
 
 const RESOLVE_ABI = [
   { name: 'resolve',     type: 'function', stateMutability: 'view', inputs: [{ name: 'name', type: 'string' }], outputs: [{ name: '', type: 'address' }] },
@@ -103,30 +106,11 @@ function Avatar({ handle, size = 56 }: { handle: string; size?: number }) {
   return (
     <div style={{ width: size, height: size, borderRadius: '50%', background: bg,
       display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-      boxShadow: '0 0 0 3px rgba(255,255,255,0.10)', fontSize: size * 0.36,
+      boxShadow: '0 2px 8px rgba(0,0,0,0.15)', fontSize: size * 0.36,
       fontWeight: 800, color: '#fff', fontFamily: F, userSelect: 'none' }}>
       {initials}
     </div>
   )
-}
-
-// ── Onramp session ─────────────────────────────────────────────────────────────
-async function mintOnrampSession(destinationAddress: string, amount: number): Promise<{ widgetUrl?: string; error?: string }> {
-  try {
-    const res = await fetch('/api/onramp-session', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ destinationAddress, amount: String(amount), appUserId: destinationAddress }),
-    })
-    if (!res.ok) {
-      const j = await res.json().catch(() => ({})) as { message?: string }
-      return { error: j.message ?? `HTTP ${res.status}` }
-    }
-    const d = await res.json() as { widgetUrl?: string }
-    return d
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : 'Network error' }
-  }
 }
 
 // ── Share receipt helper ───────────────────────────────────────────────────────
@@ -139,126 +123,6 @@ function shareReceipt(txHash: string, handle: string, amount: number) {
     void navigator.clipboard.writeText(`${text}\n${url}`)
     toast.success('Receipt link copied!')
   }
-}
-
-// ── Card payment panel ─────────────────────────────────────────────────────────
-type OnrampState = 'idle' | 'loading' | 'widget' | 'success' | 'error'
-
-function CardPayPanel({ toAddress, amount, handle }: { toAddress: string; amount: number; handle: string }) {
-  const [state, setState]     = useState<OnrampState>('idle')
-  const [widgetUrl, setUrl]   = useState('')
-  const [widgetReady, setRdy] = useState(false)
-  const [error, setError]     = useState('')
-
-  const start = useCallback(async () => {
-    setState('loading'); setError('')
-    const { widgetUrl: url, error: err } = await mintOnrampSession(toAddress, amount)
-    if (err || !url) { setError(err ?? 'Could not start checkout'); setState('error'); return }
-    setUrl(url); setState('widget')
-  }, [toAddress, amount])
-
-  useEffect(() => {
-    if (state !== 'widget') return
-    const onMsg = (evt: MessageEvent) => {
-      try {
-        const msg = evt.data as { event?: string; code?: string }
-        if (!msg?.event) return
-        if (msg.event === 'INITIALIZATION_SUCCESS') setRdy(true)
-        if (msg.event === 'DEPOSIT_SUBMITTED' || msg.event === 'DEPOSIT_SETTLED') setState('success')
-        if (msg.event === 'DEPOSIT_NOT_COMPLETED' && msg.code === 'CANCELED_BY_CUSTOMER') setState('idle')
-      } catch { /* ignore */ }
-    }
-    window.addEventListener('message', onMsg)
-    return () => window.removeEventListener('message', onMsg)
-  }, [state])
-
-  if (state === 'success') return (
-    <div style={{ textAlign: 'center', padding: '20px 0' }}>
-      <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(16,185,129,0.12)',
-        border: '2px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center',
-        justifyContent: 'center', margin: '0 auto 16px' }}>
-        <CheckCircle2 size={30} color={GREEN} />
-      </div>
-      <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, marginBottom: 6 }}>Purchase submitted!</div>
-      <div style={{ fontSize: 13, color: TEXT2, lineHeight: 1.6 }}>
-        USDC will arrive in @{handle}'s wallet once Circle settles the payment.
-      </div>
-      <button onClick={() => setState('idle')}
-        style={{ marginTop: 20, padding: '11px 28px', borderRadius: 12, background: SURF2,
-          border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
-        Done
-      </button>
-    </div>
-  )
-
-  if (state === 'widget') return (
-    <div style={{ position: 'relative' }}>
-      {!widgetReady && (
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center', background: SURF, zIndex: 5,
-          gap: 12, borderRadius: 14 }}>
-          <Loader2 size={28} color={BLUE} style={{ animation: 'nbspin 1s linear infinite' }} />
-          <div style={{ fontSize: 13, color: TEXT2 }}>Loading checkout…</div>
-        </div>
-      )}
-      <iframe src={widgetUrl} title="Circle Onramp"
-        onLoad={() => setRdy(true)}
-        allow="camera; microphone; payment; clipboard-write"
-        referrerPolicy="strict-origin-when-cross-origin"
-        style={{ width: '100%', height: 600, border: 'none', borderRadius: 14, display: 'block' }} />
-      <button onClick={() => setState('idle')}
-        style={{ marginTop: 10, width: '100%', padding: '10px', borderRadius: 12, background: 'none',
-          border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600,
-          cursor: 'pointer', fontFamily: F }}>
-        ← Back
-      </button>
-    </div>
-  )
-
-  return (
-    <div>
-      {state === 'error' && (
-        <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)',
-          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#EF4444', marginBottom: 14 }}>
-          {error}
-        </div>
-      )}
-      {!CIRCLE_APP_ID && (
-        <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.20)',
-          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#F59E0B', marginBottom: 14, lineHeight: 1.5 }}>
-          Card checkout requires <code>VITE_CIRCLE_APP_ID</code> to be configured.
-        </div>
-      )}
-      <p style={{ fontSize: 13, color: TEXT2, lineHeight: 1.6, marginBottom: 16 }}>
-        Pay with debit or credit card. Circle converts your payment to USDC and sends it directly to
-        {' '}<strong style={{ color: TEXT }}>@{handle}</strong>. No crypto wallet needed.
-      </p>
-      {amount <= 0 && (
-        <div style={{ fontSize: 12, color: TEXT3, textAlign: 'center', marginBottom: 10 }}>
-          Enter an amount above to continue.
-        </div>
-      )}
-      <button onClick={() => { void start() }}
-        disabled={state === 'loading' || amount <= 0}
-        style={{ width: '100%', height: 54, borderRadius: 14,
-          background: (state === 'loading' || amount <= 0) ? SURF2 : BLUE,
-          border: (state === 'loading' || amount <= 0) ? `1px solid ${BDR}` : 'none',
-          color: (state === 'loading' || amount <= 0) ? TEXT3 : '#fff',
-          fontSize: 16, fontWeight: 700, cursor: (state === 'loading' || amount <= 0) ? 'not-allowed' : 'pointer',
-          fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
-          boxShadow: (state === 'loading' || amount <= 0) ? 'none' : `0 4px 24px rgba(0,102,255,0.35)`,
-          transition: 'all 0.15s' }}>
-        {state === 'loading'
-          ? <><Loader2 size={18} style={{ animation: 'nbspin 1s linear infinite' }} />Opening checkout…</>
-          : amount <= 0
-            ? <><CreditCard size={18} />Enter amount above</>
-            : <><CreditCard size={18} />Pay {fmt(amount)} USDC with Card</>}
-      </button>
-      <p style={{ fontSize: 11, color: TEXT3, marginTop: 10, textAlign: 'center', lineHeight: 1.5 }}>
-        Powered by Circle · Debit, credit &amp; bank transfer · Fees shown at checkout
-      </p>
-    </div>
-  )
 }
 
 // ── Wallet pay panel ───────────────────────────────────────────────────────────
@@ -316,14 +180,14 @@ function WalletPayPanel({
         {address!.slice(0, 10)}…{address!.slice(-6)}
       </div>
       {onWrongChain && (
-        <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.20)',
-          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#F59E0B', marginBottom: 12 }}>
+        <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A',
+          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#92400E', marginBottom: 12 }}>
           Wrong network — click Pay to switch to Arc automatically.
         </div>
       )}
       {writeError && (
-        <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.20)',
-          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#EF4444', marginBottom: 12 }}>
+        <div style={{ background: '#FEF2F2', border: '1px solid #FECACA',
+          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#DC2626', marginBottom: 12 }}>
           {writeError.message?.includes('rejected') ? 'Rejected in wallet.' : 'Transaction failed. Please try again.'}
         </div>
       )}
@@ -345,7 +209,7 @@ function WalletPayPanel({
           color: (busy || noAmt) ? TEXT3 : '#fff',
           fontSize: 16, fontWeight: 700, cursor: (busy || noAmt) ? 'not-allowed' : 'pointer',
           fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          boxShadow: (busy || noAmt) ? 'none' : `0 4px 24px rgba(0,102,255,0.35)`,
+          boxShadow: (busy || noAmt) ? 'none' : `0 4px 16px rgba(37,99,235,0.3)`,
           transition: 'all 0.15s' }}>
         {switching ? 'Switching to Arc…'
           : isPending ? 'Approve in wallet…'
@@ -379,7 +243,7 @@ function QrTab({ toAddress, amount, onConfirm }: { toAddress: string; amount: nu
     : toAddress
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '8px 0' }}>
-      <div style={{ background: '#fff', borderRadius: 16, padding: 14 }}>
+      <div style={{ background: '#fff', borderRadius: 16, padding: 14, border: `1px solid ${BDR}`, boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
         <QRCodeSVG value={qrValue} size={180} bgColor="#ffffff" fgColor="#111111" level="M" />
       </div>
       <div style={{ textAlign: 'center', fontSize: 12, color: TEXT2, lineHeight: 1.5 }}>
@@ -412,7 +276,7 @@ function CopyAddressPanel({ toAddress, amount, handle, onConfirm }: { toAddress:
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ background: SURF2, borderRadius: 12, padding: '14px 16px' }}>
+      <div style={{ background: SURF2, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BDR}` }}>
         {steps.map((s, i) => (
           <div key={s.n} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: i < steps.length - 1 ? 10 : 0 }}>
             <span style={{ width: 20, height: 20, borderRadius: '50%', background: BLUE, color: '#fff',
@@ -512,7 +376,7 @@ function TxConfirmField({ onConfirm }: { onConfirm: () => void }) {
               boxSizing: 'border-box' }}
           />
           <button onClick={() => void submit()} disabled={busy}
-            style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : GREEN,
+            style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : '#16A34A',
               border: 'none', color: '#fff', fontSize: 14, fontWeight: 700,
               cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
@@ -542,7 +406,7 @@ function AmountPicker({ value, onChange, fixed }: { value: number; onChange: (n:
     <div style={{ padding: '14px 0 8px' }}>
       <div style={{ fontSize: 11, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Enter amount</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px',
-        background: SURF2, border: `1.5px solid ${BDR}`, borderRadius: 12, marginBottom: 10 }}>
+        background: SURF, border: `1.5px solid ${BDR}`, borderRadius: 12, marginBottom: 10, boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
         <span style={{ fontSize: 26, fontWeight: 800, color: TEXT3 }}>$</span>
         <input type="number" min={0} value={raw} placeholder="0.00"
           onChange={e => { setRaw(e.target.value); const n = parseFloat(e.target.value); if (!isNaN(n) && n > 0) onChange(n) }}
@@ -577,8 +441,8 @@ function NoteInput({ value, onChange }: { value: string; onChange: (s: string) =
         maxLength={80}
         onChange={e => onChange(e.target.value)}
         style={{ width: '100%', padding: '11px 14px', borderRadius: 10, border: `1px solid ${BDR}`,
-          background: SURF2, color: TEXT, fontSize: 13, fontFamily: F, outline: 'none',
-          boxSizing: 'border-box' }}
+          background: SURF, color: TEXT, fontSize: 13, fontFamily: F, outline: 'none',
+          boxSizing: 'border-box', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}
       />
     </div>
   )
@@ -639,12 +503,13 @@ function SuccessScreen({ txHash, handle, amount }: { txHash: string; handle: str
             style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none',
               color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              boxShadow: '0 4px 16px rgba(0,102,255,0.30)' }}>
+              boxShadow: '0 4px 16px rgba(37,99,235,0.25)' }}>
             <Share2 size={14} />Share receipt
           </button>
           <button onClick={copyLink}
-            style={{ width: 46, height: 46, borderRadius: 12, background: copied ? 'rgba(16,185,129,0.12)' : SURF2,
-              border: `1px solid ${copied ? 'rgba(16,185,129,0.3)' : BDR}`,
+            style={{ width: 46, height: 46, borderRadius: 12,
+              background: copied ? GREEN_L : SURF2,
+              border: `1px solid ${copied ? '#86EFAC' : BDR}`,
               color: copied ? GREEN : TEXT2, cursor: 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             {copied ? <Check size={16} /> : <Copy size={16} />}
@@ -691,7 +556,7 @@ function CopyConfirmSuccess({ handle, amount }: { handle: string; amount: number
 }
 
 // ── Main page ──────────────────────────────────────────────────────────────────
-type PayMethod = 'card' | 'wallet' | 'qr' | 'copy'
+type PayMethod = 'card' | 'wallet' | 'universal' | 'qr' | 'copy'
 type ResolveState = 'loading' | 'found' | 'notfound' | 'noregistry'
 
 function getUrlAmount(): { amount: number; fixed: boolean } {
@@ -806,10 +671,13 @@ export function PayByNamePage({ handle }: { handle: string }) {
       {/* Primary CTA: Card */}
       <div style={{ marginTop: 16 }}>
         {method === 'card' && (
-          <CardPayPanel toAddress={toAddress} amount={amount} handle={cleanHandle} />
+          <OnrampCardPanel toAddress={toAddress} amount={amount} recipientLabel={`@${cleanHandle}`} />
         )}
         {method === 'wallet' && (
           <WalletPayPanel toAddress={toAddress} amount={amount} handle={cleanHandle} note={note} onSuccess={setSuccessHash} />
+        )}
+        {method === 'universal' && (
+          <UniversalPayPanel toAddress={toAddress} amount={amount} handle={cleanHandle} onSuccess={setSuccessHash} />
         )}
         {method === 'qr' && (
           <QrTab toAddress={toAddress} amount={amount} onConfirm={() => setCopyConfirmed(true)} />
@@ -818,26 +686,30 @@ export function PayByNamePage({ handle }: { handle: string }) {
           <CopyAddressPanel toAddress={toAddress} amount={amount} handle={cleanHandle} onConfirm={() => setCopyConfirmed(true)} />
         )}
 
-        {/* Primary method pills: Card + Wallet */}
-        {method !== 'card' && method !== 'wallet' ? null : (
+        {/* Primary method pills: Card + Wallet + Any Chain */}
+        {method !== 'card' && method !== 'wallet' && method !== 'universal' ? null : (
           <div style={{ display: 'flex', gap: 6, marginTop: 14 }}>
-            {(['card', 'wallet'] as PayMethod[]).map(id => (
+            {(['card', 'wallet', 'universal'] as PayMethod[]).map(id => (
               <button key={id} onClick={() => setMethod(id)}
                 style={{ flex: 1, height: 40, borderRadius: 10,
                   background: method === id ? BLUE : SURF2,
                   color: method === id ? '#fff' : TEXT2,
                   border: `1px solid ${method === id ? BLUE : BDR}`,
-                  fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: F,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  fontWeight: 700, fontSize: 12, cursor: 'pointer', fontFamily: F,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
                   transition: 'all 0.12s' }}>
-                {id === 'card' ? <><CreditCard size={14} />Card</> : <><Wallet size={14} />Wallet</>}
+                {id === 'card'
+                  ? <><CreditCard size={13} />Card</>
+                  : id === 'wallet'
+                    ? <><Wallet size={13} />Arc</>
+                    : <><Globe size={13} />Any chain</>}
               </button>
             ))}
           </div>
         )}
 
         {/* "More options" toggle */}
-        {(method === 'card' || method === 'wallet') && (
+        {(method === 'card' || method === 'wallet' || method === 'universal') && (
           <button onClick={() => setShowMore(v => !v)}
             style={{ width: '100%', marginTop: 10, height: 36, borderRadius: 10, background: 'none',
               border: `1px solid ${BDR}`, color: TEXT3, fontSize: 12, fontWeight: 600,
@@ -848,7 +720,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
         )}
 
         {/* Secondary options: QR + Copy */}
-        {showMore && (method === 'card' || method === 'wallet') && (
+        {showMore && (method === 'card' || method === 'wallet' || method === 'universal') && (
           <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
             {(['qr', 'copy'] as PayMethod[]).map(id => (
               <button key={id} onClick={() => setMethod(id)}
@@ -886,12 +758,13 @@ function Shell({ children }: { children: React.ReactNode }) {
       fontFamily: F, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' }}>
       {/* Card */}
       <div style={{ background: SURF, borderRadius: 24, border: `1px solid ${BDR}`,
-        width: '100%', maxWidth: 460, boxShadow: '0 8px 48px rgba(0,0,0,0.40)' }}>
+        width: '100%', maxWidth: 460, boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
         {/* Header bar */}
         <div style={{ background: BLUE, padding: '16px 22px', borderRadius: '24px 24px 0 0',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <NanLogo height={20} showText={true} />
-          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', fontFamily: MONO, letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.75)', fontFamily: MONO, letterSpacing: '0.04em',
+            background: 'rgba(255,255,255,0.15)', padding: '3px 8px', borderRadius: 999 }}>
             Arc · USDC
           </span>
         </div>
@@ -901,7 +774,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       {/* Footer */}
-      <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 7, opacity: 0.35 }}>
+      <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 7, opacity: 0.5 }}>
         <NanLogo height={13} />
         <span style={{ fontSize: 11, color: TEXT2 }}>Powered by NAN · Circle · Arc</span>
       </div>
