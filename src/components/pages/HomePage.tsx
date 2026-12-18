@@ -25,7 +25,7 @@ import { PayLinkCard } from '../home/PayLinkCard'
 import { TransactionsPreview } from '../home/TransactionsPreview'
 import { TransactionsPage } from '../home/TransactionsPage'
 import { TxDetailSheet } from '../home/TxDetailSheet'
-import { F, currencyName, currencySymbol } from '../home/shared'
+import { F, cardBox, currencyName, currencySymbol } from '../home/shared'
 import '../home/home.css'
 
 const ARC = 5042
@@ -212,7 +212,6 @@ export function HomePage() {
             onRefresh={() => portfolio.refetch()}
             footer={
               <>
-                <TransactionsPreview C={C} items={recent} onSeeAll={() => setHistoryOpen(true)} onSelect={setSelectedTx} />
                 <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} embedded />
               </>
             }
@@ -231,6 +230,10 @@ export function HomePage() {
             hidden={hidden}
             insights={insights}
           />
+
+          <div style={cardBox(C)}>
+            <TransactionsPreview C={C} items={recent} standalone onSeeAll={() => setHistoryOpen(true)} onSelect={setSelectedTx} />
+          </div>
 
           <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
         </div>

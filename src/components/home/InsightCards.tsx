@@ -27,36 +27,37 @@ interface Props {
   emptyText?: string
 }
 
-// Dark story cards. Only the icon carries colour, so the row stays calm. No purple, no gradients.
-const TONES: Record<InsightTone, { Icon: ElementType; icon: string }> = {
-  income: { Icon: ArrowDownLeft, icon: '#059669' },
-  spend:  { Icon: ArrowUpRight,  icon: '#C2410C' },
-  net:    { Icon: TrendingUp,    icon: '#1677FF' },
-  from:   { Icon: User,          icon: '#0C8CAB' },
-  to:     { Icon: Send,          icon: '#334155' },
+// Mixed tones like the reference: a light card, a charcoal card, a teal card, and a brand-blue card.
+// Soft diagonal shading stands in for the photo depth. No purple.
+const TONES: Record<InsightTone, { Icon: ElementType; icon: string; bg: string; fg: string; soft: string }> = {
+  income: { Icon: ArrowDownLeft, icon: '#047857', bg: 'linear-gradient(155deg, #EDE7DB 0%, #D9CFBD 100%)', fg: '#1D1A14', soft: 'rgba(29,26,20,0.68)' },
+  spend:  { Icon: ArrowUpRight,  icon: '#C2410C', bg: 'linear-gradient(155deg, #2B2B31 0%, #131316 100%)', fg: '#FFFFFF', soft: 'rgba(255,255,255,0.72)' },
+  to:     { Icon: Send,          icon: '#0E6F77', bg: 'linear-gradient(155deg, #17808A 0%, #0B4F57 100%)', fg: '#FFFFFF', soft: 'rgba(255,255,255,0.78)' },
+  from:   { Icon: User,          icon: '#1E4E79', bg: 'linear-gradient(155deg, #D4E1EE 0%, #B7CBDF 100%)', fg: '#0F2236', soft: 'rgba(15,34,54,0.68)' },
+  net:    { Icon: TrendingUp,    icon: '#1677FF', bg: 'linear-gradient(155deg, #2A86FF 0%, #0F5FD6 100%)', fg: '#FFFFFF', soft: 'rgba(255,255,255,0.8)' },
 }
 
-function InsightCard({ C, insight, hidden }: { C: NanTheme; insight: Insight; hidden: boolean }) {
+function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidden: boolean }) {
   const t = TONES[insight.tone]
   return (
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}${insight.sub ? `, ${insight.sub}` : ''}`}
       style={{
         flexShrink: 0, width: 156, minHeight: 156, boxSizing: 'border-box', padding: 14, borderRadius: 18,
-        background: C.isDark ? '#1B2434' : '#0F172A', color: '#fff', fontFamily: F,
+        background: t.bg, color: t.fg, fontFamily: F,
         display: 'flex', flexDirection: 'column', justifyContent: 'space-between', scrollSnapAlign: 'start',
       }}
     >
-      <span style={{ width: 34, height: 34, borderRadius: 17, background: '#fff', color: t.icon, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={{ width: 34, height: 34, borderRadius: 17, background: '#fff', color: t.icon, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.12)' }}>
         <t.Icon size={17} strokeWidth={2.2} />
       </span>
 
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.3, color: 'rgba(255,255,255,0.78)' }}>{insight.label}</div>
+        <div style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.3, color: t.soft }}>{insight.label}</div>
         <div style={{ marginTop: 4, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, overflowWrap: 'anywhere', ...NUM }}>
           {hidden ? '••••' : insight.value}
         </div>
-        {insight.sub && <div style={{ marginTop: 3, fontSize: 12, color: 'rgba(255,255,255,0.7)', ...ellipsis }}>{hidden ? '••••' : insight.sub}</div>}
+        {insight.sub && <div style={{ marginTop: 3, fontSize: 12, color: t.soft, ...ellipsis }}>{hidden ? '••••' : insight.sub}</div>}
       </div>
     </article>
   )
