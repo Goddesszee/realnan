@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import '../home/home.css'
 import { useAppStore } from '../../store/appStore'
+import { useEscrowAlerts } from '../../hooks/useEscrowAlerts'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
@@ -572,6 +573,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const go = (id: string) => {
     setActiveView(id); setDrawerOpen(false)
   }
+
+  // Alert a seller from any page when a buyer pays them into escrow.
+  useEscrowAlerts(useCallback(() => setActiveView('safe-sale'), [setActiveView]))
 
   // ── Desktop layout ─────────────────────────────────────────────────────────
   if (isDesktop) {

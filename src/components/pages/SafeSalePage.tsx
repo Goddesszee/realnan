@@ -9,9 +9,11 @@ import { F } from '../home/shared'
 import { PayConfirm } from '../safe/PayConfirm'
 import { SellTab } from '../safe/SellTab'
 import { PurchasesTab } from '../safe/PurchasesTab'
+import { DisputesTab } from '../safe/DisputesTab'
+import { useEscrowOrders, useIsEscrowOwner } from '../../hooks/useEscrowOrders'
 import '../home/home.css'
 
-type Tab = 'sell' | 'buy'
+type Tab = 'sell' | 'buy' | 'disputes'
 const PENDING_KEY = 'nan_safe_pending'
 
 /** Sell safely: payments held in escrow until the buyer confirms. */
@@ -21,7 +23,6 @@ export function SafeSalePage() {
   const { address: wagmiAddress } = useAccount()
   const auth = useAppStore(s => s.auth)
   const address = wagmiAddress ?? auth?.circleWalletAddress
-  const [tab, setTab] = useState<Tab>('buy')
   const [version, setVersion] = useState(0)
   const [paid, setPaid] = useState('')
   const [sale, setSale] = useState<SaleLink | null>(() => {
@@ -30,7 +31,12 @@ export function SafeSalePage() {
       return raw ? decodeSale(raw) : null
     } catch { return null }
   })
+  // Someone who opened a sale link is a buyer; everyone else came here to sell.
+  const [tab, setTab] = useState<Tab>(() => (sale ? 'buy' : 'sell'))
   useEffect(() => { try { localStorage.removeItem(PENDING_KEY) } catch { /* ignore */ } }, [])
+  const { orders, loading, error, reload } = useEscrowOrders()
+  const isOwner = useIsEscrowOwner(address)
+  const disputeCount = orders.filter(o => o.state === 'disputed').length
 
   const tabBtn = (t: Tab, label: string) => (
     <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, height: 38, minHeight: 0, borderRadius: 10, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: tab === t ? C.surf : 'transparent', color: tab === t ? C.text : C.t2, boxShadow: tab === t ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
@@ -61,16 +67,19 @@ export function SafeSalePage() {
 
       {sale && !paid && (
         <div style={{ marginBottom: 12 }}>
-          <PayConfirm C={C} sale={sale} onDismiss={() => setSale(null)} onPaid={id => { setPaid(id); setSale(null); setTab('buy'); setVersion(v => v + 1) }} />
+          <PayConfirm C={C} sale={sale} onDismiss={() => setSale(null)} onPaid={id => { setPaid(id); setSale(null); setTab('buy'); setVersion(v => v + 1); reload() }} />
         </div>
       )}
 
       <div role="tablist" aria-label="Sell safely" style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 12, background: C.surf2, marginBottom: 12 }}>
-        {tabBtn('buy', 'My purchases')}
         {tabBtn('sell', 'Sell')}
+        {tabBtn('buy', 'My purchases')}
+        {isOwner && tabBtn('disputes', disputeCount > 0 ? `Disputes (${disputeCount})` : 'Disputes')}
       </div>
 
-      {tab === 'sell' ? <SellTab C={C} address={address} /> : <PurchasesTab C={C} address={address} version={version} />}
+      {tab === 'sell' && <SellTab C={C} address={address} orders={orders} loading={loading} error={error} reload={reload} />}
+      {tab === 'buy' && <PurchasesTab C={C} address={address} version={version} orders={orders} loading={loading} error={error} reload={reload} />}
+      {tab === 'disputes' && isOwner && <DisputesTab C={C} orders={orders} loading={loading} error={error} reload={reload} />}
     </div>
   )
 }

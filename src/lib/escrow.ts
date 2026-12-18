@@ -22,6 +22,10 @@ export const ESCROW_ABI = parseAbi([
   'function cancelOrder(uint256 orderId)',
   'function releaseAfterTimeout(uint256 orderId)',
   'function claimRefundAfterDisputeTimeout(uint256 orderId)',
+  'function resolveDisputeToMerchant(uint256 orderId)',
+  'function resolveDisputeToBuyer(uint256 orderId)',
+  'function owner() view returns (address)',
+  'function nextOrderId() view returns (uint256)',
   'function orders(uint256) view returns (address buyer, address merchant, uint256 amount, uint256 fee, uint256 createdAt, uint8 status)',
   'event OrderCreated(uint256 indexed orderId, address indexed buyer, address indexed merchant, uint256 amount, uint256 fee, uint256 createdAt)',
 ])
@@ -58,7 +62,8 @@ export function escrowClient(): PublicClient {
       nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: chain.nativeCurrency.decimals },
       rpcUrls: { default: { http: [chain.rpcUrls[0]] } },
     },
-    transport: http(chain.rpcUrls[0]),
+    // Batch so reading many orders is one request, not one per order.
+    transport: http(chain.rpcUrls[0], { batch: true }),
   })
   return client
 }
@@ -69,6 +74,37 @@ export async function readOrder(id: bigint): Promise<ChainOrder | null> {
   const [buyer, merchant, amount, fee, createdAt, status] = r
   if (status === 0) return null
   return { id, buyer, merchant, amount, fee, createdAt: Number(createdAt), state: STATES[status] ?? 'none' }
+}
+
+/** How many of the newest orders the app reads when it builds a list. Older orders can still be found by number. */
+export const RECENT_ORDER_WINDOW = 100
+
+/** The number the next order will get, so every order so far has a lower number. */
+export async function readNextOrderId(): Promise<bigint> {
+  if (!ESCROW_ADDRESS) return 0n
+  return escrowClient().readContract({ address: ESCROW_ADDRESS, abi: ESCROW_ABI, functionName: 'nextOrderId' })
+}
+
+/** The wallet allowed to rule on disputes. */
+export async function readOwner(): Promise<string | null> {
+  if (!ESCROW_ADDRESS) return null
+  return escrowClient().readContract({ address: ESCROW_ADDRESS, abi: ESCROW_ABI, functionName: 'owner' })
+}
+
+/** Orders numbered from `from` up to (not including) `to`, newest first. Throws if the network cannot be read. */
+export async function readOrders(from: bigint, to: bigint): Promise<ChainOrder[]> {
+  if (!ESCROW_ADDRESS || to <= from) return []
+  const ids: bigint[] = []
+  for (let i = to - 1n; i >= from; i--) ids.push(i)
+  const rows = await Promise.all(ids.map(readOrder))
+  return rows.filter((o): o is ChainOrder => o !== null)
+}
+
+/** The newest orders, read straight from the chain, so a list is the same on every device. */
+export async function readRecentOrders(limit = RECENT_ORDER_WINDOW): Promise<ChainOrder[]> {
+  const next = await readNextOrderId()
+  const from = next > BigInt(limit) ? next - BigInt(limit) : 0n
+  return readOrders(from, next)
 }
 
 /** The order number created by a transaction, read from its receipt. */

@@ -7,7 +7,7 @@ import { useCircleTransaction } from './useCircleTransaction'
 import { ESCROW_ABI, ESCROW_ADDRESS, addToBook, escrowClient, orderIdFromTx, toUnits } from '../lib/escrow'
 
 const ARC_ID = 5042
-type Act = 'confirmOrder' | 'disputeOrder' | 'cancelOrder' | 'releaseAfterTimeout' | 'claimRefundAfterDisputeTimeout'
+type Act = 'confirmOrder' | 'disputeOrder' | 'cancelOrder' | 'releaseAfterTimeout' | 'claimRefundAfterDisputeTimeout' | 'resolveDisputeToMerchant' | 'resolveDisputeToBuyer'
 
 /**
  * Sends escrow transactions from either kind of wallet: a connected wallet (wagmi) or a Circle wallet.

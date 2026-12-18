@@ -4,11 +4,21 @@ import { Copy, Share2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, cardBox } from '../home/shared'
 import { shareLink } from '../../lib/share-sheet'
-import { ESCROW_FEE_PERCENT, encodeSale, escrowEnabled } from '../../lib/escrow'
-import { OrderLookup } from './OrderCard'
+import { ESCROW_FEE_PERCENT, encodeSale, escrowEnabled, type ChainOrder } from '../../lib/escrow'
+import { OrderCard, OrderLookup } from './OrderCard'
 
-/** Seller side: make a protected payment link, and look up an order to release funds once the wait is over. */
-export function SellTab({ C, address }: { C: NanTheme; address?: string }) {
+interface Props {
+  C: NanTheme
+  address?: string
+  orders: ChainOrder[]
+  loading: boolean
+  error: string
+  reload: () => void
+}
+
+/** Seller side: make a protected payment link, see the orders buyers have paid, and release funds once the wait is over. */
+export function SellTab({ C, address, orders, loading, error, reload }: Props) {
+  const incoming = address ? orders.filter(o => o.merchant.toLowerCase() === address.toLowerCase()) : []
   const [amount, setAmount] = useState('')
   const [item, setItem] = useState('')
   const [link, setLink] = useState('')
@@ -46,6 +56,18 @@ export function SellTab({ C, address }: { C: NanTheme; address?: string }) {
           </div>
         )}
       </section>
+
+      {escrowEnabled && address && (
+        <section aria-label="Incoming orders" style={{ marginTop: 12 }}>
+          <h2 style={{ margin: '0 4px 8px', fontSize: 16, fontWeight: 600, color: C.text }}>Incoming orders</h2>
+          {error && <div role="alert" style={{ ...cardBox(C), fontSize: 13, color: C.red, marginBottom: 10 }}>{error} <button onClick={reload} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13, fontWeight: 600, padding: 0, minHeight: 0 }}>Retry</button></div>}
+          {loading && incoming.length === 0 && !error && <div style={{ ...cardBox(C), fontSize: 14, color: C.t2 }}>Loading orders…</div>}
+          {!loading && !error && incoming.length === 0 && (
+            <div style={{ ...cardBox(C), fontSize: 13.5, color: C.t2, lineHeight: 1.5 }}>No orders yet. When a buyer pays through your link, it shows up here and you get an alert.</div>
+          )}
+          {incoming.map(o => <OrderCard key={o.id.toString()} C={C} id={o.id} me={address} initial={o} onChanged={reload} />)}
+        </section>
+      )}
 
       <OrderLookup C={C} address={address} />
     </>

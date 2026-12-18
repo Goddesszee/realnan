@@ -7,32 +7,42 @@ import { escrowEnabled, money, orderActions, readOrder, type ChainOrder, type Or
 const LABEL: Record<OrderState, string> = { none: 'Not found', held: 'Held in escrow', released: 'Paid to seller', disputed: 'In dispute', refunded: 'Refunded' }
 const when = (s: number) => new Date(s * 1000).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-/** One order, read live from the chain, with only the actions that are allowed right now. */
-export function OrderCard({ C, id, note, me }: { C: NanTheme; id: bigint; note?: string; me: string }) {
+/**
+ * One order, with only the actions that are allowed right now.
+ * Pass `initial` when a list already read it; the card re-reads it from the chain after any action.
+ */
+export function OrderCard({ C, id, note, me, initial, onChanged }: { C: NanTheme; id: bigint; note?: string; me: string; initial?: ChainOrder; onChanged?: () => void }) {
   const { busy, error, act } = useEscrow()
-  const [order, setOrder] = useState<ChainOrder | null | undefined>(undefined)
+  // A list passes `initial` and refreshes it after actions; a lone card reads its own order.
+  const [fetched, setFetched] = useState<ChainOrder | null | undefined>(undefined)
+  const order = initial ?? fetched
 
-  const load = useCallback(() => { readOrder(id).then(setOrder).catch(() => setOrder(null)) }, [id])
-  useEffect(() => { load() }, [load])
+  const load = useCallback(() => { readOrder(id).then(setFetched).catch(() => setFetched(null)) }, [id])
+  const hasInitial = !!initial
+  useEffect(() => { if (!hasInitial) load() }, [hasInitial, load])
 
   if (order === undefined) return <div style={{ ...cardBox(C), color: C.t2, fontSize: 14 }}>Loading order {id.toString()}…</div>
   if (order === null) return <div style={{ ...cardBox(C), color: C.t2, fontSize: 14 }}>Order {id.toString()} was not found.</div>
 
   const a = orderActions(order, me)
-  const run = async (fn: Parameters<typeof act>[0]) => { if (await act(fn, id)) load() }
+  const isSeller = order.merchant.toLowerCase() === me.toLowerCase() && order.buyer.toLowerCase() !== me.toLowerCase()
+  const run = async (fn: Parameters<typeof act>[0]) => { if (await act(fn, id)) { if (hasInitial) onChanged?.(); else load() } }
   const btn = (primary: boolean, danger = false) => ({ flex: 1, height: 42, minHeight: 0, borderRadius: 21, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: primary ? C.blue : C.surf2, color: primary ? '#fff' : danger ? C.red : C.text, opacity: busy ? 0.6 : 1 }) as const
+  const payout = money(order.amount - order.fee)
 
   return (
-    <div style={{ ...cardBox(C), padding: 16 }}>
+    <div style={{ ...cardBox(C), padding: 16, marginBottom: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <div style={{ fontSize: 16, fontWeight: 600, color: C.text, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note || `Order ${id.toString()}`}</div>
         <div style={{ fontSize: 16, fontWeight: 600, color: C.text, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>${money(order.amount)}</div>
       </div>
       <div style={{ marginTop: 2, fontSize: 13, color: C.t2 }}>Order {id.toString()} · {LABEL[order.state]}</div>
-      <div style={{ marginTop: 2, fontSize: 12.5, color: C.t3 }}>Seller {shortName(order.merchant)} · {when(order.createdAt)}</div>
+      <div style={{ marginTop: 2, fontSize: 12.5, color: C.t3 }}>{isSeller ? `Buyer ${shortName(order.buyer)}` : `Seller ${shortName(order.merchant)}`} · {when(order.createdAt)}</div>
 
-      {order.state === 'held' && !a.release && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>Paid out automatically on {when(a.releaseAt)} unless disputed.</div>}
-      {order.state === 'disputed' && !a.refund && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>NAN reviews disputes. A refund can be claimed from {when(a.refundAt)} if there is no ruling.</div>}
+      {order.state === 'held' && isSeller && !a.release && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>You receive ${payout} when the buyer confirms, or automatically on {when(a.releaseAt)} unless they dispute.</div>}
+      {order.state === 'held' && !isSeller && !a.release && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>Paid out automatically on {when(a.releaseAt)} unless disputed.</div>}
+      {order.state === 'disputed' && isSeller && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>The buyer opened a dispute. NAN reviews it and pays out to the right person.</div>}
+      {order.state === 'disputed' && !isSeller && !a.refund && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>NAN reviews disputes. A refund can be claimed from {when(a.refundAt)} if there is no ruling.</div>}
       {error && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: C.red }}>{error}</div>}
 
       {escrowEnabled && (a.confirm || a.release || a.refund) && (
@@ -59,9 +69,9 @@ export function OrderLookup({ C, address }: { C: NanTheme; address?: string }) {
   const [id, setId] = useState<bigint | null>(null)
   const valid = /^\d{1,12}$/.test(value.trim())
   return (
-    <section style={{ ...cardBox(C), padding: 16 }}>
+    <section style={{ ...cardBox(C), padding: 16, marginTop: 12 }}>
       <h2 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600, color: C.text }}>Find an order</h2>
-      <p style={{ margin: '0 0 12px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Enter the order number the buyer sends you. Funds can be released to you 3 days after payment if the buyer has not disputed.</p>
+      <p style={{ margin: '0 0 12px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Look up any order by its number, including older ones that are not in your list.</p>
       <div style={{ display: 'flex', gap: 8 }}>
         <input value={value} onChange={e => { setValue(e.target.value.replace(/\D/g, '')); setId(null) }} inputMode="numeric" placeholder="Order number" aria-label="Order number" style={{ flex: 1, minWidth: 0, height: 46, padding: '0 14px', borderRadius: 12, border: `1px solid ${C.bdr2}`, background: C.surf2, color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }} />
         <button disabled={!valid} onClick={() => setId(BigInt(value.trim()))} style={{ height: 46, minHeight: 0, padding: '0 18px', borderRadius: 23, border: 'none', background: valid ? C.blue : C.surf2, color: valid ? '#fff' : C.t3, fontFamily: F, fontSize: 15, fontWeight: 600 }}>Find</button>

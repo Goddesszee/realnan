@@ -76,3 +76,8 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - OTP rate limit: 5 per email per 10 minutes (Redis-backed)
 - ErrorBoundary wraps all app pages (keyed by activeView — resets on navigation)
 
+
+## Sell safely (escrow)
+- Seller and buyer lists are read from the chain (newest 100 orders), so they match on every device. Older orders: use "Find an order".
+- Sellers get an in-app alert when a buyer pays them (polls nextOrderId once a minute).
+- The escrow owner wallet sees a Disputes tab to pay the seller or refund the buyer (irreversible).
