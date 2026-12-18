@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
   Copy, ArrowUpRight, ArrowDownLeft, Check, ExternalLink,
   AlertCircle, X, ChevronRight, Wallet, Share2, Activity, Download,
-  AtSign, CheckCircle2, ScanLine,
+  AtSign, CheckCircle2, ScanLine, Landmark,
 } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { QRCodeSVG } from 'qrcode.react'
@@ -36,6 +36,13 @@ const SEND_TOKENS = [
   { symbol: 'EURC', label: 'Euro Coin', address: '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1' as `0x${string}`, decimals: 6, color: '#0099CC' },
 ] as const
 type SendToken = typeof SEND_TOKENS[number]
+
+// ── "Transfer to" choices on the mobile Send screen ──────────────────────────
+const SEND_TO_OPTIONS: { id: RecipientMode; title: string; subtitle: string; Icon: typeof AtSign }[] = [
+  { id: 'bank', title: 'Bank account', subtitle: 'Cash out to a Nigerian bank account', Icon: Landmark },
+  { id: 'name', title: 'NAN name', subtitle: 'Send to anyone by their @name', Icon: AtSign },
+  { id: 'address', title: 'Wallet address', subtitle: 'Send to any wallet on Arc', Icon: Wallet },
+]
 
 // ── QR Scanner Modal ──────────────────────────────────────────────────────────
 /** Pull a recipient out of whatever the QR contains: 0x address, ethereum: URI, URL containing an address, or @handle. */
@@ -546,7 +553,10 @@ function SendFlow({
       setRecipient(''); setRecipientError(''); setResolvedName(null)
     }
   }
-  const scanned = (addr: string) => { setMode(addr.startsWith('@') ? 'name' : 'address') }
+  // Mobile starts on a "Send to" picker; a prefilled recipient skips it.
+  const [picked, setPicked] = useState<boolean>(Boolean(initPrefill?.to))
+  const pickMode = (m: RecipientMode) => { changeMode(m); setPicked(true) }
+  const scanned = (addr: string) => { setMode(addr.startsWith('@') ? 'name' : 'address'); setPicked(true) }
   const recipientRef = React.useRef(recipient)
   const amountRef = React.useRef(amount)
   const noteRef = React.useRef(note)
@@ -1093,7 +1103,7 @@ function SendFlow({
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
         <button
-          onClick={displayStep === 'recipient' ? onBack : () => setStep(
+          onClick={displayStep === 'recipient' ? (picked ? () => setPicked(false) : onBack) : () => setStep(
             displayStep === 'review' ? 'note' : displayStep === 'note' ? 'amount' : 'recipient'
           )}
           style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
@@ -1105,7 +1115,7 @@ function SendFlow({
             Send {selectedToken.symbol}
           </div>
           <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 1 }}>
-            {displayStep === 'recipient' && 'Step 1 of 4 — Recipient'}
+            {displayStep === 'recipient' && (picked ? 'Step 1 of 4 — Recipient' : 'Choose who to send to')}
             {displayStep === 'amount' && 'Step 2 of 4 — Amount'}
             {displayStep === 'note' && 'Step 3 of 4 — Note'}
             {displayStep === 'review' && 'Step 4 of 4 — Review'}
@@ -1143,8 +1153,37 @@ function SendFlow({
         </div>
       )}
 
+      {/* ── Step: choose how to send ── */}
+      {displayStep === 'recipient' && !picked && (
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text3)', margin: '0 2px 10px' }}>Transfer to</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {SEND_TO_OPTIONS.map(({ id, title, subtitle, Icon }) => (
+              <button
+                key={id}
+                onClick={() => pickMode(id)}
+                style={{
+                  width: '100%', minHeight: 76, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
+                  textAlign: 'left', borderRadius: 16, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
+                  cursor: 'pointer', fontFamily: SANS, WebkitTapHighlightColor: 'transparent',
+                }}
+              >
+                <span style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0, background: 'rgba(22,119,255,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon size={22} aria-hidden />
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.01em' }}>{title}</span>
+                  <span style={{ display: 'block', fontSize: 13, color: 'var(--nan-text3)', marginTop: 2 }}>{subtitle}</span>
+                </span>
+                <ChevronRight size={18} color="var(--nan-text3)" aria-hidden />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ── Step: recipient ── */}
-      {displayStep === 'recipient' && (
+      {displayStep === 'recipient' && picked && (
         <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '20px' }}>
           {/* Token selector */}
           <div style={{ marginBottom: 16 }}>
@@ -1166,7 +1205,6 @@ function SendFlow({
           </div>
 
           {/* Recipient */}
-          <RecipientModeTabs mode={mode} onChange={changeMode} />
           {mode === 'bank' ? (
             <BankTransferPanel available={nairaRampVisible()} onContinue={() => goToView('cashout')} />
           ) : (<>
