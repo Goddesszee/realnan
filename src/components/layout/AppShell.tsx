@@ -7,6 +7,7 @@ import {
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
   FileText, AtSign, Sparkles, AlertTriangle,
 } from 'lucide-react'
+import '../home/home.css'
 import { useAppStore } from '../../store/appStore'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'

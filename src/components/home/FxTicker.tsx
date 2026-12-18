@@ -8,7 +8,7 @@ export function FxTicker({ C, pairs, updatedAt }: { C: NanTheme; pairs: FxPair[]
   if (pairs.length === 0) return null
   return (
     <div style={{ marginBottom: 16, fontFamily: F }}>
-      <div className="nan-home-scroll" role="list" aria-label="Exchange rates">
+      <div className="nan-home-scroll" role="list" aria-label="Exchange rates" style={{ display: 'flex', gap: 10, overflowX: 'auto' }}>
         {pairs.map(({ pair, value }) => (
           <div
             key={pair}

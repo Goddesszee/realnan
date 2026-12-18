@@ -14,24 +14,27 @@ export interface QuickAction {
   ai?: boolean
 }
 
-/** Show this many pills up front; the rest sit behind the "…" pill. Pills wrap, they never scroll or clip. */
-const VISIBLE = 3
+/** Pills shown up front. The rest sit behind the "…" pill, as in the reference. */
+const VISIBLE = 2
+const HEIGHT = 34
 
-/** Compact pill actions inside the balance card. */
+/**
+ * Compact pill actions inside the balance card.
+ * A plain group, not <nav>: the light theme styles every <nav> element with a page-colored background.
+ */
 export function QuickActions({ C, actions }: { C: NanTheme; actions: QuickAction[] }) {
   const [expanded, setExpanded] = useState(false)
-  const head = actions.slice(0, VISIBLE)
   const rest = actions.slice(VISIBLE)
-  const shown = expanded ? actions : head
+  const shown = expanded ? actions : actions.slice(0, VISIBLE)
 
   const pill = (primary?: boolean) => ({
-    flexShrink: 0, height: 36, padding: '0 13px', borderRadius: 18, border: 'none',
+    flexShrink: 0, height: HEIGHT, minHeight: HEIGHT, padding: '0 14px', borderRadius: HEIGHT / 2, border: 'none',
     background: primary ? C.blue : C.blueDim, color: primary ? '#fff' : C.blue,
-    display: 'flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap',
+    display: 'flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', lineHeight: 1,
   }) as const
 
   return (
-    <nav aria-label="Quick actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontFamily: F }}>
+    <div role="group" aria-label="Quick actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontFamily: F, background: 'transparent' }}>
       {shown.map(({ id, label, Icon, onClick, primary, ai }) => (
         <button key={id} onClick={onClick} className="nan-home-hit" style={pill(primary)}>
           <Icon size={15} strokeWidth={2.3} />
@@ -50,6 +53,6 @@ export function QuickActions({ C, actions }: { C: NanTheme; actions: QuickAction
           <MoreHorizontal size={18} />
         </button>
       )}
-    </nav>
+    </div>
   )
 }

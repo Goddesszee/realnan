@@ -22,6 +22,7 @@ import { FxTicker, type FxPair } from '../home/FxTicker'
 import { PayLinkCard } from '../home/PayLinkCard'
 import { RecentActivity } from '../home/RecentActivity'
 import { F, currencySymbol } from '../home/shared'
+import '../home/home.css'
 
 const ARC = 5042
 const FX_PAIRS = ['GBP', 'NGN', 'GHS', 'KES', 'ZAR', 'JPY'] as const

@@ -192,7 +192,7 @@ export function RecentActivity({ C, activity, onViewAll, onSend, onReceive }: Pr
   return (
     <section aria-label="Recent activity" style={{ fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-        <h2 style={{ ...sectionTitle, color: C.text }}>Recent activity</h2>
+        <h2 style={{ ...sectionTitle, fontSize: 15, color: C.text }}>Recent activity</h2>
         <button
           onClick={onViewAll}
           className="nan-home-hit"
@@ -202,7 +202,7 @@ export function RecentActivity({ C, activity, onViewAll, onSend, onReceive }: Pr
         </button>
       </div>
 
-      <div className="nan-home-scroll" role="tablist" aria-label="Filter activity" style={{ gap: 20, borderBottom: `1px solid ${C.bdr}`, marginBottom: 4 }}>
+      <div className="nan-home-scroll" role="tablist" aria-label="Filter activity" style={{ display: 'flex', gap: 20, overflowX: 'auto', borderBottom: `1px solid ${C.bdr}`, marginBottom: 4 }}>
         {FILTERS.map(({ key, label: text }) => {
           const active = filter === key
           return (
