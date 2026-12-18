@@ -371,8 +371,8 @@ function CopyAddressPanel({ toAddress, amount, handle, onConfirm }: { toAddress:
 }
 
 // ── Tx hash confirm field (shared by QR + Copy) ────────────────────────────────
-function TxConfirmField({ toAddress, handle, onVerified }: { toAddress: string; handle: string; onVerified: (proof: PaymentProof, hash: string) => void }) {
-  const [open, setOpen]   = useState(false)
+function TxConfirmField({ toAddress, handle, onVerified, alwaysOpen = false }: { toAddress: string; handle: string; onVerified: (proof: PaymentProof, hash: string) => void; alwaysOpen?: boolean }) {
+  const [open, setOpen]   = useState(alwaysOpen)
   const [hash, setHash]   = useState('')
   const [busy, setBusy]   = useState(false)
   const [error, setError] = useState('')
@@ -389,15 +389,17 @@ function TxConfirmField({ toAddress, handle, onVerified }: { toAddress: string; 
 
   return (
     <div style={{ width: '100%' }}>
-      <button onClick={() => setOpen(v => !v)}
-        style={{ width: '100%', height: 44, borderRadius: 12, background: 'rgba(16,185,129,0.08)',
-          border: '1px solid rgba(16,185,129,0.20)', color: GREEN, fontSize: 13, fontWeight: 600,
-          cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center',
-          justifyContent: 'center', gap: 7 }}>
-        <CheckCircle2 size={15} />
-        I've sent the payment
-        {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-      </button>
+      {!alwaysOpen && (
+        <button onClick={() => setOpen(v => !v)}
+          style={{ width: '100%', height: 44, borderRadius: 12, background: 'rgba(16,185,129,0.08)',
+            border: '1px solid rgba(16,185,129,0.20)', color: GREEN, fontSize: 13, fontWeight: 600,
+            cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center',
+            justifyContent: 'center', gap: 7 }}>
+          <CheckCircle2 size={15} />
+          I've sent the payment
+          {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </button>
+      )}
       {open && (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
@@ -466,8 +468,8 @@ function AlreadyPaid({ toAddress, handle, amount, since, onVerified }: { toAddre
             {busy ? <><Loader2 size={15} style={{ animation: 'nbspin 1s linear infinite' }} />Looking…</> : <><CheckCircle2 size={15} />Find my payment</>}
           </button>
           {notice && <div role="status" style={{ fontSize: 13, color: TEXT2, lineHeight: 1.5 }}>{notice}</div>}
-          <div style={{ fontSize: 12, color: TEXT3, textAlign: 'center' }}>Have the Arc transaction hash instead?</div>
-          <TxConfirmField toAddress={toAddress} handle={handle} onVerified={onVerified} />
+          <div style={{ fontSize: 12, fontWeight: 600, color: TEXT2, textAlign: 'center', marginTop: 4 }}>Or paste your transaction hash</div>
+          <TxConfirmField toAddress={toAddress} handle={handle} onVerified={onVerified} alwaysOpen />
         </div>
       )}
     </div>
