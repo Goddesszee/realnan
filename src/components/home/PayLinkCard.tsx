@@ -62,25 +62,17 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
           className="nan-home-hit"
           aria-label={`${TITLE}. Claim your NAN name`}
           style={{
-            position: 'relative', overflow: 'hidden', width: '100%', boxSizing: 'border-box', marginTop: 4, padding: '16px 14px 16px 16px',
-            display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', border: 'none', borderRadius: 18, fontFamily: F, color: '#fff',
-            background: 'linear-gradient(135deg, #2F8CFF 0%, #1677FF 45%, #0B4FD0 100%)',
-            boxShadow: '0 8px 22px rgba(22,119,255,0.28)',
+            width: '100%', boxSizing: 'border-box', minHeight: 48, padding: '8px 8px 8px 10px',
+            display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', border: 'none', borderRadius: 14, fontFamily: F,
+            background: C.blue, color: '#fff',
           }}
         >
-          <span aria-hidden style={{ position: 'absolute', right: -28, top: -34, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.12)' }} />
-          <span aria-hidden style={{ position: 'absolute', right: 36, bottom: -48, width: 90, height: 90, borderRadius: '50%', background: 'rgba(255,255,255,0.08)' }} />
-          <span style={{ position: 'relative', width: 46, height: 46, borderRadius: 14, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <AtSign size={24} strokeWidth={2.2} />
+          <span style={{ width: 30, height: 30, borderRadius: 10, flexShrink: 0, background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <AtSign size={17} strokeWidth={2.4} />
           </span>
-          <span style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.25 }}>Claim your NAN name</span>
-            <span style={{ display: 'block', fontSize: 12.5, lineHeight: 1.4, marginTop: 3, color: 'rgba(255,255,255,0.88)' }}>
-              Your own pay link: <span style={{ fontWeight: 700, color: '#fff' }}>nanarc.xyz/@you</span>
-            </span>
-          </span>
-          <span style={{ position: 'relative', flexShrink: 0, height: 34, padding: '0 12px 0 14px', borderRadius: 17, background: '#fff', color: '#0B4FD0', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-            Claim <ChevronRight size={15} strokeWidth={2.6} />
+          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', ...ellipsis }}>Claim your NAN name</span>
+          <span style={{ flexShrink: 0, height: 30, padding: '0 8px 0 12px', borderRadius: 15, background: '#fff', color: C.blue, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+            Claim <ChevronRight size={14} strokeWidth={2.6} />
           </span>
         </button>
       )

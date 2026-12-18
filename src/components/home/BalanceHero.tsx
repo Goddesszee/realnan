@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
 import { ChevronDown, Eye, EyeOff, RefreshCw } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import { F, NUM, SECTION_GAP, cardBox } from './shared'
+import { F, NUM, cardBox } from './shared'
 
 interface Props {
   C: NanTheme
@@ -90,7 +90,7 @@ export function BalanceHero({
         aria-haspopup="dialog"
         aria-label="Show accounts"
         style={{
-          display: 'flex', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 2, padding: 0, border: 'none',
+          display: 'flex', alignItems: 'center', gap: 6, minHeight: 40, marginTop: 0, padding: 0, border: 'none',
           background: 'none', textAlign: 'left', fontFamily: F, color: C.text, maxWidth: '100%',
         }}
       >
@@ -122,10 +122,10 @@ export function BalanceHero({
         </div>
       )}
 
-      {children && <div style={{ marginTop: SECTION_GAP - 8 }}>{children}</div>}
+      {children && <div style={{ marginTop: 12 }}>{children}</div>}
 
       {footer && (
-        <div style={{ marginTop: SECTION_GAP - 8 }}>{footer}</div>
+        <div style={{ marginTop: 10 }}>{footer}</div>
       )}
     </section>
   )
