@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowDownToLine, ArrowLeftRight, AtSign, Bot, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Repeat, Layers, Send, Users } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, AtSign, Bot, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Repeat, Send, ShieldCheck, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM, cardBox } from './shared'
@@ -133,7 +133,7 @@ export function HomeCalm(p: Props) {
           <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
           <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
           <Tile C={C} Icon={Users} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
-          <Tile C={C} Icon={Layers} label="Gateway" color="#7A5AF8" onClick={() => p.go('gateway')} />
+          <Tile C={C} Icon={ShieldCheck} label="Sell safely" color="#7A5AF8" onClick={() => p.go('safe-sale')} />
         </div>
       </section>
 
