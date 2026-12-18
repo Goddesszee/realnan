@@ -193,18 +193,6 @@ export function HomePage() {
             </div>
           </BalanceHero>
 
-          <div style={cardBox(C)}>
-            <RecentActivity
-              C={C}
-              activity={activity}
-              onViewAll={() => setActiveView('activity')}
-              onSend={() => setActiveView('send')}
-              onReceive={() => setActiveView('receive')}
-            />
-          </div>
-        </div>
-
-        <div style={{ minWidth: 0 }}>
           <PeriodSummary
             C={C}
             period={period}
@@ -216,6 +204,17 @@ export function HomePage() {
             netPositive={net > 0}
             hidden={hidden}
           />
+
+        </div>
+
+        <div style={{ minWidth: 0 }}>
+          <div style={cardBox(C)}>
+            <RecentActivity
+              C={C}
+              activity={activity}
+              onViewAll={() => setActiveView('activity')}
+            />
+          </div>
 
           <FxTicker C={C} pairs={fxPairs} updatedAt={portfolio.fxUpdatedAt} />
         </div>

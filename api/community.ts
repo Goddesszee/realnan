@@ -540,6 +540,26 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     // in a separate capped list for review and never touches volume, fees or user history.
     const v = TX_HASH_RE.test(txHash) ? await verifyArcTx(txHash, claimedWallet) : { verified: false as const, reason: 'no_hash' as const, amount: 0 }
     if (!v.verified) {
+      // A signed-in user's own activity (no verifiable hash, e.g. a Circle wallet id) is still kept in THEIR history so it
+      // restores on another device. It is flagged unverified and never counted toward volume, fees or user stats.
+      // Only a server-issued session whose wallet matches the claimed wallet may write here, so nobody can plant entries in another wallet's history.
+      try {
+        const own = sess?.verified && claimedWallet && addr(sess.walletAddress).toLowerCase() === claimedWallet.toLowerCase()
+        if (own) {
+          const entry = {
+            id: genId('tx'), walletType, walletAddress: claimedWallet, userEmail: sess.email, type,
+            amount: Math.abs(num(b.amount)), description, counterparty: b.counterparty,
+            txHash: txHash || undefined, chain: 'Arc', verified: false, timestamp,
+          }
+          const seen = await kv.set(`txw:${claimedWallet.toLowerCase()}:${(txHash || `${type}:${timestamp.slice(0, 16)}:${description}`).toLowerCase()}`, 1, { nx: true, ex: 60 * 60 * 24 * 180 })
+          if (seen !== null) {
+            const walletKey = `activity:${claimedWallet.toLowerCase()}`
+            await kv.lpush(walletKey, entry)
+            await kv.ltrim(walletKey, 0, 499)
+            await kv.expire(walletKey, 60 * 60 * 24 * 180)
+          }
+        }
+      } catch { /* history restore is best-effort */ }
       try {
         await kv.lpush('tx:unverified', { id: genId('utx'), type, walletType, walletAddress: claimedWallet, claimedAmount: Math.abs(num(b.amount)), txHash: txHash.slice(0, 80), reason: v.reason, ip, description, timestamp })
         await kv.ltrim('tx:unverified', 0, 499)

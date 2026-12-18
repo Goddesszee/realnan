@@ -133,7 +133,7 @@ function Row({ item, C, open, onToggle, divider }: { item: ActivityItem; C: NanT
   )
 }
 
-function EmptyState({ C, filter, onSend, onReceive }: { C: NanTheme; filter: Filter; onSend: () => void; onReceive: () => void }) {
+function EmptyState({ C, filter }: { C: NanTheme; filter: Filter }) {
   const base = filter === 'all'
   const disc = (Icon: typeof ArrowUpRight, fg: string, bg: string, offset: number) => (
     <span style={{ width: 44, height: 44, borderRadius: 22, background: bg, color: fg, border: `3px solid ${C.bg}`, marginLeft: offset, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -152,12 +152,6 @@ function EmptyState({ C, filter, onSend, onReceive }: { C: NanTheme; filter: Fil
       <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, maxWidth: 260, margin: '0 auto' }}>
         {base ? 'When you send, receive or swap, your activity shows up here.' : 'Try a different filter.'}
       </div>
-      {base && (
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 16 }}>
-          <button onClick={onSend} className="nan-home-hit" style={{ height: 44, padding: '0 20px', borderRadius: 22, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 600 }}>Send money</button>
-          <button onClick={onReceive} className="nan-home-hit" style={{ height: 44, padding: '0 20px', borderRadius: 22, border: `1px solid ${C.bdr2}`, background: C.surf, color: C.text, fontFamily: F, fontSize: 14, fontWeight: 600 }}>Receive</button>
-        </div>
-      )}
     </div>
   )
 }
@@ -166,11 +160,9 @@ interface Props {
   C: NanTheme
   activity: ActivityItem[]
   onViewAll: () => void
-  onSend: () => void
-  onReceive: () => void
 }
 
-export function RecentActivity({ C, activity, onViewAll, onSend, onReceive }: Props) {
+export function RecentActivity({ C, activity, onViewAll }: Props) {
   const [filter, setFilter] = useState<Filter>('all')
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -190,9 +182,9 @@ export function RecentActivity({ C, activity, onViewAll, onSend, onReceive }: Pr
   }, [activity, filter])
 
   return (
-    <section aria-label="Recent activity" style={{ fontFamily: F }}>
+    <section aria-label="History" style={{ fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-        <h2 style={{ ...sectionTitle, fontSize: 15, color: C.text }}>Recent activity</h2>
+        <h2 style={{ ...sectionTitle, fontSize: 15, color: C.text }}>History</h2>
         <button
           onClick={onViewAll}
           className="nan-home-hit"
@@ -225,7 +217,7 @@ export function RecentActivity({ C, activity, onViewAll, onSend, onReceive }: Pr
       </div>
 
       {groups.length === 0 ? (
-        <EmptyState C={C} filter={filter} onSend={onSend} onReceive={onReceive} />
+        <EmptyState C={C} filter={filter} />
       ) : (
         groups.map(g => (
           <div key={g.day}>
