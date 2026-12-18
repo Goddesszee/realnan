@@ -209,9 +209,10 @@ export function HomePage() {
           subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
           nanHandle={nanHandle}
           recent={recent}
-          weekIncome={money(totals.week.income)}
-          weekSpent={money(totals.week.expenditure)}
-          weekLabel={totals.week.label}
+          insights={insights}
+          period={period}
+          onPeriod={setPeriod}
+          rangeLabel={current.label}
           go={setActiveView}
           onAddMoney={addMoney}
           onSeeAll={() => setHistoryOpen(true)}

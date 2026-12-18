@@ -5,6 +5,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM, cardBox } from './shared'
 import { HomeHeader } from './HomeHeader'
+import { InsightCards, type Insight, type Period } from './InsightCards'
 import { PayLinkCard } from './PayLinkCard'
 import { TransactionsPreview } from './TransactionsPreview'
 
@@ -26,9 +27,10 @@ interface Props {
   subline: string | null
   nanHandle: string
   recent: ActivityItem[]
-  weekIncome: string
-  weekSpent: string
-  weekLabel: string
+  insights: Insight[]
+  period: Period
+  onPeriod: (p: Period) => void
+  rangeLabel: string
   go: (view: string) => void
   onAddMoney: () => void
   onSeeAll: () => void
@@ -133,23 +135,8 @@ export function HomeCalm(p: Props) {
         </div>
       </section>
 
-      {/* This week */}
-      <section aria-label="This week" style={card}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>This week</h2>
-          <span style={{ fontSize: 12.5, color: C.t3 }}>{p.weekLabel}</span>
-        </div>
-        <div style={{ display: 'flex', gap: 12 }}>
-          <div style={{ flex: 1, minWidth: 0, padding: '12px 14px', borderRadius: 14, background: C.surf2 }}>
-            <div style={{ fontSize: 12.5, color: C.t2 }}>Received</div>
-            <div style={{ marginTop: 2, fontSize: 17, fontWeight: 600, color: C.green, ...NUM }}>{p.hidden ? '••••' : p.weekIncome}</div>
-          </div>
-          <div style={{ flex: 1, minWidth: 0, padding: '12px 14px', borderRadius: 14, background: C.surf2 }}>
-            <div style={{ fontSize: 12.5, color: C.t2 }}>Spent</div>
-            <div style={{ marginTop: 2, fontSize: 17, fontWeight: 600, color: C.text, ...NUM }}>{p.hidden ? '••••' : p.weekSpent}</div>
-          </div>
-        </div>
-      </section>
+      {/* Insights keep their original design */}
+      <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} />
 
       <button onClick={p.onSwitchOld} style={{ display: 'block', margin: '4px auto 0', minHeight: 0, padding: '8px 12px', border: 'none', background: 'none', fontFamily: F, fontSize: 12.5, color: C.t3, textDecoration: 'underline' }}>
         Switch back to the current look
