@@ -43,13 +43,27 @@ export function HomePage() {
   const address   = wagmiAddress ?? (auth?.circleWalletAddress as `0x${string}` | undefined)
   const hasWallet = isConnected || !!auth?.circleWalletAddress
 
-  // Resolve the NAN handle here so the name nudge hides as soon as one exists.
+  // Resolve the NAN handle here so the name nudge hides as soon as one exists. The name can sit on any wallet
+  // this account uses, so every known address is checked, and a failed lookup is tried again shortly after.
   const { resolveName, registrySet } = useNanName()
+  const candidates = [...new Set([wagmiAddress, auth?.circleWalletAddress, auth?.walletAddress].filter((a): a is string => !!a).map(a => a.toLowerCase()))].join(',')
   useEffect(() => {
-    if (!address || !registrySet || nanHandle) return
-    resolveName(address).then(h => { if (h) setNanHandle(h) }).catch(() => {})
+    if (!candidates || !registrySet || nanHandle) return
+    let cancelled = false
+    let tries = 0
+    const run = async () => {
+      for (const a of candidates.split(',')) {
+        const h = await resolveName(a).catch(() => '')
+        if (cancelled) return
+        if (h) { setNanHandle(h); return }
+      }
+      if (++tries < 3 && !cancelled) timer = setTimeout(() => { void run() }, 8_000)
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    void run()
+    return () => { cancelled = true; clearTimeout(timer) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [address, registrySet])
+  }, [candidates, registrySet, nanHandle])
 
   // Single-chain Arc USDC read: the store setter expects the Arc balance for the payment watcher.
   const usdcFact = getUsdc(ARC)

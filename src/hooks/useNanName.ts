@@ -108,14 +108,33 @@ export function useNanName() {
     } catch { return null }
   }, [wagmiClient])
 
-  /** address → primary @handle. Returns empty string if none. */
+  /** Read with a few retries, because the public Arc RPC can refuse a call when it is busy. */
+  const readWithRetry = useCallback(async (fn: 'primaryName' | 'getNamesForAddress' | 'resolve', args: unknown[]): Promise<unknown> => {
+    let last: unknown
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try { return await readRegistry(wagmiClient ?? null, fn, args) } catch (e) { last = e }
+      await new Promise(r => setTimeout(r, 700 * (attempt + 1)))
+    }
+    throw last
+  }, [wagmiClient])
+
+  /** address → @handle. Uses the primary name, or else any name this address owns that has not expired.
+   *  Returns empty string if none. */
   const resolveName = useCallback(async (address: string): Promise<string> => {
     if (!NAME_REGISTRY) return ''
     try {
-      const name = await readRegistry(wagmiClient ?? null, 'primaryName', [address as `0x${string}`]) as string
-      return name ?? ''
-    } catch { return '' }
-  }, [wagmiClient])
+      const primary = await readWithRetry('primaryName', [address]) as string
+      if (primary) return primary
+    } catch { /* fall through to the owned-names lookup */ }
+    try {
+      const owned = (await readWithRetry('getNamesForAddress', [address]) as string[]) ?? []
+      for (const name of owned) {
+        const owner = await readWithRetry('resolve', [name]) as string
+        if (owner && owner.toLowerCase() === address.toLowerCase()) return name
+      }
+    } catch { /* ignore */ }
+    return ''
+  }, [readWithRetry])
 
   /** Check if a handle is available. Returns true = available, false = taken.
    *  On RPC error returns null so the UI can show "couldn't check" instead of "taken". */
