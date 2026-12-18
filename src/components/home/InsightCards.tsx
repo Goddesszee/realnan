@@ -41,7 +41,7 @@ function InsightCard({ C, insight, hidden }: { C: NanTheme; insight: Insight; hi
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}${insight.sub ? `, ${insight.sub}` : ''}`}
       style={{
-        flexShrink: 0, width: 152, minHeight: 148, boxSizing: 'border-box', padding: 14, borderRadius: 18,
+        flexShrink: 0, width: 140, minHeight: 124, boxSizing: 'border-box', padding: 14, borderRadius: 18,
         background: k.bg, color: C.text, fontFamily: F,
         display: 'flex', flexDirection: 'column', justifyContent: 'space-between', scrollSnapAlign: 'start',
       }}
@@ -67,10 +67,9 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
   return (
     <section aria-label="Insights" style={{ marginBottom: 12, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-        <div style={{ minWidth: 0 }}>
-          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em' }}>{period === 'week' ? 'Weekly insights' : 'Monthly insights'}</h2>
-          <div style={{ fontSize: 12, color: C.t2, marginTop: 2, ...ellipsis }}>{period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel}</div>
-        </div>
+        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em' }}>
+          {period === 'week' ? 'Weekly insights' : 'Monthly insights'}
+        </h2>
         <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: C.surf2, flexShrink: 0 }}>
           {tabs.map(({ key, label }) => {
             const active = period === key

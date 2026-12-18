@@ -5,9 +5,11 @@ import { useAppStore } from '../../store/appStore'
 interface Props {
   color?: string
   size?: number
+  /** No outline, for quiet headers. */
+  plain?: boolean
 }
 
-export function NotificationBell({ color, size = 18 }: Props) {
+export function NotificationBell({ color, size = 18, plain }: Props) {
   const { unreadCount, fetchNotifications, setActiveView, auth } = useAppStore()
 
   // Poll for new notifications every 30 seconds while logged in
@@ -22,7 +24,7 @@ export function NotificationBell({ color, size = 18 }: Props) {
     <button
       onClick={() => setActiveView('notifications')}
       aria-label="Notifications"
-      style={{ position: 'relative', width: 34, height: 34, borderRadius: 8, background: 'transparent', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s', WebkitTapHighlightColor: 'transparent' }}
+      style={{ position: 'relative', width: plain ? 40 : 34, height: plain ? 40 : 34, borderRadius: plain ? 20 : 8, background: 'transparent', border: plain ? 'none' : '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s', WebkitTapHighlightColor: 'transparent' }}
     >
       <Bell size={size} color={color ?? 'var(--nan-text2)'} />
       {unreadCount > 0 && (

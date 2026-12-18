@@ -96,13 +96,9 @@ export function HomePage() {
   useEffect(() => { setHydrated(true) }, [])
   /* eslint-enable react/set-state-in-effect */
 
-  // NAN handle wins; otherwise the email prefix (never a raw 0x address), then the profile name.
-  const emailPrefix = auth?.email && auth.email.includes('@') && !auth.email.startsWith('0x')
-    ? auth.email.split('@')[0]
-    : null
-  const name = nanHandle
-    ? `@${nanHandle}`
-    : emailPrefix || profile.displayName?.split(' ')[0] || ''
+  // Welcome name: the person's name, else their email, else their NAN handle. Never a raw 0x address.
+  const email = auth?.email && auth.email.includes('@') && !auth.email.startsWith('0x') ? auth.email : ''
+  const name = profile.displayName?.trim() || email || (nanHandle ? `@${nanHandle.replace(/^@/, '')}` : '')
 
   const fxPairs = useMemo<FxPair[]>(() => {
     const list: FxPair[] = []
