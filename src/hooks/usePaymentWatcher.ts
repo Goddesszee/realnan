@@ -65,6 +65,7 @@ export function usePaymentWatcher() {
                 status: item.status,
                 counterparty: item.counterparty,
                 txHash: item.txHash,
+                token: item.token,
                 chain: item.chain,
                 timestamp: item.timestamp,
               } as Omit<ActivityItem, 'id'>)
@@ -82,7 +83,8 @@ export function usePaymentWatcher() {
           if (!already) {
             addActivity({
               type: 'received',
-              description: `Received ${item.amount.toFixed(2)} USDC`,
+              description: `Received ${item.amount.toFixed(2)} ${item.token ?? 'USDC'}`,
+              token: item.token,
               amount: item.amount,
               sign: '+',
               status: 'confirmed',
@@ -94,8 +96,8 @@ export function usePaymentWatcher() {
           }
           addLocalNotification({
             type: 'payment',
-            title: 'USDC received',
-            body: `You received ${item.amount.toFixed(2)} USDC${item.counterparty ? ` from ${item.counterparty}` : ''}`,
+            title: `${item.token ?? 'USDC'} received`,
+            body: `You received ${item.amount.toFixed(2)} ${item.token ?? 'USDC'}${item.counterparty ? ` from ${item.counterparty}` : ''}`,
           })
         }
       } catch {

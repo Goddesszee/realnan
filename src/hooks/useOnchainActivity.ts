@@ -3,6 +3,8 @@ import { getUsdc, requireChain } from '@/onchain-facts'
 import { ActivityItem } from '../store/appStore'
 
 const ARC_ID = 5042
+/** EURC on Arc mainnet. Same address the wallet and portfolio use. */
+const EURC_ARC = '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1' as `0x${string}`
 export const ACTIVITY_POLL_INTERVAL = 30_000
 
 // ── Public client (module-level singleton, recreated only when needed) ────────
@@ -38,6 +40,8 @@ export async function fetchOnchainActivity(
   const client = getClient()
   const addr = address.toLowerCase() as `0x${string}`
   const usdcAddr = usdc.address as `0x${string}`
+  const eurcAddr = EURC_ARC.toLowerCase()
+  const tokenAddrs = [usdcAddr, EURC_ARC]
   const decimals = usdc.decimals
 
   const latest = await client.getBlockNumber()
@@ -48,7 +52,7 @@ export async function fetchOnchainActivity(
   const PAGE_SIZE = 4_000n
   const FIRST_LOOKBACK = 172_800n // about 24 hours
   const MAX_LOOKBACK = 518_400n // about 3 days
-  const cursorKey = `nan_activity_cursor_${addr}`
+  const cursorKey = `nan_activity_cursor2_${addr}`
   let cursor: bigint | null = null
   try {
     const saved = resume ? localStorage.getItem(cursorKey) : null
@@ -61,7 +65,7 @@ export async function fetchOnchainActivity(
     'event Transfer(address indexed from, address indexed to, uint256 value)',
   )
 
-  type TransferLog = { args: { from?: string; to?: string; value?: bigint }; blockNumber: bigint | null; transactionHash: string | null; logIndex: number | null }
+  type TransferLog = { address: string; args: { from?: string; to?: string; value?: bigint }; blockNumber: bigint | null; transactionHash: string | null; logIndex: number | null }
   const sentLogs: TransferLog[] = []
   const receivedLogs: TransferLog[] = []
 
@@ -75,17 +79,17 @@ export async function fetchOnchainActivity(
   // Pages are read one at a time, newest first, and a rate-limited page is retried after a short wait.
   for (const { fromBlock, toBlock } of pages) {
     let ok = false
-    for (let attempt = 0; attempt < 4 && !ok; attempt++) {
+    for (let attempt = 0; attempt < 6 && !ok; attempt++) {
       try {
         const [s, r] = await Promise.all([
-          client.getLogs({ address: usdcAddr, event: transferEvent, args: { from: addr }, fromBlock, toBlock }),
-          client.getLogs({ address: usdcAddr, event: transferEvent, args: { to: addr },   fromBlock, toBlock }),
+          client.getLogs({ address: tokenAddrs, event: transferEvent, args: { from: addr }, fromBlock, toBlock }),
+          client.getLogs({ address: tokenAddrs, event: transferEvent, args: { to: addr },   fromBlock, toBlock }),
         ])
         sentLogs.push(...(s as TransferLog[]))
         receivedLogs.push(...(r as TransferLog[]))
         ok = true
       } catch {
-        await sleep(800 * (attempt + 1))
+        await sleep(1000 * (attempt + 1))
       }
     }
     if (!ok) { allPagesRead = false; break }
@@ -114,7 +118,8 @@ export async function fetchOnchainActivity(
 
   const toItem = (log: typeof sentLogs[0], isIn: boolean): ActivityItem => {
     const val = log.args.value ?? 0n
-    const amount = parseFloat(formatUnits(val, decimals))
+    const token: 'USDC' | 'EURC' = log.address.toLowerCase() === eurcAddr ? 'EURC' : 'USDC'
+    const amount = parseFloat(formatUnits(val, token === 'EURC' ? 6 : decimals))
     const counterparty = isIn
       ? (log.args.from)
       : (log.args.to)
@@ -122,7 +127,8 @@ export async function fetchOnchainActivity(
     return {
       id: log.transactionHash ?? `${log.blockNumber}-${log.logIndex}`,
       type: isIn ? 'received' : 'sent',
-      description: isIn ? 'Received USDC' : 'Sent USDC',
+      description: isIn ? `Received ${token}` : `Sent ${token}`,
+      token,
       amount,
       sign: isIn ? '+' : '-',
       timestamp: ts,

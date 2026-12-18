@@ -586,6 +586,7 @@ function SendFlow({
       addActivity({
         type: 'sent',
         description: noteRef.current || `Sent ${selectedToken.symbol}`,
+        token: selectedToken.symbol,
         amount: parseFloat(amountRef.current),
         sign: '-',
         status: 'confirmed',
@@ -672,6 +673,7 @@ function SendFlow({
         addActivity({
           type: 'sent',
           description: noteRef.current || `Sent ${selectedToken.symbol}`,
+        token: selectedToken.symbol,
           amount: parseFloat(amountRef.current),
           sign: '-',
           status: 'confirmed',
@@ -702,6 +704,7 @@ function SendFlow({
           addActivity({
             type: 'sent',
             description: noteRef.current || `Sent ${selectedToken.symbol}`,
+        token: selectedToken.symbol,
             amount: parseFloat(amountRef.current),
             sign: '-',
             status: 'confirmed',

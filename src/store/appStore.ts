@@ -52,6 +52,8 @@ export interface ActivityItem {
   counterparty?: string
   txHash?: string
   agentInitiated?: boolean
+  /** Token the amount is in. Missing means USDC. */
+  token?: 'USDC' | 'EURC'
   /** Chain name for explorer URL routing (e.g. "Arc", "Base Sepolia") */
   chain?: string
 }

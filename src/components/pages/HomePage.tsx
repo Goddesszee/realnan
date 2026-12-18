@@ -20,6 +20,7 @@ import { AccountsSheet } from '../home/AccountsSheet'
 import { AddMoneyPage } from '../home/AddMoneyPage'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
 import type { Insight, Period } from '../home/InsightCards'
+import { activityToken } from '../../lib/activity-token'
 import { TransactionsPage } from '../home/TransactionsPage'
 import { TxDetailSheet } from '../home/TxDetailSheet'
 import { F, currencySymbol } from '../home/shared'
@@ -106,6 +107,7 @@ export function HomePage() {
 
   // Income and expenditure from this wallet's confirmed activity: the last 7 days, or the current calendar month.
   // Swaps and bridges only convert money, and a '-' payment request is not spending, so they are left out.
+  const eurUsd = portfolio.eurUsdRate
   const totals = useMemo(() => {
     const now = new Date()
     const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -124,7 +126,10 @@ export function HomePage() {
       for (const i of activity) {
         if (!inRange(new Date(i.timestamp))) continue
         if (i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge') continue
-        const amt = Math.abs(Number(i.amount)) || 0
+        // Everything is summed in dollars. EURC is converted at the current euro rate; with no rate it is left out, never guessed.
+        const raw = Math.abs(Number(i.amount)) || 0
+        const amt = activityToken(i) === 'EURC' ? raw * eurUsd : raw
+        if (!amt) continue
         const who = typeof i.counterparty === 'string' ? i.counterparty.trim() : ''
         if (i.sign === '+') { income += amt; if (who) bump(from, who, amt) }
         else if (i.type !== 'request') { expenditure += amt; if (who) bump(to, who, amt) }
@@ -136,7 +141,7 @@ export function HomePage() {
       week:  { ...sum(d => d.getTime() >= weekStart), label: `${short(weekStart)} – ${short(now)}` },
       month: { ...sum(d => d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()), label: now.toLocaleDateString('en', { month: 'long' }) },
     }
-  }, [activity])
+  }, [activity, eurUsd])
 
   // Same display currency as the balance: converted with the live rate when one is set, otherwise USD.
   const money = (usd: number) => {

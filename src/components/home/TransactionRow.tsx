@@ -3,6 +3,7 @@ import type { ActivityItem } from '../../store/appStore'
 import { F, NUM, ellipsis, shortName } from './shared'
 import { label } from './RecentActivity'
 import { TokenLogo } from '../ui/TokenLogo'
+import { activityToken } from '../../lib/activity-token'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 
 const TOKEN_RE = /\b(EURC|USDC|USDT|PYUSD|DAI|USDE|WBTC|WETH)\b/gi
@@ -14,7 +15,7 @@ export function tokenOf(i: ActivityItem): string {
     const target = find(i.counterparty)[0] ?? find(i.description).pop()
     if (target) return target
   }
-  return find(i.description)[0] ?? find(i.counterparty)[0] ?? 'USDC'
+  return i.token ?? find(i.description)[0] ?? find(i.counterparty)[0] ?? 'USDC'
 }
 
 export type TxStatus = 'done' | 'pending' | 'failed'
@@ -27,7 +28,7 @@ export function txStatus(i: ActivityItem): TxStatus {
 export function formatAmount(i: ActivityItem): string {
   const n = typeof i.amount === 'number' ? i.amount : Number(i.amount)
   const v = Number.isFinite(n) ? n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : String(i.amount)
-  return `${i.sign === '+' ? '+' : '−'}$${v}`
+  return `${i.sign === '+' ? '+' : '−'}${activityToken(i) === 'EURC' ? '€' : '$'}${v}`
 }
 
 /** One transaction line. Used in the balance card and on the full Transactions page. */
