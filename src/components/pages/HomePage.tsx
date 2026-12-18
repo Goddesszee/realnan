@@ -23,6 +23,7 @@ import { InsightCards, type Insight, type Period } from '../home/InsightCards'
 import { FxTicker, type FxPair } from '../home/FxTicker'
 import { PayLinkCard } from '../home/PayLinkCard'
 import { RecentActivity } from '../home/RecentActivity'
+import { LatestTransaction } from '../home/LatestTransaction'
 import { F, cardBox, currencySymbol } from '../home/shared'
 import '../home/home.css'
 
@@ -162,14 +163,18 @@ export function HomePage() {
   const net = current.income - current.expenditure
   const who = (name: string) => (/^0x[0-9a-fA-F]{40}$/.test(name) ? `${name.slice(0, 6)}…${name.slice(-4)}` : name)
   const times = (n: number) => `${n} payment${n === 1 ? '' : 's'}`
-  const insights: Insight[] = [
-    { id: 'income', tone: 'income', label: 'Income', value: money(current.income) },
-    { id: 'spend', tone: 'spend', label: 'Expenditure', value: money(current.expenditure) },
+  const hasPeriodData = current.income > 0 || current.expenditure > 0
+  const insights: Insight[] = hasPeriodData ? [
+    ...(current.income > 0 ? [{ id: 'income', tone: 'income' as const, label: 'You received', value: money(current.income) }] : []),
+    ...(current.expenditure > 0 ? [{ id: 'spend', tone: 'spend' as const, label: 'You spent', value: money(current.expenditure) }] : []),
     // Only shown when the activity actually names a counterparty. Nothing is invented.
-    ...(current.topTo ? [{ id: 'to', tone: 'to' as const, label: 'Sent most to', value: money(current.topTo.total), sub: `${who(current.topTo.name)} · ${times(current.topTo.count)}` }] : []),
-    ...(current.topFrom ? [{ id: 'from', tone: 'from' as const, label: 'Received most from', value: money(current.topFrom.total), sub: `${who(current.topFrom.name)} · ${times(current.topFrom.count)}` }] : []),
-    { id: 'net', tone: 'net', label: 'Net', value: `${net >= 0 ? '+' : '−'}${money(Math.abs(net))}` },
-  ]
+    ...(current.topTo ? [{ id: 'to', tone: 'to' as const, label: 'You sent the most to', value: who(current.topTo.name), sub: `${money(current.topTo.total)} · ${times(current.topTo.count)}` }] : []),
+    ...(current.topFrom ? [{ id: 'from', tone: 'from' as const, label: 'You received the most from', value: who(current.topFrom.name), sub: `${money(current.topFrom.total)} · ${times(current.topFrom.count)}` }] : []),
+    { id: 'net', tone: 'net' as const, label: 'Your balance changed by', value: `${net >= 0 ? '+' : '−'}${money(Math.abs(net))}` },
+  ] : []
+  // Hide the whole section until there is real activity in either period, so a new wallet never sees empty cards.
+  const showInsights = [totals.week, totals.month].some(t => t.income > 0 || t.expenditure > 0)
+  const latest = [...activity].sort((x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime())[0]
 
   const positionsFor = (sym: 'USDC' | 'EURC' | 'USDT') =>
     portfolio.networks.flatMap(n => n.positions.filter(p => p.symbol === sym))
@@ -198,21 +203,27 @@ export function HomePage() {
             subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
             updatedAt={portfolio.lastUpdated}
             onRefresh={() => portfolio.refetch()}
+            footer={
+              <>
+                {latest && <LatestTransaction C={C} item={latest} onSeeAll={() => setActiveView('activity')} />}
+                <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} embedded />
+              </>
+            }
           >
-            <div style={{ display: 'grid', gap: 12 }}>
-              <QuickActions C={C} actions={actions} />
-              <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => setActiveView('nan-name')} embedded />
-            </div>
+            <QuickActions C={C} actions={actions} />
           </BalanceHero>
 
-          <InsightCards
-            C={C}
-            period={period}
-            onPeriod={setPeriod}
-            rangeLabel={current.label}
-            hidden={hidden}
-            insights={insights}
-          />
+          {showInsights && (
+            <InsightCards
+              C={C}
+              period={period}
+              onPeriod={setPeriod}
+              rangeLabel={current.label}
+              hidden={hidden}
+              insights={insights}
+              emptyText="No activity in this period yet."
+            />
+          )}
         </div>
 
         <div style={{ minWidth: 0 }}>

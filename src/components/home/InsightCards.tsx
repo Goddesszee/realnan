@@ -23,51 +23,52 @@ interface Props {
   rangeLabel: string
   hidden: boolean
   insights: Insight[]
+  /** Shown instead of the cards when this period has no activity. */
+  emptyText?: string
 }
 
-// One soft tint per card. No purple, no gradients, no decoration: quiet by default.
-const TONES: Record<InsightTone, { Icon: ElementType; light: { bg: string; icon: string }; dark: { bg: string; icon: string } }> = {
-  income: { Icon: ArrowDownLeft, light: { bg: '#E8F6EF', icon: '#059669' }, dark: { bg: 'rgba(16,185,129,0.13)', icon: '#34D399' } },
-  spend:  { Icon: ArrowUpRight,  light: { bg: '#FBEFE5', icon: '#C2410C' }, dark: { bg: 'rgba(234,88,12,0.14)',  icon: '#FB923C' } },
-  net:    { Icon: TrendingUp,    light: { bg: '#E7F0FF', icon: '#1677FF' }, dark: { bg: 'rgba(22,119,255,0.15)', icon: '#5AA2FF' } },
-  from:   { Icon: User,          light: { bg: '#E3F2F6', icon: '#0C8CAB' }, dark: { bg: 'rgba(12,140,171,0.17)', icon: '#38BDF8' } },
-  to:     { Icon: Send,          light: { bg: '#ECEFF4', icon: '#334155' }, dark: { bg: 'rgba(148,163,184,0.12)', icon: '#CBD5E1' } },
+// Dark story cards. Only the icon carries colour, so the row stays calm. No purple, no gradients.
+const TONES: Record<InsightTone, { Icon: ElementType; icon: string }> = {
+  income: { Icon: ArrowDownLeft, icon: '#059669' },
+  spend:  { Icon: ArrowUpRight,  icon: '#C2410C' },
+  net:    { Icon: TrendingUp,    icon: '#1677FF' },
+  from:   { Icon: User,          icon: '#0C8CAB' },
+  to:     { Icon: Send,          icon: '#334155' },
 }
 
 function InsightCard({ C, insight, hidden }: { C: NanTheme; insight: Insight; hidden: boolean }) {
   const t = TONES[insight.tone]
-  const k = C.isDark ? t.dark : t.light
   return (
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}${insight.sub ? `, ${insight.sub}` : ''}`}
       style={{
-        flexShrink: 0, width: 140, minHeight: 124, boxSizing: 'border-box', padding: 14, borderRadius: 18,
-        background: k.bg, color: C.text, fontFamily: F,
+        flexShrink: 0, width: 156, minHeight: 156, boxSizing: 'border-box', padding: 14, borderRadius: 18,
+        background: C.isDark ? '#1B2434' : '#0F172A', color: '#fff', fontFamily: F,
         display: 'flex', flexDirection: 'column', justifyContent: 'space-between', scrollSnapAlign: 'start',
       }}
     >
-      <span style={{ width: 34, height: 34, borderRadius: 17, background: C.isDark ? 'rgba(255,255,255,0.08)' : '#fff', color: k.icon, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={{ width: 34, height: 34, borderRadius: 17, background: '#fff', color: t.icon, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <t.Icon size={17} strokeWidth={2.2} />
       </span>
 
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.3, color: C.t2 }}>{insight.label}</div>
-        <div style={{ marginTop: 4, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
+        <div style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.3, color: 'rgba(255,255,255,0.78)' }}>{insight.label}</div>
+        <div style={{ marginTop: 4, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, overflowWrap: 'anywhere', ...NUM }}>
           {hidden ? '••••' : insight.value}
         </div>
-        {insight.sub && <div style={{ marginTop: 3, fontSize: 12, color: C.t2, ...ellipsis }}>{insight.sub}</div>}
+        {insight.sub && <div style={{ marginTop: 3, fontSize: 12, color: 'rgba(255,255,255,0.7)', ...ellipsis }}>{hidden ? '••••' : insight.sub}</div>}
       </div>
     </article>
   )
 }
 
 /** Swipeable insight cards for the last 7 days or the current month. Every figure comes from confirmed activity. */
-export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights }: Props) {
+export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, emptyText }: Props) {
   const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
   return (
     <section aria-label="Insights" style={{ marginBottom: 12, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em' }}>
+        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 13, fontWeight: 500, color: C.t2 }}>
           {period === 'week' ? 'Weekly insights' : 'Monthly insights'}
         </h2>
         <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: C.surf2, flexShrink: 0 }}>
@@ -94,6 +95,9 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
         </div>
       </div>
 
+      {insights.length === 0 ? (
+        <div style={{ padding: '14px 16px', borderRadius: 14, background: C.surf2, fontSize: 13, color: C.t2 }}>{emptyText ?? 'No activity in this period yet.'}</div>
+      ) : (
       <div
         style={{
           display: 'flex', flexWrap: 'nowrap', gap: 10, overflowX: 'auto', scrollSnapType: 'x proximity',
@@ -102,6 +106,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
       >
         {insights.map(i => <InsightCard key={i.id} C={C} insight={i} hidden={hidden} />)}
       </div>
+      )}
     </section>
   )
 }

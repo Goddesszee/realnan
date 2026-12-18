@@ -27,16 +27,16 @@ export function QuickActions({ C, actions }: { C: NanTheme; actions: QuickAction
   const rest = actions.slice(VISIBLE)
   const shown = expanded ? actions : actions.slice(0, VISIBLE)
 
-  const pill = (primary?: boolean) => ({
+  const pill = () => ({
     flexShrink: 0, height: HEIGHT, minHeight: HEIGHT, padding: '0 14px', borderRadius: HEIGHT / 2, border: 'none',
-    background: primary ? C.blue : C.surf2, color: primary ? '#fff' : C.text,
+    background: C.blueDim, color: C.blue,
     display: 'flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', lineHeight: 1,
   }) as const
 
   return (
     <div role="group" aria-label="Quick actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontFamily: F, background: 'transparent' }}>
-      {shown.map(({ id, label, Icon, onClick, primary, ai }) => (
-        <button key={id} onClick={onClick} className="nan-home-hit" style={pill(primary)}>
+      {shown.map(({ id, label, Icon, onClick, ai }) => (
+        <button key={id} onClick={onClick} className="nan-home-hit" style={pill()}>
           <Icon size={15} strokeWidth={2.3} />
           {label}
           {ai && <Sparkles size={11} strokeWidth={2.4} aria-hidden style={{ marginLeft: -2 }} />}

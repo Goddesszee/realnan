@@ -24,7 +24,7 @@ function matches(i: ActivityItem, f: Filter): boolean {
   return true
 }
 
-function label(i: ActivityItem): string {
+export function label(i: ActivityItem): string {
   if (isAgent(i)) return 'Agent payment'
   if (i.type === 'swap') return 'Token swap'
   if (i.type === 'bridge') return 'Bridge transfer'
@@ -48,7 +48,7 @@ function dayLabel(d: Date): string {
   return d.toLocaleDateString('en', { month: 'short', day: 'numeric' })
 }
 
-function iconFor(i: ActivityItem, C: NanTheme): { node: ReactNode; bg: string; fg: string } {
+export function iconFor(i: ActivityItem, C: NanTheme): { node: ReactNode; bg: string; fg: string } {
   if (i.status === 'failed') return { node: <ArrowUpRight size={17} />, bg: 'rgba(239,68,68,0.10)', fg: C.red }
   if (isAgent(i)) return { node: <Bot size={17} />, bg: C.surf2, fg: C.t2 }
   if (i.type === 'swap') return { node: <Repeat2 size={17} />, bg: C.surf2, fg: C.t2 }
