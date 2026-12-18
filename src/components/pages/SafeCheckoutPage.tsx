@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { NanLogo } from '../NanLogo'
 import { InlineAuthPicker } from '../InlineAuthPicker'
 import { PayConfirm } from '../safe/PayConfirm'
+import { SellerBadge } from '../safe/SellerBadge'
 import { OrderCard } from '../safe/OrderCard'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -83,6 +84,7 @@ export function SafeCheckoutPage({ safe, order }: { safe?: string; order?: strin
           </>
         )}
 
+        {!paidId && sale && <div style={{ marginBottom: 10 }}><SellerBadge C={C} merchant={sale.m} /></div>}
         {!paidId && sale && <PayConfirm C={C} sale={sale} onPaid={setPaidId} />}
 
         {!paidId && !sale && orderId && (

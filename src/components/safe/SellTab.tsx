@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Copy, MessageCircle, Share2 } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, cardBox } from '../home/shared'
 import { shareLink } from '../../lib/share-sheet'
@@ -79,6 +80,10 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
               <button onClick={copy} style={{ flex: 1, height: 44, minHeight: 0, borderRadius: 22, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Copy size={16} /> Copy link</button>
               <button onClick={() => { void shareLink({ title: 'Pay safely', text: message, url: link }) }} style={{ flex: 1, height: 44, minHeight: 0, borderRadius: 22, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Share2 size={16} /> More</button>
             </div>
+            <div style={{ display: 'flex', justifyContent: 'center', padding: 14, borderRadius: 14, background: '#fff', marginTop: 10 }}>
+              <QRCodeSVG value={link} size={150} level="M" />
+            </div>
+            <div style={{ marginTop: 6, textAlign: 'center', fontSize: 12.5, color: C.t3 }}>Show this QR code for in-person sales.</div>
             <div style={{ marginTop: 10, fontSize: 12.5, color: C.t3, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{link}</div>
           </div>
         )}

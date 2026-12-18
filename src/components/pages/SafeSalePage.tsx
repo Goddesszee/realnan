@@ -11,10 +11,11 @@ import { PayConfirm } from '../safe/PayConfirm'
 import { SellTab } from '../safe/SellTab'
 import { PurchasesTab } from '../safe/PurchasesTab'
 import { DisputesTab } from '../safe/DisputesTab'
+import { ShopTab } from '../safe/ShopTab'
 import { useEscrowOrders, useIsEscrowOwner } from '../../hooks/useEscrowOrders'
 import '../home/home.css'
 
-type Tab = 'sell' | 'buy' | 'disputes'
+type Tab = 'sell' | 'shop' | 'buy' | 'disputes'
 const PENDING_KEY = 'nan_safe_pending'
 
 /** Sell safely: payments held in escrow until the buyer confirms. */
@@ -74,11 +75,13 @@ export function SafeSalePage() {
 
       <div role="tablist" aria-label="Sell safely" style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 12, background: C.surf2, marginBottom: 12 }}>
         {tabBtn('sell', 'Sell')}
+        {tabBtn('shop', 'Shop')}
         {tabBtn('buy', 'My purchases')}
         {isOwner && tabBtn('disputes', disputeCount > 0 ? `Disputes (${disputeCount})` : 'Disputes')}
       </div>
 
       {tab === 'sell' && <SellTab C={C} address={address} orders={orders} loading={loading} error={error} reload={reload} />}
+      {tab === 'shop' && <ShopTab C={C} address={address} />}
       {tab === 'buy' && <PurchasesTab C={C} address={address} version={version} orders={orders} loading={loading} error={error} reload={reload} />}
       {tab === 'disputes' && isOwner && <DisputesTab C={C} orders={orders} loading={loading} error={error} reload={reload} />}
     </div>
