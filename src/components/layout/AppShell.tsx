@@ -746,9 +746,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile bottom nav: compact, five items. Rewards opens the same sheet as on Home, from any page. */}
-      <nav aria-label="Primary" style={{
+      <nav aria-label="Primary" className="nan-bottom-nav" style={{
         flexShrink: 0, zIndex: 100, background: C.surf, borderTop: `1px solid ${C.bdr}`,
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}>
         <div style={{ display: 'flex', maxWidth: 480, margin: '0 auto' }}>
           {[
