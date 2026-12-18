@@ -97,16 +97,28 @@ export function ProfilePage() {
     setAvatarUploading(true)
     const reader = new FileReader()
     reader.onload = () => {
-      const dataUrl = reader.result as string
-      setProfile({ avatarUrl: dataUrl })
-      if (token) {
-        fetch('/api/account/profile', {
-          method: 'PATCH',
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-          body: JSON.stringify({ avatarUrl: dataUrl }),
-        }).catch(() => {})
+      // Shrink to a small square so it is cheap to store and to load on every refresh.
+      const img = new Image()
+      img.onload = () => {
+        const size = 256
+        const canvas = document.createElement('canvas')
+        canvas.width = size; canvas.height = size
+        const ctx = canvas.getContext('2d')
+        const side = Math.min(img.width, img.height)
+        ctx?.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size)
+        const dataUrl = ctx ? canvas.toDataURL('image/jpeg', 0.85) : (reader.result as string)
+        setProfile({ avatarUrl: dataUrl })
+        if (token) {
+          fetch('/api/account/profile', {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+            body: JSON.stringify({ avatarUrl: dataUrl }),
+          }).catch(() => {})
+        }
+        setAvatarUploading(false)
       }
-      setAvatarUploading(false)
+      img.onerror = () => { setSaveError('Could not read that image'); setAvatarUploading(false) }
+      img.src = reader.result as string
     }
     reader.readAsDataURL(file)
     // reset so re-picking same file fires change event

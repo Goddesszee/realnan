@@ -1,6 +1,30 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
 import type { A2APaymentRecord, A2ATask } from '../lib/agent-network'
+
+/**
+ * localStorage with a quota fallback. If the saved state ever grows past the browser's limit the write fails and
+ * nothing is kept, so the name, photo and session would be lost on refresh. On failure, retry without the photo
+ * and with a shorter activity list so the important parts still survive.
+ */
+const safeStorage: StateStorage = {
+  getItem: (name) => { try { return localStorage.getItem(name) } catch { return null } },
+  removeItem: (name) => { try { localStorage.removeItem(name) } catch { /* ignore */ } },
+  setItem: (name, value) => {
+    try { localStorage.setItem(name, value); return } catch { /* over quota: retry smaller */ }
+    try {
+      const parsed = JSON.parse(value) as { state?: { profile?: { avatarUrl?: string }; activity?: unknown[]; agentMessages?: unknown[]; agentExecutionLog?: unknown[] } }
+      const st = parsed.state
+      if (st) {
+        if (st.profile) st.profile = { ...st.profile, avatarUrl: '' }
+        if (st.activity) st.activity = st.activity.slice(0, 200)
+        if (st.agentMessages) st.agentMessages = st.agentMessages.slice(-50)
+        if (st.agentExecutionLog) st.agentExecutionLog = st.agentExecutionLog.slice(0, 50)
+      }
+      localStorage.setItem(name, JSON.stringify(parsed))
+    } catch { /* storage unavailable: keep working in memory */ }
+  },
+}
 
 // ── NAN session auth ───────────────────────────────────────────────────────
 export interface PaywellAuth {
@@ -305,6 +329,7 @@ export interface Invoice {
 
 // ── Per-user defaults ─────────────────────────────────────────────────────────
 const USER_DEFAULTS = {
+  nanHandle:        '',
   activity:         [] as ActivityItem[],
   agentMessages:    [] as AgentMessage[],
   agentExecutionLog: [] as AgentExecutionLog[],
@@ -985,8 +1010,9 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'paywell-state-v2',
+      storage: createJSONStorage(() => safeStorage),
       partialize: (s) => ({
-        auth: s.auth, onboarding: s.onboarding,
+        auth: s.auth, onboarding: s.onboarding, nanHandle: s.nanHandle,
         notifications: s.notifications.slice(0, 50),
         agentPermissions: s.agentPermissions,
         agentDailyUsed: s.agentDailyUsed,

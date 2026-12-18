@@ -65,6 +65,28 @@ export function HomePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidates, registrySet, nanHandle])
 
+  // Bring back the saved name and photo from the account when this device has none (new device, cleared storage).
+  const sessionToken = auth?.sessionToken
+  const { setProfile } = useAppStore.getState()
+  const hasLocalProfile = !!(profile.displayName || profile.avatarUrl)
+  useEffect(() => {
+    if (!sessionToken || hasLocalProfile) return
+    let cancelled = false
+    fetch('/api/account/profile', { headers: { authorization: `Bearer ${sessionToken}` } })
+      .then(r => (r.ok ? r.json() : null))
+      .then((d: { profile?: { displayName?: string; bio?: string; avatarUrl?: string } } | null) => {
+        const sp = d?.profile
+        if (cancelled || !sp) return
+        const next: { displayName?: string; bio?: string; avatarUrl?: string } = {}
+        if (sp.displayName) next.displayName = sp.displayName
+        if (sp.bio) next.bio = sp.bio
+        if (sp.avatarUrl) next.avatarUrl = sp.avatarUrl
+        if (Object.keys(next).length) setProfile(next)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [sessionToken, hasLocalProfile, setProfile])
+
   // Single-chain Arc USDC read: the store setter expects the Arc balance for the payment watcher.
   const usdcFact = getUsdc(ARC)
   const { data: rawBalance } = useReadContract({
