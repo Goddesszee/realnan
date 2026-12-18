@@ -4,7 +4,7 @@ import { F, cardBox, shortName } from '../home/shared'
 import { useEscrow } from '../../hooks/useEscrow'
 import { escrowEnabled, money, orderActions, readOrder, type ChainOrder, type OrderState } from '../../lib/escrow'
 
-const LABEL: Record<OrderState, string> = { none: 'Not found', held: 'Held in escrow', released: 'Paid to seller', disputed: 'In dispute', refunded: 'Refunded' }
+const LABEL: Record<OrderState, string> = { none: 'Not found', held: 'Held safely', released: 'Paid to seller', disputed: 'Problem reported', refunded: 'Refunded' }
 const when = (s: number) => new Date(s * 1000).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 /**
@@ -39,24 +39,24 @@ export function OrderCard({ C, id, note, me, initial, onChanged }: { C: NanTheme
       <div style={{ marginTop: 2, fontSize: 13, color: C.t2 }}>Order {id.toString()} · {LABEL[order.state]}</div>
       <div style={{ marginTop: 2, fontSize: 12.5, color: C.t3 }}>{isSeller ? `Buyer ${shortName(order.buyer)}` : `Seller ${shortName(order.merchant)}`} · {when(order.createdAt)}</div>
 
-      {order.state === 'held' && isSeller && !a.release && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>You receive ${payout} when the buyer confirms, or automatically on {when(a.releaseAt)} unless they dispute.</div>}
-      {order.state === 'held' && !isSeller && !a.release && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>Paid out automatically on {when(a.releaseAt)} unless disputed.</div>}
-      {order.state === 'disputed' && isSeller && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>The buyer opened a dispute. NAN reviews it and pays out to the right person.</div>}
-      {order.state === 'disputed' && !isSeller && !a.refund && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>NAN reviews disputes. A refund can be claimed from {when(a.refundAt)} if there is no ruling.</div>}
+      {order.state === 'held' && isSeller && !a.release && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>You receive ${payout} when the buyer confirms, or automatically on {when(a.releaseAt)} unless they report a problem.</div>}
+      {order.state === 'held' && !isSeller && !a.release && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>The seller is paid automatically on {when(a.releaseAt)} unless you report a problem.</div>}
+      {order.state === 'disputed' && isSeller && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>The buyer reported a problem. NAN reviews it and pays out to the right person.</div>}
+      {order.state === 'disputed' && !isSeller && !a.refund && <div style={{ marginTop: 8, fontSize: 12.5, color: C.t3 }}>NAN is reviewing your problem. You can claim a refund from {when(a.refundAt)} if there is no decision by then.</div>}
       {error && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: C.red }}>{error}</div>}
 
       {escrowEnabled && (a.confirm || a.release || a.refund) && (
         <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-          {a.confirm && <button disabled={busy} onClick={() => { void run('confirmOrder') }} style={btn(true)}>I got it, release</button>}
-          {a.release && <button disabled={busy} onClick={() => { void run('releaseAfterTimeout') }} style={btn(true)}>Release funds</button>}
+          {a.confirm && <button disabled={busy} onClick={() => { void run('confirmOrder') }} style={btn(true)}>I got my item</button>}
+          {a.release && <button disabled={busy} onClick={() => { void run('releaseAfterTimeout') }} style={btn(true)}>Pay the seller now</button>}
           {a.refund && <button disabled={busy} onClick={() => { void run('claimRefundAfterDisputeTimeout') }} style={btn(true)}>Claim refund</button>}
-          {a.dispute && <button disabled={busy} onClick={() => { void run('disputeOrder') }} style={btn(false, true)}>Dispute</button>}
-          {a.cancel && <button disabled={busy} onClick={() => { void run('cancelOrder') }} style={btn(false)}>Cancel</button>}
+          {a.dispute && <button disabled={busy} onClick={() => { void run('disputeOrder') }} style={btn(false, true)}>Report a problem</button>}
+          {a.cancel && <button disabled={busy} onClick={() => { void run('cancelOrder') }} style={btn(false)}>Cancel and refund</button>}
         </div>
       )}
       {escrowEnabled && !a.confirm && !a.release && !a.refund && order.state === 'held' && a.dispute && (
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-          <button disabled={busy} onClick={() => { void run('disputeOrder') }} style={btn(false, true)}>Dispute</button>
+          <button disabled={busy} onClick={() => { void run('disputeOrder') }} style={btn(false, true)}>Report a problem</button>
         </div>
       )}
     </div>

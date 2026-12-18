@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, CheckCircle2 } from 'lucide-react'
 import { useAccount } from 'wagmi'
+import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
-import { decodeSale, escrowEnabled, type SaleLink } from '../../lib/escrow'
+import { decodeSale, escrowEnabled, orderUrl, type SaleLink } from '../../lib/escrow'
 import { F } from '../home/shared'
 import { PayConfirm } from '../safe/PayConfirm'
 import { SellTab } from '../safe/SellTab'
@@ -54,14 +55,14 @@ export function SafeSalePage() {
 
       {!escrowEnabled && (
         <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: C.blueDim, color: C.text, fontSize: 13.5, lineHeight: 1.5 }}>
-          Protected payments are being set up and are not live yet. You can look around, but no payment can be made until they are switched on.
+          Safe payments are being set up and are not live yet. You can look around, but no payment can be made until they are switched on.
         </div>
       )}
 
       {paid && (
         <div role="status" style={{ marginBottom: 12, padding: '14px', borderRadius: 14, background: C.surf, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
           <CheckCircle2 size={20} color={C.green} style={{ flexShrink: 0, marginTop: 1 }} />
-          <div style={{ fontSize: 14, color: C.text, lineHeight: 1.5 }}>Paid into escrow. Your order number is <strong>{paid}</strong>. Send it to the seller so they can find the order. Confirm below once you have the item.</div>
+          <div style={{ fontSize: 14, color: C.text, lineHeight: 1.5 }}>Payment sent. Your money is held safely. Your order number is <strong>{paid}</strong>. Tap <strong>I got my item</strong> below once you have it. You can also <button onClick={() => { navigator.clipboard.writeText(orderUrl(paid)).then(() => toast.success('Order link copied')).catch(() => toast.error('Could not copy the link')) }} style={{ border: 'none', background: 'none', padding: 0, minHeight: 0, color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600 }}>copy your order link</button> to come back to it on any device.</div>
         </div>
       )}
 

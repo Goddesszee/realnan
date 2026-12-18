@@ -12,6 +12,7 @@ import { PayByInvoicePage } from './components/pages/PayByInvoicePage'
 import { InvoicePage } from './components/pages/InvoicePage'
 import { BatchPayrollPage } from './components/pages/BatchPayrollPage'
 import { SafeSalePage } from './components/pages/SafeSalePage'
+import { SafeCheckoutPage } from './components/pages/SafeCheckoutPage'
 import { SplashScreen } from './components/SplashScreen'
 import { AppShell } from './components/layout/AppShell'
 import { AgentWalletExperience } from './components/pages/AgentWalletExperience'
@@ -246,6 +247,8 @@ export default function App() {
     if (send && to) return { nanpay: '', invoice: '', pr: '', pay: '', split: '', onramp: '', send, to, amount, note, currency }
     const safe = p.get('safe') ?? ''
     if (safe) return { nanpay: '', invoice: '', pr: '', pay: '', split: '', onramp: '', send: '', to: '', amount: 0, note: '', currency: 'USDC' as const, safe }
+    const safeOrder = p.get('order') ?? ''
+    if (safeOrder) return { nanpay: '', invoice: '', pr: '', pay: '', split: '', onramp: '', send: '', to: '', amount: 0, note: '', currency: 'USDC' as const, safeOrder }
     const invoiceCheck = p.get('invoiceCheck') ?? ''
     if (invoiceCheck) return { nanpay: '', invoice: '', pr: '', pay: '', split: '', onramp: '', send: '', to: '', amount: 0, note: '', currency: 'USDC' as const, invoiceCheck }
     // Clean pay link: nanarc.xyz/@zara (only the "@name" form, so no existing path is affected)
@@ -268,13 +271,8 @@ export default function App() {
       return
     }
 
-    // Protected-sale link: keep the details for the Sell safely page, then take the person there.
-    if (p.safe) {
-      try { localStorage.setItem('nan_safe_pending', p.safe as string) } catch { /* storage unavailable */ }
-      setActiveView('safe-sale')
-      try { window.history.replaceState({}, '', '/') } catch { /* ignore */ }
-      return
-    }
+    // Safe-payment links (?safe= and ?order=) open as a public checkout page below, with the link kept in the address bar.
+    if (p.safe || p.safeOrder) return
 
     if (p.send && p.to) {
       try {
@@ -301,6 +299,8 @@ export default function App() {
   }, [])
 
   // Public pay-link pages — no auth/shell needed, rendered before the main app
+  const safeParams = prParams as { safe?: string; safeOrder?: string } | null
+  if (safeParams?.safe || safeParams?.safeOrder) return <><LanguageFab /><SafeCheckoutPage safe={safeParams.safe} order={safeParams.safeOrder} /></>
   if (prParams?.nanpay) return <><LanguageFab /><PayByNamePage handle={prParams.nanpay} /></>
   if (prParams?.invoice) return <><LanguageFab /><PayByInvoicePage invoiceId={prParams.invoice} /></>
   if (prParams && (prParams.pr || prParams.pay)) {

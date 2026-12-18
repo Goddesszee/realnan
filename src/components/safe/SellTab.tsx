@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Copy, Share2 } from 'lucide-react'
+import { Copy, MessageCircle, Share2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, cardBox } from '../home/shared'
 import { shareLink } from '../../lib/share-sheet'
-import { ESCROW_FEE_PERCENT, encodeSale, escrowEnabled, type ChainOrder } from '../../lib/escrow'
+import { shareOnWhatsApp } from '../../lib/whatsapp'
+import { useFxRate } from '../../lib/display-currency'
+import { ESCROW_FEE_PERCENT, escrowEnabled, saleUrl, type ChainOrder } from '../../lib/escrow'
 import { OrderCard, OrderLookup } from './OrderCard'
 
 interface Props {
@@ -16,43 +18,68 @@ interface Props {
   reload: () => void
 }
 
-/** Seller side: make a protected payment link, see the orders buyers have paid, and release funds once the wait is over. */
+/** Seller side: make a pay-safely link priced in naira or dollars, share it, see the orders buyers have paid, and get paid. */
 export function SellTab({ C, address, orders, loading, error, reload }: Props) {
   const incoming = address ? orders.filter(o => o.merchant.toLowerCase() === address.toLowerCase()) : []
+  const perUsd = useFxRate('NGN')
+  const [cur, setCur] = useState<'NGN' | 'USD'>('NGN')
   const [amount, setAmount] = useState('')
   const [item, setItem] = useState('')
   const [link, setLink] = useState('')
   const num = Number(amount)
-  const valid = !!address && Number.isFinite(num) && num > 0
+  // The buyer is charged in USDC (a digital dollar), so a naira price is converted at today's rate and rounded to the cent.
+  const usd = cur === 'USD' ? num : perUsd ? num / perUsd : NaN
+  const usdRounded = Math.round(usd * 100) / 100
+  const valid = !!address && Number.isFinite(num) && num > 0 && Number.isFinite(usdRounded) && usdRounded >= 0.01
+  const naira = (v: number) => `₦${Math.round(v).toLocaleString('en')}`
+  const usdText = (v: number) => `$${v.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const priceText = cur === 'NGN' ? naira(num) : usdText(num)
+  const receive = valid ? (cur === 'NGN' ? naira(num * (1 - ESCROW_FEE_PERCENT / 100)) : usdText(usdRounded * (1 - ESCROW_FEE_PERCENT / 100))) : ''
+  const message = `Hi! You can pay ${priceText} for ${item.trim() || 'my item'} safely. Your money is held until you confirm you got it. Pay here:`
 
   const make = () => {
     if (!valid || !address) return
-    setLink(`${window.location.origin}/?safe=${encodeSale({ m: address, a: String(num), d: item.trim() })}`)
+    setLink(saleUrl({ m: address, a: usdRounded.toFixed(2), d: item.trim(), ...(cur === 'NGN' ? { n: num } : {}) }))
   }
   const copy = () => { navigator.clipboard.writeText(link).then(() => toast.success('Link copied')).catch(() => toast.error('Could not copy the link')) }
+  const reset = () => setLink('')
   const field = { width: '100%', boxSizing: 'border-box', height: 48, padding: '0 14px', borderRadius: 12, border: `1px solid ${C.bdr2}`, background: C.surf2, color: C.text, fontFamily: F, fontSize: 16, outline: 'none' } as const
+  const pill = (c: 'NGN' | 'USD', label: string) => (
+    <button type="button" onClick={() => { setCur(c); reset() }} aria-pressed={cur === c} style={{ flex: 1, height: 34, minHeight: 0, borderRadius: 10, border: 'none', fontFamily: F, fontSize: 13.5, fontWeight: 600, background: cur === c ? C.surf : 'transparent', color: cur === c ? C.text : C.t2, boxShadow: cur === c ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
+  )
 
   return (
     <>
       <section style={{ ...cardBox(C), padding: 16 }}>
-        <h2 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 600, color: C.text }}>Create a protected link</h2>
+        <h2 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600, color: C.text }}>Get paid safely</h2>
+        <p style={{ margin: '0 0 12px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Send your buyer a link. They pay, we hold the money, and you are paid once they confirm. Buyers don't need a NAN account to open it.</p>
         <label style={{ display: 'block', fontSize: 12.5, color: C.t2, marginBottom: 6 }}>What are you selling?</label>
-        <input value={item} onChange={e => { setItem(e.target.value); setLink('') }} maxLength={80} placeholder="e.g. Red sneakers, size 42" style={field} />
-        <label style={{ display: 'block', fontSize: 12.5, color: C.t2, margin: '12px 0 6px' }}>Price (USDC)</label>
-        <input value={amount} onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); setLink('') }} inputMode="decimal" placeholder="0.00" style={field} />
-        {valid && <div style={{ marginTop: 10, fontSize: 13, color: C.t2 }}>You receive ${(num * (1 - ESCROW_FEE_PERCENT / 100)).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} after a {ESCROW_FEE_PERCENT}% fee, once the buyer confirms.</div>}
+        <input value={item} onChange={e => { setItem(e.target.value); reset() }} maxLength={80} placeholder="e.g. Red sneakers, size 42" style={field} />
+        <label style={{ display: 'block', fontSize: 12.5, color: C.t2, margin: '12px 0 6px' }}>Price</label>
+        <div style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 12, background: C.surf2, marginBottom: 8 }}>
+          {pill('NGN', 'Naira (₦)')}
+          {pill('USD', 'Dollars ($)')}
+        </div>
+        <input value={amount} onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); reset() }} inputMode="decimal" placeholder={cur === 'NGN' ? '15000' : '0.00'} aria-label="Price" style={field} />
+        {cur === 'NGN' && !perUsd && <div style={{ marginTop: 10, fontSize: 13, color: C.t2 }}>Loading today's naira rate…</div>}
+        {valid && (
+          <div style={{ marginTop: 10, fontSize: 13, color: C.t2, lineHeight: 1.5 }}>
+            Your buyer pays {priceText}{cur === 'NGN' ? ` (about ${usdText(usdRounded)} in USDC, a digital dollar)` : ''}. You receive about {receive} after our {ESCROW_FEE_PERCENT}% fee, once they confirm.
+          </div>
+        )}
         <button onClick={make} disabled={!valid} style={{ marginTop: 14, width: "100%", height: 48, minHeight: 0, borderRadius: 24, border: "none", background: valid ? C.blue : C.surf2, color: valid ? '#fff' : C.t3, fontFamily: F, fontSize: 15, fontWeight: 600 }}>
           Create link
         </button>
         {!address && <div style={{ marginTop: 10, fontSize: 13, color: C.t2 }}>Sign in or connect a wallet to create a link.</div>}
-        {!escrowEnabled && <div style={{ marginTop: 10, fontSize: 13, color: C.t2 }}>Buyers can't pay through the link until protected payments are switched on.</div>}
+        {!escrowEnabled && <div style={{ marginTop: 10, fontSize: 13, color: C.t2 }}>Buyers can't pay through the link until safe payments are switched on.</div>}
         {link && (
           <div style={{ marginTop: 14 }}>
-            <div style={{ padding: '12px 14px', borderRadius: 12, background: C.surf2, fontSize: 13, color: C.text, overflowWrap: 'anywhere', lineHeight: 1.45 }}>{link}</div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              <button onClick={copy} style={{ flex: 1, height: 44, minHeight: 0, borderRadius: 22, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Copy size={16} /> Copy</button>
-              <button onClick={() => { void shareLink({ title: 'Pay safely', text: `Pay safely for ${item.trim() || 'my item'}: $${num}`, url: link }) }} style={{ flex: 1, height: 44, minHeight: 0, borderRadius: 22, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Share2 size={16} /> Share</button>
+            <button onClick={() => shareOnWhatsApp(`${message}\n${link}`)} style={{ width: '100%', height: 46, minHeight: 0, borderRadius: 23, border: 'none', background: '#25D366', color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><MessageCircle size={18} /> Send on WhatsApp</button>
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <button onClick={copy} style={{ flex: 1, height: 44, minHeight: 0, borderRadius: 22, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Copy size={16} /> Copy link</button>
+              <button onClick={() => { void shareLink({ title: 'Pay safely', text: message, url: link }) }} style={{ flex: 1, height: 44, minHeight: 0, borderRadius: 22, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Share2 size={16} /> More</button>
             </div>
+            <div style={{ marginTop: 10, fontSize: 12.5, color: C.t3, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{link}</div>
           </div>
         )}
       </section>

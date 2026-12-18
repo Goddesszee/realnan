@@ -135,7 +135,8 @@ export const fromUnits = (v: bigint) => formatUnits(v, USDC_DECIMALS)
 export const money = (v: bigint) => Number(fromUnits(v)).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 // ── Sale link: who is selling, how much, for what. Public details only, never a secret. ──
-export interface SaleLink { m: string; a: string; d: string }
+/** `n` is the price the seller typed in naira, when they priced in naira. The USDC amount `a` is what is charged. */
+export interface SaleLink { m: string; a: string; d: string; n?: number }
 
 const b64url = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const unb64url = (s: string) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))
@@ -147,9 +148,15 @@ export function decodeSale(payload: string): SaleLink | null {
     if (!o.m || !/^0x[0-9a-fA-F]{40}$/.test(o.m)) return null
     const amt = Number(o.a)
     if (!Number.isFinite(amt) || amt <= 0 || amt > 1_000_000) return null
-    return { m: o.m, a: String(o.a), d: String(o.d ?? '').slice(0, 80) }
+    const n = Number(o.n)
+    return { m: o.m, a: String(o.a), d: String(o.d ?? '').slice(0, 80), ...(Number.isFinite(n) && n > 0 && n < 1e12 ? { n } : {}) }
   } catch { return null }
 }
+
+/** The public link a buyer opens to pay for an item. */
+export const saleUrl = (s: SaleLink) => `${window.location.origin}/?safe=${encodeSale(s)}`
+/** A link to one order, so a buyer can come back to it from any device. */
+export const orderUrl = (id: string | bigint) => `${window.location.origin}/?order=${id.toString()}`
 
 // ── The buyer's own list of protected purchases, kept on this device ──
 export interface BookEntry { id: string; merchant: string; amount: string; note: string; hash: string; at: number }

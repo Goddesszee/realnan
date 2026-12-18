@@ -81,3 +81,4 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - Seller and buyer lists are read from the chain (newest 100 orders), so they match on every device. Older orders: use "Find an order".
 - Sellers get an in-app alert when a buyer pays them (polls nextOrderId once a minute).
 - The escrow owner wallet sees a Disputes tab to pay the seller or refund the buyer (irreversible).
+- Safe-payment links: `?safe=` (pay) and `?order=` (come back to an order) open as a public checkout page (SafeCheckoutPage), no sign-in wall. Sellers can price in naira; the buyer is charged in USDC at the rate when the link is made.
