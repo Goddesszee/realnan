@@ -5,7 +5,7 @@
  * Refreshes every 5 minutes.
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 
 export interface FxRates {
   /** Rates relative to 1 USD, e.g. { EUR: 0.92, GBP: 0.79, NGN: 1600 } */
@@ -25,12 +25,14 @@ const CURRENCIES = ['EUR', 'GBP', 'NGN', 'JPY', 'GHS', 'KES', 'ZAR']
 
 export function useFxRates(): FxRates {
   const [rates, setRates]       = useState<Record<string, number>>({})
+  const ratesRef = useRef<Record<string, number>>({})
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [loading, setLoading]   = useState(true)
   const [error, setError]       = useState<string | null>(null)
 
   const fetch_ = useCallback(async () => {
-    setLoading(true)
+    // Only the first load counts as loading; a background refresh must not make the rate look missing.
+    setLoading(prev => prev || Object.keys(ratesRef.current).length === 0)
     setError(null)
     try {
       // Frankfurter: GET /latest?from=USD&to=EUR,GBP,...
@@ -38,6 +40,7 @@ export function useFxRates(): FxRates {
       const res  = await fetch(`https://api.frankfurter.app/latest?from=USD&to=${symbols}`)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const json = await res.json() as { rates: Record<string, number>; date: string }
+      ratesRef.current = json.rates
       setRates(json.rates)
       setUpdatedAt(new Date())
     } catch (e) {

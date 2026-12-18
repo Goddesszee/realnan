@@ -25,20 +25,22 @@ function balanceOfCalldata(address: string): string {
   return '0x70a08231' + '000000000000000000000000' + address.slice(2).toLowerCase()
 }
 
-async function ethCallDirect(rpc: string, to: string, data: string): Promise<bigint> {
+/** Returns null when the read failed, so a failed read is never mistaken for a zero balance. */
+async function ethCallDirect(rpc: string, to: string, data: string): Promise<bigint | null> {
   try {
     const res = await fetch(rpc, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }),
     })
-    if (!res.ok) return 0n
-    const json = await res.json() as { result?: string }
+    if (!res.ok) return null
+    const json = await res.json() as { result?: string; error?: unknown }
+    if (json.error) return null
     const hex = json.result
     if (!hex || hex === '0x' || hex === '0x0') return 0n
     return BigInt(hex)
   } catch {
-    return 0n
+    return null
   }
 }
 
@@ -52,7 +54,7 @@ interface DirectCall {
 }
 
 /** Result keyed as `${chainId}:${symbol}` */
-type DirectResults = Record<string, bigint>
+type DirectResults = Record<string, bigint | null>
 
 async function fetchAllBalancesDirect(
   address: string,
@@ -63,7 +65,7 @@ async function fetchAllBalancesDirect(
   )
   const out: DirectResults = {}
   calls.forEach((c, i) => {
-    const val = results[i].status === 'fulfilled' ? results[i].value : 0n
+    const val = results[i].status === 'fulfilled' ? results[i].value : null
     out[`${c.chainId}:${c.symbol}`] = val
   })
   return out
@@ -179,8 +181,41 @@ async function fetchGatewayBalance(address: string): Promise<{ available: string
   }
 }
 
+// ── Keep the total steady ─────────────────────────────────────────────────────
+// A balance that dips and recovers looks like lost money. Two things used to cause that: a read that failed or was
+// rate limited counted as zero, and the euro rate counted as zero while it refreshed. So the last good reading of
+// each balance is remembered and used when a new read fails, and the euro rate only moves when it really changes.
+const lastGoodKey = (address: string) => `nan_last_balances_${address.toLowerCase()}`
+function readLastGood(address: string | undefined): Record<string, string> {
+  if (!address) return {}
+  try { return JSON.parse(localStorage.getItem(lastGoodKey(address)) ?? '{}') as Record<string, string> } catch { return {} }
+}
+function writeLastGood(address: string, fresh: Record<string, bigint>) {
+  try {
+    const merged = { ...readLastGood(address) }
+    for (const [k, v] of Object.entries(fresh)) merged[k] = v.toString()
+    localStorage.setItem(lastGoodKey(address), JSON.stringify(merged))
+  } catch { /* ignore */ }
+}
+
+const EUR_RATE_KEY = 'nan_eur_usd'
+/** The euro rate to value EURC with: the saved one, replaced only when the live rate differs by more than 0.5%. */
+function useStableEurRate(live: number): number {
+  const [stable, setStable] = useState<number>(() => { try { return Number(localStorage.getItem(EUR_RATE_KEY)) || 0 } catch { return 0 } })
+  useEffect(() => {
+    if (!live) return
+    if (!stable || Math.abs(live - stable) / stable > 0.005) {
+      // oxlint-disable-next-line react/set-state-in-effect -- adopts the new rate only after it moves past the threshold
+      setStable(live)
+      try { localStorage.setItem(EUR_RATE_KEY, String(live)) } catch { /* ignore */ }
+    }
+  }, [live, stable])
+  return stable || live
+}
+
 export function usePortfolioBalances(address: string | undefined): PortfolioSummary {
-  const { usdPerEur, loading: fxLoading, updatedAt: fxUpdatedAt, refetch: refetchFx } = useFxRates()
+  const { rates: fxRates, updatedAt: fxUpdatedAt, refetch: refetchFx } = useFxRates()
+  const liveEur = fxRates['EUR'] ? 1 / fxRates['EUR'] : 0
 
   // ── Build contract call list: USDC + EURC on every supported chain ─────────
   const contracts = useMemo(() => {
@@ -308,20 +343,22 @@ export function usePortfolioBalances(address: string | undefined): PortfolioSumm
   // Use 0 while FX is loading so EURC contributes $0 until we have a real rate.
   // This prevents the total from silently inflating by ~8.7% if the fallback
   // 1.09 rate was baked in before the live rate arrived.
-  const eurRate = fxLoading ? 0 : usdPerEur
+  const eurRate = useStableEurRate(liveEur)
 
   // ── Build positions ───────────────────────────────────────────────────────
   const positions: TokenPosition[] = useMemo(() => {
+    const lastGood = readLastGood(address)
     return contracts.map((c, i) => {
       const result = data?.[i]
       const ok  = result?.status === 'success'
-      let raw = ok ? (result.result) : 0n
-
+      const key = `${c._meta.chainId}:${c._meta.symbol}`
+      const direct = directResults[key]
+      let read: bigint | null = ok ? (result.result) : null
       // If wagmi returned 0 or failed, fill in from the direct RPC result
-      const directKey = `${c._meta.chainId}:${c._meta.symbol}`
-      if (raw === 0n && directResults[directKey] && directResults[directKey] > 0n) {
-        raw = directResults[directKey]
-      }
+      if (typeof direct === 'bigint' && (read === null || (read === 0n && direct > 0n))) read = direct
+      // A failed read keeps the last good balance instead of dropping to zero.
+      const remembered = lastGood[key] !== undefined ? BigInt(lastGood[key]) : null
+      const raw = read ?? remembered ?? 0n
 
       const qty = Number(raw) / 1e6
       const usd = c._meta.symbol === 'EURC'
@@ -335,17 +372,36 @@ export function usePortfolioBalances(address: string | undefined): PortfolioSumm
         quantity: qty.toFixed(2),
         usdValue: usd.toFixed(2),
         raw,
-        status: (ok || raw > 0n ? 'confirmed' : result?.status === 'failure' ? 'unavailable' : 'pending'),
+        status: (read !== null || remembered !== null ? 'confirmed' : result?.status === 'failure' ? 'unavailable' : 'pending'),
       }
     })
-  }, [data, contracts, eurRate, directResults])
+  }, [data, contracts, eurRate, directResults, address])
+
+  // Remember every balance that was genuinely read, for the next time a read fails.
+  /* oxlint-disable react(set-state-in-effect) */
+  useEffect(() => {
+    if (!address) return
+    const fresh: Record<string, bigint> = {}
+    contracts.forEach((c, i) => {
+      const r = data?.[i]
+      if (r?.status === 'success') fresh[`${c._meta.chainId}:${c._meta.symbol}`] = r.result
+    })
+    for (const [k, v] of Object.entries(directResults)) {
+      if (typeof v === 'bigint' && (fresh[k] === undefined || fresh[k] === 0n)) fresh[k] = v
+    }
+    if (Object.keys(fresh).length) writeLastGood(address, fresh)
+  }, [address, contracts, data, directResults])
+  /* oxlint-enable react(set-state-in-effect) */
 
   // ── Full cross-chain positions from direct RPC ────────────────────────────
   // Used when wagmi has no data yet — covers all chains, all user types.
   const directOnlyPositions: TokenPosition[] = useMemo(() => {
     if (Object.keys(directResults).length === 0 || !address) return []
+    const lastGood = readLastGood(address)
     return directCalls.map(c => {
-      const raw = directResults[`${c.chainId}:${c.symbol}`] ?? 0n
+      const key = `${c.chainId}:${c.symbol}`
+      const read = directResults[key]
+      const raw = typeof read === 'bigint' ? read : (lastGood[key] !== undefined ? BigInt(lastGood[key]) : 0n)
       const qty = Number(raw) / 1e6
       const usd = c.symbol === 'EURC' ? qty * eurRate : qty
       return {
