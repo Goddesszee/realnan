@@ -1,11 +1,10 @@
-import type { ElementType, ReactNode } from 'react'
+import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, CalendarSync, HandCoins, Plus, ReceiptText, Send, ShieldCheck } from 'lucide-react'
+import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, LayoutGrid, Plus, Send, ShieldCheck } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, GAP, NUM, PAD, cardBox } from './shared'
 import { HomeHeader } from './HomeHeader'
-import { AgentRobot } from '../pages/AgentRobot'
 import { InsightCards, type Insight, type Period } from './InsightCards'
 import { PayLinkCard } from './PayLinkCard'
 import { TransactionsPreview } from './TransactionsPreview'
@@ -56,18 +55,6 @@ function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: Elemen
         <Icon size={22} strokeWidth={1.75} />
       </span>
       <span style={{ fontSize: 12.5, fontWeight: primary ? 700 : 500, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
-    </button>
-  )
-}
-
-function Tile({ C, Icon, label, color, onClick, avatar }: { C: NanTheme; Icon?: ElementType; label: string; color: string; onClick: () => void; avatar?: ReactNode }) {
-  const size = 'clamp(40px, 11vw, 46px)'
-  return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: 16, background: `${color}1A`, border: `1px solid ${color}33`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        {avatar ?? (Icon ? <Icon size={22} strokeWidth={1.75} /> : null)}
-      </span>
-      <span style={{ fontSize: 12.5, fontWeight: 500, letterSpacing: '-0.005em', color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -148,13 +135,15 @@ export function HomeCalm(p: Props) {
         </button>
       )}
 
-      {/* Shortcuts: a bare row of tiles (no card or heading) so History stays in view on shorter phones */}
-      <div role="group" aria-label="Shortcuts" style={{ display: 'flex', gap: 6, padding: `8px 4px ${GAP}` }}>
-        <Tile C={C} Icon={ReceiptText} label="Invoices" color={C.blue} onClick={() => p.go('invoices')} />
-        <Tile C={C} Icon={CalendarSync} label="Recurring" color={C.blue} onClick={() => p.go('recurring')} />
-        <Tile C={C} Icon={HandCoins} label="Payroll" color={C.blue} onClick={() => p.go('payroll')} />
-        <Tile C={C} label="NAN AI" color={C.blue} onClick={() => p.go('agent')} avatar={<AgentRobot size={40} label="NAN AI" />} />
-      </div>
+      {/* One quiet row for the tools that are not needed every day */}
+      <button onClick={() => p.go('more')} className="nan-home-hit" aria-label="More tools" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 14px' }}>
+        <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><LayoutGrid size={18} strokeWidth={2} /></span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>More</span>
+          <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Invoices, payroll, recurring payments</span>
+        </span>
+        <ChevronRight size={16} color={C.t3} />
+      </button>
 
       {/* History */}
       <div style={card}>
