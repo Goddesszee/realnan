@@ -4,11 +4,11 @@
  * connected on the server. The screens show a live estimate; the partner confirms the final rate.
  */
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Landmark, Smartphone, Info } from 'lucide-react'
-import { useAppStore } from '../../store/appStore'
+import { Landmark, Smartphone, Info } from 'lucide-react'
 import { useFxRate, currencyFlag } from '../../lib/display-currency'
 import { fetchRampStatus } from '../../lib/naira-ramp'
 import { SendToBank } from '../ramp/SendToBank'
+import { BackButton } from '../ui/BackButton'
 
 const F     = "'Inter', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
@@ -31,7 +31,6 @@ const label: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: T3, t
 const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '12px 14px', minHeight: 46, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 15, outline: 'none' }
 
 export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | 'out'; initialMethod?: 'bank' | 'opay' }) {
-  const { setActiveView } = useAppStore()
   const rate = useFxRate('NGN') // naira per 1 USD (display estimate)
   const [configured, setConfigured] = useState<boolean | null>(null)
   const [method, setMethod] = useState<'bank' | 'opay'>(initialMethod)
@@ -47,15 +46,10 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
 
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 96 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-        <button onClick={() => setActiveView('home')} aria-label="Back"
-          style={{ width: 32, height: 32, borderRadius: 8, background: SURF, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-          <ArrowLeft size={15} color={T2} />
-        </button>
-        <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', color: TEXT, margin: 0 }}>{title}</h1>
-          <div style={{ fontSize: 13, color: T3 }}>{currencyFlag('NGN')} {live ? 'Spend USDC, they get naira in any Nigerian bank' : 'Nigerian naira · USDC on Arc'}</div>
-        </div>
+      <BackButton from="home" />
+      <div style={{ marginBottom: 16 }}>
+        <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em' }}>{title}</div>
+        <div style={{ fontSize: 12, color: T3, marginTop: 2 }}>{currencyFlag('NGN')} {live ? 'Spend USDC, they get naira in any Nigerian bank' : 'Nigerian naira · USDC on Arc'}</div>
       </div>
 
       {mode === 'out' ? <SendToBank /> : (<>

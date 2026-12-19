@@ -14,8 +14,11 @@ import {
 import { KycCard } from './KycCard'
 import { bridgeToDepositAddress, fetchBridgeCost, formatUsdc, grossForNet, payerAddress, refreshAgentBalance, refundAddressOnBase } from '../../lib/ramp-fund'
 import type { WagmiEnv } from '../../lib/agent-exec'
+import { useFxRate } from '../../lib/display-currency'
+import type { BridgeCost } from '../../lib/ramp-math'
 
 const F = "'Inter', -apple-system, sans-serif"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const SURF = 'var(--nan-surface)', SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 const RED = '#EF4444', GREEN = '#10B981'
@@ -67,6 +70,8 @@ export function SendToBank() {
   const [source, setSource] = useState<'main' | 'agent'>('main')
   const balance = source === 'agent' ? agentBalance : mainBalance
   const [bankQuery, setBankQuery] = useState('')
+  const fxRate = useFxRate('NGN')
+  const [feeCost, setFeeCost] = useState<BridgeCost | null>(null)
 
   const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 200 })
   const [banks, setBanks] = useState<Bank[]>([])
@@ -115,6 +120,7 @@ export function SendToBank() {
   }, [env])
   useEffect(() => { loadHistory() }, [loadHistory])
   useEffect(() => { void refreshAgentBalance() }, [])
+  useEffect(() => { void fetchBridgeCost().then(setFeeCost).catch(() => undefined) }, [])
   useEffect(() => {
     try { void fetchKyc(payerAddress(env)).then(setKyc).catch(() => undefined) } catch { /* not signed in */ }
   }, [env])
@@ -169,6 +175,16 @@ export function SendToBank() {
   }, [stage, order, loadHistory])
 
   const usdcNeeded = quote?.amountUsdc ?? 0
+
+  // 25/50/75% of the chosen wallet, or the most that can go out once Circle's fees are taken off
+  const applyPct = (pct: 25 | 50 | 75 | 'max') => {
+    const base = pct === 'max' ? balance : (balance * pct) / 100
+    const afterFees = feeCost ? base * (1 - feeCost.bps / 10_000) - feeCost.forwardFee : base
+    const spend = Math.floor(Math.max(0, pct === 'max' ? afterFees * 0.995 : afterFees) * 100) / 100
+    if (!(spend > 0)) { setAmount(''); return }
+    if (mode === 'usdc') setAmount(String(spend))
+    else setAmount(fxRate ? String(Math.floor(spend * fxRate)) : '')
+  }
   const outOfRange = quote ? (quote.amountNgn < limits.minNgn ? `The smallest payout is ₦${limits.minNgn.toLocaleString('en')}.` : quote.amountUsdc > limits.maxUsdc ? `The largest single payout is ${limits.maxUsdc.toLocaleString('en')} USDC.` : '') : ''
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
   // Bigger payouts need a verified person (the server also counts what was already sent today)
@@ -342,23 +358,36 @@ export function SendToBank() {
         {source === 'agent' && <div style={{ fontSize: 12, color: T3, marginTop: 8, lineHeight: 1.5 }}>You approve with your Agent Wallet PIN. If a payout fails, the refund goes to your main wallet.</div>}
       </Card>
 
-      <Card>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
-          {([['ngn', 'They receive ₦'], ['usdc', 'I send USDC']] as const).map(([m, t]) => (
-            <button key={m} onClick={() => { setMode(m); setAmount('') }} aria-pressed={mode === m}
-              style={{ height: 40, borderRadius: 10, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, border: `1px solid ${mode === m ? BLUE : BDR}`, background: mode === m ? 'rgba(22,119,255,0.10)' : SURF, color: mode === m ? BLUE : T2 }}>{t}</button>
+      <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 14, padding: '12px 13px 10px', marginBottom: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <span style={{ fontSize: 10, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{mode === 'ngn' ? 'They receive' : 'You send'}</span>
+          <span style={{ fontSize: 11, color: T3 }}>Balance: <span style={{ color: T2, fontWeight: 600 }}>{fmt(balance)} USDC</span></span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+          <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
+            style={{ flex: 1, minWidth: 0, fontSize: 28, fontWeight: 700, color: TEXT, border: 'none', outline: 'none', background: 'transparent', fontFamily: MONO, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }} />
+          <button onClick={() => { setMode(mode === 'ngn' ? 'usdc' : 'ngn'); setAmount('') }} aria-label={mode === 'ngn' ? 'Naira. Tap to enter USDC instead' : 'USDC. Tap to enter naira instead'}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: SURF, border: `1px solid ${BDR}`, borderRadius: 100, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>{mode === 'ngn' ? '₦ NGN' : '$ USDC'}</span>
+            <span style={{ fontSize: 9, color: T3 }}>⇄</span>
+          </button>
+        </div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {([25, 50, 75, 'max'] as const).map(pct => (
+            <button key={pct} onClick={() => applyPct(pct)} aria-label={pct === 'max' ? 'Use the most I can send' : `Use ${pct} percent of my balance`}
+              style={{ flex: 1, padding: '6px 0', border: `1px solid ${BDR}`, borderRadius: 8, background: SURF, color: pct === 'max' ? BLUE : T2, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+              {pct === 'max' ? 'Max' : `${pct}%`}
+            </button>
           ))}
         </div>
-        <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
-          style={{ ...field, fontSize: 26, fontWeight: 700, minHeight: 56 }} />
         <div style={{ fontSize: 13, color: T2, marginTop: 10, minHeight: 20 }}>
           {quote ? (mode === 'ngn' ? <>You send about <b style={{ color: TEXT }}>{fmt(usdcNeeded, 2)} USDC</b></> : <>They receive about <b style={{ color: TEXT }}>₦{fmt(quote.amountNgn, 0)}</b></>) : null}
           {quote && <span style={{ color: T3 }}> · $1 ≈ ₦{fmt(quote.rate, 0)}</span>}
         </div>
         {quoteError && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{quoteError}</div>}
         {outOfRange && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{outOfRange}</div>}
-        <div style={{ fontSize: 12, color: T3, marginTop: 8 }}>Available in {source === 'agent' ? 'Agent Wallet' : 'main wallet'}: {fmt(balance)} USDC</div>
-      </Card>
+        <div style={{ fontSize: 11, color: T3, marginTop: 6 }}>Paying from your {source === 'agent' ? 'Agent Wallet' : 'main wallet'}. Max leaves room for the network fee.</div>
+      </div>
 
       <Card>
         <div style={label}>Pay out to</div>
