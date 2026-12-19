@@ -117,12 +117,52 @@ export async function refundAddressOnBase(env: WagmiEnv, notify: Notify): Promis
 interface BridgeStep { name: string; state: string; txHash?: string; error?: string; message?: string; reason?: string }
 interface BridgeResult { steps?: BridgeStep[]; state?: string }
 
+/** Runs the Arc to Base bridge for a Circle (PIN) wallet, asking for the PIN at each step. Returns the Arc transaction hash. */
+async function streamUcwBridge(a: { token: string; encryptionKey: string; walletId: string; walletAddress: string; gross: string; receiveAddress: string; notify: Notify; accountType?: 'SCA' }): Promise<string> {
+  const { token, walletId, walletAddress, gross, receiveAddress, notify, accountType } = a
+  const creds = { encryptionKey: a.encryptionKey }
+  notify('Approve the payment with your PIN.')
+  const resp = await fetch('/api/wallet', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'ucw-bridge-stream', userToken: token, walletAddress, walletId, accountType, fromChain: 'Arc', destChain: 'Base', amount: gross, recipientAddress: receiveAddress, skipPlatformFee: true }),
+  })
+  if (!resp.ok || !resp.body) { const e = await resp.json().catch(() => ({})) as { error?: string }; throw new Error(e.error ?? `Payment failed (HTTP ${resp.status})`) }
+  const reader = resp.body.getReader(), decoder = new TextDecoder()
+  let buffer = '', txHash = '', done = false
+  outer: while (true) {
+    const { value, done: end } = await reader.read()
+    if (end) break
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n'); buffer = lines.pop() ?? ''
+    for (const line of lines) {
+      if (!line.trim()) continue
+      let evt: { type?: string; challengeId?: string; step?: string; txHash?: string; message?: string }
+      try { evt = JSON.parse(line) as typeof evt } catch { continue }
+      if (evt.type === 'challenge' && evt.challengeId) {
+        notify(evt.step === 'approve' ? 'Approve step 1 of 2 with your PIN.' : 'Approve step 2 of 2 with your PIN.')
+        await pin(evt.challengeId, token, creds.encryptionKey)
+      } else if (evt.type === 'done') { txHash = evt.txHash ?? ''; done = true; break outer }
+      else if (evt.type === 'error') throw new Error(evt.message ?? 'Payment failed')
+    }
+  }
+  if (!done) throw new Error('The connection ended before the payment was confirmed. Check your Activity before trying again.')
+  return txHash
+}
+
 /** Bridges `gross` USDC from Arc into `receiveAddress` on Base. Returns the Arc transaction hash. */
-export async function bridgeToDepositAddress(args: { receiveAddress: string; gross: string; env: WagmiEnv; notify: Notify }): Promise<string> {
-  const { receiveAddress, gross, env, notify } = args
+export async function bridgeToDepositAddress(args: { receiveAddress: string; gross: string; env: WagmiEnv; notify: Notify; source?: 'main' | 'agent' }): Promise<string> {
+  const { receiveAddress, gross, env, notify, source = 'main' } = args
   if (!ADDR.test(receiveAddress)) throw new Error('The payment partner sent an invalid deposit address.')
   const kind = kindOf(env)
   const auth = useAppStore.getState().auth
+
+  if (source === 'agent') {
+    const aw = useAppStore.getState().agentWallet
+    if (!aw.provisioned || !aw.userToken || !aw.walletId || !aw.address || !aw.encryptionKey) {
+      throw new Error('Your Agent Wallet session has expired. Open the Agent Wallet tab, sign in again, and retry.')
+    }
+    return streamUcwBridge({ token: aw.userToken, encryptionKey: aw.encryptionKey, walletId: aw.walletId, walletAddress: aw.address, gross, receiveAddress, notify, accountType: 'SCA' })
+  }
 
   if (kind === 'ucw') {
     if (!auth?.userToken) throw new Error(SESSION_EXPIRED_MSG)
@@ -136,32 +176,7 @@ export async function bridgeToDepositAddress(args: { receiveAddress: string; gro
     }
     if (!walletId || !walletAddress) throw new Error('Could not load your Circle wallet. Please log out and in again.')
 
-    notify('Approve the payment with your PIN.')
-    const resp = await fetch('/api/wallet', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'ucw-bridge-stream', userToken: token, walletAddress, walletId, fromChain: 'Arc', destChain: 'Base', amount: gross, recipientAddress: receiveAddress, skipPlatformFee: true }),
-    })
-    if (!resp.ok || !resp.body) { const e = await resp.json().catch(() => ({})) as { error?: string }; throw new Error(e.error ?? `Payment failed (HTTP ${resp.status})`) }
-    const reader = resp.body.getReader(), decoder = new TextDecoder()
-    let buffer = '', txHash = '', done = false
-    outer: while (true) {
-      const { value, done: end } = await reader.read()
-      if (end) break
-      buffer += decoder.decode(value, { stream: true })
-      const lines = buffer.split('\n'); buffer = lines.pop() ?? ''
-      for (const line of lines) {
-        if (!line.trim()) continue
-        let evt: { type?: string; challengeId?: string; step?: string; txHash?: string; message?: string }
-        try { evt = JSON.parse(line) as typeof evt } catch { continue }
-        if (evt.type === 'challenge' && evt.challengeId) {
-          notify(evt.step === 'approve' ? 'Approve step 1 of 2 with your PIN.' : 'Approve step 2 of 2 with your PIN.')
-          await pin(evt.challengeId, token, creds.encryptionKey)
-        } else if (evt.type === 'done') { txHash = evt.txHash ?? ''; done = true; break outer }
-        else if (evt.type === 'error') throw new Error(evt.message ?? 'Payment failed')
-      }
-    }
-    if (!done) throw new Error('The connection ended before the payment was confirmed. Check your Activity before trying again.')
-    return txHash
+    return streamUcwBridge({ token, encryptionKey: creds.encryptionKey, walletId, walletAddress, gross, receiveAddress, notify })
   }
 
   // Browser wallet and passkey: App Kit signs here in the browser.
@@ -196,4 +211,17 @@ export async function bridgeToDepositAddress(args: { receiveAddress: string; gro
     throw new Error(detail.slice(0, 300))
   }
   return steps.find(s => s.name === 'burn')?.txHash ?? ''
+}
+
+/** Reads the Agent Wallet balance from the server and saves it. Returns the balance, or null when it cannot be read. */
+export async function refreshAgentBalance(): Promise<number | null> {
+  const { agentWallet: aw, setAgentWallet } = useAppStore.getState()
+  if (!aw.provisioned || !aw.userToken) return null
+  try {
+    const r = await fetch('/api/agent-wallet', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-token': aw.userToken }, body: JSON.stringify({ action: 'status', userToken: aw.userToken }) })
+    const d = await r.json() as { balance_usdc?: string }
+    if (d.balance_usdc === undefined) return null
+    setAgentWallet({ balance_usdc: d.balance_usdc, lastRefreshed: new Date().toISOString() })
+    return parseFloat(d.balance_usdc) || 0
+  } catch { return null }
 }

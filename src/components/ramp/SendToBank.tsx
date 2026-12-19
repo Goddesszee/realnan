@@ -12,7 +12,7 @@ import {
   phaseLabel, RampError, verifyAccount, type Bank, type PublicKyc, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
 import { KycCard } from './KycCard'
-import { bridgeToDepositAddress, fetchBridgeCost, formatUsdc, grossForNet, payerAddress, refundAddressOnBase } from '../../lib/ramp-fund'
+import { bridgeToDepositAddress, fetchBridgeCost, formatUsdc, grossForNet, payerAddress, refreshAgentBalance, refundAddressOnBase } from '../../lib/ramp-fund'
 import type { WagmiEnv } from '../../lib/agent-exec'
 
 const F = "'Inter', -apple-system, sans-serif"
@@ -60,7 +60,13 @@ export function SendToBank() {
   const { address, chainId, connector } = useAccount()
   const { switchChainAsync } = useSwitchChain()
   const env: WagmiEnv = useMemo(() => ({ address, chainId, connector, switchChainAsync }), [address, chainId, connector, switchChainAsync])
-  const balance = parseFloat(String(useAppStore(s => s.mainWalletBalance) ?? '0')) || 0
+  const mainBalance = parseFloat(String(useAppStore(s => s.mainWalletBalance) ?? '0')) || 0
+  const agent = useAppStore(s => s.agentWallet)
+  const agentBalance = parseFloat(String(agent?.balance_usdc ?? '0')) || 0
+  const agentReady = !!agent?.provisioned && !!agent?.userToken
+  const [source, setSource] = useState<'main' | 'agent'>('main')
+  const balance = source === 'agent' ? agentBalance : mainBalance
+  const [bankQuery, setBankQuery] = useState('')
 
   const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 200 })
   const [banks, setBanks] = useState<Bank[]>([])
@@ -90,6 +96,10 @@ export function SendToBank() {
   // Without a payout partner the whole flow still runs, as a demo. No wallet is touched and no money moves.
   const demo = !limits.configured
   const bank = banks.find(b => b.code === bankCode)
+  const bankMatches = useMemo(() => {
+    const q = bankQuery.trim().toLowerCase()
+    return q ? banks.filter(b => b.name.toLowerCase().includes(q)).slice(0, 6) : []
+  }, [banks, bankQuery])
   const n = parseFloat(amount) || 0
 
   // Banks and limits
@@ -104,6 +114,7 @@ export function SendToBank() {
     try { void fetchRampOrders(payerAddress(env)).then(setHistory).catch(() => undefined) } catch { /* not signed in */ }
   }, [env])
   useEffect(() => { loadHistory() }, [loadHistory])
+  useEffect(() => { void refreshAgentBalance() }, [])
   useEffect(() => {
     try { void fetchKyc(payerAddress(env)).then(setKyc).catch(() => undefined) } catch { /* not signed in */ }
   }, [env])
@@ -223,9 +234,9 @@ export function SendToBank() {
     }
     try {
       try { sessionStorage.setItem(ACTIVE_KEY, order.id) } catch { /* ignore */ }
-      const tx = await bridgeToDepositAddress({ receiveAddress: order.receiveAddress, gross: formatUsdc(gross), env, notify: setProgress })
+      const tx = await bridgeToDepositAddress({ receiveAddress: order.receiveAddress, gross: formatUsdc(gross), env, notify: setProgress, source })
       useAppStore.getState().addActivity({
-        type: 'sent', description: `Naira payout to ${order.accountName}`, amount: gross, sign: '-',
+        type: 'sent', description: `Naira payout to ${order.accountName}${source === 'agent' ? ' (from Agent Wallet)' : ''}`, amount: gross, sign: '-',
         status: 'confirmed', counterparty: `${order.bankName} ••${order.accountLast4}`, txHash: tx || undefined,
       })
       setStage('tracking')
@@ -239,7 +250,7 @@ export function SendToBank() {
 
   const reset = () => {
     try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
-    setStage('form'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setGross(0)
+    setStage('form'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setGross(0); setBankCode(''); setBankQuery('')
   }
 
   // ── tracking ───────────────────────────────────────────────────────────────
@@ -292,6 +303,7 @@ export function SendToBank() {
           <Row k="To" v={order.accountName} />
           <Row k="Bank" v={`${order.bankName || 'Bank'} ••${order.accountLast4}`} />
           <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
+          <Row k="Paid from" v={source === 'agent' ? 'Agent Wallet' : 'Main wallet'} />
           <Row k="You pay" v={`${fmt(gross, 4)} USDC`} strong />
           <div style={{ fontSize: 12, color: T3, lineHeight: 1.5 }}>Includes the payout partner's fee and the network fee for moving your USDC from Arc. Rate: $1 ≈ ₦{fmt(parseFloat(order.rate), 0)}.</div>
         </Card>
@@ -317,6 +329,20 @@ export function SendToBank() {
         </div>
       )}
       <Card>
+        <div style={label}>Pay from</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          {([['main', 'Main wallet', mainBalance, true], ['agent', 'Agent Wallet', agentBalance, agentReady]] as const).map(([id, name, bal, ok]) => (
+            <button key={id} onClick={() => ok && setSource(id)} disabled={!ok} aria-pressed={source === id}
+              style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 12, fontFamily: F, cursor: ok ? 'pointer' : 'not-allowed', opacity: ok ? 1 : 0.5, border: `1px solid ${source === id ? BLUE : BDR}`, background: source === id ? 'rgba(22,119,255,0.10)' : SURF }}>
+              <span style={{ display: 'block', fontSize: 12, color: T3 }}>{name}</span>
+              <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: TEXT }}>{ok ? `${fmt(bal)} USDC` : 'Not set up'}</span>
+            </button>
+          ))}
+        </div>
+        {source === 'agent' && <div style={{ fontSize: 12, color: T3, marginTop: 8, lineHeight: 1.5 }}>You approve with your Agent Wallet PIN. If a payout fails, the refund goes to your main wallet.</div>}
+      </Card>
+
+      <Card>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
           {([['ngn', 'They receive ₦'], ['usdc', 'I send USDC']] as const).map(([m, t]) => (
             <button key={m} onClick={() => { setMode(m); setAmount('') }} aria-pressed={mode === m}
@@ -331,15 +357,31 @@ export function SendToBank() {
         </div>
         {quoteError && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{quoteError}</div>}
         {outOfRange && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{outOfRange}</div>}
-        <div style={{ fontSize: 12, color: T3, marginTop: 8 }}>Available: {fmt(balance)} USDC</div>
+        <div style={{ fontSize: 12, color: T3, marginTop: 8 }}>Available in {source === 'agent' ? 'Agent Wallet' : 'main wallet'}: {fmt(balance)} USDC</div>
       </Card>
 
       <Card>
         <div style={label}>Pay out to</div>
-        <select value={bankCode} onChange={e => setBankCode(e.target.value)} aria-label="Bank" style={{ ...field, marginBottom: 10 }}>
-          <option value="">{banks.length ? 'Choose a bank' : 'Loading banks…'}</option>
-          {banks.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
-        </select>
+        {bank ? (
+          <div style={{ ...field, display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <span style={{ fontWeight: 600 }}>{bank.name}</span>
+            <button onClick={() => { setBankCode(''); setBankQuery('') }} style={{ border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Change</button>
+          </div>
+        ) : (
+          <div style={{ marginBottom: 10 }}>
+            <input value={bankQuery} onChange={e => setBankQuery(e.target.value)} placeholder={banks.length ? 'Type the bank name' : 'Loading banks…'} aria-label="Bank name" autoComplete="off" style={field} />
+            {bankQuery.trim().length > 0 && (
+              <div style={{ marginTop: 6, border: `1px solid ${BDR}`, borderRadius: 12, overflow: 'hidden', background: SURF }}>
+                {bankMatches.length === 0
+                  ? <div style={{ padding: '12px 14px', fontSize: 13, color: T3 }}>No bank matches that name.</div>
+                  : bankMatches.map(b => (
+                    <button key={b.code} onClick={() => { setBankCode(b.code); setBankQuery('') }}
+                      style={{ display: 'block', width: '100%', textAlign: 'left', padding: '12px 14px', border: 'none', borderBottom: `1px solid ${BDR}`, background: 'none', color: TEXT, fontFamily: F, fontSize: 14, cursor: 'pointer' }}>{b.name}</button>
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
         <input value={acct} onChange={e => setAcct(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder="Account number (10 digits)" aria-label="Account number" style={field} />
         <div style={{ fontSize: 13, marginTop: 8, minHeight: 20, color: holderState === 'bad' ? RED : holderState === 'ok' ? GREEN : T3 }}>
           {holderState === 'checking' && 'Checking account…'}
