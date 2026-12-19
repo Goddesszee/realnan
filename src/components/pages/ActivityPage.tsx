@@ -3,13 +3,14 @@ import {
   ArrowUpRight, ArrowDownLeft, Bot,
   Filter, Search, CheckCircle2, Clock, XCircle,
   ExternalLink, ArrowLeftRight, ShoppingBag, RefreshCw,
-  Download, Share2, X as XIcon, FileText,
+  Download, Share2, X as XIcon, FileText, Copy,
 } from 'lucide-react'
 import { useAppStore, ActivityItem } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { forceActivityRefresh } from '../../hooks/usePaymentWatcher'
 import { useAccount } from 'wagmi'
 import { downloadReceipt, shareReceipt } from '../../lib/receipt'
+import { copyText, shortHash } from '../../lib/tx-confirmation'
 
 const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
@@ -161,7 +162,14 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
           {rows.map(({ label, value, mono }, i) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '8px 0', borderBottom: i < rows.length - 1 ? `1px solid ${C.bdr}` : 'none', gap: 12 }}>
               <span style={{ fontSize: 12, color: C.t3, flexShrink: 0, paddingTop: 1 }}>{label}</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: mono ? "'JetBrains Mono', Menlo, monospace" : 'inherit' }}>{value}</span>
+              {label === 'Tx Hash' ? (
+                <button onClick={() => { void copyText(value, 'Transaction hash copied') }} aria-label="Copy transaction hash"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 10px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, fontFamily: "'JetBrains Mono', Menlo, monospace" }}>
+                  {shortHash(value)} <Copy size={14} />
+                </button>
+              ) : (
+                <span style={{ fontSize: 12, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: mono ? "'JetBrains Mono', Menlo, monospace" : 'inherit' }}>{value}</span>
+              )}
             </div>
           ))}
 

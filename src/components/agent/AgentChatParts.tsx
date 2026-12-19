@@ -7,6 +7,8 @@ import {
   } from 'lucide-react'
 
 import { useAppStore } from '../../store/appStore'
+import { TxReceiptCard } from '../ui/TxReceiptCard'
+import { parseConfirmation } from '../../lib/tx-confirmation'
 import type { AgentMessage } from '../../store/appStore'
 
 import { formatUSDC, formatRelativeTime } from '../../utils/format'
@@ -190,7 +192,11 @@ export function ActionConfirmCard({ action, onConfirm, onCancel, executing, resu
           <span style={{ fontSize: 12, fontWeight: 600, color: TEXT, textAlign: 'right', wordBreak: 'break-all' }}>{value}</span>
         </div>
       ))}
-      {result && (
+      {result && parseConfirmation(result) && (() => {
+        const c = parseConfirmation(result)!
+        return <div style={{ marginTop: 10 }}><TxReceiptCard amount={c.amount} token={c.token} to={c.to} source={c.source} network={c.network} status={c.status} txHash={c.txHash} /></div>
+      })()}
+      {result && !parseConfirmation(result) && (
         <div style={{ marginTop: 10, padding: '8px 12px', background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 10, fontSize: 12, color: '#10B981', display: 'flex', alignItems: 'center', gap: 6 }}>
           <CheckCircle2 size={12} color="#10B981" /> {result}
         </div>
@@ -655,7 +661,8 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
   const balances = extractBalances(msg.content)
   const addressInfo = isAddressRequest(msg.content) ? extractAddress(msg.content) : null
   const showError = isErrorMessage(clean)
-  const showSuccess = isSuccessMessage(clean)
+  const confirmation = parseConfirmation(msg.content)
+  const showSuccess = !confirmation && isSuccessMessage(clean)
 
   // Determine a friendly display text (stripped of raw technical content)
   let displayText = clean
@@ -664,6 +671,8 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
   if (balances && (balances.main !== undefined || balances.agent !== undefined)) {
     displayText = "Here's your current balance."
   } else if (addressInfo) {
+    displayText = ''
+  } else if (confirmation) {
     displayText = ''
   }
 
@@ -690,6 +699,12 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
           }}>
             {displayText}
           </div>
+        )}
+
+        {/* Receipt for a confirmed USDC send */}
+        {confirmation && (
+          <TxReceiptCard amount={confirmation.amount} token={confirmation.token} to={confirmation.to} source={confirmation.source}
+            network={confirmation.network} status={confirmation.status} timestamp={msg.timestamp} txHash={confirmation.txHash} />
         )}
 
         {/* Balance card — rendered when backend sends balance info */}

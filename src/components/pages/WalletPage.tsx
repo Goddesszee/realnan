@@ -21,9 +21,10 @@ import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { TokenLogo } from '../ui/TokenLogo'
 import { RateNote } from '../ui/RateNote'
-import { getUsdc, requireChain, buildTxExplorerUrl } from '@/onchain-facts'
+import { getUsdc, requireChain } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
 import { downloadReceipt, shareReceipt } from '../../lib/receipt'
+import { TxReceiptCard } from '../ui/TxReceiptCard'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
 import { haptic } from '../../hooks/useHaptics'
 import { useNanName } from '../../hooks/useNanName'
@@ -786,58 +787,22 @@ function SendFlow({
             {formatUSDC(parseFloat(amount))} {selectedToken.symbol} sent to {formatAddress(recipient)}
           </p>
 
-          {/* Receipt card preview */}
-          <div style={{
-            background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
-            borderRadius: 16, padding: '16px 20px', marginBottom: 16, textAlign: 'left',
-          }}>
-            {[
-              { label: 'Amount', value: `${formatUSDC(parseFloat(amount))} ${selectedToken.symbol}` },
-              { label: 'To', value: formatAddress(recipient) },
-              { label: 'Network', value: 'Arc' },
-              { label: 'Fee', value: '~0.00 USDC' },
-            ].map(({ label, value }) => (
-              <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--nan-bdr)' }}>
-                <span style={{ fontSize: 13, color: 'var(--nan-text2)' }}>{label}</span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--nan-text)', fontFamily: 'JetBrains Mono, monospace' }}>{value}</span>
-              </div>
-            ))}
-            {finalTxHash && (
-              <div style={{ paddingTop: 8 }}>
-                <a href={buildTxExplorerUrl(ARC_ID, finalTxHash)} target="_blank" rel="noopener noreferrer"
-                  style={{ fontSize: 12, color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', gap: 5, fontWeight: 600 }}>
-                  <ExternalLink size={12} /> View on explorer
-                </a>
-              </div>
-            )}
-          </div>
-
-          {/* Receipt actions */}
-          <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-            <button
-              onClick={() => { void downloadReceipt(successReceiptData) }}
-              style={{
-                flex: 1, height: 46, borderRadius: 12,
-                background: 'var(--nan-blue)', border: 'none', color: '#fff',
-                fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: SANS,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-                boxShadow: '0 4px 16px rgba(22,119,255,0.28)',
-              }}
-            >
-              <Download size={15} /> Download Receipt
-            </button>
-            <button
-              onClick={() => { void shareReceipt(successReceiptData) }}
-              style={{
-                flex: 1, height: 46, borderRadius: 12,
-                background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)',
-                fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: SANS,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-              }}
-            >
-              <Share2 size={15} /> Share
-            </button>
-          </div>
+          {/* Receipt: details, short hash with Copy, Download and Share */}
+          {finalTxHash ? (
+            <div style={{ marginBottom: 16 }}>
+              <TxReceiptCard compact amount={formatUSDC(parseFloat(amount))} token={selectedToken.symbol} to={recipient} from={_address}
+                network="Arc" status="Confirmed" txHash={finalTxHash} note={note || undefined} />
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
+              <button onClick={() => { void downloadReceipt(successReceiptData) }} style={{ flex: 1, height: 48, borderRadius: 24, background: 'var(--nan-blue)', border: 'none', color: '#fff', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+                <Download size={15} /> Download Receipt
+              </button>
+              <button onClick={() => { void shareReceipt(successReceiptData) }} style={{ flex: 1, height: 48, borderRadius: 24, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+                <Share2 size={15} /> Share
+              </button>
+            </div>
+          )}
 
           <button onClick={onSuccess} style={{
             width: '100%', height: 50, borderRadius: 12,
