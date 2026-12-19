@@ -83,7 +83,6 @@ const ExportsPage = lazyWithReload('exportsPage', () => import('./components/pag
 const ContactsPage = lazyWithReload('contactsPage', () => import('./components/pages/ContactsPage').then(m => ({ default: m.ContactsPage })))
 const NanNamePage = lazyWithReload('nanNamePage', () => import('./components/pages/NanNamePage').then(m => ({ default: m.NanNamePage })))
 const ReferralPage = lazyWithReload('referralPage', () => import('./components/pages/ReferralPage').then(m => ({ default: m.ReferralPage })))
-const MorePage = lazyWithReload('morePage', () => import('./components/pages/MorePage').then(m => ({ default: m.MorePage })))
 const CurrencyConverterPage = lazyWithReload('currencyConverterPage', () => import('./components/pages/CurrencyConverterPage').then(m => ({ default: m.CurrencyConverterPage })))
 
 function PageLoading() {
@@ -384,7 +383,7 @@ export default function App() {
         {activeView === 'invoices' && <InvoicePage />}
         {activeView === 'payroll' && <BatchPayrollPage />}
         {activeView === 'safe-sale' && <SafeSalePage />}
-        {activeView === 'more' && <MorePage />}
+        {activeView === 'more' && <ProfilePage />}
         {activeView === 'terms' && <TermsPage />}
         {activeView === 'privacy' && <PrivacyPage />}
       </Suspense>

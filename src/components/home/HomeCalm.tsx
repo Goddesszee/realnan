@@ -13,7 +13,6 @@ import { TransactionsPreview } from './TransactionsPreview'
 interface Props {
   C: NanTheme
   name: string
-  avatarUrl?: string
   hidden: boolean
   onToggleHidden: () => void
   onOpenAccounts: () => void
@@ -80,7 +79,7 @@ export function HomeCalm(p: Props) {
     <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue hero: greeting and total balance */}
       <div style={{ padding: '10px 16px clamp(40px, 5.5dvh, 52px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
-        <HomeHeader C={C} onBlue name={p.name} avatarUrl={p.avatarUrl} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
+        <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
 
         <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(6px, 1.4dvh, 14px) 0 0` }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: `${HERO}0.82)` }}>

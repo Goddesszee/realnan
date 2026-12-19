@@ -213,7 +213,6 @@ export function HomePage() {
       <HomeCalm
         C={C}
         name={name}
-        avatarUrl={profile.avatarUrl}
         hidden={hidden}
         onToggleHidden={() => setHidden(h => !h)}
         onOpenAccounts={() => setAccountsOpen(true)}

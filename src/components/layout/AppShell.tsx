@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
-  Home, Activity, Menu, X, LayoutDashboard,
+  Home, Activity, X, LayoutDashboard,
   ArrowLeftRight, Settings, ChevronRight,
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
@@ -332,12 +332,6 @@ const SIDEBAR_SECTIONS = [
   ]},
 ]
 
-// Mobile drawer:
-//  - No "Home" (bottom nav covers it) or "Dashboard" (Home IS the mobile overview)
-//  - No "Transactions" from Payments (duplicate of Activity in Main)
-//  - No "Swap" (complex enough to be desktop-first)
-// - No "Bridge" (it's in the bottom nav) and no "Help & Info" section (Support, FAQ, Feedback,
-//   Suggestions and About now live on the Profile page).
 // Pages that don't draw their own back arrow get one from the shell.
 const NEEDS_BACK = new Set([
   'dashboard', 'trade', 'bridge', 'swap', 'settings', 'help',
@@ -798,7 +792,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true), dialog: true },
             { id: 'gateway',      label: 'Gateway',      Icon: Layers,   active: navActive('gateway'),      onClick: () => go('gateway') },
             { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
-            { id: 'more',         label: 'More',         Icon: Menu,     active: activeView === 'more',     onClick: () => go('more') },
+            { id: 'me',           label: 'Me',           Icon: User,     active: navActive('profile'),      onClick: () => go('profile') },
           ].map(({ id, label, Icon, active, onClick, dialog }) => (
             <button
               key={id}
