@@ -80,16 +80,20 @@ export function TransactionRow({ C, item, onClick, divider }: { C: NanTheme; ite
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.3, ...ellipsis }}>{title}</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, lineHeight: 1.3, color: C.t2, minWidth: 0 }}>
-          <span style={{ ...ellipsis, minWidth: 0 }}>{sub}</span>
-          <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 600, padding: '1px 7px', borderRadius: 999, color: statusColor, background: `${statusColor}1F` }}>{statusText}</span>
+        {/* The date never truncates: when space runs out the whole date moves to the next line. */}
+        <span style={{ display: 'flex', flexWrap: 'wrap', columnGap: 6, fontSize: 13, lineHeight: 1.35, color: C.t2, minWidth: 0 }}>
+          <span style={{ whiteSpace: 'nowrap' }}>{label(item)} ·</span>
+          <span style={{ whiteSpace: 'nowrap', ...NUM }}>{when}</span>
         </span>
       </span>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0, gap: 2 }}>
         <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
           {formatAmount(item)}
         </span>
-        {local && <span style={{ fontSize: 12, color: C.t3, whiteSpace: 'nowrap', ...NUM }}>{local}</span>}
+        {/* Done is the normal state, so only Pending and Failed get a pill, right under the amount. */}
+        {st !== 'done'
+          ? <span style={{ fontSize: 11, fontWeight: 600, padding: '1px 8px', borderRadius: 999, color: statusColor, background: `${statusColor}1F` }}>{statusText}</span>
+          : local && <span style={{ fontSize: 12, color: C.t3, whiteSpace: 'nowrap', ...NUM }}>{local}</span>}
       </span>
     </button>
   )
