@@ -12,6 +12,7 @@
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
+import { kycFreeUsdc, kycNeeded, loadKyc, publicKyc, submitKyc, kycProviderName } from './_kyc.js'
 import {
   paycrestConfigured, listBanks, resolveAccountName, payoutRate, createOrder, fetchOrder, phaseOf,
   signatureMatches, RAMP_NETWORK, type PcOrder, type RampPhase,
@@ -103,7 +104,7 @@ export async function handleRamp(req: VercelRequest, res: VercelResponse) {
   const body = (req.body ?? {}) as Record<string, unknown>
 
   if (action === 'status') {
-    return res.status(200).json({ success: true, configured: paycrestConfigured(), network: RAMP_NETWORK, minNgn: MIN_NGN(), maxUsdc: MAX_USDC() })
+    return res.status(200).json({ success: true, configured: paycrestConfigured(), network: RAMP_NETWORK, minNgn: MIN_NGN(), maxUsdc: MAX_USDC(), kycFreeUsdc: kycFreeUsdc(), kycProvider: kycProviderName() })
   }
 
   // Webhooks arrive before anything else is checked. The payload is only used to find the order; its state
@@ -189,9 +190,20 @@ export async function handleRamp(req: VercelRequest, res: VercelResponse) {
     // Daily allowance per wallet
     const kv = getRedis()
     const dayKey = `ramp:day:${address.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`
-    if (kv) {
-      const used = Number(await kv.get<number>(dayKey)) || 0
-      if (used + estUsdc > DAILY_USDC()) return fail(res, 429, `You can send up to ${DAILY_USDC().toLocaleString('en')} USDC to banks per day. Try a smaller amount or come back tomorrow.`)
+    const usedToday = kv ? Number(await kv.get<number>(dayKey)) || 0 : 0
+    if (usedToday + estUsdc > DAILY_USDC()) return fail(res, 429, `You can send up to ${DAILY_USDC().toLocaleString('en')} USDC to banks per day. Try a smaller amount or come back tomorrow.`)
+
+    // Identity check: bigger payouts (counting what was already sent today) need a verified person
+    if (kycNeeded(usedToday, estUsdc)) {
+      const k = await loadKyc(address)
+      if (k.status !== 'verified') {
+        return res.status(403).json({
+          success: false, code: 'kyc_required', kyc: publicKyc(k), kycFreeUsdc: kycFreeUsdc(),
+          error: k.status === 'pending'
+            ? 'Your identity check is still being reviewed. We will let you know as soon as it is done.'
+            : `Payouts above ${kycFreeUsdc().toLocaleString('en')} USDC a day need a quick identity check first.`,
+        })
+      }
     }
 
     // Use the name the bank holds, never the one typed by the user
@@ -238,6 +250,27 @@ export async function handleRamp(req: VercelRequest, res: VercelResponse) {
       await kv.expire(dayKey, 60 * 60 * 36).catch(() => undefined)
     }
     return res.status(200).json({ success: true, order })
+  }
+
+  if (action === 'kyc') {
+    const address = String(req.query.address ?? '').toLowerCase()
+    if (!ADDR.test(address)) return fail(res, 400, 'address required')
+    return res.status(200).json({ success: true, kyc: publicKyc(await loadKyc(address)), kycFreeUsdc: kycFreeUsdc() })
+  }
+
+  if (action === 'kyc-submit') {
+    const address = String(body.address ?? '').toLowerCase()
+    if (!ADDR.test(address)) return fail(res, 400, 'A valid wallet address is required.')
+    if (!(await allow(`kyc:addr:${address}`, 5, 3600)) || !(await allow(`kyc:ip:${clientIp(req)}`, 20, 3600))) {
+      return fail(res, 429, 'Too many attempts. Please wait a while and try again.')
+    }
+    try {
+      const r = await submitKyc(address, { fullName: String(body.fullName ?? ''), phone: String(body.phone ?? ''), dateOfBirth: String(body.dateOfBirth ?? '') })
+      if (!r.ok) return fail(res, 400, r.error)
+      return res.status(200).json({ success: true, kyc: publicKyc(r.record) })
+    } catch {
+      return fail(res, 503, 'Identity checks are not available right now. Please try again later.')
+    }
   }
 
   if (action === 'order') {

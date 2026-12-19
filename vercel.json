@@ -99,6 +99,8 @@
     { "source": "/api/admin/escrow/cases",                          "destination": "/api/community?route=admin/escrow/cases" },
     { "source": "/api/admin/escrow/photo",                          "destination": "/api/community?route=admin/escrow/photo" },
     { "source": "/api/admin/escrow/note",                           "destination": "/api/community?route=admin/escrow/note" },
+    { "source": "/api/admin/kyc",                                   "destination": "/api/community?route=admin/kyc" },
+    { "source": "/api/admin/kyc/decision",                          "destination": "/api/community?route=admin/kyc/decision" },
     { "source": "/api/identify",                                 "destination": "/api/community?route=identify" },
     { "source": "/api/admin/analytics",                          "destination": "/api/community?route=admin/analytics" },
     { "source": "/api/tx-track",                                 "destination": "/api/community?route=tx-track" },

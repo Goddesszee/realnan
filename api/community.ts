@@ -15,6 +15,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import crypto from 'crypto'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
+import { listKyc, decideKyc } from './_kyc.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
 import { verifyArcTx, verifyPaymentTo, findRecentPaymentTo, TX_HASH_RE } from './_txverify.js'
 import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js'
@@ -493,6 +494,23 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     await kv.sadd('escrow:cases', orderId)
     await auditLog(kv, 'escrow_note', `Order ${orderId}: ${c.status}${c.publicNote ? `, note: ${c.publicNote.slice(0, 80)}` : ''}`, orderId)
     return res.status(200).json({ success: true })
+  }
+
+  // Admin: identity checks for bigger naira payouts (waiting ones first).
+  if (route === 'admin/kyc' && req.method === 'GET') {
+    return res.status(200).json({ success: true, items: await listKyc() })
+  }
+
+  if (route === 'admin/kyc/decision' && req.method === 'POST') {
+    const b = (req.body ?? {}) as Record<string, unknown>
+    const address = String(b.address ?? '').toLowerCase()
+    if (!/^0x[0-9a-f]{40}$/.test(address)) return res.status(400).json({ success: false, error: 'address required' })
+    const approve = b.decision === 'approve'
+    if (!approve && b.decision !== 'reject') return res.status(400).json({ success: false, error: 'decision must be approve or reject' })
+    const next = await decideKyc(address, approve, String(b.note ?? '').trim())
+    if (!next) return res.status(404).json({ success: false, error: 'No identity check found for that wallet' })
+    await auditLog(kv, approve ? 'kyc_approved' : 'kyc_rejected', `${address.slice(0, 8)}…${address.slice(-4)}${approve ? '' : `: ${next.note ?? ''}`}`, address)
+    return res.status(200).json({ success: true, item: next })
   }
 
   // ── feedback ─────────────────────────────────────────────────────────────────

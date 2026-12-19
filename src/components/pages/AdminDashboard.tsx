@@ -4,6 +4,7 @@ import { useAppStore } from '../../store/appStore'
 import { adminFetch, adminLogin, adminLogout, getAdminToken } from '../../lib/admin-api'
 import { AdminOverviewPanel, AdminUsersPanel } from './AdminInsights'
 import { AdminEscrowPanel } from './AdminEscrowPanel'
+import { AdminKycPanel } from './AdminKycPanel'
 import { Zap, ArrowUpRight, ArrowDownLeft, RefreshCw, Shield, Globe, Cpu, CheckCircle, XCircle, ArrowLeft, Send, Save, ChevronRight, ChevronLeft } from 'lucide-react'
 
 // ── Admin Password Gate ────────────────────────────────────────────────────────
@@ -1036,7 +1037,7 @@ function AdminFeesPanel() {
 
 function AdminDashboardInner() {
   const { activity, setActiveView } = useAppStore()
-  const [tab, setTab] = useState<'overview' | 'fees' | 'transactions' | 'support' | 'activity' | 'circle' | 'users' | 'feedback' | 'suggestions' | 'rewards' | 'treasury' | 'audit' | 'disputes'>('overview')
+  const [tab, setTab] = useState<'overview' | 'fees' | 'transactions' | 'support' | 'activity' | 'circle' | 'users' | 'feedback' | 'suggestions' | 'rewards' | 'treasury' | 'audit' | 'disputes' | 'kyc'>('overview')
   // 'My Activity' tab shows only this browser's own activity store
   // Env var check (Vite exposes VITE_ vars)
   const hasGroq = Boolean(import.meta.env.VITE_GROQ_API_KEY)
@@ -1061,6 +1062,7 @@ function AdminDashboardInner() {
     { id: 'transactions', label: 'Transactions' },
     { id: 'support',      label: 'Support' },
     { id: 'disputes',     label: 'Disputes' },
+    { id: 'kyc',          label: 'Identity checks' },
     { id: 'feedback',     label: 'Feedback' },
     { id: 'suggestions',  label: 'Suggestions' },
     { id: 'activity',     label: 'My Activity' },
@@ -1119,6 +1121,7 @@ function AdminDashboardInner() {
         {/* ── SUPPORT ── */}
         {tab === 'support' && <AdminSupportPanel />}
         {tab === 'disputes' && <AdminEscrowPanel />}
+        {tab === 'kyc' && <AdminKycPanel />}
 
         {/* ── FEEDBACK ── */}
         {tab === 'feedback' && <AdminFeedbackPanel />}
