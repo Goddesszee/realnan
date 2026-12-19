@@ -51,7 +51,7 @@ export interface RampOrder {
 }
 
 export interface Bank { name: string; code: string }
-export interface RampQuote { rate: number; amountUsdc: number; amountNgn: number; minNgn: number; maxUsdc: number }
+export interface RampQuote { rate: number; source?: 'partner' | 'market'; at?: number; amountUsdc: number; amountNgn: number; minNgn: number; maxUsdc: number }
 
 /** An error from the server. `code` is set for cases the screen reacts to, such as "kyc_required". */
 export class RampError extends Error {

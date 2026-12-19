@@ -71,6 +71,8 @@ export function SendToBank() {
   const balance = source === 'agent' ? agentBalance : mainBalance
   const [bankQuery, setBankQuery] = useState('')
   const fxRate = useFxRate('NGN')
+  const [refRate, setRefRate] = useState<{ rate: number; source: 'partner' | 'market'; at: number } | null>(null)
+  const [tick, setTick] = useState(0)
   const [feeCost, setFeeCost] = useState<BridgeCost | null>(null)
 
   const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 200 })
@@ -121,6 +123,17 @@ export function SendToBank() {
   useEffect(() => { loadHistory() }, [loadHistory])
   useEffect(() => { void refreshAgentBalance() }, [])
   useEffect(() => { void fetchBridgeCost().then(setFeeCost).catch(() => undefined) }, [])
+
+  // Keep the rate live: look again every 30 seconds while this screen is open and visible
+  useEffect(() => {
+    const id = setInterval(() => { if (document.visibilityState === 'visible') setTick(t => t + 1) }, 30_000)
+    return () => clearInterval(id)
+  }, [])
+  useEffect(() => {
+    let live = true
+    fetchQuote({ amountUsdc: 100 }).then(q => { if (live) setRefRate({ rate: q.rate, source: q.source ?? 'partner', at: q.at ?? Date.now() }) }).catch(() => undefined)
+    return () => { live = false }
+  }, [tick])
   useEffect(() => {
     try { void fetchKyc(payerAddress(env)).then(setKyc).catch(() => undefined) } catch { /* not signed in */ }
   }, [env])
@@ -143,7 +156,7 @@ export function SendToBank() {
         .catch(e => { setQuote(null); setQuoteError(e instanceof Error ? e.message : 'Rate unavailable') })
     }, 400)
     return () => clearTimeout(t)
-  }, [n, mode])
+  }, [n, mode, tick])
 
   // Check the account name as soon as bank and number are complete
   useEffect(() => {
@@ -183,7 +196,7 @@ export function SendToBank() {
     const spend = Math.floor(Math.max(0, pct === 'max' ? afterFees * 0.995 : afterFees) * 100) / 100
     if (!(spend > 0)) { setAmount(''); return }
     if (mode === 'usdc') setAmount(String(spend))
-    else setAmount(fxRate ? String(Math.floor(spend * fxRate)) : '')
+    else { const r = refRate?.rate ?? fxRate; setAmount(r ? String(Math.floor(spend * r)) : '') }
   }
   const outOfRange = quote ? (quote.amountNgn < limits.minNgn ? `The smallest payout is ₦${limits.minNgn.toLocaleString('en')}.` : quote.amountUsdc > limits.maxUsdc ? `The largest single payout is ${limits.maxUsdc.toLocaleString('en')} USDC.` : '') : ''
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
@@ -386,6 +399,14 @@ export function SendToBank() {
         </div>
         {quoteError && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{quoteError}</div>}
         {outOfRange && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{outOfRange}</div>}
+        {(quote || refRate) && (
+          <div style={{ fontSize: 11, color: T3, marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span aria-hidden style={{ width: 6, height: 6, borderRadius: 3, background: GREEN, display: 'inline-block' }} />
+            Live rate: $1 ≈ ₦{fmt((quote?.rate ?? refRate?.rate) ?? 0, 2)}
+            {((quote?.source ?? refRate?.source) === 'market') ? ' (market rate)' : ''}
+            {' · '}updated {new Date(quote?.at ?? refRate?.at ?? Date.now()).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+          </div>
+        )}
         <div style={{ fontSize: 11, color: T3, marginTop: 6 }}>Paying from your {source === 'agent' ? 'Agent Wallet' : 'main wallet'}. Max leaves room for the network fee.</div>
       </div>
 

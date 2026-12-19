@@ -99,6 +99,19 @@ async function allow(bucket: string, max: number, seconds: number): Promise<bool
 
 const fail = (res: VercelResponse, status: number, error: string) => res.status(status).json({ success: false, error })
 
+let marketCache: { at: number; rate: number } | null = null
+/** Live USD to NGN market rate (no key needed). Cached for a minute. */
+async function marketRate(): Promise<number | null> {
+  if (marketCache && Date.now() - marketCache.at < 60_000) return marketCache.rate
+  try {
+    const r = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(6000) })
+    const j = await r.json() as { result?: string; rates?: { NGN?: number } }
+    const n = Number(j.rates?.NGN)
+    if (j.result === 'success' && Number.isFinite(n) && n > 0) { marketCache = { at: Date.now(), rate: n }; return n }
+  } catch { /* fall through */ }
+  return marketCache?.rate ?? null
+}
+
 const PREVIEW_BANKS = ['Access Bank', 'Ecobank', 'Fidelity Bank', 'First Bank', 'FCMB', 'GTBank', 'Kuda', 'Moniepoint', 'OPay', 'PalmPay', 'Polaris Bank', 'Stanbic IBTC', 'Sterling Bank', 'UBA', 'Union Bank', 'Wema Bank', 'Zenith Bank']
 
 export async function handleRamp(req: VercelRequest, res: VercelResponse) {
@@ -135,11 +148,14 @@ export async function handleRamp(req: VercelRequest, res: VercelResponse) {
     const usdc = num(body.amountUsdc), ngn = num(body.amountNgn)
     if (!(usdc > 0) && !(ngn > 0)) return fail(res, 400, 'Enter an amount.')
     const probe = usdc > 0 ? usdc : 50
-    const rate = await payoutRate(probe)
-    if (!rate) return fail(res, 502, 'The payout rate is not available right now. Please try again.')
+    // The partner's own payout rate when it answers; otherwise the live market rate, so the screen always has a number
+    const partnerRate = await payoutRate(probe)
+    const rate = partnerRate ?? await marketRate()
+    if (!rate) return fail(res, 502, 'The exchange rate is not available right now. Please try again.')
     const amountUsdc = usdc > 0 ? usdc : ngn / rate
     const amountNgn = ngn > 0 ? ngn : usdc * rate
-    return res.status(200).json({ success: true, rate, amountUsdc: Number(amountUsdc.toFixed(6)), amountNgn: Math.round(amountNgn), minNgn: MIN_NGN(), maxUsdc: MAX_USDC() })
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(200).json({ success: true, rate, source: partnerRate ? 'partner' : 'market', at: Date.now(), amountUsdc: Number(amountUsdc.toFixed(6)), amountNgn: Math.round(amountNgn), minNgn: MIN_NGN(), maxUsdc: MAX_USDC() })
   }
 
   if (!paycrestConfigured()) return fail(res, 503, 'Naira payouts are not switched on yet.')
