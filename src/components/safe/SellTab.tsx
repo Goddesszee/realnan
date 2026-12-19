@@ -44,31 +44,33 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
   }
   const copy = () => { navigator.clipboard.writeText(link).then(() => toast.success('Link copied')).catch(() => toast.error('Could not copy the link')) }
   const reset = () => setLink('')
-  const field = { width: '100%', boxSizing: 'border-box', height: 48, padding: '0 14px', borderRadius: 12, border: `1px solid ${C.bdr2}`, background: C.surf2, color: C.text, fontFamily: F, fontSize: 16, outline: 'none' } as const
+  const field = { width: '100%', boxSizing: 'border-box', height: 48, padding: '0 16px', borderRadius: 14, border: '1px solid transparent', background: C.surf2, color: C.text, fontFamily: F, fontSize: 16, outline: 'none' } as const
   const pill = (c: 'NGN' | 'USD', label: string) => (
-    <button type="button" onClick={() => { setCur(c); reset() }} aria-pressed={cur === c} style={{ flex: 1, height: 34, minHeight: 0, borderRadius: 10, border: 'none', fontFamily: F, fontSize: 13.5, fontWeight: 600, background: cur === c ? C.surf : 'transparent', color: cur === c ? C.blue : C.t2, boxShadow: cur === c ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
+    <button type="button" onClick={() => { setCur(c); reset() }} aria-pressed={cur === c} style={{ height: 28, minHeight: 0, padding: '0 12px', borderRadius: 14, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 600, background: cur === c ? C.surf : 'transparent', color: cur === c ? C.blue : C.t2, boxShadow: cur === c ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
   )
 
   return (
     <>
-      <section style={{ ...cardBox(C), padding: 16 }}>
+      <section style={{ ...cardBox(C), padding: 18 }}>
         <h2 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600, color: C.text }}>Get paid safely</h2>
-        <p style={{ margin: '0 0 12px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Send your buyer a link. They pay, we hold the money, and you are paid once they confirm. Buyers don't need a NAN account to open it.</p>
-        <label style={{ display: 'block', fontSize: 12.5, color: C.t2, marginBottom: 6 }}>What are you selling?</label>
-        <input value={item} onChange={e => { setItem(e.target.value); reset() }} maxLength={80} placeholder="e.g. Red sneakers, size 42" style={field} />
-        <label style={{ display: 'block', fontSize: 12.5, color: C.t2, margin: '12px 0 6px' }}>Price</label>
-        <div style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 12, background: C.surf2, marginBottom: 8 }}>
-          {pill('NGN', 'Naira (₦)')}
-          {pill('USD', 'Dollars ($)')}
+        <p style={{ margin: '0 0 18px', fontSize: 13, color: C.t2, lineHeight: 1.55 }}>Send your buyer a link. They pay, we hold the money, and you are paid once they confirm. Buyers don't need a NAN account to open it.</p>
+        <label htmlFor="sell-item" style={{ display: 'block', fontSize: 13, fontWeight: 500, color: C.t2, marginBottom: 8 }}>What are you selling?</label>
+        <input id="sell-item" value={item} onChange={e => { setItem(e.target.value); reset() }} maxLength={80} placeholder="e.g. Red sneakers, size 42" style={field} />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '16px 0 8px' }}>
+          <label htmlFor="sell-price" style={{ fontSize: 13, fontWeight: 500, color: C.t2 }}>Price</label>
+          <div role="group" aria-label="Currency" style={{ display: 'flex', gap: 2, padding: 2, borderRadius: 16, background: C.surf2 }}>
+            {pill('NGN', 'Naira ₦')}
+            {pill('USD', 'Dollars $')}
+          </div>
         </div>
-        <input value={amount} onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); reset() }} inputMode="decimal" placeholder={cur === 'NGN' ? '15000' : '0.00'} aria-label="Price" style={field} />
+        <input id="sell-price" value={amount} onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); reset() }} inputMode="decimal" placeholder={cur === 'NGN' ? '15000' : '0.00'} aria-label="Price" style={field} />
         {cur === 'NGN' && !perUsd && <div style={{ marginTop: 10, fontSize: 13, color: C.t2 }}>Loading today's naira rate…</div>}
         {valid && (
           <div style={{ marginTop: 10, fontSize: 13, color: C.t2, lineHeight: 1.5 }}>
             Your buyer pays {priceText}{cur === 'NGN' ? ` (about ${usdText(usdRounded)} in USDC, a digital dollar)` : ''}. You receive about {receive} after our {ESCROW_FEE_PERCENT}% fee, once they confirm.
           </div>
         )}
-        <button onClick={make} disabled={!valid} style={{ marginTop: 14, width: "100%", height: 48, minHeight: 0, borderRadius: 24, border: "none", background: valid ? C.blue : C.surf2, color: valid ? '#fff' : C.t3, fontFamily: F, fontSize: 15, fontWeight: 600 }}>
+        <button onClick={make} disabled={!valid} style={{ marginTop: 18, width: '100%', height: 50, minHeight: 0, borderRadius: 25, border: 'none', background: C.blue, color: '#fff', opacity: valid ? 1 : 0.4, fontFamily: F, fontSize: 15, fontWeight: 600 }}>
           Create link
         </button>
         {!address && <div style={{ marginTop: 10, fontSize: 13, color: C.t2 }}>Sign in or connect a wallet to create a link.</div>}
@@ -90,8 +92,8 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
       </section>
 
       {escrowEnabled && address && (
-        <section aria-label="Incoming orders" style={{ marginTop: 12 }}>
-          <h2 style={{ margin: '0 4px 8px', fontSize: 16, fontWeight: 600, color: C.text }}>Incoming orders</h2>
+        <section aria-label="Incoming orders" style={{ marginTop: 20 }}>
+          <h2 style={{ margin: '0 4px 10px', fontSize: 15, fontWeight: 600, color: C.text }}>Incoming orders</h2>
           {error && <div role="alert" style={{ ...cardBox(C), fontSize: 13, color: C.red, marginBottom: 10 }}>{error} <button onClick={reload} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13, fontWeight: 600, padding: 0, minHeight: 0 }}>Retry</button></div>}
           {loading && incoming.length === 0 && !error && <div style={{ ...cardBox(C), fontSize: 14, color: C.t2 }}>Loading orders…</div>}
           {!loading && !error && incoming.length === 0 && (

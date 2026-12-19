@@ -40,13 +40,13 @@ export function SafeSalePage() {
   const disputeCount = orders.filter(o => o.state === 'disputed').length
 
   const tabBtn = (t: Tab, label: string) => (
-    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, height: 38, minHeight: 0, borderRadius: 10, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: tab === t ? C.surf : 'transparent', color: tab === t ? C.blue : C.t2, boxShadow: tab === t ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
+    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, height: 38, minHeight: 0, borderRadius: 11, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: tab === t ? C.surf : 'transparent', color: tab === t ? C.blue : C.t2, boxShadow: tab === t ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
   )
 
   return (
     <div className="nan-home" style={{ fontFamily: F, maxWidth: 560, margin: '0 auto', paddingBottom: 24 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-        <button onClick={goBack} aria-label="Back" style={{ width: 36, height: 36, minHeight: 0, borderRadius: 10, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={16} /></button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+        <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, minHeight: 0, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
         <div>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Sell safely</h1>
           <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>Payments held until the buyer is happy</div>
@@ -72,7 +72,7 @@ export function SafeSalePage() {
         </div>
       )}
 
-      <div role="tablist" aria-label="Sell safely" style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 12, background: C.surf2, marginBottom: 12 }}>
+      <div role="tablist" aria-label="Sell safely" style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 14, background: C.surf2, marginBottom: 16 }}>
         {tabBtn('sell', 'Sell')}
         {tabBtn('buy', 'My purchases')}
         {isOwner && tabBtn('disputes', disputeCount > 0 ? `Disputes (${disputeCount})` : 'Disputes')}
