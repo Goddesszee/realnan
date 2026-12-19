@@ -48,11 +48,14 @@ interface Props {
 /** Page background that fills the shell's side padding so the white cards stand out. */
 const pageBg = (C: NanTheme) => C.bg
 
+/** Cards, circles and tiles stay white on the blue-tinted page in light mode. */
+const cardBg = (C: NanTheme) => (C.isDark ? C.surf : '#FFFFFF')
+
 function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
   const size = 'clamp(46px, 12.5vw, 52px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? C.text : C.surf, color: primary ? C.bg : C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? C.text : C.bdr}`, boxShadow: 'none' }}>
+      <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? C.text : cardBg(C), color: primary ? C.bg : C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? C.text : C.bdr}`, boxShadow: 'none' }}>
         <Icon size={22} strokeWidth={1.75} />
       </span>
       <span style={{ fontSize: 13, fontWeight: primary ? 700 : 500, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
@@ -64,7 +67,7 @@ function Tile({ C, Icon, label, color, onClick, avatar }: { C: NanTheme; Icon?: 
   const size = 'clamp(40px, 11vw, 46px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: 16, background: C.surf, border: `1px solid ${C.bdr}`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <span style={{ width: size, height: size, borderRadius: 16, background: cardBg(C), border: `1px solid ${C.bdr}`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {avatar ?? (Icon ? <Icon size={22} strokeWidth={1.75} /> : null)}
       </span>
       <span style={{ fontSize: 13, fontWeight: 500, letterSpacing: '-0.005em', color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
@@ -78,7 +81,7 @@ function Tile({ C, Icon, label, color, onClick, avatar }: { C: NanTheme; Icon?: 
  */
 export function HomeCalm(p: Props) {
   const { C } = p
-  const card = { ...cardBox(C), marginBottom: GAP, padding: PAD }
+  const card = { ...cardBox(C), background: cardBg(C), marginBottom: GAP, padding: PAD }
   const HERO = 'rgba(255,255,255,'
   return (
     <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>

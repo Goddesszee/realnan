@@ -26,7 +26,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
   const payLink = handle ? `https://nanarc.xyz/@${handle}` : ''
 
   const card = {
-    background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: PAD,
+    background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: PAD,
     marginBottom: GAP, fontFamily: F, boxSizing: 'border-box',
   } as const
   const disc = {
@@ -136,7 +136,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
           onClick={doShare}
           className="nan-home-hit"
           aria-label="Share pay link"
-          style={{ ...iconBtn, border: `1px solid ${C.bdr2}`, background: C.surf, color: C.text }}
+          style={{ ...iconBtn, border: `1px solid ${C.bdr2}`, background: C.isDark ? C.surf : '#FFFFFF', color: C.text }}
         >
           <Share2 size={18} />
         </button>
