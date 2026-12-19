@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<Props, State> {
           fontFamily: "var(--nan-font)", padding: 24, textAlign: 'center',
         }}>
           <div style={{ fontSize: 32, marginBottom: 16 }}>⚠️</div>
-          <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Something went wrong</h2>
+          <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 8 }}>Something went wrong</h2>
           <p style={{ fontSize: 13, color: '#8A8F9E', marginBottom: 8, maxWidth: 320 }}>
             {this.state.error.message || 'An unexpected error occurred.'}
           </p>
@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </p>
           <button
             onClick={() => this.setState({ error: null })}
-            style={{ padding: '10px 22px', background: 'var(--nan-blue)', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
+            style={{ padding: '10px 22px', background: 'var(--nan-blue)', color: '#fff', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}
           >
             Try again
           </button>

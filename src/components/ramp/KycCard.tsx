@@ -50,7 +50,7 @@ export function KycCard({ address, status, freeUsdc, onChange, collapsed, onExpa
   )
 
   if (status.status === 'verified') {
-    return shell(<div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: GREEN, fontWeight: 600 }}><Check size={16} /> Identity verified</div>)
+    return shell(<div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, color: GREEN, fontWeight: 600 }}><Check size={16} /> Identity verified</div>)
   }
 
   if (status.status === 'pending') {
@@ -71,7 +71,7 @@ export function KycCard({ address, status, freeUsdc, onChange, collapsed, onExpa
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <ShieldCheck size={18} color={T3} style={{ flexShrink: 0 }} />
           <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Identity check: not done</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Identity check: not done</div>
             <div style={{ fontSize: 12, color: T3, lineHeight: 1.4 }}>{freeUsdc > 0 ? `Needed for payouts above ${freeUsdc.toLocaleString('en')} USDC a day` : 'Required before you send naira to a bank'}</div>
           </div>
         </div>
@@ -86,7 +86,7 @@ export function KycCard({ address, status, freeUsdc, onChange, collapsed, onExpa
       <div>
         <div style={{ fontSize: 15, fontWeight: 700, color: RED }}>We could not confirm your details</div>
         {status.note && <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, marginTop: 4 }}>{status.note}</div>}
-        <button onClick={() => setEditing(true)} style={{ marginTop: 10, height: 40, padding: '0 16px', borderRadius: 10, border: `1px solid ${BDR}`, background: SURF, color: TEXT, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+        <button onClick={() => setEditing(true)} style={{ marginTop: 10, height: 40, padding: '0 16px', borderRadius: 10, border: `1px solid ${BDR}`, background: SURF, color: TEXT, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Try again</button>
       </div>,
     )
   }

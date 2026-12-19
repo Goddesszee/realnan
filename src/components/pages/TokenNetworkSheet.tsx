@@ -63,17 +63,17 @@ const TOKEN_COLOR: Record<string, string> = {
 function StatusDot({ status }: { status: TokenPosition['status'] }) {
   const C = useNanTheme()
   if (status === 'confirmed') return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, color: C.green }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: C.green }}>
       <CheckCircle2 size={10} color={C.green} /> Confirmed
     </span>
   )
   if (status === 'pending') return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, color: C.gold }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: C.gold }}>
       <Clock size={10} color={C.gold} /> Pending
     </span>
   )
   return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, color: C.t3 }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: C.t3 }}>
       <AlertCircle size={10} color={C.t3} /> Unavailable
     </span>
   )
@@ -143,7 +143,7 @@ export function TokenNetworkSheet({
               {symbol.slice(0, 2)}
             </div>
             <div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: C.text, letterSpacing: '-0.03em' }}>
+              <div style={{ fontSize: 17, fontWeight: 800, color: C.text, letterSpacing: '-0.03em' }}>
                 {symbol}
               </div>
               <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>
@@ -201,15 +201,15 @@ export function TokenNetworkSheet({
                           {hidden ? '••••' : `${isEurc ? '€' : '$'}${pos.quantity}`}
                         </div>
                         {!hidden && hasQty && isEurc && (
-                          <div style={{ fontSize: 10, color: C.t3 }}>≈ ${pos.usdValue}</div>
+                          <div style={{ fontSize: 11, color: C.t3 }}>≈ ${pos.usdValue}</div>
                         )}
                         {!hidden && hasQty && !isEurc && (
-                          <div style={{ fontSize: 10, color: C.t3 }}>USD</div>
+                          <div style={{ fontSize: 11, color: C.t3 }}>USD</div>
                         )}
                         {!hasQty && (
                           <a
                             href={pos.chainId ? `${sorted.find(p => p.chainId === pos.chainId)?.chainName ?? ''}` : '#'}
-                            style={{ fontSize: 10, color: C.t3, textDecoration: 'none' }}
+                            style={{ fontSize: 11, color: C.t3, textDecoration: 'none' }}
                           >
                             Empty
                           </a>

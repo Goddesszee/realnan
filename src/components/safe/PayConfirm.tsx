@@ -31,12 +31,12 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
     <section aria-label="Pay safely" style={{ ...cardBox(C), padding: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
         <span style={{ width: 36, height: 36, borderRadius: 12, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={19} /></span>
-        <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Pay safely</div>
+        <div style={{ fontSize: 17, fontWeight: 600, color: C.text }}>Pay safely</div>
       </div>
       <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>{naira || `$${usdText}`}</div>
       {naira && <div style={{ marginTop: 2, fontSize: 13, color: C.t3 }}>About ${usdText} (USDC, a digital dollar)</div>}
-      <div style={{ marginTop: 6, fontSize: 14, color: C.t2 }}>{sale.d || 'Item'} · from {shortName(sale.m)}</div>
-      {sale.x && <div style={{ marginTop: 8, fontSize: 13.5, color: C.text, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{sale.x}</div>}
+      <div style={{ marginTop: 6, fontSize: 15, color: C.t2 }}>{sale.d || 'Item'} · from {shortName(sale.m)}</div>
+      {sale.x && <div style={{ marginTop: 8, fontSize: 13, color: C.text, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{sale.x}</div>}
       {sale.v && <div style={{ marginTop: 6, fontSize: 13, color: C.t2, lineHeight: 1.5, overflowWrap: 'anywhere' }}><strong style={{ color: C.text, fontWeight: 600 }}>Delivery:</strong> {sale.v}</div>}
 
       <ol style={{ margin: '14px 0', padding: '12px 14px 12px 30px', borderRadius: 12, background: C.surf2, fontSize: 13, lineHeight: 1.6, color: C.t2 }}>
@@ -44,7 +44,7 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
         <li>The seller gives you the item.</li>
         <li>You tap <strong style={{ color: C.text }}>I got my item</strong> and the seller is paid.</li>
       </ol>
-      <p style={{ margin: '0 0 14px', fontSize: 12.5, lineHeight: 1.5, color: C.t3 }}>
+      <p style={{ margin: '0 0 14px', fontSize: 12, lineHeight: 1.5, color: C.t3 }}>
         Something wrong? You can cancel for a full refund in the first hour, or report a problem any time before the seller is paid. If you do nothing, the seller is paid after 3 days.
       </p>
 
@@ -67,7 +67,7 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
               {busy ? 'Waiting for confirmation…' : `Pay ${naira || `$${usdText}`} safely`}
             </button>
           </div>
-          <button onClick={() => setCardOpen(o => !o)} aria-expanded={cardOpen} style={{ marginTop: 12, width: '100%', minHeight: 0, height: 40, padding: 0, border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <button onClick={() => setCardOpen(o => !o)} aria-expanded={cardOpen} style={{ marginTop: 12, width: '100%', minHeight: 0, height: 40, padding: 0, border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <CreditCard size={16} /> Need money in your wallet? Add it with your card {cardOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </button>
           {cardOpen && (
@@ -84,7 +84,7 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
           <button
             onClick={() => { setBankSoon(true); toast.info('Naira bank transfer is coming soon') }}
             aria-describedby={bankSoon ? 'bank-soon' : undefined}
-            style={{ width: '100%', minHeight: 0, height: 46, borderRadius: 23, border: `1px solid ${C.bdr2}`, background: C.surf, color: C.text, fontFamily: F, fontSize: 14.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+            style={{ width: '100%', minHeight: 0, height: 46, borderRadius: 23, border: `1px solid ${C.bdr2}`, background: C.surf, color: C.text, fontFamily: F, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
           >
             <Landmark size={17} /> Pay with naira bank transfer
             <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10, background: C.blueDim, color: C.blue }}>Soon</span>

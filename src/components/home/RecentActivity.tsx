@@ -97,7 +97,7 @@ function Row({ item, C, open, onToggle, divider }: { item: ActivityItem; C: NanT
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, flexShrink: 0, maxWidth: '46%' }}>
           {swap ? (
-            <span style={{ fontSize: 14, fontWeight: 600, ...NUM, ...ellipsis, maxWidth: '100%' }}>
+            <span style={{ fontSize: 15, fontWeight: 600, ...NUM, ...ellipsis, maxWidth: '100%' }}>
               {swap[1]} {swap[2]} <span style={{ color: C.t3 }}>→</span> {swap[3]} {swap[4]}
             </span>
           ) : (
@@ -146,7 +146,7 @@ function EmptyState({ C, filter }: { C: NanTheme; filter: Filter }) {
         {disc(ArrowUpRight, C.text, C.surf2, 0)}
         {disc(ArrowDownLeft, C.green, 'rgba(34,197,94,0.14)', -12)}
       </div>
-      <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 4 }}>
+      <div style={{ fontSize: 17, fontWeight: 600, color: C.text, marginBottom: 4 }}>
         {base ? 'No transactions yet' : `No ${FILTERS.find(f => f.key === filter)?.label.toLowerCase()} transactions`}
       </div>
       <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, maxWidth: 260, margin: '0 auto' }}>
@@ -188,7 +188,7 @@ export function RecentActivity({ C, activity, onViewAll }: Props) {
         <button
           onClick={onViewAll}
           className="nan-home-hit"
-          style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'none', border: 'none', padding: '10px 0 10px 10px', fontFamily: F, fontSize: 14, fontWeight: 600, color: C.blue }}
+          style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'none', border: 'none', padding: '10px 0 10px 10px', fontFamily: F, fontSize: 15, fontWeight: 600, color: C.blue }}
         >
           View all <ChevronRight size={14} />
         </button>
@@ -205,7 +205,7 @@ export function RecentActivity({ C, activity, onViewAll }: Props) {
               onClick={() => { setFilter(key); setOpenId(null) }}
               className="nan-home-hit"
               style={{
-                flexShrink: 0, minHeight: 40, padding: 0, marginBottom: -1, background: 'none', fontFamily: F, fontSize: 14,
+                flexShrink: 0, minHeight: 40, padding: 0, marginBottom: -1, background: 'none', fontFamily: F, fontSize: 15,
                 fontWeight: active ? 600 : 500, color: active ? C.blue : C.t2, border: 'none',
                 borderBottom: `2px solid ${active ? C.blue : 'transparent'}`,
               }}

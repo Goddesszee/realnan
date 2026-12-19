@@ -110,7 +110,7 @@ export function ProfilePage() {
       style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', cursor: 'pointer', borderBottom: last ? 'none' : `1px solid ${C.bdr}` }}>
       {iconCircle(opts.icon, opts.danger, opts.accent)}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: opts.danger ? '#EF4444' : opts.accent ? C.blue : C.text }}>{opts.label}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: opts.danger ? '#EF4444' : opts.accent ? C.blue : C.text }}>{opts.label}</div>
         {opts.sub && <div style={{ fontSize: 12, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{opts.sub}</div>}
       </div>
       {opts.right ?? (opts.chevron === false ? null : <ChevronRight size={14} color={C.t3} />)}
@@ -125,7 +125,7 @@ export function ProfilePage() {
 
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 80 }}>
-      <div style={{ fontSize: 18, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
+      <div style={{ fontSize: 17, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
 
       {/* Who you are */}
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: 16, display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -134,7 +134,7 @@ export function ProfilePage() {
             <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
               style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${C.bdr}` }} />
           ) : (
-            <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 700, color: C.blue }}>
+            <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 700, color: C.blue }}>
               {avatarLetter}
             </div>
           )}

@@ -16,7 +16,7 @@ const FONT = "var(--nan-font)"
 
 const sizeStyles: Record<Size, React.CSSProperties> = {
   sm: { fontSize: 12,  padding: '7px 13px',  borderRadius: 8,  minHeight: 32 },
-  md: { fontSize: 14,  padding: '10px 18px', borderRadius: 10, minHeight: 40 },
+  md: { fontSize: 15,  padding: '10px 18px', borderRadius: 10, minHeight: 40 },
   lg: { fontSize: 15,  padding: '13px 22px', borderRadius: 12, minHeight: 48 },
 }
 

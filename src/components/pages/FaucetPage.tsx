@@ -47,10 +47,10 @@ export function FaucetPage() {
           </div>
         </div>
 
-        <h2 style={{ textAlign: 'center', fontSize: 22, fontWeight: 800, color: PW_TEXT, marginBottom: 10 }}>
+        <h2 style={{ textAlign: 'center', fontSize: 20, fontWeight: 800, color: PW_TEXT, marginBottom: 10 }}>
           Buy USDC
         </h2>
-        <p style={{ textAlign: 'center', fontSize: 14, color: PW_TEXT_2, marginBottom: 32, lineHeight: 1.6 }}>
+        <p style={{ textAlign: 'center', fontSize: 15, color: PW_TEXT_2, marginBottom: 32, lineHeight: 1.6 }}>
           NAN runs on mainnet. Add real USDC to your wallet using a card,
           Apple Pay, Google Pay, or bank transfer.
         </p>
@@ -71,7 +71,7 @@ export function FaucetPage() {
             width: '100%', height: 56, borderRadius: 16,
             background: PW_BLACK, color: PW_WHITE,
             border: 'none', cursor: 'pointer',
-            fontSize: 16, fontWeight: 700, fontFamily: SANS,
+            fontSize: 17, fontWeight: 700, fontFamily: SANS,
           }}
         >
           Buy USDC →
@@ -82,7 +82,7 @@ export function FaucetPage() {
           style={{
             width: '100%', height: 48, borderRadius: 14, background: 'transparent',
             color: PW_TEXT_2, border: `1.5px solid ${PW_BORDER}`, cursor: 'pointer',
-            fontSize: 14, fontWeight: 600, fontFamily: SANS, marginTop: 12,
+            fontSize: 15, fontWeight: 600, fontFamily: SANS, marginTop: 12,
           }}
         >
           Back to Home

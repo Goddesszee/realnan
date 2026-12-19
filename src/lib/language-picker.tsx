@@ -17,8 +17,8 @@ function Sheet({ onClose }: { onClose: () => void }) {
       <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Choose language"
         style={{ width: '100%', maxWidth: 480, maxHeight: '82vh', display: 'flex', flexDirection: 'column', background: 'var(--nan-surface, #151B2D)', color: 'var(--nan-text, #fff)', borderTopLeftRadius: 20, borderTopRightRadius: 20, border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <div style={{ fontSize: 16, fontWeight: 700 }}>🌐 Language</div>
-          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, rgba(255,255,255,0.5))', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
+          <div style={{ fontSize: 17, fontWeight: 700 }}>🌐 Language</div>
+          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, rgba(255,255,255,0.5))', fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>×</button>
         </div>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search language" aria-label="Search language"
           style={{ width: '100%', boxSizing: 'border-box', padding: '11px 12px', borderRadius: 12, border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', background: 'var(--nan-surface2, #1C2340)', color: 'inherit', fontSize: 15, fontFamily: F, outline: 'none', marginBottom: 8 }} />
@@ -36,7 +36,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
               {l.code === current && <span style={{ color: 'var(--nan-blue)', fontWeight: 800 }}>✓</span>}
             </button>
           ))}
-          {shown.length === 0 && <div style={{ padding: 18, fontSize: 14, color: 'var(--nan-text3, rgba(255,255,255,0.5))' }}>No language found.</div>}
+          {shown.length === 0 && <div style={{ padding: 18, fontSize: 15, color: 'var(--nan-text3, rgba(255,255,255,0.5))' }}>No language found.</div>}
         </div>
       </div>
     </div>

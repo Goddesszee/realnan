@@ -131,7 +131,7 @@ export function MerchantQRPage() {
           <div key={label} style={{ marginBottom: 12 }}>
             <label style={{ fontSize: 12, fontWeight: 600, color: C.t2, display: 'block', marginBottom: 5 }}>{label}</label>
             <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-              style={{ width: '100%', padding: '9px 12px', background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 9, color: C.text, fontSize: 14, fontFamily: F, outline: 'none', boxSizing: 'border-box' }} />
+              style={{ width: '100%', padding: '9px 12px', background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 9, color: C.text, fontSize: 15, fontFamily: F, outline: 'none', boxSizing: 'border-box' }} />
           </div>
         ))}
       </div>
@@ -150,15 +150,15 @@ export function MerchantQRPage() {
         </div>
 
         {/* Visible preview */}
-        <div style={{ fontSize: 22, fontWeight: 900, color: BLUE, letterSpacing: '-0.04em', marginBottom: businessName ? 4 : 12 }}>NAN</div>
-        {businessName && <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 4 }}>{businessName}</div>}
+        <div style={{ fontSize: 20, fontWeight: 900, color: BLUE, letterSpacing: '-0.04em', marginBottom: businessName ? 4 : 12 }}>NAN</div>
+        {businessName && <div style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 4 }}>{businessName}</div>}
         <div style={{ fontSize: 11, color: C.t3, fontFamily: "'JetBrains Mono',monospace", marginBottom: 16 }}>{formatAddress(address)}</div>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
           <QRCanvas value={payUrl} size={200} dark={C.isDark ? '#FFFFFF' : '#000000'} light={C.isDark ? '#1A1D24' : '#FFFFFF'} />
         </div>
         {amount && <div style={{ fontSize: 20, fontWeight: 800, color: BLUE, marginBottom: 4 }}>{amount} USDC</div>}
         {note && <div style={{ fontSize: 12, color: C.t3, marginBottom: 8 }}>{note}</div>}
-        <div style={{ fontSize: 10, color: C.t3, wordBreak: 'break-all' }}>{payUrl}</div>
+        <div style={{ fontSize: 11, color: C.t3, wordBreak: 'break-all' }}>{payUrl}</div>
       </div>
 
       {/* Actions */}

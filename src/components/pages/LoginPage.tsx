@@ -82,13 +82,13 @@ export function LoginPage() {
       <div>
         <button onClick={() => setMode('choose')}
           style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
-            cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 28, padding: 0, fontFamily: F }}>
+            cursor: 'pointer', color: TEXT2, fontSize: 15, marginBottom: 28, padding: 0, fontFamily: F }}>
           <ArrowLeft size={14} /> Back
         </button>
-        <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+        <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
           Connect your wallet
         </h2>
-        <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22 }}>
+        <p style={{ fontSize: 15, color: TEXT2, marginBottom: 22 }}>
           Use any browser wallet to sign in to NAN.
         </p>
         <ConnectKitButton.Custom>

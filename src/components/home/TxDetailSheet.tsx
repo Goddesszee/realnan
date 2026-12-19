@@ -10,7 +10,7 @@ import { label } from './RecentActivity'
 
 function Line({ C, k, children }: { C: NanTheme; k: string; children: React.ReactNode }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '12px 0', borderTop: `1px solid ${C.bdr}`, fontSize: 14 }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '12px 0', borderTop: `1px solid ${C.bdr}`, fontSize: 15 }}>
       <span style={{ color: C.t2, flexShrink: 0 }}>{k}</span>
       <span style={{ color: C.text, fontWeight: 500, textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>{children}</span>
     </div>
@@ -36,7 +36,7 @@ export function TxDetailSheet({ C, item, ownAddress, onClose }: { C: NanTheme; i
     navigator.clipboard.writeText(v).then(() => toast.success(`${what} copied`)).catch(() => toast.error('Could not copy'))
   }
   const action = {
-    flex: 1, height: 44, borderRadius: R.control, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 14, fontWeight: 600,
+    flex: 1, height: 44, borderRadius: R.control, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 15, fontWeight: 600,
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none', cursor: 'pointer',
   } as const
 
@@ -44,8 +44,8 @@ export function TxDetailSheet({ C, item, ownAddress, onClose }: { C: NanTheme; i
     <AccountsSheet C={C} title="Transaction" onClose={onClose}>
       <div style={{ fontFamily: F, paddingBottom: 8 }}>
         <div style={{ textAlign: 'center', padding: '4px 0 16px' }}>
-          <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: incoming ? C.green : C.text, ...NUM }}>{formatAmount(item)}</div>
-          <div style={{ marginTop: 4, fontSize: 14, color: C.t2 }}>{label(item)}</div>
+          <div style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em', color: incoming ? C.green : C.text, ...NUM }}>{formatAmount(item)}</div>
+          <div style={{ marginTop: 4, fontSize: 15, color: C.t2 }}>{label(item)}</div>
           <div style={{ marginTop: 10, display: 'inline-block', padding: '4px 12px', borderRadius: 999, fontSize: 12, fontWeight: 600, color: statusColor, background: C.surf2 }}>{statusText}</div>
         </div>
 

@@ -1296,7 +1296,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
               WebkitAppearance: 'none',
               WebkitTapHighlightColor: 'transparent',
               background: 'transparent',
-              fontFamily: F, fontSize: 14, color: BLACK,
+              fontFamily: F, fontSize: 15, color: BLACK,
               minWidth: 0,
             }}
           />

@@ -181,7 +181,7 @@ export function ReferralPage() {
               cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
             }}
           >
-            <span style={{ fontSize: 16, fontWeight: 800, color: BLUE, fontFamily: MONO, letterSpacing: '0.06em' }}>
+            <span style={{ fontSize: 17, fontWeight: 800, color: BLUE, fontFamily: MONO, letterSpacing: '0.06em' }}>
               {code}
             </span>
             {copiedCode

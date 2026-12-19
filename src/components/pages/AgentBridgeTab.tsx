@@ -237,7 +237,7 @@ export function AgentBridgeTab({ C }: Props) {
     return (
       <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: F }}>
         <AlertCircle size={28} color={C.t3} style={{ margin: '0 auto 12px' }} />
-        <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 6 }}>Agent Wallet not set up</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 6 }}>Agent Wallet not set up</div>
         <div style={{ fontSize: 12, color: C.t2 }}>Complete wallet setup to enable bridging.</div>
       </div>
     )
@@ -338,14 +338,14 @@ export function AgentBridgeTab({ C }: Props) {
               <div style={{ width: 26, height: 26, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: step.status === 'done' ? BLUE : C.surf, border: `1px solid ${step.status === 'done' ? BLUE : C.bdr}`, flexShrink: 0 }}>
                 {step.status === 'done'   && <CheckCircle2 size={13} color="#fff" />}
                 {step.status === 'active' && <Loader2 size={13} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
-                {step.status === 'idle'   && <span style={{ fontSize: 10, color: C.t3 }}>{i + 1}</span>}
-                {step.status === 'error'  && <span style={{ fontSize: 10, color: '#EF4444', fontWeight: 700 }}>!</span>}
+                {step.status === 'idle'   && <span style={{ fontSize: 11, color: C.t3 }}>{i + 1}</span>}
+                {step.status === 'error'  && <span style={{ fontSize: 11, color: '#EF4444', fontWeight: 700 }}>!</span>}
               </div>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 12, fontWeight: 500, color: C.text }}>{step.label}</div>
                 {step.txHash && (
                   <a href={`${step.key === 'mint' ? toChain.explorer : fromChain.explorer}${step.txHash}`} target="_blank" rel="noreferrer"
-                    style={{ fontSize: 10, color: BLUE, display: 'flex', alignItems: 'center', gap: 3, marginTop: 2 }}>
+                    style={{ fontSize: 11, color: BLUE, display: 'flex', alignItems: 'center', gap: 3, marginTop: 2 }}>
                     {step.txHash.slice(0, 10)}… <ExternalLink size={9} />
                   </a>
                 )}
@@ -380,13 +380,13 @@ export function AgentBridgeTab({ C }: Props) {
 
       {/* CTA */}
       {status === 'done' ? (
-        <button onClick={reset} style={{ width: '100%', height: 46, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, fontSize: 14, fontWeight: 600, color: C.text, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <button onClick={reset} style={{ width: '100%', height: 46, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, fontSize: 15, fontWeight: 600, color: C.text, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           <RefreshCw size={14} /> Bridge again
         </button>
       ) : (
         <button onClick={() => void handleBridge()}
           disabled={status === 'bridging' || !amount || gross <= 0 || gross > balance}
-          style={{ width: '100%', height: 46, background: (status === 'bridging' || !amount || gross <= 0 || gross > balance) ? C.surf2 : BLUE, border: `1px solid ${(status === 'bridging' || !amount || gross <= 0) ? C.bdr : BLUE}`, borderRadius: 14, fontSize: 14, fontWeight: 700, color: (status === 'bridging' || !amount) ? C.t3 : '#fff', cursor: (status === 'bridging' || !amount) ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          style={{ width: '100%', height: 46, background: (status === 'bridging' || !amount || gross <= 0 || gross > balance) ? C.surf2 : BLUE, border: `1px solid ${(status === 'bridging' || !amount || gross <= 0) ? C.bdr : BLUE}`, borderRadius: 14, fontSize: 15, fontWeight: 700, color: (status === 'bridging' || !amount) ? C.t3 : '#fff', cursor: (status === 'bridging' || !amount) ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           {status === 'bridging'
             ? <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Bridging…</>
             : gross > balance && amount

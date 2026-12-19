@@ -183,7 +183,7 @@ export function AgentSwapTab({ C }: Props) {
     return (
       <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: F }}>
         <AlertCircle size={28} color={C.t3} style={{ margin: '0 auto 12px' }} />
-        <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 6 }}>Agent Wallet not set up</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 6 }}>Agent Wallet not set up</div>
         <div style={{ fontSize: 12, color: C.t2 }}>Complete wallet setup first to enable swaps.</div>
       </div>
     )
@@ -224,7 +224,7 @@ export function AgentSwapTab({ C }: Props) {
               type="number" min="0" step="0.01" placeholder="0.00" value={amount}
               onChange={e => setAmount(e.target.value)}
               disabled={status === 'swapping'}
-              style={{ width: '100%', padding: '9px 46px 9px 12px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf2, color: C.text, fontSize: 14, fontWeight: 600, fontFamily: F, boxSizing: 'border-box' as const, outline: 'none' }}
+              style={{ width: '100%', padding: '9px 46px 9px 12px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf2, color: C.text, fontSize: 15, fontWeight: 600, fontFamily: F, boxSizing: 'border-box' as const, outline: 'none' }}
             />
             <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 11, color: C.t2, fontWeight: 600, pointerEvents: 'none' }}>{fromToken.symbol}</span>
           </div>
@@ -317,14 +317,14 @@ export function AgentSwapTab({ C }: Props) {
       {/* CTA */}
       {status === 'done' ? (
         <button onClick={reset}
-          style={{ width: '100%', height: 46, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, fontSize: 14, fontWeight: 600, color: C.text, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          style={{ width: '100%', height: 46, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, fontSize: 15, fontWeight: 600, color: C.text, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           <RefreshCw size={14} /> Swap again
         </button>
       ) : (
         <button
           onClick={() => void handleSwap()}
           disabled={!canSwap || isSwapping}
-          style={{ width: '100%', height: 46, background: canSwap && !isSwapping ? BLUE : C.surf2, border: `1px solid ${canSwap ? BLUE : C.bdr}`, borderRadius: 14, fontSize: 14, fontWeight: 700, color: canSwap ? '#fff' : C.t3, cursor: canSwap ? 'pointer' : 'not-allowed', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          style={{ width: '100%', height: 46, background: canSwap && !isSwapping ? BLUE : C.surf2, border: `1px solid ${canSwap ? BLUE : C.bdr}`, borderRadius: 14, fontSize: 15, fontWeight: 700, color: canSwap ? '#fff' : C.t3, cursor: canSwap ? 'pointer' : 'not-allowed', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
         >
           {isSwapping
             ? <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Swapping…</>

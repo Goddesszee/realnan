@@ -336,7 +336,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       {onBack && step === 'email' && (
         <button onClick={onBack}
           style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
-            cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 28, padding: 0, fontFamily: F }}>
+            cursor: 'pointer', color: TEXT2, fontSize: 15, marginBottom: 28, padding: 0, fontFamily: F }}>
           <ArrowLeft size={14} /> Back
         </button>
       )}
@@ -344,10 +344,10 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       {/* ── email entry ──────────────────────────────────────────────────── */}
       {step === 'email' && (
         <>
-          <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Enter your email
           </h2>
-          <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
+          <p style={{ fontSize: 15, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
             New here? We'll create your wallet automatically.<br />
             Already have an account? You'll pick up right where you left off.
           </p>
@@ -392,10 +392,10 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       {/* ── OTP sent ─────────────────────────────────────────────────────── */}
       {step === 'otp_sent' && (
         <>
-          <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Check your inbox
           </h2>
-          <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
+          <p style={{ fontSize: 15, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
             A verification code was sent to <strong style={{ color: TEXT }}>{email}</strong>.<br />
             Tap the button below. A popup will open where you enter the code.
           </p>
@@ -492,7 +492,7 @@ function btnS(bg: string, color: string, bdr?: string): React.CSSProperties {
 const inputS: React.CSSProperties = {
   width: '100%', padding: '13px 16px',
   border: '1px solid rgba(255,255,255,0.12)',
-  borderRadius: 12, fontSize: 16, fontFamily: F,
+  borderRadius: 12, fontSize: 17, fontFamily: F,
   color: '#F2F3F5', background: '#13151A', outline: 'none',
   boxSizing: 'border-box',
 }

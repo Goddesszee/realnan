@@ -48,7 +48,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 96 }}>
       <BackButton from="home" />
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em' }}>{title}</div>
+        <div style={{ fontSize: 17, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em' }}>{title}</div>
         <div style={{ fontSize: 12, color: T3, marginTop: 2 }}>{currencyFlag('NGN')} {live ? 'Spend USDC, they get naira in any Nigerian bank' : 'Nigerian naira · USDC on Arc'}</div>
       </div>
 
@@ -59,7 +59,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
             const on = method === id
             return (
               <button key={id} onClick={() => setMethod(id)} aria-pressed={on}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${on ? BLUE : BDR}`, background: on ? 'rgba(22,119,255,0.10)' : SURF, color: on ? BLUE : T2 }}>
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 15, fontWeight: 600, border: `1px solid ${on ? BLUE : BDR}`, background: on ? 'rgba(22,119,255,0.10)' : SURF, color: on ? BLUE : T2 }}>
                 <Icon size={16} /> {name}
               </button>
             )
@@ -70,7 +70,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
       <Card>
         <div style={label}>{mode === 'in' ? 'Amount in naira' : 'Amount in USDC'}</div>
         <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
-          style={{ ...input, fontSize: 26, fontWeight: 700, minHeight: 56 }} />
+          style={{ ...input, fontSize: 24, fontWeight: 700, minHeight: 56 }} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
           {presets.map(p => (
             <button key={p} onClick={() => setAmount(String(p))}
@@ -79,7 +79,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
             </button>
           ))}
         </div>
-        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 14, color: T2 }}>
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 15, color: T2 }}>
           {mode === 'in' ? 'You get about ' : 'You receive about '}
           <b style={{ color: TEXT }}>{estimate === null ? '-' : mode === 'in' ? `${fmt(estimate)} USDC` : `₦${fmt(estimate, 0)}`}</b>
           {rate ? <div style={{ fontSize: 12, color: T3, marginTop: 4 }}>At today's rate: $1 ≈ ₦{fmt(rate, 0)}</div> : null}

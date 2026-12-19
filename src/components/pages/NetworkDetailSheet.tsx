@@ -26,17 +26,17 @@ const TOKEN_COLORS: Record<string, string> = {
 function StatusBadge({ status }: { status: TokenPosition['status'] }) {
   const C = useNanTheme()
   if (status === 'confirmed') return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, color: C.green }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: C.green }}>
       <CheckCircle2 size={10} color={C.green} />Confirmed
     </span>
   )
   if (status === 'pending') return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, color: C.gold }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: C.gold }}>
       <Clock size={10} color={C.gold} />Pending
     </span>
   )
   return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, color: C.t3 }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: C.t3 }}>
       <AlertCircle size={10} color={C.t3} />Unavailable
     </span>
   )
@@ -128,7 +128,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 800, color: C.text }}>
+                      <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 800, color: C.text }}>
                         {pos.symbol === 'EURC' ? '€' : '$'}{pos.quantity}
                       </div>
                       <div style={{ fontSize: 11, color: C.t3 }}>≈ ${pos.usdValue}</div>
@@ -222,7 +222,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
                         <div style={{ fontSize: 12, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {tx.description}
                         </div>
-                        <div style={{ fontSize: 10, color: C.t3, marginTop: 2 }}>
+                        <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>
                           {new Date(tx.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
                           {tx.status === 'pending' && <span style={{ color: C.gold, marginLeft: 6 }}>● Pending</span>}
                         </div>

@@ -87,7 +87,7 @@ const CurrencyConverterPage = lazyWithReload('currencyConverterPage', () => impo
 
 function PageLoading() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '64px 0', color: 'var(--nan-text2)', fontSize: 14 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '64px 0', color: 'var(--nan-text2)', fontSize: 15 }}>
       Loading…
     </div>
   )

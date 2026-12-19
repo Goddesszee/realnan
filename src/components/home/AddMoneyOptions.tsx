@@ -38,7 +38,7 @@ function Row({ C, Icon, title, sub, onClick, disabled, tag, expanded }: {
         <Icon size={22} strokeWidth={1.9} />
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{title}</span>
         <span style={{ display: 'block', fontSize: 13, color: C.t2, lineHeight: 1.35, marginTop: 2 }}>{sub}</span>
       </span>
       {tag && <span style={{ fontSize: 12, fontWeight: 600, color: C.t2, background: C.surf2, borderRadius: 999, padding: '3px 10px', flexShrink: 0 }}>{tag}</span>}

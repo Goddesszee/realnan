@@ -34,7 +34,7 @@ export function BudgetRing({ C, spentToday, dailyLimit, onChangeLimit }: Props) 
           )}
         </svg>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 14px' }}>
-          <span style={{ fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{money(hasLimit ? left : spentToday)}</span>
+          <span style={{ fontSize: 17, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{money(hasLimit ? left : spentToday)}</span>
           <span style={{ fontSize: 11, color: C.t2, marginTop: 2, lineHeight: 1.25 }}>{hasLimit ? 'USDC left today' : 'USDC spent today'}</span>
         </div>
       </div>
@@ -54,7 +54,7 @@ export function BudgetRing({ C, spentToday, dailyLimit, onChangeLimit }: Props) 
             {pct >= 100 ? 'Daily limit reached' : 'Close to the daily limit'}
           </div>
         )}
-        <button onClick={onChangeLimit} style={{ marginTop: 2, minHeight: 44, padding: '0 2px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, color: 'var(--nan-blue)' }}>
+        <button onClick={onChangeLimit} style={{ marginTop: 2, minHeight: 44, padding: '0 2px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 15, fontWeight: 600, color: 'var(--nan-blue)' }}>
           {hasLimit ? 'Change limits' : 'Set a limit'}
         </button>
       </div>

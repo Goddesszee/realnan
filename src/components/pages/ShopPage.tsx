@@ -44,18 +44,18 @@ export function ShopPage({ shop: payload }: { shop: string }) {
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '20px 16px 40px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
           <NanLogo height={26} />
-          <span style={{ fontSize: 12.5, color: C.t3 }}>Safe shop</span>
+          <span style={{ fontSize: 12, color: C.t3 }}>Safe shop</span>
         </div>
 
         {!shop ? (
-          <div style={{ ...cardBox(C), padding: 16, fontSize: 14, color: C.t2, lineHeight: 1.5 }}>This shop link looks incomplete. Ask the seller to send it again.</div>
+          <div style={{ ...cardBox(C), padding: 16, fontSize: 15, color: C.t2, lineHeight: 1.5 }}>This shop link looks incomplete. Ask the seller to send it again.</div>
         ) : (
           <>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
               <span style={{ width: 44, height: 44, borderRadius: 14, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><ShoppingBag size={22} /></span>
               <div style={{ minWidth: 0 }}>
                 <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: C.text, overflowWrap: 'anywhere' }}>{shop.t || 'Shop'}</h1>
-                <div style={{ fontSize: 12.5, color: C.t3, marginTop: 2 }}>Seller {shortName(shop.m)}</div>
+                <div style={{ fontSize: 12, color: C.t3, marginTop: 2 }}>Seller {shortName(shop.m)}</div>
               </div>
             </div>
             <div style={{ marginBottom: 14 }}><SellerBadge C={C} merchant={shop.m} /></div>
@@ -65,23 +65,23 @@ export function ShopPage({ shop: payload }: { shop: string }) {
               <span>When you buy, your money is held safely. The seller is paid only after you confirm you got your item.</span>
             </div>
 
-            {!escrowEnabled && <div role="status" style={{ ...cardBox(C), marginBottom: 12, fontSize: 13.5, color: C.t2 }}>Safe payments are not switched on yet, so nothing can be bought right now.</div>}
+            {!escrowEnabled && <div role="status" style={{ ...cardBox(C), marginBottom: 12, fontSize: 13, color: C.t2 }}>Safe payments are not switched on yet, so nothing can be bought right now.</div>}
 
             {shop.i.map((it, idx) => (
               <div key={idx} style={{ ...cardBox(C), padding: 14, marginBottom: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 15.5, fontWeight: 600, color: C.text, overflowWrap: 'anywhere' }}>{it.n}</div>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: C.text, overflowWrap: 'anywhere' }}>{it.n}</div>
                     {it.d && <div style={{ fontSize: 13, color: C.t2, marginTop: 3, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{it.d}</div>}
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{priceText(it)}</div>
+                    <div style={{ fontSize: 17, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{priceText(it)}</div>
                     <div style={{ fontSize: 12, color: C.t3, minHeight: 15 }}>{subText(it)}</div>
                   </div>
                 </div>
                 {(() => {
                   const href = escrowEnabled ? buyHref(it) : null
-                  const style = { marginTop: 12, width: '100%', height: 44, borderRadius: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', fontFamily: F, fontSize: 14.5, fontWeight: 600, textDecoration: 'none', background: href ? C.blue : C.surf2, color: href ? '#fff' : C.t3 } as const
+                  const style = { marginTop: 12, width: '100%', height: 44, borderRadius: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', fontFamily: F, fontSize: 15, fontWeight: 600, textDecoration: 'none', background: href ? C.blue : C.surf2, color: href ? '#fff' : C.t3 } as const
                   return href ? <a href={href} style={style}>Buy safely</a> : <div style={style}>{escrowEnabled ? 'Loading price…' : 'Not available yet'}</div>
                 })()}
               </div>
@@ -89,7 +89,7 @@ export function ShopPage({ shop: payload }: { shop: string }) {
           </>
         )}
 
-        <div style={{ marginTop: 20, textAlign: 'center', fontSize: 12.5, color: C.t3, lineHeight: 1.6 }}>
+        <div style={{ marginTop: 20, textAlign: 'center', fontSize: 12, color: C.t3, lineHeight: 1.6 }}>
           Payments are held by NAN on Arc and released only when you confirm.
           <br />
           <a href="/" style={{ color: C.blue, fontWeight: 600, textDecoration: 'none' }}>Open the NAN app</a>

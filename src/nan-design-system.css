@@ -37,12 +37,17 @@
   --nan-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --nan-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
 
-  /* Type scale: use these sizes so every screen shares one hierarchy */
-  --nan-fs-display: 40px;  /* balances */
-  --nan-fs-title:   20px;  /* page and section titles */
-  --nan-fs-body:    15px;  /* row titles, body text */
+  /* Type scale: every screen snaps to these sizes */
+  --nan-fs-micro:   11px;  /* badges, tab labels */
+  --nan-fs-label:   12px;  /* small labels */
   --nan-fs-caption: 13px;  /* dates, secondary text */
-  --nan-fs-label:   12px;  /* tabs, small labels */
+  --nan-fs-body:    15px;  /* row titles, body text */
+  --nan-fs-lead:    17px;  /* emphasised body, card titles */
+  --nan-fs-title:   20px;  /* page and section titles */
+  --nan-fs-h2:      24px;
+  --nan-fs-h1:      28px;
+  --nan-fs-big:     32px;
+  --nan-fs-display: 40px;  /* balances */
 
   /* Radius */
   --nan-r-sm:  8px;
@@ -302,7 +307,7 @@ input, select, textarea {
 .nan-btn-ghost:hover { border-color: var(--nan-bdr2); color: var(--nan-text); background: var(--nan-surface); }
 .nan-btn-danger { background: rgba(239,68,68,0.10); color: var(--nan-red); border: 1px solid rgba(239,68,68,0.22); }
 .nan-btn-sm { height: 36px; font-size: 13px; padding: 0 14px; border-radius: var(--nan-r-sm); }
-.nan-btn-lg { height: 56px; font-size: 16px; border-radius: var(--nan-r-lg); }
+.nan-btn-lg { height: 56px; font-size: 17px; border-radius: var(--nan-r-lg); }
 .nan-btn-full { width: 100%; }
 .nan-btn-icon { width: 40px; height: 40px; padding: 0; border-radius: var(--nan-r-sm); }
 
@@ -328,7 +333,7 @@ input, select, textarea {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 12px; border-radius: 100px;
   background: var(--nan-surface2); border: 1px solid var(--nan-bdr2);
-  font-size: 14px; font-weight: 700; color: var(--nan-text);
+  font-size: 15px; font-weight: 700; color: var(--nan-text);
   cursor: pointer; transition: all 0.15s; white-space: nowrap;
 }
 .nan-token-pill:hover { border-color: var(--nan-blue); background: var(--nan-surface3); }
@@ -373,9 +378,9 @@ input, select, textarea {
 .nan-tx-icon.bot { background: var(--nan-blue-dim);  border: 1px solid var(--nan-blue-bd); }
 .nan-tx-icon.swap { background: rgba(240,165,0,0.10); border: 1px solid rgba(240,165,0,0.18); }
 .nan-tx-info { flex: 1; min-width: 0; }
-.nan-tx-title { font-size: 14px; font-weight: 600; color: var(--nan-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nan-tx-title { font-size: 15px; font-weight: 600; color: var(--nan-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nan-tx-sub   { font-size: 11px; color: var(--nan-text3); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
-.nan-tx-amount { font-size: 14px; font-weight: 700; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; }
+.nan-tx-amount { font-size: 15px; font-weight: 700; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; }
 .nan-tx-amount.in  { color: var(--nan-green); }
 .nan-tx-amount.out { color: var(--nan-red); }
 

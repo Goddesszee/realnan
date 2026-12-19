@@ -200,7 +200,7 @@ export function SupportPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
           {HELP_TOPICS.map(t => (
             <button key={t.title} onClick={() => { setNewSubject(t.title); setView('new') }} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: 12, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', cursor: 'pointer', fontFamily: SANS, transition: 'border-color 0.15s' }}>
-              <div style={{ fontSize: 18, marginBottom: 4 }}>{t.icon}</div>
+              <div style={{ fontSize: 17, marginBottom: 4 }}>{t.icon}</div>
               <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 2 }}>{t.title}</div>
               <div style={{ fontSize: 11, color: 'var(--nan-text2)', lineHeight: 1.4 }}>{t.desc}</div>
             </button>
@@ -215,7 +215,7 @@ export function SupportPage() {
       ) : tickets.length === 0 ? (
         <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, padding: '40px 20px', textAlign: 'center' }}>
           <MessageSquare size={28} style={{ margin: '0 auto 12px', color: 'var(--nan-text3)' }} />
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No support requests yet</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No support requests yet</div>
           <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 16, lineHeight: 1.5 }}>Need help? Submit a request and our team will respond shortly.</div>
           <button onClick={() => setView('new')} style={{ padding: '8px 20px', borderRadius: 9, background: 'var(--nan-blue)', color: '#fff', fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: SANS }}>
             Submit a request
@@ -257,7 +257,7 @@ export function SupportPage() {
             value={newSubject}
             onChange={e => setNewSubject(e.target.value)}
             placeholder="Brief description of your issue"
-            style={{ width: '100%', padding: '11px 14px', borderRadius: 10, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, boxSizing: 'border-box', outline: 'none' }}
+            style={{ width: '100%', padding: '11px 14px', borderRadius: 10, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontSize: 15, fontFamily: SANS, boxSizing: 'border-box', outline: 'none' }}
           />
         </div>
         <div>
@@ -267,14 +267,14 @@ export function SupportPage() {
             onChange={e => setNewMessage(e.target.value)}
             placeholder="Describe your issue in detail..."
             rows={6}
-            style={{ width: '100%', padding: '11px 14px', borderRadius: 10, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, boxSizing: 'border-box', outline: 'none', resize: 'vertical', lineHeight: 1.6 }}
+            style={{ width: '100%', padding: '11px 14px', borderRadius: 10, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontSize: 15, fontFamily: SANS, boxSizing: 'border-box', outline: 'none', resize: 'vertical', lineHeight: 1.6 }}
           />
         </div>
         {error && <div style={{ fontSize: 13, color: 'var(--nan-red)', fontWeight: 500 }}>{error}</div>}
         <button
           onClick={() => { void submitNew() }}
           disabled={submitLoading}
-          style={{ padding: '12px', borderRadius: 11, background: submitLoading ? 'var(--nan-surface2)' : 'var(--nan-blue)', color: '#fff', fontSize: 14, fontWeight: 600, border: 'none', cursor: submitLoading ? 'default' : 'pointer', fontFamily: SANS, transition: 'background 0.15s' }}
+          style={{ padding: '12px', borderRadius: 11, background: submitLoading ? 'var(--nan-surface2)' : 'var(--nan-blue)', color: '#fff', fontSize: 15, fontWeight: 600, border: 'none', cursor: submitLoading ? 'default' : 'pointer', fontFamily: SANS, transition: 'background 0.15s' }}
         >
           {submitLoading ? 'Submitting…' : 'Submit request'}
         </button>
@@ -304,7 +304,7 @@ export function SupportPage() {
         {selected.messages.map(msg => (
           <div key={msg.id} style={{ display: 'flex', justifyContent: msg.author === 'customer' ? 'flex-end' : 'flex-start' }}>
             <div style={{ maxWidth: '78%' }}>
-              <div style={{ fontSize: 10, color: 'var(--nan-text3)', marginBottom: 3, textAlign: msg.author === 'customer' ? 'right' : 'left', fontWeight: 500 }}>
+              <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginBottom: 3, textAlign: msg.author === 'customer' ? 'right' : 'left', fontWeight: 500 }}>
                 {msg.author === 'customer' ? 'You' : 'NAN Support'} · {fmtTime(msg.timestamp)}
               </div>
               <div style={{

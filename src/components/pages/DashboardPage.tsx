@@ -166,12 +166,12 @@ export function DashboardPage() {
             display: 'flex', alignItems: 'center', gap: 7,
             padding: '11px 18px', borderRadius: 50, flexShrink: 0, whiteSpace: 'nowrap',
             background: C.blue, border: 'none',
-            color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F,
+            color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F,
             boxShadow: `0 4px 18px ${C.blueDim}`,
             letterSpacing: '-0.01em',
           }}
         >
-          <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> Add Money
+          <span style={{ fontSize: 17, lineHeight: 1 }}>+</span> Add Money
         </button>
       </div>
 
@@ -210,7 +210,7 @@ export function DashboardPage() {
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '10px 22px', borderRadius: 10,
                 background: C.blue, border: 'none',
-                color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F,
+                color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F,
                 boxShadow: `0 4px 16px ${C.blueDim}`,
               }}
             >
@@ -223,7 +223,7 @@ export function DashboardPage() {
                 padding: '10px 22px', borderRadius: 10,
                 background: 'transparent',
                 border: `1.5px solid ${C.blue}`,
-                color: C.blue, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F,
+                color: C.blue, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F,
               }}
             >
               <ArrowUpRight size={15} /> Withdraw
@@ -400,7 +400,7 @@ export function DashboardPage() {
             </button>
 
             {/* Title */}
-            <h2 style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 28, alignSelf: 'flex-start' }}>
+            <h2 style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 28, alignSelf: 'flex-start' }}>
               Receive
             </h2>
 
@@ -428,9 +428,9 @@ export function DashboardPage() {
             {/* Network + address */}
             <div style={{ textAlign: 'center', marginBottom: 28 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 4 }}>
-                <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>Arc</span>
+                <span style={{ fontSize: 17, fontWeight: 700, color: C.text }}>Arc</span>
                 <span style={{ width: 5, height: 5, borderRadius: '50%', background: C.t3, display: 'inline-block' }} />
-                <span style={{ fontSize: 14, color: C.t3, fontFamily: MONO }}>
+                <span style={{ fontSize: 15, color: C.t3, fontFamily: MONO }}>
                   {address ? `${address.slice(0,8)}...${address.slice(-6)}` : '-'}
                 </span>
               </div>

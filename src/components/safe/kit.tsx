@@ -39,8 +39,8 @@ export function EmptyState({ C, icon, title, body, action }: { C: NanTheme; icon
   return (
     <div style={{ textAlign: 'center', padding: '32px 20px', fontFamily: F }}>
       <span aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 14px', background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</span>
-      <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>{title}</div>
-      <div style={{ fontSize: 13.5, color: C.t2, lineHeight: 1.55, maxWidth: 300, margin: '0 auto' }}>{body}</div>
+      <div style={{ fontSize: 17, fontWeight: 600, color: C.text, marginBottom: 6 }}>{title}</div>
+      <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.55, maxWidth: 300, margin: '0 auto' }}>{body}</div>
       {action && <div style={{ marginTop: 16 }}>{action}</div>}
     </div>
   )
@@ -85,7 +85,7 @@ export function Timeline({ C, steps }: { C: NanTheme; steps: Step[] }) {
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
-                <span style={{ fontSize: 14.5, fontWeight: 600, color: s.state === 'upcoming' ? C.t2 : C.text }}>{s.title}</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: s.state === 'upcoming' ? C.t2 : C.text }}>{s.title}</span>
                 {s.at && s.state === 'done' && <span style={{ fontSize: 12, color: C.t3, flexShrink: 0 }}>{fmtDate(s.at)}</span>}
                 <span className="sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{done ? 'Done' : current ? 'In progress' : stopped ? 'Stopped' : 'Upcoming'}</span>
               </div>

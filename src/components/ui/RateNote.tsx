@@ -30,7 +30,7 @@ export function RateNote({ amount, symbol }: { amount: number; symbol: string })
         </div>
       )}
       {local && perUsd && (
-        <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--nan-text3)', lineHeight: 1.45 }}>
+        <div style={{ marginTop: 4, fontSize: 11, color: 'var(--nan-text3)', lineHeight: 1.45 }}>
           At the live rate of {currencySymbol(code) || ''}{perUsd.toLocaleString('en', { maximumFractionDigits: 2 })} per $1. A small network fee is paid separately.
         </div>
       )}

@@ -35,7 +35,7 @@ export function AboutPage() {
             <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
           </svg>
         </div>
-        <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--nan-text)', marginBottom: 8, lineHeight: 1.2 }}>{about.headline}</div>
+        <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--nan-text)', marginBottom: 8, lineHeight: 1.2 }}>{about.headline}</div>
         <div style={{ fontSize: 15, color: 'var(--nan-blue)', fontWeight: 600, marginBottom: 0 }}>{about.tagline}</div>
       </div>
 
@@ -43,7 +43,7 @@ export function AboutPage() {
       <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '22px 22px', marginBottom: 16 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 12 }}>What is NAN</div>
         {about.body.split('\n\n').map((para, i) => (
-          <p key={i} style={{ fontSize: 14, color: 'var(--nan-text2)', lineHeight: 1.75, marginBottom: i < about.body.split('\n\n').length - 1 ? 14 : 0, marginTop: 0 }}>
+          <p key={i} style={{ fontSize: 15, color: 'var(--nan-text2)', lineHeight: 1.75, marginBottom: i < about.body.split('\n\n').length - 1 ? 14 : 0, marginTop: 0 }}>
             {para}
           </p>
         ))}
@@ -52,7 +52,7 @@ export function AboutPage() {
       {/* Mission */}
       <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '20px 22px', marginBottom: 16 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10 }}>Our mission</div>
-        <div style={{ fontSize: 14, color: 'var(--nan-text)', lineHeight: 1.7, fontStyle: 'italic', borderLeft: '3px solid var(--nan-blue)', paddingLeft: 14 }}>
+        <div style={{ fontSize: 15, color: 'var(--nan-text)', lineHeight: 1.7, fontStyle: 'italic', borderLeft: '3px solid var(--nan-blue)', paddingLeft: 14 }}>
           {about.mission}
         </div>
       </div>
@@ -82,7 +82,7 @@ export function AboutPage() {
             <Mail size={16} color="var(--nan-blue)" style={{ flexShrink: 0 }} />
             <span style={{ minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 11, color: 'var(--nan-text3)', fontWeight: 600 }}>Email</span>
-              <span style={{ display: 'block', fontSize: 14, fontWeight: 600, overflowWrap: 'anywhere' }}>{CONTACT_EMAIL}</span>
+              <span style={{ display: 'block', fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{CONTACT_EMAIL}</span>
             </span>
           </a>
           <a href={X_URL} target="_blank" rel="noopener noreferrer" style={contactRow}>
@@ -91,7 +91,7 @@ export function AboutPage() {
             </svg>
             <span style={{ minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 11, color: 'var(--nan-text3)', fontWeight: 600 }}>Follow us on X</span>
-              <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{X_HANDLE}</span>
+              <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{X_HANDLE}</span>
             </span>
           </a>
         </div>

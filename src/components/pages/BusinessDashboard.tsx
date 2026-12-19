@@ -28,7 +28,7 @@ function StatCard({ label, value, sub, color = BLUE, C }: StatCardProps) {
   return (
     <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px', flex: 1 }}>
       <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 800, color, letterSpacing: '-0.02em', marginBottom: 2 }}>{value}</div>
+      <div style={{ fontSize: 20, fontWeight: 800, color, letterSpacing: '-0.02em', marginBottom: 2 }}>{value}</div>
       {sub && <div style={{ fontSize: 11, color: C.t3 }}>{sub}</div>}
     </div>
   )
@@ -104,7 +104,7 @@ export function BusinessDashboard() {
               {item.icon}
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{item.label}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{item.label}</div>
               <div style={{ fontSize: 11, color: C.t3 }}>{item.sub}</div>
             </div>
             <ChevronRight size={15} color={C.t3} />
@@ -130,7 +130,7 @@ export function BusinessDashboard() {
                     </div>
                   </div>
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: C.green }}>+{item.amount.toFixed(2)}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: C.green }}>+{item.amount.toFixed(2)}</div>
               </div>
             ))}
           </div>

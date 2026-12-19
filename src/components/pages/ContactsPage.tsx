@@ -106,7 +106,7 @@ export function ContactsPage() {
         <div style={{ position: 'relative', marginBottom: 16 }}>
           <Search size={14} color={C.t3} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }} />
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search contacts…"
-            style={{ width: '100%', padding: '10px 12px 10px 36px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 12, color: C.text, fontSize: 14, fontFamily: F, outline: 'none', boxSizing: 'border-box' }} />
+            style={{ width: '100%', padding: '10px 12px 10px 36px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 12, color: C.text, fontSize: 15, fontFamily: F, outline: 'none', boxSizing: 'border-box' }} />
         </div>
       )}
 
@@ -126,15 +126,15 @@ export function ContactsPage() {
             <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', borderTop: i === 0 ? 'none' : `1px solid ${C.bdr}` }}>
               <ContactAvatar contact={c} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 2 }}>{c.name}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 2 }}>{c.name}</div>
                 <div style={{ fontSize: 11, color: C.t3, fontFamily: MONO }}>{formatAddress(c.address)}</div>
                 {c.txCount > 0 && (
-                  <div style={{ fontSize: 10, color: C.t3, marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>
                     {c.txCount} tx · {c.totalSent.toFixed(2)} USDC sent
                     {c.lastTxAt && ` · ${new Date(c.lastTxAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}`}
                   </div>
                 )}
-                {c.note && <div style={{ fontSize: 10, color: C.t3, marginTop: 1, fontStyle: 'italic' }}>{c.note}</div>}
+                {c.note && <div style={{ fontSize: 11, color: C.t3, marginTop: 1, fontStyle: 'italic' }}>{c.note}</div>}
               </div>
               <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
                 <button onClick={() => handleCopy(c.id, c.address)} style={{ width: 30, height: 30, borderRadius: 8, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
@@ -162,7 +162,7 @@ export function ContactsPage() {
       {/* Quick nav to sends from contacts */}
       {contacts.length > 0 && (
         <div style={{ marginTop: 12 }}>
-          <button onClick={() => setActiveView('send')} style={{ width: '100%', padding: '13px', borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+          <button onClick={() => setActiveView('send')} style={{ width: '100%', padding: '13px', borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
             <ChevronRight size={15} /> Send to a contact
           </button>
         </div>

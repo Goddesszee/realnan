@@ -57,7 +57,7 @@ export function BalanceHero({
   return (
     <section aria-label="Total balance" style={cardBox(C)}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ fontSize: 14, fontWeight: 500, color: C.t2 }}>Total balance</span>
+        <span style={{ fontSize: 15, fontWeight: 500, color: C.t2 }}>Total balance</span>
         <div style={{ display: 'flex', alignItems: 'center', marginRight: -6 }}>
           {hasWallet && updatedAt && (
             <button

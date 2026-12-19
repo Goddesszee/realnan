@@ -151,7 +151,7 @@ export function WelcomeBalloon() {
           Welcome to
         </div>
         <div style={{
-          fontSize: 48, fontWeight: 900, lineHeight: 1,
+          fontSize: 40, fontWeight: 900, lineHeight: 1,
           letterSpacing: '-0.05em', marginBottom: 6,
           fontFamily: MONO,
           background: 'linear-gradient(135deg, #ffffff 0%, rgba(255,255,255,0.7) 100%)',
@@ -177,7 +177,7 @@ export function WelcomeBalloon() {
         }}>
           <span style={{ fontSize: 20 }}>👋</span>
           <span style={{
-            fontSize: 16, fontWeight: 700, color: '#fff',
+            fontSize: 17, fontWeight: 700, color: '#fff',
             fontFamily: nanHandle ? MONO : F,
           }}>
             Hey, {name}!
@@ -208,7 +208,7 @@ export function WelcomeBalloon() {
             width: '100%', padding: '15px',
             background: 'linear-gradient(135deg, #1677FF 0%, #1677FF 100%)',
             border: 'none', borderRadius: 16,
-            color: '#fff', fontSize: 16, fontWeight: 800,
+            color: '#fff', fontSize: 17, fontWeight: 800,
             cursor: 'pointer', fontFamily: F,
             letterSpacing: '-0.02em',
             boxShadow: '0 10px 30px rgba(22,119,255,0.55)',

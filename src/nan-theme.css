@@ -160,16 +160,16 @@ html, body, #root {
 }
 
 /* ── Typography scale ── */
-.nan-display   { font-size: 48px; font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; font-family: var(--nan-font); }
+.nan-display   { font-size: 40px; font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; font-family: var(--nan-font); }
 .nan-h1        { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; color: var(--nan-text); }
 .nan-h2        { font-size: 20px; font-weight: 600; line-height: 1.2;  letter-spacing: -0.02em; color: var(--nan-text); }
-.nan-h3        { font-size: 16px; font-weight: 600; line-height: 1.3;  letter-spacing: -0.015em; color: var(--nan-text); }
-.nan-body      { font-size: 14px; font-weight: 400; line-height: 1.6; color: var(--nan-text); }
+.nan-h3        { font-size: 17px; font-weight: 600; line-height: 1.3;  letter-spacing: -0.015em; color: var(--nan-text); }
+.nan-body      { font-size: 15px; font-weight: 400; line-height: 1.6; color: var(--nan-text); }
 .nan-body-sm   { font-size: 13px; font-weight: 400; line-height: 1.55; color: var(--nan-text-2); }
 .nan-label     { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--nan-text-3); }
 .nan-caption   { font-size: 11px; font-weight: 400; color: var(--nan-text-3); line-height: 1.5; }
-.nan-balance   { font-size: 42px; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; line-height: 1; font-family: var(--nan-font); }
-.nan-amount    { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.nan-balance   { font-size: 40px; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; line-height: 1; font-family: var(--nan-font); }
+.nan-amount    { font-size: 20px; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
 .nan-mono      { font-family: var(--nan-mono); font-variant-numeric: tabular-nums; }
 
 /* Color utilities */
@@ -215,7 +215,7 @@ html, body, #root {
 /* ── Buttons ── */
 .nan-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  font-family: var(--nan-font); font-size: 14px; font-weight: 600;
+  font-family: var(--nan-font); font-size: 15px; font-weight: 600;
   letter-spacing: -0.01em; border: none; cursor: pointer;
   transition: background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
   white-space: nowrap; border-radius: var(--nan-r-md); padding: 11px 20px;
@@ -274,7 +274,7 @@ html, body, #root {
   border: 1px solid var(--nan-border-2);
   border-radius: var(--nan-r-md);
   color: var(--nan-text);
-  font-family: var(--nan-font); font-size: 14px; font-weight: 400;
+  font-family: var(--nan-font); font-size: 15px; font-weight: 400;
   outline: none; transition: border-color 0.15s, box-shadow 0.15s;
   -webkit-appearance: none;
 }
@@ -356,7 +356,7 @@ html, body, #root {
 .nan-tx-icon-out  { background: var(--nan-red-dim);    border: 1px solid rgba(239,68,68,0.18); }
 .nan-tx-icon-swap { background: var(--nan-blue-dim);   border: 1px solid var(--nan-blue-glow); }
 .nan-tx-icon-bot  { background: var(--nan-blue-dim);   border: 1px solid var(--nan-blue-glow); }
-.nan-tx-title    { font-size: 14px; font-weight: 600; color: var(--nan-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nan-tx-title    { font-size: 15px; font-weight: 600; color: var(--nan-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nan-tx-sub      { font-size: 11px; color: var(--nan-text-3); margin-top: 2px; }
 .nan-tx-amount   { font-size: 13px; font-weight: 700; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .nan-tx-amount.in  { color: var(--nan-green); }
@@ -420,7 +420,7 @@ html, body, #root {
   display: flex; align-items: center; justify-content: center;
   color: var(--nan-text-3); margin-bottom: 4px;
 }
-.nan-empty-title { font-size: 14px; font-weight: 600; color: var(--nan-text); }
+.nan-empty-title { font-size: 15px; font-weight: 600; color: var(--nan-text); }
 .nan-empty-sub   { font-size: 12px; color: var(--nan-text-3); }
 
 /* ── Loading ── */
@@ -553,8 +553,8 @@ html, body, #root {
 
 /* ── Responsive ── */
 @media (max-width: 480px) {
-  .nan-display  { font-size: 36px; }
-  .nan-h1       { font-size: 22px; }
-  .nan-balance  { font-size: 34px; }
+  .nan-display  { font-size: 32px; }
+  .nan-h1       { font-size: 20px; }
+  .nan-balance  { font-size: 32px; }
   .nan-btn-xl   { padding: 14px 20px; }
 }

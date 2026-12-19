@@ -51,7 +51,7 @@ export function PageShell({ title, subtitle, onBack, action, hero, children }: P
 /** A translucent pill button that sits on the blue header. */
 export function HeroButton({ onClick, children, label }: { onClick: () => void; children: ReactNode; label?: string }) {
   return (
-    <button onClick={onClick} aria-label={label} style={{ minHeight: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
+    <button onClick={onClick} aria-label={label} style={{ minHeight: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
       {children}
     </button>
   )

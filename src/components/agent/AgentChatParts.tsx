@@ -540,9 +540,9 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
 
       {/* Big visual rate */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-        <div style={{ fontSize: 22, fontWeight: 800, color: TEXT, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.fromAmount} {fromToken}</div>
+        <div style={{ fontSize: 20, fontWeight: 800, color: TEXT, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.fromAmount} {fromToken}</div>
         <div style={{ fontSize: 13, color: TEXT3 }}>↓</div>
-        <div style={{ fontSize: 22, fontWeight: 800, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.toAmount} {toToken}</div>
+        <div style={{ fontSize: 20, fontWeight: 800, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.toAmount} {toToken}</div>
       </div>
 
       {/* Details */}
@@ -639,7 +639,7 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
   if (msg.role === 'user') return (
     <div style={{ display:'flex', justifyContent:'flex-end', paddingLeft: 48 }}>
       <div style={{
-        background: BLUE, color:'#fff', fontSize:14,
+        background: BLUE, color:'#fff', fontSize:15,
         borderRadius:20, borderTopRightRadius:4,
         padding:'10px 14px', maxWidth:'82%', lineHeight:1.55,
         wordBreak:'break-word',
@@ -676,7 +676,7 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
           <div style={{
             background:SURF, border:`1px solid ${BDR}`,
             borderRadius:20, borderBottomLeftRadius:4,
-            padding:'10px 14px', fontSize:14, color:BLACK,
+            padding:'10px 14px', fontSize:15, color:BLACK,
             lineHeight:1.6, whiteSpace:'pre-wrap', wordBreak:'break-word',
           }}>
             {displayText}
@@ -765,14 +765,14 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
 
         {/* Timestamp + service tag */}
         <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
-          <div style={{ fontSize:10, color:TEXT3 }}>{formatRelativeTime(msg.timestamp)}</div>
+          <div style={{ fontSize:11, color:TEXT3 }}>{formatRelativeTime(msg.timestamp)}</div>
           {msg.serviceSource && (
-            <div style={{ fontSize:10, fontWeight:600, color:'var(--nan-blue)', background:'rgba(22,119,255,0.08)', border:'1px solid rgba(22,119,255,0.2)', borderRadius:6, padding:'1px 7px', display:'flex', alignItems:'center', gap:3 }}>
+            <div style={{ fontSize:11, fontWeight:600, color:'var(--nan-blue)', background:'rgba(22,119,255,0.08)', border:'1px solid rgba(22,119,255,0.2)', borderRadius:6, padding:'1px 7px', display:'flex', alignItems:'center', gap:3 }}>
               <Zap size={9} color='var(--nan-blue)' /> {msg.serviceSource}
             </div>
           )}
           {msg.marketplaceServices && msg.marketplaceServices.length > 0 && (
-            <div style={{ fontSize:10, fontWeight:600, color:'#10B981', background:'rgba(16,185,129,0.08)', border:'1px solid rgba(16,185,129,0.2)', borderRadius:6, padding:'1px 7px', display:'flex', alignItems:'center', gap:3 }}>
+            <div style={{ fontSize:11, fontWeight:600, color:'#10B981', background:'rgba(16,185,129,0.08)', border:'1px solid rgba(16,185,129,0.2)', borderRadius:6, padding:'1px 7px', display:'flex', alignItems:'center', gap:3 }}>
               <Zap size={9} color='#10B981' /> Circle Marketplace
             </div>
           )}

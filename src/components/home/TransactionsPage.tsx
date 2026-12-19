@@ -76,7 +76,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
               const active = filter === f.key
               return (
                 <button key={f.key} role="tab" aria-selected={active} onClick={() => setFilter(f.key)} className="nan-home-hit"
-                  style={{ flexShrink: 0, height: 34, minHeight: 34, padding: '0 14px', borderRadius: 17, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: active ? C.blue : C.surf2, color: active ? '#fff' : C.t2 }}>
+                  style={{ flexShrink: 0, height: 34, minHeight: 34, padding: '0 14px', borderRadius: 17, border: 'none', fontFamily: F, fontSize: 15, fontWeight: 600, background: active ? C.blue : C.surf2, color: active ? '#fff' : C.t2 }}>
                   {f.label}
                 </button>
               )
@@ -86,8 +86,8 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
 
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
           {groups.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 14 }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>{items.length === 0 ? 'No transactions yet' : 'Nothing matches'}</div>
+            <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 15 }}>
+              <div style={{ fontSize: 17, fontWeight: 600, color: C.text, marginBottom: 6 }}>{items.length === 0 ? 'No transactions yet' : 'Nothing matches'}</div>
               {items.length === 0 ? 'When you send, receive or swap, your activity shows up here.' : 'Try a different filter or search.'}
             </div>
           ) : groups.map(g => (

@@ -35,7 +35,7 @@ function Stat({ title, value, sub, accent }: { title: string; value: string; sub
   return (
     <div style={card}>
       <div style={label}>{title}</div>
-      <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.03em', marginTop: 6, color: accent ?? 'var(--nan-text)' }}>{value}</div>
+      <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', marginTop: 6, color: accent ?? 'var(--nan-text)' }}>{value}</div>
       {sub && <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{sub}</div>}
     </div>
   )
@@ -93,7 +93,7 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>Platform Overview</div>
+          <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Platform Overview</div>
           <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Updated {when(d.generatedAt)} · all users, not just this device</div>
         </div>
         <button style={btn} onClick={() => void load()} disabled={busy}>{busy ? 'Refreshing…' : 'Refresh'}</button>
@@ -266,7 +266,7 @@ export function AdminUsersPanel() {
     return (
       <div>
         <button style={{ ...btn, marginBottom: 14 }} onClick={() => setSel(null)}>← All users</button>
-        <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{u.email || short(u.key)}</div>
+        <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 2 }}>{u.email || short(u.key)}</div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 16 }}>{u.loginType} login · joined {when(u.firstSeen)} · last seen {when(u.lastSeen)}</div>
         <Grid cols={140}>
           <Stat title="Volume" value={usd(u.volume)} />
@@ -303,7 +303,7 @@ export function AdminUsersPanel() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>Users &amp; Wallets</div>
+          <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Users &amp; Wallets</div>
           <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>{users.length} registered · showing {rows.length}</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>

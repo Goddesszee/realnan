@@ -48,14 +48,14 @@ export function FAQPage() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search questions…"
-          style={{ width: '100%', padding: '11px 14px 11px 38px', borderRadius: 11, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, boxSizing: 'border-box', outline: 'none' }}
+          style={{ width: '100%', padding: '11px 14px 11px 38px', borderRadius: 11, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontSize: 15, fontFamily: SANS, boxSizing: 'border-box', outline: 'none' }}
         />
       </div>
 
       {filtered.length === 0 ? (
         <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, padding: '40px 20px', textAlign: 'center' }}>
           <HelpCircle size={28} style={{ margin: '0 auto 12px', color: 'var(--nan-text3)' }} />
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No results found</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No results found</div>
           <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>
             {`No FAQs match "${search}". Try different words, or open Support from the menu.`}
           </div>

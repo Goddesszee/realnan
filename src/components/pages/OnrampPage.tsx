@@ -254,10 +254,10 @@ export function OnrampPage() {
       {/* ── Merchant pay banner ── */}
       {merchantDest && (
         <div style={{ marginBottom: 16, padding: '14px 16px', background: 'rgba(22,119,255,0.08)', borderRadius: 14, border: '1px solid rgba(22,119,255,0.18)' }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
             {prefillNote?.toLowerCase().includes('payment request') ? 'Paying payment request' : 'Paying invoice'}
           </div>
-          {prefillNote && <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 4 }}>{prefillNote}</div>}
+          {prefillNote && <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, marginBottom: 4 }}>{prefillNote}</div>}
           <div style={{ fontSize: 12, color: T2 }}>USDC will be sent directly to the merchant after purchase.</div>
         </div>
       )}
@@ -286,7 +286,7 @@ export function OnrampPage() {
           {/* Destination wallet card */}
           {destinationAddress && (
             <div style={{ marginBottom: 12, padding: '14px 16px', background: SURF, borderRadius: 16, border: `1px solid ${BDR}` }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 8 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 8 }}>
                 {merchantDest ? 'Merchant receives' : 'Destination'}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -310,7 +310,7 @@ export function OnrampPage() {
 
           {/* Amount card */}
           <div style={{ marginBottom: 12, padding: '14px 16px', background: SURF, borderRadius: 16, border: `1px solid ${BDR}` }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 10 }}>Amount (USD)</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 10 }}>Amount (USD)</div>
             {/* Input */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderRadius: 12, border: `1.5px solid ${BDR}`, background: SURF2, marginBottom: 10 }}>
               <span style={{ fontSize: 28, fontWeight: 800, color: T2, lineHeight: 1 }}>$</span>
@@ -319,13 +319,13 @@ export function OnrampPage() {
                 onChange={e => onCustom(e.target.value)}
                 style={{ flex: 1, border: 'none', outline: 'none', fontSize: 32, fontWeight: 800, color: TEXT, background: 'transparent', fontFamily: 'var(--nan-mono)', letterSpacing: '-0.02em', minWidth: 0 }}
               />
-              <span style={{ fontSize: 14, fontWeight: 700, color: T2, flexShrink: 0 }}>USD</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: T2, flexShrink: 0 }}>USD</span>
             </div>
             {/* Preset chips */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>
               {PRESETS.map(a => (
                 <button key={a} onClick={() => setAmt(a)}
-                  style={{ height: 44, borderRadius: 10, background: amount === a ? BLUE : SURF2, color: amount === a ? '#fff' : T2, border: `1px solid ${amount === a ? BLUE : BDR}`, fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: F, transition: 'all 0.15s', boxShadow: amount === a ? '0 2px 10px rgba(22,119,255,0.22)' : 'none', WebkitTapHighlightColor: 'transparent' }}>
+                  style={{ height: 44, borderRadius: 10, background: amount === a ? BLUE : SURF2, color: amount === a ? '#fff' : T2, border: `1px solid ${amount === a ? BLUE : BDR}`, fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: F, transition: 'all 0.15s', boxShadow: amount === a ? '0 2px 10px rgba(22,119,255,0.22)' : 'none', WebkitTapHighlightColor: 'transparent' }}>
                   ${a}
                 </button>
               ))}
@@ -344,7 +344,7 @@ export function OnrampPage() {
               <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: i < arr.length - 1 ? `1px solid ${BDR}` : 'none', gap: 8 }}>
                 <div>
                   <div style={{ fontSize: 12, color: T2 }}>{label}</div>
-                  {note && <div style={{ fontSize: 10, color: T3, marginTop: 1 }}>{note}</div>}
+                  {note && <div style={{ fontSize: 11, color: T3, marginTop: 1 }}>{note}</div>}
                 </div>
                 <span style={{ fontSize: 13, fontWeight: 700, color: TEXT, textAlign: 'right' as const, flexShrink: 0 }}>{value}</span>
               </div>
@@ -375,7 +375,7 @@ export function OnrampPage() {
           <div style={{ width: 64, height: 64, borderRadius: 20, background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Loader2 size={28} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />
           </div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em' }}>Opening Circle Onramp…</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em' }}>Opening Circle Onramp…</div>
           <div style={{ fontSize: 13, color: T2 }}>Minting a secure session</div>
           <style>{`@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }`}</style>
         </div>
@@ -391,7 +391,7 @@ export function OnrampPage() {
               style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}
             >
               <ArrowLeft size={16} color={BLUE} strokeWidth={2.2} />
-              <span style={{ fontSize: 14, fontWeight: 600, color: BLUE }}>Back</span>
+              <span style={{ fontSize: 15, fontWeight: 600, color: BLUE }}>Back</span>
             </button>
             <span style={{ fontSize: 13, color: T2, flex: 1, textAlign: 'center' }}>Circle Onramp</span>
             <button
@@ -411,7 +411,7 @@ export function OnrampPage() {
               <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Loader2 size={24} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />
               </div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Loading Circle Onramp…</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Loading Circle Onramp…</div>
               <div style={{ fontSize: 12, color: T2 }}>KYC and compliance handled by Circle</div>
               {slowLoad && (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 6, padding: '0 20px', textAlign: 'center' }}>
@@ -470,11 +470,11 @@ export function OnrampPage() {
           )}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
             <button onClick={reset}
-              style={{ padding: '12px 28px', borderRadius: 12, background: BLUE, color: '#fff', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 700, fontFamily: F, boxShadow: '0 4px 12px rgba(22,119,255,0.22)' }}>
+              style={{ padding: '12px 28px', borderRadius: 12, background: BLUE, color: '#fff', border: 'none', cursor: 'pointer', fontSize: 15, fontWeight: 700, fontFamily: F, boxShadow: '0 4px 12px rgba(22,119,255,0.22)' }}>
               Buy more USDC
             </button>
             <button onClick={() => { void fetchSession() }}
-              style={{ padding: '12px 16px', borderRadius: 12, background: SURF2, color: T2, border: `1px solid ${BDR}`, cursor: 'pointer', fontSize: 14, fontFamily: F, display: 'flex', alignItems: 'center', gap: 6 }}>
+              style={{ padding: '12px 16px', borderRadius: 12, background: SURF2, color: T2, border: `1px solid ${BDR}`, cursor: 'pointer', fontSize: 15, fontFamily: F, display: 'flex', alignItems: 'center', gap: 6 }}>
               <RefreshCw size={14} /> New session
             </button>
           </div>

@@ -31,7 +31,7 @@ export function StartChecklist({ C, steps }: { C: Theme; steps: Step[] }) {
                 {s.done && <Check size={14} color="#fff" strokeWidth={3} />}
               </span>
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: s.done ? C.t3 : C.text, textDecoration: s.done ? 'line-through' : 'none' }}>{s.label}</span>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: s.done ? C.t3 : C.text, textDecoration: s.done ? 'line-through' : 'none' }}>{s.label}</span>
                 {!s.done && <span style={{ display: 'block', fontSize: 12, color: C.t2, marginTop: 1 }}>{s.hint}</span>}
               </span>
               {!s.done && <ChevronRight size={18} color={C.t3} />}

@@ -78,7 +78,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
         display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
         <CheckCircle2 size={30} color={GREEN} />
       </div>
-      <div style={{ fontSize: 18, fontWeight: 800, color: '#111827', marginBottom: 6 }}>
+      <div style={{ fontSize: 17, fontWeight: 800, color: '#111827', marginBottom: 6 }}>
         Purchase submitted!
       </div>
       <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6 }}>
@@ -146,7 +146,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
           background: (state === 'loading' || amount <= 0) ? '#F9FAFB' : BLUE,
           border: (state === 'loading' || amount <= 0) ? '1px solid #E5E7EB' : 'none',
           color: (state === 'loading' || amount <= 0) ? '#9CA3AF' : '#fff',
-          fontSize: 16, fontWeight: 700,
+          fontSize: 17, fontWeight: 700,
           cursor: (state === 'loading' || amount <= 0) ? 'not-allowed' : 'pointer',
           fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
           boxShadow: (state === 'loading' || amount <= 0) ? 'none' : '0 4px 24px rgba(22,119,255,0.30)',

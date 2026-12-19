@@ -207,10 +207,10 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
           </div>
           {!loading && !claimed && (
             <div style={{ marginTop: 20, textAlign: 'center' }}>
-              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.82)' }}>Available to claim</div>
+              <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.82)' }}>Available to claim</div>
               <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
                 <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>${data?.claimable ?? '0.00'}</span>
-                <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>USDC</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>USDC</span>
               </div>
             </div>
           )}
@@ -218,21 +218,21 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
 
         <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) max(16px, calc((100vw - 560px) / 2)) max(40px, env(safe-area-inset-bottom))', background: pageBg, borderRadius: '28px 28px 0 0', minHeight: 'calc(100% - 140px)', boxSizing: 'border-box' }}>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '40px 0', color: C.t3, fontSize: 14 }}>Loading…</div>
+          <div style={{ textAlign: 'center', padding: '40px 0', color: C.t3, fontSize: 15 }}>Loading…</div>
         ) : claimed ? (
           /* ── SUCCESS STATE ── */
           <div style={{ textAlign: 'center', padding: '20px 0 10px' }}>
             <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <CheckCircle2 size={36} color="#10B981" />
             </div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: C.text, marginBottom: 6, letterSpacing: '-0.03em' }}>
+            <div style={{ fontSize: 20, fontWeight: 800, color: C.text, marginBottom: 6, letterSpacing: '-0.03em' }}>
               ${claimed.amount} USDC requested
             </div>
-            <div style={{ fontSize: 14, color: C.t2, marginBottom: 8, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 15, color: C.t2, marginBottom: 8, lineHeight: 1.5 }}>
               Your payout is waiting for admin approval.<br />Approved payouts are paid monthly{data?.nextPayout ? `. Next on ${new Date(data.nextPayout).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.
             </div>
             <div style={{ marginTop: 28 }}>
-              <button onClick={onClose} style={{ width: '100%', padding: '13px', borderRadius: 12, background: C.blue, border: 'none', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
+              <button onClick={onClose} style={{ width: '100%', padding: '13px', borderRadius: 12, background: C.blue, border: 'none', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
                 Done
               </button>
             </div>
@@ -252,7 +252,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                   ].map(({ label, val }) => (
                     <div key={label} style={{ background: C.surf, ...cardLook, padding: '14px 16px' }}>
                       <div style={{ fontSize: 13, color: C.t2 }}>{label}</div>
-                      <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{val}</div>
+                      <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{val}</div>
                     </div>
                   ))}
                 </div>
@@ -297,7 +297,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
               </button>
             ) : (
               <div style={{ textAlign: 'center', padding: '0 0 2px' }}>
-                <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 4 }}>No rewards yet</div>
+                <div style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 4 }}>No rewards yet</div>
                 <div style={{ fontSize: 13, color: C.t3, lineHeight: 1.5, marginBottom: 14 }}>
                   Share your referral link with friends.<br />
                   You earn <strong style={{ color: C.blue }}>$1 USDC</strong> when a friend joins through your link and makes a $100 transfer.
@@ -329,7 +329,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                       style={{
                         width: '100%', padding: '13px', borderRadius: 12,
                         background: C.blue, border: 'none', color: '#fff',
-                        fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F,
+                        fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F,
                         letterSpacing: '-0.01em',
                       }}
                     >
@@ -345,7 +345,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
                     }}>
                       <div style={{ textAlign: 'left', minWidth: 0 }}>
-                        <div style={{ fontSize: 10, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Your code</div>
+                        <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Your code</div>
                         <div style={{ fontSize: 20, fontWeight: 700, color: C.blue, letterSpacing: '0.04em' }}>{nanCode}</div>
                       </div>
                       <button

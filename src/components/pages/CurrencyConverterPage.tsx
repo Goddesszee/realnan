@@ -116,7 +116,7 @@ export function CurrencyConverterPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {chip(from, 'from')}
           <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="decimal" aria-label="Amount"
-            style={{ flex: 1, minWidth: 0, textAlign: 'right', background: 'transparent', border: 'none', outline: 'none', color: TEXT, fontFamily: F, fontSize: 26, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} />
+            style={{ flex: 1, minWidth: 0, textAlign: 'right', background: 'transparent', border: 'none', outline: 'none', color: TEXT, fontFamily: F, fontSize: 24, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} />
         </div>
         <div style={{ fontSize: 12, color: T3, marginTop: 6 }}>{nameOf(from)}</div>
 
@@ -132,7 +132,7 @@ export function CurrencyConverterPage() {
         <div style={{ fontSize: 13, fontWeight: 500, color: T2, marginBottom: 10 }}>They get</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {chip(to, 'to')}
-          <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 26, fontWeight: 600, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }} aria-live="polite">
+          <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 24, fontWeight: 600, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }} aria-live="polite">
             {result !== null ? money(result) : (rates ? '-' : 'Loading…')}
           </div>
         </div>
@@ -164,7 +164,7 @@ export function CurrencyConverterPage() {
                 <div style={{ fontSize: 13, fontWeight: 700 }}>{r.label}</div>
                 <div style={{ fontSize: 11, color: T3 }}>1 USD = {money(r.rate)} {p2pFiat}</div>
               </div>
-              <div style={{ fontSize: 16, fontWeight: 800, textAlign: 'right' }}>
+              <div style={{ fontSize: 17, fontWeight: 800, textAlign: 'right' }}>
                 {p2pUsd !== null ? `${money(p2pUsd * r.rate)} ${p2pFiat}` : p2pLocal !== null ? `${money(p2pLocal / r.rate)} USD` : ''}
               </div>
             </div>
@@ -179,7 +179,7 @@ export function CurrencyConverterPage() {
           {QUICK.filter(c => c !== from && rateOf(c)).map(c => (
             <button key={c} onClick={() => save(from, c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', background: 'none', border: 'none', borderTop: `1px solid ${BDR}`, color: TEXT, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
               <span aria-hidden style={{ fontSize: 20 }}>{currencyFlag(c)}</span>
-              <span style={{ fontSize: 14, fontWeight: 800, width: 40 }}>{c}</span>
+              <span style={{ fontSize: 15, fontWeight: 800, width: 40 }}>{c}</span>
               <span style={{ flex: 1, textAlign: 'right', fontSize: 15, fontWeight: 600 }}>{money((value / rFrom!) * rateOf(c)!)}</span>
             </button>
           ))}

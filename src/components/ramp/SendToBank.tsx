@@ -32,7 +32,7 @@ function Card({ children }: { children: React.ReactNode }) {
   return <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 14, padding: 16, marginBottom: 14 }}>{children}</div>
 }
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
-  return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', fontSize: 14 }}><span style={{ color: T2 }}>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
+  return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', fontSize: 15 }}><span style={{ color: T2 }}>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
 }
 function Button({ children, onClick, disabled, ghost }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; ghost?: boolean }) {
   return (
@@ -301,10 +301,10 @@ export function SendToBank() {
               {done ? <Check size={28} color={GREEN} /> : bad ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
             </div>
             <div style={{ fontSize: 20, fontWeight: 700, color: TEXT }}>₦{fmt(parseFloat(order.naira), 0)}</div>
-            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{isDemoOrder(order) ? (done ? 'Demo complete. No money moved' : 'Demo in progress. No money moves') : phaseLabel(order.phase)}</div>
+            <div style={{ fontSize: 15, color: T2, marginTop: 4 }}>{isDemoOrder(order) ? (done ? 'Demo complete. No money moved' : 'Demo in progress. No money moves') : phaseLabel(order.phase)}</div>
           </div>
           {!bad && steps.map(s => (
-            <div key={s.t} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 14, color: s.on ? TEXT : T3 }}>
+            <div key={s.t} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 15, color: s.on ? TEXT : T3 }}>
               {s.on ? <Check size={16} color={GREEN} /> : <CircleDot size={16} color={T3} />} {s.t}
             </div>
           ))}
@@ -342,7 +342,7 @@ export function SendToBank() {
         {expired && stage === 'review' && <Err text="This quote has expired. Go back and start again for a fresh rate." />}
         {tight && stage === 'review' && <Err text="This quote is about to expire. Pay now, or go back for a fresh one." />}
         {error && <Err text={error} />}
-        {stage === 'paying' && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress}</div>}
+        {stage === 'paying' && progress && <div style={{ fontSize: 15, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress}</div>}
         <div style={{ fontSize: 12, color: T3, textAlign: 'center', marginBottom: 10 }}>{expired ? 'Quote expired' : `Quote valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}</div>
         <Button onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying'}>{stage === 'paying' ? 'Paying…' : demo ? 'Run the demo payment' : `Pay ${fmt(gross, 2)} USDC`}</Button>
         <div style={{ height: 10 }} />
@@ -368,7 +368,7 @@ export function SendToBank() {
             <button key={id} onClick={() => ok && setSource(id)} disabled={!ok} aria-pressed={source === id}
               style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 12, fontFamily: F, cursor: ok ? 'pointer' : 'not-allowed', opacity: ok ? 1 : 0.5, border: `1px solid ${source === id ? BLUE : BDR}`, background: source === id ? 'rgba(22,119,255,0.10)' : SURF }}>
               <span style={{ display: 'block', fontSize: 12, color: T3 }}>{name}</span>
-              <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: TEXT }}>{ok ? `${fmt(bal)} USDC` : 'Not set up'}</span>
+              <span style={{ display: 'block', fontSize: 17, fontWeight: 700, color: TEXT }}>{ok ? `${fmt(bal)} USDC` : 'Not set up'}</span>
             </button>
           ))}
         </div>
@@ -377,7 +377,7 @@ export function SendToBank() {
 
       <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 14, padding: '12px 13px 10px', marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 10, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{mode === 'ngn' ? 'They receive' : 'You send'}</span>
+          <span style={{ fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{mode === 'ngn' ? 'They receive' : 'You send'}</span>
           <span style={{ fontSize: 11, color: T3 }}>Balance: <span style={{ color: T2, fontWeight: 600 }}>{fmt(balance)} USDC</span></span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
@@ -386,7 +386,7 @@ export function SendToBank() {
           <button onClick={() => { setMode(mode === 'ngn' ? 'usdc' : 'ngn'); setAmount('') }} aria-label={mode === 'ngn' ? 'Naira. Tap to enter USDC instead' : 'USDC. Tap to enter naira instead'}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: SURF, border: `1px solid ${BDR}`, borderRadius: 100, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>{mode === 'ngn' ? '₦ NGN' : '$ USDC'}</span>
-            <span style={{ fontSize: 9, color: T3 }}>⇄</span>
+            <span style={{ fontSize: 11, color: T3 }}>⇄</span>
           </button>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -430,7 +430,7 @@ export function SendToBank() {
                   ? <div style={{ padding: '12px 14px', fontSize: 13, color: T3 }}>No bank matches that name.</div>
                   : bankMatches.map(b => (
                     <button key={b.code} onClick={() => { setBankCode(b.code); setBankQuery('') }}
-                      style={{ display: 'block', width: '100%', textAlign: 'left', padding: '12px 14px', border: 'none', borderBottom: `1px solid ${BDR}`, background: 'none', color: TEXT, fontFamily: F, fontSize: 14, cursor: 'pointer' }}>{b.name}</button>
+                      style={{ display: 'block', width: '100%', textAlign: 'left', padding: '12px 14px', border: 'none', borderBottom: `1px solid ${BDR}`, background: 'none', color: TEXT, fontFamily: F, fontSize: 15, cursor: 'pointer' }}>{b.name}</button>
                   ))}
               </div>
             )}
@@ -449,7 +449,7 @@ export function SendToBank() {
       </Card>
 
       {error && !(kycBlocked && /identity check/i.test(error)) && <Err text={error} />}
-      {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
+      {busy && progress && <div style={{ fontSize: 15, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
       <Button onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : 'Review payment'}</Button>
 
       {history.length > 0 && (
@@ -459,10 +459,10 @@ export function SendToBank() {
             <button key={h.id} onClick={() => { setOrder(h); setStage('tracking') }}
               style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, textAlign: 'left', padding: '12px 14px', marginBottom: 8, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF, cursor: 'pointer', fontFamily: F }}>
               <span style={{ minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.accountName}</span>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.accountName}</span>
                 <span style={{ display: 'block', fontSize: 12, color: T3 }}>{phaseLabel(h.phase)}</span>
               </span>
-              <span style={{ fontSize: 14, fontWeight: 600, color: TEXT, flexShrink: 0 }}>₦{fmt(parseFloat(h.naira), 0)}</span>
+              <span style={{ fontSize: 15, fontWeight: 600, color: TEXT, flexShrink: 0 }}>₦{fmt(parseFloat(h.naira), 0)}</span>
             </button>
           ))}
         </div>

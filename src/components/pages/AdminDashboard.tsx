@@ -49,7 +49,7 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
           <div style={{ width: 52, height: 52, borderRadius: 14, background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
             <Shield size={22} color="var(--nan-blue)" />
           </div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>Admin Access</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>Admin Access</div>
           <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 4 }}>Enter the admin password to continue</div>
         </div>
         <input
@@ -70,7 +70,7 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
         {error && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 12, fontWeight: 500 }}>{error}</div>}
         <button
           onClick={() => void attempt()} disabled={busy}
-          style={{ width: '100%', padding: '12px', borderRadius: 11, background: 'var(--nan-blue)', color: '#fff', fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: "var(--nan-font)", marginBottom: 10 }}
+          style={{ width: '100%', padding: '12px', borderRadius: 11, background: 'var(--nan-blue)', color: '#fff', fontSize: 15, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: "var(--nan-font)", marginBottom: 10 }}
         >
           {busy ? 'Checking…' : 'Unlock Dashboard'}
         </button>
@@ -138,7 +138,7 @@ function StatusPill({ status }: { status: SupportTicket['status'] }) {
     resolved: { label: 'Resolved', color: 'var(--nan-green)', bg: 'var(--nan-green-dim)' },
   }[status]
   return (
-    <span style={{ fontSize: 10, fontWeight: 700, color: cfg.color, background: cfg.bg, padding: '2px 8px', borderRadius: 20 }}>
+    <span style={{ fontSize: 11, fontWeight: 700, color: cfg.color, background: cfg.bg, padding: '2px 8px', borderRadius: 20 }}>
       {cfg.label}
     </span>
   )
@@ -214,7 +214,7 @@ function AdminSupportPanel() {
 
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 3 }}>{selected.subject}</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 3 }}>{selected.subject}</div>
           <div style={{ fontSize: 12, color: 'var(--nan-text2)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <span>{selected.id}</span>
             <span>·</span>
@@ -248,7 +248,7 @@ function AdminSupportPanel() {
         {selected.messages.map(msg => (
           <div key={msg.id} style={{ display: 'flex', justifyContent: msg.author === 'admin' ? 'flex-end' : 'flex-start' }}>
             <div style={{ maxWidth: '80%' }}>
-              <div style={{ fontSize: 10, color: 'var(--nan-text3)', marginBottom: 3, textAlign: msg.author === 'admin' ? 'right' : 'left', fontWeight: 500 }}>
+              <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginBottom: 3, textAlign: msg.author === 'admin' ? 'right' : 'left', fontWeight: 500 }}>
                 {msg.author === 'admin' ? 'You (Admin)' : selected.userEmail} · {fmtTime(msg.timestamp)}
               </div>
               <div style={{
@@ -292,10 +292,10 @@ function AdminSupportPanel() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>Support Inbox</div>
+          <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Support Inbox</div>
           <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>
             {tickets.length} ticket{tickets.length !== 1 ? 's' : ''}
-            {unreadCount > 0 && <span style={{ marginLeft: 8, background: 'var(--nan-blue)', color: '#fff', fontSize: 10, fontWeight: 700, padding: '1px 7px', borderRadius: 20 }}>{unreadCount} new</span>}
+            {unreadCount > 0 && <span style={{ marginLeft: 8, background: 'var(--nan-blue)', color: '#fff', fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 20 }}>{unreadCount} new</span>}
           </div>
         </div>
         <button onClick={() => { void fetchAll() }} style={{ padding: '6px 12px', borderRadius: 8, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
@@ -402,7 +402,7 @@ function AdminFeedbackPanel() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>Customer Feedback</div>
+        <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Customer Feedback</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontSize: 24, fontWeight: 800 }}>{avg}</span>
           <StarRow rating={Math.round(avg)} />
@@ -507,7 +507,7 @@ function AdminSuggestionsPanel() {
 
   return (
     <div>
-      <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Suggestion Box</div>
+      <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Suggestion Box</div>
       <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 16 }}>{suggestions.length} submissions</div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
@@ -538,8 +538,8 @@ function AdminSuggestionsPanel() {
                 <div style={{ padding: '14px 16px', cursor: 'pointer', display: 'flex', alignItems: 'flex-start', gap: 10 }} onClick={() => { setExpanded(isOpen ? null : sug.id); setNote(sug.adminNote) }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
-                      <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)' }}>{sug.title}</span>
-                      <span style={{ fontSize: 10, fontWeight: 700, color: badge.color, background: badge.bg, padding: '2px 8px', borderRadius: 20, flexShrink: 0 }}>{sug.status}</span>
+                      <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>{sug.title}</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: badge.color, background: badge.bg, padding: '2px 8px', borderRadius: 20, flexShrink: 0 }}>{sug.status}</span>
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>
                       {sug.userEmail.split('@')[0]}*** · {sug.category} · {new Date(sug.createdAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
@@ -630,7 +630,7 @@ function AdminRewardsPanel() {
 
   return (
     <div>
-      <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Referral rewards</div>
+      <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Referral rewards</div>
       <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 14 }}>
         ${owed.toFixed(2)} awaiting payout · approve a request, send the USDC (monthly), then mark it paid.
       </div>
@@ -651,7 +651,7 @@ function AdminRewardsPanel() {
           {visible.map(c => (
             <div key={c.id} style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '14px 16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                <div style={{ fontSize: 18, fontWeight: 800 }}>${c.amount.toFixed(2)} <span style={{ fontSize: 12, color: 'var(--nan-text2)', fontWeight: 600 }}>USDC</span></div>
+                <div style={{ fontSize: 17, fontWeight: 800 }}>${c.amount.toFixed(2)} <span style={{ fontSize: 12, color: 'var(--nan-text2)', fontWeight: 600 }}>USDC</span></div>
                 <span style={{ fontSize: 11, fontWeight: 700, color: statusColor(c.status), textTransform: 'uppercase', letterSpacing: '0.05em' }}>{c.status}</span>
               </div>
               <div style={{ fontSize: 12, color: 'var(--nan-text2)', wordBreak: 'break-all', marginBottom: 4 }}>{c.handle ? `@${c.handle} · ` : ''}{c.wallet}</div>
@@ -697,7 +697,7 @@ function AdminAuditPanel() {
 
   return (
     <div>
-      <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Admin Audit Log</div>
+      <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Admin Audit Log</div>
       <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 16 }}>All important admin actions</div>
 
       <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search actions…"
@@ -764,7 +764,7 @@ function InfraCard({ name, status, desc, icon }: InfraItem) {
         {icon}
       </div>
       <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 14, fontWeight: 600 }}>{name}</div>
+        <div style={{ fontSize: 15, fontWeight: 600 }}>{name}</div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>{desc}</div>
       </div>
       <span style={{ fontSize: 11, fontWeight: 700, color: badgeColor, background: badgeBg, padding: '3px 9px', borderRadius: 20, flexShrink: 0 }}>
@@ -842,7 +842,7 @@ function AdminTxPanel() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>Transaction Volume</div>
+        <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Transaction Volume</div>
         <button onClick={load} style={{ padding: '6px 12px', borderRadius: 8, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>Refresh</button>
       </div>
 
@@ -855,7 +855,7 @@ function AdminTxPanel() {
         ].map(card => (
           <div key={card.label} style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px' }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{card.label}</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
             <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{card.sub}</div>
           </div>
         ))}
@@ -901,19 +901,19 @@ function AdminTxPanel() {
           {/* Header */}
           <div style={{ display: 'grid', gridTemplateColumns: '60px 1fr 80px 70px 90px', gap: 8, padding: '10px 16px', borderBottom: `1px solid ${B}`, background: 'var(--nan-surface2)' }}>
             {['Wallet', 'Description', 'Amount', 'Type', 'Time'].map(h => (
-              <div key={h} style={{ fontSize: 10, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</div>
+              <div key={h} style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</div>
             ))}
           </div>
           {visible.slice(0, 200).map((t, i) => (
             <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '60px 1fr 80px 70px 90px', gap: 8, padding: '11px 16px', borderBottom: i < visible.length - 1 ? `1px solid ${B}` : 'none', alignItems: 'center' }}>
               <div>
-                <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 20, background: t.walletType === 'agent' ? 'rgba(245,158,11,0.12)' : 'rgba(22,119,255,0.10)', color: t.walletType === 'agent' ? '#F59E0B' : 'var(--nan-blue)' }}>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 20, background: t.walletType === 'agent' ? 'rgba(245,158,11,0.12)' : 'rgba(22,119,255,0.10)', color: t.walletType === 'agent' ? '#F59E0B' : 'var(--nan-blue)' }}>
                   {t.walletType}
                 </span>
               </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.description}</div>
-                <div style={{ fontSize: 10, color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ fontSize: 11, color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {t.userEmail !== 'anonymous' ? t.userEmail.split('@')[0] + '***' : 'anon'}
                   {t.txHash ? ` · ${t.txHash.slice(0, 8)}…` : ''}
                 </div>
@@ -922,7 +922,7 @@ function AdminTxPanel() {
                 ${t.amount.toFixed(2)}
               </div>
               <div>
-                <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 7px', borderRadius: 20, background: 'var(--nan-surface2)', color: 'var(--nan-text2)', textTransform: 'capitalize' }}>{t.type}</span>
+                <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 7px', borderRadius: 20, background: 'var(--nan-surface2)', color: 'var(--nan-text2)', textTransform: 'capitalize' }}>{t.type}</span>
               </div>
               <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>
                 {new Date(t.timestamp).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
@@ -960,7 +960,7 @@ function AdminFeesPanel() {
 
   return (
     <div>
-      <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Fees & Revenue</div>
+      <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Fees & Revenue</div>
       <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>Platform fees collected via Circle App Kit + NAN Name registrations</div>
 
       {/* Estimated totals */}
@@ -1084,7 +1084,7 @@ function AdminDashboardInner() {
           >
             <ArrowLeft size={16} color='var(--nan-text)' />
           </button>
-          <span style={{fontWeight:700,fontSize:18,letterSpacing:"-0.02em",color:"var(--nan-text)",fontFamily:"var(--nan-font)"}}>NAN</span>
+          <span style={{fontWeight:700,fontSize:17,letterSpacing:"-0.02em",color:"var(--nan-text)",fontFamily:"var(--nan-font)"}}>NAN</span>
           <div style={{ width: 1, height: 20, background: B }} />
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text2)' }}>Admin Dashboard</span>
         </div>
@@ -1135,7 +1135,7 @@ function AdminDashboardInner() {
         {/* ── ACTIVITY ── */}
         {tab === 'activity' && (
           <div>
-            <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 16 }}>All Transactions</div>
+            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 16 }}>All Transactions</div>
             {activity.length === 0 ? (
               <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>
                 No transactions yet. Connect a wallet and make a transfer to see activity here.
@@ -1169,7 +1169,7 @@ function AdminDashboardInner() {
         {/* ── CIRCLE INFRA ── */}
         {tab === 'circle' && (
           <div>
-            <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Circle Infrastructure</div>
+            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Circle Infrastructure</div>
             <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>All Circle SDKs and contracts integrated into NAN</div>
             {CIRCLE_INFRA.map(item => <InfraCard key={item.name} {...item} />)}
 

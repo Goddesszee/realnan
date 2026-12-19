@@ -59,7 +59,7 @@ export function CardRow({ label, value, mono = false, className = '' }: {
     >
       <span style={{ fontSize: 13, color: 'var(--nan-text-2)', fontFamily: "var(--nan-font)" }}>{label}</span>
       <span style={{
-        fontSize: 14, fontWeight: 600, color: 'var(--nan-text)',
+        fontSize: 15, fontWeight: 600, color: 'var(--nan-text)',
         fontFamily: mono ? "'JetBrains Mono','SF Mono',Menlo,monospace" : "var(--nan-font)",
         fontVariantNumeric: mono ? 'tabular-nums' : undefined,
       }}>{value}</span>

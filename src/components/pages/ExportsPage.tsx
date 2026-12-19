@@ -89,7 +89,7 @@ function SummaryCard({ label, value, sub, color }: { label: string; value: strin
       padding: '12px 10px', minWidth: 0,
     }}>
       <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 18, fontWeight: 800, color: color ?? C.text, fontFamily: MONO, letterSpacing: '-0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
+      <div style={{ fontSize: 17, fontWeight: 800, color: color ?? C.text, fontFamily: MONO, letterSpacing: '-0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
       {sub && <div style={{ fontSize: 11, color: C.t3, marginTop: 3 }}>{sub}</div>}
     </div>
   )
@@ -136,7 +136,7 @@ function RecordRow({ rec, last }: { rec: ExportRecord; last: boolean }) {
         <div style={{ fontSize: 13, fontWeight: 700, color, fontFamily: MONO }}>
           {rec.sign}{rec.amount} USDC
         </div>
-        <div style={{ fontSize: 10, color: rec.status === 'confirmed' || rec.status === 'complete' ? '#10B981' : C.t3, marginTop: 2 }}>
+        <div style={{ fontSize: 11, color: rec.status === 'confirmed' || rec.status === 'complete' ? '#10B981' : C.t3, marginTop: 2 }}>
           {rec.status}
         </div>
       </div>
@@ -158,7 +158,7 @@ function Dropdown<T extends string>({
   const selected = options.find(o => o.value === value)
   return (
     <div style={{ position: 'relative' }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 5 }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 5 }}>{label}</div>
       <button
         onClick={() => setOpen(v => !v)}
         style={{
@@ -457,7 +457,7 @@ export function ExportsPage() {
 
       {/* Header */}
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: '-0.025em', margin: '0 0 4px' }}>
+        <h1 style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.025em', margin: '0 0 4px' }}>
           Generate Statement
         </h1>
         <p style={{ fontSize: 13, color: C.t3, margin: 0 }}>
@@ -481,7 +481,7 @@ export function ExportsPage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
             {(['From', 'To'] as const).map((lbl, i) => (
               <div key={lbl}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 5 }}>{lbl}</div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 5 }}>{lbl}</div>
                 <input
                   type="date"
                   value={i === 0 ? customFrom : customTo}

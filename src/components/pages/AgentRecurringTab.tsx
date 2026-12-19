@@ -157,7 +157,7 @@ export function AgentRecurringTab({ C }: Props) {
     return (
       <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: F }}>
         <AlertCircle size={28} color={C.t3} style={{ margin: '0 auto 12px' }} />
-        <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 6 }}>Agent Wallet not set up</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 6 }}>Agent Wallet not set up</div>
         <div style={{ fontSize: 12, color: C.t2 }}>Complete wallet setup first to schedule recurring payments.</div>
       </div>
     )
@@ -198,7 +198,7 @@ export function AgentRecurringTab({ C }: Props) {
             { label: 'All runs', value: totalRuns },
           ].map(s => (
             <div key={s.label} style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 12, padding: '10px 12px' }}>
-              <div style={{ fontSize: 18, fontWeight: 700, color: C.text }}>{s.value}</div>
+              <div style={{ fontSize: 17, fontWeight: 700, color: C.text }}>{s.value}</div>
               <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{s.label}</div>
             </div>
           ))}
@@ -228,7 +228,7 @@ export function AgentRecurringTab({ C }: Props) {
           <div>
             <div style={{ position: 'relative' }}>
               <input placeholder="0.00" type="number" min="0" step="0.01" value={newAmt} onChange={e => setNewAmt(e.target.value)}
-                style={{ width: '100%', padding: '10px 52px 10px 12px', border: `1px solid ${errors.amt ? 'rgba(239,68,68,0.5)' : C.bdr}`, borderRadius: 10, fontFamily: F, fontSize: 14, fontWeight: 600, outline: 'none', color: C.text, background: C.surf2, boxSizing: 'border-box' as const }} />
+                style={{ width: '100%', padding: '10px 52px 10px 12px', border: `1px solid ${errors.amt ? 'rgba(239,68,68,0.5)' : C.bdr}`, borderRadius: 10, fontFamily: F, fontSize: 15, fontWeight: 600, outline: 'none', color: C.text, background: C.surf2, boxSizing: 'border-box' as const }} />
               <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 12, fontWeight: 600, color: C.t2 }}>USDC</span>
             </div>
             {errors.amt && <div style={{ fontSize: 11, color: RED, marginTop: 3 }}>{errors.amt}</div>}
@@ -242,7 +242,7 @@ export function AgentRecurringTab({ C }: Props) {
                 <button key={opt.value} onClick={() => setNewFreq(opt.value)}
                   style={{ padding: '9px 12px', border: `1px solid ${newFreq === opt.value ? BLUE : C.bdr}`, borderRadius: 10, background: newFreq === opt.value ? 'rgba(22,119,255,0.10)' : C.surf2, color: newFreq === opt.value ? BLUE : C.t2, fontFamily: F, fontSize: 12, fontWeight: 600, cursor: 'pointer', textAlign: 'left' as const }}>
                   <div>{opt.label}</div>
-                  <div style={{ fontSize: 10, fontWeight: 400, color: newFreq === opt.value ? BLUE : C.t3, marginTop: 2 }}>{opt.sub}</div>
+                  <div style={{ fontSize: 11, fontWeight: 400, color: newFreq === opt.value ? BLUE : C.t3, marginTop: 2 }}>{opt.sub}</div>
                 </button>
               ))}
             </div>
@@ -259,7 +259,7 @@ export function AgentRecurringTab({ C }: Props) {
       {agentTasks.length === 0 && !formOpen && (
         <div style={{ textAlign: 'center', padding: '48px 0', color: C.t3 }}>
           <Repeat size={30} color={C.t3} style={{ margin: '0 auto 12px' }} />
-          <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>No recurring payments yet</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>No recurring payments yet</div>
           <div style={{ fontSize: 12, marginTop: 4 }}>Tap + to schedule automated USDC payments from your Agent Wallet</div>
         </div>
       )}
@@ -275,10 +275,10 @@ export function AgentRecurringTab({ C }: Props) {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3, flexWrap: 'wrap' as const }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{displayName}</span>
-                  <span style={{ fontSize: 10, fontWeight: 600, color: task.active ? BLUE : C.t3, background: task.active ? 'rgba(22,119,255,0.10)' : C.surf2, padding: '2px 8px', borderRadius: 20, border: `1px solid ${task.active ? 'rgba(22,119,255,0.18)' : C.bdr}` }}>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: task.active ? BLUE : C.t3, background: task.active ? 'rgba(22,119,255,0.10)' : C.surf2, padding: '2px 8px', borderRadius: 20, border: `1px solid ${task.active ? 'rgba(22,119,255,0.18)' : C.bdr}` }}>
                     {task.active ? 'Active' : 'Paused'}
                   </span>
-                  <span style={{ fontSize: 10, fontWeight: 600, color: C.t3, background: C.surf2, padding: '2px 8px', borderRadius: 20, border: `1px solid ${C.bdr}` }}>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: C.t3, background: C.surf2, padding: '2px 8px', borderRadius: 20, border: `1px solid ${C.bdr}` }}>
                     {freqLabel(task.frequency)}
                   </span>
                 </div>
@@ -318,7 +318,7 @@ export function AgentRecurringTab({ C }: Props) {
                 </span>
               )}
               {task.lastTxHash && (
-                <span style={{ fontSize: 10, color: GREEN, fontFamily: MONO, marginLeft: nextLabel && task.frequency !== 'manual' ? 0 : 'auto' }}>
+                <span style={{ fontSize: 11, color: GREEN, fontFamily: MONO, marginLeft: nextLabel && task.frequency !== 'manual' ? 0 : 'auto' }}>
                   tx: {task.lastTxHash.slice(0, 10)}…
                 </span>
               )}

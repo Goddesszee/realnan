@@ -14,8 +14,8 @@ export function AgentWelcomeHero({ title, body }: { title: string; body: string 
       }}
     >
       <AgentRobot size={96} mood="wave" label="NAN AI robot waving hello" />
-      <div style={{ marginTop: 4, fontSize: 19, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>{title}</div>
-      <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.5, color: 'var(--nan-text2)', maxWidth: 320 }}>{body}</div>
+      <div style={{ marginTop: 4, fontSize: 20, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>{title}</div>
+      <div style={{ marginTop: 6, fontSize: 15, lineHeight: 1.5, color: 'var(--nan-text2)', maxWidth: 320 }}>{body}</div>
     </section>
   )
 }

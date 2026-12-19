@@ -154,8 +154,8 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
           <div style={{ width: 64, height: 64, borderRadius: '50%', background: SURFACE, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <Check size={28} color={BLACK} />
           </div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: BLACK, fontFamily: FONT, marginBottom: 8 }}>Payment sent</h1>
-          <p style={{ fontSize: 14, color: TEXT2, marginBottom: 24 }}>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: BLACK, fontFamily: FONT, marginBottom: 8 }}>Payment sent</h1>
+          <p style={{ fontSize: 15, color: TEXT2, marginBottom: 24 }}>
             {formatUSDC(parseFloat(amount))} USDC sent to {formatAddress(params.to)}
           </p>
           {params.note && (
@@ -190,7 +190,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
           <div style={{ width: 56, height: 56, borderRadius: '50%', background: SURFACE, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <div style={{ width: 26, height: 26, border: `2px solid ${BLACK}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
           </div>
-          <h2 style={{ fontSize: 18, fontWeight: 700, color: BLACK, fontFamily: FONT }}>
+          <h2 style={{ fontSize: 17, fontWeight: 700, color: BLACK, fontFamily: FONT }}>
             {isPending ? 'Confirm in wallet…' : 'Confirming…'}
           </h2>
           <p style={{ fontSize: 13, color: TEXT2, marginTop: 8 }}>
@@ -212,9 +212,9 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
     return (
       <FullPage>
         <div style={{ textAlign: 'center', padding: '48px 0' }}>
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--nan-text)', marginBottom: 12 }}>{msg.title}</div>
-          <p style={{ fontSize: 14, color: TEXT2, marginBottom: 28 }}>{msg.body}</p>
-          <button onClick={() => setActiveView('home')} style={{ padding: '12px 28px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 12, border: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
+          <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--nan-text)', marginBottom: 12 }}>{msg.title}</div>
+          <p style={{ fontSize: 15, color: TEXT2, marginBottom: 28 }}>{msg.body}</p>
+          <button onClick={() => setActiveView('home')} style={{ padding: '12px 28px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 12, border: 'none', fontFamily: FONT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
             Go to NAN
           </button>
         </div>
@@ -226,7 +226,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
     <FullPage>
       {/* NAN wordmark */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 }}>
-        <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--nan-text)' }}>NAN</span>
+        <span style={{ fontSize: 17, fontWeight: 800, color: 'var(--nan-text)' }}>NAN</span>
         <span style={{ fontSize: 11, color: TEXT3, background: SURFACE, padding: '3px 10px', borderRadius: 20, fontWeight: 600 }}>Arc</span>
       </div>
 
@@ -247,11 +247,11 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
         </div>
 
         {/* Amount */}
-        <div style={{ fontSize: 36, fontWeight: 800, color: '#fff', fontFamily: FONT, letterSpacing: '-1px', marginBottom: 4 }}>
+        <div style={{ fontSize: 32, fontWeight: 800, color: '#fff', fontFamily: FONT, letterSpacing: '-1px', marginBottom: 4 }}>
           {amount ? `${formatUSDC(parseFloat(amount))} USDC` : 'Any amount'}
         </div>
         {(storedReq?.title || params.note) && (
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', marginBottom: 12 }}>
+          <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.6)', marginBottom: 12 }}>
             "{storedReq?.title ?? params.note}"
           </div>
         )}
@@ -274,7 +274,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
       {/* Not connected */}
       {!address && (
         <div style={{ background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 14, padding: '16px', marginBottom: 16, textAlign: 'center' }}>
-          <p style={{ fontSize: 14, color: BLACK, fontWeight: 600, fontFamily: FONT, marginBottom: 4 }}>Connect a wallet to pay</p>
+          <p style={{ fontSize: 15, color: BLACK, fontWeight: 600, fontFamily: FONT, marginBottom: 4 }}>Connect a wallet to pay</p>
           <p style={{ fontSize: 12, color: TEXT2, marginBottom: 14 }}>You need a connected wallet to send USDC on Arc.</p>
           <button
             onClick={() => setActiveView('wallet')}
@@ -315,7 +315,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
                   value={amount}
                   onChange={e => { setAmount(e.target.value); setAmountError('') }}
                   autoFocus
-                  style={{ flex: 1, padding: '10px 12px', border: '1px solid var(--nan-bdr)', borderRadius: 10, fontFamily: FONT, fontSize: 16, fontWeight: 600, background: 'var(--nan-surface2)', color: 'var(--nan-text)', outline: 'none' }}
+                  style={{ flex: 1, padding: '10px 12px', border: '1px solid var(--nan-bdr)', borderRadius: 10, fontFamily: FONT, fontSize: 17, fontWeight: 600, background: 'var(--nan-surface2)', color: 'var(--nan-text)', outline: 'none' }}
                   placeholder="0.00"
                 />
                 <button
@@ -376,7 +376,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
           style={{
             width: '100%', padding: '16px', background: (!amount || parseFloat(amount) <= 0) ? 'var(--nan-surface)' : 'var(--nan-blue)',
             color: (!amount || parseFloat(amount) <= 0) ? TEXT3 : '#fff',
-            border: 'none', borderRadius: 14, fontFamily: FONT, fontSize: 16, fontWeight: 800,
+            border: 'none', borderRadius: 14, fontFamily: FONT, fontSize: 17, fontWeight: 800,
             cursor: (!amount || parseFloat(amount) <= 0) ? 'default' : 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             transition: 'all 0.15s', letterSpacing: '-0.01em',

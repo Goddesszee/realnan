@@ -259,7 +259,7 @@ export function BatchPayrollPage() {
           }}
         >
           <div style={{ width: 56, height: 56, borderRadius: 28, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}><Upload size={24} color={BLUE} /></div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Upload a CSV file</div>
+          <div style={{ fontSize: 17, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Upload a CSV file</div>
           <div style={{ fontSize: 13, color: T2 }}>Tap to choose a file · columns: name, address, amount</div>
           <input ref={fileRef} type="file" accept=".csv,.txt" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f) }} />
         </div>
@@ -299,7 +299,7 @@ export function BatchPayrollPage() {
 
           {totalAmount > 0 && (
             <div style={{ margin: '-6px 2px 12px', textAlign: 'right' }}>
-              <LocalWorth amount={totalAmount} /> <span style={{ fontSize: 11.5, color: T3 }}>at the live rate</span>
+              <LocalWorth amount={totalAmount} /> <span style={{ fontSize: 11, color: T3 }}>at the live rate</span>
             </div>
           )}
 
@@ -328,7 +328,7 @@ export function BatchPayrollPage() {
                     )}
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: valid ? TEXT : AMBER, fontVariantNumeric: 'tabular-nums' }}>{row.amount || '-'}</div>
+                    <div style={{ fontSize: 17, fontWeight: 700, color: valid ? TEXT : AMBER, fontVariantNumeric: 'tabular-nums' }}>{row.amount || '-'}</div>
                     <div style={{ fontSize: 12, color: T2 }}>USDC</div>
                   </div>
                   {!running && (
@@ -346,7 +346,7 @@ export function BatchPayrollPage() {
             <div style={{ background: 'rgba(34,197,94,0.08)', border: `1px solid rgba(34,197,94,0.25)`, borderRadius: 14, padding: '16px 18px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
               <CheckCircle2 size={22} color={GREEN} />
               <div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Payroll complete</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Payroll complete</div>
                 <div style={{ fontSize: 12, color: T2 }}>
                   {doneCount} sent{failedCount > 0 ? `, ${failedCount} failed` : ''}
                 </div>
@@ -357,7 +357,7 @@ export function BatchPayrollPage() {
           {/* Action row */}
           <div style={{ display: 'flex', gap: 8 }}>
             {!running && (
-              <button onClick={() => { setRows([]); setDone(false) }} style={{ flex: 1, height: 50, background: SURF, color: TEXT, border: 'none', boxShadow: '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)', borderRadius: 25, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+              <button onClick={() => { setRows([]); setDone(false) }} style={{ flex: 1, height: 50, background: SURF, color: TEXT, border: 'none', boxShadow: '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)', borderRadius: 25, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
                 {done ? 'New batch' : 'Clear all'}
               </button>
             )}

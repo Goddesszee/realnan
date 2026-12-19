@@ -220,7 +220,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
           {!query && recentSearches.length > 0 && (
             <div style={{ marginBottom: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 8px 6px' }}>
-                <span style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Recent</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Recent</span>
                 <button onClick={clearSearches} style={{ fontSize: 11, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}>Clear</button>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 4px 8px' }}>
@@ -238,7 +238,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
           {/* Grouped results */}
           {Object.entries(grouped).map(([category, items]) => (
             <div key={category} style={{ marginBottom: 4 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '6px 10px 4px' }}>{category}</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '6px 10px 4px' }}>{category}</div>
               {items.map(r => {
                 const idx = results.indexOf(r)
                 const active = idx === cursor
@@ -262,7 +262,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
                       <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{r.title}</div>
                       <div style={{ fontSize: 11, color: C.t3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.subtitle}</div>
                     </div>
-                    {active && <kbd style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '2px 6px', fontSize: 10, color: C.t3 }}>↵</kbd>}
+                    {active && <kbd style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '2px 6px', fontSize: 11, color: C.t3 }}>↵</kbd>}
                   </button>
                 )
               })}
@@ -271,7 +271,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
 
           {query && results.length === 0 && (
             <div style={{ padding: '32px 16px', textAlign: 'center' }}>
-              <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 6 }}>No results</div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 6 }}>No results</div>
               <div style={{ fontSize: 12, color: C.t3 }}>Try different keywords</div>
             </div>
           )}
@@ -281,7 +281,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
         <div style={{ flexShrink: 0, borderTop: `1px solid ${C.bdr}`, padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
           {[['↑↓', 'Navigate'], ['↵', 'Open'], ['Esc', 'Close']].map(([key, label]) => (
             <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, color: C.t3, fontFamily: 'var(--nan-mono)' }}>{key}</kbd>
+              <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 11, color: C.t3, fontFamily: 'var(--nan-mono)' }}>{key}</kbd>
               <span style={{ fontSize: 11, color: C.t3 }}>{label}</span>
             </div>
           ))}
@@ -653,7 +653,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 28, paddingRight: 28, gap: 16, minWidth: 0 }}>
             {/* Page title */}
             <div style={{
-              fontSize: 14, fontWeight: 600, color: C.text,
+              fontSize: 15, fontWeight: 600, color: C.text,
               letterSpacing: '-0.01em',
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
@@ -684,7 +684,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <Search size={13} color={C.t3} />
                 <span style={{ flex: 1 }}>Search…</span>
-                <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, fontFamily: 'var(--nan-mono)', color: C.t3, flexShrink: 0 }}>⌘K</kbd>
+                <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 11, fontFamily: 'var(--nan-mono)', color: C.t3, flexShrink: 0 }}>⌘K</kbd>
               </button>
               <NotificationBell color={C.t2} />
             </div>
@@ -705,7 +705,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 12 }}>
               {SIDEBAR_SECTIONS.map(section => (
                 <div key={section.title} style={{ marginBottom: 4 }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
                   {section.items.map(({ id, label, Icon, desc }) => (
                     <SideNavBtn
                       key={`${id}-${label}`}
@@ -818,7 +818,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span aria-hidden="true" style={{ width: 46, height: 28, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? C.blueDim : 'transparent', transition: 'background .15s' }}>
                 <Icon size={21} strokeWidth={active ? 2.3 : 1.8} />
               </span>
-              <span style={{ fontSize: 10.5, fontWeight: active ? 700 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
+              <span style={{ fontSize: 11, fontWeight: active ? 700 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
             </button>
           ))}
         </div>

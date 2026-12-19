@@ -168,7 +168,7 @@ export function LandingPage() {
               width: '100%', height: 52,
               background: BLUE, color: '#fff',
               border: 'none', borderRadius: 16,
-              fontSize: 16, fontWeight: 700,
+              fontSize: 17, fontWeight: 700,
               cursor: 'pointer', fontFamily: F,
               boxShadow: '0 6px 24px rgba(22,119,255,0.40)',
               letterSpacing: '-0.01em',
@@ -232,7 +232,7 @@ export function LandingPage() {
         </h1>
 
         <p style={{
-          fontSize: 16, color: T2,
+          fontSize: 17, color: T2,
           lineHeight: 1.65, marginBottom: 40, maxWidth: 380,
           opacity: fading ? 0 : 1, transition: 'opacity 0.25s',
         }}>
@@ -245,7 +245,7 @@ export function LandingPage() {
             style={{
               height: 54, background: BLUE, color: '#fff',
               border: 'none', borderRadius: 14,
-              fontSize: 16, fontWeight: 700,
+              fontSize: 17, fontWeight: 700,
               cursor: 'pointer', fontFamily: F,
               boxShadow: '0 6px 24px rgba(22,119,255,0.30)',
             }}

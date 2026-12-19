@@ -106,7 +106,7 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
       <Row
         C={C} divider onClick={onRewards} label="Rewards"
         icon={<Disc C={C} Icon={Gift} />} name="Rewards" sub="USDC"
-        right={<span style={{ fontSize: 14, fontWeight: 600, color: C.blue }}>View</span>}
+        right={<span style={{ fontSize: 15, fontWeight: 600, color: C.blue }}>View</span>}
       />
     </section>
   )

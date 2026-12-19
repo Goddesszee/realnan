@@ -70,7 +70,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
           <span style={{ width: 30, height: 30, borderRadius: 10, flexShrink: 0, background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <AtSign size={17} strokeWidth={2.4} />
           </span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', ...ellipsis }}>Claim your NAN name</span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', ...ellipsis }}>Claim your NAN name</span>
           <span style={{ flexShrink: 0, height: 30, padding: '0 8px 0 12px', borderRadius: 15, background: '#fff', color: C.blue, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 1 }}>
             Claim <ChevronRight size={14} strokeWidth={2.6} />
           </span>
@@ -120,7 +120,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14 }}>
         <div style={{
           flex: 1, minWidth: 0, height: 42, display: 'flex', alignItems: 'center', padding: '0 14px',
-          background: C.surf2, borderRadius: R.control, fontSize: 14, fontWeight: 600, color: C.t2, ...ellipsis,
+          background: C.surf2, borderRadius: R.control, fontSize: 15, fontWeight: 600, color: C.t2, ...ellipsis,
         }}>
           <span style={ellipsis}>nanarc.xyz/<span style={{ color: C.blue }}>@{handle}</span></span>
         </div>

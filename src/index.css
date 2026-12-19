@@ -581,7 +581,7 @@ a:hover{color:var(--text);}
   .bal-card{padding:14px!important;border-radius:16px!important;}
 
   /* Inputs â€” prevent iOS zoom */
-  input,select{font-size:16px!important;}
+  input,select{font-size:17px!important;}
   .swap-input{font-size:1.4rem!important;}
 
   /* Buttons */
@@ -678,7 +678,7 @@ a:hover{color:var(--text);}
 
   /* Agent input bar */
   #agentInput {
-    font-size: 16px !important;
+    font-size: 17px !important;
     padding: 12px 14px !important;
     border-radius: 14px !important;
   }
@@ -1016,7 +1016,7 @@ a:hover{color:var(--text);}
 
   /* Send/swap/bridge amount inputs â€” no iOS zoom */
   input[type="text"],input[type="number"],input[type="email"]{
-    font-size:16px !important;
+    font-size:17px !important;
   }
 
   /* Balance card â€” tighter but readable */
@@ -1058,7 +1058,7 @@ a:hover{color:var(--text);}
 
   /* Bridge page â€” chain selector */
   #bridgeChainSel{
-    font-size:14px !important;
+    font-size:15px !important;
     width:100% !important;
   }
 
@@ -1211,7 +1211,7 @@ a:hover{color:var(--text);}
 
   /* â”€â”€ All inputs â€” prevent iOS zoom â”€â”€ */
   input,select,textarea{
-    font-size:16px !important;
+    font-size:17px !important;
     min-height:46px !important;
   }
   /* Exception: large number inputs */
@@ -1347,7 +1347,7 @@ a:hover{color:var(--text);}
 
   /* â”€â”€ Bridge select â”€â”€ */
   #bridgeChainSelect{
-    font-size:16px !important;
+    font-size:17px !important;
     min-height:46px !important;
   }
 
@@ -1600,7 +1600,7 @@ a:hover{color:var(--text);}
     overflow: hidden !important;
   }
   .net-pill {
-    font-size: 10px !important;
+    font-size: 11px !important;
     padding: 3px 7px !important;
     white-space: nowrap !important;
     max-width: 90px !important;
@@ -1642,7 +1642,7 @@ a:hover{color:var(--text);}
     font-weight: 700 !important;
   }
   .net-pill {
-    font-size: 10px !important;
+    font-size: 11px !important;
     padding: 4px 8px !important;
     white-space: nowrap !important;
     line-height: 1 !important;

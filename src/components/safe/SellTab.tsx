@@ -90,10 +90,10 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
   const startOver = () => { setLink(''); setItem(''); setDesc(''); setDelivery(''); setAmount(''); setTouched(false) }
 
   const label = { display: 'block', fontSize: 13, fontWeight: 500, color: C.t2, marginBottom: 8 } as const
-  const field = (invalid = false) => ({ width: '100%', boxSizing: 'border-box', minHeight: 50, padding: '0 16px', borderRadius: 14, border: `1px solid ${invalid ? C.red : 'transparent'}`, background: C.isDark ? C.surf2 : 'rgba(22,119,255,0.06)', color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }) as const
-  const help = (text: string, tone: 'err' | 'hint' = 'hint') => text ? <div role={tone === 'err' ? 'alert' : undefined} style={{ marginTop: 6, fontSize: 12.5, color: tone === 'err' ? C.red : C.t3, lineHeight: 1.45 }}>{text}</div> : null
+  const field = (invalid = false) => ({ width: '100%', boxSizing: 'border-box', minHeight: 50, padding: '0 16px', borderRadius: 14, border: `1px solid ${invalid ? C.red : 'transparent'}`, background: C.isDark ? C.surf2 : 'rgba(22,119,255,0.06)', color: C.text, fontFamily: F, fontSize: 17, outline: 'none' }) as const
+  const help = (text: string, tone: 'err' | 'hint' = 'hint') => text ? <div role={tone === 'err' ? 'alert' : undefined} style={{ marginTop: 6, fontSize: 12, color: tone === 'err' ? C.red : C.t3, lineHeight: 1.45 }}>{text}</div> : null
   const pill = (c: Cur, text: string) => (
-    <button type="button" onClick={() => { setCur(c); reset() }} aria-pressed={cur === c} style={{ height: 28, minHeight: 0, padding: '0 12px', borderRadius: 14, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 600, background: cur === c ? C.surf : 'transparent', color: cur === c ? C.blue : C.t2, boxShadow: cur === c ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{text}</button>
+    <button type="button" onClick={() => { setCur(c); reset() }} aria-pressed={cur === c} style={{ height: 28, minHeight: 0, padding: '0 12px', borderRadius: 14, border: 'none', fontFamily: F, fontSize: 12, fontWeight: 600, background: cur === c ? C.surf : 'transparent', color: cur === c ? C.blue : C.t2, boxShadow: cur === c ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{text}</button>
   )
   const row = (name: string, value: string, strong = false) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '9px 0', fontSize: strong ? 15 : 14, fontWeight: strong ? 700 : 500, color: strong ? C.text : C.t2 }}>
@@ -107,8 +107,8 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
           <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={22} /></span>
           <div>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Create a secure sale</h2>
-            <p style={{ margin: '4px 0 0', fontSize: 13.5, color: C.t2, lineHeight: 1.5 }}>Create a payment link, receive payment securely and get paid after buyer confirmation.</p>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Create a secure sale</h2>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Create a payment link, receive payment securely and get paid after buyer confirmation.</p>
           </div>
         </div>
 
@@ -117,7 +117,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
             <li key={s.n} style={{ padding: '10px 10px 12px', borderRadius: 14, background: C.surf2, minWidth: 0 }}>
               <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 11, background: C.blue, color: '#fff', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>{s.n}</span>
               <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{s.title}</div>
-              <div style={{ fontSize: 11.5, color: C.t2, lineHeight: 1.4, marginTop: 2 }}>{s.body}</div>
+              <div style={{ fontSize: 11, color: C.t2, lineHeight: 1.4, marginTop: 2 }}>{s.body}</div>
             </li>
           ))}
         </ol>
@@ -138,7 +138,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
           </div>
         </div>
         <div style={{ position: 'relative' }}>
-          <span aria-hidden="true" style={{ position: 'absolute', left: 16, top: 0, bottom: 0, display: 'flex', alignItems: 'center', fontSize: 16, fontWeight: 600, color: C.t2 }}>{SYMBOL[cur]}</span>
+          <span aria-hidden="true" style={{ position: 'absolute', left: 16, top: 0, bottom: 0, display: 'flex', alignItems: 'center', fontSize: 17, fontWeight: 600, color: C.t2 }}>{SYMBOL[cur]}</span>
           <input id="sale-price" value={groupDigits(amount)} onChange={e => { setAmount(cleanAmount(e.target.value)); reset() }} inputMode="decimal" autoComplete="off" placeholder={cur === 'NGN' ? '15,000' : '0.00'} aria-invalid={!!priceError} style={{ ...field(!!priceError), paddingLeft: 36, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} />
         </div>
         {help(priceError, 'err')}
@@ -163,7 +163,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
             <div style={{ marginTop: 4, fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Send it to your buyer. Nothing is charged until they pay.</div>
           </div>
         ) : (
-          <button onClick={make} disabled={rateLoading || (touched && !valid) || !address} style={{ marginTop: 20, width: '100%', height: 52, minHeight: 0, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 8px 20px rgba(22,119,255,0.28)', opacity: (rateLoading || (touched && !valid) || !address) ? 0.45 : 1 }}>
+          <button onClick={make} disabled={rateLoading || (touched && !valid) || !address} style={{ marginTop: 20, width: '100%', height: 52, minHeight: 0, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 8px 20px rgba(22,119,255,0.28)', opacity: (rateLoading || (touched && !valid) || !address) ? 0.45 : 1 }}>
             {rateLoading ? <><Spin /> Loading rate…</> : <><Link2 size={18} /> Create secure payment link</>}
           </button>
         )}
@@ -174,14 +174,14 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
           <div style={{ marginTop: 14 }}>
             <button onClick={() => shareOnWhatsApp(`${message}\n${link}`)} style={{ width: '100%', height: 48, minHeight: 0, borderRadius: 24, border: 'none', background: '#25D366', color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><MessageCircle size={18} /> Send on WhatsApp</button>
             <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-              <button onClick={copy} style={{ flex: 1, height: 46, minHeight: 0, borderRadius: 23, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>{copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy link'}</button>
-              <button onClick={() => { void shareLink({ title: 'Pay safely', text: message, url: link }) }} style={{ flex: 1, height: 46, minHeight: 0, borderRadius: 23, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Share2 size={16} /> More</button>
+              <button onClick={copy} style={{ flex: 1, height: 46, minHeight: 0, borderRadius: 23, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>{copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy link'}</button>
+              <button onClick={() => { void shareLink({ title: 'Pay safely', text: message, url: link }) }} style={{ flex: 1, height: 46, minHeight: 0, borderRadius: 23, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Share2 size={16} /> More</button>
             </div>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 14, borderRadius: 16, background: '#fff', marginTop: 12 }}>
               <QRCodeSVG value={link} size={150} level="M" />
             </div>
-            <div style={{ marginTop: 6, textAlign: 'center', fontSize: 12.5, color: C.t3 }}>Show this QR code for in-person sales.</div>
-            <button onClick={startOver} style={{ marginTop: 12, width: '100%', height: 44, minHeight: 0, borderRadius: 22, border: `1px solid ${C.bdr2}`, background: 'transparent', color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600 }}>Create another link</button>
+            <div style={{ marginTop: 6, textAlign: 'center', fontSize: 12, color: C.t3 }}>Show this QR code for in-person sales.</div>
+            <button onClick={startOver} style={{ marginTop: 12, width: '100%', height: 44, minHeight: 0, borderRadius: 22, border: `1px solid ${C.bdr2}`, background: 'transparent', color: C.blue, fontFamily: F, fontSize: 15, fontWeight: 600 }}>Create another link</button>
           </div>
         )}
       </section>
@@ -192,7 +192,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
             <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>Incoming orders</h2>
             {incoming.length > 0 && <span style={{ fontSize: 13, color: C.t2 }}>{incoming.length} {incoming.length === 1 ? 'order' : 'orders'}</span>}
           </div>
-          {error && <div role="alert" style={{ ...cardBox(C), fontSize: 13.5, color: C.red }}>{error} <button onClick={reload} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13.5, fontWeight: 600, padding: 0, minHeight: 0 }}>Retry</button></div>}
+          {error && <div role="alert" style={{ ...cardBox(C), fontSize: 13, color: C.red }}>{error} <button onClick={reload} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13, fontWeight: 600, padding: 0, minHeight: 0 }}>Retry</button></div>}
           {loading && incoming.length === 0 && !error && <SkeletonCards C={C} />}
           {!loading && !error && incoming.length === 0 && (
             <div style={cardBox(C)}>

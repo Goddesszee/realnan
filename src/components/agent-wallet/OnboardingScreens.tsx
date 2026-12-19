@@ -47,7 +47,7 @@ export function BackButton({ onBack, C }: { onBack: () => void; C: ReturnType<ty
       }}
     >
       <ArrowLeft size={18} color={C.t2} strokeWidth={2} />
-      <span style={{ fontSize: 14, color: C.t2, fontWeight: 500 }}>Back</span>
+      <span style={{ fontSize: 15, color: C.t2, fontWeight: 500 }}>Back</span>
     </button>
   )
 }
@@ -174,7 +174,7 @@ export function EmailScreen({ onBack, onSend, C }: {
         <h2 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', margin: '0 0 8px', color: C.text }}>
           Set up your Agent Wallet
         </h2>
-        <p style={{ fontSize: 14, color: C.t2, lineHeight: 1.6, margin: 0 }}>
+        <p style={{ fontSize: 15, color: C.t2, lineHeight: 1.6, margin: 0 }}>
           Enter your email to receive a verification code.<br />
           Your agent will have a dedicated USDC wallet on Arc.
         </p>
@@ -197,7 +197,7 @@ export function EmailScreen({ onBack, onSend, C }: {
           style={{
             width: '100%', padding: '15px 16px 15px 46px',
             border: `1.5px solid ${error ? '#EF4444' : focused ? BLUE : C.bdr}`,
-            borderRadius: 14, fontSize: 16, fontFamily: F,
+            borderRadius: 14, fontSize: 17, fontFamily: F,
             color: C.text, background: C.surf, outline: 'none',
             boxSizing: 'border-box', transition: 'border-color 0.2s',
             boxShadow: focused ? `0 0 0 3px rgba(22,119,255,0.12)` : 'none',
@@ -261,10 +261,10 @@ export function OtpSentScreen({ email, onVerify, onResend, onChangeEmail, C }: {
 
   return (
     <div style={{ fontFamily: F }}>
-      <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: C.text }}>
+      <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: C.text }}>
         Check your inbox
       </h2>
-      <p style={{ fontSize: 14, color: C.t2, marginBottom: 22, lineHeight: 1.55 }}>
+      <p style={{ fontSize: 15, color: C.t2, marginBottom: 22, lineHeight: 1.55 }}>
         A verification code was sent to <strong style={{ color: C.text }}>{email}</strong>.<br />
         Tap the button below. A popup will open where you enter the code.
       </p>
@@ -318,10 +318,10 @@ export function EduScreen({ onSetup, C }: { onSetup: () => void; C: ReturnType<t
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
           <WalletIllustration size={88} />
         </div>
-        <h1 style={{ fontSize: 26, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', margin: '0 0 10px', fontFamily: F }}>
+        <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', margin: '0 0 10px', fontFamily: F }}>
           Your Agent Wallet
         </h1>
-        <p style={{ fontSize: 14, color: C.t2, lineHeight: 1.6, margin: '0 auto', maxWidth: 320 }}>
+        <p style={{ fontSize: 15, color: C.t2, lineHeight: 1.6, margin: '0 auto', maxWidth: 320 }}>
           A dedicated wallet your NAN Agent can use to make payments on your behalf.
         </p>
       </div>
@@ -359,7 +359,7 @@ export function SetupScreen({ onCreate, C }: { onCreate: () => void; C: ReturnTy
   return (
     <div style={{ fontFamily: F }}>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: '-0.02em', marginBottom: 8, margin: '0 0 8px' }}>
+        <h1 style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.02em', marginBottom: 8, margin: '0 0 8px' }}>
           Create your Agent Wallet
         </h1>
         <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.6, margin: 0 }}>
@@ -474,7 +474,7 @@ export function SuccessScreen({ address, walletId, onDashboard, C }: {
         <div style={{ width: 68, height: 68, borderRadius: 22, margin: '0 auto 16px', background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(16,185,129,0.3)' }}>
           <CheckCircle size={32} color={GREEN} strokeWidth={1.8} />
         </div>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: '-0.02em', margin: '0 0 8px' }}>
+        <h1 style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.02em', margin: '0 0 8px' }}>
           Your Agent Wallet is ready
         </h1>
         <p style={{ fontSize: 13, color: C.t2, margin: 0 }}>Your NAN Agent now has a dedicated wallet.</p>
@@ -551,7 +551,7 @@ export function ErrorScreen({ message, onRetry, C }: { message: string; onRetry:
         {message || 'Could not set up your Agent Wallet. Your main NAN balance has not been affected.'}
       </p>
       <PrimaryBtn label="Try Again" onClick={onRetry} C={C} />
-      <button onClick={() => setActiveView('support')} style={{ width: '100%', marginTop: 12, background: 'none', border: `1px solid ${C.bdr}`, borderRadius: 14, height: 48, fontSize: 14, fontWeight: 600, color: C.t2, fontFamily: F, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+      <button onClick={() => setActiveView('support')} style={{ width: '100%', marginTop: 12, background: 'none', border: `1px solid ${C.bdr}`, borderRadius: 14, height: 48, fontSize: 15, fontWeight: 600, color: C.t2, fontFamily: F, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
         Contact Support
       </button>
     </div>

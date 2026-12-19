@@ -34,7 +34,7 @@ export function NanSelect({ value, onChange, options, placeholder = 'Select…',
     gap: 8, padding: '10px 12px', borderRadius: 10,
     border: `1px solid ${C.bdr}`, background: C.surf2,
     cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
-    fontSize: 14, fontWeight: 600, color: selected ? C.text : C.t3,
+    fontSize: 15, fontWeight: 600, color: selected ? C.text : C.t3,
     fontFamily: "var(--nan-font)", minHeight: 42,
     ...style,
   }
@@ -62,7 +62,7 @@ export function NanSelect({ value, onChange, options, placeholder = 'Select…',
           >
             {/* Handle */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px 12px' }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{label ?? placeholder}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{label ?? placeholder}</div>
               <button type="button" onClick={() => setOpen(false)} style={{ width: 28, height: 28, borderRadius: 8, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
                 <X size={14} color={C.t3} />
               </button>
@@ -151,7 +151,7 @@ export function NanDatePicker({ value, onChange, label, placeholder = 'Select da
           style={{
             width: '100%', padding: '11px 10px', background: item.value === current ? C.blue + '18' : 'none',
             border: 'none', borderBottom: `1px solid ${C.bdr}`, cursor: 'pointer',
-            fontSize: 14, fontWeight: item.value === current ? 700 : 500,
+            fontSize: 15, fontWeight: item.value === current ? 700 : 500,
             color: item.value === current ? C.blue : C.text,
             WebkitTapHighlightColor: 'transparent',
           }}
@@ -167,7 +167,7 @@ export function NanDatePicker({ value, onChange, label, placeholder = 'Select da
     gap: 8, padding: '10px 12px', borderRadius: 10,
     border: `1px solid ${C.bdr}`, background: C.surf2,
     cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
-    fontSize: 14, fontWeight: 600, color: displayValue ? C.text : C.t3,
+    fontSize: 15, fontWeight: 600, color: displayValue ? C.text : C.t3,
     fontFamily: "var(--nan-font)", minHeight: 42, width: '100%',
     ...style,
   }

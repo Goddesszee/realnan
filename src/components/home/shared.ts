@@ -5,6 +5,9 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 export const F = "var(--nan-font)"
 export const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
+/** The app's type scale (px). Every inline fontSize in the app uses one of these. Same values as the --nan-fs-* tokens. */
+export const FS = { micro: 11, label: 12, caption: 13, body: 15, lead: 17, title: 20, h2: 24, h1: 28, big: 32, display: 40 } as const
+
 /** Financial figures always use tabular numerals so digits line up. */
 export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
 

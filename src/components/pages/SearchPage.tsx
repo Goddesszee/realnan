@@ -124,7 +124,7 @@ export function SearchPage() {
                       <r.icon size={16} color={r.iconColor} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{r.title}</div>
+                      <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{r.title}</div>
                       <div style={{ fontSize: 12, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.subtitle}</div>
                     </div>
                     <ArrowRight size={14} color={C.t3} />
@@ -142,7 +142,7 @@ export function SearchPage() {
           <div style={{ width: 52, height: 52, borderRadius: 16, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <Search size={22} color={C.t3} />
           </div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>Nothing found</div>
+          <div style={{ fontSize: 17, fontWeight: 600, color: C.text, marginBottom: 6 }}>Nothing found</div>
           <div style={{ fontSize: 13, color: C.t3, lineHeight: 1.6, maxWidth: 260, margin: '0 auto 20px' }}>
             We couldn't find anything matching "{query}". Try different keywords.
           </div>

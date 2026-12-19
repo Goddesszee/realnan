@@ -28,7 +28,7 @@ export function AddNameSheet({ C, onClose }: { C: NanTheme; onClose: () => void 
   return (
     <AccountsSheet C={C} title="What should we call you?" onClose={onClose}>
       <form onSubmit={e => { e.preventDefault(); void save() }} style={{ fontFamily: F, paddingBottom: 8 }}>
-        <p style={{ margin: '0 0 12px', fontSize: 13.5, lineHeight: 1.5, color: C.t2 }}>
+        <p style={{ margin: '0 0 12px', fontSize: 13, lineHeight: 1.5, color: C.t2 }}>
           This is the name you will see on Home. When you claim a NAN name, that name is shown instead.
         </p>
         <input
@@ -39,7 +39,7 @@ export function AddNameSheet({ C, onClose }: { C: NanTheme; onClose: () => void 
           aria-label="Your name"
           maxLength={40}
           autoComplete="given-name"
-          style={{ width: '100%', boxSizing: 'border-box', height: 48, padding: '0 14px', borderRadius: 12, border: `1px solid ${C.bdr2}`, background: C.surf2, color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }}
+          style={{ width: '100%', boxSizing: 'border-box', height: 48, padding: '0 14px', borderRadius: 12, border: `1px solid ${C.bdr2}`, background: C.surf2, color: C.text, fontFamily: F, fontSize: 17, outline: 'none' }}
         />
         <button
           type="submit"

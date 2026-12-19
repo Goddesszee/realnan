@@ -57,7 +57,7 @@ function TradeHeader({ tab, setTab, c, bridgeAvailable }: {
           <div style={{ fontSize: 15, fontWeight: 800, color: c.text, letterSpacing: '-0.03em', lineHeight: 1 }}>
             {tab === 'swap' ? 'Swap' : 'Bridge'}
           </div>
-          <div style={{ fontSize: 10, color: c.t3, marginTop: 2, lineHeight: 1 }}>
+          <div style={{ fontSize: 11, color: c.t3, marginTop: 2, lineHeight: 1 }}>
             {tab === 'swap'
               ? 'Exchange tokens on Arc'
               : 'Move USDC across chains'}
@@ -157,7 +157,7 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         marginBottom: 6,
       }}>
-        <span style={{ fontSize: 10, fontWeight: 700, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>
+        <span style={{ fontSize: 11, fontWeight: 700, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>
           Recent
         </span>
         <button
@@ -201,7 +201,7 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
                   <div style={{ fontSize: 12, fontWeight: 600, color: c.text, lineHeight: 1.2 }}>
                     {a.description ?? (a.type === 'swap' ? 'Swap' : 'Bridge')}
                   </div>
-                  <div style={{ fontSize: 10, color: c.t3, marginTop: 1 }}>
+                  <div style={{ fontSize: 11, color: c.t3, marginTop: 1 }}>
                     {a.timestamp instanceof Date
                       ? a.timestamp.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
                       : ''}
@@ -213,7 +213,7 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
                   {a.sign === '-' ? '-' : '+'}{a.amount?.toFixed(2) ?? '-'}
                 </div>
                 <div style={{
-                  fontSize: 10, fontWeight: 600, marginTop: 1,
+                  fontSize: 11, fontWeight: 600, marginTop: 1,
                   textTransform: 'capitalize' as const,
                   color: statusColor(a.status ?? ''),
                 }}>

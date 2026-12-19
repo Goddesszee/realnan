@@ -52,13 +52,13 @@ export function AdminKycPanel() {
     <div style={{ fontFamily: SANS }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
         <div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--nan-text)' }}>Identity checks</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--nan-text)' }}>Identity checks</div>
           <div style={{ fontSize: 13, color: 'var(--nan-text3)' }}>{waiting} waiting. Contact the person to confirm their details, then approve or reject.</div>
         </div>
         <button style={btn} onClick={() => void load()}>Refresh</button>
       </div>
       {error && <div role="alert" style={{ ...card, color: '#EF4444', fontSize: 13 }}>{error}</div>}
-      {items.length === 0 && !error && <div style={{ ...card, color: 'var(--nan-text3)', fontSize: 14 }}>No identity checks yet.</div>}
+      {items.length === 0 && !error && <div style={{ ...card, color: 'var(--nan-text3)', fontSize: 15 }}>No identity checks yet.</div>}
       {items.map(i => {
         const digits = i.phone.replace(/\D/g, '')
         return (
@@ -79,7 +79,7 @@ export function AdminKycPanel() {
                   <a style={btn} href={`tel:${i.phone}`}>Call</a>
                 </div>
                 <input value={reason[i.address] ?? ''} onChange={e => setReason(r => ({ ...r, [i.address]: e.target.value }))} placeholder="Reason, shown to the person if you reject"
-                  style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 14, marginBottom: 10 }} />
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 15, marginBottom: 10 }} />
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button style={{ ...btn, background: BLUE, color: '#fff', border: 'none' }} disabled={busy === i.address} onClick={() => void decide(i.address, 'approve')}>Approve</button>
                   <button style={{ ...btn, color: '#EF4444' }} disabled={busy === i.address} onClick={() => void decide(i.address, 'reject')}>Reject</button>

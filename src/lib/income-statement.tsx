@@ -129,7 +129,7 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
           <div style={{ fontSize: 17, fontWeight: 700 }}>Income statement</div>
           <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, #9CA3AF)', fontSize: 24, cursor: 'pointer', lineHeight: 1, minWidth: 40, minHeight: 40 }}>×</button>
         </div>
-        <div style={{ fontSize: 14, color: 'var(--nan-text2, #6B7280)', margin: '4px 0 16px', lineHeight: 1.5 }}>
+        <div style={{ fontSize: 15, color: 'var(--nan-text2, #6B7280)', margin: '4px 0 16px', lineHeight: 1.5 }}>
           A PDF summary of the payments you received, handy as proof of income. Choose a period.
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 18 }}>
@@ -137,7 +137,7 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
             const on = o.id === period
             return (
               <button key={o.id} onClick={() => setPeriod(o.id)} aria-pressed={on}
-                style={{ minHeight: 48, borderRadius: 14, border: on ? '1.5px solid #1677FF' : '1.5px solid transparent', background: on ? 'rgba(22,119,255,0.08)' : 'var(--nan-surface2, #F1F4F9)', color: on ? '#1677FF' : 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                style={{ minHeight: 48, borderRadius: 14, border: on ? '1.5px solid #1677FF' : '1.5px solid transparent', background: on ? 'rgba(22,119,255,0.08)' : 'var(--nan-surface2, #F1F4F9)', color: on ? '#1677FF' : 'inherit', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
                 {o.label}
               </button>
             )

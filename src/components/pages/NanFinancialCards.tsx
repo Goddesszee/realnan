@@ -97,13 +97,13 @@ export function BalanceCard({ data }: { data: BalanceCardData }) {
                 <Zap size={11} color={BLUE} />
                 <span style={{ fontSize:12, fontWeight:600, color:TEXT2 }}>Cross-chain USDC</span>
                 {nonZeroChains.length > 0 && (
-                  <span style={{ fontSize:10, fontWeight:700, color:BLUE, background:'rgba(22,119,255,0.1)', borderRadius:6, padding:'1px 6px' }}>
+                  <span style={{ fontSize:11, fontWeight:700, color:BLUE, background:'rgba(22,119,255,0.1)', borderRadius:6, padding:'1px 6px' }}>
                     {nonZeroChains.length} chain{nonZeroChains.length > 1 ? 's' : ''}
                   </span>
                 )}
               </div>
               <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-                <span style={{ fontSize:14, fontWeight:700, color:TEXT, fontFamily:F, fontVariantNumeric:'tabular-nums' }}>
+                <span style={{ fontSize:15, fontWeight:700, color:TEXT, fontFamily:F, fontVariantNumeric:'tabular-nums' }}>
                   {fmt2(totalCrossChain)} <span style={{ fontSize:11, fontWeight:500, color:TEXT3 }}>USDC</span>
                 </span>
                 {showChains ? <ChevronUp size={13} color={TEXT3} /> : <ChevronDown size={13} color={TEXT3} />}
@@ -168,7 +168,7 @@ export function SpendingCard({ data }: { data: SpendingCardData }) {
       </div>
       <div style={{ display:'flex', alignItems:'flex-end', justifyContent:'space-between', marginBottom:8 }}>
         <div>
-          <div style={{ fontSize:22, fontWeight:800, color:low?DANGER:TEXT, fontVariantNumeric:'tabular-nums', lineHeight:1 }}>
+          <div style={{ fontSize:20, fontWeight:800, color:low?DANGER:TEXT, fontVariantNumeric:'tabular-nums', lineHeight:1 }}>
             {fmt2(remaining)} <span style={{ fontSize:13, fontWeight:500, color:TEXT3 }}>USDC remaining</span>
           </div>
           <div style={{ fontSize:11, color:TEXT3, marginTop:3 }}>
@@ -351,12 +351,12 @@ export function QuoteCard({ data }: { data: QuoteCardData }) {
       </div>
       <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:10 }}>
         <div style={{ flex:1, background:SURF2, borderRadius:12, padding:'10px 12px', textAlign:'center' }}>
-          <div style={{ fontSize:18, fontWeight:800, color:TEXT, fontVariantNumeric:'tabular-nums' }}>{fmt2(data.fromAmount)}</div>
+          <div style={{ fontSize:17, fontWeight:800, color:TEXT, fontVariantNumeric:'tabular-nums' }}>{fmt2(data.fromAmount)}</div>
           <div style={{ fontSize:12, fontWeight:600, color:TEXT3, marginTop:2 }}>{data.fromSymbol}</div>
         </div>
         <ArrowRight size={16} color={TEXT3} style={{ flexShrink:0 }} />
         <div style={{ flex:1, background:'rgba(22,119,255,0.06)', border:'1px solid rgba(22,119,255,0.12)', borderRadius:12, padding:'10px 12px', textAlign:'center' }}>
-          <div style={{ fontSize:18, fontWeight:800, color:BLUE, fontVariantNumeric:'tabular-nums' }}>{fmt2(data.toAmount)}</div>
+          <div style={{ fontSize:17, fontWeight:800, color:BLUE, fontVariantNumeric:'tabular-nums' }}>{fmt2(data.toAmount)}</div>
           <div style={{ fontSize:12, fontWeight:600, color:TEXT3, marginTop:2 }}>{data.toSymbol}</div>
         </div>
       </div>
@@ -478,7 +478,7 @@ export function PurchaseApprovalCard({ data }: { data: PurchaseApprovalData }) {
   return (
     <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:'12px 14px' }}>
       <div style={{ fontSize:12, color:TEXT2, marginBottom:8, lineHeight:1.5 }}>{data.description}</div>
-      <div style={{ fontSize:16, fontWeight:800, color:TEXT, fontVariantNumeric:'tabular-nums', marginBottom:12 }}>
+      <div style={{ fontSize:17, fontWeight:800, color:TEXT, fontVariantNumeric:'tabular-nums', marginBottom:12 }}>
         {fmt2(data.amount)} <span style={{ fontSize:13, fontWeight:500, color:TEXT3 }}>{data.currency ?? 'USDC'}</span>
       </div>
       <div style={{ display:'flex', gap:8 }}>

@@ -42,7 +42,7 @@ function StatusBadge({ status }: { status: string }) {
         ? <Clock size={10} color={color} />
         : <XCircle size={10} color={color} />
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10, color, fontWeight: 600 }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, color, fontWeight: 600 }}>
       {icon} {status}
     </span>
   )
@@ -151,7 +151,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
 
         {/* Amount hero */}
         <div style={{ textAlign: 'center', padding: '8px 20px 16px', borderBottom: `1px solid ${C.bdr}`, flexShrink: 0 }}>
-          <div style={{ fontSize: 36, fontWeight: 800, color: isIn ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', Menlo, monospace", letterSpacing: '-0.03em' }}>
+          <div style={{ fontSize: 32, fontWeight: 800, color: isIn ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', Menlo, monospace", letterSpacing: '-0.03em' }}>
             {item.sign}{item.amount} USDC
           </div>
           <div style={{ fontSize: 13, color: C.t3, marginTop: 4 }}>{item.description}</div>
@@ -192,7 +192,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
             padding: '13px', borderRadius: 12,
             background: 'var(--nan-blue)', border: 'none', color: '#fff',
-            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "var(--nan-font)",
+            fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: "var(--nan-font)",
             boxShadow: '0 4px 16px rgba(22,119,255,0.28)',
           }}>
             <Download size={15} /> Download
@@ -201,7 +201,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
             padding: '13px', borderRadius: 12,
             background: C.surf2, border: `1px solid ${C.bdr}`, color: C.text,
-            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "var(--nan-font)",
+            fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: "var(--nan-font)",
           }}>
             <Share2 size={15} /> Share
           </button>
@@ -278,7 +278,7 @@ export function ActivityPage() {
       {receiptItem && <ReceiptModal item={receiptItem} onClose={() => setReceiptItem(null)} ownAddress={address} />}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', color: C.text, margin: 0 }}>Activity</h1>
+        <h1 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', color: C.text, margin: 0 }}>Activity</h1>
         <button
           onClick={handleRefresh}
           disabled={refreshing}
@@ -411,7 +411,7 @@ export function ActivityPage() {
                           {item.status && <StatusBadge status={item.status} />}
                           {/* Counterparty */}
                           {item.counterparty && (
-                            <span style={{ fontSize: 10, color: C.t3, fontFamily: MONO, overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 120 }}>
+                            <span style={{ fontSize: 11, color: C.t3, fontFamily: MONO, overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 120 }}>
                               {item.counterparty.startsWith('0x') && item.counterparty.length > 16
                                 ? `${item.counterparty.slice(0, 6)}…${item.counterparty.slice(-4)}`
                                 : item.counterparty}
@@ -425,7 +425,7 @@ export function ActivityPage() {
                         textAlign: 'right', flexShrink: 0,
                         display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5,
                       }}>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: isIn ? GREEN : RED, fontFamily: MONO }}>
+                        <div style={{ fontSize: 15, fontWeight: 700, color: isIn ? GREEN : RED, fontFamily: MONO }}>
                           {item.sign}{item.amount} USDC
                         </div>
 

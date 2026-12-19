@@ -92,7 +92,7 @@ function TokenPill({ token, onClick, c }: { token: Token; onClick: () => void; c
       }}>
       <TokenLogo symbol={token} size={18} />
       <span style={{ fontSize: 13, fontWeight: 700, color: c.text }}>{token}</span>
-      <span style={{ fontSize: 9, color: c.t3 }}>▾</span>
+      <span style={{ fontSize: 11, color: c.t3 }}>▾</span>
     </button>
   )
 }
@@ -151,7 +151,7 @@ function TokenModal({ current, exclude, onSelect, onClose, c }: {
                   <div style={{ fontSize: 13, fontWeight: 700, color: t === current ? c.blue : c.text }}>{t}</div>
                   <div style={{ fontSize: 11, color: c.t3 }}>
                     {TOKEN_META[t].label}
-                    {TOKEN_META[t].arcUnsupported && <span style={{ marginLeft: 5, fontSize: 10, color: '#F59E0B', fontWeight: 600 }}>· Not on Arc</span>}
+                    {TOKEN_META[t].arcUnsupported && <span style={{ marginLeft: 5, fontSize: 11, color: '#F59E0B', fontWeight: 600 }}>· Not on Arc</span>}
                   </div>
                 </div>
               </div>
@@ -202,7 +202,7 @@ function SlippagePanel({ slippageBps, onChange, onClose, c }: { slippageBps: num
               value={custom}
               onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); setCustom(v); const bps = Math.round(parseFloat(v || '0') * 100); if (bps > 0 && bps <= 5000) onChange(bps) }}
               aria-label="Custom slippage percentage"
-              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: c.text, fontSize: 14, fontWeight: 700, fontFamily: 'var(--nan-font)' }}
+              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: c.text, fontSize: 15, fontWeight: 700, fontFamily: 'var(--nan-font)' }}
             />
             <span style={{ fontSize: 13, color: c.t2, fontWeight: 600 }}>%</span>
           </div>
@@ -524,7 +524,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(16,185,129,0.10)', border: '1.5px solid rgba(16,185,129,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
           <CheckCircle size={22} color={c.green} strokeWidth={1.6} />
         </div>
-        <div style={{ fontSize: 18, fontWeight: 800, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Swap complete</div>
+        <div style={{ fontSize: 17, fontWeight: 800, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Swap complete</div>
         <div style={{ fontSize: 12, color: c.t2, marginBottom: 16 }}>Your tokens have been exchanged.</div>
         {txHash && (
           <a href={explorerUrl || `https://explorer.arc.io/tx/${txHash}`} target="_blank" rel="noreferrer"
@@ -532,7 +532,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             {txHash.slice(0, 14)}… <ExternalLink size={10} />
           </a>
         )}
-        <button onClick={reset} style={{ width: '100%', height: 46, background: c.blue, color: '#fff', border: 'none', borderRadius: 13, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)' }}>
+        <button onClick={reset} style={{ width: '100%', height: 46, background: c.blue, color: '#fff', border: 'none', borderRadius: 13, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)' }}>
           Swap again
         </button>
       </div>
@@ -546,7 +546,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       {/* ── Header row with slippage ── */}
       {!inCard && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0 12px' }}>
-          <div style={{ fontSize: 18, fontWeight: 800, color: c.text, letterSpacing: '-0.03em' }}>Swap</div>
+          <div style={{ fontSize: 17, fontWeight: 800, color: c.text, letterSpacing: '-0.03em' }}>Swap</div>
           <button
             onClick={() => setShowSlippage(true)}
             aria-label="Slippage settings"
@@ -563,7 +563,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             aria-label="Slippage settings"
             style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 9px', borderRadius: 7, border: `1px solid ${c.bdr}`, background: 'transparent', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
             <Settings size={10} color={c.t3} strokeWidth={2} />
-            <span style={{ fontSize: 10, fontWeight: 600, color: c.t3 }}>{(slippageBps / 100).toFixed(2)}%</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: c.t3 }}>{(slippageBps / 100).toFixed(2)}%</span>
           </button>
         </div>
       )}
@@ -580,7 +580,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       }}>
         {/* Label + balance */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You pay</span>
+          <span style={{ fontSize: 11, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You pay</span>
           {(isConnected || isCircleUser || isPasskeyUser) && balIn !== '-' && (
             <span style={{ fontSize: 11, color: c.t3 }}>
               Balance: <span style={{ color: c.t2, fontWeight: 600 }}>{balIn} {tokenIn}</span>
@@ -649,7 +649,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         margin: inCard ? '0 14px 0' : '2px 0 10px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You receive</span>
+          <span style={{ fontSize: 11, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You receive</span>
           {(isConnected || isCircleUser || isPasskeyUser) && balOut !== '-' && (
             <span style={{ fontSize: 11, color: c.t3 }}>
               Balance: <span style={{ color: c.t2, fontWeight: 600 }}>{balOut} {tokenOut}</span>
@@ -735,7 +735,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             </button>
             <button
               onClick={() => void executeSwap()}
-              style={{ flex: 1, height: 46, borderRadius: 13, border: 'none', background: c.blue, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)', WebkitTapHighlightColor: 'transparent' }}>
+              style={{ flex: 1, height: 46, borderRadius: 13, border: 'none', background: c.blue, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)', WebkitTapHighlightColor: 'transparent' }}>
               Confirm swap
             </button>
           </div>
@@ -748,7 +748,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
               width: '100%', height: 46, borderRadius: 13, border: 'none',
               background: canReview && phase !== 'estimating' && phase !== 'swapping' ? c.blue : c.surf2,
               color: canReview && phase !== 'estimating' && phase !== 'swapping' ? '#fff' : c.t3,
-              fontSize: 14, fontWeight: 700,
+              fontSize: 15, fontWeight: 700,
               cursor: canReview ? 'pointer' : 'not-allowed',
               fontFamily: F, transition: 'all 0.15s',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
@@ -769,7 +769,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       </div>
 
       {/* Poweredby footer */}
-      <div style={{ fontSize: 10, color: c.t3, textAlign: 'center' as const, padding: inCard ? '0 14px 10px' : '6px 0 0' }}>
+      <div style={{ fontSize: 11, color: c.t3, textAlign: 'center' as const, padding: inCard ? '0 14px 10px' : '6px 0 0' }}>
         Circle App Kit · LiFi
       </div>
 

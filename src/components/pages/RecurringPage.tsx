@@ -431,7 +431,7 @@ export function RecurringPage() {
           ].map(s => (
             <div key={s.label} style={{ ...card, padding: '12px 12px 10px' }}>
               <div style={{ fontSize: 20, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em' }}>{s.value}</div>
-              <div style={{ fontSize: 10, color: T3, marginTop: 2, lineHeight: 1.3 }}>{s.label}</div>
+              <div style={{ fontSize: 11, color: T3, marginTop: 2, lineHeight: 1.3 }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -492,7 +492,7 @@ export function RecurringPage() {
               <input
                 placeholder="0.00" type="number" min="0" step="0.01"
                 value={newAmount} onChange={e => setNewAmount(e.target.value)}
-                style={{ ...inputBase, paddingRight: 58, fontSize: 16, fontWeight: 700, borderColor: errors.amount ? 'rgba(239,68,68,0.5)' : 'transparent' }}
+                style={{ ...inputBase, paddingRight: 58, fontSize: 17, fontWeight: 700, borderColor: errors.amount ? 'rgba(239,68,68,0.5)' : 'transparent' }}
               />
               <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 12, fontWeight: 700, color: T2 }}>USDC</span>
             </div>
@@ -508,7 +508,7 @@ export function RecurringPage() {
                   cursor: 'pointer', textAlign: 'left',
                 }}>
                   <div>{opt.label}</div>
-                  <div style={{ fontSize: 10, fontWeight: 400, color: newFreq === opt.value ? 'rgba(22,119,255,0.7)' : T3, marginTop: 2 }}>{opt.sub}</div>
+                  <div style={{ fontSize: 11, fontWeight: 400, color: newFreq === opt.value ? 'rgba(22,119,255,0.7)' : T3, marginTop: 2 }}>{opt.sub}</div>
                 </button>
               ))}
             </div>
@@ -533,7 +533,7 @@ export function RecurringPage() {
           {/* Amount */}
           <div style={{ textAlign: 'center', marginBottom: 20 }}>
             <div style={{ fontSize: 40, fontWeight: 800, color: TEXT, letterSpacing: '-0.04em', lineHeight: 1 }}>{newAmount}</div>
-            <div style={{ fontSize: 16, color: T2, fontWeight: 600, marginTop: 4 }}>USDC</div>
+            <div style={{ fontSize: 17, color: T2, fontWeight: 600, marginTop: 4 }}>USDC</div>
           </div>
 
           {/* Details */}
@@ -620,9 +620,9 @@ export function RecurringPage() {
                       {/* Left: name + status */}
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginBottom: 4 }}>
-                          <span style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>{task.name.replace(/^agent:/, '')}</span>
+                          <span style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>{task.name.replace(/^agent:/, '')}</span>
                           <span style={{
-                            fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
+                            fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
                             color: task.active ? GREEN : T3,
                             background: task.active ? 'rgba(34,197,94,0.10)' : SURF2,
                             border: `1px solid ${task.active ? 'rgba(34,197,94,0.20)' : BDR}`,
@@ -631,7 +631,7 @@ export function RecurringPage() {
                           </span>
                         </div>
                         {/* Amount */}
-                        <div style={{ fontSize: 22, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1 }}>{task.amount} <span style={{ fontSize: 13, fontWeight: 600, color: T2 }}>USDC</span></div>
+                        <div style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1 }}>{task.amount} <span style={{ fontSize: 13, fontWeight: 600, color: T2 }}>USDC</span></div>
                       </div>
                     </div>
                   </div>
@@ -651,7 +651,7 @@ export function RecurringPage() {
                         { label: 'Completed', value: `${task.runCount} run${task.runCount !== 1 ? 's' : ''}` },
                       ].map(col => (
                         <div key={col.label} style={{ background: SURF2, borderRadius: 10, padding: '8px 10px' }}>
-                          <div style={{ fontSize: 10, color: T3, fontWeight: 600, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{col.label}</div>
+                          <div style={{ fontSize: 11, color: T3, fontWeight: 600, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{col.label}</div>
                           <div style={{ fontSize: 12, fontWeight: 700, color: TEXT }}>{col.value}</div>
                         </div>
                       ))}
@@ -664,7 +664,7 @@ export function RecurringPage() {
                       return (
                         <div style={{ background: SURF2, borderRadius: 10, padding: '10px 12px', marginBottom: 12 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                            <span style={{ fontSize: 10, color: T3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Next payment</span>
+                            <span style={{ fontSize: 11, color: T3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Next payment</span>
                             <span style={{ fontSize: 12, fontWeight: 700, color: isDue ? '#F59E0B' : BLUE }}>
                               {isDue ? '⚡ Due now' : nextLabel}
                             </span>
@@ -673,7 +673,7 @@ export function RecurringPage() {
                           <div style={{ height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 4, overflow: 'hidden' }}>
                             <div style={{ height: '100%', width: `${Math.round(progress * 100)}%`, background: isDue ? '#F59E0B' : BLUE, borderRadius: 4, transition: 'width 0.5s ease' }} />
                           </div>
-                          <div style={{ fontSize: 10, color: T3, marginTop: 4 }}>
+                          <div style={{ fontSize: 11, color: T3, marginTop: 4 }}>
                             {fmtDate(task.nextRunAt)} · {Math.round(progress * 100)}% through cycle
                           </div>
                         </div>
@@ -817,8 +817,8 @@ export function RecurringPage() {
 
             {/* Amount */}
             <div style={{ textAlign: 'center', padding: '16px 0', borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}`, marginBottom: 16 }}>
-              <div style={{ fontSize: 36, fontWeight: 800, color: TEXT, letterSpacing: '-0.04em' }}>{receiptTask.amount}</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: T2, marginTop: 2 }}>USDC</div>
+              <div style={{ fontSize: 32, fontWeight: 800, color: TEXT, letterSpacing: '-0.04em' }}>{receiptTask.amount}</div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: T2, marginTop: 2 }}>USDC</div>
             </div>
 
             {/* Details */}

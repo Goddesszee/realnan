@@ -156,7 +156,7 @@ export function CirclePasskeyLogin({ onBack, onSuccess }: Props) {
     <div>
       <button onClick={onBack}
         style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
-          cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 28, padding: 0, fontFamily: F }}>
+          cursor: 'pointer', color: TEXT2, fontSize: 15, marginBottom: 28, padding: 0, fontFamily: F }}>
         <ArrowLeft size={14} /> Back
       </button>
 
@@ -165,10 +165,10 @@ export function CirclePasskeyLogin({ onBack, onSuccess }: Props) {
           display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
           <Fingerprint size={26} color="#fff" />
         </div>
-        <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+        <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
           Passkey Wallet
         </h2>
-        <p style={{ fontSize: 14, color: TEXT2, lineHeight: 1.6 }}>
+        <p style={{ fontSize: 15, color: TEXT2, lineHeight: 1.6 }}>
           Your Circle Smart Account secured by biometrics. No seed phrase. Gasless transactions.
         </p>
       </div>

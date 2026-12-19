@@ -198,17 +198,17 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
       {/* Back */}
       <button onClick={onBack}
         style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
-          cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 28, padding: 0, fontFamily: F }}>
+          cursor: 'pointer', color: TEXT2, fontSize: 15, marginBottom: 28, padding: 0, fontFamily: F }}>
         <ArrowLeft size={14} /> Back
       </button>
 
       {/* ── idle / ready to start ────────────────────────────────────────────── */}
       {(step === 'idle') && (
         <>
-          <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Continue with Google
           </h2>
-          <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22 }}>
+          <p style={{ fontSize: 15, color: TEXT2, marginBottom: 22 }}>
             Sign in with your Google account. Circle will create a non-custodial wallet for you.
           </p>
           {error && <p style={errS}>{error}</p>}
@@ -250,8 +250,8 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
       {/* ── success ─────────────────────────────────────────────────────────── */}
       {step === 'done' && (
         <div style={{ textAlign: 'center', padding: '32px 0' }}>
-          <div style={{ fontSize: 36, marginBottom: 12 }}>✓</div>
-          <p style={{ fontSize: 16, fontWeight: 700, color: TEXT }}>Wallet ready</p>
+          <div style={{ fontSize: 32, marginBottom: 12 }}>✓</div>
+          <p style={{ fontSize: 17, fontWeight: 700, color: TEXT }}>Wallet ready</p>
           <p style={{ fontSize: 13, color: TEXT2, marginTop: 4 }}>
             {profile.displayName ? `Welcome back, ${profile.displayName}` : 'Redirecting…'}
           </p>

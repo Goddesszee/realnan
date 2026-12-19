@@ -30,8 +30,8 @@ const PROTECTION = [
 export function PurchasesTab({ C, address, version, orders, loading, error, reload }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const book = useMemo(() => (address ? readBook(address) : []), [address, version])
-  if (!address) return <div style={{ ...cardBox(C), fontSize: 14, color: C.t2 }}>Sign in or connect a wallet to see your protected purchases.</div>
-  if (!escrowEnabled) return <div style={{ ...cardBox(C), fontSize: 14, color: C.t2 }}>Protected payments are not switched on yet.</div>
+  if (!address) return <div style={{ ...cardBox(C), fontSize: 15, color: C.t2 }}>Sign in or connect a wallet to see your protected purchases.</div>
+  if (!escrowEnabled) return <div style={{ ...cardBox(C), fontSize: 15, color: C.t2 }}>Protected payments are not switched on yet.</div>
 
   const notes = new Map(book.map(b => [b.id, b.note]))
   const mine = orders.filter(o => o.buyer.toLowerCase() === address.toLowerCase())
@@ -44,12 +44,12 @@ export function PurchasesTab({ C, address, version, orders, loading, error, relo
       <div style={{ ...cardBox(C), padding: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
           <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 12, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={19} /></span>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: C.text }}>Buyer protection</h2>
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: C.text }}>Buyer protection</h2>
         </div>
-        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, color: C.t2, lineHeight: 1.65 }}>{PROTECTION.map(t => <li key={t}>{t}</li>)}</ul>
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: C.t2, lineHeight: 1.65 }}>{PROTECTION.map(t => <li key={t}>{t}</li>)}</ul>
       </div>
 
-      {error && <div role="alert" style={{ ...cardBox(C), fontSize: 13.5, color: C.red }}>{error} <button onClick={reload} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13.5, fontWeight: 600, padding: 0, minHeight: 0 }}>Retry</button></div>}
+      {error && <div role="alert" style={{ ...cardBox(C), fontSize: 13, color: C.red }}>{error} <button onClick={reload} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13, fontWeight: 600, padding: 0, minHeight: 0 }}>Retry</button></div>}
       {loading && empty && !error && <SkeletonCards C={C} />}
       {!loading && !error && empty && (
         <div style={cardBox(C)}>

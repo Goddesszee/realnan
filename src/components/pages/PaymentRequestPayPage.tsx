@@ -42,7 +42,7 @@ function StatusBanner({ req }: { req: PaymentRequest }) {
     <div style={{ background: '#e8f8ef', border: '1px solid #b6e8cb', borderRadius: 12, padding: '14px 18px', display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 24 }}>
       <CheckCircle2 size={18} color="#1a7a42" style={{ flexShrink: 0, marginTop: 1 }} />
       <div>
-        <div style={{ fontSize: 14, fontWeight: 700, color: '#1a7a42', marginBottom: 2 }}>Payment received</div>
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#1a7a42', marginBottom: 2 }}>Payment received</div>
         <div style={{ fontSize: 12, color: '#2d6a4f' }}>
           Paid on {req.paidAt ? new Date(req.paidAt).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' }) : '-'}.
         </div>
@@ -58,7 +58,7 @@ function StatusBanner({ req }: { req: PaymentRequest }) {
     <div style={{ background: '#fee8e8', border: '1px solid #f5c6c6', borderRadius: 12, padding: '14px 18px', display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 24 }}>
       <XCircle size={18} color='#c0392b' style={{ flexShrink: 0, marginTop: 1 }} />
       <div>
-        <div style={{ fontSize: 14, fontWeight: 700, color: '#c0392b' }}>Request cancelled</div>
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#c0392b' }}>Request cancelled</div>
         <div style={{ fontSize: 12, color: '#922b21' }}>This payment request has been cancelled.</div>
       </div>
     </div>
@@ -67,7 +67,7 @@ function StatusBanner({ req }: { req: PaymentRequest }) {
     <div style={{ background: '#f5f5f5', border: '1px solid #ddd', borderRadius: 12, padding: '14px 18px', display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 24 }}>
       <AlertCircle size={18} color='#888' style={{ flexShrink: 0, marginTop: 1 }} />
       <div>
-        <div style={{ fontSize: 14, fontWeight: 700, color: '#555' }}>Request expired</div>
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#555' }}>Request expired</div>
         <div style={{ fontSize: 12, color: '#777' }}>The due date for this request has passed.</div>
       </div>
     </div>
@@ -208,7 +208,7 @@ function WalletPanel({
         style={{
           width: '100%', height: 52, borderRadius: 14,
           background: isDisabled ? '#d0d0d0' : BLUE,
-          border: 'none', color: '#fff', fontSize: 16, fontWeight: 700,
+          border: 'none', color: '#fff', fontSize: 17, fontWeight: 700,
           cursor: isDisabled ? 'not-allowed' : 'pointer', fontFamily: F,
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           boxShadow: isDisabled ? 'none' : '0 4px 20px rgba(22,119,255,0.28)',
@@ -270,7 +270,7 @@ function QrPanel({ req }: { req: PaymentRequest }) {
             </div>
           </div>
           <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 10, padding: '8px 14px', width: '100%', textAlign: 'center' }}>
-            <div style={{ fontSize: 10, color: '#1677FF', marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Pre-fills amount</div>
+            <div style={{ fontSize: 11, color: '#1677FF', marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Pre-fills amount</div>
             <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--nan-blue)', fontFamily: MONO }}>
               {fmt(req.amount)} {req.currency}
             </div>
@@ -399,7 +399,7 @@ function NanPanel({ req }: { req: PaymentRequest }) {
         justifyContent: 'center', margin: '0 auto 14px' }}>
         <CheckCircle2 size={26} color='#10B981' />
       </div>
-      <div style={{ fontSize: 16, fontWeight: 700, color: '#111827', marginBottom: 6 }}>Thanks!</div>
+      <div style={{ fontSize: 17, fontWeight: 700, color: '#111827', marginBottom: 6 }}>Thanks!</div>
       <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.5 }}>
         Your payment is on its way to {req.creatorName || 'the recipient'}.
       </div>
@@ -419,7 +419,7 @@ function NanPanel({ req }: { req: PaymentRequest }) {
           </svg>
         </div>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', marginBottom: 2 }}>Pay with your NAN wallet</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginBottom: 2 }}>Pay with your NAN wallet</div>
           <div style={{ fontSize: 12, color: '#6B7280' }}>Send directly from your NAN account</div>
         </div>
       </div>
@@ -435,7 +435,7 @@ function NanPanel({ req }: { req: PaymentRequest }) {
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, borderTop: `1px solid ${BDR}` }}>
           <span style={{ fontSize: 12, color: '#6B7280' }}>Amount</span>
-          <span style={{ fontSize: 16, fontWeight: 800, color: BLUE }}>{fmt(req.amount)} {req.currency}</span>
+          <span style={{ fontSize: 17, fontWeight: 800, color: BLUE }}>{fmt(req.amount)} {req.currency}</span>
         </div>
       </div>
 
@@ -619,7 +619,7 @@ export function PaymentRequestPayPage({
           </div>
           <div style={{ marginBottom: 16 }}><NanLogo height={20} /></div>
           <h2 style={{ fontSize: 20, fontWeight: 800, color: '#111827', marginBottom: 8 }}>Request not found</h2>
-          <p style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.6 }}>
+          <p style={{ fontSize: 15, color: '#6B7280', lineHeight: 1.6 }}>
             This payment link is invalid or has expired. Contact the person who sent it.
           </p>
         </div>
@@ -638,8 +638,8 @@ export function PaymentRequestPayPage({
           <div style={{ width: 76, height: 76, borderRadius: '50%', background: '#DCFCE7', border: '2px solid #86EFAC', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
             <CheckCircle2 size={34} color='#10B981' />
           </div>
-          <h2 style={{ fontSize: 26, fontWeight: 800, color: '#111827', letterSpacing: '-0.03em', marginBottom: 8 }}>Payment sent!</h2>
-          <p style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.6, marginBottom: 24 }}>
+          <h2 style={{ fontSize: 24, fontWeight: 800, color: '#111827', letterSpacing: '-0.03em', marginBottom: 8 }}>Payment sent!</h2>
+          <p style={{ fontSize: 15, color: '#6B7280', lineHeight: 1.6, marginBottom: 24 }}>
             You successfully paid <strong style={{ color: '#111827' }}>{fmt(req.amount)} {req.currency}</strong><br />for "{req.title}".
           </p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
@@ -756,7 +756,7 @@ export function PaymentRequestPayPage({
               <MethodTab icon={<CreditCard size={18} />} label="Card"       active={method === 'card'}      onClick={() => setMethod('card')} />
               <MethodTab icon={<Wallet size={18} />}     label="Wallet"     active={method === 'wallet'}   onClick={() => setMethod('wallet')} />
               <MethodTab icon={<Globe size={18} />}      label="Any chain"  active={method === 'universal'} onClick={() => setMethod('universal')} />
-              <MethodTab icon={<span style={{ fontSize: 14, fontWeight: 800, lineHeight: 1 }}>N</span>} label="NAN" active={method === 'nan'} onClick={() => setMethod('nan')} />
+              <MethodTab icon={<span style={{ fontSize: 15, fontWeight: 800, lineHeight: 1 }}>N</span>} label="NAN" active={method === 'nan'} onClick={() => setMethod('nan')} />
             </div>
 
             {/* Secondary: QR + Copy */}

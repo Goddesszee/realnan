@@ -141,7 +141,7 @@ export function QRScanModal({ onScan, onClose }: { onScan: (addr: string) => voi
     <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: '100%', maxWidth: 360, padding: '0 20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <span style={{ color: '#fff', fontSize: 16, fontWeight: 700 }}>Scan QR code</span>
+          <span style={{ color: '#fff', fontSize: 17, fontWeight: 700 }}>Scan QR code</span>
           <button type="button" onClick={() => { stopStream(); onClose() }} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: 8 }}><X size={22} /></button>
         </div>
         {err ? (
@@ -161,7 +161,7 @@ export function QRScanModal({ onScan, onClose }: { onScan: (addr: string) => voi
             <div style={{ position: 'absolute', bottom: 12, left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>{hint}</div>
           </div>
         )}
-        <button type="button" onClick={() => { stopStream(); onClose() }} style={{ width: '100%', marginTop: 16, padding: '12px 0', borderRadius: 12, background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
+        <button type="button" onClick={() => { stopStream(); onClose() }} style={{ width: '100%', marginTop: 16, padding: '12px 0', borderRadius: 12, background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
       </div>
     </div>
   )
@@ -299,7 +299,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
       return (
         <div style={{ width: '100%', padding: '48px 24px', textAlign: 'center', fontFamily: SANS }}>
           <div style={{ width: 48, height: 48, border: '3px solid rgba(22,119,255,0.2)', borderTopColor: 'var(--nan-blue)', borderRadius: '50%', animation: 'nan-spin 0.8s linear infinite', margin: '0 auto 20px' }} />
-          <p style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Loading your wallet…</p>
+          <p style={{ fontSize: 15, color: 'var(--nan-text2)' }}>Loading your wallet…</p>
         </div>
       )
     }
@@ -311,7 +311,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
         <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 8, letterSpacing: '-0.02em' }}>
           Connect your wallet
         </h2>
-        <p style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 28, lineHeight: 1.5 }}>
+        <p style={{ fontSize: 15, color: 'var(--nan-text2)', marginBottom: 28, lineHeight: 1.5 }}>
           Connect a wallet to view your balance, send and receive USDC.
         </p>
         <ConnectKitButton />
@@ -357,7 +357,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
         borderRadius: 16, padding: '20px 20px 16px',
         boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
       }}>
-        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', letterSpacing: '0.18em', textTransform: 'uppercase', marginBottom: 6, fontFamily: 'var(--nan-mono)' }}>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', letterSpacing: '0.18em', textTransform: 'uppercase', marginBottom: 6, fontFamily: 'var(--nan-mono)' }}>
           Total Balance
         </div>
         {isLoading ? (
@@ -365,7 +365,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
         ) : (
           <div style={{ fontSize: 40, fontWeight: 700, color: '#FFFFFF', letterSpacing: '-1.5px', fontFamily: 'var(--nan-mono)', marginBottom: 16 }}>
             <AnimatedNumber value={parseFloat(balance ?? '0')} decimals={2} duration={800} />{' '}
-            <span style={{ fontSize: 18, color: 'rgba(255,255,255,0.5)' }}>USDC</span>
+            <span style={{ fontSize: 17, color: 'rgba(255,255,255,0.5)' }}>USDC</span>
           </div>
         )}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
@@ -384,7 +384,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
             onClick={() => setSubView('send')}
             style={{
               flex: 1, padding: '12px', borderRadius: 10, background: 'var(--nan-blue)', color: '#ffffff',
-              fontWeight: 700, fontSize: 14, border: 'none', cursor: 'pointer',
+              fontWeight: 700, fontSize: 15, border: 'none', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
               fontFamily: SANS,
             }}
@@ -395,7 +395,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
             onClick={() => setSubView('receive')}
             style={{
               flex: 1, padding: '12px', borderRadius: 10, background: 'var(--nan-surface2)',
-              color: '#fff', fontWeight: 700, fontSize: 14,
+              color: '#fff', fontWeight: 700, fontSize: 15,
               border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
               fontFamily: SANS,
@@ -782,8 +782,8 @@ function SendFlow({
           }}>
             <Check size={32} color="#10B981" />
           </div>
-          <h2 style={{ fontSize: 26, fontWeight: 800, color: 'var(--nan-text)', letterSpacing: '-0.03em', marginBottom: 6 }}>Sent!</h2>
-          <p style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 20 }}>
+          <h2 style={{ fontSize: 24, fontWeight: 800, color: 'var(--nan-text)', letterSpacing: '-0.03em', marginBottom: 6 }}>Sent!</h2>
+          <p style={{ fontSize: 15, color: 'var(--nan-text2)', marginBottom: 20 }}>
             {formatUSDC(parseFloat(amount))} {selectedToken.symbol} sent to {formatAddress(recipient)}
           </p>
 
@@ -795,10 +795,10 @@ function SendFlow({
             </div>
           ) : (
             <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-              <button onClick={() => { void downloadReceipt(successReceiptData) }} style={{ flex: 1, height: 48, borderRadius: 24, background: 'var(--nan-blue)', border: 'none', color: '#fff', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+              <button onClick={() => { void downloadReceipt(successReceiptData) }} style={{ flex: 1, height: 48, borderRadius: 24, background: 'var(--nan-blue)', border: 'none', color: '#fff', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
                 <Download size={15} /> Download Receipt
               </button>
-              <button onClick={() => { void shareReceipt(successReceiptData) }} style={{ flex: 1, height: 48, borderRadius: 24, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+              <button onClick={() => { void shareReceipt(successReceiptData) }} style={{ flex: 1, height: 48, borderRadius: 24, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
                 <Share2 size={15} /> Share
               </button>
             </div>
@@ -833,7 +833,7 @@ function SendFlow({
             ? circleStatus === 'approving' ? 'Approve in popup' : circleStatus === 'polling' ? 'Confirming…' : 'Preparing…'
             : isPending ? 'Confirm in wallet' : 'Confirming…'}
         </h2>
-        <p style={{ fontSize: 14, color: 'var(--nan-text2)', margin: 0 }}>
+        <p style={{ fontSize: 15, color: 'var(--nan-text2)', margin: 0 }}>
           {isCircleUser
             ? circleStatus === 'approving' ? 'Approve the transaction in the Circle popup.' : 'Waiting for blockchain confirmation…'
             : isPending ? 'Approve the transaction in your wallet.' : 'Waiting for blockchain confirmation…'}
@@ -898,7 +898,7 @@ function SendFlow({
                 }} style={{
                   height: 44, borderRadius: 12,
                   background: 'var(--nan-surface2)', border: '1px solid var(--nan-bdr)',
-                  color: 'var(--nan-text)', fontSize: 14, fontWeight: 700,
+                  color: 'var(--nan-text)', fontSize: 15, fontWeight: 700,
                   cursor: 'pointer', fontFamily: SANS,
                 }}>{lbl}</button>
               ))}
@@ -951,7 +951,7 @@ function SendFlow({
                     width: '100%', padding: '14px 16px', borderRadius: 12,
                     background: 'var(--nan-surface2)',
                     border: `1px solid ${recipientError ? '#EF4444' : resolvedName ? 'rgba(16,185,129,0.5)' : recipient.startsWith('@') ? 'rgba(22,119,255,0.35)' : 'var(--nan-bdr)'}`,
-                    color: 'var(--nan-text)', fontSize: 14, fontFamily: 'var(--nan-mono)',
+                    color: 'var(--nan-text)', fontSize: 15, fontFamily: 'var(--nan-mono)',
                     outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s',
                   }}
                 />
@@ -997,7 +997,7 @@ function SendFlow({
                 style={{
                   width: '100%', padding: '14px 16px', borderRadius: 12,
                   background: 'var(--nan-surface2)', border: '1px solid var(--nan-bdr)',
-                  color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS,
+                  color: 'var(--nan-text)', fontSize: 15, fontFamily: SANS,
                   outline: 'none', boxSizing: 'border-box',
                 }}
               />
@@ -1042,7 +1042,7 @@ function SendFlow({
                 background: canProceedAmount && recipient ? 'var(--nan-blue)' : 'var(--nan-surface2)',
                 border: 'none', cursor: canProceedAmount && recipient ? 'pointer' : 'not-allowed',
                 color: canProceedAmount && recipient ? '#fff' : 'var(--nan-text3)',
-                fontSize: 16, fontWeight: 700, fontFamily: SANS,
+                fontSize: 17, fontWeight: 700, fontFamily: SANS,
                 boxShadow: canProceedAmount && recipient ? '0 4px 20px rgba(22,119,255,0.30)' : 'none',
                 transition: 'all 0.15s',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -1084,7 +1084,7 @@ function SendFlow({
           <X size={16} color="var(--nan-text)" />
         </button>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
+          <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
             Send {selectedToken.symbol}
           </div>
           <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 1 }}>
@@ -1145,7 +1145,7 @@ function SendFlow({
                   <Icon size={22} aria-hidden />
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.01em' }}>{title}</span>
+                  <span style={{ display: 'block', fontSize: 17, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.01em' }}>{title}</span>
                   <span style={{ display: 'block', fontSize: 13, color: 'var(--nan-text3)', marginTop: 2 }}>{subtitle}</span>
                 </span>
                 <ChevronRight size={18} color="var(--nan-text3)" aria-hidden />
@@ -1171,7 +1171,7 @@ function SendFlow({
                   cursor: 'pointer', fontFamily: SANS,
                 }}>
                   <TokenLogo symbol={tok.symbol} size={20} radius={6} />
-                  <span style={{ fontSize: 14, fontWeight: 700, color: selectedToken.symbol === tok.symbol ? 'var(--nan-blue)' : 'var(--nan-text)' }}>{tok.symbol}</span>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: selectedToken.symbol === tok.symbol ? 'var(--nan-blue)' : 'var(--nan-text)' }}>{tok.symbol}</span>
                 </button>
               ))}
             </div>
@@ -1193,7 +1193,7 @@ function SendFlow({
                 width: '100%', padding: '14px 44px 14px 16px', borderRadius: 12, boxSizing: 'border-box',
                 background: 'var(--nan-surface2)',
                 border: `1.5px solid ${recipientError ? '#EF4444' : resolvedName ? 'rgba(16,185,129,0.5)' : recipient.startsWith('@') ? 'rgba(22,119,255,0.35)' : 'var(--nan-bdr)'}`,
-                color: 'var(--nan-text)', fontSize: 14, fontFamily: 'var(--nan-mono)', outline: 'none',
+                color: 'var(--nan-text)', fontSize: 15, fontFamily: 'var(--nan-mono)', outline: 'none',
                 transition: 'border-color 0.15s',
               }}
             />
@@ -1251,7 +1251,7 @@ function SendFlow({
               style={{
                 width: '100%', padding: '14px 72px 14px 16px', borderRadius: 12, boxSizing: 'border-box',
                 background: 'var(--nan-surface2)', border: `1.5px solid ${amountError ? '#EF4444' : 'var(--nan-bdr)'}`,
-                color: 'var(--nan-text)', fontSize: 22, fontWeight: 700, fontFamily: 'var(--nan-mono)', outline: 'none',
+                color: 'var(--nan-text)', fontSize: 20, fontWeight: 700, fontFamily: 'var(--nan-mono)', outline: 'none',
               }}
             />
             <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 13, fontWeight: 700, color: 'var(--nan-text3)' }}>
@@ -1351,7 +1351,7 @@ function SendFlow({
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
             <AlertCircle size={16} color="#EF4444" style={{ flexShrink: 0, marginTop: 1 }} />
             <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#EF4444', marginBottom: 4 }}>Transaction failed</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: '#EF4444', marginBottom: 4 }}>Transaction failed</div>
               <div style={{ fontSize: 12, color: '#EF4444' }}>
                 {(isCircleUser || isPasskeyUser)
                   ? (circleError ?? 'Something went wrong. Please try again.')
@@ -1367,7 +1367,7 @@ function SendFlow({
           <button onClick={() => { reset(); circleTx.reset(); setStep('review') }} style={{
             width: '100%', height: 44, borderRadius: 10, marginTop: 12,
             background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)',
-            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: SANS,
+            fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: SANS,
           }}>Try again</button>
         </div>
       )}
@@ -1413,7 +1413,7 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
         }}>
           <X size={22} color="var(--nan-text)" />
         </button>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--nan-text)', marginLeft: 12, letterSpacing: '-0.02em' }}>
+        <h1 style={{ fontSize: 20, fontWeight: 800, color: 'var(--nan-text)', marginLeft: 12, letterSpacing: '-0.02em' }}>
           Receive
         </h1>
       </div>
@@ -1440,9 +1440,9 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
         {/* Network + address */}
         <div style={{ marginTop: 28, textAlign: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 4 }}>
-            <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--nan-text)' }}>Arc</span>
+            <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--nan-text)' }}>Arc</span>
             <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--nan-text3)', display: 'inline-block' }} />
-            <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--nan-text3)', fontFamily: 'var(--nan-mono)' }}>{shortAddr}</span>
+            <span style={{ fontSize: 17, fontWeight: 500, color: 'var(--nan-text3)', fontFamily: 'var(--nan-mono)' }}>{shortAddr}</span>
           </div>
           <p style={{ fontSize: 12, color: 'var(--nan-text3)' }}>Only send USDC on Arc to this address</p>
         </div>
@@ -1456,7 +1456,7 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
             width: '100%', height: 54, borderRadius: 100,
             background: copied ? '#10B981' : 'var(--nan-blue)',
             border: 'none', cursor: 'pointer',
-            fontSize: 16, fontWeight: 700, color: '#fff',
+            fontSize: 17, fontWeight: 700, color: '#fff',
             fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             transition: 'background 0.2s',
             WebkitTapHighlightColor: 'transparent',
@@ -1472,7 +1472,7 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
             background: 'var(--nan-surface)',
             border: '1px solid var(--nan-bdr)',
             cursor: 'pointer',
-            fontSize: 16, fontWeight: 700, color: 'var(--nan-text)',
+            fontSize: 17, fontWeight: 700, color: 'var(--nan-text)',
             fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             WebkitTapHighlightColor: 'transparent',
           }}

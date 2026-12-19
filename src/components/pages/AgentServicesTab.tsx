@@ -191,7 +191,7 @@ function ServiceCard({ svc, onView, C }: { svc: MarketplaceService; onView: (s: 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{svc.name}</span>
             <span style={{
-              fontSize: 10, fontWeight: 600, color: C.t3,
+              fontSize: 11, fontWeight: 600, color: C.t3,
               textTransform: 'uppercase', letterSpacing: '0.05em',
               background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 5, padding: '1px 5px',
             }}>{svc.category}</span>
@@ -205,10 +205,10 @@ function ServiceCard({ svc, onView, C }: { svc: MarketplaceService; onView: (s: 
               <span style={{ fontSize: 12, fontWeight: 700, color: isFree ? GREEN : BLUE }}>
                 {isFree ? 'Free' : `${svc.price_usdc} USDC`}
               </span>
-              {!isFree && <span style={{ fontSize: 10, color: C.t3 }}>/ request</span>}
+              {!isFree && <span style={{ fontSize: 11, color: C.t3 }}>/ request</span>}
             </div>
             <span style={{
-              fontSize: 10, fontWeight: 600, color: BLUE,
+              fontSize: 11, fontWeight: 600, color: BLUE,
               background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.15)',
               borderRadius: 6, padding: '1px 6px',
             }}>{paymentShort(svc.payment_methods)}</span>
@@ -303,7 +303,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
             <CategoryIcon cat={svc.category} size={20} color={BLUE} strokeWidth={1.7} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>{svc.name}</div>
+            <div style={{ fontSize: 17, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>{svc.name}</div>
             <div style={{ fontSize: 12, color: C.t2, marginTop: 2 }}>
               {svc.category.charAt(0).toUpperCase() + svc.category.slice(1)}
             </div>
@@ -594,7 +594,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
           <Sparkles size={14} color={BLUE} />
-          <span style={{ fontSize: 14, fontWeight: 800, color: C.text }}>Services</span>
+          <span style={{ fontSize: 15, fontWeight: 800, color: C.text }}>Services</span>
           {!loading && (
             <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 600, color: C.t3 }}>
               {filtered.length} service{filtered.length !== 1 ? 's' : ''}
@@ -617,7 +617,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
         </p>
         {dataSource === 'live' && (
           <div style={{
-            marginTop: 8, fontSize: 10, fontWeight: 600, color: GREEN,
+            marginTop: 8, fontSize: 11, fontWeight: 600, color: GREEN,
             display: 'flex', alignItems: 'center', gap: 4,
           }}>
             <div style={{ width: 5, height: 5, borderRadius: '50%', background: GREEN }} />
