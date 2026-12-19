@@ -24,7 +24,7 @@ const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
 const BLUE_L = 'rgba(22,119,255,0.08)'
 const BLUE_M = 'rgba(22,119,255,0.18)'
-const BG    = '#F5F7FA'
+const BG    = '#EEF2F7'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
 const BDR   = '#E5E7EB'
@@ -251,7 +251,7 @@ function QrPanel({ req }: { req: PaymentRequest }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, padding: '8px 0' }}>
       {addr ? (
         <>
-          <div style={{ background: '#fff', border: '1px solid #e8e8e8', borderRadius: 16, padding: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
+          <div style={{ background: '#EEF2F7', border: '1px solid #e8e8e8', borderRadius: 16, padding: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
             <QRCodeSVG
               value={qrValue}
               size={188}

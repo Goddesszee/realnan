@@ -629,7 +629,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Desktop topbar */}
         <header style={{
           height: TOPBAR_H, flexShrink: 0, display: 'flex', alignItems: 'center',
-          background: C.isDark ? '#08090B' : '#FFFFFF',
+          background: C.isDark ? '#08090B' : '#EEF2F7',
           borderBottom: `1px solid ${C.bdr}`,
           zIndex: 200,
         }}>
@@ -696,7 +696,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Desktop sidebar */}
           <nav style={{
             width: SIDEBAR_W, flexShrink: 0,
-            background: C.isDark ? '#08090B' : '#FFFFFF',
+            background: C.isDark ? '#08090B' : '#EEF2F7',
             borderRight: `1px solid ${C.bdr}`,
             display: 'flex', flexDirection: 'column',
             overflow: 'hidden',

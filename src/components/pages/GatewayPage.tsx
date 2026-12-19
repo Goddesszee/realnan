@@ -304,7 +304,7 @@ export function GatewayPage() {
   const hasPending = parseFloat(pending) > 0
   const handleBack = () => { refetchAll(); setTab('balance') }
 
-  const pageBg = themeC.isDark ? themeC.bg : '#F1F4F9'
+  const pageBg = themeC.isDark ? themeC.bg : '#EEF2F7'
   const white = (a: number) => `rgba(255,255,255,${a})`
   return (
     <div style={{ fontFamily: F, margin: '-6px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg }}>

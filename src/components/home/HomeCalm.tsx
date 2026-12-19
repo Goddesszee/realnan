@@ -52,7 +52,7 @@ function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: Elemen
   const size = 'clamp(46px, 12.5vw, 52px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? C.text : C.isDark ? C.surf2 : '#FFFFFF', color: primary ? C.bg : C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? C.text : C.bdr}`, boxShadow: C.isDark ? 'none' : '0 2px 6px rgba(16,24,40,0.06)' }}>
+      <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? C.text : C.surf, color: primary ? C.bg : C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? C.text : C.bdr}`, boxShadow: 'none' }}>
         <Icon size={22} strokeWidth={1.75} />
       </span>
       <span style={{ fontSize: 13, fontWeight: primary ? 700 : 500, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
@@ -64,7 +64,7 @@ function Tile({ C, Icon, label, color, onClick, avatar }: { C: NanTheme; Icon?: 
   const size = 'clamp(40px, 11vw, 46px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: 16, background: C.isDark ? C.surf2 : '#FFFFFF', border: `1px solid ${C.bdr}`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <span style={{ width: size, height: size, borderRadius: 16, background: C.surf, border: `1px solid ${C.bdr}`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {avatar ?? (Icon ? <Icon size={22} strokeWidth={1.75} /> : null)}
       </span>
       <span style={{ fontSize: 13, fontWeight: 500, letterSpacing: '-0.005em', color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
@@ -136,7 +136,7 @@ export function HomeCalm(p: Props) {
       {p.nanHandle ? (
         <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
       ) : (
-        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 10px 10px 14px', marginTop: 4, background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, boxShadow: 'none' }}>
+        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 10px 10px 14px', marginTop: 4, background: C.surf, border: `1px solid ${C.bdr}`, boxShadow: 'none' }}>
           <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.surf2, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>Claim your NAN name</span>

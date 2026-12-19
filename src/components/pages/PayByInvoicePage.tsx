@@ -54,9 +54,9 @@ interface Props { invoiceId: string; isRequest?: boolean }
 
 function NotFound() {
   return (
-    <div style={{ minHeight: '100dvh', background: '#F5F7FA', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: F, padding: '48px 24px' }}>
+    <div style={{ minHeight: '100dvh', background: '#EEF2F7', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: F, padding: '48px 24px' }}>
       <div style={{ textAlign: 'center', maxWidth: 340 }}>
-        <div style={{ width: 56, height: 56, borderRadius: 16, background: '#fff', border: `1px solid ${BORDER}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
+        <div style={{ width: 56, height: 56, borderRadius: 16, background: '#EEF2F7', border: `1px solid ${BORDER}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
           <FileText size={24} color={GREY} />
         </div>
         <div style={{ fontSize: 18, fontWeight: 600, color: '#111827', marginBottom: 8 }}>Invoice not found</div>
@@ -69,7 +69,7 @@ function NotFound() {
 
 function LoadingScreen() {
   return (
-    <div style={{ minHeight: '100dvh', background: '#F5F7FA', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F }}>
+    <div style={{ minHeight: '100dvh', background: '#EEF2F7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
         <Loader size={28} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />
         <div style={{ fontSize: 14, color: GREY }}>Loading invoice…</div>
@@ -165,7 +165,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   if (paid || isPaidAlready || nanPaid) {
     const isConfirmed = claimResult?.matched || isPaidAlready
     return (
-      <div style={{ minHeight: '100dvh', background: '#F5F7FA', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', fontFamily: F, padding: '48px 20px 80px', overflowY: 'auto' }}>
+      <div style={{ minHeight: '100dvh', background: '#EEF2F7', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', fontFamily: F, padding: '48px 20px 80px', overflowY: 'auto' }}>
         <div style={{ maxWidth: 440, width: '100%' }}>
           {/* Brand */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 32, justifyContent: 'center' }}>
@@ -175,7 +175,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             <span style={{ fontSize: 16, fontWeight: 600, color: '#111827', letterSpacing: '-0.02em' }}>NAN</span>
           </div>
 
-          <div style={{ background: '#fff', borderRadius: 24, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', padding: '32px 28px', textAlign: 'center', marginBottom: 16 }}>
+          <div style={{ background: '#EEF2F7', borderRadius: 24, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', padding: '32px 28px', textAlign: 'center', marginBottom: 16 }}>
             <div style={{ width: 64, height: 64, borderRadius: '50%', background: isConfirmed ? GREEN_L : AMBER_L, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <CheckCircle2 size={32} color={isConfirmed ? GREEN : AMBER} />
             </div>
@@ -188,7 +188,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
           </div>
 
           {claimResult && (
-            <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', padding: '16px 20px', marginBottom: 16 }}>
+            <div style={{ background: '#EEF2F7', borderRadius: 16, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', padding: '16px 20px', marginBottom: 16 }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>NAN AI Reconciliation</div>
               <div style={{ fontSize: 14, color: '#374151', lineHeight: 1.6 }}>{claimResult.aiSummary}</div>
               {isConfirmed && (
@@ -213,7 +213,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             </div>
           )}
 
-          <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', padding: '14px 18px', marginBottom: 20 }}>
+          <div style={{ background: '#EEF2F7', borderRadius: 16, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', padding: '14px 18px', marginBottom: 20 }}>
             <div style={{ fontSize: 13, color: GREY, marginBottom: 4 }}>The merchant has been notified</div>
             <div style={{ fontSize: 14, color: '#374151', lineHeight: 1.5 }}>{invoice.businessName} received a payment notification with this reconciliation report.</div>
           </div>
@@ -235,9 +235,9 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   const hasBreakdown = invoice.discountTotal > 0 || invoice.taxTotal > 0
 
   return (
-    <div style={{ minHeight: '100dvh', background: '#F5F7FA', fontFamily: F, overflowY: 'auto', overflowX: 'hidden' }}>
+    <div style={{ minHeight: '100dvh', background: '#EEF2F7', fontFamily: F, overflowY: 'auto', overflowX: 'hidden' }}>
       {/* ── Top bar ── */}
-      <div style={{ background: '#fff', borderBottom: `1px solid ${BORDER}`, padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 10 }}>
+      <div style={{ background: '#EEF2F7', borderBottom: `1px solid ${BORDER}`, padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div style={{ width: 30, height: 30, borderRadius: 8, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="11" height="16"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
@@ -253,7 +253,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '20px 16px 80px' }}>
 
         {/* ── Invoice card ── */}
-        <div style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden', marginBottom: 20 }}>
+        <div style={{ background: '#EEF2F7', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden', marginBottom: 20 }}>
 
           {/* Card header — blue gradient */}
           <div style={{ background: `linear-gradient(135deg, #0F68E8 0%, #1677FF 60%, #1677FF 100%)`, padding: '28px 24px 24px', position: 'relative', overflow: 'hidden' }}>
@@ -345,7 +345,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
         </div>
 
         {/* ── Payment section ── */}
-        <div style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+        <div style={{ background: '#EEF2F7', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
           <div style={{ padding: '20px 20px 16px', borderBottom: `1px solid ${BORDER}` }}>
             <div style={{ fontSize: 16, fontWeight: 600, color: '#111827', marginBottom: 14 }}>Pay with</div>
             {/* Tab bar */}
@@ -434,7 +434,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
 
                     {/* QR */}
                     <button onClick={() => setShowQr(v => !v)}
-                      style={{ width: '100%', height: 44, background: '#fff', border: `1.5px solid ${BORDER}`, borderRadius: 12, color: '#374151', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, marginBottom: showQr ? 16 : 16 }}>
+                      style={{ width: '100%', height: 44, background: '#EEF2F7', border: `1.5px solid ${BORDER}`, borderRadius: 12, color: '#374151', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, marginBottom: showQr ? 16 : 16 }}>
                       <QrCode size={15} color={BLUE} /> {showQr ? 'Hide QR code' : 'Show QR to scan'}
                     </button>
                     {showQr && (

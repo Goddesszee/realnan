@@ -35,7 +35,7 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
-const BG    = '#F5F7FA'
+const BG    = '#EEF2F7'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
 const BDR   = '#E5E7EB'
@@ -279,7 +279,7 @@ function QrTab({ toAddress, amount, handle, onConfirm }: { toAddress: string; am
     : toAddress
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '8px 0' }}>
-      <div style={{ background: '#fff', borderRadius: 16, padding: 14, border: `1px solid ${BDR}`, boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
+      <div style={{ background: '#EEF2F7', borderRadius: 16, padding: 14, border: `1px solid ${BDR}`, boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
         <QRCodeSVG value={qrValue} size={180} bgColor="#ffffff" fgColor="#111111" level="M" />
       </div>
       <div style={{ textAlign: 'center', fontSize: 13, color: TEXT2, lineHeight: 1.5 }}>

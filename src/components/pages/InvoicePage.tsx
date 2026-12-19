@@ -608,7 +608,7 @@ export function InvoicePage() {
     { id: 'overdue', label: 'Overdue', n: stats.overdue },
     { id: 'draft',   label: 'Drafts',  n: invoices.filter(i => i.status === 'draft').length },
   ]
-  const pageBg = C.isDark ? C.bg : '#F1F4F9'
+  const pageBg = C.isDark ? C.bg : '#EEF2F7'
   const startQuick = () => { openNew(); setNewMode('quick') }
   const startFull = () => { openNew(); setNewMode('full') }
   const action = (Icon: React.ElementType, label: string, sub: string, onClick: () => void) => (

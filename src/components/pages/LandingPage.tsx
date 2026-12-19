@@ -3,7 +3,7 @@ import { useAppStore } from '../../store/appStore'
 
 const F    = "var(--nan-font)"
 const BLUE = 'var(--nan-blue)'
-const BG   = '#F5F7FA'
+const BG   = '#EEF2F7'
 const TEXT = '#1A1A2E'
 const T2   = '#6B7280'
 const DOTS_INACTIVE = '#D0D0E0'

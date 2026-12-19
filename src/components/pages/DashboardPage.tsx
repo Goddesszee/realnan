@@ -381,7 +381,7 @@ export function DashboardPage() {
           padding: 24,
         }} onClick={() => setShowReceive(false)}>
           <div style={{
-            background: C.isDark ? C.surf : '#fff',
+            background: C.isDark ? C.surf : '#EEF2F7',
             borderRadius: 24, padding: '32px 28px',
             width: '100%', maxWidth: 420,
             display: 'flex', flexDirection: 'column', alignItems: 'center',
