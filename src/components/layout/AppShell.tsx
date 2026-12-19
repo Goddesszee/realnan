@@ -796,7 +796,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {[
             { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
             { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true), dialog: true },
-            { id: 'gateway',      label: 'Gateway',      Icon: Layers,   active: navActive('gateway'),      onClick: () => go('gateway') },
             { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
             { id: 'more',         label: 'More',         Icon: LayoutGrid, active: navActive('more'),       onClick: () => go('more') },
           ].map(({ id, label, Icon, active, onClick, dialog }) => (

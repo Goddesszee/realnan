@@ -1,5 +1,5 @@
 import type { ElementType } from 'react'
-import { CalendarSync, ChevronRight, HandCoins, ReceiptText, ShieldCheck } from 'lucide-react'
+import { CalendarSync, ChevronRight, HandCoins, Layers, ReceiptText, ShieldCheck } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -10,6 +10,7 @@ const ITEMS: Array<{ view: string; label: string; sub: string; Icon: ElementType
   { view: 'recurring', label: 'Recurring payments', sub: 'Pay on a schedule', Icon: CalendarSync },
   { view: 'payroll', label: 'Payroll', sub: 'Pay several people at once', Icon: HandCoins },
   { view: 'safe-sale', label: 'Sell safely', sub: 'Get paid with payment protection', Icon: ShieldCheck },
+  { view: 'gateway', label: 'Gateway', sub: 'One USDC balance across networks', Icon: Layers },
 ]
 
 /** The extra features that used to be Home shortcuts, in one calm list. */
