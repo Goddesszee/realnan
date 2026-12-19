@@ -665,13 +665,44 @@ function CapabilityRow({ label, status, note, C, noBorder }: {
 // mainnet only). We show the exact CLI command to copy/run, then re-read
 // policy from Circle once the user confirms they ran it.
 
+// Limits are kept on the server too, so they follow the owner to any device.
+interface ServerLimits { perTxLimit: number; dailyLimit: number; weeklyLimit: number; monthlyLimit: number }
+
+async function loadServerLimits(userToken: string): Promise<ServerLimits | null> {
+  try {
+    const r = await fetch('/api/agent-wallet', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-token': userToken },
+      body: JSON.stringify({ action: 'limits-get' }),
+    })
+    if (!r.ok) return null
+    const d = await r.json() as { ok?: boolean; limits?: ServerLimits | null }
+    return d.ok && d.limits ? d.limits : null
+  } catch { return null }
+}
+
+async function saveServerLimits(userToken: string, limits: ServerLimits): Promise<boolean> {
+  try {
+    const r = await fetch('/api/agent-wallet', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-token': userToken },
+      body: JSON.stringify({ action: 'limits-set', ...limits }),
+    })
+    if (!r.ok) return false
+    const d = await r.json() as { ok?: boolean }
+    return !!d.ok
+  } catch { return false }
+}
+
 function ManagePolicyModal({ onClose, C }: { onClose: () => void; C: ReturnType<typeof useNanTheme> }) {
-  const { agentPermissions, setAgentPermissions } = useAppStore()
+  const { agentPermissions, setAgentPermissions, agentWallet } = useAppStore()
   const [perTx,   setPerTx]   = useState(String(agentPermissions.perTxLimit || ''))
   const [daily,   setDaily]   = useState(String(agentPermissions.dailyLimit || ''))
   const [weekly,  setWeekly]  = useState(String(agentPermissions.weeklyLimit || ''))
   const [monthly, setMonthly] = useState(String(agentPermissions.monthlyLimit || ''))
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [syncNote, setSyncNote] = useState('')
 
   const num = (v: string) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : 0 }
   const vals = { perTx: num(perTx), daily: num(daily), weekly: num(weekly), monthly: num(monthly) }
@@ -686,11 +717,20 @@ function ManagePolicyModal({ onClose, C }: { onClose: () => void; C: ReturnType<
     return ''
   })()
 
-  const save = () => {
-    if (error) return
-    setAgentPermissions({ perTxLimit: vals.perTx, dailyLimit: vals.daily, weeklyLimit: vals.weekly, monthlyLimit: vals.monthly })
-    setSaved(true)
-    setTimeout(onClose, 700)
+  const save = async () => {
+    if (error || saving) return
+    const limits = { perTxLimit: vals.perTx, dailyLimit: vals.daily, weeklyLimit: vals.weekly, monthlyLimit: vals.monthly }
+    setAgentPermissions(limits)
+    setSaving(true)
+    const token = agentWallet.userToken
+    const onServer = token ? await saveServerLimits(token, limits) : false
+    setSaving(false)
+    if (onServer) {
+      setSaved(true)
+      setTimeout(onClose, 700)
+    } else {
+      setSyncNote('Saved on this phone. We could not reach the server, so sign in again and save once more to use these limits on other devices.')
+    }
   }
 
   const fields = [
@@ -737,17 +777,18 @@ function ManagePolicyModal({ onClose, C }: { onClose: () => void; C: ReturnType<
         </div>
 
         {error && <div role="alert" style={{ fontSize: 13, color: RED, marginBottom: 12 }}>{error}</div>}
+        {syncNote && <div role="status" style={{ fontSize: 13, color: AMBER, marginBottom: 12, lineHeight: 1.45 }}>{syncNote}</div>}
 
         <button
-          onClick={save}
-          disabled={!!error || saved}
+          onClick={() => { void save() }}
+          disabled={!!error || saved || saving}
           style={{ width: '100%', minHeight: 54, border: 'none', borderRadius: 16, background: error ? C.surf2 : saved ? GREEN : BLUE, color: error ? C.t3 : '#fff', fontFamily: F, fontSize: 16, fontWeight: 700, cursor: error ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
         >
-          {saved ? <><Check size={18} /> Saved</> : 'Save limits'}
+          {saved ? <><Check size={18} /> Saved</> : saving ? 'Saving...' : 'Save limits'}
         </button>
 
         <div style={{ marginTop: 12, fontSize: 12.5, color: C.t3, textAlign: 'center', lineHeight: 1.5 }}>
-          These apply to everything your agent pays or sends through NAN.
+          Saved to your account, so they follow you to any device. They apply to everything your agent pays or sends through NAN.
         </div>
       </div>
     </div>,
@@ -1139,6 +1180,17 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
+
+  // Pull the limits saved on the server so every device shows the same ones.
+  const limitsToken = agentWallet.userToken
+  useEffect(() => {
+    if (!limitsToken) return
+    let live = true
+    void loadServerLimits(limitsToken).then(l => {
+      if (live && l) setAgentPermissions({ perTxLimit: l.perTxLimit, dailyLimit: l.dailyLimit, weeklyLimit: l.weeklyLimit, monthlyLimit: l.monthlyLimit })
+    })
+    return () => { live = false }
+  }, [limitsToken, setAgentPermissions])
 
   const [migDismissed, setMigDismissed] = useState(false)
 

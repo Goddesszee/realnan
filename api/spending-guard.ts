@@ -114,12 +114,50 @@ async function updateRecord(kv: ReturnType<typeof getRedis>, walletId: string, i
 
 // ── Core check (exported for direct use) ─────────────────────────────────────
 
+// ── Limits the owner saved in the app (stored server-side, so they cannot be
+// skipped by a client that sends different numbers) ─────────────────────────────
+
+const LIMITS_KEY = (walletId: string) => `agentlimits:${walletId.toLowerCase()}`
+
+export async function getStoredLimits(walletId: string): Promise<SpendingPolicy | null> {
+  const kv = getRedis()
+  if (!kv || !walletId) return null
+  try {
+    const raw = await kv.get<SpendingPolicy | string>(LIMITS_KEY(walletId))
+    if (!raw) return null
+    const v = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Partial<SpendingPolicy>
+    const n = (x: unknown) => { const y = Number(x); return Number.isFinite(y) && y > 0 ? y : 0 }
+    return {
+      perTxLimit: n(v.perTxLimit), dailyLimit: n(v.dailyLimit), weeklyLimit: n(v.weeklyLimit),
+      monthlyLimit: n(v.monthlyLimit), overallLimit: n(v.overallLimit),
+    }
+  } catch { return null }
+}
+
+export async function setStoredLimits(walletId: string, limits: Partial<SpendingPolicy>): Promise<SpendingPolicy> {
+  const kv = getRedis()
+  if (!kv) throw new Error('storage_not_configured')
+  const n = (x: unknown) => { const y = Number(x); return Number.isFinite(y) && y > 0 ? Math.min(y, 1_000_000_000) : 0 }
+  const prev = await getStoredLimits(walletId)
+  const next: SpendingPolicy = {
+    perTxLimit:   n(limits.perTxLimit),
+    dailyLimit:   n(limits.dailyLimit),
+    weeklyLimit:  n(limits.weeklyLimit),
+    monthlyLimit: n(limits.monthlyLimit),
+    overallLimit: limits.overallLimit === undefined ? (prev?.overallLimit ?? 0) : n(limits.overallLimit),
+  }
+  await kv.set(LIMITS_KEY(walletId), JSON.stringify(next))
+  return next
+}
+
 export async function checkSpending(
   walletId: string,
   amount: number,
-  policy: SpendingPolicy,
+  clientPolicy: SpendingPolicy,
 ): Promise<GuardResult> {
   const kv = getRedis()
+  // Limits saved in the app win over whatever the caller sent.
+  const policy = (await getStoredLimits(walletId)) ?? clientPolicy
   const records = await loadRecords(kv, walletId)
 
   const day     = sumWindow(records, DAY)

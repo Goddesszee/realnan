@@ -22,7 +22,7 @@ import { requireCircleKey } from './_circle-key.js'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { randomUUID } from 'crypto'
-import { reserveSpend, confirmSpend, cancelSpend, type SpendingPolicy } from './spending-guard.js'
+import { reserveSpend, confirmSpend, cancelSpend, getStoredLimits, setStoredLimits, type SpendingPolicy } from './spending-guard.js'
 
 // Arc USDC ERC-20 contract address
 const ARC_USDC = '0x3600000000000000000000000000000000000000'
@@ -389,6 +389,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // 155106 = user already initialized — not an error; proceed to agent wallet creation
       if (code === 155106) return res.status(200).json({ ok: true, alreadyInitialized: true })
       return err(res, 500, e instanceof Error ? e.message : 'Provisioning failed')
+    }
+  }
+
+  // ── limits-get / limits-set: the owner's spending limits, saved on the server ──
+  // The Circle user token proves who is asking, and the limits belong to that
+  // user's own agent wallet, so nobody can read or change another wallet's limits.
+  if (action === 'limits-get' || action === 'limits-set') {
+    const userToken = (req.headers['x-user-token'] as string) ?? body.userToken
+    if (!userToken) return err(res, 400, 'userToken required')
+    let agentWalletId = ''
+    try {
+      const wl = await client.listWallets({ userToken })
+      agentWalletId = (wl.data?.wallets ?? []).find(w => w.refId === 'agent')?.id ?? ''
+    } catch {
+      return err(res, 401, 'Session expired. Please sign in again.')
+    }
+    if (!agentWalletId) return err(res, 404, 'No agent wallet found')
+    try {
+      if (action === 'limits-get') {
+        const limits = await getStoredLimits(agentWalletId)
+        return res.status(200).json({ ok: true, limits })
+      }
+      const saved = await setStoredLimits(agentWalletId, {
+        perTxLimit: Number(body.perTxLimit), dailyLimit: Number(body.dailyLimit),
+        weeklyLimit: Number(body.weeklyLimit), monthlyLimit: Number(body.monthlyLimit),
+      })
+      return res.status(200).json({ ok: true, limits: saved })
+    } catch (e) {
+      return err(res, 503, e instanceof Error && e.message === 'storage_not_configured' ? 'Storage is not configured' : 'Could not save limits')
     }
   }
 
