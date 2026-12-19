@@ -46,6 +46,23 @@ export function detectDirectAction(message: string): { reply: string; action: Re
     }
   }
 
+  // Ask for money: "request 20 usdc from John", "invoice Ada 20 usdc"
+  if (!isQuestion) {
+    const ask = text.match(/^(?:please\s+)?(?:request|bill|charge)\s+\$?(\d[\d,]*(?:\.\d+)?)\s*(?:usdc|usd|dollars?)?\s+(?:from|to)\s+([A-Za-z][A-Za-z'’.-]*(?:\s+[A-Za-z][A-Za-z'’.-]*){0,2})[.!?]*$/i)
+      ?? text.match(/^(?:please\s+)?invoice\s+([A-Za-z][A-Za-z'’.-]*(?:\s+[A-Za-z][A-Za-z'’.-]*){0,2}?)\s+\$?(\d[\d,]*(?:\.\d+)?)\s*(?:usdc|usd|dollars?)?[.!?]*$/i)
+    if (ask) {
+      const swapped = /^(?:please\s+)?invoice/i.test(text)
+      const amount = Number((swapped ? ask[2] : ask[1]).replace(/,/g, ''))
+      const payer = (swapped ? ask[1] : ask[2]).trim()
+      if (Number.isFinite(amount) && amount > 0) {
+        return {
+          reply: `Creating a payment request for ${amount} USDC for ${payer}…`,
+          action: { action: 'create_payment_request', params: { title: `Payment request - ${payer}`, amount, payerName: payer } },
+        }
+      }
+    }
+  }
+
   // Recurring payment: "send 50 usdc to 0x... every week", "set up a monthly payment of 20 usdc to 0x..."
   const recurAddr = text.match(/0x[a-fA-F0-9]{40}\b/)
   const freqMatch = lower.match(/\b(daily|every day|each day|weekly|every week|each week|monthly|every month|each month)\b/)
@@ -183,6 +200,8 @@ export function detectDirectAction(message: string): { reply: string; action: Re
       notifications: 'notifications', support: 'support', faq: 'faq', about: 'about', feedback: 'feedback',
       suggestions: 'suggestions', profile: 'profile', favorites: 'favorites', exports: 'exports', invoices: 'exports',
       'payment-requests': 'payment-requests', requests: 'payment-requests',
+      payroll: 'payroll', 'batch-payroll': 'payroll', converter: 'converter', 'currency-converter': 'converter',
+      statement: 'exports', statements: 'exports', 'my-statement': 'exports',
     }
     const page = pages[target]
     if (page) return { reply: `Opening ${page.replace('-', ' ')}.`, action: { action: 'navigate', params: { page } } }

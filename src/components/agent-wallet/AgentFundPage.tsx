@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { AddMoneyPage } from '../home/AddMoneyPage'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
@@ -19,12 +18,9 @@ export function AgentFundPage({ C, agentAddress, onClose }: Props) {
   const value = parseFloat(amount)
 
   return (
-    <AddMoneyPage C={C} onClose={onClose} title="Fund Agent Wallet" subtitle={card ? 'Pay by card' : 'Choose how to add funds'}>
+    <AddMoneyPage C={C} onClose={() => (card ? setCard(false) : onClose())} title="Fund Agent Wallet" subtitle={card ? 'Pay by card' : 'Choose how to add funds'}>
       {card ? (
         <div style={{ fontFamily: F }}>
-          <button onClick={() => setCard(false)} style={{ minHeight: 40, padding: 0, marginBottom: 8, display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, color: C.t2 }}>
-            <ArrowLeft size={16} /> Back
-          </button>
           <label htmlFor="agent-fund-amount" style={{ display: 'block', fontSize: 13, fontWeight: 500, color: C.t2, marginBottom: 6 }}>Amount (USDC)</label>
           <div style={{ position: 'relative', marginBottom: 14 }}>
             <input

@@ -235,9 +235,10 @@ function ServiceCard({ svc, onView, C }: { svc: MarketplaceService; onView: (s: 
 
 // ── Service Detail ────────────────────────────────────────────────────────────
 
-function ServiceDetail({ svc, onBack, C }: {
+function ServiceDetail({ svc, onBack, hideBack, C }: {
   svc: MarketplaceService
   onBack: () => void
+  hideBack?: boolean
   C: ThemeColors
 }) {
   const { agentWallet, agentPermissions, agentDailyUsed, selectService, deselectService, isServiceSelected } = useAppStore()
@@ -272,7 +273,8 @@ function ServiceDetail({ svc, onBack, C }: {
 
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {/* Back */}
+      {/* Back (hidden when the page already has one) */}
+      {!hideBack && (
       <button
         onClick={onBack}
         style={{
@@ -285,6 +287,7 @@ function ServiceDetail({ svc, onBack, C }: {
         <ArrowLeft size={16} color={C.t2} strokeWidth={2} />
         <span style={{ fontSize: 13, color: C.t2, fontWeight: 500 }}>Back to services</span>
       </button>
+      )}
 
       {/* Header */}
       <div style={{
@@ -477,11 +480,13 @@ function SelectedStrip({ count }: { count: number; C?: ThemeColors }) {
 
 interface Props {
   C: ThemeColors
+  /** When the page around this tab already has a back button, it asks us to hide ours. */
+  registerBack?: (fn: (() => void) | null) => void
 }
 
 type ViewState = { kind: 'list' } | { kind: 'detail'; svc: MarketplaceService }
 
-export function AgentServicesTab({ C }: Props) {
+export function AgentServicesTab({ C, registerBack }: Props) {
   const { selectedServiceIds } = useAppStore()
 
   const [view, setView]           = useState<ViewState>({ kind: 'list' })
@@ -532,6 +537,14 @@ export function AgentServicesTab({ C }: Props) {
     return true
   })
 
+  // Let the surrounding page's back button step from a service back to the list.
+  const inDetail = view.kind === 'detail'
+  useEffect(() => {
+    if (!registerBack) return
+    registerBack(inDetail ? () => setView({ kind: 'list' }) : null)
+    return () => registerBack(null)
+  }, [inDetail, registerBack])
+
   // Which category chips have services?
   const usedCats = new Set(services.map(s => s.category))
   const visibleCats = DISPLAY_CATEGORIES.filter(c => c.id === 'all' || usedCats.has(c.id))
@@ -540,8 +553,8 @@ export function AgentServicesTab({ C }: Props) {
   if (view.kind === 'detail') {
     return (
       <div style={{ fontFamily: F }}>
-        {/* Sticky back bar */}
-        <div style={{
+        {/* Sticky back bar (hidden when the page already has a back button) */}
+        {!registerBack && <div style={{
           position: 'sticky', top: 0, zIndex: 10,
           background: C.bg ?? 'var(--nan-bg)',
           paddingTop: 8, paddingBottom: 8, marginBottom: 4,
@@ -560,10 +573,11 @@ export function AgentServicesTab({ C }: Props) {
             <ArrowLeft size={16} color={C.t2} strokeWidth={2} />
             <span style={{ fontSize: 13, color: C.t2, fontWeight: 500 }}>Back to Services</span>
           </button>
-        </div>
+        </div>}
         <ServiceDetail
           svc={view.svc}
           onBack={() => setView({ kind: 'list' })}
+          hideBack={!!registerBack}
           C={C}
         />
       </div>

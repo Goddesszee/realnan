@@ -173,8 +173,8 @@ function ManagePolicyModal({ onClose, onSaved, C }: { onClose: () => void; onSav
     >
       <div style={{ width: '100%', maxWidth: 520, padding: '12px 20px max(28px, env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 6 }}>
-          <button onClick={onClose} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <ArrowLeft size={20} color={C.text} />
+          <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <ArrowLeft size={18} color={C.text} />
           </button>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Spending limits</h1>
         </div>
@@ -297,8 +297,8 @@ function ActionDrawer({ view, onClose, C }: {
       }}>
         {/* Header with back arrow */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '12px 16px 8px' }}>
-          <button onClick={onClose} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-            <ArrowLeft size={20} color={C.text} />
+          <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+            <ArrowLeft size={18} color={C.text} />
           </button>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>{DRAWER_TITLES[view]}</h1>
         </div>
@@ -333,8 +333,8 @@ function AgentSettingsPage({ C, onClose, onLimits, onCapabilities, onDisconnect,
     <div role="dialog" aria-modal="true" aria-label="Agent wallet settings" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, display: 'flex', justifyContent: 'center', overflowY: 'auto', fontFamily: F }}>
       <div style={{ width: '100%', maxWidth: 560, padding: '8px 16px max(32px, env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, marginBottom: 10 }}>
-          <button onClick={onClose} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <ArrowLeft size={20} color={C.text} />
+          <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <ArrowLeft size={18} color={C.text} />
           </button>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Settings</h1>
         </div>
@@ -871,7 +871,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                   <BudgetRing C={C} spentToday={spentToday} dailyLimit={dailyLimit} onChangeLimit={() => setPolicyOpen(true)} />
                 )}
 
-                <AskChips C={C} onAsk={ask} />
+                <AskChips C={C} onAsk={ask} onServices={() => setServicesOpen(true)} />
 
                 <ServicesStrip C={C} onUse={ask} onBrowse={() => setServicesOpen(true)} />
 
