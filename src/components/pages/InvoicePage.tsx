@@ -11,7 +11,7 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { useState, useMemo, useCallback } from 'react'
 import {
   FileText, Plus, Download, Share2, Printer, Copy,
-  Trash2, ChevronRight, X, Check, AlertCircle, Users,
+  Trash2, X, Check, AlertCircle, Users,
   ArrowRight, CheckCircle2, Clock, ExternalLink,
   ChevronDown, Eye, Zap, MessageCircle, RefreshCw,
 } from 'lucide-react'
@@ -407,10 +407,10 @@ export function InvoicePage() {
   const walletAddress = wagmiAddress ?? auth?.circleWalletAddress ?? auth?.walletAddress ?? ''
 
   type View = 'list' | 'new' | 'detail' | 'edit' | 'split'
-  type NewMode = 'choose' | 'quick' | 'full'
+  type NewMode = 'quick' | 'full'
 
   const [view,        setView]        = useState<View>('list')
-  const [newMode,     setNewMode]     = useState<NewMode>('choose')
+  const [newMode,     setNewMode]     = useState<NewMode>('quick')
   const [selectedId,  setSelectedId]  = useState<string | null>(null)
   const [form,        setForm]        = useState<DraftForm>(() => emptyForm(walletAddress))
   const [errors,      setErrors]      = useState<Partial<Record<keyof DraftForm | 'items', string>>>({})
@@ -573,7 +573,7 @@ export function InvoicePage() {
   const openNew = () => {
     setForm(emptyForm(walletAddress))
     setErrors({})
-    setNewMode('choose')
+    setNewMode('quick')
     setView('new')
   }
 
@@ -953,48 +953,10 @@ export function InvoicePage() {
   // ═══════════════════════════════════════════════════════════════════════════
   if (view === 'new') {
 
-    // ── Mode chooser ──────────────────────────────────────────────────────────
-    if (newMode === 'choose') return (
-      <div style={{ fontFamily: F, width: '100%', paddingBottom: 96 }}>
-        {renderHeader('New', () => setView('list'))}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 2 }}>What do you want to create?</div>
-
-          {/* Quick request card */}
-          <button onClick={() => setNewMode('quick')} style={{ background: SURF, ...look, borderRadius: 20, padding: 18, textAlign: 'left', cursor: 'pointer', fontFamily: F, width: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{ width: 46, height: 46, borderRadius: 14, background: C.blueDim, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Zap size={22} color={BLUE} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 16, fontWeight: 700, color: TEXT, marginBottom: 3 }}>Quick request</div>
-                <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>An amount and a note. Ready in seconds. Great for splitting bills or a quick ask.</div>
-              </div>
-              <ChevronRight size={18} color={T3} />
-            </div>
-          </button>
-
-          {/* Full invoice card */}
-          <button onClick={() => setNewMode('full')} style={{ background: SURF, ...look, borderRadius: 20, padding: 18, textAlign: 'left', cursor: 'pointer', fontFamily: F, width: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{ width: 46, height: 46, borderRadius: 14, background: C.blueDim, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <FileText size={22} color={BLUE} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 16, fontWeight: 700, color: TEXT, marginBottom: 3 }}>Full invoice</div>
-                <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>Line items, tax, due terms and a PDF. For formal billing to clients and companies.</div>
-              </div>
-              <ChevronRight size={18} color={T3} />
-            </div>
-          </button>
-        </div>
-      </div>
-    )
-
     // ── Quick form ────────────────────────────────────────────────────────────
     if (newMode === 'quick') return (
       <div style={{ fontFamily: F, width: '100%', paddingBottom: 96 }}>
-        {renderHeader('Quick Request', () => setNewMode('choose'))}
+        {renderHeader('Quick Request', () => setView('list'))}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <style>{`.nan-amt::placeholder{color:var(--nan-text3, rgba(255,255,255,0.4))} input.nan-amt{font-size:clamp(40px,13vw,56px) !important}`}</style>
           <div style={{ background: SURF, ...look, borderRadius: 20, padding: '20px 16px 18px', textAlign: 'center' }}>
@@ -1034,7 +996,7 @@ export function InvoicePage() {
             </Field>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => setNewMode('choose')} style={btnGhost}>Cancel</button>
+            <button onClick={() => setView('list')} style={btnGhost}>Cancel</button>
             <button onClick={handleCreateQuick} style={btnPrimary}>
               <Zap size={15} /> Create & share
             </button>
@@ -1050,7 +1012,7 @@ export function InvoicePage() {
   const isEdit = view === 'edit'
   return (
     <div style={{ fontFamily: F, width: '100%', paddingBottom: 96 }}>
-      {renderHeader(isEdit ? 'Edit Invoice' : 'New Invoice', () => isEdit ? setView('detail') : setNewMode('choose'))}
+      {renderHeader(isEdit ? 'Edit Invoice' : 'New Invoice', () => isEdit ? setView('detail') : setView('list'))}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -1155,7 +1117,7 @@ export function InvoicePage() {
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={() => isEdit ? setView('detail') : setNewMode('choose')} style={btnGhost}>Cancel</button>
+          <button onClick={() => isEdit ? setView('detail') : setView('list')} style={btnGhost}>Cancel</button>
           {!isEdit && (
             <button onClick={() => handleCreate('draft')} style={{ ...btnGhost, flex: 1 }}>
               <Clock size={15} /> Save draft

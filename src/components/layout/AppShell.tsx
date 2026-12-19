@@ -340,7 +340,7 @@ const SIDEBAR_SECTIONS = [
 //   Suggestions and About now live on the Profile page).
 // Pages that don't draw their own back arrow get one from the shell.
 const NEEDS_BACK = new Set([
-  'dashboard', 'trade', 'bridge', 'swap', 'converter', 'settings', 'help', 'gateway',
+  'dashboard', 'trade', 'bridge', 'swap', 'converter', 'settings', 'help',
   'recurring', 'notifications', 'favorites', 'payroll', 'activity', 'search', 'exports',
 ])
 
@@ -352,9 +352,9 @@ function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTh
       <button
         onClick={goBack}
         aria-label="Back"
-        style={{ minHeight: 44, padding: '0 14px 0 10px', borderRadius: 14, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
+        style={{ width: 40, height: 40, borderRadius: 20, padding: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
       >
-        <ArrowLeft size={18} /> Back
+        <ArrowLeft size={18} />
       </button>
     </div>
   )
@@ -602,7 +602,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     tapTimer.current = setTimeout(() => { tapCount.current = 0 }, 1500)
   }
 
-  const navActive = (id: string) => activeView === id
+  // While a full page like Rewards is open on top, only its own tab is highlighted.
+  const navActive = (id: string) => !rewardsOpen && activeView === id
 
   const go = (id: string) => {
     setActiveView(id); setRewardsOpen(false)

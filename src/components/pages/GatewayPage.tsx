@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Layers, RefreshCw, ArrowDownToLine, ArrowLeftRight, ExternalLink, Check, AlertCircle, Copy, Info, ChevronDown } from 'lucide-react'
+import { ArrowLeft, RefreshCw, ArrowDownToLine, ArrowLeftRight, ExternalLink, Check, AlertCircle, Copy, Info, ChevronDown } from 'lucide-react'
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useReadContract } from 'wagmi'
 import { erc20Abi, parseUnits, formatUnits, zeroAddress } from 'viem'
 import { toast } from 'sonner'
@@ -7,6 +7,8 @@ import { getUsdc, getProtocolContractByName, buildTxExplorerUrl, ONCHAIN_CHAINS 
 import { useAppStore } from '../../store/appStore'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { getClientKey } from '../../lib/circle-session'
+import { useGoBack } from '../../hooks/useGoBack'
+import { useNanTheme } from '../../hooks/useNanTheme'
 
 const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
@@ -243,6 +245,8 @@ function useGatewayPrefill(
 }
 
 export function GatewayPage() {
+  const goBack = useGoBack('gateway')
+  const themeC = useNanTheme()
   const [tab, setTab] = useState<Tab>(() => useAppStore.getState().gatewayPrefill?.mode ?? 'balance')
   const [infoOpen, setInfoOpen] = useState(false)
   const { address: wagmiAddress } = useAccount()
@@ -300,77 +304,74 @@ export function GatewayPage() {
   const hasPending = parseFloat(pending) > 0
   const handleBack = () => { refetchAll(); setTab('balance') }
 
+  const pageBg = themeC.isDark ? themeC.bg : '#F1F4F9'
+  const white = (a: number) => `rgba(255,255,255,${a})`
   return (
-    <div style={{ fontFamily: F, maxWidth: 520, margin: '0 auto', paddingBottom: 88 }}>
+    <div style={{ fontFamily: F, margin: '-6px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg }}>
 
-      {/* ── Header ── */}
-      <div style={{ display:'flex', alignItems:'center', gap:10, padding:'20px 0 18px' }}>
-        <div style={{ width:38, height:38, borderRadius:11, background:BLUE, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, boxShadow:`0 4px 14px rgba(22,119,255,0.30)` }}>
-          <Layers size={18} color="#fff" />
-        </div>
-        <div style={{ flex:1 }}>
-          <div style={{ fontSize:18, fontWeight:700, color:TEXT, letterSpacing:'-0.025em' }}>Gateway</div>
-          <div style={{ fontSize:12, color:T2, marginTop:1 }}>Circle Gateway · Unified USDC</div>
-        </div>
-        <button onClick={refetchAll} style={{ width:36, height:36, borderRadius:10, background:SURF, border:`1px solid ${BDR}`, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition:'background 0.15s' }}>
-          <RefreshCw size={14} color={T2} />
-        </button>
-      </div>
-
-      {/* ── Balance hero card ── */}
-      <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:20, padding:'22px 22px 18px', marginBottom:14 }}>
-        <div style={{ fontSize:10, fontWeight:700, color:T3, letterSpacing:'0.12em', textTransform:'uppercase', marginBottom:12 }}>Gateway Balance</div>
-
-        {!address ? (
-          <div style={{ padding:'12px 0 8px' }}>
-            <div style={{ fontSize:32, fontWeight:700, color:T3, fontVariantNumeric:'tabular-nums' }}>-</div>
-            <div style={{ fontSize:12, color:T3, marginTop:6 }}>Connect your wallet to view your unified balance</div>
-          </div>
-        ) : isLoading ? (
-          <div style={{ padding:'8px 0' }}>
-            <div style={{ height:42, width:160, background:'rgba(255,255,255,0.06)', borderRadius:10, animation:'nan-shimmer 1.4s ease infinite', marginBottom:8 }} />
-            <div style={{ height:14, width:100, background:'rgba(255,255,255,0.04)', borderRadius:6, animation:'nan-shimmer 1.4s ease infinite' }} />
-          </div>
-        ) : (
-          <>
-            <div style={{ display:'flex', alignItems:'baseline', gap:8 }}>
-              <span style={{ fontSize:42, fontWeight:800, color:TEXT, letterSpacing:'-0.04em', fontVariantNumeric:'tabular-nums', lineHeight:1 }}>{display}</span>
-              <span style={{ fontSize:16, fontWeight:600, color:T3, letterSpacing:'0.02em' }}>USDC</span>
+      {/* ── Blue header with the unified balance ── */}
+      <div style={{ padding: '10px 16px clamp(44px, 6dvh, 56px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+        <div style={{ maxWidth: 520, margin: '0 auto' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: white(0.2), border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+              <ArrowLeft size={18} />
+            </button>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>Gateway</h1>
+              <div style={{ fontSize: 13, color: white(0.8), marginTop: 2 }}>Circle Gateway · Unified USDC</div>
             </div>
-            {hasPending && (
-              <div style={{ marginTop:8, display:'flex', alignItems:'center', gap:6, fontSize:12, color:'#F59E0B' }}>
-                <div style={{ width:6, height:6, borderRadius:'50%', background:'#F59E0B', flexShrink:0 }} />
-                {pending} USDC pending finalization
-              </div>
-            )}
-            {!hasPending && (
-              <div style={{ marginTop:6, fontSize:12, color:T3 }}>
-                {parseFloat(display) > 0 ? 'Available across all supported chains' : 'Deposit USDC to build your unified balance'}
-              </div>
-            )}
-          </>
-        )}
-
-        {address && (
-          <div style={{ marginTop:16, paddingTop:14, borderTop:`1px solid ${BDR}`, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-            <span style={{ fontSize:11, color:T3, fontFamily:MONO }}>{address.slice(0,8)}…{address.slice(-6)}</span>
-            <span style={{ fontSize:11, color:T3 }}>Arc</span>
+            <button onClick={refetchAll} aria-label="Refresh balance" style={{ width: 40, height: 40, borderRadius: 20, background: white(0.2), border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+              <RefreshCw size={16} color="#fff" />
+            </button>
           </div>
-        )}
+
+          <div style={{ marginTop: 20, textAlign: 'center' }}>
+            <div style={{ fontSize: 14, color: white(0.82) }}>Gateway balance</div>
+            {!address ? (
+              <>
+                <div style={{ marginTop: 4, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, lineHeight: 1.1 }}>-</div>
+                <div style={{ marginTop: 6, fontSize: 13, color: white(0.8) }}>Connect your wallet to view your unified balance</div>
+              </>
+            ) : isLoading ? (
+              <div aria-hidden="true" style={{ margin: '10px auto 0', height: 40, width: 150, borderRadius: 10, background: white(0.22), animation: 'nan-shimmer 1.4s ease infinite' }} />
+            ) : (
+              <>
+                <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{display}</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: white(0.8) }}>USDC</span>
+                </div>
+                {hasPending ? (
+                  <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#FFE08A' }}>
+                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#FFE08A' }} />
+                    {pending} USDC pending finalization
+                  </div>
+                ) : (
+                  <div style={{ marginTop: 6, fontSize: 13, color: white(0.8) }}>
+                    {parseFloat(display) > 0 ? 'Available across all supported chains' : 'Deposit USDC to build your unified balance'}
+                  </div>
+                )}
+                <div style={{ marginTop: 10, fontSize: 12, color: white(0.7), fontFamily: MONO }}>{address.slice(0, 8)}…{address.slice(-6)} · Arc</div>
+              </>
+            )}
+          </div>
+        </div>
       </div>
+
+      <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 96px', background: pageBg, borderRadius: '28px 28px 0 0' }}>
+      <div style={{ maxWidth: 520, margin: '0 auto' }}>
 
       {/* ── Action buttons ── */}
-      <div style={{ display:'flex', gap:10, marginBottom:16 }}>
+      <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
         <button
           onClick={() => setTab(tab === 'deposit' ? 'balance' : 'deposit')}
-          style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:8, padding:'13px 0', borderRadius:14, border: tab==='deposit' ? 'none' : `1px solid ${BDR}`, background: tab==='deposit' ? BLUE : SURF, color: tab==='deposit' ? '#fff' : TEXT, fontSize:14, fontWeight:600, fontFamily:F, cursor:'pointer', transition:'all 0.15s', boxShadow: tab==='deposit' ? `0 4px 16px rgba(22,119,255,0.25)` : 'none' }}>
-          <ArrowDownToLine size={15} />
+          style={{ flex: 1, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, border: 'none', background: tab === 'deposit' ? BLUE : SURF, color: tab === 'deposit' ? '#fff' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: tab === 'deposit' ? '0 8px 20px rgba(22,119,255,0.28)' : '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)' }}>
+          <ArrowDownToLine size={17} />
           Deposit
         </button>
         <button
           onClick={() => setTab(tab === 'transfer' ? 'balance' : 'transfer')}
-          style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:8, padding:'13px 0', borderRadius:14, border: tab==='transfer' ? `1px solid ${BLUE}` : `1px solid ${BDR}`, background: tab==='transfer' ? BLUE_DIM : SURF, color: tab==='transfer' ? BLUE : TEXT, fontSize:14, fontWeight:600, fontFamily:F, cursor:'pointer', transition:'all 0.15s' }}>
-          <ArrowLeftRight size={15} />
+          style={{ flex: 1, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, border: 'none', background: tab === 'transfer' ? BLUE : SURF, color: tab === 'transfer' ? '#fff' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: tab === 'transfer' ? '0 8px 20px rgba(22,119,255,0.28)' : '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)' }}>
+          <ArrowLeftRight size={17} />
           Transfer
         </button>
       </div>
@@ -415,6 +416,8 @@ export function GatewayPage() {
           )}
         </div>
       )}
+      </div>
+      </div>
     </div>
   )
 }
