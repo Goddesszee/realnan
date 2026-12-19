@@ -136,7 +136,8 @@ export const money = (v: bigint) => Number(fromUnits(v)).toLocaleString('en', { 
 
 // ── Sale link: who is selling, how much, for what. Public details only, never a secret. ──
 /** `n` is the price the seller typed in naira, when they priced in naira. The USDC amount `a` is what is charged. */
-export interface SaleLink { m: string; a: string; d: string; n?: number }
+/** `x` is an optional short description and `v` optional delivery information, both public text the seller typed. */
+export interface SaleLink { m: string; a: string; d: string; n?: number; x?: string; v?: string }
 
 const b64url = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const unb64url = (s: string) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))
@@ -149,7 +150,9 @@ export function decodeSale(payload: string): SaleLink | null {
     const amt = Number(o.a)
     if (!Number.isFinite(amt) || amt <= 0 || amt > 1_000_000) return null
     const n = Number(o.n)
-    return { m: o.m, a: String(o.a), d: String(o.d ?? '').slice(0, 80), ...(Number.isFinite(n) && n > 0 && n < 1e12 ? { n } : {}) }
+    const x = String(o.x ?? '').slice(0, 240)
+    const v = String(o.v ?? '').slice(0, 160)
+    return { m: o.m, a: String(o.a), d: String(o.d ?? '').slice(0, 80), ...(Number.isFinite(n) && n > 0 && n < 1e12 ? { n } : {}), ...(x ? { x } : {}), ...(v ? { v } : {}) }
   } catch { return null }
 }
 

@@ -40,19 +40,25 @@ export function SafeSalePage() {
   const disputeCount = orders.filter(o => o.state === 'disputed').length
 
   const tabBtn = (t: Tab, label: string) => (
-    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, height: 38, minHeight: 0, borderRadius: 11, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: tab === t ? C.surf : 'transparent', color: tab === t ? C.blue : C.t2, boxShadow: tab === t ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
+    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, minWidth: 0, height: 38, minHeight: 0, padding: '0 6px', borderRadius: 12, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', background: tab === t ? C.blue : 'transparent', color: tab === t ? '#fff' : C.t2, transition: 'background .15s, color .15s' }}>{label}</button>
   )
+  const pageBg = C.isDark ? C.bg : '#F1F4F9'
 
   return (
-    <div className="nan-home" style={{ fontFamily: F, maxWidth: 560, margin: '0 auto', paddingBottom: 24 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-        <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, minHeight: 0, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Sell safely</h1>
-          <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>Payments held until the buyer is happy</div>
+    <div style={{ background: pageBg, margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
+      {/* Blue header, the same family as Home */}
+      <div style={{ padding: '10px 16px clamp(40px, 5.5dvh, 52px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, minHeight: 0, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: '#fff' }}>Sell safely</h1>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Payments held until the buyer is happy</div>
+          </div>
         </div>
       </div>
 
+      {/* Content sheet over the header */}
+      <div className="nan-home" style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 24px', background: pageBg, borderRadius: '28px 28px 0 0', maxWidth: 560 }}>
       {!escrowEnabled && (
         <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: C.blueDim, color: C.text, fontSize: 13.5, lineHeight: 1.5 }}>
           Safe payments are being set up and are not live yet. You can look around, but no payment can be made until they are switched on.
@@ -72,7 +78,7 @@ export function SafeSalePage() {
         </div>
       )}
 
-      <div role="tablist" aria-label="Sell safely" style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 14, background: C.surf2, marginBottom: 16 }}>
+      <div role="tablist" aria-label="Sell safely" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 16, background: C.surf, boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)', border: C.isDark ? `1px solid ${C.bdr}` : 'none', marginBottom: 16 }}>
         {tabBtn('sell', 'Sell')}
         {tabBtn('buy', 'My purchases')}
         {isOwner && tabBtn('disputes', disputeCount > 0 ? `Disputes (${disputeCount})` : 'Disputes')}
@@ -81,6 +87,7 @@ export function SafeSalePage() {
       {tab === 'sell' && <SellTab C={C} address={address} orders={orders} loading={loading} error={error} reload={reload} />}
       {tab === 'buy' && <PurchasesTab C={C} address={address} version={version} orders={orders} loading={loading} error={error} reload={reload} />}
       {tab === 'disputes' && isOwner && <DisputesTab C={C} orders={orders} loading={loading} error={error} reload={reload} />}
+      </div>
     </div>
   )
 }
