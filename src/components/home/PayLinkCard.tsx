@@ -26,8 +26,8 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
   const payLink = handle ? `https://nanarc.xyz/@${handle}` : ''
 
   const card = {
-    background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 14,
-    marginBottom: 10, fontFamily: F, boxSizing: 'border-box',
+    background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 12,
+    marginBottom: 8, fontFamily: F, boxSizing: 'border-box',
   } as const
   const disc = {
     width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.blueDim, color: C.blue,
@@ -109,7 +109,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
     )
   }
 
-  const iconBtn = { width: 40, height: 40, borderRadius: R.control, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
+  const iconBtn = { width: 38, height: 38, borderRadius: R.control, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
 
   return (
     <section aria-label={TITLE} style={card}>
@@ -117,9 +117,9 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
         <span style={disc}><Link2 size={17} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>{copy}</div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
         <div style={{
-          flex: 1, minWidth: 0, height: 40, display: 'flex', alignItems: 'center', padding: '0 14px',
+          flex: 1, minWidth: 0, height: 38, display: 'flex', alignItems: 'center', padding: '0 14px',
           background: C.surf2, borderRadius: R.control, fontSize: 14, fontWeight: 600, color: C.t2, ...ellipsis,
         }}>
           <span style={ellipsis}>nanarc.xyz/<span style={{ color: C.blue }}>@{handle}</span></span>

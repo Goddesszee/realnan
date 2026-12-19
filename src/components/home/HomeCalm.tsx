@@ -46,21 +46,21 @@ const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F1F4F9')
 function Round({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: 48, height: 48, borderRadius: 24, background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.06)', border: C.isDark ? `1px solid ${C.bdr}` : 'none' }}>
-        <Icon size={20} strokeWidth={1.9} />
+      <span style={{ width: 44, height: 44, borderRadius: 22, background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.06)', border: C.isDark ? `1px solid ${C.bdr}` : 'none' }}>
+        <Icon size={17} strokeWidth={1.9} />
       </span>
-      <span style={{ fontSize: 12.5, fontWeight: 500, color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 11.5, fontWeight: 500, color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
 
 function Tile({ C, Icon, label, color, onClick }: { C: NanTheme; Icon: ElementType; label: string; color: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: 44, height: 44, borderRadius: 14, background: `${color}1A`, color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={20} strokeWidth={1.9} />
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
+      <span style={{ width: 34, height: 34, borderRadius: 11, background: `${color}1A`, color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon size={17} strokeWidth={1.9} />
       </span>
-      <span style={{ fontSize: 12.5, fontWeight: 500, color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 11.5, fontWeight: 500, color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -71,13 +71,13 @@ function Tile({ C, Icon, label, color, onClick }: { C: NanTheme; Icon: ElementTy
  */
 export function HomeCalm(p: Props) {
   const { C } = p
-  const card = { ...cardBox(C), marginBottom: 10, padding: 14 }
+  const card = { ...cardBox(C), marginBottom: 8, padding: 12 }
   return (
     <div style={{ background: pageBg(C), margin: '-6px -16px -20px', padding: '6px 16px 24px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
       <HomeHeader C={C} name={p.name} avatarUrl={p.avatarUrl} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
 
       {/* Balance, no card */}
-      <section aria-label="Total balance" style={{ textAlign: 'center', padding: '4px 0 12px' }}>
+      <section aria-label="Total balance" style={{ textAlign: 'center', padding: '2px 0 10px' }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: C.t2 }}>
           Total balance
           <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Show accounts" style={{ minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -100,7 +100,7 @@ export function HomeCalm(p: Props) {
       </section>
 
       {/* Main actions */}
-      <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: '0 4px 14px' }}>
+      <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: '0 4px 10px' }}>
         <Round C={C} Icon={ArrowDownToLine} label="Add money" onClick={p.onAddMoney} />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
@@ -127,9 +127,9 @@ export function HomeCalm(p: Props) {
       </div>
 
       {/* Shortcuts */}
-      <section aria-label="Shortcuts" style={card}>
-        <h2 style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Shortcuts</h2>
-        <div style={{ display: 'flex', gap: 8 }}>
+      <section aria-label="Shortcuts" style={{ ...card, padding: '10px 12px 12px' }}>
+        <h2 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Shortcuts</h2>
+        <div style={{ display: 'flex', gap: 6 }}>
           <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
           <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
           <Tile C={C} Icon={Users} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
