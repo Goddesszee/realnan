@@ -1435,12 +1435,12 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {/* ── Top bar: back, title, settings ───────────────────────────────── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px', minHeight: 60, flexShrink: 0 }}>
-        <button onClick={onBack} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-          <ArrowLeft size={20} color={C.text} />
+        <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+          <ArrowLeft size={18} color={C.text} />
         </button>
-        <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Agent Wallet</h1>
-        <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-          <Settings size={20} color={C.text} />
+        <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Agent Wallet</h1>
+        <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+          <Settings size={18} color={C.text} />
         </button>
       </div>
 
@@ -1481,14 +1481,14 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
       }}>
 
       {/* ── Balance ─────────────────────────────────────────────────────── */}
-      <div style={{ textAlign: 'center', padding: '18px 0 20px' }}>
-        <div style={{ fontSize: 14, color: C.t2, marginBottom: 6 }}>Agent Wallet balance</div>
+      <div style={{ textAlign: 'center', padding: '10px 0 16px' }}>
+        <div style={{ fontSize: 14, fontWeight: 500, color: C.t2, marginBottom: 4 }}>Agent Wallet balance</div>
         {refreshing ? (
-          <div style={{ height: 48, width: 160, margin: '0 auto', borderRadius: 12, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
+          <div style={{ height: 36, width: 150, margin: '0 auto', borderRadius: 12, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
         ) : (
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
-            <span style={{ fontSize: 46, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{balance.toFixed(2)}</span>
-            <span style={{ fontSize: 16, fontWeight: 600, color: C.t2 }}>USDC</span>
+            <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 700, color: C.text, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{balance.toFixed(2)}</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: C.t2 }}>USDC</span>
           </div>
         )}
         <div style={{ marginTop: 4, minHeight: 18 }}><LocalWorth amount={balance} /></div>
@@ -1496,7 +1496,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
         <button
           onClick={copyAddress}
           aria-label="Copy wallet address"
-          style={{ marginTop: 12, minHeight: 44, padding: '0 14px', display: 'inline-flex', alignItems: 'center', gap: 8, background: C.surf2, border: 'none', borderRadius: 22, cursor: 'pointer', fontFamily: MONO, fontSize: 13, color: C.t2, WebkitTapHighlightColor: 'transparent' }}
+          style={{ marginTop: 8, minHeight: 40, padding: '0 14px', display: 'inline-flex', alignItems: 'center', gap: 8, background: C.surf2, border: 'none', borderRadius: 20, cursor: 'pointer', fontFamily: MONO, fontSize: 12.5, color: C.t2, WebkitTapHighlightColor: 'transparent' }}
         >
           {agentWallet.address ? shortenAddress(agentWallet.address) : '-'}
           {copied ? <Check size={14} color={GREEN} /> : <Copy size={14} />}
@@ -1504,26 +1504,26 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
         {!isActive && <div style={{ marginTop: 10, fontSize: 13, color: AMBER, fontWeight: 600 }}>This wallet is inactive</div>}
         <div style={{ marginTop: 6 }}>
-          <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ minHeight: 36, padding: '0 10px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12.5, color: C.t3, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ minHeight: 32, padding: '0 10px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12, color: C.t3, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <RefreshCw size={12} style={{ animation: refreshing ? 'aw-spin 1s linear infinite' : 'none' }} />
             {refreshing ? 'Updating…' : lastRefreshedLabel ? `Updated ${lastRefreshedLabel}` : 'Refresh'}
           </button>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 18 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
         {([
           { label: 'Fund',      Icon: ArrowDownToLine, view: 'fund',      primary: true  },
           { label: 'Send',      Icon: Send,            view: 'send',      primary: false },
           { label: 'Recurring', Icon: Repeat,          view: 'recurring', primary: false },
         ] as { label: string; Icon: React.ElementType; view: Exclude<DrawerView, null>; primary: boolean }[]).map(({ label, Icon, view: v, primary }) => (
           <button key={label} onClick={() => setDrawerView(v)} style={{
-            minHeight: 52, borderRadius: 16, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, minWidth: 0,
+            minHeight: 44, borderRadius: 22, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 0,
             background: primary ? BLUE : C.surf, color: primary ? '#fff' : C.text,
             border: primary ? 'none' : `1px solid ${C.bdr}`, WebkitTapHighlightColor: 'transparent',
           }}>
-            <Icon size={17} strokeWidth={2} />
+            <Icon size={16} strokeWidth={2} />
             <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
           </button>
         ))}
@@ -1535,8 +1535,8 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
           const active = dashTab === t.id
           return (
             <button key={t.id} role="tab" aria-selected={active} onClick={() => setDashTab(t.id)} style={{
-              flex: 1, minHeight: 46, border: 'none', borderBottom: `2px solid ${active ? C.text : 'transparent'}`, marginBottom: -1,
-              background: 'transparent', cursor: 'pointer', fontFamily: F, fontSize: 14.5,
+              flex: 1, minHeight: 44, border: 'none', borderBottom: `2px solid ${active ? C.text : 'transparent'}`, marginBottom: -1,
+              background: 'transparent', cursor: 'pointer', fontFamily: F, fontSize: 14,
               fontWeight: active ? 700 : 500, color: active ? C.text : C.t3, WebkitTapHighlightColor: 'transparent',
             }}>
               {t.label}
@@ -1657,7 +1657,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {/* ══ OVERVIEW TAB ══════════════════════════════════════════════════════ */}
       {dashTab === 'overview' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
 
           {/* ── Robot greeter ─────────────────────────────────────────────────── */}
           {(() => {
@@ -1673,11 +1673,11 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                     : `I have handled ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'} so far. What next?`
             return (
               <>
-                <button onClick={() => ask('')} style={{ width: '100%', minHeight: 84, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
-                  <AgentRobot size={60} mood={robotMood} label={robotMood === 'cheer' ? 'NAN AI robot celebrating' : robotMood === 'warn' ? 'NAN AI robot warning about the daily limit' : undefined} />
+                <button onClick={() => ask('')} style={{ width: '100%', minHeight: 68, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
+                  <AgentRobot size={48} mood={robotMood} label={robotMood === 'cheer' ? 'NAN AI robot celebrating' : robotMood === 'warn' ? 'NAN AI robot warning about the daily limit' : undefined} />
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.35 }}>{msg}</span>
-                    <span style={{ display: 'block', fontSize: 13, color: BLUE, fontWeight: 600, marginTop: 4 }}>Talk to NAN AI</span>
+                    <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: C.text, lineHeight: 1.35 }}>{msg}</span>
+                    <span style={{ display: 'block', fontSize: 13, color: BLUE, fontWeight: 600, marginTop: 2 }}>Talk to NAN AI</span>
                   </span>
                   <ChevronRight size={18} color={C.t3} />
                 </button>
@@ -1697,11 +1697,11 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                 <ServicesStrip C={C} onUse={ask} onBrowse={() => ask('Show me the services you can pay for.')} />
 
                 {/* ── Recent activity ─────────────────────────────────────────── */}
-                <section aria-label="Recent agent activity" style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 6px' }}>
+                <section aria-label="Recent agent activity" style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px 2px' }}>
                     <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Recent activity</span>
                     {rows.length > 0 && (
-                      <button onClick={() => setDashTab('activity')} style={{ minHeight: 44, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: 600, color: BLUE }}>See all</button>
+                      <button onClick={() => setDashTab('activity')} style={{ minHeight: 44, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, color: BLUE }}>See all</button>
                     )}
                   </div>
                   {rows.length === 0 ? (
@@ -1709,15 +1709,15 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                   ) : (
                     <div style={{ padding: '0 16px 6px' }}>
                       {rows.slice(0, 4).map((r, i, arr) => (
-                        <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, borderBottom: i === arr.length - 1 ? 'none' : `1px solid ${C.bdr}` }}>
-                          <span style={{ width: 36, height: 36, borderRadius: 18, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, borderBottom: i === arr.length - 1 ? 'none' : `1px solid ${C.bdr}` }}>
+                          <span style={{ width: 40, height: 40, borderRadius: 20, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                             {r.sublabel === 'Service payment' ? <Zap size={16} color={BLUE} /> : <Send size={16} color={BLUE} />}
                           </span>
                           <span style={{ flex: 1, minWidth: 0 }}>
-                            <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
-                            <span style={{ display: 'block', fontSize: 12.5, color: C.t3 }}>{r.sublabel} · {new Date(r.time).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
+                            <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
+                            <span style={{ display: 'block', fontSize: 13, color: C.t2 }}>{r.sublabel} · {new Date(r.time).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
                           </span>
-                          <span style={{ fontSize: 14.5, fontWeight: 700, color: r.amountColor, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{r.sign}{r.amount}</span>
+                          <span style={{ fontSize: 15, fontWeight: 600, color: r.amountColor, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{r.sign}{r.amount}</span>
                         </div>
                       ))}
                     </div>
