@@ -22,12 +22,12 @@ export function StartChecklist({ C, steps }: { C: Theme; steps: Step[] }) {
         <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Get started</span>
         <span style={{ fontSize: 12, color: C.t3, fontVariantNumeric: 'tabular-nums' }}>{doneCount} of {steps.length} done</span>
       </div>
-      <div style={{ padding: '0 8px 8px' }}>
+      <div style={{ padding: '0 16px 4px' }}>
         {steps.map(s => {
           const isNext = s.id === nextId
           return (
-            <button key={s.id} onClick={s.onClick} disabled={s.done} style={{ width: '100%', minHeight: 52, padding: '6px 8px', display: 'flex', alignItems: 'center', gap: 12, background: isNext ? C.surf2 : 'none', border: 'none', borderRadius: 14, cursor: s.done ? 'default' : 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
-              <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: s.done ? GREEN : 'transparent', border: s.done ? 'none' : `2px solid ${isNext ? BLUE : C.bdr}` }}>
+            <button key={s.id} onClick={s.onClick} disabled={s.done} style={{ width: '100%', minHeight: 56, padding: 0, display: 'flex', alignItems: 'center', gap: 12, background: 'none', border: 'none', borderTop: `1px solid ${C.bdr}`, borderRadius: 0, cursor: s.done ? 'default' : 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
+              <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: s.done ? GREEN : 'transparent', border: s.done ? 'none' : `1.5px solid ${isNext ? BLUE : C.t3}` }}>
                 {s.done && <Check size={14} color="#fff" strokeWidth={3} />}
               </span>
               <span style={{ flex: 1, minWidth: 0 }}>

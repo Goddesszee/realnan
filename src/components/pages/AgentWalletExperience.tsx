@@ -1667,7 +1667,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
               : robotMood === 'warn'
                 ? budgetPct >= 100 ? 'I have reached my daily limit. I will wait until tomorrow.' : 'Careful, I am close to my daily limit.'
                 : balance <= 0
-                  ? 'My wallet is empty. Add some USDC and I will get to work.'
+                  ? 'My wallet is empty. Add USDC to get started.'
                   : rows.length === 0
                     ? 'I am NAN AI, ready to pay, send or swap for you.'
                     : `I have handled ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'} so far. What next?`
