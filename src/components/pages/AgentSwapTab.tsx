@@ -183,8 +183,8 @@ export function AgentSwapTab({ C }: Props) {
     return (
       <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: F }}>
         <AlertCircle size={28} color={C.t3} style={{ margin: '0 auto 12px' }} />
-        <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 6 }}>Agent Wallet not set up</div>
-        <div style={{ fontSize: 12, color: C.t2 }}>Complete wallet setup first to enable swaps.</div>
+        <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>Agent Wallet not set up</div>
+        <div style={{ fontSize: 13, color: C.t2 }}>Complete wallet setup first to enable swaps.</div>
       </div>
     )
   }
@@ -197,25 +197,25 @@ export function AgentSwapTab({ C }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <ArrowUpDown size={15} color={BLUE} />
         <div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Swap Tokens</div>
-          <div style={{ fontSize: 11, color: C.t2 }}>Circle / LiFi · from your Agent Wallet</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Swap Tokens</div>
+          <div style={{ fontSize: 12, color: C.t2 }}>Circle / LiFi · from your Agent Wallet</div>
         </div>
       </div>
 
       {/* Balance */}
       <div style={{ background: 'rgba(22,119,255,0.06)', border: '1px solid rgba(22,119,255,0.14)', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 12, color: C.t2 }}>Agent Wallet balance</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: MONO }}>{balance.toFixed(4)} USDC</span>
+        <span style={{ fontSize: 13, color: C.t2 }}>Agent Wallet balance</span>
+        <span style={{ fontSize: 14, fontWeight: 600, color: C.text, fontFamily: MONO }}>{balance.toFixed(4)} USDC</span>
       </div>
 
       {/* From token */}
       <div>
-        <div style={{ fontSize: 11, fontWeight: 600, color: C.t2, marginBottom: 5, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>From</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 5, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>From</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           <select
             value={`${fromToken.symbol}|${fromToken.chain}`}
             onChange={e => { const [sym, chain] = e.target.value.split('|'); setFromToken(TOKENS.find(t => t.symbol === sym && t.chain === chain) ?? TOKENS[0]) }}
-            style={{ padding: '9px 10px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf, color: C.text, fontSize: 12, fontFamily: F, appearance: 'none' as const, cursor: 'pointer' }}
+            style={{ padding: '9px 10px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf, color: C.text, fontSize: 13, fontFamily: F, appearance: 'none' as const, cursor: 'pointer' }}
           >
             {TOKENS.map(t => <option key={`${t.symbol}|${t.chain}`} value={`${t.symbol}|${t.chain}`}>{t.symbol} ({t.chain})</option>)}
           </select>
@@ -224,20 +224,20 @@ export function AgentSwapTab({ C }: Props) {
               type="number" min="0" step="0.01" placeholder="0.00" value={amount}
               onChange={e => setAmount(e.target.value)}
               disabled={status === 'swapping'}
-              style={{ width: '100%', padding: '9px 46px 9px 12px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf2, color: C.text, fontSize: 15, fontWeight: 600, fontFamily: F, boxSizing: 'border-box' as const, outline: 'none' }}
+              style={{ width: '100%', padding: '9px 46px 9px 12px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf2, color: C.text, fontSize: 16, fontWeight: 600, fontFamily: F, boxSizing: 'border-box' as const, outline: 'none' }}
             />
-            <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 11, color: C.t2, fontWeight: 600, pointerEvents: 'none' }}>{fromToken.symbol}</span>
+            <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 12, color: C.t2, fontWeight: 600, pointerEvents: 'none' }}>{fromToken.symbol}</span>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
           {['1', '5', '10'].map(v => (
             <button key={v} onClick={() => setAmount(v)}
-              style={{ flex: 1, padding: '5px 0', border: `1px solid ${C.bdr}`, borderRadius: 8, background: amount === v ? BLUE : C.surf, color: amount === v ? '#fff' : C.text, fontSize: 12, cursor: 'pointer', fontFamily: F }}>
+              style={{ flex: 1, padding: '5px 0', border: `1px solid ${C.bdr}`, borderRadius: 8, background: amount === v ? BLUE : C.surf, color: amount === v ? '#fff' : C.text, fontSize: 13, cursor: 'pointer', fontFamily: F }}>
               {v}
             </button>
           ))}
           <button onClick={() => setAmount(balance > 0 ? balance.toFixed(4) : '')}
-            style={{ flex: 1, padding: '5px 0', border: `1px solid ${C.bdr}`, borderRadius: 8, background: C.surf, color: C.t2, fontSize: 12, cursor: 'pointer', fontFamily: F }}>
+            style={{ flex: 1, padding: '5px 0', border: `1px solid ${C.bdr}`, borderRadius: 8, background: C.surf, color: C.t2, fontSize: 13, cursor: 'pointer', fontFamily: F }}>
             Max
           </button>
         </div>
@@ -245,23 +245,23 @@ export function AgentSwapTab({ C }: Props) {
 
       {/* To token */}
       <div>
-        <div style={{ fontSize: 11, fontWeight: 600, color: C.t2, marginBottom: 5, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>To</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 5, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>To</div>
         <select
           value={`${toToken.symbol}|${toToken.chain}`}
           onChange={e => { const [sym, chain] = e.target.value.split('|'); setToToken(TOKENS.find(t => t.symbol === sym && t.chain === chain) ?? TOKENS[1]) }}
-          style={{ width: '100%', padding: '9px 10px', border: `1px solid ${sameToken ? AMBER : C.bdr}`, borderRadius: 10, background: C.surf, color: C.text, fontSize: 12, fontFamily: F, appearance: 'none' as const, cursor: 'pointer' }}
+          style={{ width: '100%', padding: '9px 10px', border: `1px solid ${sameToken ? AMBER : C.bdr}`, borderRadius: 10, background: C.surf, color: C.text, fontSize: 13, fontFamily: F, appearance: 'none' as const, cursor: 'pointer' }}
         >
           {TOKENS.map(t => <option key={`${t.symbol}|${t.chain}`} value={`${t.symbol}|${t.chain}`}>{t.symbol} ({t.chain})</option>)}
         </select>
-        {sameToken && <div style={{ fontSize: 11, color: AMBER, marginTop: 4 }}>From and To tokens must be different.</div>}
+        {sameToken && <div style={{ fontSize: 12, color: AMBER, marginTop: 4 }}>From and To tokens must be different.</div>}
       </div>
 
       {/* Quote result */}
       {(status === 'quoting' || status === 'quoted') && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 12, padding: '12px 14px' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase' as const, letterSpacing: '0.06em', marginBottom: 8 }}>Swap quote</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase' as const, letterSpacing: '0.06em', marginBottom: 8 }}>Swap quote</div>
           {status === 'quoting' ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: C.t2 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.t2 }}>
               <Loader2 size={12} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} /> Fetching quote…
             </div>
           ) : quote && (
@@ -275,8 +275,8 @@ export function AgentSwapTab({ C }: Props) {
                 { label: 'Provider',      value: quote.provider },
               ].map(({ label, value }) => (
                 <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: `1px solid ${C.bdr}` }}>
-                  <span style={{ fontSize: 11, color: C.t2 }}>{label}</span>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: C.text }}>{value}</span>
+                  <span style={{ fontSize: 12, color: C.t2 }}>{label}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{value}</span>
                 </div>
               ))}
             </div>
@@ -287,14 +287,14 @@ export function AgentSwapTab({ C }: Props) {
       {/* Note */}
       <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
         <Info size={13} color={C.t2} style={{ flexShrink: 0, marginTop: 1 }} />
-        <div style={{ fontSize: 11, color: C.t2, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5 }}>
           Swaps use Circle's Agent Stack LiFi integration. The backend signs and broadcasts the transaction using your Agent Wallet. Requires CIRCLE_API_KEY + AGENT_WALLET_ID in Vercel env vars.
         </div>
       </div>
 
       {/* Error */}
       {status === 'error' && errMsg && (
-        <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#EF4444', lineHeight: 1.5 }}>
+        <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#EF4444', lineHeight: 1.5 }}>
           {errMsg}
         </div>
       )}
@@ -304,10 +304,10 @@ export function AgentSwapTab({ C }: Props) {
         <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 12, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <CheckCircle2 size={15} color={GREEN} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: GREEN }}>Swap complete</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: GREEN }}>Swap complete</span>
           </div>
           {txHash && (
-            <span style={{ fontSize: 11, color: BLUE, fontFamily: MONO, display: 'flex', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 12, color: BLUE, fontFamily: MONO, display: 'flex', alignItems: 'center', gap: 4 }}>
               {txHash.slice(0, 14)}… <ExternalLink size={9} />
             </span>
           )}
@@ -317,14 +317,14 @@ export function AgentSwapTab({ C }: Props) {
       {/* CTA */}
       {status === 'done' ? (
         <button onClick={reset}
-          style={{ width: '100%', height: 46, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, fontSize: 15, fontWeight: 600, color: C.text, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          style={{ width: '100%', height: 46, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, fontSize: 16, fontWeight: 600, color: C.text, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           <RefreshCw size={14} /> Swap again
         </button>
       ) : (
         <button
           onClick={() => void handleSwap()}
           disabled={!canSwap || isSwapping}
-          style={{ width: '100%', height: 46, background: canSwap && !isSwapping ? BLUE : C.surf2, border: `1px solid ${canSwap ? BLUE : C.bdr}`, borderRadius: 14, fontSize: 15, fontWeight: 700, color: canSwap ? '#fff' : C.t3, cursor: canSwap ? 'pointer' : 'not-allowed', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          style={{ width: '100%', height: 46, background: canSwap && !isSwapping ? BLUE : C.surf2, border: `1px solid ${canSwap ? BLUE : C.bdr}`, borderRadius: 14, fontSize: 16, fontWeight: 600, color: canSwap ? '#fff' : C.t3, cursor: canSwap ? 'pointer' : 'not-allowed', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
         >
           {isSwapping
             ? <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Swapping…</>
@@ -342,7 +342,7 @@ export function AgentSwapTab({ C }: Props) {
         </button>
       )}
 
-      <div style={{ fontSize: 11, color: C.t3, textAlign: 'center' }}>Powered by Circle Agent Stack · LiFi · Swaps are irreversible</div>
+      <div style={{ fontSize: 12, color: C.t3, textAlign: 'center' }}>Powered by Circle Agent Stack · LiFi · Swaps are irreversible</div>
     </div>
   )
 }

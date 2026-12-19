@@ -24,7 +24,7 @@ const RED  = 'var(--nan-red)'
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ fontSize:11, fontWeight:600, color:T3, textTransform:'uppercase', letterSpacing:'0.07em', padding:'20px 0 8px' }}>
+    <div style={{ fontSize:12, fontWeight:600, color:T3, textTransform:'uppercase', letterSpacing:'0.07em', padding:'20px 0 8px' }}>
       {children}
     </div>
   )
@@ -61,8 +61,8 @@ function RowItem({
         {React.cloneElement(icon as React.ReactElement, { size:16, color: danger ? RED : T2 })}
       </div>
       <div style={{ flex:1, minWidth:0 }}>
-        <div style={{ fontSize:15, fontWeight:600, color: danger ? RED : TEXT }}>{label}</div>
-        {sub && <div style={{ fontSize:12, color:T3, marginTop:1, fontFamily:MONO }}>{sub}</div>}
+        <div style={{ fontSize:16, fontWeight:600, color: danger ? RED : TEXT }}>{label}</div>
+        {sub && <div style={{ fontSize:13, color:T3, marginTop:1, fontFamily:MONO }}>{sub}</div>}
       </div>
       {right && <div style={{ flexShrink:0 }}>{right}</div>}
       {onClick && !right && <ChevronRight size={14} color={T3} />}
@@ -99,12 +99,12 @@ export function SettingsPage() {
 
   return (
     <div style={{ width: '100%', minHeight: '100%', fontFamily:F, paddingBottom:80 }}>
-      <h1 style={{ fontSize:20, fontWeight:700, letterSpacing:'-0.025em', color:TEXT, marginBottom:2 }}>Settings</h1>
-      <p style={{ fontSize:13, color:T3, marginBottom:16 }}>NAN · Arc · Circle USDC</p>
+      <h1 style={{ fontSize:22, fontWeight:600, letterSpacing:'-0.025em', color:TEXT, marginBottom:2 }}>Settings</h1>
+      <p style={{ fontSize:14, color:T3, marginBottom:16 }}>NAN · Arc · Circle USDC</p>
 
       {!isConnected && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:'16px', marginTop:16 }}>
-          <p style={{ fontSize:13, color:T2, marginBottom:12 }}>Connect a wallet to use NAN.</p>
+          <p style={{ fontSize:14, color:T2, marginBottom:12 }}>Connect a wallet to use NAN.</p>
           <ConnectKitButton />
         </div>
       )}
@@ -133,10 +133,10 @@ export function SettingsPage() {
           label="Show balance in"
           sub={ccy.code === 'USD' ? 'US dollars only' : (ccy.ready ? `Live rate${ccy.updatedAt ? ' · ' + ccy.updatedAt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' }) : ''}` : 'Loading rate…')}
           onClick={() => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode)}
-          right={<span style={{ fontSize:13, fontWeight:700, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{ccy.code === 'USD' ? 'None' : `${currencyFlag(ccy.code)} ${ccy.code}`} ▾</span>}
+          right={<span style={{ fontSize:14, fontWeight:600, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{ccy.code === 'USD' ? 'None' : `${currencyFlag(ccy.code)} ${ccy.code}`} ▾</span>}
         />
         <RowItem icon={<HelpCircle />} label="Language" sub="Translate NAN into your language" onClick={openLanguagePicker}
-          right={<span className="notranslate" translate="no" style={{ fontSize:13, fontWeight:700, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{currentLanguageLabel()} ▾</span>}
+          right={<span className="notranslate" translate="no" style={{ fontSize:14, fontWeight:600, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{currentLanguageLabel()} ▾</span>}
           noBorder
         />
       </CardBlock>
@@ -145,9 +145,9 @@ export function SettingsPage() {
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
           <span>Agent Limits</span>
           {!editingLimits ? (
-            <button onClick={() => setEditingLimits(true)} style={{ fontSize:12, fontWeight:600, color:'var(--nan-blue)', background:'none', border:'none', cursor:'pointer', padding:'2px 6px', fontFamily:F }}>Edit</button>
+            <button onClick={() => setEditingLimits(true)} style={{ fontSize:13, fontWeight:600, color:'var(--nan-blue)', background:'none', border:'none', cursor:'pointer', padding:'2px 6px', fontFamily:F }}>Edit</button>
           ) : (
-            <button onClick={saveLimits} style={{ display:'flex', alignItems:'center', gap:4, fontSize:12, fontWeight:600, color:'var(--nan-blue)', background:'none', border:'none', cursor:'pointer', fontFamily:F }}>
+            <button onClick={saveLimits} style={{ display:'flex', alignItems:'center', gap:4, fontSize:13, fontWeight:600, color:'var(--nan-blue)', background:'none', border:'none', cursor:'pointer', fontFamily:F }}>
               <Save size={12} /> Save
             </button>
           )}
@@ -160,7 +160,7 @@ export function SettingsPage() {
           sub={editingLimits ? undefined : `${agentPermissions.dailyLimit} USDC/day`}
           right={editingLimits ? (
             <input type="number" value={daily} onChange={e => setDaily(e.target.value)}
-              style={{ width:90, padding:'6px 10px', border:`1px solid rgba(22,119,255,0.22)`, borderRadius:8, fontSize:13, fontFamily:MONO, color:TEXT, background:SURF2, outline:'none', textAlign:'right' }}
+              style={{ width:90, padding:'6px 10px', border:`1px solid rgba(22,119,255,0.22)`, borderRadius:8, fontSize:14, fontFamily:MONO, color:TEXT, background:SURF2, outline:'none', textAlign:'right' }}
               placeholder="USDC" />
           ) : undefined}
         />
@@ -170,13 +170,13 @@ export function SettingsPage() {
           sub={editingLimits ? undefined : `${agentPermissions.perTxLimit} USDC/tx`}
           right={editingLimits ? (
             <input type="number" value={perTx} onChange={e => setPerTx(e.target.value)}
-              style={{ width:90, padding:'6px 10px', border:`1px solid rgba(22,119,255,0.22)`, borderRadius:8, fontSize:13, fontFamily:MONO, color:TEXT, background:SURF2, outline:'none', textAlign:'right' }}
+              style={{ width:90, padding:'6px 10px', border:`1px solid rgba(22,119,255,0.22)`, borderRadius:8, fontSize:14, fontFamily:MONO, color:TEXT, background:SURF2, outline:'none', textAlign:'right' }}
               placeholder="USDC" />
           ) : undefined}
           noBorder
         />
         {saved && (
-          <div style={{ padding:'10px 16px', background:'rgba(16,185,129,0.08)', borderTop:`1px solid rgba(16,185,129,0.15)`, fontSize:12, fontWeight:600, color:'#10B981', textAlign:'center' }}>
+          <div style={{ padding:'10px 16px', background:'rgba(16,185,129,0.08)', borderTop:`1px solid rgba(16,185,129,0.15)`, fontSize:13, fontWeight:600, color:'#10B981', textAlign:'center' }}>
             ✓ Limits saved
           </div>
         )}

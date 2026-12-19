@@ -38,10 +38,10 @@ function Row({ C, Icon, title, sub, onClick, disabled, tag, expanded }: {
         <Icon size={22} strokeWidth={1.9} />
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{title}</span>
-        <span style={{ display: 'block', fontSize: 13, color: C.t2, lineHeight: 1.35, marginTop: 2 }}>{sub}</span>
+        <span style={{ display: 'block', fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 14, color: C.t2, lineHeight: 1.35, marginTop: 2 }}>{sub}</span>
       </span>
-      {tag && <span style={{ fontSize: 12, fontWeight: 600, color: C.t2, background: C.surf2, borderRadius: 999, padding: '3px 10px', flexShrink: 0 }}>{tag}</span>}
+      {tag && <span style={{ fontSize: 13, fontWeight: 600, color: C.t2, background: C.surf2, borderRadius: 999, padding: '3px 10px', flexShrink: 0 }}>{tag}</span>}
       {!disabled && (isToggle
         ? <ChevronDown size={18} color={C.t3} style={{ flexShrink: 0, transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
         : <ChevronRight size={18} color={C.t3} style={{ flexShrink: 0 }} />)}
@@ -88,8 +88,8 @@ export function AddMoneyOptions({ C, address, bankAvailable, onGo, agent }: Prop
                 </div>
               </div>
 
-              <div style={{ fontSize: 12, fontWeight: 500, color: C.t2, marginBottom: 6 }}>Your wallet address (Arc network)</div>
-              <div style={{ background: C.surf2, borderRadius: 12, padding: '12px 14px', fontFamily: MONO, fontSize: 13, lineHeight: 1.5, color: C.text, overflowWrap: 'anywhere' }}>
+              <div style={{ fontSize: 13, fontWeight: 500, color: C.t2, marginBottom: 6 }}>Your wallet address (Arc network)</div>
+              <div style={{ background: C.surf2, borderRadius: 12, padding: '12px 14px', fontFamily: MONO, fontSize: 14, lineHeight: 1.5, color: C.text, overflowWrap: 'anywhere' }}>
                 {address}
               </div>
 
@@ -97,7 +97,7 @@ export function AddMoneyOptions({ C, address, bankAvailable, onGo, agent }: Prop
                 onClick={copy}
                 className="nan-home-hit"
                 style={{
-                  marginTop: 12, width: '100%', height: 46, borderRadius: 23, border: 'none', fontFamily: F, fontSize: 15, fontWeight: 600,
+                  marginTop: 12, width: '100%', height: 46, borderRadius: 23, border: 'none', fontFamily: F, fontSize: 16, fontWeight: 600,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                   background: copied ? C.green : C.blue, color: '#fff',
                 }}
@@ -106,19 +106,19 @@ export function AddMoneyOptions({ C, address, bankAvailable, onGo, agent }: Prop
                 {copied ? 'Copied' : 'Copy address'}
               </button>
 
-              <p style={{ margin: '12px 0 0', fontSize: 12, lineHeight: 1.5, color: C.t2 }}>
+              <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: 1.5, color: C.t2 }}>
                 Send only USDC or EURC on the Arc network to this address. Funds sent on another network will not arrive.
               </p>
               {!agent && <button
                 onClick={() => onGo('receive')}
                 className="nan-home-hit"
-                style={{ marginTop: 6, padding: '10px 0', background: 'none', border: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.blue, ...ellipsis }}
+                style={{ marginTop: 6, padding: '10px 0', background: 'none', border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, color: C.blue, ...ellipsis }}
               >
                 Open the full Receive page
               </button>}
             </>
           ) : (
-            <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>Connect or create a wallet to get an address you can receive to.</div>
+            <div style={{ fontSize: 14, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>Connect or create a wallet to get an address you can receive to.</div>
           )}
         </div>
       )}

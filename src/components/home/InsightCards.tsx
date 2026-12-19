@@ -53,11 +53,11 @@ function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidde
       </span>
 
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.3, color: t.soft }}>{insight.label}</div>
-        <div style={{ marginTop: 4, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, overflowWrap: 'anywhere', ...NUM }}>
+        <div style={{ fontSize: 14, fontWeight: 500, lineHeight: 1.3, color: t.soft }}>{insight.label}</div>
+        <div style={{ marginTop: 4, fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.2, overflowWrap: 'anywhere', ...NUM }}>
           {hidden ? '••••' : insight.value}
         </div>
-        {insight.sub && <div style={{ marginTop: 3, fontSize: 12, color: t.soft, ...ellipsis }}>{hidden ? '••••' : insight.sub}</div>}
+        {insight.sub && <div style={{ marginTop: 3, fontSize: 13, color: t.soft, ...ellipsis }}>{hidden ? '••••' : insight.sub}</div>}
       </div>
     </article>
   )
@@ -69,7 +69,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
   return (
     <section aria-label="Insights" style={{ marginBottom: 12, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 13, fontWeight: 500, color: C.t2 }}>
+        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 14, fontWeight: 500, color: C.t2 }}>
           {period === 'week' ? 'Weekly insights' : 'Monthly insights'}
         </h2>
         <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: C.surf2, flexShrink: 0 }}>
@@ -83,7 +83,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
                 onClick={() => onPeriod(key)}
                 className="nan-home-hit"
                 style={{
-                  height: 30, minHeight: 30, padding: '0 12px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 13,
+                  height: 30, minHeight: 30, padding: '0 12px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 14,
                   fontWeight: active ? 600 : 500, color: active ? C.blue : C.t2,
                   background: active ? (C.isDark ? C.surf3 : C.surf) : 'transparent',
                   boxShadow: active && !C.isDark ? '0 1px 2px rgba(16,24,40,0.10)' : 'none',
@@ -97,7 +97,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
       </div>
 
       {insights.length === 0 ? (
-        <div style={{ padding: '14px 16px', borderRadius: 14, background: C.surf2, fontSize: 13, color: C.t2 }}>{emptyText ?? 'No activity in this period yet.'}</div>
+        <div style={{ padding: '14px 16px', borderRadius: 14, background: C.surf2, fontSize: 14, color: C.t2 }}>{emptyText ?? 'No activity in this period yet.'}</div>
       ) : (
       <div
         style={{

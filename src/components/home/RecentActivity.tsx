@@ -66,7 +66,7 @@ function Status({ status, C }: { status: ActivityItem['status']; C: NanTheme }) 
     failed: { text: 'Failed', color: C.red },
   } as const
   const s = map[status] ?? map.confirmed
-  return <span style={{ fontSize: 11, fontWeight: 500, color: s.color, whiteSpace: 'nowrap' }}>{s.text}</span>
+  return <span style={{ fontSize: 12, fontWeight: 500, color: s.color, whiteSpace: 'nowrap' }}>{s.text}</span>
 }
 
 function Row({ item, C, open, onToggle, divider }: { item: ActivityItem; C: NanTheme; open: boolean; onToggle: () => void; divider: boolean }) {
@@ -90,18 +90,18 @@ function Row({ item, C, open, onToggle, divider }: { item: ActivityItem; C: NanT
       >
         <span style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: ic.bg, color: ic.fg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{ic.node}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 15, fontWeight: 500, lineHeight: 1.3, ...ellipsis }}>{label(item)}</span>
-          <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 2, ...ellipsis }}>
+          <span style={{ display: 'block', fontSize: 16, fontWeight: 500, lineHeight: 1.3, ...ellipsis }}>{label(item)}</span>
+          <span style={{ display: 'block', fontSize: 14, color: C.t2, marginTop: 2, ...ellipsis }}>
             {item.counterparty ? `${item.counterparty} · ` : ''}{time}
           </span>
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, flexShrink: 0, maxWidth: '46%' }}>
           {swap ? (
-            <span style={{ fontSize: 15, fontWeight: 600, ...NUM, ...ellipsis, maxWidth: '100%' }}>
+            <span style={{ fontSize: 16, fontWeight: 600, ...NUM, ...ellipsis, maxWidth: '100%' }}>
               {swap[1]} {swap[2]} <span style={{ color: C.t3 }}>→</span> {swap[3]} {swap[4]}
             </span>
           ) : (
-            <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', color: incoming ? C.green : C.text, ...NUM }}>
+            <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: incoming ? C.green : C.text, ...NUM }}>
               {incoming ? '+' : '−'}${amt}
             </span>
           )}
@@ -111,21 +111,21 @@ function Row({ item, C, open, onToggle, divider }: { item: ActivityItem; C: NanT
 
       {open && (
         <div style={{ padding: '0 0 14px 52px', fontFamily: F }}>
-          <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, marginBottom: 8, overflowWrap: 'anywhere' }}>{item.description}</div>
+          <div style={{ fontSize: 14, color: C.t2, lineHeight: 1.5, marginBottom: 8, overflowWrap: 'anywhere' }}>{item.description}</div>
           {item.txHash ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 12, color: C.t3, fontFamily: MONO, minWidth: 0, ...ellipsis }}>{item.txHash.slice(0, 14)}…{item.txHash.slice(-6)}</span>
+              <span style={{ fontSize: 13, color: C.t3, fontFamily: MONO, minWidth: 0, ...ellipsis }}>{item.txHash.slice(0, 14)}…{item.txHash.slice(-6)}</span>
               {url && (
                 <a
                   href={url} target="_blank" rel="noopener noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, color: C.blue, textDecoration: 'none', padding: '6px 10px', borderRadius: 8, background: C.blueDim }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: 600, color: C.blue, textDecoration: 'none', padding: '6px 10px', borderRadius: 8, background: C.blueDim }}
                 >
                   <ExternalLink size={12} /> View on Arc
                 </a>
               )}
             </div>
           ) : (
-            <div style={{ fontSize: 12, color: C.t3 }}>No transaction hash available</div>
+            <div style={{ fontSize: 13, color: C.t3 }}>No transaction hash available</div>
           )}
         </div>
       )}
@@ -146,10 +146,10 @@ function EmptyState({ C, filter }: { C: NanTheme; filter: Filter }) {
         {disc(ArrowUpRight, C.text, C.surf2, 0)}
         {disc(ArrowDownLeft, C.green, 'rgba(34,197,94,0.14)', -12)}
       </div>
-      <div style={{ fontSize: 17, fontWeight: 600, color: C.text, marginBottom: 4 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, color: C.text, marginBottom: 4 }}>
         {base ? 'No transactions yet' : `No ${FILTERS.find(f => f.key === filter)?.label.toLowerCase()} transactions`}
       </div>
-      <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, maxWidth: 260, margin: '0 auto' }}>
+      <div style={{ fontSize: 14, color: C.t2, lineHeight: 1.5, maxWidth: 260, margin: '0 auto' }}>
         {base ? 'When you send, receive or swap, your activity shows up here.' : 'Try a different filter.'}
       </div>
     </div>
@@ -184,11 +184,11 @@ export function RecentActivity({ C, activity, onViewAll }: Props) {
   return (
     <section aria-label="History" style={{ fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-        <h2 style={{ ...sectionTitle, fontSize: 15, color: C.text }}>History</h2>
+        <h2 style={{ ...sectionTitle, fontSize: 16, color: C.text }}>History</h2>
         <button
           onClick={onViewAll}
           className="nan-home-hit"
-          style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'none', border: 'none', padding: '10px 0 10px 10px', fontFamily: F, fontSize: 15, fontWeight: 600, color: C.blue }}
+          style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'none', border: 'none', padding: '10px 0 10px 10px', fontFamily: F, fontSize: 16, fontWeight: 600, color: C.blue }}
         >
           View all <ChevronRight size={14} />
         </button>
@@ -205,7 +205,7 @@ export function RecentActivity({ C, activity, onViewAll }: Props) {
               onClick={() => { setFilter(key); setOpenId(null) }}
               className="nan-home-hit"
               style={{
-                flexShrink: 0, minHeight: 40, padding: 0, marginBottom: -1, background: 'none', fontFamily: F, fontSize: 15,
+                flexShrink: 0, minHeight: 40, padding: 0, marginBottom: -1, background: 'none', fontFamily: F, fontSize: 16,
                 fontWeight: active ? 600 : 500, color: active ? C.blue : C.t2, border: 'none',
                 borderBottom: `2px solid ${active ? C.blue : 'transparent'}`,
               }}
@@ -221,7 +221,7 @@ export function RecentActivity({ C, activity, onViewAll }: Props) {
       ) : (
         groups.map(g => (
           <div key={g.day}>
-            <div style={{ padding: '14px 0 2px', fontSize: 12, fontWeight: 600, color: C.t3, letterSpacing: '0.02em' }}>{g.day}</div>
+            <div style={{ padding: '14px 0 2px', fontSize: 13, fontWeight: 600, color: C.t3, letterSpacing: '0.02em' }}>{g.day}</div>
             {g.items.map((it, idx) => (
               <Row key={it.id} item={it} C={C} divider={idx > 0} open={openId === it.id} onToggle={() => setOpenId(o => (o === it.id ? null : it.id))} />
             ))}

@@ -31,8 +31,8 @@ export function AddMoneyPage({ C, onClose, children, title = 'Add money', subtit
             <X size={16} />
           </button>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em', color: C.text }}>{title}</h1>
-            <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>{subtitle}</div>
+            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', color: C.text }}>{title}</h1>
+            <div style={{ fontSize: 13, color: C.t3, marginTop: 1 }}>{subtitle}</div>
           </div>
         </div>
         {children}

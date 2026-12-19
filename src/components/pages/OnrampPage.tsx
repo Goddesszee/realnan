@@ -244,8 +244,8 @@ export function OnrampPage() {
             <ShoppingCart size={18} color="#fff" strokeWidth={2} />
           </div>
           <div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Buy USDC</div>
-            <div style={{ fontSize: 12, color: T2, marginTop: 1 }}>Powered by Circle · Arc</div>
+            <div style={{ fontSize: 22, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Buy USDC</div>
+            <div style={{ fontSize: 13, color: T2, marginTop: 1 }}>Powered by Circle · Arc</div>
           </div>
 
         </div>
@@ -254,11 +254,11 @@ export function OnrampPage() {
       {/* ── Merchant pay banner ── */}
       {merchantDest && (
         <div style={{ marginBottom: 16, padding: '14px 16px', background: 'rgba(22,119,255,0.08)', borderRadius: 14, border: '1px solid rgba(22,119,255,0.18)' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
             {prefillNote?.toLowerCase().includes('payment request') ? 'Paying payment request' : 'Paying invoice'}
           </div>
-          {prefillNote && <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, marginBottom: 4 }}>{prefillNote}</div>}
-          <div style={{ fontSize: 12, color: T2 }}>USDC will be sent directly to the merchant after purchase.</div>
+          {prefillNote && <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginBottom: 4 }}>{prefillNote}</div>}
+          <div style={{ fontSize: 13, color: T2 }}>USDC will be sent directly to the merchant after purchase.</div>
         </div>
       )}
 
@@ -286,46 +286,46 @@ export function OnrampPage() {
           {/* Destination wallet card */}
           {destinationAddress && (
             <div style={{ marginBottom: 12, padding: '14px 16px', background: SURF, borderRadius: 16, border: `1px solid ${BDR}` }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 8 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 8 }}>
                 {merchantDest ? 'Merchant receives' : 'Destination'}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: TEXT, fontFamily: 'var(--nan-mono)', letterSpacing: '0.01em' }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: TEXT, fontFamily: 'var(--nan-mono)', letterSpacing: '0.01em' }}>
                     {destinationAddress.slice(0, 8)}…{destinationAddress.slice(-6)}
                   </div>
-                  <div style={{ fontSize: 11, color: T3, marginTop: 3 }}>Arc · USDC · ERC-20</div>
+                  <div style={{ fontSize: 12, color: T3, marginTop: 3 }}>Arc · USDC · ERC-20</div>
                 </div>
                 <button onClick={copyAddress}
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 8, background: copied ? 'rgba(16,185,129,0.10)' : SURF2, border: `1px solid ${copied ? 'rgba(16,185,129,0.25)' : BDR}`, cursor: 'pointer', fontSize: 11, fontWeight: 700, color: copied ? '#10B981' : T2, fontFamily: F, transition: 'all 0.15s', flexShrink: 0 }}>
+                  style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 8, background: copied ? 'rgba(16,185,129,0.10)' : SURF2, border: `1px solid ${copied ? 'rgba(16,185,129,0.25)' : BDR}`, cursor: 'pointer', fontSize: 12, fontWeight: 600, color: copied ? '#10B981' : T2, fontFamily: F, transition: 'all 0.15s', flexShrink: 0 }}>
                   {copied ? <><Check size={11} /> Copied</> : 'Copy'}
                 </button>
               </div>
               <details style={{ marginTop: 10 }}>
-                <summary style={{ fontSize: 11, color: T3, cursor: 'pointer', userSelect: 'none' as const }}>Verify full address</summary>
-                <div style={{ marginTop: 6, padding: '8px 10px', background: SURF2, borderRadius: 8, fontSize: 11, color: T2, fontFamily: 'var(--nan-mono)', wordBreak: 'break-all' as const, lineHeight: 1.6 }}>{destinationAddress}</div>
+                <summary style={{ fontSize: 12, color: T3, cursor: 'pointer', userSelect: 'none' as const }}>Verify full address</summary>
+                <div style={{ marginTop: 6, padding: '8px 10px', background: SURF2, borderRadius: 8, fontSize: 12, color: T2, fontFamily: 'var(--nan-mono)', wordBreak: 'break-all' as const, lineHeight: 1.6 }}>{destinationAddress}</div>
               </details>
             </div>
           )}
 
           {/* Amount card */}
           <div style={{ marginBottom: 12, padding: '14px 16px', background: SURF, borderRadius: 16, border: `1px solid ${BDR}` }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 10 }}>Amount (USD)</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 10 }}>Amount (USD)</div>
             {/* Input */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderRadius: 12, border: `1.5px solid ${BDR}`, background: SURF2, marginBottom: 10 }}>
-              <span style={{ fontSize: 28, fontWeight: 800, color: T2, lineHeight: 1 }}>$</span>
+              <span style={{ fontSize: 30, fontWeight: 600, color: T2, lineHeight: 1 }}>$</span>
               <input
                 type="number" value={custom} min={1}
                 onChange={e => onCustom(e.target.value)}
-                style={{ flex: 1, border: 'none', outline: 'none', fontSize: 32, fontWeight: 800, color: TEXT, background: 'transparent', fontFamily: 'var(--nan-mono)', letterSpacing: '-0.02em', minWidth: 0 }}
+                style={{ flex: 1, border: 'none', outline: 'none', fontSize: 34, fontWeight: 600, color: TEXT, background: 'transparent', fontFamily: 'var(--nan-mono)', letterSpacing: '-0.02em', minWidth: 0 }}
               />
-              <span style={{ fontSize: 15, fontWeight: 700, color: T2, flexShrink: 0 }}>USD</span>
+              <span style={{ fontSize: 16, fontWeight: 600, color: T2, flexShrink: 0 }}>USD</span>
             </div>
             {/* Preset chips */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>
               {PRESETS.map(a => (
                 <button key={a} onClick={() => setAmt(a)}
-                  style={{ height: 44, borderRadius: 10, background: amount === a ? BLUE : SURF2, color: amount === a ? '#fff' : T2, border: `1px solid ${amount === a ? BLUE : BDR}`, fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: F, transition: 'all 0.15s', boxShadow: amount === a ? '0 2px 10px rgba(22,119,255,0.22)' : 'none', WebkitTapHighlightColor: 'transparent' }}>
+                  style={{ height: 44, borderRadius: 10, background: amount === a ? BLUE : SURF2, color: amount === a ? '#fff' : T2, border: `1px solid ${amount === a ? BLUE : BDR}`, fontWeight: 600, fontSize: 16, cursor: 'pointer', fontFamily: F, transition: 'all 0.15s', boxShadow: amount === a ? '0 2px 10px rgba(22,119,255,0.22)' : 'none', WebkitTapHighlightColor: 'transparent' }}>
                   ${a}
                 </button>
               ))}
@@ -343,10 +343,10 @@ export function OnrampPage() {
             ].map(({ label, value, note }, i, arr) => (
               <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: i < arr.length - 1 ? `1px solid ${BDR}` : 'none', gap: 8 }}>
                 <div>
-                  <div style={{ fontSize: 12, color: T2 }}>{label}</div>
-                  {note && <div style={{ fontSize: 11, color: T3, marginTop: 1 }}>{note}</div>}
+                  <div style={{ fontSize: 13, color: T2 }}>{label}</div>
+                  {note && <div style={{ fontSize: 12, color: T3, marginTop: 1 }}>{note}</div>}
                 </div>
-                <span style={{ fontSize: 13, fontWeight: 700, color: TEXT, textAlign: 'right' as const, flexShrink: 0 }}>{value}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: TEXT, textAlign: 'right' as const, flexShrink: 0 }}>{value}</span>
               </div>
             ))}
           </div>
@@ -355,7 +355,7 @@ export function OnrampPage() {
           {state === 'error' && error && (
             <div style={{ display: 'flex', gap: 10, padding: '12px 14px', background: 'rgba(255,68,68,0.07)', borderRadius: 12, border: '1px solid rgba(255,68,68,0.20)', marginBottom: 12 }}>
               <AlertCircle size={15} color="#FF4444" style={{ flexShrink: 0, marginTop: 1 }} />
-              <p style={{ color: '#FF4444', fontSize: 13, margin: 0, lineHeight: 1.45 }}>{error}</p>
+              <p style={{ color: '#FF4444', fontSize: 14, margin: 0, lineHeight: 1.45 }}>{error}</p>
             </div>
           )}
 
@@ -363,7 +363,7 @@ export function OnrampPage() {
           <button
             onClick={() => { void fetchSession() }}
             disabled={amount <= 0}
-            style={{ width: '100%', height: 54, borderRadius: 14, background: amount > 0 ? BLUE : SURF2, color: amount > 0 ? '#fff' : T2, border: 'none', cursor: amount > 0 ? 'pointer' : 'not-allowed', fontSize: 15, fontWeight: 800, fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.15s', boxShadow: amount > 0 ? '0 4px 16px rgba(22,119,255,0.28)' : 'none', letterSpacing: '-0.01em', WebkitTapHighlightColor: 'transparent' }}>
+            style={{ width: '100%', height: 54, borderRadius: 14, background: amount > 0 ? BLUE : SURF2, color: amount > 0 ? '#fff' : T2, border: 'none', cursor: amount > 0 ? 'pointer' : 'not-allowed', fontSize: 16, fontWeight: 600, fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.15s', boxShadow: amount > 0 ? '0 4px 16px rgba(22,119,255,0.28)' : 'none', letterSpacing: '-0.01em', WebkitTapHighlightColor: 'transparent' }}>
             {!isReady ? <><Mail size={16} /> Sign in &amp; pay with card</> : merchantDest ? `Pay $${amount} with card` : `Buy $${amount} of USDC`}
           </button>
         </>
@@ -375,8 +375,8 @@ export function OnrampPage() {
           <div style={{ width: 64, height: 64, borderRadius: 20, background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Loader2 size={28} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />
           </div>
-          <div style={{ fontSize: 17, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em' }}>Opening Circle Onramp…</div>
-          <div style={{ fontSize: 13, color: T2 }}>Minting a secure session</div>
+          <div style={{ fontSize: 18, fontWeight: 600, color: TEXT, letterSpacing: '-0.02em' }}>Opening Circle Onramp…</div>
+          <div style={{ fontSize: 14, color: T2 }}>Minting a secure session</div>
           <style>{`@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }`}</style>
         </div>
       )}
@@ -391,9 +391,9 @@ export function OnrampPage() {
               style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}
             >
               <ArrowLeft size={16} color={BLUE} strokeWidth={2.2} />
-              <span style={{ fontSize: 15, fontWeight: 600, color: BLUE }}>Back</span>
+              <span style={{ fontSize: 16, fontWeight: 600, color: BLUE }}>Back</span>
             </button>
-            <span style={{ fontSize: 13, color: T2, flex: 1, textAlign: 'center' }}>Circle Onramp</span>
+            <span style={{ fontSize: 14, color: T2, flex: 1, textAlign: 'center' }}>Circle Onramp</span>
             <button
               onClick={reset}
               style={{ width: 28, height: 28, borderRadius: 8, background: SURF2, border: `1px solid ${BDR}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
@@ -411,17 +411,17 @@ export function OnrampPage() {
               <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Loader2 size={24} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />
               </div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Loading Circle Onramp…</div>
-              <div style={{ fontSize: 12, color: T2 }}>KYC and compliance handled by Circle</div>
+              <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Loading Circle Onramp…</div>
+              <div style={{ fontSize: 13, color: T2 }}>KYC and compliance handled by Circle</div>
               {slowLoad && (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 6, padding: '0 20px', textAlign: 'center' }}>
-                  <div style={{ fontSize: 12, color: T2, lineHeight: 1.5 }}>Taking longer than expected.</div>
+                  <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>Taking longer than expected.</div>
                   <button onClick={() => window.open(session.widgetUrl, '_blank', 'noopener,noreferrer')}
-                    style={{ padding: '10px 18px', borderRadius: 10, background: BLUE, color: '#fff', border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                    style={{ padding: '10px 18px', borderRadius: 10, background: BLUE, color: '#fff', border: 'none', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
                     Open Circle Onramp in browser
                   </button>
                   <button onClick={() => { void fetchSession() }}
-                    style={{ padding: '8px 14px', borderRadius: 10, background: 'transparent', color: T2, border: `1px solid ${BDR}`, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                    style={{ padding: '8px 14px', borderRadius: 10, background: 'transparent', color: T2, border: `1px solid ${BDR}`, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
                     Try again
                   </button>
                 </div>
@@ -440,7 +440,7 @@ export function OnrampPage() {
         </div>
           <div style={{ textAlign: 'center', marginTop: 10 }}>
             <button onClick={() => window.open(session.widgetUrl, '_blank', 'noopener,noreferrer')}
-              style={{ background: 'none', border: 'none', color: BLUE, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+              style={{ background: 'none', border: 'none', color: BLUE, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
               Widget blank or stuck? Open in browser
             </button>
           </div>
@@ -453,28 +453,28 @@ export function OnrampPage() {
           <div style={{ width: 64, height: 64, borderRadius: 20, background: 'rgba(16,185,129,0.10)', border: '2px solid rgba(16,185,129,0.20)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 18px' }}>
             <Check size={28} color="#10B981" strokeWidth={2} />
           </div>
-          <div style={{ fontWeight: 800, fontSize: 20, color: TEXT, marginBottom: 8, letterSpacing: '-0.03em' }}>
+          <div style={{ fontWeight: 600, fontSize: 22, color: TEXT, marginBottom: 8, letterSpacing: '-0.03em' }}>
             {depositInfo?.tokenSymbol
               ? `${depositInfo.amount} ${depositInfo.tokenSymbol} incoming`
               : 'Purchase submitted!'}
           </div>
-          <div style={{ fontSize: 13, color: T2, marginBottom: 16, lineHeight: 1.6, maxWidth: 280, margin: '0 auto 16px' }}>
+          <div style={{ fontSize: 14, color: T2, marginBottom: 16, lineHeight: 1.6, maxWidth: 280, margin: '0 auto 16px' }}>
             {depositInfo?.settlementExpected === false
               ? 'USDC will arrive in your wallet shortly.'
               : 'Your purchase was submitted. USDC will arrive on Arc once settled by Circle.'}
           </div>
           {depositInfo?.transactionHash && (
-            <div style={{ fontSize: 11, color: T3, fontFamily: 'var(--nan-mono)', marginBottom: 20, wordBreak: 'break-all', padding: '8px 12px', background: SURF2, borderRadius: 8 }}>
+            <div style={{ fontSize: 12, color: T3, fontFamily: 'var(--nan-mono)', marginBottom: 20, wordBreak: 'break-all', padding: '8px 12px', background: SURF2, borderRadius: 8 }}>
               {depositInfo.transactionHash}
             </div>
           )}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
             <button onClick={reset}
-              style={{ padding: '12px 28px', borderRadius: 12, background: BLUE, color: '#fff', border: 'none', cursor: 'pointer', fontSize: 15, fontWeight: 700, fontFamily: F, boxShadow: '0 4px 12px rgba(22,119,255,0.22)' }}>
+              style={{ padding: '12px 28px', borderRadius: 12, background: BLUE, color: '#fff', border: 'none', cursor: 'pointer', fontSize: 16, fontWeight: 600, fontFamily: F, boxShadow: '0 4px 12px rgba(22,119,255,0.22)' }}>
               Buy more USDC
             </button>
             <button onClick={() => { void fetchSession() }}
-              style={{ padding: '12px 16px', borderRadius: 12, background: SURF2, color: T2, border: `1px solid ${BDR}`, cursor: 'pointer', fontSize: 15, fontFamily: F, display: 'flex', alignItems: 'center', gap: 6 }}>
+              style={{ padding: '12px 16px', borderRadius: 12, background: SURF2, color: T2, border: `1px solid ${BDR}`, cursor: 'pointer', fontSize: 16, fontFamily: F, display: 'flex', alignItems: 'center', gap: 6 }}>
               <RefreshCw size={14} /> New session
             </button>
           </div>
@@ -482,7 +482,7 @@ export function OnrampPage() {
       )}
 
       {/* Footer */}
-      <p style={{ textAlign: 'center', fontSize: 11, color: T3, marginTop: 16, lineHeight: 1.6 }}>
+      <p style={{ textAlign: 'center', fontSize: 12, color: T3, marginTop: 16, lineHeight: 1.6 }}>
         Powered by Circle · KYC &amp; compliance handled by Circle
       </p>
     </div>

@@ -269,7 +269,7 @@ function htmlEscape(v: string) { return v.replace(/[&<>"]/g, c => ({ '&': '&amp;
 async function alertAdmin(subject: string, text: string) {
   const to = cleanSecret(process.env.ALERT_EMAIL_TO)
   if (!to) return
-  const html = `<div style="font-family:'Plus Jakarta Sans',Arial,sans-serif;font-size:14px;line-height:1.5"><pre style="white-space:pre-wrap;font-family:inherit">${htmlEscape(text)}</pre></div>`
+  const html = `<div style="font-family:'Outfit',Arial,sans-serif;font-size:14px;line-height:1.5"><pre style="white-space:pre-wrap;font-family:inherit">${htmlEscape(text)}</pre></div>`
   try {
     if (process.env.RESEND_API_KEY && process.env.RESEND_FROM) {
       await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM, to, subject, html }) })

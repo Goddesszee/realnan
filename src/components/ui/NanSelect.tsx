@@ -34,7 +34,7 @@ export function NanSelect({ value, onChange, options, placeholder = 'Select…',
     gap: 8, padding: '10px 12px', borderRadius: 10,
     border: `1px solid ${C.bdr}`, background: C.surf2,
     cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
-    fontSize: 15, fontWeight: 600, color: selected ? C.text : C.t3,
+    fontSize: 16, fontWeight: 600, color: selected ? C.text : C.t3,
     fontFamily: "var(--nan-font)", minHeight: 42,
     ...style,
   }
@@ -42,7 +42,7 @@ export function NanSelect({ value, onChange, options, placeholder = 'Select…',
   return (
     <>
       {label && (
-        <div style={{ fontSize: 11, fontWeight: 700, color: C.t2, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 5 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 5 }}>
           {label}
         </div>
       )}
@@ -62,7 +62,7 @@ export function NanSelect({ value, onChange, options, placeholder = 'Select…',
           >
             {/* Handle */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px 12px' }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{label ?? placeholder}</div>
+              <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>{label ?? placeholder}</div>
               <button type="button" onClick={() => setOpen(false)} style={{ width: 28, height: 28, borderRadius: 8, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
                 <X size={14} color={C.t3} />
               </button>
@@ -80,8 +80,8 @@ export function NanSelect({ value, onChange, options, placeholder = 'Select…',
                 }}
               >
                 <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: opt.value === value ? C.blue : C.text }}>{opt.label}</div>
-                  {opt.sub && <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>{opt.sub}</div>}
+                  <div style={{ fontSize: 16, fontWeight: 600, color: opt.value === value ? C.blue : C.text }}>{opt.label}</div>
+                  {opt.sub && <div style={{ fontSize: 13, color: C.t3, marginTop: 1 }}>{opt.sub}</div>}
                 </div>
                 {opt.value === value && <Check size={16} color={C.blue} />}
               </button>
@@ -151,7 +151,7 @@ export function NanDatePicker({ value, onChange, label, placeholder = 'Select da
           style={{
             width: '100%', padding: '11px 10px', background: item.value === current ? C.blue + '18' : 'none',
             border: 'none', borderBottom: `1px solid ${C.bdr}`, cursor: 'pointer',
-            fontSize: 15, fontWeight: item.value === current ? 700 : 500,
+            fontSize: 16, fontWeight: item.value === current ? 700 : 500,
             color: item.value === current ? C.blue : C.text,
             WebkitTapHighlightColor: 'transparent',
           }}
@@ -167,7 +167,7 @@ export function NanDatePicker({ value, onChange, label, placeholder = 'Select da
     gap: 8, padding: '10px 12px', borderRadius: 10,
     border: `1px solid ${C.bdr}`, background: C.surf2,
     cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
-    fontSize: 15, fontWeight: 600, color: displayValue ? C.text : C.t3,
+    fontSize: 16, fontWeight: 600, color: displayValue ? C.text : C.t3,
     fontFamily: "var(--nan-font)", minHeight: 42, width: '100%',
     ...style,
   }
@@ -175,7 +175,7 @@ export function NanDatePicker({ value, onChange, label, placeholder = 'Select da
   return (
     <>
       {label && (
-        <div style={{ fontSize: 11, fontWeight: 700, color: C.t2, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 5 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 5 }}>
           {label}
         </div>
       )}
@@ -194,7 +194,7 @@ export function NanDatePicker({ value, onChange, label, placeholder = 'Select da
             style={{ width: '100%', maxWidth: 480, background: C.surf, borderRadius: '20px 20px 0 0', padding: '16px 20px max(24px, env(safe-area-inset-bottom))', fontFamily: "var(--nan-font)" }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{label ?? 'Select date'}</div>
+              <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>{label ?? 'Select date'}</div>
               <button type="button" onClick={() => setOpen(false)} style={{ width: 28, height: 28, borderRadius: 8, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
                 <X size={14} color={C.t3} />
               </button>
@@ -218,7 +218,7 @@ export function NanDatePicker({ value, onChange, label, placeholder = 'Select da
             <button
               type="button"
               onClick={handleConfirm}
-              style={{ width: '100%', padding: '14px', borderRadius: 12, background: C.blue, color: '#fff', border: 'none', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
+              style={{ width: '100%', padding: '14px', borderRadius: 12, background: C.blue, color: '#fff', border: 'none', fontSize: 16, fontWeight: 600, cursor: 'pointer' }}
             >
               Confirm
             </button>

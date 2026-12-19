@@ -35,9 +35,9 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
   const payout = order.amount - order.fee
   const copy = (v: string, what: string) => { navigator.clipboard.writeText(v).then(() => toast.success(`${what} copied`)).catch(() => toast.error('Could not copy')) }
   const kv = (k: string, v: string, mono = false) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '11px 0', fontSize: 15, borderTop: `1px solid ${C.bdr}` }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '11px 0', fontSize: 16, borderTop: `1px solid ${C.bdr}` }}>
       <span style={{ color: C.t2 }}>{k}</span>
-      <span style={{ color: C.text, fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(mono ? { fontFamily: "'JetBrains Mono', Menlo, monospace", fontSize: 13 } : {}) }}>{v}</span>
+      <span style={{ color: C.text, fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(mono ? { fontFamily: "'JetBrains Mono', Menlo, monospace", fontSize: 14 } : {}) }}>{v}</span>
     </div>
   )
 
@@ -47,43 +47,43 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Order details</h1>
-            <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>{orderRef(id)}</div>
+            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', color: C.text }}>Order details</h1>
+            <div style={{ fontSize: 13, color: C.t3, marginTop: 1 }}>{orderRef(id)}</div>
           </div>
         </div>
 
         <section style={{ ...cardBox(C), padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <StatusPill C={C} label={status.label} tone={status.tone} />
-            <span style={{ fontSize: 12, color: C.t3 }}>{fmtDate(order.createdAt)}</span>
+            <span style={{ fontSize: 13, color: C.t3 }}>{fmtDate(order.createdAt)}</span>
           </div>
-          <div style={{ marginTop: 14, fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(order.amount)}</div>
-          <div style={{ fontSize: 15, color: C.t2, marginTop: 2 }}>{note || 'USDC payment into escrow'}</div>
-          {status.next && <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 14, background: C.surf2, fontSize: 13, color: C.text, lineHeight: 1.5 }}>{status.next}</div>}
+          <div style={{ marginTop: 14, fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(order.amount)}</div>
+          <div style={{ fontSize: 16, color: C.t2, marginTop: 2 }}>{note || 'USDC payment into escrow'}</div>
+          {status.next && <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 14, background: C.surf2, fontSize: 14, color: C.text, lineHeight: 1.5 }}>{status.next}</div>}
           {notices}
           {actions && <div style={{ marginTop: 16 }}>{actions}</div>}
         </section>
 
         <section style={{ ...cardBox(C), padding: '18px 20px' }}>
-          <h2 style={{ margin: '0 0 16px', fontSize: 17, fontWeight: 700, color: C.text }}>Escrow timeline</h2>
+          <h2 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 600, color: C.text }}>Escrow timeline</h2>
           <Timeline C={C} steps={orderTimeline(order)} />
         </section>
 
         <section style={{ ...cardBox(C), padding: '14px 20px 6px' }}>
-          <h2 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 700, color: C.text }}>Payment</h2>
+          <h2 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 600, color: C.text }}>Payment</h2>
           {kv('Amount paid', `$${money(order.amount)}`)}
           {kv(`Platform fee`, `$${money(order.fee)}`)}
           {kv(role === 'buyer' ? 'Seller receives' : 'Seller payout', `$${money(payout)}`)}
           {kv('Buyer', shortName(order.buyer), true)}
           {kv('Seller', shortName(order.merchant), true)}
           {kv('Reference', orderRef(id), true)}
-          <button onClick={() => copy(orderRef(id), 'Reference')} style={{ margin: '4px 0 10px', minHeight: 40, padding: 0, background: 'none', border: 'none', color: C.blue, fontFamily: F, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><Copy size={14} /> Copy reference</button>
+          <button onClick={() => copy(orderRef(id), 'Reference')} style={{ margin: '4px 0 10px', minHeight: 40, padding: 0, background: 'none', border: 'none', color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><Copy size={14} /> Copy reference</button>
           {party && <div style={{ padding: '4px 0 14px' }}>{party}</div>}
         </section>
 
         <section style={{ ...cardBox(C), padding: '18px 20px' }}>
-          <h2 style={{ margin: '0 0 10px', fontSize: 17, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><Info size={17} color={C.blue} /> How payment is released</h2>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: C.t2, lineHeight: 1.65 }}>
+          <h2 style={{ margin: '0 0 10px', fontSize: 18, fontWeight: 600, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><Info size={17} color={C.blue} /> How payment is released</h2>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, color: C.t2, lineHeight: 1.65 }}>
             <li>The buyer pays into escrow. The seller cannot spend the money yet.</li>
             <li>The buyer can cancel for a full refund within {Math.round(CANCEL_WINDOW_S / 3600)} hour of paying.</li>
             <li>When the buyer taps <strong style={{ color: C.text }}>I got my item</strong>, the seller is paid right away.</li>

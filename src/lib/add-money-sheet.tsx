@@ -18,16 +18,16 @@ export function showAddMoneySheet(go: (view: string) => void) {
       <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Add money"
         style={{ width: '100%', maxWidth: 480, background: 'var(--nan-surface, #151B2D)', color: 'var(--nan-text, #fff)', borderTopLeftRadius: 20, borderTopRightRadius: 20, border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', padding: '16px 16px calc(20px + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>Add money</div>
-          <button onClick={close} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, rgba(255,255,255,0.5))', fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>×</button>
+          <div style={{ fontSize: 18, fontWeight: 600 }}>Add money</div>
+          <button onClick={close} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, rgba(255,255,255,0.5))', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
         </div>
         {items.map(it => (
           <button key={it.view} onClick={() => { close(); go(it.view) }}
             style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '14px 12px', marginBottom: 8, background: 'var(--nan-surface2, #1C2340)', border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', borderRadius: 14, color: 'inherit', cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
-            <span style={{ fontSize: 20 }}>{it.icon}</span>
+            <span style={{ fontSize: 22 }}>{it.icon}</span>
             <span style={{ flex: 1 }}>
-              <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{it.title}</span>
-              <span style={{ display: 'block', fontSize: 12, color: 'var(--nan-text3, rgba(255,255,255,0.55))', marginTop: 2 }}>{it.sub}</span>
+              <span style={{ display: 'block', fontSize: 16, fontWeight: 600 }}>{it.title}</span>
+              <span style={{ display: 'block', fontSize: 13, color: 'var(--nan-text3, rgba(255,255,255,0.55))', marginTop: 2 }}>{it.sub}</span>
             </span>
           </button>
         ))}

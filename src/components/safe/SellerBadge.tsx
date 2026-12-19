@@ -23,7 +23,7 @@ export function SellerBadge({ C, merchant }: { C: NanTheme; merchant: string }) 
       : 'New seller on NAN'
 
   return (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '6px 12px', borderRadius: 16, background: C.surf2, fontFamily: F, fontSize: 13, fontWeight: 600, color }}>
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '6px 12px', borderRadius: 16, background: C.surf2, fontFamily: F, fontSize: 14, fontWeight: 600, color }}>
       <Icon size={15} />
       <span>{label}</span>
       {stats.open > 0 && <span style={{ color: C.t2, fontWeight: 500 }}>· {stats.open} open {stats.open === 1 ? 'problem' : 'problems'}</span>}

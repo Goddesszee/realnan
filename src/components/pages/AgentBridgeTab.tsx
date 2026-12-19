@@ -237,8 +237,8 @@ export function AgentBridgeTab({ C }: Props) {
     return (
       <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: F }}>
         <AlertCircle size={28} color={C.t3} style={{ margin: '0 auto 12px' }} />
-        <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 6 }}>Agent Wallet not set up</div>
-        <div style={{ fontSize: 12, color: C.t2 }}>Complete wallet setup to enable bridging.</div>
+        <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>Agent Wallet not set up</div>
+        <div style={{ fontSize: 13, color: C.t2 }}>Complete wallet setup to enable bridging.</div>
       </div>
     )
   }
@@ -251,31 +251,31 @@ export function AgentBridgeTab({ C }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <ArrowLeftRight size={15} color={BLUE} />
         <div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Bridge USDC</div>
-          <div style={{ fontSize: 11, color: C.t2 }}>Move Agent Wallet USDC via CCTP V2</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Bridge USDC</div>
+          <div style={{ fontSize: 12, color: C.t2 }}>Move Agent Wallet USDC via CCTP V2</div>
         </div>
       </div>
 
       {/* Balance */}
       <div style={{ background: 'rgba(22,119,255,0.06)', border: '1px solid rgba(22,119,255,0.14)', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 12, color: C.t2 }}>Agent Wallet balance</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: MONO }}>{balance.toFixed(4)} USDC</span>
+        <span style={{ fontSize: 13, color: C.t2 }}>Agent Wallet balance</span>
+        <span style={{ fontSize: 14, fontWeight: 600, color: C.text, fontFamily: MONO }}>{balance.toFixed(4)} USDC</span>
       </div>
 
       {/* From / To */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 28px 1fr', alignItems: 'center', gap: 8 }}>
         <div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: C.t2, marginBottom: 5, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>From</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 5, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>From</div>
           <select value={fromIdx} onChange={e => { const v = Number(e.target.value); setFromIdx(v); if (v === toIdx) setToIdx(v === 0 ? 1 : 0) }}
-            style={{ width: '100%', padding: '9px 10px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf, color: C.text, fontSize: 12, fontFamily: F, appearance: 'none' as const, cursor: 'pointer' }}>
+            style={{ width: '100%', padding: '9px 10px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf, color: C.text, fontSize: 13, fontFamily: F, appearance: 'none' as const, cursor: 'pointer' }}>
             {CHAINS.map((c, i) => <option key={c.kitName} value={i}>{c.label}</option>)}
           </select>
         </div>
         <div style={{ textAlign: 'center', marginTop: 18 }}><ArrowRight size={14} color={C.t2} /></div>
         <div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: C.t2, marginBottom: 5, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>To</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 5, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>To</div>
           <select value={toIdx} onChange={e => { const v = Number(e.target.value); setToIdx(v); if (v === fromIdx) setFromIdx(v === 0 ? 1 : 0) }}
-            style={{ width: '100%', padding: '9px 10px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf, color: C.text, fontSize: 12, fontFamily: F, appearance: 'none' as const, cursor: 'pointer' }}>
+            style={{ width: '100%', padding: '9px 10px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf, color: C.text, fontSize: 13, fontFamily: F, appearance: 'none' as const, cursor: 'pointer' }}>
             {CHAINS.map((c, i) => <option key={c.kitName} value={i} disabled={i === fromIdx}>{c.label}</option>)}
           </select>
         </div>
@@ -283,22 +283,22 @@ export function AgentBridgeTab({ C }: Props) {
 
       {/* Amount */}
       <div>
-        <div style={{ fontSize: 11, fontWeight: 600, color: C.t2, marginBottom: 5, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>Amount (USDC)</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 5, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>Amount (USDC)</div>
         <div style={{ position: 'relative' }}>
           <input type="number" min="0" step="0.01" placeholder="0.00" value={amount}
             onChange={e => setAmount(e.target.value)} disabled={status === 'bridging'}
-            style={{ width: '100%', padding: '11px 52px 11px 12px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf2, color: C.text, fontSize: 15, fontWeight: 600, fontFamily: F, boxSizing: 'border-box' as const, outline: 'none' }} />
-          <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 12, color: C.t2, fontWeight: 600 }}>USDC</span>
+            style={{ width: '100%', padding: '11px 52px 11px 12px', border: `1px solid ${C.bdr}`, borderRadius: 10, background: C.surf2, color: C.text, fontSize: 16, fontWeight: 600, fontFamily: F, boxSizing: 'border-box' as const, outline: 'none' }} />
+          <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 13, color: C.t2, fontWeight: 600 }}>USDC</span>
         </div>
         <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
           {['1', '5', '10'].map(v => (
             <button key={v} onClick={() => setAmount(v)}
-              style={{ flex: 1, padding: '5px 0', border: `1px solid ${C.bdr}`, borderRadius: 8, background: amount === v ? BLUE : C.surf, color: amount === v ? '#fff' : C.text, fontSize: 12, cursor: 'pointer', fontFamily: F }}>
+              style={{ flex: 1, padding: '5px 0', border: `1px solid ${C.bdr}`, borderRadius: 8, background: amount === v ? BLUE : C.surf, color: amount === v ? '#fff' : C.text, fontSize: 13, cursor: 'pointer', fontFamily: F }}>
               {v}
             </button>
           ))}
           <button onClick={() => setAmount(balance > 0 ? balance.toFixed(4) : '')}
-            style={{ flex: 1, padding: '5px 0', border: `1px solid ${C.bdr}`, borderRadius: 8, background: C.surf, color: C.t2, fontSize: 12, cursor: 'pointer', fontFamily: F }}>
+            style={{ flex: 1, padding: '5px 0', border: `1px solid ${C.bdr}`, borderRadius: 8, background: C.surf, color: C.t2, fontSize: 13, cursor: 'pointer', fontFamily: F }}>
             Max
           </button>
         </div>
@@ -306,7 +306,7 @@ export function AgentBridgeTab({ C }: Props) {
 
       {/* Fee summary */}
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 12, padding: '12px 14px' }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase' as const, letterSpacing: '0.06em', marginBottom: 8 }}>Transfer summary</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase' as const, letterSpacing: '0.06em', marginBottom: 8 }}>Transfer summary</div>
         {[
           { label: 'Protocol', value: 'CCTP V2 Fast' },
           { label: 'Est. time', value: '8–20 seconds' },
@@ -315,8 +315,8 @@ export function AgentBridgeTab({ C }: Props) {
           { label: 'Recipient', value: `${agentWallet.address ? agentWallet.address.slice(0, 10) + '…' : '-'} (Agent Wallet)` },
         ].map(({ label, value }) => (
           <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0', borderBottom: `1px solid ${C.bdr}` }}>
-            <span style={{ fontSize: 11, color: C.t2 }}>{label}</span>
-            <span style={{ fontSize: 11, fontWeight: 600, color: C.text }}>{value}</span>
+            <span style={{ fontSize: 12, color: C.t2 }}>{label}</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{value}</span>
           </div>
         ))}
       </div>
@@ -324,7 +324,7 @@ export function AgentBridgeTab({ C }: Props) {
       {/* Note */}
       <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
         <Info size={13} color={C.t2} style={{ flexShrink: 0, marginTop: 1 }} />
-        <div style={{ fontSize: 11, color: C.t2, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5 }}>
           USDC is bridged to the same Agent Wallet address on the destination chain via Circle CCTP V2.
           The backend handles approve + depositForBurn + attestation polling using your Agent Wallet session.
         </div>
@@ -338,14 +338,14 @@ export function AgentBridgeTab({ C }: Props) {
               <div style={{ width: 26, height: 26, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: step.status === 'done' ? BLUE : C.surf, border: `1px solid ${step.status === 'done' ? BLUE : C.bdr}`, flexShrink: 0 }}>
                 {step.status === 'done'   && <CheckCircle2 size={13} color="#fff" />}
                 {step.status === 'active' && <Loader2 size={13} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
-                {step.status === 'idle'   && <span style={{ fontSize: 11, color: C.t3 }}>{i + 1}</span>}
-                {step.status === 'error'  && <span style={{ fontSize: 11, color: '#EF4444', fontWeight: 700 }}>!</span>}
+                {step.status === 'idle'   && <span style={{ fontSize: 12, color: C.t3 }}>{i + 1}</span>}
+                {step.status === 'error'  && <span style={{ fontSize: 12, color: '#EF4444', fontWeight: 600 }}>!</span>}
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 12, fontWeight: 500, color: C.text }}>{step.label}</div>
+                <div style={{ fontSize: 13, fontWeight: 500, color: C.text }}>{step.label}</div>
                 {step.txHash && (
                   <a href={`${step.key === 'mint' ? toChain.explorer : fromChain.explorer}${step.txHash}`} target="_blank" rel="noreferrer"
-                    style={{ fontSize: 11, color: BLUE, display: 'flex', alignItems: 'center', gap: 3, marginTop: 2 }}>
+                    style={{ fontSize: 12, color: BLUE, display: 'flex', alignItems: 'center', gap: 3, marginTop: 2 }}>
                     {step.txHash.slice(0, 10)}… <ExternalLink size={9} />
                   </a>
                 )}
@@ -357,7 +357,7 @@ export function AgentBridgeTab({ C }: Props) {
 
       {/* Error */}
       {status === 'error' && errMsg && (
-        <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#EF4444' }}>
+        <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#EF4444' }}>
           {errMsg}
         </div>
       )}
@@ -367,11 +367,11 @@ export function AgentBridgeTab({ C }: Props) {
         <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 12, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <CheckCircle2 size={15} color={GREEN} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: GREEN }}>Bridge complete</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: GREEN }}>Bridge complete</span>
           </div>
           {mintTx && (
             <a href={`${toChain.explorer}${mintTx}`} target="_blank" rel="noreferrer"
-              style={{ fontSize: 11, color: BLUE, display: 'flex', alignItems: 'center', gap: 4 }}>
+              style={{ fontSize: 12, color: BLUE, display: 'flex', alignItems: 'center', gap: 4 }}>
               {mintTx.slice(0, 14)}… <ExternalLink size={10} />
             </a>
           )}
@@ -380,13 +380,13 @@ export function AgentBridgeTab({ C }: Props) {
 
       {/* CTA */}
       {status === 'done' ? (
-        <button onClick={reset} style={{ width: '100%', height: 46, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, fontSize: 15, fontWeight: 600, color: C.text, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <button onClick={reset} style={{ width: '100%', height: 46, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, fontSize: 16, fontWeight: 600, color: C.text, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           <RefreshCw size={14} /> Bridge again
         </button>
       ) : (
         <button onClick={() => void handleBridge()}
           disabled={status === 'bridging' || !amount || gross <= 0 || gross > balance}
-          style={{ width: '100%', height: 46, background: (status === 'bridging' || !amount || gross <= 0 || gross > balance) ? C.surf2 : BLUE, border: `1px solid ${(status === 'bridging' || !amount || gross <= 0) ? C.bdr : BLUE}`, borderRadius: 14, fontSize: 15, fontWeight: 700, color: (status === 'bridging' || !amount) ? C.t3 : '#fff', cursor: (status === 'bridging' || !amount) ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          style={{ width: '100%', height: 46, background: (status === 'bridging' || !amount || gross <= 0 || gross > balance) ? C.surf2 : BLUE, border: `1px solid ${(status === 'bridging' || !amount || gross <= 0) ? C.bdr : BLUE}`, borderRadius: 14, fontSize: 16, fontWeight: 600, color: (status === 'bridging' || !amount) ? C.t3 : '#fff', cursor: (status === 'bridging' || !amount) ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           {status === 'bridging'
             ? <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Bridging…</>
             : gross > balance && amount
@@ -395,7 +395,7 @@ export function AgentBridgeTab({ C }: Props) {
         </button>
       )}
 
-      <div style={{ fontSize: 11, color: C.t3, textAlign: 'center' }}>Powered by Circle CCTP V2 · Irreversible</div>
+      <div style={{ fontSize: 12, color: C.t3, textAlign: 'center' }}>Powered by Circle CCTP V2 · Irreversible</div>
     </div>
   )
 }

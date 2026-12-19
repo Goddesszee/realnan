@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 
-/** Typography shared by every home dashboard section. Plus Jakarta Sans is loaded in index.html. */
+/** Typography shared by every home dashboard section. Outfit is loaded in index.html. */
 export const F = "var(--nan-font)"
 export const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 /** The app's type scale (px). Every inline fontSize in the app uses one of these. Same values as the --nan-fs-* tokens. */
-export const FS = { micro: 11, label: 12, caption: 13, body: 15, lead: 17, title: 20, h2: 24, h1: 28, big: 32, display: 40 } as const
+export const FS = { micro: 12, label: 13, caption: 14, body: 16, lead: 18, title: 22, h2: 26, h1: 30, big: 34, display: 40 } as const
 
 /** Financial figures always use tabular numerals so digits line up. */
 export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
@@ -24,7 +24,7 @@ export const GAP = 'clamp(12px, 2dvh, 18px)'
 export const PAD = 'clamp(14px, 4.2vw, 20px)'
 
 /** Section title typography (medium weight, consistent everywhere). */
-export const sectionTitle: CSSProperties = { margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 }
+export const sectionTitle: CSSProperties = { margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 }
 
 /** Narrow currency symbol for an ISO code ("£" for GBP), or "" when the runtime has none. */
 export function currencySymbol(code: string): string {

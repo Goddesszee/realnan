@@ -35,8 +35,8 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
   } as const
   const copy = (
     <>
-      <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{TITLE}</span>
-      <span style={{ display: 'block', fontSize: 12, color: C.t2, lineHeight: 1.45, marginTop: 2 }}>{SUBTITLE}</span>
+      <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{TITLE}</span>
+      <span style={{ display: 'block', fontSize: 13, color: C.t2, lineHeight: 1.45, marginTop: 2 }}>{SUBTITLE}</span>
     </>
   )
 
@@ -70,8 +70,8 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
           <span style={{ width: 30, height: 30, borderRadius: 10, flexShrink: 0, background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <AtSign size={17} strokeWidth={2.4} />
           </span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', ...ellipsis }}>Claim your NAN name</span>
-          <span style={{ flexShrink: 0, height: 30, padding: '0 8px 0 12px', borderRadius: 15, background: '#fff', color: C.blue, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', ...ellipsis }}>Claim your NAN name</span>
+          <span style={{ flexShrink: 0, height: 30, padding: '0 8px 0 12px', borderRadius: 15, background: '#fff', color: C.blue, fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 1 }}>
             Claim <ChevronRight size={14} strokeWidth={2.6} />
           </span>
         </button>
@@ -81,7 +81,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
     return (
       <div role="group" aria-label="Your pay link" style={row}>
         <Link2 size={17} color={C.t2} style={{ flexShrink: 0 }} />
-        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', ...ellipsis }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', ...ellipsis }}>
           nanarc.xyz/@{handle}
         </span>
         <button onClick={doCopy} className="nan-home-hit" aria-label={copied ? 'Link copied' : 'Copy pay link'} style={{ ...ghost, color: copied ? C.green : C.t2, marginTop: -6 }}>
@@ -120,7 +120,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14 }}>
         <div style={{
           flex: 1, minWidth: 0, height: 42, display: 'flex', alignItems: 'center', padding: '0 14px',
-          background: C.surf2, borderRadius: R.control, fontSize: 15, fontWeight: 600, color: C.t2, ...ellipsis,
+          background: C.surf2, borderRadius: R.control, fontSize: 16, fontWeight: 600, color: C.t2, ...ellipsis,
         }}>
           <span style={ellipsis}>nanarc.xyz/<span style={{ color: C.blue }}>@{handle}</span></span>
         </div>

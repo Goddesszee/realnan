@@ -22,7 +22,7 @@ export function NanLogo({ size = 30, showText = true, color = 'var(--nan-blue)' 
         </svg>
       </div>
       {showText && (
-        <span style={{ fontWeight: 800, fontSize: size * 0.57, letterSpacing: '-0.04em', color: 'var(--nan-text)', fontFamily: FONT }}>
+        <span style={{ fontWeight: 600, fontSize: size * 0.57, letterSpacing: '-0.04em', color: 'var(--nan-text)', fontFamily: FONT }}>
           nan
         </span>
       )}

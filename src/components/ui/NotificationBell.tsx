@@ -36,7 +36,7 @@ export function NotificationBell({ color, size = 18, plain, badgeColor }: Props)
           borderRadius: 7,
           background: badgeColor ?? 'var(--nan-blue)',
           color: '#fff',
-          fontSize: 11, fontWeight: 800,
+          fontSize: 12, fontWeight: 600,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           lineHeight: 1,
           pointerEvents: 'none',

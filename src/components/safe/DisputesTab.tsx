@@ -46,13 +46,13 @@ function DisputeCard({ C, order, me, reload }: { C: NanTheme; order: ChainOrder;
 
   const notices = (
     <>
-      {info?.publicNote && <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: C.blueDim, fontSize: 13, color: C.text, lineHeight: 1.5 }}><strong>Note from NAN:</strong> {info.publicNote}</div>}
-      {info === null && <div style={{ marginTop: 10, fontSize: 12, color: C.t3 }}>Could not check for updates right now.</div>}
-      {info && <div style={{ marginTop: 10, fontSize: 12, color: C.t3, lineHeight: 1.5 }}>{sent > 0 ? `Your message${sent > 1 ? 's' : ''} and evidence ${sent > 1 ? 'were' : 'was'} sent to NAN.` : 'You have not sent NAN any message or evidence yet.'}</div>}
+      {info?.publicNote && <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: C.blueDim, fontSize: 14, color: C.text, lineHeight: 1.5 }}><strong>Note from NAN:</strong> {info.publicNote}</div>}
+      {info === null && <div style={{ marginTop: 10, fontSize: 13, color: C.t3 }}>Could not check for updates right now.</div>}
+      {info && <div style={{ marginTop: 10, fontSize: 13, color: C.t3, lineHeight: 1.5 }}>{sent > 0 ? `Your message${sent > 1 ? 's' : ''} and evidence ${sent > 1 ? 'were' : 'was'} sent to NAN.` : 'You have not sent NAN any message or evidence yet.'}</div>}
     </>
   )
   const actions = info && sent === 0 ? (
-    <button onClick={() => setSheet(true)} style={{ width: '100%', height: 46, minHeight: 0, borderRadius: 23, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>{side === 'seller' ? 'Add your side and evidence' : 'Tell us what went wrong'}</button>
+    <button onClick={() => setSheet(true)} style={{ width: '100%', height: 46, minHeight: 0, borderRadius: 23, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>{side === 'seller' ? 'Add your side and evidence' : 'Tell us what went wrong'}</button>
   ) : null
 
   return (
@@ -61,17 +61,17 @@ function DisputeCard({ C, order, me, reload }: { C: NanTheme; order: ChainOrder;
         <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.isDark ? 'rgba(239,68,68,0.14)' : 'rgba(239,68,68,0.09)', color: C.red, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldAlert size={21} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
-            <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Dispute · {orderRef(order.id)}</span>
-            <span style={{ fontSize: 15, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(order.amount)}</span>
+            <span style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Dispute · {orderRef(order.id)}</span>
+            <span style={{ fontSize: 16, fontWeight: 600, color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(order.amount)}</span>
           </div>
-          <div style={{ marginTop: 2, fontSize: 12, color: C.t3 }}>{role === 'seller' ? `Buyer ${shortName(order.buyer)}` : `Seller ${shortName(order.merchant)}`} · Order date {fmtDate(order.createdAt)}</div>
+          <div style={{ marginTop: 2, fontSize: 13, color: C.t3 }}>{role === 'seller' ? `Buyer ${shortName(order.buyer)}` : `Seller ${shortName(order.merchant)}`} · Order date {fmtDate(order.createdAt)}</div>
         </div>
       </div>
       <div style={{ marginTop: 12 }}><StatusPill C={C} label={st.label} tone={st.tone} /></div>
-      <div style={{ marginTop: 10, fontSize: 13, color: C.t2, lineHeight: 1.5 }}>The money stays held while NAN reviews this order.</div>
+      <div style={{ marginTop: 10, fontSize: 14, color: C.t2, lineHeight: 1.5 }}>The money stays held while NAN reviews this order.</div>
       {notices}
       {actions && <div style={{ marginTop: 14 }}>{actions}</div>}
-      <button onClick={() => setOpen(true)} style={{ marginTop: 12, width: '100%', minHeight: 44, padding: 0, border: 'none', borderTop: `1px solid ${C.bdr}`, background: 'none', color: C.blue, fontFamily: F, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'pointer' }}>View dispute details <ChevronRight size={16} /></button>
+      <button onClick={() => setOpen(true)} style={{ marginTop: 12, width: '100%', minHeight: 44, padding: 0, border: 'none', borderTop: `1px solid ${C.bdr}`, background: 'none', color: C.blue, fontFamily: F, fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'pointer' }}>View dispute details <ChevronRight size={16} /></button>
       {open && <OrderDetails C={C} order={order} role={role} status={status} onClose={() => setOpen(false)} notices={notices} actions={actions} />}
       {sheet && <ReportProblemSheet C={C} orderId={id} side={side} wallet={me} onClose={() => { setSheet(false); load() }} onSent={() => { setSheet(false); load(); reload() }} />}
     </article>
@@ -96,20 +96,20 @@ export function DisputesTab({ C, address, isOwner, orders, loading, error, reloa
     setWorking(o.id.toString())
     try { if (await act(fn, o.id)) reload() } finally { setWorking(null) }
   }
-  const btn = (primary: boolean) => ({ flex: '1 1 140px', height: 46, minHeight: 0, borderRadius: 23, border: 'none', fontFamily: F, fontSize: 15, fontWeight: 600, cursor: busy ? 'default' : 'pointer', background: primary ? C.blue : C.surf2, color: primary ? '#fff' : C.text, opacity: busy ? 0.6 : 1 }) as const
+  const btn = (primary: boolean) => ({ flex: '1 1 140px', height: 46, minHeight: 0, borderRadius: 23, border: 'none', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: busy ? 'default' : 'pointer', background: primary ? C.blue : C.surf2, color: primary ? '#fff' : C.text, opacity: busy ? 0.6 : 1 }) as const
 
-  if (!escrowEnabled) return <div style={{ ...cardBox(C), fontSize: 15, color: C.t2 }}>Protected payments are not switched on yet.</div>
-  if (!address) return <div style={{ ...cardBox(C), fontSize: 15, color: C.t2 }}>Sign in or connect a wallet to see your disputes.</div>
+  if (!escrowEnabled) return <div style={{ ...cardBox(C), fontSize: 16, color: C.t2 }}>Protected payments are not switched on yet.</div>
+  if (!address) return <div style={{ ...cardBox(C), fontSize: 16, color: C.t2 }}>Sign in or connect a wallet to see your disputes.</div>
 
   return (
     <section aria-label="Disputes">
       <div style={{ ...cardBox(C), padding: 16, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 13, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={20} /></span>
-        <p style={{ margin: 0, fontSize: 13, color: C.t2, lineHeight: 1.55 }}>If something goes wrong, report it on the order. The money stays held while NAN reviews, then goes to the right person. If there is no decision, the buyer can claim a refund after 15 days.</p>
+        <p style={{ margin: 0, fontSize: 14, color: C.t2, lineHeight: 1.55 }}>If something goes wrong, report it on the order. The money stays held while NAN reviews, then goes to the right person. If there is no decision, the buyer can claim a refund after 15 days.</p>
       </div>
 
-      {error && <div role="alert" style={{ ...cardBox(C), fontSize: 13, color: C.red }}>{error} <button onClick={reload} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13, fontWeight: 600, padding: 0, minHeight: 0 }}>Retry</button></div>}
-      {txError && <div role="alert" style={{ ...cardBox(C), fontSize: 13, color: C.red }}>{txError}</div>}
+      {error && <div role="alert" style={{ ...cardBox(C), fontSize: 14, color: C.red }}>{error} <button onClick={reload} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600, padding: 0, minHeight: 0 }}>Retry</button></div>}
+      {txError && <div role="alert" style={{ ...cardBox(C), fontSize: 14, color: C.red }}>{txError}</div>}
       {loading && disputed.length === 0 && !error && <SkeletonCards C={C} />}
 
       {!loading && !error && mine.length === 0 && toRule.length === 0 && (
@@ -118,20 +118,20 @@ export function DisputesTab({ C, address, isOwner, orders, loading, error, reloa
         </div>
       )}
 
-      {mine.length > 0 && <h2 style={{ margin: '20px 4px 12px', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>Your disputes</h2>}
+      {mine.length > 0 && <h2 style={{ margin: '20px 4px 12px', fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Your disputes</h2>}
       {mine.map(o => <DisputeCard key={o.id.toString()} C={C} order={o} me={address} reload={reload} />)}
 
       {toRule.length > 0 && (
         <>
-          <h2 style={{ margin: '20px 4px 6px', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>For your review</h2>
-          <p style={{ margin: '0 4px 12px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>You are the escrow owner. Read the messages in the admin dashboard, then pay the seller or refund the buyer. Rulings cannot be undone.</p>
+          <h2 style={{ margin: '20px 4px 6px', fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>For your review</h2>
+          <p style={{ margin: '0 4px 12px', fontSize: 14, color: C.t2, lineHeight: 1.5 }}>You are the escrow owner. Read the messages in the admin dashboard, then pay the seller or refund the buyer. Rulings cannot be undone.</p>
           {toRule.map(o => (
             <article key={o.id.toString()} style={{ ...cardBox(C), padding: 16, marginBottom: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Order {orderRef(o.id)}</span>
-                <span style={{ fontSize: 15, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(o.amount)}</span>
+                <span style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Order {orderRef(o.id)}</span>
+                <span style={{ fontSize: 16, fontWeight: 600, color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(o.amount)}</span>
               </div>
-              <div style={{ marginTop: 2, fontSize: 12, color: C.t3 }}>Buyer {shortName(o.buyer)} · Seller {shortName(o.merchant)} · {fmtDate(o.createdAt)}</div>
+              <div style={{ marginTop: 2, fontSize: 13, color: C.t3 }}>Buyer {shortName(o.buyer)} · Seller {shortName(o.merchant)} · {fmtDate(o.createdAt)}</div>
               <CaseLine C={C} id={o.id.toString()} />
               <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
                 <button disabled={busy} onClick={() => { void rule(o, 'resolveDisputeToMerchant') }} style={btn(true)}>{working === o.id.toString() && busy ? 'Waiting…' : 'Pay seller'}</button>
@@ -154,10 +154,10 @@ function CaseLine({ C, id }: { C: NanTheme; id: string }) {
     return () => { live = false }
   }, [id])
   if (info === undefined) return null
-  if (info === null) return <div style={{ marginTop: 8, fontSize: 12, color: C.t3 }}>Could not check for messages.</div>
+  if (info === null) return <div style={{ marginTop: 8, fontSize: 13, color: C.t3 }}>Could not check for messages.</div>
   const buyer = info.buyerStatements, seller = info.sellerStatements
   return (
-    <div style={{ marginTop: 8, fontSize: 12, color: C.t2, lineHeight: 1.5 }}>
+    <div style={{ marginTop: 8, fontSize: 13, color: C.t2, lineHeight: 1.5 }}>
       {buyer + seller === 0 ? 'No messages yet. Ask the buyer and seller what happened before you rule.' : `Messages received: buyer ${buyer}, seller ${seller}. Read them in the admin dashboard, Disputes tab.`}
       {info.publicNote && <div style={{ color: C.t3 }}>Your note: {info.publicNote}</div>}
     </div>

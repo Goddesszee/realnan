@@ -57,7 +57,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
             <button ref={backRef} onClick={onClose} aria-label="Back" className="nan-home-hit" style={{ width: 40, height: 40, marginLeft: -10, borderRadius: 20, border: 'none', background: 'transparent', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <ChevronLeft size={24} />
             </button>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em', color: C.text }}>Transactions</h1>
+            <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: '-0.025em', color: C.text }}>Transactions</h1>
           </div>
 
           <label style={{ marginTop: 10, height: 42, borderRadius: R.control, background: C.surf2, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', color: C.t3 }}>
@@ -67,7 +67,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
               onChange={e => setQuery(e.target.value)}
               placeholder="Search"
               aria-label="Search transactions"
-              style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', outline: 'none', fontFamily: F, fontSize: 15, color: C.text }}
+              style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', outline: 'none', fontFamily: F, fontSize: 16, color: C.text }}
             />
           </label>
 
@@ -76,7 +76,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
               const active = filter === f.key
               return (
                 <button key={f.key} role="tab" aria-selected={active} onClick={() => setFilter(f.key)} className="nan-home-hit"
-                  style={{ flexShrink: 0, height: 34, minHeight: 34, padding: '0 14px', borderRadius: 17, border: 'none', fontFamily: F, fontSize: 15, fontWeight: 600, background: active ? C.blue : C.surf2, color: active ? '#fff' : C.t2 }}>
+                  style={{ flexShrink: 0, height: 34, minHeight: 34, padding: '0 14px', borderRadius: 17, border: 'none', fontFamily: F, fontSize: 16, fontWeight: 600, background: active ? C.blue : C.surf2, color: active ? '#fff' : C.t2 }}>
                   {f.label}
                 </button>
               )
@@ -86,13 +86,13 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
 
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
           {groups.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 15 }}>
-              <div style={{ fontSize: 17, fontWeight: 600, color: C.text, marginBottom: 6 }}>{items.length === 0 ? 'No transactions yet' : 'Nothing matches'}</div>
+            <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 16 }}>
+              <div style={{ fontSize: 18, fontWeight: 600, color: C.text, marginBottom: 6 }}>{items.length === 0 ? 'No transactions yet' : 'Nothing matches'}</div>
               {items.length === 0 ? 'When you send, receive or swap, your activity shows up here.' : 'Try a different filter or search.'}
             </div>
           ) : groups.map(g => (
             <section key={g.key} aria-label={g.label} style={{ marginBottom: 14 }}>
-              <h2 style={{ margin: '8px 4px 8px', fontSize: 13, fontWeight: 600, color: C.t2 }}>{g.label}</h2>
+              <h2 style={{ margin: '8px 4px 8px', fontSize: 14, fontWeight: 600, color: C.t2 }}>{g.label}</h2>
               <div style={{ ...cardBox(C), padding: '2px 16px', marginBottom: 0 }}>
                 {g.rows.map((i, n) => <TransactionRow key={i.id} C={C} item={i} divider={n > 0} onClick={() => setSelected(i)} />)}
               </div>

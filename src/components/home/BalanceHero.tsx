@@ -37,7 +37,7 @@ function Figure({ C, text, symbol }: { C: NanTheme; text: string; symbol: string
   const whole = dot === -1 ? text : text.slice(0, dot)
   const cents = dot === -1 ? '' : text.slice(dot)
   return (
-    <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text, overflowWrap: 'anywhere', ...NUM }}>
+    <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text, overflowWrap: 'anywhere', ...NUM }}>
       {symbol && <span style={{ marginRight: 1 }}>{symbol}</span>}
       {whole}
       {cents && <span style={{ fontSize: '0.72em', fontWeight: 600, marginLeft: 1 }}>{cents}</span>}
@@ -57,7 +57,7 @@ export function BalanceHero({
   return (
     <section aria-label="Total balance" style={cardBox(C)}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ fontSize: 15, fontWeight: 500, color: C.t2 }}>Total balance</span>
+        <span style={{ fontSize: 16, fontWeight: 500, color: C.t2 }}>Total balance</span>
         <div style={{ display: 'flex', alignItems: 'center', marginRight: -6 }}>
           {hasWallet && updatedAt && (
             <button
@@ -98,7 +98,7 @@ export function BalanceHero({
           {isLoading ? (
             <span style={{ display: 'block', width: 170, height: 36, borderRadius: 10, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
           ) : hidden ? (
-            <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 700, letterSpacing: '0.08em', color: C.text, lineHeight: 1.1 }}>••••••</span>
+            <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 600, letterSpacing: '0.08em', color: C.text, lineHeight: 1.1 }}>••••••</span>
           ) : (
             <Figure C={C} text={headline} symbol={symbol} />
           )}
@@ -106,18 +106,18 @@ export function BalanceHero({
         <ChevronDown size={20} color={C.t3} style={{ flexShrink: 0, marginTop: 6 }} />
       </button>
 
-      <div style={{ marginTop: 2, fontSize: 13, color: C.t2, ...NUM }}>
+      <div style={{ marginTop: 2, fontSize: 14, color: C.t2, ...NUM }}>
         <span style={{ fontWeight: 600 }}>{accountLabel}</span>
         {!isLoading && !hidden && subline && <span style={{ color: C.t3 }}> · {subline}</span>}
       </div>
 
         </div>
-        <span role="img" aria-label="Currency flag" style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, marginTop: 6, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, lineHeight: 1, overflow: 'hidden' }}>{flag}</span>
+        <span role="img" aria-label="Currency flag" style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, marginTop: 6, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, lineHeight: 1, overflow: 'hidden' }}>{flag}</span>
       </div>
 
       {hydrated && !hasWallet && (
         <div style={{ marginTop: 14 }}>
-          <div style={{ fontSize: 13, color: C.t2, marginBottom: 10 }}>Connect a wallet to see your balance</div>
+          <div style={{ fontSize: 14, color: C.t2, marginBottom: 10 }}>Connect a wallet to see your balance</div>
           <ConnectKitButton />
         </div>
       )}

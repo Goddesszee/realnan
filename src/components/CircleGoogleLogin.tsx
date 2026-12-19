@@ -198,22 +198,22 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
       {/* Back */}
       <button onClick={onBack}
         style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
-          cursor: 'pointer', color: TEXT2, fontSize: 15, marginBottom: 28, padding: 0, fontFamily: F }}>
+          cursor: 'pointer', color: TEXT2, fontSize: 16, marginBottom: 28, padding: 0, fontFamily: F }}>
         <ArrowLeft size={14} /> Back
       </button>
 
       {/* ── idle / ready to start ────────────────────────────────────────────── */}
       {(step === 'idle') && (
         <>
-          <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Continue with Google
           </h2>
-          <p style={{ fontSize: 15, color: TEXT2, marginBottom: 22 }}>
+          <p style={{ fontSize: 16, color: TEXT2, marginBottom: 22 }}>
             Sign in with your Google account. Circle will create a non-custodial wallet for you.
           </p>
           {error && <p style={errS}>{error}</p>}
           {notConfigured && (
-            <p style={{ fontSize: 12, color: TEXT3, marginBottom: 16, lineHeight: 1.5 }}>
+            <p style={{ fontSize: 13, color: TEXT3, marginBottom: 16, lineHeight: 1.5 }}>
               Add <code>VITE_CIRCLE_APP_ID</code>, <code>VITE_GOOGLE_CLIENT_ID</code>, and{' '}
               <code>CIRCLE_USER_CONTROLLED_API_KEY</code> in Vercel to activate Google login.
             </p>
@@ -232,8 +232,8 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
       {step === 'waiting' && (
         <div style={{ textAlign: 'center', padding: '32px 0' }}>
           <Loader size={28} style={{ animation: 'nan-spin 1s linear infinite', color: BLUE, marginBottom: 16 }} />
-          <p style={{ fontSize: 15, color: TEXT2 }}>Waiting for Google…</p>
-          <p style={{ fontSize: 12, color: TEXT3, marginTop: 8 }}>Complete sign-in in the popup.</p>
+          <p style={{ fontSize: 16, color: TEXT2 }}>Waiting for Google…</p>
+          <p style={{ fontSize: 13, color: TEXT3, marginTop: 8 }}>Complete sign-in in the popup.</p>
         </div>
       )}
 
@@ -241,7 +241,7 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
       {step === 'creating' && (
         <div style={{ textAlign: 'center', padding: '32px 0' }}>
           <Loader size={28} style={{ animation: 'nan-spin 1s linear infinite', color: BLUE, marginBottom: 16 }} />
-          <p style={{ fontSize: 15, color: TEXT2 }}>
+          <p style={{ fontSize: 16, color: TEXT2 }}>
             {loading ? 'Setting up your Circle wallet…' : 'Approve wallet creation in the popup…'}
           </p>
         </div>
@@ -250,9 +250,9 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
       {/* ── success ─────────────────────────────────────────────────────────── */}
       {step === 'done' && (
         <div style={{ textAlign: 'center', padding: '32px 0' }}>
-          <div style={{ fontSize: 32, marginBottom: 12 }}>✓</div>
-          <p style={{ fontSize: 17, fontWeight: 700, color: TEXT }}>Wallet ready</p>
-          <p style={{ fontSize: 13, color: TEXT2, marginTop: 4 }}>
+          <div style={{ fontSize: 34, marginBottom: 12 }}>✓</div>
+          <p style={{ fontSize: 18, fontWeight: 600, color: TEXT }}>Wallet ready</p>
+          <p style={{ fontSize: 14, color: TEXT2, marginTop: 4 }}>
             {profile.displayName ? `Welcome back, ${profile.displayName}` : 'Redirecting…'}
           </p>
         </div>
@@ -290,11 +290,11 @@ function btnS(bg: string, color: string, borderColor?: string): React.CSSPropert
     width: '100%', padding: '13px 20px',
     background: bg, color,
     border: borderColor ? `1px solid ${borderColor}` : 'none',
-    borderRadius: 12, fontSize: 15, fontWeight: 600,
+    borderRadius: 12, fontSize: 16, fontWeight: 600,
     cursor: 'pointer', fontFamily: F,
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
     transition: 'opacity 0.15s', letterSpacing: '-0.01em',
   }
 }
 
-const errS: React.CSSProperties = { fontSize: 13, color: '#EF4444', marginTop: 8 }
+const errS: React.CSSProperties = { fontSize: 14, color: '#EF4444', marginTop: 8 }

@@ -78,16 +78,16 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
         display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
         <CheckCircle2 size={30} color={GREEN} />
       </div>
-      <div style={{ fontSize: 17, fontWeight: 800, color: '#111827', marginBottom: 6 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, color: '#111827', marginBottom: 6 }}>
         Purchase submitted!
       </div>
-      <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6 }}>
+      <div style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.6 }}>
         USDC will arrive in {recipientLabel}'s wallet once Circle settles the payment.
       </div>
       <button onClick={() => setState('idle')}
         style={{ marginTop: 20, padding: '11px 28px', borderRadius: 12,
           background: '#F9FAFB', border: '1px solid #E5E7EB',
-          color: '#6B7280', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+          color: '#6B7280', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
         Done
       </button>
     </div>
@@ -100,7 +100,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
           alignItems: 'center', justifyContent: 'center', background: '#fff', zIndex: 5,
           gap: 12, borderRadius: 14 }}>
           <Loader2 size={28} color={BLUE} style={{ animation: 'onramp-spin 1s linear infinite' }} />
-          <div style={{ fontSize: 13, color: '#6B7280' }}>Loading checkout…</div>
+          <div style={{ fontSize: 14, color: '#6B7280' }}>Loading checkout…</div>
         </div>
       )}
       <iframe
@@ -113,7 +113,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
       />
       <button onClick={() => setState('idle')}
         style={{ marginTop: 10, width: '100%', padding: '10px', borderRadius: 12, background: 'none',
-          border: '1px solid #E5E7EB', color: '#9CA3AF', fontSize: 13, fontWeight: 600,
+          border: '1px solid #E5E7EB', color: '#9CA3AF', fontSize: 14, fontWeight: 600,
           cursor: 'pointer', fontFamily: F }}>
         ← Back
       </button>
@@ -126,16 +126,16 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
     <div>
       {state === 'error' && (
         <div style={{ background: '#FEF2F2', border: '1px solid #FECACA',
-          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#DC2626', marginBottom: 14 }}>
+          borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#DC2626', marginBottom: 14 }}>
           {error}
         </div>
       )}
-      <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, marginBottom: 16 }}>
+      <p style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.6, marginBottom: 16 }}>
         Pay with debit or credit card. Circle converts your payment to {currency} and sends it
         directly to <strong style={{ color: '#111827' }}>{recipientLabel}</strong>. No crypto wallet needed.
       </p>
       {amount <= 0 && (
-        <div style={{ fontSize: 12, color: '#9CA3AF', textAlign: 'center', marginBottom: 10 }}>
+        <div style={{ fontSize: 13, color: '#9CA3AF', textAlign: 'center', marginBottom: 10 }}>
           Enter an amount above to continue.
         </div>
       )}
@@ -146,7 +146,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
           background: (state === 'loading' || amount <= 0) ? '#F9FAFB' : BLUE,
           border: (state === 'loading' || amount <= 0) ? '1px solid #E5E7EB' : 'none',
           color: (state === 'loading' || amount <= 0) ? '#9CA3AF' : '#fff',
-          fontSize: 17, fontWeight: 700,
+          fontSize: 18, fontWeight: 600,
           cursor: (state === 'loading' || amount <= 0) ? 'not-allowed' : 'pointer',
           fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
           boxShadow: (state === 'loading' || amount <= 0) ? 'none' : '0 4px 24px rgba(22,119,255,0.30)',
@@ -157,7 +157,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
             ? <><CreditCard size={18} />Enter amount above</>
             : <><CreditCard size={18} />Pay {amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} with Card</>}
       </button>
-      <p style={{ fontSize: 11, color: '#9CA3AF', marginTop: 10, textAlign: 'center', lineHeight: 1.5 }}>
+      <p style={{ fontSize: 12, color: '#9CA3AF', marginTop: 10, textAlign: 'center', lineHeight: 1.5 }}>
         Powered by Circle · Debit, credit &amp; bank transfer · Fees shown at checkout
       </p>
       <style>{`@keyframes onramp-spin { to { transform: rotate(360deg) } }`}</style>

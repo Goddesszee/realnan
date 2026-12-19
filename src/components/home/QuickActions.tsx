@@ -30,7 +30,7 @@ export function QuickActions({ C, actions }: { C: NanTheme; actions: QuickAction
   const pill = () => ({
     flexShrink: 0, height: HEIGHT, minHeight: HEIGHT, padding: '0 14px', borderRadius: HEIGHT / 2, border: 'none',
     background: C.blueDim, color: C.blue,
-    display: 'flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', lineHeight: 1,
+    display: 'flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 16, fontWeight: 600, whiteSpace: 'nowrap', lineHeight: 1,
   }) as const
 
   return (

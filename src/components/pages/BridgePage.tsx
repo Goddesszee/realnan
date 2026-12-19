@@ -180,10 +180,10 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
           <div>
-            <div style={{ fontSize: 17, fontWeight: 800, color: c.text, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.02em' }}>
               Fund your {chainLabel} wallet
             </div>
-            <div style={{ fontSize: 11, color: c.t3, marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: c.t3, marginTop: 2 }}>
               Send USDC + a little {gasToken} for gas to bridge from {chainLabel}
             </div>
           </div>
@@ -203,19 +203,19 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
               display: 'flex', alignItems: 'center', gap: 6,
               background: c.surf2, border: `1px solid ${c.bdr2}`,
               borderRadius: 10, padding: '8px 14px', cursor: 'pointer',
-              fontFamily: MONO, fontSize: 12, color: c.text, fontWeight: 600,
+              fontFamily: MONO, fontSize: 13, color: c.text, fontWeight: 600,
             }}
           >
             <span>{address.slice(0, 10)}…{address.slice(-8)}</span>
             {copied ? <Check size={13} color={c.green} /> : <Copy size={13} color={c.t3} />}
           </button>
-          {copied && <span style={{ fontSize: 11, color: c.green, fontWeight: 600 }}>Copied!</span>}
+          {copied && <span style={{ fontSize: 12, color: c.green, fontWeight: 600 }}>Copied!</span>}
         </div>
 
         {/* Internal fund option */}
         <div style={{ background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 14, padding: '14px 16px', marginBottom: 10 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: c.text, marginBottom: 4 }}>Fund from your Arc wallet</div>
-          <div style={{ fontSize: 11, color: c.t3, marginBottom: 12, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: c.text, marginBottom: 4 }}>Fund from your Arc wallet</div>
+          <div style={{ fontSize: 12, color: c.t3, marginBottom: 12, lineHeight: 1.5 }}>
             Send <strong style={{ color: c.text }}>{amount} USDC</strong> from your Arc wallet to this {chainLabel} wallet instantly. No gas needed on your end.
             Then tap Bridge and the bridge will proceed automatically.
           </div>
@@ -223,12 +223,12 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
           {fundDone ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 14px', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.20)', borderRadius: 10 }}>
               <CheckCircle size={14} color={c.green} />
-              <span style={{ fontSize: 12, fontWeight: 700, color: c.green }}>Sent! Proceeding to bridge…</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: c.green }}>Sent! Proceeding to bridge…</span>
             </div>
           ) : (
             <>
               {fundErr && (
-                <div style={{ fontSize: 11, color: '#EF4444', marginBottom: 8, display: 'flex', gap: 6, alignItems: 'center' }}>
+                <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 8, display: 'flex', gap: 6, alignItems: 'center' }}>
                   <AlertCircle size={12} color="#EF4444" />
                   {fundErr}
                 </div>
@@ -240,7 +240,7 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
                   width: '100%', height: 42, borderRadius: 11,
                   background: funding ? c.surf : c.blue,
                   border: `1px solid ${c.blue}`,
-                  color: '#fff', fontSize: 13, fontWeight: 700,
+                  color: '#fff', fontSize: 14, fontWeight: 600,
                   cursor: funding ? 'not-allowed' : 'pointer',
                   fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 }}
@@ -259,7 +259,7 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
           style={{
             width: '100%', height: 40, borderRadius: 11,
             background: 'transparent', border: `1px solid ${c.bdr}`,
-            color: c.t2, fontSize: 13, fontWeight: 600,
+            color: c.t2, fontSize: 14, fontWeight: 600,
             cursor: 'pointer', fontFamily: F,
           }}
         >
@@ -296,7 +296,7 @@ function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly =
   const selected = CHAINS[value]
   return (
     <div style={{ flex: 1 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: 5 }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: 5 }}>
         {fieldLabel}
       </div>
       <div ref={ref} style={{ position: 'relative' as const, zIndex: open ? 100 : 1 }}>
@@ -310,7 +310,7 @@ function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly =
             border: `1px solid ${open ? c.blue : c.bdr2}`,
             borderRadius: 11,
             background: c.surf,
-            color: c.text, fontSize: 13, fontWeight: 700, fontFamily: F,
+            color: c.text, fontSize: 14, fontWeight: 600, fontFamily: F,
             cursor: 'pointer', outline: 'none',
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             textAlign: 'left' as const,
@@ -348,7 +348,7 @@ function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly =
                     width: '100%', padding: '10px 14px',
                     background: isSelected ? c.blueDim : 'transparent',
                     color: disabled ? c.t3 : isSelected ? c.blue : c.text,
-                    fontSize: 12, fontWeight: isSelected ? 700 : 500,
+                    fontSize: 13, fontWeight: isSelected ? 700 : 500,
                     fontFamily: F, border: 'none',
                     borderBottom: `1px solid ${c.bdr}`,
                     cursor: disabled ? 'not-allowed' : 'pointer',
@@ -426,24 +426,24 @@ function StepStrip({ steps, fromExplorer, toExplorer, c }: {
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: c.blue, display: 'inline-block', animation: 'nan-pulse 1s ease-in-out infinite' }} />
                 )}
                 {step.status === 'idle' && (
-                  <span style={{ fontSize: 11, fontWeight: 700, color: c.t3, fontFamily: F }}>{i + 1}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: c.t3, fontFamily: F }}>{i + 1}</span>
                 )}
               </div>
 
               {/* Step label + status text */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontSize: 12, fontWeight: step.status === 'active' ? 700 : 500, color: labelColor }}>
+                  <span style={{ fontSize: 13, fontWeight: step.status === 'active' ? 700 : 500, color: labelColor }}>
                     {step.label}
                   </span>
                   {step.status === 'active' && (
-                    <span style={{ fontSize: 11, color: c.blue, fontWeight: 600 }}>In progress…</span>
+                    <span style={{ fontSize: 12, color: c.blue, fontWeight: 600 }}>In progress…</span>
                   )}
                   {step.status === 'done' && (
-                    <span style={{ fontSize: 11, color: c.green, fontWeight: 600 }}>Done</span>
+                    <span style={{ fontSize: 12, color: c.green, fontWeight: 600 }}>Done</span>
                   )}
                   {step.status === 'error' && (
-                    <span style={{ fontSize: 11, color: c.red, fontWeight: 600 }}>Failed</span>
+                    <span style={{ fontSize: 12, color: c.red, fontWeight: 600 }}>Failed</span>
                   )}
                 </div>
                 {step.txHash && (
@@ -451,7 +451,7 @@ function StepStrip({ steps, fromExplorer, toExplorer, c }: {
                     href={`${explorerBase}${step.txHash}`}
                     target="_blank"
                     rel="noreferrer"
-                    style={{ fontSize: 11, color: c.blue, display: 'inline-flex', alignItems: 'center', gap: 3, marginTop: 1, textDecoration: 'none', fontFamily: 'var(--nan-mono)' }}
+                    style={{ fontSize: 12, color: c.blue, display: 'inline-flex', alignItems: 'center', gap: 3, marginTop: 1, textDecoration: 'none', fontFamily: 'var(--nan-mono)' }}
                   >
                     {step.txHash.slice(0, 10)}…{step.txHash.slice(-6)} <ExternalLink size={8} />
                   </a>
@@ -596,7 +596,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
 
   if (!open) return (
     <button onClick={() => setOpen(true)}
-      style={{ background: 'none', border: 'none', color: c.blue, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F, padding: '6px 0', textDecoration: 'underline', width: '100%', textAlign: 'center' as const }}>
+      style={{ background: 'none', border: 'none', color: c.blue, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, padding: '6px 0', textDecoration: 'underline', width: '100%', textAlign: 'center' as const }}>
       Stuck USDC? Recover a failed bridge →
     </button>
   )
@@ -605,8 +605,8 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
     <div style={{ background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 14, padding: 16, marginBottom: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
         <div>
-          <div style={{ fontSize: 15, fontWeight: 800, color: c.text, letterSpacing: '-0.02em' }}>Recover stuck USDC</div>
-          <div style={{ fontSize: 11, color: c.t3, marginTop: 1 }}>Re-mint a USDC transfer that burned but never arrived</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: c.text, letterSpacing: '-0.02em' }}>Recover stuck USDC</div>
+          <div style={{ fontSize: 12, color: c.t3, marginTop: 1 }}>Re-mint a USDC transfer that burned but never arrived</div>
         </div>
         <button onClick={() => setOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: c.t3, padding: 4 }}>
           <X size={16} />
@@ -616,10 +616,10 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
       {status === 'done' ? (
         <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 12, padding: '16px', textAlign: 'center' as const }}>
           <CheckCircle size={28} color="#10B981" style={{ marginBottom: 8 }} />
-          <div style={{ fontSize: 15, fontWeight: 700, color: '#10B981', marginBottom: 4 }}>USDC recovered!</div>
-          <div style={{ fontSize: 12, color: c.t3 }}>Your USDC has been minted on the destination chain. Check your wallet.</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: '#10B981', marginBottom: 4 }}>USDC recovered!</div>
+          <div style={{ fontSize: 13, color: c.t3 }}>Your USDC has been minted on the destination chain. Check your wallet.</div>
           <button onClick={() => { setStatus('idle'); setTxHash(''); setMsg(null) }}
-            style={{ marginTop: 12, padding: '8px 20px', borderRadius: 10, background: '#10B981', color: '#fff', border: 'none', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: F }}>
+            style={{ marginTop: 12, padding: '8px 20px', borderRadius: 10, background: '#10B981', color: '#fff', border: 'none', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: F }}>
             Recover another
           </button>
         </div>
@@ -627,32 +627,32 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
         <>
           {/* Source chain */}
           <div style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: 5 }}>Source chain (where the USDC burned)</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: 5 }}>Source chain (where the USDC burned)</div>
             <ChainSelect value={srcIdx} onChange={setSrcIdx} label="Source chain" c={c} />
           </div>
 
           {/* TX hash input */}
           <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: 5 }}>Burn transaction hash</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: 5 }}>Burn transaction hash</div>
             <input
               value={txHash}
               onChange={e => { setTxHash(e.target.value); setStatus('idle'); setMsg(null); setErrText('') }}
               placeholder="0x..."
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, background: c.surf, border: `1px solid ${errText ? '#EF4444' : c.bdr2}`, color: c.text, fontSize: 13, fontFamily: "'JetBrains Mono', monospace", outline: 'none', boxSizing: 'border-box' as const }}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, background: c.surf, border: `1px solid ${errText ? '#EF4444' : c.bdr2}`, color: c.text, fontSize: 14, fontFamily: "'JetBrains Mono', monospace", outline: 'none', boxSizing: 'border-box' as const }}
             />
           </div>
 
           {/* No TX hash help */}
           {!txHash.trim() && (
             <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 10, padding: '10px 12px', marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: c.t2, marginBottom: 6 }}>Don't have the transaction hash?</div>
-              <div style={{ fontSize: 11, color: c.t3, lineHeight: 1.6 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: c.t2, marginBottom: 6 }}>Don't have the transaction hash?</div>
+              <div style={{ fontSize: 12, color: c.t3, lineHeight: 1.6 }}>
                 Find it on the source chain explorer in your wallet's transaction history. Look for a transaction to the CCTP TokenMessenger contract around the time you tried to bridge.
               </div>
               <a
                 href={`${srcChain.explorer}`}
                 target="_blank" rel="noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 11, color: c.blue, textDecoration: 'none', fontWeight: 600 }}>
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 12, color: c.blue, textDecoration: 'none', fontWeight: 600 }}>
                 Open {srcChain.label} explorer <ExternalLink size={10} />
               </a>
             </div>
@@ -662,7 +662,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
           {errText && (
             <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 10, padding: '10px 12px', marginBottom: 12, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
               <AlertCircle size={14} color="#EF4444" style={{ flexShrink: 0, marginTop: 1 }} />
-              <span style={{ fontSize: 12, color: '#EF4444', lineHeight: 1.5 }}>{errText}</span>
+              <span style={{ fontSize: 13, color: '#EF4444', lineHeight: 1.5 }}>{errText}</span>
             </div>
           )}
 
@@ -670,7 +670,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
           {msg && status === 'ready' && (
             <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 10, padding: '10px 12px', marginBottom: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
               <CheckCircle size={14} color="#10B981" style={{ flexShrink: 0 }} />
-              <span style={{ fontSize: 12, color: '#10B981', fontWeight: 600 }}>Attestation confirmed. Ready to mint on {CHAINS.find(ch => ch.cctpDomain === msg.destDomain)?.label ?? 'destination chain'}</span>
+              <span style={{ fontSize: 13, color: '#10B981', fontWeight: 600 }}>Attestation confirmed. Ready to mint on {CHAINS.find(ch => ch.cctpDomain === msg.destDomain)?.label ?? 'destination chain'}</span>
             </div>
           )}
 
@@ -679,7 +679,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
             if (!d.mintRecipient) return null
             const restricted = d.destinationCaller && address && d.destinationCaller.toLowerCase() !== address.toLowerCase()
             return (
-              <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 10, padding: '10px 12px', marginBottom: 12, fontSize: 12, color: c.t2, lineHeight: 1.6 }}>
+              <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 10, padding: '10px 12px', marginBottom: 12, fontSize: 13, color: c.t2, lineHeight: 1.6 }}>
                 <div>Amount: <b style={{ color: c.text }}>{d.amountUsdc?.toFixed(2)} USDC</b></div>
                 <div style={{ wordBreak: 'break-all' }}>Will be minted to: <b style={{ color: c.text, fontFamily: 'var(--nan-mono)' }}>{d.mintRecipient}</b></div>
                 <div style={{ color: c.t3, marginTop: 4 }}>Whichever wallet sends this transaction only pays the gas. The USDC always goes to the address above.</div>
@@ -697,7 +697,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
             <button
               onClick={() => { void fetchAttestation() }}
               disabled={status === 'fetching' || !txHash.trim()}
-              style={{ width: '100%', height: 44, borderRadius: 12, background: txHash.trim() ? c.blue : c.surf, border: `1px solid ${txHash.trim() ? c.blue : c.bdr}`, color: txHash.trim() ? '#fff' : c.t3, fontSize: 15, fontWeight: 700, cursor: txHash.trim() ? 'pointer' : 'not-allowed', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              style={{ width: '100%', height: 44, borderRadius: 12, background: txHash.trim() ? c.blue : c.surf, border: `1px solid ${txHash.trim() ? c.blue : c.bdr}`, color: txHash.trim() ? '#fff' : c.t3, fontSize: 16, fontWeight: 600, cursor: txHash.trim() ? 'pointer' : 'not-allowed', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               {status === 'fetching' ? <><span className="nan-spinner" />Fetching attestation…</> : 'Check transfer status'}
             </button>
           )}
@@ -705,7 +705,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
             <button
               onClick={() => { void submitMint() }}
               disabled={status === 'minting' || !isConnected}
-              style={{ width: '100%', height: 44, borderRadius: 12, background: '#10B981', border: 'none', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 18px rgba(16,185,129,0.3)' }}>
+              style={{ width: '100%', height: 44, borderRadius: 12, background: '#10B981', border: 'none', color: '#fff', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 18px rgba(16,185,129,0.3)' }}>
               {status === 'minting' ? <><span className="nan-spinner" />Minting USDC…</> : 'Recover USDC →'}
             </button>
           )}
@@ -1239,8 +1239,8 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       <div style={{ width: 52, height: 52, borderRadius: 16, background: c.surf2, border: `1px solid ${c.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
         <ArrowDownUp size={22} color={c.t2} />
       </div>
-      <div style={{ fontSize: 17, fontWeight: 800, color: c.text, marginBottom: 6, letterSpacing: '-0.02em' }}>Connect your wallet</div>
-      <div style={{ fontSize: 12, color: c.t2, marginBottom: 24, lineHeight: 1.65, maxWidth: 280, margin: '0 auto 24px' }}>
+      <div style={{ fontSize: 18, fontWeight: 600, color: c.text, marginBottom: 6, letterSpacing: '-0.02em' }}>Connect your wallet</div>
+      <div style={{ fontSize: 13, color: c.t2, marginBottom: 24, lineHeight: 1.65, maxWidth: 280, margin: '0 auto 24px' }}>
         Connect a browser wallet or log in with your NAN account to bridge USDC across chains via CCTP V2.
       </div>
       <ConnectKitButton />
@@ -1259,8 +1259,8 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(16,185,129,0.10)', border: '1.5px solid rgba(16,185,129,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
             <CheckCircle size={22} color={c.green} strokeWidth={1.6} />
           </div>
-          <div style={{ fontSize: 17, fontWeight: 800, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Bridge submitted</div>
-          <div style={{ fontSize: 12, color: c.t2, marginBottom: 16, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Bridge submitted</div>
+          <div style={{ fontSize: 13, color: c.t2, marginBottom: 16, lineHeight: 1.6 }}>
             USDC is being minted on <strong style={{ color: c.text }}>{toChain.label}</strong> via CCTP V2.
           </div>
 
@@ -1269,13 +1269,13 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 6, marginBottom: 16 }}>
               {burnTxHash && (
                 <a href={`${fromChain.explorer}${burnTxHash}`} target="_blank" rel="noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 11, color: c.blue, textDecoration: 'none', background: c.blueDim, border: `1px solid ${c.blueBd}`, borderRadius: 8, padding: '5px 12px', fontFamily: MONO }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 12, color: c.blue, textDecoration: 'none', background: c.blueDim, border: `1px solid ${c.blueBd}`, borderRadius: 8, padding: '5px 12px', fontFamily: MONO }}>
                   Burn: {burnTxHash.slice(0, 12)}… <ExternalLink size={9} />
                 </a>
               )}
               {mintTxHash && (
                 <a href={`${toChain.explorer}${mintTxHash}`} target="_blank" rel="noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 11, color: c.green, textDecoration: 'none', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.20)', borderRadius: 8, padding: '5px 12px', fontFamily: MONO }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 12, color: c.green, textDecoration: 'none', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.20)', borderRadius: 8, padding: '5px 12px', fontFamily: MONO }}>
                   Mint: {mintTxHash.slice(0, 12)}… <ExternalLink size={9} />
                 </a>
               )}
@@ -1284,7 +1284,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
 
           <button
             onClick={reset}
-            style={{ width: '100%', height: 46, background: c.surf, border: `1px solid ${c.bdr2}`, borderRadius: 13, fontSize: 15, fontWeight: 700, color: c.text, cursor: 'pointer', fontFamily: F }}>
+            style={{ width: '100%', height: 46, background: c.surf, border: `1px solid ${c.bdr2}`, borderRadius: 13, fontSize: 16, fontWeight: 600, color: c.text, cursor: 'pointer', fontFamily: F }}>
             Bridge again
           </button>
         </div>
@@ -1300,7 +1300,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       <div style={{ fontFamily: F, padding: inCard ? '0 0 2px' : '0 16px 80px' }}>
         {!inCard && (
           <div style={{ padding: '14px 0 12px' }}>
-            <div style={{ fontSize: 17, fontWeight: 800, color: c.text, letterSpacing: '-0.03em' }}>Bridge</div>
+            <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.03em' }}>Bridge</div>
           </div>
         )}
         <div style={{
@@ -1308,11 +1308,11 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           background: c.surf, border: `1px solid ${c.bdr}`,
           display: 'flex', flexDirection: 'column' as const, alignItems: 'center', gap: 14, textAlign: 'center' as const,
         }}>
-          <div style={{ fontSize: 32 }}>🌉</div>
-          <div style={{ fontSize: 15, fontWeight: 800, color: c.text, letterSpacing: '-0.02em' }}>
+          <div style={{ fontSize: 34 }}>🌉</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: c.text, letterSpacing: '-0.02em' }}>
             Connect a browser wallet to bridge
           </div>
-          <div style={{ fontSize: 13, color: c.t2, lineHeight: 1.6, maxWidth: 280 }}>
+          <div style={{ fontSize: 14, color: c.t2, lineHeight: 1.6, maxWidth: 280 }}>
             Bridging is currently available for browser wallets (MetaMask, Coinbase Wallet, etc.).
             Connect one using the button below.
           </div>
@@ -1349,7 +1349,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       {/* Standalone header */}
       {!inCard && (
         <div style={{ padding: '14px 0 12px' }}>
-          <div style={{ fontSize: 17, fontWeight: 800, color: c.text, letterSpacing: '-0.03em' }}>Bridge</div>
+          <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.03em' }}>Bridge</div>
         </div>
       )}
 
@@ -1401,7 +1401,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
 
         {/* UCW hint — shown when email user picks non-Arc source */}
         {isCircleUser && fromChain.chainId !== 5042 && (
-          <div style={{ margin: '0 12px 8px', padding: '8px 10px', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, fontSize: 11, color: '#F59E0B', lineHeight: 1.5 }}>
+          <div style={{ margin: '0 12px 8px', padding: '8px 10px', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, fontSize: 12, color: '#F59E0B', lineHeight: 1.5 }}>
             {UCW_CHAIN_ENUM[fromChain.chainId]
               ? `To bridge from ${fromChain.label}, NAN creates a ${fromChain.label} wallet for you (one PIN approval), then you send USDC to it and bridge. Gas on ${fromChain.label} is needed.`
               : `Email wallets can't bridge from ${fromChain.label} yet. Connect MetaMask or a browser wallet instead.`}
@@ -1415,11 +1415,11 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         <div style={{ padding: '10px 12px 12px' }}>
           {/* Label row with live balance */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 7 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em' }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em' }}>
               Amount (USDC)
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 11, color: c.t3 }}>
+              <span style={{ fontSize: 12, color: c.t3 }}>
                 Balance: <span style={{ color: c.t2, fontWeight: 600 }}>
                   {balLoading ? '…' : `${fromChainBalance} USDC`}
                 </span>
@@ -1439,13 +1439,13 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
               disabled={status === 'bridging'}
               style={{
                 flex: 1, border: 'none', background: 'transparent',
-                color: c.text, fontSize: 24, fontWeight: 800,
+                color: c.text, fontSize: 26, fontWeight: 600,
                 fontFamily: MONO, outline: 'none',
                 letterSpacing: '-0.02em', minWidth: 0,
                 fontVariantNumeric: 'tabular-nums',
               }}
             />
-            <span style={{ fontSize: 13, fontWeight: 700, color: c.t2, flexShrink: 0 }}>USDC</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: c.t2, flexShrink: 0 }}>USDC</span>
           </div>
 
           {/* Quick-fill chips: 25% 50% Max */}
@@ -1465,7 +1465,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
                   borderRadius: 9,
                   background: c.surf,
                   color: label === 'Max' ? c.blue : c.t2,
-                  fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                  fontSize: 13, fontWeight: 600, cursor: 'pointer',
                   fontFamily: F, transition: 'all 0.12s',
                   WebkitTapHighlightColor: 'transparent',
                 }}>
@@ -1497,13 +1497,13 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             padding: '5px 0',
             borderBottom: i < arr.length - 1 ? `1px solid ${c.bdr}` : 'none',
           }}>
-            <span style={{ fontSize: 11, color: c.t3 }}>{label}</span>
-            <span style={{ fontSize: 11, fontWeight: highlight ? 700 : 600, color: highlight ? c.text : c.t2 }}>{value}</span>
+            <span style={{ fontSize: 12, color: c.t3 }}>{label}</span>
+            <span style={{ fontSize: 12, fontWeight: highlight ? 700 : 600, color: highlight ? c.text : c.t2 }}>{value}</span>
           </div>
         ))}
 
         {platformFee > 0 && (
-          <div style={{ fontSize: 11, color: c.t2, marginTop: 7, paddingTop: 6, borderTop: `1px solid ${c.bdr}`, fontWeight: 600 }}>
+          <div style={{ fontSize: 12, color: c.t2, marginTop: 7, paddingTop: 6, borderTop: `1px solid ${c.bdr}`, fontWeight: 600 }}>
             Total from your wallet: {totalFromWallet.toFixed(4)} USDC
           </div>
         )}
@@ -1512,25 +1512,25 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         <button
           onClick={() => setShowDetails(v => !v)}
           style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
-          <span style={{ fontSize: 11, color: c.t3, fontWeight: 600 }}>Details</span>
+          <span style={{ fontSize: 12, color: c.t3, fontWeight: 600 }}>Details</span>
           {showDetails ? <ChevronUp size={11} color={c.t3} /> : <ChevronDown size={11} color={c.t3} />}
         </button>
 
         {showDetails && (
           <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${c.bdr}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-              <span style={{ fontSize: 11, color: c.t3 }}>Protocol</span>
-              <span style={{ fontSize: 11, color: c.t2, fontWeight: 600 }}>Circle CCTP V2 · ~8–20s</span>
+              <span style={{ fontSize: 12, color: c.t3 }}>Protocol</span>
+              <span style={{ fontSize: 12, color: c.t2, fontWeight: 600 }}>Circle CCTP V2 · ~8–20s</span>
             </div>
             {maxFeeUsdc > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-                <span style={{ fontSize: 11, color: c.t3 }}>Max protocol fee</span>
-                <span style={{ fontSize: 11, color: c.t2, fontWeight: 600 }}>{maxFeeUsdc.toFixed(4)} USDC</span>
+                <span style={{ fontSize: 12, color: c.t3 }}>Max protocol fee</span>
+                <span style={{ fontSize: 12, color: c.t2, fontWeight: 600 }}>{maxFeeUsdc.toFixed(4)} USDC</span>
               </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 11, color: c.t3 }}>Transactions are irreversible</span>
-              <span style={{ fontSize: 11, color: c.t2, fontWeight: 600 }}>CCTP V2</span>
+              <span style={{ fontSize: 12, color: c.t3 }}>Transactions are irreversible</span>
+              <span style={{ fontSize: 12, color: c.t2, fontWeight: 600 }}>CCTP V2</span>
             </div>
           </div>
         )}
@@ -1543,7 +1543,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 11,
           padding: '9px 11px',
           margin: inCard ? '8px 14px 0' : '0 0 7px',
-          fontSize: 11, color: c.t2, lineHeight: 1.55,
+          fontSize: 12, color: c.t2, lineHeight: 1.55,
         }}>
           <Info size={12} color={c.t2} style={{ flexShrink: 0, marginTop: 1 }} />
           {toChain.gasIsUsdc ? (
@@ -1568,7 +1568,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           background: c.blueDim, border: `1px solid ${c.blueBd}`, borderRadius: 11,
           padding: '9px 11px',
           margin: inCard ? '6px 14px 0' : '0 0 7px',
-          fontSize: 11, color: c.t2, lineHeight: 1.55,
+          fontSize: 12, color: c.t2, lineHeight: 1.55,
         }}>
           <Info size={12} color={c.blue} style={{ flexShrink: 0, marginTop: 1 }} />
           <span>
@@ -1589,11 +1589,11 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       {status === 'error' && errMsg && (
         errMsg === 'SESSION_EXPIRED' ? (
           <div style={{ padding: '10px 12px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: inCard ? '8px 14px 0' : '0 0 8px' }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: c.text, marginBottom: 3 }}>PIN required</div>
-            <div style={{ fontSize: 11, color: c.t2, marginBottom: 8, lineHeight: 1.5 }}>Enter your amount again and confirm with your Circle PIN.</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: c.text, marginBottom: 3 }}>PIN required</div>
+            <div style={{ fontSize: 12, color: c.t2, marginBottom: 8, lineHeight: 1.5 }}>Enter your amount again and confirm with your Circle PIN.</div>
             <button
               onClick={() => { setStatus('idle'); setErrMsg(''); setSteps(INITIAL_STEPS) }}
-              style={{ padding: '6px 14px', background: c.blue, border: 'none', borderRadius: 8, color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
+              style={{ padding: '6px 14px', background: c.blue, border: 'none', borderRadius: 8, color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
               Try again
             </button>
           </div>
@@ -1602,7 +1602,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             display: 'flex', gap: 7, alignItems: 'flex-start',
             padding: '9px 11px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11,
             margin: inCard ? '8px 14px 0' : '0 0 8px',
-            fontSize: 11, color: c.t2, lineHeight: 1.5,
+            fontSize: 12, color: c.t2, lineHeight: 1.5,
           }}>
             <AlertCircle size={12} color={c.gold} style={{ flexShrink: 0, marginTop: 1 }} />
             <span><strong style={{ color: c.text }}>Something went wrong:</strong> {errMsg}</span>
@@ -1621,7 +1621,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             background: canBridge ? c.blue : c.surf2,
             border: `1px solid ${canBridge ? c.blue : c.bdr}`,
             borderRadius: 13,
-            fontSize: 15, fontWeight: 700,
+            fontSize: 16, fontWeight: 600,
             color: canBridge ? '#fff' : c.t3,
             cursor: canBridge ? 'pointer' : 'not-allowed',
             fontFamily: F,
@@ -1645,7 +1645,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       </div>
 
       {/* Footer */}
-      <div style={{ fontSize: 11, color: c.t3, textAlign: 'center' as const, padding: inCard ? '0 14px 10px' : '6px 0 0' }}>
+      <div style={{ fontSize: 12, color: c.t3, textAlign: 'center' as const, padding: inCard ? '0 14px 10px' : '6px 0 0' }}>
         Circle CCTP V2
       </div>
     </div>

@@ -60,7 +60,7 @@ export function LoginPage() {
       <div style={{ width: '100%', maxWidth: 380, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         {children}
       </div>
-      <p style={{ fontSize: 11, color: TEXT3, marginTop: 24, textAlign: 'center' }}>
+      <p style={{ fontSize: 12, color: TEXT3, marginTop: 24, textAlign: 'center' }}>
         Arc · Circle USDC
       </p>
     </div>
@@ -82,13 +82,13 @@ export function LoginPage() {
       <div>
         <button onClick={() => setMode('choose')}
           style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
-            cursor: 'pointer', color: TEXT2, fontSize: 15, marginBottom: 28, padding: 0, fontFamily: F }}>
+            cursor: 'pointer', color: TEXT2, fontSize: 16, marginBottom: 28, padding: 0, fontFamily: F }}>
           <ArrowLeft size={14} /> Back
         </button>
-        <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+        <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
           Connect your wallet
         </h2>
-        <p style={{ fontSize: 15, color: TEXT2, marginBottom: 22 }}>
+        <p style={{ fontSize: 16, color: TEXT2, marginBottom: 22 }}>
           Use any browser wallet to sign in to NAN.
         </p>
         <ConnectKitButton.Custom>
@@ -108,8 +108,8 @@ export function LoginPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* Heading */}
       <div style={{ marginBottom: 16, textAlign: 'center' }}>
-        <div style={{ fontSize: 28, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>NAN</div>
-        <div style={{ fontSize: 13, color: TEXT2, marginTop: 6 }}>Pay with USDC on Arc</div>
+        <div style={{ fontSize: 30, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>NAN</div>
+        <div style={{ fontSize: 14, color: TEXT2, marginTop: 6 }}>Pay with USDC on Arc</div>
       </div>
 
       {/* Wallet — primary CTA */}
@@ -121,7 +121,7 @@ export function LoginPage() {
       {/* Divider */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '2px 0' }}>
         <div style={{ flex: 1, height: 1, background: BORDER }} />
-        <span style={{ fontSize: 12, color: TEXT3, fontWeight: 500 }}>or</span>
+        <span style={{ fontSize: 13, color: TEXT3, fontWeight: 500 }}>or</span>
         <div style={{ flex: 1, height: 1, background: BORDER }} />
       </div>
 
@@ -131,7 +131,7 @@ export function LoginPage() {
         <span>Continue with Email</span>
       </button>
 
-      <p style={{ fontSize: 12, color: TEXT3, textAlign: 'center', marginTop: 10, lineHeight: 1.6 }}>
+      <p style={{ fontSize: 13, color: TEXT3, textAlign: 'center', marginTop: 10, lineHeight: 1.6 }}>
         New here? We'll create your Circle wallet automatically.
       </p>
     </div>
@@ -152,7 +152,7 @@ function btnS(bg: string, color: string, borderColor?: string): React.CSSPropert
     width: '100%', padding: '13px 20px',
     background: bg, color,
     border: borderColor ? `1px solid ${borderColor}` : 'none',
-    borderRadius: 12, fontSize: 15, fontWeight: 600,
+    borderRadius: 12, fontSize: 16, fontWeight: 600,
     cursor: 'pointer', fontFamily: F,
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
     transition: 'opacity 0.15s', letterSpacing: '-0.01em',

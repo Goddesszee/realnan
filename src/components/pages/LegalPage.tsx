@@ -9,8 +9,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   const C = useNanTheme()
   return (
     <div style={{ marginBottom: 28 }}>
-      <h2 style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 8, margin: '0 0 8px' }}>{title}</h2>
-      <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.7 }}>{children}</div>
+      <h2 style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 8, margin: '0 0 8px' }}>{title}</h2>
+      <div style={{ fontSize: 14, color: C.t2, lineHeight: 1.7 }}>{children}</div>
     </div>
   )
 }
@@ -23,8 +23,8 @@ export function TermsPage() {
       <button onClick={() => setActiveView('about')} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', marginBottom: 24, color: C.t2, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
         <ArrowLeft size={16} /> Back
       </button>
-      <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: '-0.025em', marginBottom: 6 }}>Terms of Service</h1>
-      <p style={{ fontSize: 13, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
+      <h1 style={{ fontSize: 26, fontWeight: 600, color: C.text, letterSpacing: '-0.025em', marginBottom: 6 }}>Terms of Service</h1>
+      <p style={{ fontSize: 14, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
 
       <Section title="1. Acceptance">
         By accessing or using NAN ("the App"), you agree to be bound by these Terms of Service. If you do not agree, do not use the App.
@@ -74,8 +74,8 @@ export function PrivacyPage() {
       <button onClick={() => setActiveView('about')} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', marginBottom: 24, color: C.t2, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
         <ArrowLeft size={16} /> Back
       </button>
-      <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: '-0.025em', marginBottom: 6 }}>Privacy Policy</h1>
-      <p style={{ fontSize: 13, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
+      <h1 style={{ fontSize: 26, fontWeight: 600, color: C.text, letterSpacing: '-0.025em', marginBottom: 6 }}>Privacy Policy</h1>
+      <p style={{ fontSize: 14, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
 
       <Section title="1. Information We Collect">
         <strong>Account information:</strong> email address (for Circle OTP login only. Stored by Circle, not NAN).<br />

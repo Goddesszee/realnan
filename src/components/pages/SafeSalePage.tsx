@@ -46,9 +46,9 @@ export function SafeSalePage() {
   const saleCount = orders.filter(o => o.merchant.toLowerCase() === me && o.buyer.toLowerCase() !== me && needsAction(o, address)).length
 
   const tabBtn = (t: Tab, label: string, count = 0) => (
-    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, minWidth: 0, height: 42, minHeight: 0, padding: '0 6px', borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: tab === t ? C.blue : 'transparent', color: tab === t ? '#fff' : C.t2, boxShadow: tab === t ? '0 4px 12px rgba(22,119,255,0.28)' : 'none', transition: 'background .15s, color .15s' }}>
+    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, minWidth: 0, height: 42, minHeight: 0, padding: '0 6px', borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: tab === t ? C.blue : 'transparent', color: tab === t ? '#fff' : C.t2, boxShadow: tab === t ? '0 4px 12px rgba(22,119,255,0.28)' : 'none', transition: 'background .15s, color .15s' }}>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-      {count > 0 && <span aria-label={`${count} need attention`} style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9, background: tab === t ? '#fff' : C.red, color: tab === t ? C.blue : '#fff', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontVariantNumeric: 'tabular-nums' }}>{count > 9 ? '9+' : count}</span>}
+      {count > 0 && <span aria-label={`${count} need attention`} style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9, background: tab === t ? '#fff' : C.red, color: tab === t ? C.blue : '#fff', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontVariantNumeric: 'tabular-nums' }}>{count > 9 ? '9+' : count}</span>}
     </button>
   )
   const pageBg = C.isDark ? C.bg : '#F1F4F9'
@@ -60,8 +60,8 @@ export function SafeSalePage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, minHeight: 0, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: '#fff' }}>Sell Safely</h1>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Secure payments for buyers and sellers</div>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: '#fff' }}>Sell Safely</h1>
+            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Secure payments for buyers and sellers</div>
           </div>
         </div>
       </div>
@@ -69,7 +69,7 @@ export function SafeSalePage() {
       {/* Content sheet over the header */}
       <div className="nan-home" style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 24px', background: pageBg, borderRadius: '28px 28px 0 0', maxWidth: 560 }}>
       {!escrowEnabled && (
-        <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: C.blueDim, color: C.text, fontSize: 13, lineHeight: 1.5 }}>
+        <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: C.blueDim, color: C.text, fontSize: 14, lineHeight: 1.5 }}>
           Safe payments are being set up and are not live yet. You can look around, but no payment can be made until they are switched on.
         </div>
       )}
@@ -77,7 +77,7 @@ export function SafeSalePage() {
       {paid && (
         <div role="status" style={{ marginBottom: 12, padding: '14px', borderRadius: 14, background: C.surf, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
           <CheckCircle2 size={20} color={C.green} style={{ flexShrink: 0, marginTop: 1 }} />
-          <div style={{ fontSize: 15, color: C.text, lineHeight: 1.5 }}>Payment sent. Your money is held safely. Your order reference is <strong>{orderRef(paid)}</strong>. Tap <strong>I got my item</strong> below once you have it. You can also <button onClick={() => { navigator.clipboard.writeText(orderUrl(paid)).then(() => toast.success('Order link copied')).catch(() => toast.error('Could not copy the link')) }} style={{ border: 'none', background: 'none', padding: 0, minHeight: 0, color: C.blue, fontFamily: F, fontSize: 15, fontWeight: 600 }}>copy your order link</button> to come back to it on any device.</div>
+          <div style={{ fontSize: 16, color: C.text, lineHeight: 1.5 }}>Payment sent. Your money is held safely. Your order reference is <strong>{orderRef(paid)}</strong>. Tap <strong>I got my item</strong> below once you have it. You can also <button onClick={() => { navigator.clipboard.writeText(orderUrl(paid)).then(() => toast.success('Order link copied')).catch(() => toast.error('Could not copy the link')) }} style={{ border: 'none', background: 'none', padding: 0, minHeight: 0, color: C.blue, fontFamily: F, fontSize: 16, fontWeight: 600 }}>copy your order link</button> to come back to it on any device.</div>
         </div>
       )}
 

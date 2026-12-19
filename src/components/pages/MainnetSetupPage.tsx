@@ -231,19 +231,19 @@ function FieldRow({ field, value, onChange }: {
   return (
     <div style={{ marginBottom: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-        <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', fontFamily: "'DM Sans', sans-serif" }}>
+        <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', fontFamily: "'DM Sans', sans-serif" }}>
           {field.label}
           {field.required && <span style={{ color: '#ff4545', marginLeft: 3 }}>*</span>}
         </label>
         {filled && <CheckCircle size={11} color="#22c55e" />}
         {field.helpUrl && (
           <a href={field.helpUrl} target="_blank" rel="noopener noreferrer"
-            style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, color: 'var(--nan-blue)', textDecoration: 'none' }}>
+            style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, color: 'var(--nan-blue)', textDecoration: 'none' }}>
             Get key <ExternalLink size={10} />
           </a>
         )}
       </div>
-      <p style={{ fontSize: 11, color: 'var(--nan-text2)', margin: '0 0 6px', lineHeight: 1.45, fontFamily: "'DM Sans', sans-serif" }}>
+      <p style={{ fontSize: 12, color: 'var(--nan-text2)', margin: '0 0 6px', lineHeight: 1.45, fontFamily: "'DM Sans', sans-serif" }}>
         {field.description}
       </p>
       <div style={{ display: 'flex', gap: 6 }}>
@@ -257,7 +257,7 @@ function FieldRow({ field, value, onChange }: {
             style={{
               width: '100%', boxSizing: 'border-box',
               padding: isPassword ? '9px 36px 9px 11px' : '9px 11px',
-              fontSize: 12, fontFamily: "'JetBrains Mono', 'Menlo', monospace",
+              fontSize: 13, fontFamily: "'JetBrains Mono', 'Menlo', monospace",
               background: filled ? 'rgba(34,197,94,0.06)' : 'var(--nan-bg)',
               border: `1px solid ${filled ? 'rgba(34,197,94,0.3)' : 'var(--nan-bdr)'}`,
               borderRadius: 8, color: 'var(--nan-text)', outline: 'none',
@@ -276,7 +276,7 @@ function FieldRow({ field, value, onChange }: {
             onClick={() => onChange(field.autoGenerate!())}
             style={{
               padding: '0 12px', borderRadius: 8, border: '1px solid var(--nan-bdr)',
-              background: 'var(--nan-surface)', color: 'var(--nan-text)', fontSize: 11,
+              background: 'var(--nan-surface)', color: 'var(--nan-text)', fontSize: 12,
               cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: "'DM Sans', sans-serif",
             }}>
             Generate
@@ -311,10 +311,10 @@ function GroupCard({ group, values, onChange }: {
           padding: '14px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left',
         }}>
         <span style={{ color: allRequired ? '#22c55e' : 'var(--nan-blue)' }}>{group.icon}</span>
-        <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: 'var(--nan-text)', fontFamily: "'DM Sans', sans-serif" }}>
+        <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: 'var(--nan-text)', fontFamily: "'DM Sans', sans-serif" }}>
           {group.title}
         </span>
-        <span style={{ fontSize: 11, color: allRequired ? '#22c55e' : 'var(--nan-text2)', fontFamily: "'DM Sans', sans-serif" }}>
+        <span style={{ fontSize: 12, color: allRequired ? '#22c55e' : 'var(--nan-text2)', fontFamily: "'DM Sans', sans-serif" }}>
           {filled}/{group.fields.length}
         </span>
         {allRequired ? <CheckCircle size={14} color="#22c55e" /> : <Circle size={14} color="var(--nan-text2)" />}
@@ -323,7 +323,7 @@ function GroupCard({ group, values, onChange }: {
 
       {open && (
         <div style={{ padding: '0 16px 16px', borderTop: '1px solid var(--nan-bdr)' }}>
-          <p style={{ fontSize: 11, color: 'var(--nan-text2)', margin: '12px 0 14px', fontFamily: "'DM Sans', sans-serif" }}>
+          <p style={{ fontSize: 12, color: 'var(--nan-text2)', margin: '12px 0 14px', fontFamily: "'DM Sans', sans-serif" }}>
             {group.description}
           </p>
           {group.fields.map(f => (
@@ -403,10 +403,10 @@ export function MainnetSetupPage() {
               <ArrowLeft size={18} />
             </button>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
+              <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
                 Mainnet Setup
               </div>
-              <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 1 }}>
+              <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 1 }}>
                 {totalFilled} of {totalFields} variables configured
               </div>
             </div>
@@ -414,7 +414,7 @@ export function MainnetSetupPage() {
               padding: '4px 10px', borderRadius: 20,
               background: allRequiredFilled ? 'rgba(34,197,94,0.12)' : 'rgba(22,119,255,0.08)',
               border: `1px solid ${allRequiredFilled ? 'rgba(34,197,94,0.3)' : 'rgba(22,119,255,0.2)'}`,
-              fontSize: 11, fontWeight: 600,
+              fontSize: 12, fontWeight: 600,
               color: allRequiredFilled ? '#22c55e' : 'var(--nan-blue)',
             }}>
               {allRequiredFilled ? 'Ready' : 'In Progress'}
@@ -435,7 +435,7 @@ export function MainnetSetupPage() {
 
         {/* Step 1 — Fill vars */}
         <div style={{ marginBottom: 6 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text2)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text2)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>
             Step 1. Configure environment variables
           </div>
           {ENV_GROUPS.map(g => (
@@ -448,16 +448,16 @@ export function MainnetSetupPage() {
           background: 'rgba(22,119,255,0.06)', border: '1px solid rgba(22,119,255,0.15)',
           borderRadius: 14, padding: '14px 16px', marginBottom: 16,
         }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-blue)', marginBottom: 6 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-blue)', marginBottom: 6 }}>
             Step 2. Connect Redis (Vercel KV)
           </div>
-          <p style={{ fontSize: 12, color: 'var(--nan-text)', margin: '0 0 10px', lineHeight: 1.5 }}>
+          <p style={{ fontSize: 13, color: 'var(--nan-text)', margin: '0 0 10px', lineHeight: 1.5 }}>
             Sessions and rate-limits need Redis. In your Vercel project:
           </p>
-          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: 'var(--nan-text)', lineHeight: 1.8 }}>
+          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--nan-text)', lineHeight: 1.8 }}>
             <li>Go to <strong>Storage</strong> → <strong>Create Database</strong> → <strong>KV</strong></li>
             <li>Click <strong>Connect</strong> to link it to your project</li>
-            <li>Vercel injects <code style={{ fontSize: 11, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>KV_REST_API_URL</code> and <code style={{ fontSize: 11, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>KV_REST_API_TOKEN</code> automatically</li>
+            <li>Vercel injects <code style={{ fontSize: 12, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>KV_REST_API_URL</code> and <code style={{ fontSize: 12, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>KV_REST_API_TOKEN</code> automatically</li>
             <li>No copy/paste needed. Just redeploy after connecting</li>
           </ol>
           <a
@@ -466,7 +466,7 @@ export function MainnetSetupPage() {
             rel="noopener noreferrer"
             style={{
               marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 5,
-              fontSize: 12, fontWeight: 600, color: 'var(--nan-blue)', textDecoration: 'none',
+              fontSize: 13, fontWeight: 600, color: 'var(--nan-blue)', textDecoration: 'none',
             }}>
             Open Vercel Dashboard <ExternalLink size={11} />
           </a>
@@ -474,7 +474,7 @@ export function MainnetSetupPage() {
 
         {/* Step 3 — Deploy */}
         <div style={{ marginBottom: 16 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text2)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text2)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>
             Step 3. Deploy
           </div>
 
@@ -483,10 +483,10 @@ export function MainnetSetupPage() {
             background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
             borderRadius: 14, padding: '14px 16px', marginBottom: 10,
           }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 4 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 4 }}>
               Option A. One-click Vercel deploy
             </div>
-            <p style={{ fontSize: 12, color: 'var(--nan-text2)', margin: '0 0 12px', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 13, color: 'var(--nan-text2)', margin: '0 0 12px', lineHeight: 1.5 }}>
               Opens Vercel's deploy page with your env vars pre-filled from Step 1. Review them, then click Deploy.
             </p>
             <a
@@ -498,14 +498,14 @@ export function MainnetSetupPage() {
                 padding: '12px 20px', borderRadius: 10, textDecoration: 'none',
                 background: allRequiredFilled ? 'var(--nan-blue)' : 'var(--nan-bdr)',
                 color: allRequiredFilled ? '#fff' : 'var(--nan-text2)',
-                fontSize: 13, fontWeight: 700, transition: 'background 0.15s',
+                fontSize: 14, fontWeight: 600, transition: 'background 0.15s',
               }}>
               <Rocket size={14} />
               Deploy to Vercel
               <ExternalLink size={12} />
             </a>
             {!allRequiredFilled && (
-              <p style={{ margin: '8px 0 0', fontSize: 11, color: '#f97316', textAlign: 'center' }}>
+              <p style={{ margin: '8px 0 0', fontSize: 12, color: '#f97316', textAlign: 'center' }}>
                 Fill in all required fields above to enable this button.
               </p>
             )}
@@ -516,15 +516,15 @@ export function MainnetSetupPage() {
             background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
             borderRadius: 14, padding: '14px 16px', marginBottom: 10,
           }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 4 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 4 }}>
               Option B. Push to GitHub (auto-deploy)
             </div>
-            <p style={{ fontSize: 12, color: 'var(--nan-text2)', margin: '0 0 10px', lineHeight: 1.5 }}>
-              If Vercel is already connected to your GitHub repo, every push to <code style={{ fontSize: 11, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>main</code> deploys automatically.
+            <p style={{ fontSize: 13, color: 'var(--nan-text2)', margin: '0 0 10px', lineHeight: 1.5 }}>
+              If Vercel is already connected to your GitHub repo, every push to <code style={{ fontSize: 12, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>main</code> deploys automatically.
             </p>
             <div style={{
               background: 'var(--nan-bg)', border: '1px solid var(--nan-bdr)',
-              borderRadius: 8, padding: '10px 12px', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: 'var(--nan-text)',
+              borderRadius: 8, padding: '10px 12px', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: 'var(--nan-text)',
               position: 'relative',
             }}>
               <div style={{ color: '#64748b', marginBottom: 2 }}># from your project root</div>
@@ -539,10 +539,10 @@ export function MainnetSetupPage() {
             background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
             borderRadius: 14, padding: '14px 16px',
           }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 4 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 4 }}>
               Option C. Paste env vars manually into Vercel
             </div>
-            <p style={{ fontSize: 12, color: 'var(--nan-text2)', margin: '0 0 10px', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 13, color: 'var(--nan-text2)', margin: '0 0 10px', lineHeight: 1.5 }}>
               Go to your Vercel project → <strong>Settings</strong> → <strong>Environment Variables</strong> and add each key/value below.
             </p>
             <button
@@ -551,7 +551,7 @@ export function MainnetSetupPage() {
                 display: 'flex', alignItems: 'center', gap: 6,
                 background: 'none', border: '1px solid var(--nan-bdr)',
                 borderRadius: 8, padding: '7px 12px', cursor: 'pointer',
-                fontSize: 12, color: 'var(--nan-text)', fontFamily: "'DM Sans', sans-serif",
+                fontSize: 13, color: 'var(--nan-text)', fontFamily: "'DM Sans', sans-serif",
               }}>
               {showEnvFile ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
               {showEnvFile ? 'Hide' : 'Show'} .env preview
@@ -560,7 +560,7 @@ export function MainnetSetupPage() {
               <div style={{ marginTop: 10, position: 'relative' }}>
                 <pre style={{
                   background: 'var(--nan-bg)', border: '1px solid var(--nan-bdr)',
-                  borderRadius: 8, padding: '12px', fontSize: 11,
+                  borderRadius: 8, padding: '12px', fontSize: 12,
                   fontFamily: "'JetBrains Mono', monospace",
                   color: 'var(--nan-text)', overflow: 'auto', maxHeight: 240,
                   margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
@@ -575,7 +575,7 @@ export function MainnetSetupPage() {
                       display: 'flex', alignItems: 'center', gap: 4,
                       padding: '5px 10px', borderRadius: 6, cursor: 'pointer',
                       background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
-                      fontSize: 11, color: 'var(--nan-text)', fontFamily: "'DM Sans', sans-serif",
+                      fontSize: 12, color: 'var(--nan-text)', fontFamily: "'DM Sans', sans-serif",
                     }}>
                     <Copy size={11} />
                     {copied === 'env' ? 'Copied!' : 'Copy all'}
@@ -591,11 +591,11 @@ export function MainnetSetupPage() {
           background: 'rgba(249,115,22,0.06)', border: '1px solid rgba(249,115,22,0.2)',
           borderRadius: 14, padding: '14px 16px', marginBottom: 16,
         }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#f97316', marginBottom: 6 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#f97316', marginBottom: 6 }}>
             Step 4. Deploy smart contracts to Arc Mainnet
           </div>
-          <p style={{ fontSize: 12, color: 'var(--nan-text)', margin: '0 0 8px', lineHeight: 1.5 }}>
-            Run these from your machine (not Arc Studio). Replace <code style={{ fontSize: 11, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>0xYOUR_FEE_RECIPIENT</code> with your wallet address.
+          <p style={{ fontSize: 13, color: 'var(--nan-text)', margin: '0 0 8px', lineHeight: 1.5 }}>
+            Run these from your machine (not Arc Studio). Replace <code style={{ fontSize: 12, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>0xYOUR_FEE_RECIPIENT</code> with your wallet address.
           </p>
           {[
             `bun run deploy:self NANNameRegistry '["0x3600000000000000000000000000000000000000"]'`,
@@ -604,7 +604,7 @@ export function MainnetSetupPage() {
             <div key={i} style={{ position: 'relative', marginBottom: 8 }}>
               <pre style={{
                 background: 'var(--nan-bg)', border: '1px solid var(--nan-bdr)',
-                borderRadius: 8, padding: '10px 36px 10px 12px', fontSize: 11,
+                borderRadius: 8, padding: '10px 36px 10px 12px', fontSize: 12,
                 fontFamily: "'JetBrains Mono', monospace",
                 color: 'var(--nan-text)', margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
               }}>{cmd}</pre>
@@ -620,8 +620,8 @@ export function MainnetSetupPage() {
               </button>
             </div>
           ))}
-          <p style={{ fontSize: 11, color: 'var(--nan-text2)', margin: '6px 0 0' }}>
-            Full runbook: <code style={{ fontSize: 11 }}>docs/mainnet-deploy.md</code>
+          <p style={{ fontSize: 12, color: 'var(--nan-text2)', margin: '6px 0 0' }}>
+            Full runbook: <code style={{ fontSize: 12 }}>docs/mainnet-deploy.md</code>
           </p>
         </div>
 
@@ -631,15 +631,15 @@ export function MainnetSetupPage() {
             background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)',
             borderRadius: 14, padding: '14px 16px', marginBottom: 16,
           }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#ef4444', marginBottom: 6 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#ef4444', marginBottom: 6 }}>
               Save your Admin Secret now
             </div>
-            <p style={{ fontSize: 12, color: 'var(--nan-text)', margin: '0 0 8px', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 13, color: 'var(--nan-text)', margin: '0 0 8px', lineHeight: 1.5 }}>
               This is only shown here. Copy it to a password manager before deploying.
             </p>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <code style={{
-                flex: 1, fontSize: 11, fontFamily: "'JetBrains Mono', monospace",
+                flex: 1, fontSize: 12, fontFamily: "'JetBrains Mono', monospace",
                 background: 'var(--nan-bg)', border: '1px solid var(--nan-bdr)',
                 borderRadius: 8, padding: '8px 10px', color: 'var(--nan-text)',
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -652,7 +652,7 @@ export function MainnetSetupPage() {
                   flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5,
                   padding: '8px 12px', borderRadius: 8, cursor: 'pointer',
                   background: '#ef4444', border: 'none', color: '#fff',
-                  fontSize: 12, fontWeight: 600, fontFamily: "'DM Sans', sans-serif",
+                  fontSize: 13, fontWeight: 600, fontFamily: "'DM Sans', sans-serif",
                 }}>
                 <Copy size={11} />
                 {copied === 'ADMIN_SECRET' ? 'Copied!' : 'Copy'}

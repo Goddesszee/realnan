@@ -21,14 +21,14 @@ export function AgentFundPage({ C, agentAddress, onClose }: Props) {
     <AddMoneyPage C={C} onClose={() => (card ? setCard(false) : onClose())} title="Fund Agent Wallet" subtitle={card ? 'Pay by card' : 'Choose how to add funds'}>
       {card ? (
         <div style={{ fontFamily: F }}>
-          <label htmlFor="agent-fund-amount" style={{ display: 'block', fontSize: 13, fontWeight: 500, color: C.t2, marginBottom: 6 }}>Amount (USDC)</label>
+          <label htmlFor="agent-fund-amount" style={{ display: 'block', fontSize: 14, fontWeight: 500, color: C.t2, marginBottom: 6 }}>Amount (USDC)</label>
           <div style={{ position: 'relative', marginBottom: 14 }}>
             <input
               id="agent-fund-amount" type="number" inputMode="decimal" min="1" step="1" value={amount}
               onChange={e => setAmount(e.target.value)}
-              style={{ width: '100%', boxSizing: 'border-box', height: 48, padding: '0 60px 0 14px', border: `1.5px solid var(--nan-blue)`, borderRadius: 14, fontFamily: F, fontSize: 17, fontWeight: 600, color: C.text, background: C.surf, outline: 'none' }}
+              style={{ width: '100%', boxSizing: 'border-box', height: 48, padding: '0 60px 0 14px', border: `1.5px solid var(--nan-blue)`, borderRadius: 14, fontFamily: F, fontSize: 18, fontWeight: 600, color: C.text, background: C.surf, outline: 'none' }}
             />
-            <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 13, fontWeight: 600, color: C.t2 }}>USDC</span>
+            <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 14, fontWeight: 600, color: C.t2 }}>USDC</span>
           </div>
           {value > 0 && <OnrampCardPanel toAddress={agentAddress} amount={value} recipientLabel="Agent Wallet" currency="USDC" />}
         </div>

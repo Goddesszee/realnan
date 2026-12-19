@@ -14,7 +14,7 @@ const BORDER    = 'rgba(255,255,255,0.08)'
 /** NAN logo as inline SVG (blue circle + white "N") */
 const logoSvg = `<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
   <circle cx="24" cy="24" r="24" fill="${NAN_BLUE}"/>
-  <text x="24" y="31" text-anchor="middle" font-family="'Plus Jakarta Sans',Arial,sans-serif"
+  <text x="24" y="31" text-anchor="middle" font-family="'Outfit',Arial,sans-serif"
     font-size="22" font-weight="800" fill="white" letter-spacing="-1">N</text>
 </svg>`
 
@@ -26,7 +26,7 @@ function wrapper(content: string): string {
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>NAN</title>
 </head>
-<body style="margin:0;padding:0;background:${BG};font-family:'Plus Jakarta Sans',Arial,sans-serif;">
+<body style="margin:0;padding:0;background:${BG};font-family:'Outfit',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:${BG};padding:40px 16px;">
     <tr><td align="center">
       <table width="100%" style="max-width:560px;background:${CARD_BG};border-radius:20px;border:1px solid ${BORDER};overflow:hidden;">

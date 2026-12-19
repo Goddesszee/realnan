@@ -157,7 +157,7 @@ export function AgentPage() {
 
         {/* Name + status */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, letterSpacing: '-0.01em', lineHeight: 1.2 }}>
+          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, letterSpacing: '-0.01em', lineHeight: 1.2 }}>
             NAN Agent
           </div>
           <AgentStatusLine />
@@ -173,7 +173,7 @@ export function AgentPage() {
               background: 'rgba(22,119,255,0.1)',
               border: '1px solid rgba(22,119,255,0.22)',
               borderRadius: 20, cursor: 'pointer',
-              fontSize: 11, fontWeight: 600, color: BLUE,
+              fontSize: 12, fontWeight: 600, color: BLUE,
               fontFamily: F, flexShrink: 0,
             }}
           >
@@ -192,7 +192,7 @@ export function AgentPage() {
             flexShrink: 0,
           }}
         >
-          <span style={{ fontSize: 20, color: TEXT2, lineHeight: 1, letterSpacing: 2, fontWeight: 700 }}>⋮</span>
+          <span style={{ fontSize: 22, color: TEXT2, lineHeight: 1, letterSpacing: 2, fontWeight: 600 }}>⋮</span>
         </button>
 
         {/* Dropdown */}
@@ -1063,7 +1063,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       {sellerAddress && (
         <div style={{ flexShrink: 0, display:'flex', alignItems:'center', gap:8, padding:'7px 14px', background:SURFACE, borderBottom:`1px solid ${BORDER}` }}>
           <Coins size={13} color={BLACK} />
-          <span style={{ fontSize:11, color:TEXT2, fontFamily:F }}>
+          <span style={{ fontSize:12, color:TEXT2, fontFamily:F }}>
             <strong style={{ color:BLACK }}>x402</strong> · 0.001 USDC per message · paid onchain
           </span>
           {x402Paying && <Loader2 size={11} color={BLACK} style={{ marginLeft:'auto', animation:'spin 1s linear infinite' }} />}
@@ -1093,7 +1093,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         {agentMessages.length <= 2 && (
           <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginBottom:4 }}>
             {QUICK.map(p => (
-              <button key={p} onClick={() => setInput(p)} style={{ fontSize:11, fontWeight:500, padding:'6px 10px', background:SURFACE, border:`1px solid ${BORDER}`, borderRadius:20, cursor:'pointer', color:TEXT2, fontFamily:F }}>
+              <button key={p} onClick={() => setInput(p)} style={{ fontSize:12, fontWeight:500, padding:'6px 10px', background:SURFACE, border:`1px solid ${BORDER}`, borderRadius:20, cursor:'pointer', color:TEXT2, fontFamily:F }}>
                 {p}
               </button>
             ))}
@@ -1235,7 +1235,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
             background: BLUE,
             border: 'none',
             color: '#fff',
-            fontSize: 12, fontWeight: 700,
+            fontSize: 13, fontWeight: 600,
             cursor: 'pointer',
             fontFamily: F,
             boxShadow: '0 4px 16px rgba(22,119,255,0.35)',
@@ -1296,7 +1296,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
               WebkitAppearance: 'none',
               WebkitTapHighlightColor: 'transparent',
               background: 'transparent',
-              fontFamily: F, fontSize: 15, color: BLACK,
+              fontFamily: F, fontSize: 16, color: BLACK,
               minWidth: 0,
             }}
           />

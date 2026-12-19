@@ -37,15 +37,15 @@ function Sheet({ opts, onClose }: { opts: ShareOptions; onClose: () => void }) {
       <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Share"
         style={{ width: '100%', maxWidth: 480, background: 'var(--nan-surface, #151B2D)', color: 'var(--nan-text, #fff)', borderTopLeftRadius: 20, borderTopRightRadius: 20, border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', padding: '16px 16px calc(20px + env(safe-area-inset-bottom))', opacity: busy ? 0.8 : 1 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>Share</div>
-          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, rgba(255,255,255,0.5))', fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>×</button>
+          <div style={{ fontSize: 18, fontWeight: 600 }}>Share</div>
+          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, rgba(255,255,255,0.5))', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
           {items.map(it => (
             <button key={it.label} onClick={() => { it.run(); onClose() }}
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 4px', background: 'var(--nan-surface2, #1C2340)', border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', borderRadius: 14, cursor: 'pointer', fontFamily: F, color: 'inherit' }}>
-              <span style={{ width: 40, height: 40, borderRadius: 12, background: it.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 800 }}>{it.glyph}</span>
-              <span style={{ fontSize: 12, fontWeight: 600 }}>{it.label}</span>
+              <span style={{ width: 40, height: 40, borderRadius: 12, background: it.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 600 }}>{it.glyph}</span>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{it.label}</span>
             </button>
           ))}
         </div>

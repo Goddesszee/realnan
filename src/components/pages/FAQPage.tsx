@@ -36,9 +36,9 @@ export function FAQPage() {
       <div style={{ marginBottom: 22 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <HelpCircle size={18} color="var(--nan-blue)" />
-          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>FAQ</span>
+          <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>FAQ</span>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Answers to common questions about NAN</div>
+        <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Answers to common questions about NAN</div>
       </div>
 
       {/* Search */}
@@ -48,22 +48,22 @@ export function FAQPage() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search questions…"
-          style={{ width: '100%', padding: '11px 14px 11px 38px', borderRadius: 11, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontSize: 15, fontFamily: SANS, boxSizing: 'border-box', outline: 'none' }}
+          style={{ width: '100%', padding: '11px 14px 11px 38px', borderRadius: 11, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontSize: 16, fontFamily: SANS, boxSizing: 'border-box', outline: 'none' }}
         />
       </div>
 
       {filtered.length === 0 ? (
         <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, padding: '40px 20px', textAlign: 'center' }}>
           <HelpCircle size={28} style={{ margin: '0 auto 12px', color: 'var(--nan-text3)' }} />
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No results found</div>
-          <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>
+          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No results found</div>
+          <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>
             {`No FAQs match "${search}". Try different words, or open Support from the menu.`}
           </div>
         </div>
       ) : (
         categories.map(cat => (
           <div key={cat} style={{ marginBottom: 24 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10, paddingLeft: 2 }}>{cat}</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10, paddingLeft: 2 }}>{cat}</div>
             <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, overflow: 'hidden' }}>
               {filtered.filter(f => f.category === cat).map((f, i, arr) => {
                 const isOpen = expanded.has(f.id)
@@ -73,7 +73,7 @@ export function FAQPage() {
                       onClick={() => toggle(f.id)}
                       style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 16px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: SANS, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}
                     >
-                      <span style={{ fontSize: 13, fontWeight: 600, color: isOpen ? 'var(--nan-blue)' : 'var(--nan-text)', flex: 1, lineHeight: 1.4 }}>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: isOpen ? 'var(--nan-blue)' : 'var(--nan-text)', flex: 1, lineHeight: 1.4 }}>
                         {f.question}
                       </span>
                       <span style={{ flexShrink: 0, color: isOpen ? 'var(--nan-blue)' : 'var(--nan-text3)' }}>
@@ -81,7 +81,7 @@ export function FAQPage() {
                       </span>
                     </button>
                     {isOpen && (
-                      <div style={{ padding: '0 16px 16px 16px', fontSize: 13, color: 'var(--nan-text2)', lineHeight: 1.7, borderTop: '1px solid var(--nan-bdr)' }}>
+                      <div style={{ padding: '0 16px 16px 16px', fontSize: 14, color: 'var(--nan-text2)', lineHeight: 1.7, borderTop: '1px solid var(--nan-bdr)' }}>
                         <div style={{ paddingTop: 12 }}>{f.answer}</div>
                       </div>
                     )}

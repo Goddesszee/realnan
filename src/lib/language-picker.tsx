@@ -17,12 +17,12 @@ function Sheet({ onClose }: { onClose: () => void }) {
       <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Choose language"
         style={{ width: '100%', maxWidth: 480, maxHeight: '82vh', display: 'flex', flexDirection: 'column', background: 'var(--nan-surface, #151B2D)', color: 'var(--nan-text, #fff)', borderTopLeftRadius: 20, borderTopRightRadius: 20, border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>🌐 Language</div>
-          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, rgba(255,255,255,0.5))', fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>×</button>
+          <div style={{ fontSize: 18, fontWeight: 600 }}>🌐 Language</div>
+          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, rgba(255,255,255,0.5))', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
         </div>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search language" aria-label="Search language"
-          style={{ width: '100%', boxSizing: 'border-box', padding: '11px 12px', borderRadius: 12, border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', background: 'var(--nan-surface2, #1C2340)', color: 'inherit', fontSize: 15, fontFamily: F, outline: 'none', marginBottom: 8 }} />
-        <div style={{ fontSize: 11, color: 'var(--nan-text3, rgba(255,255,255,0.5))', lineHeight: 1.5, marginBottom: 8 }}>
+          style={{ width: '100%', boxSizing: 'border-box', padding: '11px 12px', borderRadius: 12, border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', background: 'var(--nan-surface2, #1C2340)', color: 'inherit', fontSize: 16, fontFamily: F, outline: 'none', marginBottom: 8 }} />
+        <div style={{ fontSize: 12, color: 'var(--nan-text3, rgba(255,255,255,0.5))', lineHeight: 1.5, marginBottom: 8 }}>
           Translations are made automatically and may contain mistakes. Until a translation is ready, English is shown.
         </div>
         <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
@@ -30,13 +30,13 @@ function Sheet({ onClose }: { onClose: () => void }) {
             <button key={l.code} onClick={() => { onClose(); if (l.code !== current) setLang(l.code) }}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 6px', background: 'none', border: 'none', borderBottom: '1px solid var(--nan-bdr, rgba(255,255,255,0.08))', color: 'inherit', cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
               <span style={{ flex: 1 }}>
-                <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{l.native}</span>
-                <span style={{ display: 'block', fontSize: 12, color: 'var(--nan-text3, rgba(255,255,255,0.55))' }}>{l.en}</span>
+                <span style={{ display: 'block', fontSize: 16, fontWeight: 600 }}>{l.native}</span>
+                <span style={{ display: 'block', fontSize: 13, color: 'var(--nan-text3, rgba(255,255,255,0.55))' }}>{l.en}</span>
               </span>
-              {l.code === current && <span style={{ color: 'var(--nan-blue)', fontWeight: 800 }}>✓</span>}
+              {l.code === current && <span style={{ color: 'var(--nan-blue)', fontWeight: 600 }}>✓</span>}
             </button>
           ))}
-          {shown.length === 0 && <div style={{ padding: 18, fontSize: 15, color: 'var(--nan-text3, rgba(255,255,255,0.5))' }}>No language found.</div>}
+          {shown.length === 0 && <div style={{ padding: 18, fontSize: 16, color: 'var(--nan-text3, rgba(255,255,255,0.5))' }}>No language found.</div>}
         </div>
       </div>
     </div>

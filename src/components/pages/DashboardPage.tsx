@@ -16,7 +16,7 @@ type PerfPeriod = '24H' | '7D' | '1M' | '3M' | '1Y'
 function Sparkline({ points, color, height = 80 }: { points: number[]; color: string; height?: number }) {
   if (points.length < 2) return (
     <div style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', fontFamily: F }}>
+      <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)', fontFamily: F }}>
         No balance history recorded yet. This starts tracking real changes from today.
       </span>
     </div>
@@ -159,19 +159,19 @@ export function DashboardPage() {
 
       {/* ── Header row ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, gap: 16 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 800, color: C.text, letterSpacing: '-0.04em', margin: 0 }}>Dashboard</h1>
+        <h1 style={{ fontSize: 30, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', margin: 0 }}>Dashboard</h1>
         <button
           onClick={() => setActiveView('onramp')}
           style={{
             display: 'flex', alignItems: 'center', gap: 7,
             padding: '11px 18px', borderRadius: 50, flexShrink: 0, whiteSpace: 'nowrap',
             background: C.blue, border: 'none',
-            color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F,
+            color: '#fff', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F,
             boxShadow: `0 4px 18px ${C.blueDim}`,
             letterSpacing: '-0.01em',
           }}
         >
-          <span style={{ fontSize: 17, lineHeight: 1 }}>+</span> Add Money
+          <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> Add Money
         </button>
       </div>
 
@@ -180,7 +180,7 @@ export function DashboardPage() {
         <div className="nan-dash-bal" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: C.t3, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: C.t3, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
                 Total Portfolio Balance
               </span>
               <button
@@ -193,11 +193,11 @@ export function DashboardPage() {
             {isLoading ? (
               <div style={{ height: 44, width: 180, background: C.surf2, borderRadius: 8 }} />
             ) : (
-              <div style={{ fontSize: 40, fontWeight: 800, color: C.text, letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
+              <div style={{ fontSize: 40, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
                 {hidden ? '••••••' : `$${formatted}`}
               </div>
             )}
-            <div style={{ fontSize: 13, color: C.t3, marginTop: 6 }}>
+            <div style={{ fontSize: 14, color: C.t3, marginTop: 6 }}>
               ≈ NGN {hidden ? '•••••' : (numVal * ngnRate).toLocaleString('en', { maximumFractionDigits: 0 })}
             </div>
           </div>
@@ -210,7 +210,7 @@ export function DashboardPage() {
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '10px 22px', borderRadius: 10,
                 background: C.blue, border: 'none',
-                color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F,
+                color: '#fff', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F,
                 boxShadow: `0 4px 16px ${C.blueDim}`,
               }}
             >
@@ -223,7 +223,7 @@ export function DashboardPage() {
                 padding: '10px 22px', borderRadius: 10,
                 background: 'transparent',
                 border: `1.5px solid ${C.blue}`,
-                color: C.blue, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F,
+                color: C.blue, fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F,
               }}
             >
               <ArrowUpRight size={15} /> Withdraw
@@ -239,14 +239,14 @@ export function DashboardPage() {
         {/* Portfolio Performance */}
         <div style={{ ...card }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginBottom: 16 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Portfolio Performance</span>
+            <span style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Portfolio Performance</span>
             <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
               {PERIODS.map(p => (
                 <button
                   key={p}
                   onClick={() => setPeriod(p)}
                   style={{
-                    padding: '4px 10px', borderRadius: 7, fontSize: 11, fontWeight: 700,
+                    padding: '4px 10px', borderRadius: 7, fontSize: 12, fontWeight: 600,
                     border: 'none', cursor: 'pointer', fontFamily: F,
                     background: period === p ? C.blue : 'transparent',
                     color: period === p ? '#fff' : C.t3,
@@ -263,7 +263,7 @@ export function DashboardPage() {
 
         {/* Portfolio Holdings */}
         <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: C.text, alignSelf: 'flex-start', marginBottom: 12 }}>Portfolio Holdings</span>
+          <span style={{ fontSize: 16, fontWeight: 600, color: C.text, alignSelf: 'flex-start', marginBottom: 12 }}>Portfolio Holdings</span>
           <Donut value={hidden ? '••••' : `$${formatted}`} label="Total" color={C.blue} />
           {/* Legend */}
           <div style={{ width: '100%', marginTop: 12 }}>
@@ -271,9 +271,9 @@ export function DashboardPage() {
               <div key={h.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '5px 0', borderTop: `1px solid ${C.bdr}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: h.color, display: 'inline-block' }} />
-                  <span style={{ fontSize: 12, color: C.t2 }}>{h.label}</span>
+                  <span style={{ fontSize: 13, color: C.t2 }}>{h.label}</span>
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 700, color: C.text, fontFamily: MONO }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: MONO }}>
                   {hidden ? '••••' : `$${h.value.toFixed(2)}`}
                 </span>
               </div>
@@ -285,16 +285,16 @@ export function DashboardPage() {
       {/* ── Recent transactions ── */}
       <div style={{ ...card, marginTop: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Recent Transactions</span>
+          <span style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Recent Transactions</span>
           <button
             onClick={() => setActiveView('activity')}
-            style={{ fontSize: 12, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}
+            style={{ fontSize: 13, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}
           >
             View all →
           </button>
         </div>
         {activity.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '28px 0', color: C.t3, fontSize: 13 }}>
+          <div style={{ textAlign: 'center', padding: '28px 0', color: C.t3, fontSize: 14 }}>
             No transactions yet. Send or receive USDC to get started.
           </div>
         ) : (
@@ -316,12 +316,12 @@ export function DashboardPage() {
                     : <ArrowUpRight size={16} color="#EF4444" />}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tx.description}</div>
-                  <div style={{ fontSize: 11, color: C.t3, marginTop: 1 }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tx.description}</div>
+                  <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>
                     {tx.counterparty || new Date(tx.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </div>
                 </div>
-                <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: isIn ? '#10B981' : '#EF4444', flexShrink: 0 }}>
+                <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', flexShrink: 0 }}>
                   {tx.sign}{tx.amount} USDC
                 </span>
               </div>
@@ -341,11 +341,11 @@ export function DashboardPage() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <FileText size={15} color={C.blue} />
-                <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Payment Requests</span>
+                <span style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Payment Requests</span>
               </div>
               <button
                 onClick={() => setActiveView('payment-requests')}
-                style={{ fontSize: 12, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}
+                style={{ fontSize: 13, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}
               >
                 View all →
               </button>
@@ -354,18 +354,18 @@ export function DashboardPage() {
               <div style={{ padding: '12px 14px', background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.18)', borderRadius: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                   <Clock size={12} color='#F59E0B' />
-                  <span style={{ fontSize: 11, fontWeight: 700, color: '#F59E0B', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Pending</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: '#F59E0B', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Pending</span>
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>{pending.length}</div>
-                <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{pendingAmt.toFixed(2)} USDC outstanding</div>
+                <div style={{ fontSize: 22, fontWeight: 600, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>{pending.length}</div>
+                <div style={{ fontSize: 12, color: C.t3, marginTop: 2 }}>{pendingAmt.toFixed(2)} USDC outstanding</div>
               </div>
               <div style={{ padding: '12px 14px', background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                   <CheckCircle2 size={12} color='#10B981' />
-                  <span style={{ fontSize: 11, fontWeight: 700, color: '#10B981', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Paid</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: '#10B981', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Paid</span>
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>{paid.length}</div>
-                <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{paidAmt.toFixed(2)} USDC received</div>
+                <div style={{ fontSize: 22, fontWeight: 600, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>{paid.length}</div>
+                <div style={{ fontSize: 12, color: C.t3, marginTop: 2 }}>{paidAmt.toFixed(2)} USDC received</div>
               </div>
             </div>
           </div>
@@ -400,7 +400,7 @@ export function DashboardPage() {
             </button>
 
             {/* Title */}
-            <h2 style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 28, alignSelf: 'flex-start' }}>
+            <h2 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', marginBottom: 28, alignSelf: 'flex-start' }}>
               Receive
             </h2>
 
@@ -421,20 +421,20 @@ export function DashboardPage() {
                   level="M"
                 />
               ) : (
-                <div style={{ fontSize: 13, color: C.t3, textAlign: 'center' }}>Connect wallet to show QR</div>
+                <div style={{ fontSize: 14, color: C.t3, textAlign: 'center' }}>Connect wallet to show QR</div>
               )}
             </div>
 
             {/* Network + address */}
             <div style={{ textAlign: 'center', marginBottom: 28 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 4 }}>
-                <span style={{ fontSize: 17, fontWeight: 700, color: C.text }}>Arc</span>
+                <span style={{ fontSize: 18, fontWeight: 600, color: C.text }}>Arc</span>
                 <span style={{ width: 5, height: 5, borderRadius: '50%', background: C.t3, display: 'inline-block' }} />
-                <span style={{ fontSize: 15, color: C.t3, fontFamily: MONO }}>
+                <span style={{ fontSize: 16, color: C.t3, fontFamily: MONO }}>
                   {address ? `${address.slice(0,8)}...${address.slice(-6)}` : '-'}
                 </span>
               </div>
-              <p style={{ fontSize: 12, color: C.t3 }}>Only send USDC on Arc to this address</p>
+              <p style={{ fontSize: 13, color: C.t3 }}>Only send USDC on Arc to this address</p>
             </div>
 
             {/* Buttons */}
@@ -443,7 +443,7 @@ export function DashboardPage() {
                 width: '100%', height: 52, borderRadius: 100,
                 background: copied ? '#10B981' : C.blue,
                 border: 'none', cursor: 'pointer',
-                fontSize: 15, fontWeight: 700, color: '#fff', fontFamily: F,
+                fontSize: 16, fontWeight: 600, color: '#fff', fontFamily: F,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 transition: 'background 0.2s',
               }}>
@@ -453,7 +453,7 @@ export function DashboardPage() {
               <button onClick={() => { void navigator.share?.({ title: 'My NAN Wallet', text: `Send me USDC: ${address}`, url: window.location.href }) }} style={{
                 width: '100%', height: 52, borderRadius: 100,
                 background: C.surf2, border: `1px solid ${C.bdr}`,
-                cursor: 'pointer', fontSize: 15, fontWeight: 700, color: C.text, fontFamily: F,
+                cursor: 'pointer', fontSize: 16, fontWeight: 600, color: C.text, fontFamily: F,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               }}>
                 <Share2 size={17} /> Share

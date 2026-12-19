@@ -47,7 +47,7 @@ export function BackButton({ onBack, C }: { onBack: () => void; C: ReturnType<ty
       }}
     >
       <ArrowLeft size={18} color={C.t2} strokeWidth={2} />
-      <span style={{ fontSize: 15, color: C.t2, fontWeight: 500 }}>Back</span>
+      <span style={{ fontSize: 16, color: C.t2, fontWeight: 500 }}>Back</span>
     </button>
   )
 }
@@ -75,8 +75,8 @@ export function FeatureCard({ Icon, title, body, C }: {
         <Icon size={17} color={BLUE} strokeWidth={1.8} />
       </div>
       <div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 3 }}>{title}</div>
-        <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5 }}>{body}</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 3 }}>{title}</div>
+        <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5 }}>{body}</div>
       </div>
     </div>
   )
@@ -94,7 +94,7 @@ export function PrimaryBtn({ label, onClick, disabled, loading, C: _C }: {
         width: '100%', height: 54,
         background: disabled || loading ? 'rgba(22,119,255,0.45)' : BLUE,
         border: 'none', borderRadius: 16,
-        fontSize: 15, fontWeight: 700, color: '#fff',
+        fontSize: 16, fontWeight: 600, color: '#fff',
         fontFamily: F, cursor: disabled || loading ? 'not-allowed' : 'pointer',
         boxShadow: disabled || loading ? 'none' : '0 6px 22px rgba(22,119,255,0.40)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -115,8 +115,8 @@ export function PrimaryBtn({ label, onClick, disabled, loading, C: _C }: {
 export function ConfigRow({ label, value, C }: { label: string; value: string; C: ReturnType<typeof useNanTheme> }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: `1px solid ${C.bdr}` }}>
-      <span style={{ fontSize: 13, color: C.t2 }}>{label}</span>
-      <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{value}</span>
+      <span style={{ fontSize: 14, color: C.t2 }}>{label}</span>
+      <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{value}</span>
     </div>
   )
 }
@@ -155,7 +155,7 @@ export function EmailScreen({ onBack, onSend, C }: {
       {/* Back */}
       <button onClick={onBack} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', marginBottom: 28, WebkitTapHighlightColor: 'transparent' }}>
         <ArrowLeft size={17} color={C.t2} strokeWidth={2} />
-        <span style={{ fontSize: 13, color: C.t2, fontWeight: 500 }}>Back</span>
+        <span style={{ fontSize: 14, color: C.t2, fontWeight: 500 }}>Back</span>
       </button>
 
       {/* Hero icon */}
@@ -171,10 +171,10 @@ export function EmailScreen({ onBack, onSend, C }: {
 
       {/* Heading */}
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
-        <h2 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', margin: '0 0 8px', color: C.text }}>
+        <h2 style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', margin: '0 0 8px', color: C.text }}>
           Set up your Agent Wallet
         </h2>
-        <p style={{ fontSize: 15, color: C.t2, lineHeight: 1.6, margin: 0 }}>
+        <p style={{ fontSize: 16, color: C.t2, lineHeight: 1.6, margin: 0 }}>
           Enter your email to receive a verification code.<br />
           Your agent will have a dedicated USDC wallet on Arc.
         </p>
@@ -197,7 +197,7 @@ export function EmailScreen({ onBack, onSend, C }: {
           style={{
             width: '100%', padding: '15px 16px 15px 46px',
             border: `1.5px solid ${error ? '#EF4444' : focused ? BLUE : C.bdr}`,
-            borderRadius: 14, fontSize: 17, fontFamily: F,
+            borderRadius: 14, fontSize: 18, fontFamily: F,
             color: C.text, background: C.surf, outline: 'none',
             boxSizing: 'border-box', transition: 'border-color 0.2s',
             boxShadow: focused ? `0 0 0 3px rgba(22,119,255,0.12)` : 'none',
@@ -206,7 +206,7 @@ export function EmailScreen({ onBack, onSend, C }: {
       </div>
 
       {error && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#EF4444', marginBottom: 14, padding: '8px 12px', background: 'rgba(239,68,68,0.07)', borderRadius: 9, border: '1px solid rgba(239,68,68,0.18)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#EF4444', marginBottom: 14, padding: '8px 12px', background: 'rgba(239,68,68,0.07)', borderRadius: 9, border: '1px solid rgba(239,68,68,0.18)' }}>
           <AlertTriangle size={13} color="#EF4444" strokeWidth={2} />
           {error}
         </div>
@@ -221,7 +221,7 @@ export function EmailScreen({ onBack, onSend, C }: {
           background: canSubmit ? BLUE : C.surf2,
           color: canSubmit ? '#fff' : C.t3,
           border: canSubmit ? 'none' : `1px solid ${C.bdr}`,
-          borderRadius: 16, fontSize: 15, fontWeight: 700,
+          borderRadius: 16, fontSize: 16, fontWeight: 600,
           cursor: canSubmit ? 'pointer' : 'not-allowed',
           fontFamily: F,
           boxShadow: canSubmit ? '0 6px 22px rgba(22,119,255,0.32)' : 'none',
@@ -237,7 +237,7 @@ export function EmailScreen({ onBack, onSend, C }: {
       {/* Trust note */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 20, opacity: 0.6 }}>
         <Shield size={12} color={C.t3} strokeWidth={1.8} />
-        <span style={{ fontSize: 11, color: C.t3 }}>Secured by Circle · separate from your main wallet</span>
+        <span style={{ fontSize: 12, color: C.t3 }}>Secured by Circle · separate from your main wallet</span>
       </div>
     </div>
   )
@@ -261,21 +261,21 @@ export function OtpSentScreen({ email, onVerify, onResend, onChangeEmail, C }: {
 
   return (
     <div style={{ fontFamily: F }}>
-      <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: C.text }}>
+      <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: C.text }}>
         Check your inbox
       </h2>
-      <p style={{ fontSize: 15, color: C.t2, marginBottom: 22, lineHeight: 1.55 }}>
+      <p style={{ fontSize: 16, color: C.t2, marginBottom: 22, lineHeight: 1.55 }}>
         A verification code was sent to <strong style={{ color: C.text }}>{email}</strong>.<br />
         Tap the button below. A popup will open where you enter the code.
       </p>
 
-      <div style={{ background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
+      <div style={{ background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 14, color: BLUE, lineHeight: 1.5 }}>
         Code sent. Check your inbox and spam folder.
       </div>
 
       <button
         onClick={onVerify}
-        style={{ width: '100%', padding: '13px 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 16px rgba(22,119,255,0.28)', WebkitTapHighlightColor: 'transparent' }}
+        style={{ width: '100%', padding: '13px 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 16px rgba(22,119,255,0.28)', WebkitTapHighlightColor: 'transparent' }}
       >
         Enter verification code →
       </button>
@@ -283,14 +283,14 @@ export function OtpSentScreen({ email, onVerify, onResend, onChangeEmail, C }: {
       <button
         onClick={() => void resend()}
         disabled={resending}
-        style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', color: C.t2, fontSize: 13, marginTop: 14, fontFamily: F, textDecoration: 'underline', WebkitTapHighlightColor: 'transparent' }}
+        style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', color: C.t2, fontSize: 14, marginTop: 14, fontFamily: F, textDecoration: 'underline', WebkitTapHighlightColor: 'transparent' }}
       >
         {resending ? 'Resending…' : 'Resend code'}
       </button>
 
       <button
         onClick={onChangeEmail}
-        style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', color: C.t3, fontSize: 12, marginTop: 8, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}
+        style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', color: C.t3, fontSize: 13, marginTop: 8, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}
       >
         ← Use a different email
       </button>
@@ -304,7 +304,7 @@ export function VerifyingScreen({ msg, C }: { msg: string; C: ReturnType<typeof 
   return (
     <div style={{ fontFamily: F, textAlign: 'center', padding: '40px 0' }}>
       <Loader size={30} color={BLUE} style={{ animation: 'aw-spin 1s linear infinite', marginBottom: 18 }} />
-      <p style={{ fontSize: 15, color: C.t2, lineHeight: 1.6 }}>{msg}</p>
+      <p style={{ fontSize: 16, color: C.t2, lineHeight: 1.6 }}>{msg}</p>
     </div>
   )
 }
@@ -318,16 +318,16 @@ export function EduScreen({ onSetup, C }: { onSetup: () => void; C: ReturnType<t
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
           <WalletIllustration size={88} />
         </div>
-        <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', margin: '0 0 10px', fontFamily: F }}>
+        <h1 style={{ fontSize: 26, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', margin: '0 0 10px', fontFamily: F }}>
           Your Agent Wallet
         </h1>
-        <p style={{ fontSize: 15, color: C.t2, lineHeight: 1.6, margin: '0 auto', maxWidth: 320 }}>
+        <p style={{ fontSize: 16, color: C.t2, lineHeight: 1.6, margin: '0 auto', maxWidth: 320 }}>
           A dedicated wallet your NAN Agent can use to make payments on your behalf.
         </p>
       </div>
 
       <div style={{ marginBottom: 20 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 12 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 12 }}>
           What can you do with an Agent Wallet?
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -341,9 +341,9 @@ export function EduScreen({ onSetup, C }: { onSetup: () => void; C: ReturnType<t
       <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 16, padding: '16px 18px', marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <Shield size={16} color={GREEN} strokeWidth={2} />
-          <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Your money stays under your control</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Your money stays under your control</span>
         </div>
-        <p style={{ fontSize: 12, color: C.t2, lineHeight: 1.6, margin: 0 }}>
+        <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.6, margin: 0 }}>
           Your Agent Wallet is separate from your main NAN balance. You decide how much money to provide and what your agent is allowed to spend.
         </p>
       </div>
@@ -359,10 +359,10 @@ export function SetupScreen({ onCreate, C }: { onCreate: () => void; C: ReturnTy
   return (
     <div style={{ fontFamily: F }}>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.02em', marginBottom: 8, margin: '0 0 8px' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', marginBottom: 8, margin: '0 0 8px' }}>
           Create your Agent Wallet
         </h1>
-        <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.6, margin: 0 }}>
+        <p style={{ fontSize: 14, color: C.t2, lineHeight: 1.6, margin: 0 }}>
           NAN will create a dedicated wallet for your AI agent. You can fund it later and control its spending permissions.
         </p>
       </div>
@@ -372,8 +372,8 @@ export function SetupScreen({ onCreate, C }: { onCreate: () => void; C: ReturnTy
         <ConfigRow label="Currency"    value="USDC"         C={C} />
         <ConfigRow label="Network"     value="Arc"          C={C} />
         <div style={{ display: 'flex', justifyContent: 'space-between', padding: '11px 0' }}>
-          <span style={{ fontSize: 13, color: C.t2 }}>Wallet security</span>
-          <span style={{ fontSize: 13, fontWeight: 600, color: C.text, maxWidth: 190, textAlign: 'right', lineHeight: 1.4 }}>
+          <span style={{ fontSize: 14, color: C.t2 }}>Wallet security</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: C.text, maxWidth: 190, textAlign: 'right', lineHeight: 1.4 }}>
             Protected by Circle wallet infrastructure
           </span>
         </div>
@@ -383,8 +383,8 @@ export function SetupScreen({ onCreate, C }: { onCreate: () => void; C: ReturnTy
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
           <Wallet size={16} color={BLUE} style={{ flexShrink: 0, marginTop: 1 }} />
           <div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 4 }}>Your main NAN wallet remains separate.</div>
-            <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5 }}>Your Agent Wallet cannot automatically spend from your main NAN balance. You choose when and how much to fund it.</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 4 }}>Your main NAN wallet remains separate.</div>
+            <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Your Agent Wallet cannot automatically spend from your main NAN balance. You choose when and how much to fund it.</div>
           </div>
         </div>
       </div>
@@ -418,10 +418,10 @@ export function CreatingScreen({ C, statusMsg }: { C: ReturnType<typeof useNanTh
       <div style={{ width: 88, height: 88, borderRadius: 28, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 28, animation: 'aw-pulse 1.6s ease-in-out infinite' }}>
         <Wallet size={38} color={BLUE} strokeWidth={1.5} />
       </div>
-      <h2 style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.02em', marginBottom: 6, textAlign: 'center' }}>
+      <h2 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', marginBottom: 6, textAlign: 'center' }}>
         Creating your Agent Wallet…
       </h2>
-      <p style={{ fontSize: 13, color: C.t2, marginBottom: 32, textAlign: 'center', margin: '0 0 32px' }}>
+      <p style={{ fontSize: 14, color: C.t2, marginBottom: 32, textAlign: 'center', margin: '0 0 32px' }}>
         {statusMsg || 'This only takes a moment.'}
       </p>
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -442,7 +442,7 @@ export function CreatingScreen({ C, statusMsg }: { C: ReturnType<typeof useNanTh
                     ? <svg width="14" height="14" viewBox="0 0 14 14" style={{ animation: 'aw-spin 0.9s linear infinite' }}><circle cx="7" cy="7" r="5" fill="none" stroke="rgba(22,119,255,0.22)" strokeWidth="2" /><path d="M7 2 A5 5 0 0 1 12 7" fill="none" stroke={BLUE} strokeWidth="2" strokeLinecap="round" /></svg>
                     : <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.t3 }} />}
               </div>
-              <span style={{ fontSize: 13, fontWeight: done ? 600 : current ? 700 : 500, color: done ? C.t2 : current ? C.text : C.t3, transition: 'color 0.3s' }}>
+              <span style={{ fontSize: 14, fontWeight: done ? 600 : current ? 700 : 500, color: done ? C.t2 : current ? C.text : C.t3, transition: 'color 0.3s' }}>
                 {label}
               </span>
             </div>
@@ -474,41 +474,41 @@ export function SuccessScreen({ address, walletId, onDashboard, C }: {
         <div style={{ width: 68, height: 68, borderRadius: 22, margin: '0 auto 16px', background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(16,185,129,0.3)' }}>
           <CheckCircle size={32} color={GREEN} strokeWidth={1.8} />
         </div>
-        <h1 style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.02em', margin: '0 0 8px' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', margin: '0 0 8px' }}>
           Your Agent Wallet is ready
         </h1>
-        <p style={{ fontSize: 13, color: C.t2, margin: 0 }}>Your NAN Agent now has a dedicated wallet.</p>
+        <p style={{ fontSize: 14, color: C.t2, margin: 0 }}>Your NAN Agent now has a dedicated wallet.</p>
       </div>
 
       <div style={{ background: 'linear-gradient(135deg, #0055e0 0%, #0044bb 100%)', border: '1px solid rgba(0,68,187,0.6)', borderRadius: 22, padding: '20px 20px 16px', marginBottom: 20, position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(22,119,255,0.12)', filter: 'blur(40px)', pointerEvents: 'none' }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>Agent Wallet</div>
-            <div style={{ fontSize: 28, fontWeight: 800, color: '#fff', fontFamily: MONO, letterSpacing: '-0.02em', lineHeight: 1 }}>0.00</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 3 }}>USDC · Available balance</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>Agent Wallet</div>
+            <div style={{ fontSize: 30, fontWeight: 600, color: '#fff', fontFamily: MONO, letterSpacing: '-0.02em', lineHeight: 1 }}>0.00</div>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', marginTop: 3 }}>USDC · Available balance</div>
           </div>
           <div style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 5 }}>
             <div style={{ width: 6, height: 6, borderRadius: '50%', background: GREEN }} />
-            <span style={{ fontSize: 11, fontWeight: 700, color: GREEN }}>Active</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: GREEN }}>Active</span>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 14 }}>
           <div style={{ flex: 1, background: 'rgba(0,0,0,0.2)', borderRadius: 10, padding: '8px 12px' }}>
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', fontFamily: MONO }}>{shortenAddress(address)}</span>
+            <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', fontFamily: MONO }}>{shortenAddress(address)}</span>
           </div>
           <button onClick={copyAddress} style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, background: 'rgba(255,255,255,0.12)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }} aria-label="Copy address">
             {copied ? <Check size={15} color={GREEN} /> : <Copy size={15} color="rgba(255,255,255,0.7)" />}
           </button>
         </div>
-        <div style={{ display: 'flex', gap: 10, fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
+        <div style={{ display: 'flex', gap: 10, fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Wifi size={11} /> Arc</span>
           <span>USDC</span>
         </div>
       </div>
 
       <button onClick={() => setDetailsOpen(o => !o)} style={{ width: '100%', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', fontFamily: F, marginBottom: 20, WebkitTapHighlightColor: 'transparent' }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>Wallet details</span>
+        <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Wallet details</span>
         {detailsOpen ? <ChevronDown size={16} color={C.t3} /> : <ChevronRight size={16} color={C.t3} />}
       </button>
 
@@ -523,8 +523,8 @@ export function SuccessScreen({ address, walletId, onDashboard, C }: {
             { label: 'Infrastructure', value: 'Circle Agent Wallet' },
           ].map(({ label, value }) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, padding: '10px 0', borderBottom: label === 'Infrastructure' ? 'none' : `1px solid ${C.bdr}` }}>
-              <span style={{ fontSize: 12, color: C.t2, flexShrink: 0 }}>{label}</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: ['Wallet address', 'Wallet ID'].includes(label) ? MONO : F }}>{value}</span>
+              <span style={{ fontSize: 13, color: C.t2, flexShrink: 0 }}>{label}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: ['Wallet address', 'Wallet ID'].includes(label) ? MONO : F }}>{value}</span>
             </div>
           ))}
         </div>
@@ -544,14 +544,14 @@ export function ErrorScreen({ message, onRetry, C }: { message: string; onRetry:
       <div style={{ width: 68, height: 68, borderRadius: 22, margin: '0 auto 18px', background: 'rgba(239,68,68,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(239,68,68,0.2)' }}>
         <AlertTriangle size={32} color={RED} strokeWidth={1.8} />
       </div>
-      <h2 style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.02em', marginBottom: 8 }}>
+      <h2 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', marginBottom: 8 }}>
         Something went wrong
       </h2>
-      <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.6, marginBottom: 32, maxWidth: 300, margin: '0 auto 32px' }}>
+      <p style={{ fontSize: 14, color: C.t2, lineHeight: 1.6, marginBottom: 32, maxWidth: 300, margin: '0 auto 32px' }}>
         {message || 'Could not set up your Agent Wallet. Your main NAN balance has not been affected.'}
       </p>
       <PrimaryBtn label="Try Again" onClick={onRetry} C={C} />
-      <button onClick={() => setActiveView('support')} style={{ width: '100%', marginTop: 12, background: 'none', border: `1px solid ${C.bdr}`, borderRadius: 14, height: 48, fontSize: 15, fontWeight: 600, color: C.t2, fontFamily: F, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+      <button onClick={() => setActiveView('support')} style={{ width: '100%', marginTop: 12, background: 'none', border: `1px solid ${C.bdr}`, borderRadius: 14, height: 48, fontSize: 16, fontWeight: 600, color: C.t2, fontFamily: F, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
         Contact Support
       </button>
     </div>
@@ -565,8 +565,8 @@ export function ErrorScreen({ message, onRetry, C }: { message: string; onRetry:
 export function InfoRow({ label, value, mono, C }: { label: string; value: string; mono?: boolean; C: ReturnType<typeof useNanTheme> }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, padding: '10px 0', borderBottom: `1px solid ${C.bdr}` }}>
-      <span style={{ fontSize: 12, color: C.t2, flexShrink: 0 }}>{label}</span>
-      <span style={{ fontSize: 12, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: mono ? MONO : F }}>{value}</span>
+      <span style={{ fontSize: 13, color: C.t2, flexShrink: 0 }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: mono ? MONO : F }}>{value}</span>
     </div>
   )
 }

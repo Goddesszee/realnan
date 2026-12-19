@@ -70,8 +70,8 @@ export function MerchantQRPage() {
         <title>${businessName || 'NAN Payment'}. Pay</title>
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <style>
-          @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-          body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
+          @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+          body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; font-family: 'Outfit', -apple-system, sans-serif; }
           .card { border: 2px solid #e5e7eb; border-radius: 20px; padding: 40px; max-width: 340px; text-align: center; }
           .logo { font-size: 28px; font-weight: 900; letter-spacing: -0.04em; color: #1677FF; margin-bottom: 6px; }
           .biz { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
@@ -96,12 +96,12 @@ export function MerchantQRPage() {
           <button onClick={() => setActiveView('home')} style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <ArrowLeft size={15} color={C.t2} />
           </button>
-          <div style={{ fontSize: 20, fontWeight: 700, color: C.text }}>Merchant QR</div>
+          <div style={{ fontSize: 22, fontWeight: 600, color: C.text }}>Merchant QR</div>
         </div>
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '32px 20px', textAlign: 'center' }}>
           <QrCode size={40} color={C.t3} style={{ marginBottom: 12 }} />
-          <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>Connect wallet first</div>
-          <div style={{ fontSize: 13, color: C.t3 }}>Connect your wallet to generate a payment QR code.</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>Connect wallet first</div>
+          <div style={{ fontSize: 14, color: C.t3 }}>Connect your wallet to generate a payment QR code.</div>
         </div>
       </div>
     )
@@ -115,23 +115,23 @@ export function MerchantQRPage() {
           <ArrowLeft size={15} color={C.t2} />
         </button>
         <div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Merchant QR</div>
-          <div style={{ fontSize: 12, color: C.t3 }}>Customers pay without an account</div>
+          <div style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Merchant QR</div>
+          <div style={{ fontSize: 13, color: C.t3 }}>Customers pay without an account</div>
         </div>
       </div>
 
       {/* Config */}
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '16px 18px', marginBottom: 16 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 14 }}>Customise</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 14 }}>Customise</div>
         {[
           { label: 'Business / display name', value: businessName, onChange: setBusinessName, placeholder: 'e.g. Zarafatolu Hair Studio' },
           { label: 'Fixed amount (USDC, optional)', value: amount, onChange: setAmount, placeholder: '0.00' },
           { label: 'Payment note (optional)', value: note, onChange: setNote, placeholder: 'e.g. Hair appointment' },
         ].map(({ label, value, onChange, placeholder }) => (
           <div key={label} style={{ marginBottom: 12 }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: C.t2, display: 'block', marginBottom: 5 }}>{label}</label>
+            <label style={{ fontSize: 13, fontWeight: 600, color: C.t2, display: 'block', marginBottom: 5 }}>{label}</label>
             <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-              style={{ width: '100%', padding: '9px 12px', background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 9, color: C.text, fontSize: 15, fontFamily: F, outline: 'none', boxSizing: 'border-box' }} />
+              style={{ width: '100%', padding: '9px 12px', background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 9, color: C.text, fontSize: 16, fontFamily: F, outline: 'none', boxSizing: 'border-box' }} />
           </div>
         ))}
       </div>
@@ -150,26 +150,26 @@ export function MerchantQRPage() {
         </div>
 
         {/* Visible preview */}
-        <div style={{ fontSize: 20, fontWeight: 900, color: BLUE, letterSpacing: '-0.04em', marginBottom: businessName ? 4 : 12 }}>NAN</div>
-        {businessName && <div style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 4 }}>{businessName}</div>}
-        <div style={{ fontSize: 11, color: C.t3, fontFamily: "'JetBrains Mono',monospace", marginBottom: 16 }}>{formatAddress(address)}</div>
+        <div style={{ fontSize: 22, fontWeight: 900, color: BLUE, letterSpacing: '-0.04em', marginBottom: businessName ? 4 : 12 }}>NAN</div>
+        {businessName && <div style={{ fontSize: 18, fontWeight: 600, color: C.text, marginBottom: 4 }}>{businessName}</div>}
+        <div style={{ fontSize: 12, color: C.t3, fontFamily: "'JetBrains Mono',monospace", marginBottom: 16 }}>{formatAddress(address)}</div>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
           <QRCanvas value={payUrl} size={200} dark={C.isDark ? '#FFFFFF' : '#000000'} light={C.isDark ? '#1A1D24' : '#FFFFFF'} />
         </div>
-        {amount && <div style={{ fontSize: 20, fontWeight: 800, color: BLUE, marginBottom: 4 }}>{amount} USDC</div>}
-        {note && <div style={{ fontSize: 12, color: C.t3, marginBottom: 8 }}>{note}</div>}
-        <div style={{ fontSize: 11, color: C.t3, wordBreak: 'break-all' }}>{payUrl}</div>
+        {amount && <div style={{ fontSize: 22, fontWeight: 600, color: BLUE, marginBottom: 4 }}>{amount} USDC</div>}
+        {note && <div style={{ fontSize: 13, color: C.t3, marginBottom: 8 }}>{note}</div>}
+        <div style={{ fontSize: 12, color: C.t3, wordBreak: 'break-all' }}>{payUrl}</div>
       </div>
 
       {/* Actions */}
       <div style={{ display: 'flex', gap: 10 }}>
-        <button onClick={handlePrint} style={{ flex: 1, padding: '13px', borderRadius: 12, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+        <button onClick={handlePrint} style={{ flex: 1, padding: '13px', borderRadius: 12, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
           <Printer size={15} /> Print
         </button>
-        <button onClick={() => { void handleShare() }} style={{ flex: 1, padding: '13px', borderRadius: 12, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+        <button onClick={() => { void handleShare() }} style={{ flex: 1, padding: '13px', borderRadius: 12, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
           <Share2 size={15} /> Share
         </button>
-        <button onClick={handleCopy} style={{ flex: 1, padding: '13px', borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+        <button onClick={handleCopy} style={{ flex: 1, padding: '13px', borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
           {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied!' : 'Copy'}
         </button>
       </div>

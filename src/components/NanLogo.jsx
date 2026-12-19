@@ -7,7 +7,7 @@ export function NanLogo({ height = 44, showText = false }) {
           <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
         </svg>
       </div>
-      {showText && <span style={{fontWeight:800, fontSize:height*0.45, color:'var(--text, #f0f0f0)', fontFamily:'var(--nan-font)', lineHeight:`${height}px`}}>NAN</span>}
+      {showText && <span style={{fontWeight:600, fontSize:height*0.45, color:'var(--text, #f0f0f0)', fontFamily:'var(--nan-font)', lineHeight:`${height}px`}}>NAN</span>}
     </div>
   )
 }

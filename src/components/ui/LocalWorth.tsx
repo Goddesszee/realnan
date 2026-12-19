@@ -11,5 +11,5 @@ export function LocalWorth({ amount, token = 'USDC', style }: { amount: number; 
   const perUsd = rates?.[code]
   const usd = sym === 'EURC' ? (rates?.['EUR'] ? amount / rates['EUR'] : 0) : amount
   if (!perUsd || !usd) return null
-  return <span style={{ fontSize: 12, color: 'var(--nan-text3, #9CA3AF)', ...style }}>≈ {formatLocal(usd, code, perUsd)}</span>
+  return <span style={{ fontSize: 13, color: 'var(--nan-text3, #9CA3AF)', ...style }}>≈ {formatLocal(usd, code, perUsd)}</span>
 }

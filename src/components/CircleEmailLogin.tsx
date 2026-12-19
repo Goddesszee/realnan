@@ -336,7 +336,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       {onBack && step === 'email' && (
         <button onClick={onBack}
           style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
-            cursor: 'pointer', color: TEXT2, fontSize: 15, marginBottom: 28, padding: 0, fontFamily: F }}>
+            cursor: 'pointer', color: TEXT2, fontSize: 16, marginBottom: 28, padding: 0, fontFamily: F }}>
           <ArrowLeft size={14} /> Back
         </button>
       )}
@@ -344,17 +344,17 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       {/* ── email entry ──────────────────────────────────────────────────── */}
       {step === 'email' && (
         <>
-          <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Enter your email
           </h2>
-          <p style={{ fontSize: 15, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
+          <p style={{ fontSize: 16, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
             New here? We'll create your wallet automatically.<br />
             Already have an account? You'll pick up right where you left off.
           </p>
 
           {notConfigured && (
             <div style={{ background: 'rgba(255,180,0,0.1)', border: '1px solid rgba(255,180,0,0.3)',
-              borderRadius: 10, padding: '10px 14px', marginBottom: 16, fontSize: 12, color: '#F59E0B', lineHeight: 1.5 }}>
+              borderRadius: 10, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: '#F59E0B', lineHeight: 1.5 }}>
               Add <code>VITE_CIRCLE_APP_ID</code> and <code>CIRCLE_USER_CONTROLLED_API_KEY</code> in Vercel to activate live email login.
             </div>
           )}
@@ -392,16 +392,16 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       {/* ── OTP sent ─────────────────────────────────────────────────────── */}
       {step === 'otp_sent' && (
         <>
-          <h2 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Check your inbox
           </h2>
-          <p style={{ fontSize: 15, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
+          <p style={{ fontSize: 16, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
             A verification code was sent to <strong style={{ color: TEXT }}>{email}</strong>.<br />
             Tap the button below. A popup will open where you enter the code.
           </p>
 
           <div style={{ background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.2)',
-            borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
+            borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 14, color: BLUE, lineHeight: 1.5 }}>
             Code sent. Check inbox and spam folder.
           </div>
 
@@ -413,13 +413,13 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
 
           <button onClick={() => void sendOtp()}
             style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer',
-              color: TEXT2, fontSize: 13, marginTop: 14, fontFamily: F, textDecoration: 'underline' }}>
+              color: TEXT2, fontSize: 14, marginTop: 14, fontFamily: F, textDecoration: 'underline' }}>
             Resend code
           </button>
 
           <button onClick={() => { setStep('email'); setError('') }}
             style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer',
-              color: TEXT3, fontSize: 12, marginTop: 8, fontFamily: F }}>
+              color: TEXT3, fontSize: 13, marginTop: 8, fontFamily: F }}>
             ← Use a different email
           </button>
         </>
@@ -429,21 +429,21 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       {(step === 'verifying' || step === 'wallet_setup') && (
         <div style={{ textAlign: 'center', padding: '40px 0' }}>
           <Loader size={30} color={BLUE} style={{ animation: 'nan-spin 1s linear infinite', marginBottom: 18 }} />
-          <p style={{ fontSize: 15, color: TEXT2, lineHeight: 1.6 }}>
+          <p style={{ fontSize: 16, color: TEXT2, lineHeight: 1.6 }}>
             {step === 'verifying' ? 'Waiting for verification…' : statusMsg || 'Setting up your wallet…'}
           </p>
           {step === 'verifying' && trace && (
-            <p style={{ fontSize: 11, color: TEXT3, marginTop: 10, wordBreak: 'break-word' }}>Circle: {trace}</p>
+            <p style={{ fontSize: 12, color: TEXT3, marginTop: 10, wordBreak: 'break-word' }}>Circle: {trace}</p>
           )}
           {step === 'verifying' && (
             <button onClick={() => { stopWatch(); document.getElementById('sdkIframe')?.remove(); setStep('otp_sent') }}
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: TEXT2,
-                fontSize: 13, marginTop: 14, fontFamily: F, textDecoration: 'underline' }}>
+                fontSize: 14, marginTop: 14, fontFamily: F, textDecoration: 'underline' }}>
               Cancel
             </button>
           )}
           {step === 'wallet_setup' && statusMsg.includes('popup') && (
-            <p style={{ fontSize: 12, color: TEXT3, marginTop: 8 }}>
+            <p style={{ fontSize: 13, color: TEXT3, marginTop: 8 }}>
               Complete the steps in the Circle popup to finish.
             </p>
           )}
@@ -455,11 +455,11 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
         <div style={{ textAlign: 'center', padding: '40px 0' }}>
           <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(16,185,129,0.12)',
             border: '2px solid rgba(16,185,129,0.4)', display: 'flex', alignItems: 'center',
-            justifyContent: 'center', margin: '0 auto 18px', fontSize: 24 }}>✓</div>
-          <p style={{ fontSize: 17, fontWeight: 700, color: TEXT, marginBottom: 4 }}>
+            justifyContent: 'center', margin: '0 auto 18px', fontSize: 26 }}>✓</div>
+          <p style={{ fontSize: 18, fontWeight: 600, color: TEXT, marginBottom: 4 }}>
             {profile.displayName ? `Welcome back, ${profile.displayName}!` : 'Wallet ready!'}
           </p>
-          <p style={{ fontSize: 13, color: TEXT2 }}>Taking you in…</p>
+          <p style={{ fontSize: 14, color: TEXT2 }}>Taking you in…</p>
         </div>
       )}
 
@@ -482,7 +482,7 @@ function btnS(bg: string, color: string, bdr?: string): React.CSSProperties {
     width: '100%', padding: '13px 20px',
     background: bg, color,
     border: bdr ? `1px solid ${bdr}` : 'none',
-    borderRadius: 12, fontSize: 15, fontWeight: 600,
+    borderRadius: 12, fontSize: 16, fontWeight: 600,
     cursor: 'pointer', fontFamily: F,
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
     transition: 'opacity 0.15s', letterSpacing: '-0.01em',
@@ -492,11 +492,11 @@ function btnS(bg: string, color: string, bdr?: string): React.CSSProperties {
 const inputS: React.CSSProperties = {
   width: '100%', padding: '13px 16px',
   border: '1px solid rgba(255,255,255,0.12)',
-  borderRadius: 12, fontSize: 17, fontFamily: F,
+  borderRadius: 12, fontSize: 18, fontFamily: F,
   color: '#F2F3F5', background: '#13151A', outline: 'none',
   boxSizing: 'border-box',
 }
 
 const errS: React.CSSProperties = {
-  fontSize: 13, color: '#EF4444', marginTop: 8, marginBottom: 8, lineHeight: 1.5,
+  fontSize: 14, color: '#EF4444', marginTop: 8, marginBottom: 8, lineHeight: 1.5,
 }

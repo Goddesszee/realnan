@@ -55,7 +55,7 @@ function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: Elemen
       <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? C.blue : C.surf, color: primary ? '#fff' : C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? C.blue : C.bdr}`, boxShadow: primary ? `0 4px 12px ${C.blue}55` : C.isDark ? 'none' : '0 2px 6px rgba(16,24,40,0.06)' }}>
         <Icon size={22} strokeWidth={1.75} />
       </span>
-      <span style={{ fontSize: 12, fontWeight: primary ? 700 : 500, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: primary ? 700 : 500, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -67,7 +67,7 @@ function Tile({ C, Icon, label, color, onClick, avatar }: { C: NanTheme; Icon?: 
       <span style={{ width: size, height: size, borderRadius: 16, background: `${color}1A`, border: `1px solid ${color}33`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {avatar ?? (Icon ? <Icon size={22} strokeWidth={1.75} /> : null)}
       </span>
-      <span style={{ fontSize: 12, fontWeight: 500, letterSpacing: '-0.005em', color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: 500, letterSpacing: '-0.005em', color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -87,9 +87,9 @@ export function HomeCalm(p: Props) {
         <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
 
         <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(6px, 1.4dvh, 14px) 0 0` }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 15, color: `${HERO}0.82)` }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 16, color: `${HERO}0.82)` }}>
             Total balance
-            <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Show accounts" style={{ minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: 'none', background: `${HERO}0.20)`, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Show accounts" style={{ minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: 'none', background: `${HERO}0.20)`, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               {p.currencyCode} <ChevronDown size={14} />
             </button>
             <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: `${HERO}0.9)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -101,15 +101,15 @@ export function HomeCalm(p: Props) {
           </div>
           {!p.isLoading && !p.hidden && (
             <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-              {p.subline && <span style={{ fontSize: 13, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</span>}
-              <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ minHeight: 0, height: 26, padding: '0 11px', borderRadius: 13, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              {p.subline && <span style={{ fontSize: 14, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</span>}
+              <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ minHeight: 0, height: 26, padding: '0 11px', borderRadius: 13, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <ArrowLeftRight size={12} /> {p.toggleLabel}
               </button>
             </div>
           )}
           {p.hydrated && !p.hasWallet && (
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <div style={{ fontSize: 13, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>
+              <div style={{ fontSize: 14, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>
               <ConnectKitButton />
             </div>
           )}
@@ -127,7 +127,7 @@ export function HomeCalm(p: Props) {
       </div>
 
       {p.emptyBalance && (
-        <button onClick={p.onAddMoney} className="nan-home-hit" style={{ display: 'block', margin: `-4px auto ${GAP}`, padding: '4px 12px', minHeight: 0, border: 'none', background: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.blue }}>
+        <button onClick={p.onAddMoney} className="nan-home-hit" style={{ display: 'block', margin: `-4px auto ${GAP}`, padding: '4px 12px', minHeight: 0, border: 'none', background: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, color: C.blue }}>
           Add your first dollars
         </button>
       )}
@@ -139,10 +139,10 @@ export function HomeCalm(p: Props) {
         <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 10px 10px 14px', marginTop: 4, background: C.isDark ? C.blueDim : '#EAF2FF', border: `1px solid ${C.blue}33`, boxShadow: 'none' }}>
           <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>Claim your NAN name</span>
-            <span style={{ display: 'block', fontSize: 12, color: C.t2, marginTop: 1 }}>Your own pay link, like @you</span>
+            <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>Claim your NAN name</span>
+            <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Your own pay link, like @you</span>
           </span>
-          <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2, height: 32, padding: '0 8px 0 14px', borderRadius: 16, background: C.blue, color: '#fff', fontSize: 13, fontWeight: 600 }}>
+          <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2, height: 32, padding: '0 8px 0 14px', borderRadius: 16, background: C.blue, color: '#fff', fontSize: 14, fontWeight: 600 }}>
             Claim <ChevronRight size={14} />
           </span>
         </button>

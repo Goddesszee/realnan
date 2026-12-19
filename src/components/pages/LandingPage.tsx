@@ -168,7 +168,7 @@ export function LandingPage() {
               width: '100%', height: 52,
               background: BLUE, color: '#fff',
               border: 'none', borderRadius: 16,
-              fontSize: 17, fontWeight: 700,
+              fontSize: 18, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
               boxShadow: '0 6px 24px rgba(22,119,255,0.40)',
               letterSpacing: '-0.01em',
@@ -182,7 +182,7 @@ export function LandingPage() {
               width: '100%', height: 44,
               background: 'transparent', color: BLUE,
               border: 'none', borderRadius: 16,
-              fontSize: 15, fontWeight: 600,
+              fontSize: 16, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
             }}
           >
@@ -216,7 +216,7 @@ export function LandingPage() {
               <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
             </svg>
           </div>
-          <span style={{ fontWeight: 800, fontSize: 20, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
+          <span style={{ fontWeight: 600, fontSize: 22, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
         </div>
 
         <Dots total={SLIDES.length} active={slide} go={go} inactiveBg={DOTS_INACTIVE} />
@@ -232,7 +232,7 @@ export function LandingPage() {
         </h1>
 
         <p style={{
-          fontSize: 17, color: T2,
+          fontSize: 18, color: T2,
           lineHeight: 1.65, marginBottom: 40, maxWidth: 380,
           opacity: fading ? 0 : 1, transition: 'opacity 0.25s',
         }}>
@@ -245,7 +245,7 @@ export function LandingPage() {
             style={{
               height: 54, background: BLUE, color: '#fff',
               border: 'none', borderRadius: 14,
-              fontSize: 17, fontWeight: 700,
+              fontSize: 18, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
               boxShadow: '0 6px 24px rgba(22,119,255,0.30)',
             }}
@@ -257,7 +257,7 @@ export function LandingPage() {
             style={{
               height: 50, background: 'transparent', color: BLUE,
               border: `1.5px solid ${BLUE}`, borderRadius: 14,
-              fontSize: 15, fontWeight: 600,
+              fontSize: 16, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
             }}
           >

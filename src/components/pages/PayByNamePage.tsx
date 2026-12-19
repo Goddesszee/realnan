@@ -107,7 +107,7 @@ function Avatar({ handle, size = 56 }: { handle: string; size?: number }) {
     <div style={{ width: size, height: size, borderRadius: '50%', background: bg,
       display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
       boxShadow: '0 2px 8px rgba(0,0,0,0.15)', fontSize: size * 0.36,
-      fontWeight: 800, color: '#fff', fontFamily: F, userSelect: 'none' }}>
+      fontWeight: 600, color: '#fff', fontFamily: F, userSelect: 'none' }}>
       {initials}
     </div>
   )
@@ -199,42 +199,42 @@ function WalletPayPanel({
 
   if (!isConnected) return (
     <div style={{ textAlign: 'center', padding: '12px 0' }}>
-      <p style={{ fontSize: 13, color: TEXT2, marginBottom: 14, lineHeight: 1.5 }}>
+      <p style={{ fontSize: 14, color: TEXT2, marginBottom: 14, lineHeight: 1.5 }}>
         Connect any EVM wallet to pay with USDC on Arc.
       </p>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         <ConnectKitButton />
       </div>
-      <p style={{ fontSize: 11, color: TEXT3, marginTop: 12 }}>MetaMask, Coinbase Wallet, WalletConnect &amp; more</p>
+      <p style={{ fontSize: 12, color: TEXT3, marginTop: 12 }}>MetaMask, Coinbase Wallet, WalletConnect &amp; more</p>
     </div>
   )
 
   return (
     <div>
-      <div style={{ fontSize: 12, color: TEXT2, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ fontSize: 13, color: TEXT2, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
         <span style={{ width: 7, height: 7, borderRadius: '50%', background: GREEN, display: 'inline-block' }} />
         {address!.slice(0, 10)}…{address!.slice(-6)}
       </div>
       {onWrongChain && (
         <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A',
-          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#92400E', marginBottom: 12 }}>
+          borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#92400E', marginBottom: 12 }}>
           Wrong network. Click Pay to switch to Arc automatically.
         </div>
       )}
       {writeError && (
         <div style={{ background: '#FEF2F2', border: '1px solid #FECACA',
-          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#DC2626', marginBottom: 12 }}>
+          borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#DC2626', marginBottom: 12 }}>
           {writeError.message?.includes('rejected') ? 'Rejected in wallet.' : 'Transaction failed. Please try again.'}
         </div>
       )}
       {noAmt && (
-        <div style={{ fontSize: 12, color: TEXT3, textAlign: 'center', marginBottom: 10 }}>
+        <div style={{ fontSize: 13, color: TEXT3, textAlign: 'center', marginBottom: 10 }}>
           Enter an amount above to pay.
         </div>
       )}
       {note && (
         <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 10,
-          padding: '8px 14px', fontSize: 12, color: TEXT2, marginBottom: 12, lineHeight: 1.5 }}>
+          padding: '8px 14px', fontSize: 13, color: TEXT2, marginBottom: 12, lineHeight: 1.5 }}>
           Note: <span style={{ color: TEXT }}>{note}</span>
         </div>
       )}
@@ -243,7 +243,7 @@ function WalletPayPanel({
           background: (busy || noAmt) ? SURF2 : BLUE,
           border: (busy || noAmt) ? `1px solid ${BDR}` : 'none',
           color: (busy || noAmt) ? TEXT3 : '#fff',
-          fontSize: 17, fontWeight: 700, cursor: (busy || noAmt) ? 'not-allowed' : 'pointer',
+          fontSize: 18, fontWeight: 600, cursor: (busy || noAmt) ? 'not-allowed' : 'pointer',
           fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           boxShadow: (busy || noAmt) ? 'none' : `0 4px 16px rgba(22,119,255,0.3)`,
           transition: 'all 0.15s' }}>
@@ -262,7 +262,7 @@ function WalletPayPanel({
       {writeError && (
         <button onClick={() => reset()}
           style={{ marginTop: 8, width: '100%', height: 40, borderRadius: 12, background: 'none',
-            border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+            border: `1px solid ${BDR}`, color: TEXT2, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
           Try again
         </button>
       )}
@@ -282,7 +282,7 @@ function QrTab({ toAddress, amount, handle, onConfirm }: { toAddress: string; am
       <div style={{ background: '#fff', borderRadius: 16, padding: 14, border: `1px solid ${BDR}`, boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
         <QRCodeSVG value={qrValue} size={180} bgColor="#ffffff" fgColor="#111111" level="M" />
       </div>
-      <div style={{ textAlign: 'center', fontSize: 12, color: TEXT2, lineHeight: 1.5 }}>
+      <div style={{ textAlign: 'center', fontSize: 13, color: TEXT2, lineHeight: 1.5 }}>
         {hasAmt
           ? <>Scan with MetaMask, Trust Wallet, or any EVM wallet.<br />Amount pre-fills automatically.</>
           : <>Scan to load the recipient address in your wallet.<br />Enter an amount above to pre-fill the payment.</>}
@@ -316,19 +316,19 @@ function CopyAddressPanel({ toAddress, amount, handle, onConfirm }: { toAddress:
         {steps.map((s, i) => (
           <div key={s.n} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: i < steps.length - 1 ? 10 : 0 }}>
             <span style={{ width: 20, height: 20, borderRadius: '50%', background: BLUE, color: '#fff',
-              fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center',
+              fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center',
               justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>{s.n}</span>
-            <span style={{ fontSize: 13, color: TEXT2, lineHeight: 1.4 }}>{s.text}</span>
+            <span style={{ fontSize: 14, color: TEXT2, lineHeight: 1.4 }}>{s.text}</span>
           </div>
         ))}
       </div>
 
       {amount > 0 && (
         <div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Amount</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Amount</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ flex: 1, background: SURF2, border: `1px solid ${BDR}`, borderRadius: 10,
-              padding: '10px 14px', fontFamily: MONO, fontSize: 15, fontWeight: 700, color: TEXT }}>
+              padding: '10px 14px', fontFamily: MONO, fontSize: 16, fontWeight: 600, color: TEXT }}>
               {fmt(amount)} USDC
             </div>
             <button onClick={() => copy(String(amount), 'amt')}
@@ -344,10 +344,10 @@ function CopyAddressPanel({ toAddress, amount, handle, onConfirm }: { toAddress:
       )}
 
       <div>
-        <div style={{ fontSize: 11, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Recipient address (USDC · Arc)</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Recipient address (USDC · Arc)</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div style={{ flex: 1, background: SURF2, border: `1px solid ${BDR}`, borderRadius: 10,
-            padding: '10px 14px', fontFamily: MONO, fontSize: 12, color: TEXT, wordBreak: 'break-all', lineHeight: 1.5 }}>
+            padding: '10px 14px', fontFamily: MONO, fontSize: 13, color: TEXT, wordBreak: 'break-all', lineHeight: 1.5 }}>
             {toAddress}
           </div>
           <button onClick={() => copy(toAddress, 'addr')}
@@ -361,7 +361,7 @@ function CopyAddressPanel({ toAddress, amount, handle, onConfirm }: { toAddress:
         </div>
       </div>
 
-      <div style={{ fontSize: 11, color: TEXT3, textAlign: 'center', paddingTop: 4 }}>
+      <div style={{ fontSize: 12, color: TEXT3, textAlign: 'center', paddingTop: 4 }}>
         Paying @{handle} · USDC on Arc
       </div>
 
@@ -392,7 +392,7 @@ function TxConfirmField({ toAddress, handle, onVerified, alwaysOpen = false }: {
       {!alwaysOpen && (
         <button onClick={() => setOpen(v => !v)}
           style={{ width: '100%', height: 44, borderRadius: 12, background: 'rgba(16,185,129,0.08)',
-            border: '1px solid rgba(16,185,129,0.20)', color: GREEN, fontSize: 13, fontWeight: 600,
+            border: '1px solid rgba(16,185,129,0.20)', color: GREEN, fontSize: 14, fontWeight: 600,
             cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center',
             justifyContent: 'center', gap: 7 }}>
           <CheckCircle2 size={15} />
@@ -402,7 +402,7 @@ function TxConfirmField({ toAddress, handle, onVerified, alwaysOpen = false }: {
       )}
       {open && (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.5 }}>
             Paste the transaction hash (it starts with 0x) from your wallet or exchange. We check it on Arc and show you a proof you can share.
           </div>
           <input
@@ -410,13 +410,13 @@ function TxConfirmField({ toAddress, handle, onVerified, alwaysOpen = false }: {
             onChange={e => { setHash(e.target.value); setError('') }}
             placeholder="Paste transaction hash (0x…)"
             style={{ width: '100%', padding: '11px 14px', borderRadius: 10, border: `1px solid ${BDR}`,
-              background: SURF2, color: TEXT, fontSize: 13, fontFamily: MONO, outline: 'none',
+              background: SURF2, color: TEXT, fontSize: 14, fontFamily: MONO, outline: 'none',
               boxSizing: 'border-box' }}
           />
-          {error && <div role="alert" style={{ fontSize: 13, color: '#DC2626', lineHeight: 1.45 }}>{error}</div>}
+          {error && <div role="alert" style={{ fontSize: 14, color: '#DC2626', lineHeight: 1.45 }}>{error}</div>}
           <button onClick={() => void submit()} disabled={busy}
             style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : '#16A34A',
-              border: 'none', color: '#fff', fontSize: 15, fontWeight: 700,
+              border: 'none', color: '#fff', fontSize: 16, fontWeight: 600,
               cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
             {busy
@@ -451,7 +451,7 @@ function AlreadyPaid({ toAddress, handle, amount, since, onVerified }: { toAddre
     <div style={{ marginTop: 10 }}>
       <button onClick={() => setOpen(v => !v)}
         style={{ width: '100%', height: 44, borderRadius: 12, background: 'rgba(16,185,129,0.08)',
-          border: '1px solid rgba(16,185,129,0.20)', color: GREEN, fontSize: 13, fontWeight: 600,
+          border: '1px solid rgba(16,185,129,0.20)', color: GREEN, fontSize: 14, fontWeight: 600,
           cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
         <CheckCircle2 size={15} />
         I've already paid
@@ -459,16 +459,16 @@ function AlreadyPaid({ toAddress, handle, amount, since, onVerified }: { toAddre
       </button>
       {open && (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.5 }}>
             Paid by card or from another chain? We look for your payment on Arc. This shows that {fmt(amount > 0 ? amount : 0)} USDC reached @{handle}, so use it once your payment has gone through.
           </div>
           <button onClick={() => void find()} disabled={busy}
-            style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : '#16A34A', border: 'none', color: '#fff', fontSize: 15, fontWeight: 700,
+            style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : '#16A34A', border: 'none', color: '#fff', fontSize: 16, fontWeight: 600,
               cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
             {busy ? <><Loader2 size={15} style={{ animation: 'nbspin 1s linear infinite' }} />Looking…</> : <><CheckCircle2 size={15} />Find my payment</>}
           </button>
-          {notice && <div role="status" style={{ fontSize: 13, color: TEXT2, lineHeight: 1.5 }}>{notice}</div>}
-          <div style={{ fontSize: 12, fontWeight: 600, color: TEXT2, textAlign: 'center', marginTop: 4 }}>Or paste your transaction hash</div>
+          {notice && <div role="status" style={{ fontSize: 14, color: TEXT2, lineHeight: 1.5 }}>{notice}</div>}
+          <div style={{ fontSize: 13, fontWeight: 600, color: TEXT2, textAlign: 'center', marginTop: 4 }}>Or paste your transaction hash</div>
           <TxConfirmField toAddress={toAddress} handle={handle} onVerified={onVerified} alwaysOpen />
         </div>
       )}
@@ -483,22 +483,22 @@ function AmountPicker({ value, onChange, fixed }: { value: number; onChange: (n:
   const [raw, setRaw] = useState(value > 0 ? String(value) : '')
   if (fixed) return (
     <div style={{ textAlign: 'center', padding: '16px 0 8px' }}>
-      <div style={{ fontSize: 11, color: TEXT3, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Amount</div>
+      <div style={{ fontSize: 12, color: TEXT3, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Amount</div>
       <div style={{ fontSize: 40, fontWeight: 900, color: TEXT, fontFamily: MONO, letterSpacing: '-0.04em', lineHeight: 1 }}>{fmt(value)}</div>
-      <div style={{ fontSize: 15, color: BLUE, fontWeight: 700, marginTop: 4 }}>USDC</div>
+      <div style={{ fontSize: 16, color: BLUE, fontWeight: 600, marginTop: 4 }}>USDC</div>
     </div>
   )
   return (
     <div style={{ padding: '14px 0 8px' }}>
-      <div style={{ fontSize: 11, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Enter amount</div>
+      <div style={{ fontSize: 12, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Enter amount</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px',
         background: SURF, border: `1.5px solid ${BDR}`, borderRadius: 12, marginBottom: 10, boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
-        <span style={{ fontSize: 24, fontWeight: 800, color: TEXT3 }}>$</span>
+        <span style={{ fontSize: 26, fontWeight: 600, color: TEXT3 }}>$</span>
         <input type="number" min={0} value={raw} placeholder="0.00"
           onChange={e => { setRaw(e.target.value); const n = parseFloat(e.target.value); if (!isNaN(n) && n > 0) onChange(n) }}
-          style={{ flex: 1, border: 'none', outline: 'none', fontSize: 32, fontWeight: 800,
+          style={{ flex: 1, border: 'none', outline: 'none', fontSize: 34, fontWeight: 600,
             color: TEXT, background: 'transparent', fontFamily: MONO, minWidth: 0, letterSpacing: '-0.02em' }} />
-        <span style={{ fontSize: 13, fontWeight: 700, color: BLUE, flexShrink: 0 }}>USDC</span>
+        <span style={{ fontSize: 14, fontWeight: 600, color: BLUE, flexShrink: 0 }}>USDC</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 7 }}>
         {QUICK.map(a => (
@@ -506,7 +506,7 @@ function AmountPicker({ value, onChange, fixed }: { value: number; onChange: (n:
             style={{ height: 38, borderRadius: 9, background: value === a ? BLUE : SURF2,
               color: value === a ? '#fff' : TEXT2,
               border: `1px solid ${value === a ? BLUE : BDR}`,
-              fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: F, transition: 'all 0.12s' }}>
+              fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: F, transition: 'all 0.12s' }}>
             ${a}
           </button>
         ))}
@@ -519,7 +519,7 @@ function AmountPicker({ value, onChange, fixed }: { value: number; onChange: (n:
 function NoteInput({ value, onChange }: { value: string; onChange: (s: string) => void }) {
   return (
     <div style={{ padding: '0 0 8px' }}>
-      <div style={{ fontSize: 11, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Note (optional)</div>
+      <div style={{ fontSize: 12, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Note (optional)</div>
       <input
         type="text"
         placeholder="What's this for? e.g. dinner, rent…"
@@ -527,7 +527,7 @@ function NoteInput({ value, onChange }: { value: string; onChange: (s: string) =
         maxLength={80}
         onChange={e => onChange(e.target.value)}
         style={{ width: '100%', padding: '11px 14px', borderRadius: 10, border: `1px solid ${BDR}`,
-          background: SURF, color: TEXT, fontSize: 13, fontFamily: F, outline: 'none',
+          background: SURF, color: TEXT, fontSize: 14, fontFamily: F, outline: 'none',
           boxSizing: 'border-box', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}
       />
     </div>
@@ -563,23 +563,23 @@ function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; 
           display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
           <CheckCircle2 size={38} color={GREEN} />
         </div>
-        <h2 style={{ fontSize: 24, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', marginBottom: 8 }}>
+        <h2 style={{ fontSize: 26, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', marginBottom: 8 }}>
           Payment sent!
         </h2>
-        <p style={{ fontSize: 15, color: TEXT2, lineHeight: 1.6, marginBottom: 6 }}>
-          You sent <span style={{ color: TEXT, fontWeight: 700 }}>{fmt(amount)} USDC</span> to{' '}
-          <span style={{ color: BLUE, fontWeight: 700 }}>@{handle}</span>.
+        <p style={{ fontSize: 16, color: TEXT2, lineHeight: 1.6, marginBottom: 6 }}>
+          You sent <span style={{ color: TEXT, fontWeight: 600 }}>{fmt(amount)} USDC</span> to{' '}
+          <span style={{ color: BLUE, fontWeight: 600 }}>@{handle}</span>.
         </p>
-        <p style={{ fontSize: 12, color: TEXT3, marginBottom: 24 }}>
+        <p style={{ fontSize: 13, color: TEXT3, marginBottom: 24 }}>
           Settled instantly on Arc.
         </p>
 
         {/* Receipt card */}
         <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 14,
           padding: '14px 18px', marginBottom: 20, textAlign: 'left' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: TEXT3, textTransform: 'uppercase',
+          <div style={{ fontSize: 12, fontWeight: 600, color: TEXT3, textTransform: 'uppercase',
             letterSpacing: '0.07em', marginBottom: 8 }}>Transaction</div>
-          <div style={{ fontFamily: MONO, fontSize: 12, color: TEXT2, wordBreak: 'break-all', lineHeight: 1.5 }}>
+          <div style={{ fontFamily: MONO, fontSize: 13, color: TEXT2, wordBreak: 'break-all', lineHeight: 1.5 }}>
             {txHash}
           </div>
         </div>
@@ -588,13 +588,13 @@ function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; 
         <div style={{ display: 'flex', gap: 10 }}>
           <a href={`https://explorer.arc.io/tx/${txHash}`} target="_blank" rel="noreferrer"
             style={{ flex: 1, height: 46, borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`,
-              color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none',
+              color: TEXT2, fontSize: 14, fontWeight: 600, textDecoration: 'none',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <ExternalLink size={14} />View
           </a>
           <button onClick={() => shareReceipt(shareUrl, handle, amount)}
             style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none',
-              color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F,
+              color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
               boxShadow: '0 4px 16px rgba(22,119,255,0.25)' }}>
             <Share2 size={14} />Share receipt
@@ -612,7 +612,7 @@ function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; 
         <div style={{ marginTop: 24 }}>
           <a href="https://nanarc.xyz"
             style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 12, background: SURF2,
-              border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600,
+              border: `1px solid ${BDR}`, color: TEXT2, fontSize: 14, fontWeight: 600,
               textDecoration: 'none', fontFamily: F }}>
             Get your own NAN name
           </a>
@@ -634,7 +634,7 @@ function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: Paymen
     else copy()
   }
   const row = (label: string, value: string) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderTop: `1px solid ${BDR}`, fontSize: 13 }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderTop: `1px solid ${BDR}`, fontSize: 14 }}>
       <span style={{ color: TEXT3 }}>{label}</span>
       <span style={{ color: TEXT, fontWeight: 600, textAlign: 'right', wordBreak: 'break-all' }}>{value}</span>
     </div>
@@ -645,8 +645,8 @@ function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: Paymen
         <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', border: '2px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
           <CheckCircle2 size={34} color={GREEN} />
         </div>
-        <h2 style={{ fontSize: 24, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', marginBottom: 6 }}>Payment verified</h2>
-        <p style={{ fontSize: 15, color: TEXT2, lineHeight: 1.6, marginBottom: 18 }}>
+        <h2 style={{ fontSize: 26, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', marginBottom: 6 }}>Payment verified</h2>
+        <p style={{ fontSize: 16, color: TEXT2, lineHeight: 1.6, marginBottom: 18 }}>
           <strong style={{ color: TEXT }}>{fmt(proof.amount)} USDC</strong> was delivered to <strong style={{ color: BLUE }}>@{handle}</strong>. We checked it on Arc.
         </p>
         <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 14, padding: '6px 16px 8px', marginBottom: 18, textAlign: 'left' }}>
@@ -658,11 +658,11 @@ function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: Paymen
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <a href={`https://explorer.arc.io/tx/${hash}`} target="_blank" rel="noreferrer"
-            style={{ flex: 1, height: 46, borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            style={{ flex: 1, height: 46, borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 14, fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <ExternalLink size={14} />Explorer
           </a>
           <button onClick={share}
-            style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <Share2 size={14} />Share proof
           </button>
           <button onClick={copy} aria-label="Copy proof link"
@@ -670,9 +670,9 @@ function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: Paymen
             {copied ? <Check size={16} /> : <Copy size={16} />}
           </button>
         </div>
-        <p style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5, margin: '14px 0 0' }}>Anyone with the proof link can open it and see this check again.</p>
+        <p style={{ fontSize: 13, color: TEXT3, lineHeight: 1.5, margin: '14px 0 0' }}>Anyone with the proof link can open it and see this check again.</p>
         <div style={{ marginTop: 20 }}>
-          <a href="https://nanarc.xyz" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none', fontFamily: F }}>
+          <a href="https://nanarc.xyz" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 14, fontWeight: 600, textDecoration: 'none', fontFamily: F }}>
             Get your own NAN name
           </a>
         </div>
@@ -689,9 +689,9 @@ function ProofFailedScreen({ handle, message }: { handle: string; message: strin
         <div style={{ width: 60, height: 60, borderRadius: '50%', background: 'rgba(239,68,68,0.10)', border: '1px solid rgba(239,68,68,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
           <AlertCircle size={26} color="#EF4444" />
         </div>
-        <h2 style={{ fontSize: 20, fontWeight: 800, color: TEXT, marginBottom: 8 }}>Payment not verified</h2>
-        <p style={{ fontSize: 15, color: TEXT2, lineHeight: 1.6 }}>{message}</p>
-        <a href={`/@${handle}`} style={{ display: 'inline-block', marginTop: 18, padding: '11px 24px', borderRadius: 12, background: BLUE, color: '#fff', fontSize: 15, fontWeight: 700, textDecoration: 'none', fontFamily: F }}>
+        <h2 style={{ fontSize: 22, fontWeight: 600, color: TEXT, marginBottom: 8 }}>Payment not verified</h2>
+        <p style={{ fontSize: 16, color: TEXT2, lineHeight: 1.6 }}>{message}</p>
+        <a href={`/@${handle}`} style={{ display: 'inline-block', marginTop: 18, padding: '11px 24px', borderRadius: 12, background: BLUE, color: '#fff', fontSize: 16, fontWeight: 600, textDecoration: 'none', fontFamily: F }}>
           Pay @{handle}
         </a>
       </div>
@@ -766,7 +766,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
     <Shell>
       <div style={{ textAlign: 'center', padding: '48px 0' }}>
         <Loader2 size={36} color={BLUE} style={{ animation: 'nbspin 1s linear infinite', marginBottom: 14 }} />
-        <div style={{ fontSize: 15, color: TEXT2 }}>Resolving @{cleanHandle}…</div>
+        <div style={{ fontSize: 16, color: TEXT2 }}>Resolving @{cleanHandle}…</div>
       </div>
     </Shell>
   )
@@ -780,15 +780,15 @@ export function PayByNamePage({ handle }: { handle: string }) {
           justifyContent: 'center', margin: '0 auto 16px' }}>
           <AlertCircle size={26} color="#EF4444" />
         </div>
-        <h2 style={{ fontSize: 20, fontWeight: 800, color: TEXT, marginBottom: 8 }}>@{cleanHandle} not found</h2>
-        <p style={{ fontSize: 15, color: TEXT2, lineHeight: 1.6 }}>
+        <h2 style={{ fontSize: 22, fontWeight: 600, color: TEXT, marginBottom: 8 }}>@{cleanHandle} not found</h2>
+        <p style={{ fontSize: 16, color: TEXT2, lineHeight: 1.6 }}>
           {resolveState === 'noregistry'
             ? 'The NAN Name Registry is not configured on this deployment.'
             : "This NAN name doesn't exist or hasn't been registered yet."}
         </p>
         <a href="https://nanarc.xyz"
           style={{ display: 'inline-block', marginTop: 20, padding: '11px 24px', borderRadius: 12,
-            background: BLUE, color: '#fff', fontSize: 15, fontWeight: 700, textDecoration: 'none', fontFamily: F,
+            background: BLUE, color: '#fff', fontSize: 16, fontWeight: 600, textDecoration: 'none', fontFamily: F,
             boxShadow: '0 4px 16px rgba(0,102,255,0.30)' }}>
           Open NAN
         </a>
@@ -805,7 +805,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
     <Shell>
       <div style={{ textAlign: 'center', padding: '48px 0' }}>
         <Loader2 size={36} color={BLUE} style={{ animation: 'nbspin 1s linear infinite', marginBottom: 14 }} />
-        <div style={{ fontSize: 15, color: TEXT2 }}>Checking the payment on Arc…</div>
+        <div style={{ fontSize: 16, color: TEXT2 }}>Checking the payment on Arc…</div>
       </div>
     </Shell>
   )
@@ -819,10 +819,10 @@ export function PayByNamePage({ handle }: { handle: string }) {
         paddingBottom: 18, borderBottom: `1px solid ${BDR}` }}>
         <Avatar handle={cleanHandle} size={54} />
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+          <div style={{ fontSize: 22, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
             @{cleanHandle}
           </div>
-          <div style={{ fontSize: 12, color: TEXT3, marginTop: 3, display: 'flex', alignItems: 'center', gap: 5 }}>
+          <div style={{ fontSize: 13, color: TEXT3, marginTop: 3, display: 'flex', alignItems: 'center', gap: 5 }}>
             <AtSign size={11} />
             NAN Pay · USDC on Arc
           </div>
@@ -866,7 +866,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
                   background: method === id ? BLUE : SURF2,
                   color: method === id ? '#fff' : TEXT2,
                   border: `1px solid ${method === id ? BLUE : BDR}`,
-                  fontWeight: 700, fontSize: 12, cursor: 'pointer', fontFamily: F,
+                  fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: F,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
                   transition: 'all 0.12s' }}>
                 {id === 'card'
@@ -887,7 +887,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
         {(method === 'card' || method === 'wallet' || method === 'universal') && (
           <button onClick={() => setShowMore(v => !v)}
             style={{ width: '100%', marginTop: 10, height: 36, borderRadius: 10, background: 'none',
-              border: `1px solid ${BDR}`, color: TEXT3, fontSize: 12, fontWeight: 600,
+              border: `1px solid ${BDR}`, color: TEXT3, fontSize: 13, fontWeight: 600,
               cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center',
               justifyContent: 'center', gap: 5 }}>
             {showMore ? <><ChevronUp size={13} />Hide other options</> : <><ChevronDown size={13} />More options (QR, copy address)</>}
@@ -901,7 +901,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
               <button key={id} onClick={() => setMethod(id)}
                 style={{ flex: 1, height: 40, borderRadius: 10, background: SURF2,
                   color: TEXT2, border: `1px solid ${BDR}`,
-                  fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: F,
+                  fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: F,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 {id === 'qr' ? <><Smartphone size={14} />Scan QR</> : <><Copy size={14} />Copy</>}
               </button>
@@ -913,7 +913,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
         {(method === 'qr' || method === 'copy') && (
           <button onClick={() => { setMethod('card'); setShowMore(false) }}
             style={{ width: '100%', marginTop: 12, height: 36, borderRadius: 10, background: 'none',
-              border: `1px solid ${BDR}`, color: TEXT3, fontSize: 12, fontWeight: 600,
+              border: `1px solid ${BDR}`, color: TEXT3, fontSize: 13, fontWeight: 600,
               cursor: 'pointer', fontFamily: F }}>
             ← Back to payment options
           </button>
@@ -938,7 +938,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div style={{ background: BLUE, padding: '16px 22px', borderRadius: '24px 24px 0 0',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <NanLogo height={20} showText={true} />
-          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.75)', fontFamily: MONO, letterSpacing: '0.04em',
+          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', fontFamily: MONO, letterSpacing: '0.04em',
             background: 'rgba(255,255,255,0.15)', padding: '3px 8px', borderRadius: 999 }}>
             Arc · USDC
           </span>
@@ -951,7 +951,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       {/* Footer */}
       <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 7, opacity: 0.5 }}>
         <NanLogo height={13} />
-        <span style={{ fontSize: 11, color: TEXT2 }}>Powered by NAN · Circle · Arc</span>
+        <span style={{ fontSize: 12, color: TEXT2 }}>Powered by NAN · Circle · Arc</span>
       </div>
     </div>
   )

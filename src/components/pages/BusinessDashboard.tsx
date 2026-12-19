@@ -27,9 +27,9 @@ interface StatCardProps {
 function StatCard({ label, value, sub, color = BLUE, C }: StatCardProps) {
   return (
     <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px', flex: 1 }}>
-      <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 20, fontWeight: 800, color, letterSpacing: '-0.02em', marginBottom: 2 }}>{value}</div>
-      {sub && <div style={{ fontSize: 11, color: C.t3 }}>{sub}</div>}
+      <div style={{ fontSize: 12, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 22, fontWeight: 600, color, letterSpacing: '-0.02em', marginBottom: 2 }}>{value}</div>
+      {sub && <div style={{ fontSize: 12, color: C.t3 }}>{sub}</div>}
     </div>
   )
 }
@@ -76,8 +76,8 @@ export function BusinessDashboard() {
           <ArrowLeft size={15} color={C.t2} />
         </button>
         <div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Business</div>
-          <div style={{ fontSize: 12, color: C.t3 }}>Revenue, invoices & payment links</div>
+          <div style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Business</div>
+          <div style={{ fontSize: 13, color: C.t3 }}>Revenue, invoices & payment links</div>
         </div>
       </div>
 
@@ -104,8 +104,8 @@ export function BusinessDashboard() {
               {item.icon}
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{item.label}</div>
-              <div style={{ fontSize: 11, color: C.t3 }}>{item.sub}</div>
+              <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>{item.label}</div>
+              <div style={{ fontSize: 12, color: C.t3 }}>{item.sub}</div>
             </div>
             <ChevronRight size={15} color={C.t3} />
           </button>
@@ -115,7 +115,7 @@ export function BusinessDashboard() {
       {/* Recent incoming payments */}
       {recentReceived.length > 0 && (
         <>
-          <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 10 }}>Recent incoming</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 10 }}>Recent incoming</div>
           <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, overflow: 'hidden' }}>
             {recentReceived.map((item, i) => (
               <div key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderTop: i === 0 ? 'none' : `1px solid ${C.bdr}` }}>
@@ -124,13 +124,13 @@ export function BusinessDashboard() {
                     {item.status === 'confirmed' ? <CheckCircle2 size={15} color={C.green} /> : item.status === 'pending' ? <Clock size={15} color={C.gold} /> : <AlertCircle size={15} color={C.red} />}
                   </div>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{item.description}</div>
-                    <div style={{ fontSize: 11, color: C.t3 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{item.description}</div>
+                    <div style={{ fontSize: 12, color: C.t3 }}>
                       {item.counterparty ?? 'Unknown'} · {new Date(item.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
                     </div>
                   </div>
                 </div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: C.green }}>+{item.amount.toFixed(2)}</div>
+                <div style={{ fontSize: 16, fontWeight: 600, color: C.green }}>+{item.amount.toFixed(2)}</div>
               </div>
             ))}
           </div>

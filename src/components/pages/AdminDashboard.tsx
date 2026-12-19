@@ -49,8 +49,8 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
           <div style={{ width: 52, height: 52, borderRadius: 14, background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
             <Shield size={22} color="var(--nan-blue)" />
           </div>
-          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>Admin Access</div>
-          <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 4 }}>Enter the admin password to continue</div>
+          <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>Admin Access</div>
+          <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginTop: 4 }}>Enter the admin password to continue</div>
         </div>
         <input
           type="password"
@@ -63,26 +63,26 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
           style={{
             width: '100%', padding: '12px 14px', borderRadius: 11, boxSizing: 'border-box',
             background: 'var(--nan-surface2)', border: `1px solid ${error ? '#EF4444' : 'var(--nan-bdr)'}`,
-            color: 'var(--nan-text)', fontSize: 15, fontFamily: "var(--nan-font)", outline: 'none',
+            color: 'var(--nan-text)', fontSize: 16, fontFamily: "var(--nan-font)", outline: 'none',
             marginBottom: error ? 8 : 16,
           }}
         />
-        {error && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 12, fontWeight: 500 }}>{error}</div>}
+        {error && <div style={{ fontSize: 13, color: '#EF4444', marginBottom: 12, fontWeight: 500 }}>{error}</div>}
         <button
           onClick={() => void attempt()} disabled={busy}
-          style={{ width: '100%', padding: '12px', borderRadius: 11, background: 'var(--nan-blue)', color: '#fff', fontSize: 15, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: "var(--nan-font)", marginBottom: 10 }}
+          style={{ width: '100%', padding: '12px', borderRadius: 11, background: 'var(--nan-blue)', color: '#fff', fontSize: 16, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: "var(--nan-font)", marginBottom: 10 }}
         >
           {busy ? 'Checking…' : 'Unlock Dashboard'}
         </button>
         <button
           onClick={() => setActiveView('setup')}
-          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, border: '1px solid rgba(22,119,255,0.2)', cursor: 'pointer', fontFamily: "var(--nan-font)", marginBottom: 8 }}
+          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 14, fontWeight: 600, border: '1px solid rgba(22,119,255,0.2)', cursor: 'pointer', fontFamily: "var(--nan-font)", marginBottom: 8 }}
         >
           Mainnet Setup Wizard
         </button>
         <button
           onClick={() => setActiveView('home')}
-          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'transparent', color: 'var(--nan-text2)', fontSize: 13, fontWeight: 500, border: '1px solid var(--nan-bdr)', cursor: 'pointer', fontFamily: "var(--nan-font)" }}
+          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'transparent', color: 'var(--nan-text2)', fontSize: 14, fontWeight: 500, border: '1px solid var(--nan-bdr)', cursor: 'pointer', fontFamily: "var(--nan-font)" }}
         >
           Cancel
         </button>
@@ -138,7 +138,7 @@ function StatusPill({ status }: { status: SupportTicket['status'] }) {
     resolved: { label: 'Resolved', color: 'var(--nan-green)', bg: 'var(--nan-green-dim)' },
   }[status]
   return (
-    <span style={{ fontSize: 11, fontWeight: 700, color: cfg.color, background: cfg.bg, padding: '2px 8px', borderRadius: 20 }}>
+    <span style={{ fontSize: 12, fontWeight: 600, color: cfg.color, background: cfg.bg, padding: '2px 8px', borderRadius: 20 }}>
       {cfg.label}
     </span>
   )
@@ -208,14 +208,14 @@ function AdminSupportPanel() {
 
   if (selected) return (
     <div>
-      <button onClick={() => setSelected(null)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 0', background: 'none', border: 'none', color: 'var(--nan-text2)', fontSize: 13, cursor: 'pointer', marginBottom: 16, fontFamily: SANS }}>
+      <button onClick={() => setSelected(null)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 0', background: 'none', border: 'none', color: 'var(--nan-text2)', fontSize: 14, cursor: 'pointer', marginBottom: 16, fontFamily: SANS }}>
         <ChevronLeft size={14} /> All tickets
       </button>
 
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 3 }}>{selected.subject}</div>
-          <div style={{ fontSize: 12, color: 'var(--nan-text2)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 3 }}>{selected.subject}</div>
+          <div style={{ fontSize: 13, color: 'var(--nan-text2)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <span>{selected.id}</span>
             <span>·</span>
             <span>{selected.userEmail}</span>
@@ -226,17 +226,17 @@ function AdminSupportPanel() {
         {/* Status controls */}
         <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap' }}>
           {selected.status !== 'in_progress' && (
-            <button onClick={() => { void sendReply('in_progress') }} style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--nan-gold-dim)', border: '1px solid var(--nan-gold)', color: 'var(--nan-gold)', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: SANS }}>
+            <button onClick={() => { void sendReply('in_progress') }} style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--nan-gold-dim)', border: '1px solid var(--nan-gold)', color: 'var(--nan-gold)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
               Mark In Progress
             </button>
           )}
           {selected.status !== 'resolved' && (
-            <button onClick={() => { void sendReply('resolved') }} style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--nan-green-dim)', border: '1px solid var(--nan-green)', color: 'var(--nan-green)', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: SANS }}>
+            <button onClick={() => { void sendReply('resolved') }} style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--nan-green-dim)', border: '1px solid var(--nan-green)', color: 'var(--nan-green)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
               ✓ Resolve
             </button>
           )}
           {selected.status === 'resolved' && (
-            <button onClick={() => { void sendReply('open') }} style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--nan-blue-dim)', border: '1px solid var(--nan-blue-bd)', color: 'var(--nan-blue)', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: SANS }}>
+            <button onClick={() => { void sendReply('open') }} style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--nan-blue-dim)', border: '1px solid var(--nan-blue-bd)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
               Reopen
             </button>
           )}
@@ -248,7 +248,7 @@ function AdminSupportPanel() {
         {selected.messages.map(msg => (
           <div key={msg.id} style={{ display: 'flex', justifyContent: msg.author === 'admin' ? 'flex-end' : 'flex-start' }}>
             <div style={{ maxWidth: '80%' }}>
-              <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginBottom: 3, textAlign: msg.author === 'admin' ? 'right' : 'left', fontWeight: 500 }}>
+              <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginBottom: 3, textAlign: msg.author === 'admin' ? 'right' : 'left', fontWeight: 500 }}>
                 {msg.author === 'admin' ? 'You (Admin)' : selected.userEmail} · {fmtTime(msg.timestamp)}
               </div>
               <div style={{
@@ -257,7 +257,7 @@ function AdminSupportPanel() {
                 background: msg.author === 'admin' ? 'var(--nan-blue)' : 'var(--nan-surface2)',
                 border: msg.author === 'admin' ? 'none' : `1px solid ${B}`,
                 color: msg.author === 'admin' ? '#fff' : 'var(--nan-text)',
-                fontSize: 13, lineHeight: 1.6,
+                fontSize: 14, lineHeight: 1.6,
               }}>
                 {msg.content}
               </div>
@@ -274,7 +274,7 @@ function AdminSupportPanel() {
           onChange={e => setReplyText(e.target.value)}
           placeholder="Type a response to the customer…"
           rows={3}
-          style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, resize: 'none', lineHeight: 1.5 }}
+          style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, resize: 'none', lineHeight: 1.5 }}
         />
         <button
           onClick={() => { void sendReply() }}
@@ -292,13 +292,13 @@ function AdminSupportPanel() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
         <div>
-          <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Support Inbox</div>
-          <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>
+          <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Support Inbox</div>
+          <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>
             {tickets.length} ticket{tickets.length !== 1 ? 's' : ''}
-            {unreadCount > 0 && <span style={{ marginLeft: 8, background: 'var(--nan-blue)', color: '#fff', fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 20 }}>{unreadCount} new</span>}
+            {unreadCount > 0 && <span style={{ marginLeft: 8, background: 'var(--nan-blue)', color: '#fff', fontSize: 12, fontWeight: 600, padding: '1px 7px', borderRadius: 20 }}>{unreadCount} new</span>}
           </div>
         </div>
-        <button onClick={() => { void fetchAll() }} style={{ padding: '6px 12px', borderRadius: 8, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
+        <button onClick={() => { void fetchAll() }} style={{ padding: '6px 12px', borderRadius: 8, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
           Refresh
         </button>
       </div>
@@ -309,19 +309,19 @@ function AdminSupportPanel() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search subject or email…"
-          style={{ flex: 1, minWidth: 180, padding: '8px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, outline: 'none' }}
+          style={{ flex: 1, minWidth: 180, padding: '8px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, outline: 'none' }}
         />
         {(['all', 'open', 'in_progress', 'resolved'] as const).map(s => (
-          <button key={s} onClick={() => setFilterStatus(s)} style={{ padding: '7px 12px', borderRadius: 9, background: filterStatus === s ? 'var(--nan-blue)' : S, border: `1px solid ${filterStatus === s ? 'var(--nan-blue)' : B}`, color: filterStatus === s ? '#fff' : 'var(--nan-text2)', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
+          <button key={s} onClick={() => setFilterStatus(s)} style={{ padding: '7px 12px', borderRadius: 9, background: filterStatus === s ? 'var(--nan-blue)' : S, border: `1px solid ${filterStatus === s ? 'var(--nan-blue)' : B}`, color: filterStatus === s ? '#fff' : 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
             {s === 'all' ? 'All' : s === 'in_progress' ? 'In Progress' : s.charAt(0).toUpperCase() + s.slice(1)}
           </button>
         ))}
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
+        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 14 }}>Loading…</div>
       ) : filtered.length === 0 ? (
-        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '40px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>
+        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '40px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 14 }}>
           No support tickets {filterStatus !== 'all' ? `with status "${filterStatus}"` : 'yet'}.
         </div>
       ) : (
@@ -330,11 +330,11 @@ function AdminSupportPanel() {
             <div key={t.id} onClick={() => { void openTicket(t) }} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: i < filtered.length - 1 ? `1px solid ${B}` : 'none', cursor: 'pointer', background: t.hasUnreadCustomer ? 'var(--nan-blue-dim)' : 'transparent', transition: 'background 0.15s' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 3, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 13, fontWeight: t.hasUnreadCustomer ? 700 : 500, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.subject}</span>
+                  <span style={{ fontSize: 14, fontWeight: t.hasUnreadCustomer ? 700 : 500, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.subject}</span>
                   {t.hasUnreadCustomer && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--nan-blue)', flexShrink: 0 }} />}
                   <StatusPill status={t.status} />
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--nan-text3)', display: 'flex', gap: 6 }}>
+                <div style={{ fontSize: 12, color: 'var(--nan-text3)', display: 'flex', gap: 6 }}>
                   <span>{t.userEmail}</span>
                   <span>·</span>
                   <span>{t.id}</span>
@@ -344,7 +344,7 @@ function AdminSupportPanel() {
                   <span>{t.messages.length} msg{t.messages.length !== 1 ? 's' : ''}</span>
                 </div>
                 {t.messages.length > 0 && (
-                  <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {t.messages[t.messages.length - 1].author === 'customer' ? '← ' : '→ '}
                     {t.messages[t.messages.length - 1].content.slice(0, 80)}
                   </div>
@@ -366,7 +366,7 @@ function StarRow({ rating }: { rating: number }) {
   return (
     <span style={{ display: 'inline-flex', gap: 1 }}>
       {[1,2,3,4,5].map(n => (
-        <span key={n} style={{ fontSize: 12, color: n <= rating ? '#F59E0B' : 'var(--nan-text3)' }}>★</span>
+        <span key={n} style={{ fontSize: 13, color: n <= rating ? '#F59E0B' : 'var(--nan-text3)' }}>★</span>
       ))}
     </span>
   )
@@ -402,29 +402,29 @@ function AdminFeedbackPanel() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Customer Feedback</div>
+        <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Customer Feedback</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 24, fontWeight: 800 }}>{avg}</span>
+          <span style={{ fontSize: 26, fontWeight: 600 }}>{avg}</span>
           <StarRow rating={Math.round(avg)} />
         </div>
       </div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 16 }}>{feedback.length} submissions</div>
+      <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 16 }}>{feedback.length} submissions</div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search feedback…"
-          style={{ flex: 1, padding: '8px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, outline: 'none' }} />
+          style={{ flex: 1, padding: '8px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, outline: 'none' }} />
         {['all','unreviewed'].map(f => (
           <button key={f} onClick={() => setFilter(f as typeof filter)}
-            style={{ padding: '8px 14px', borderRadius: 9, border: `1px solid ${filter === f ? 'var(--nan-blue)' : B}`, background: filter === f ? 'rgba(22,119,255,0.10)' : S, color: filter === f ? 'var(--nan-blue)' : 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textTransform: 'capitalize' }}>
+            style={{ padding: '8px 14px', borderRadius: 9, border: `1px solid ${filter === f ? 'var(--nan-blue)' : B}`, background: filter === f ? 'rgba(22,119,255,0.10)' : S, color: filter === f ? 'var(--nan-blue)' : 'var(--nan-text2)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textTransform: 'capitalize' }}>
             {f}
           </button>
         ))}
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
+        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 14 }}>Loading…</div>
       ) : visible.length === 0 ? (
-        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>No feedback yet</div>
+        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 14 }}>No feedback yet</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {visible.map(f => (
@@ -432,19 +432,19 @@ function AdminFeedbackPanel() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
                 <div>
                   <StarRow rating={f.rating} />
-                  <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 2 }}>
                     {f.userEmail.split('@')[0]}*** · {f.category} · {new Date(f.createdAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
                   </div>
                 </div>
                 {!f.reviewed && (
                   <button onClick={() => { void markReviewed(f.id) }}
-                    style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 20, background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.18)', color: 'var(--nan-blue)', cursor: 'pointer', fontFamily: SANS }}>
+                    style={{ fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 20, background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.18)', color: 'var(--nan-blue)', cursor: 'pointer', fontFamily: SANS }}>
                     Mark reviewed
                   </button>
                 )}
-                {f.reviewed && <span style={{ fontSize: 11, color: 'var(--nan-text3)' }}>✓ Reviewed</span>}
+                {f.reviewed && <span style={{ fontSize: 12, color: 'var(--nan-text3)' }}>✓ Reviewed</span>}
               </div>
-              {f.comment && <div style={{ fontSize: 13, color: 'var(--nan-text)', lineHeight: 1.5 }}>{f.comment}</div>}
+              {f.comment && <div style={{ fontSize: 14, color: 'var(--nan-text)', lineHeight: 1.5 }}>{f.comment}</div>}
             </div>
           ))}
         </div>
@@ -507,27 +507,27 @@ function AdminSuggestionsPanel() {
 
   return (
     <div>
-      <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Suggestion Box</div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 16 }}>{suggestions.length} submissions</div>
+      <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Suggestion Box</div>
+      <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 16 }}>{suggestions.length} submissions</div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search…"
-          style={{ flex: 1, minWidth: 160, padding: '8px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, outline: 'none' }} />
+          style={{ flex: 1, minWidth: 160, padding: '8px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, outline: 'none' }} />
         <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
-          style={{ padding: '8px 10px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 12, fontFamily: SANS, cursor: 'pointer' }}>
+          style={{ padding: '8px 10px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, cursor: 'pointer' }}>
           <option value="all">All statuses</option>
           {SUG_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
         <select value={catFilter} onChange={e => setCatFilter(e.target.value)}
-          style={{ padding: '8px 10px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 12, fontFamily: SANS, cursor: 'pointer' }}>
+          style={{ padding: '8px 10px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, cursor: 'pointer' }}>
           {categories.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
+        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 14 }}>Loading…</div>
       ) : visible.length === 0 ? (
-        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>No suggestions found</div>
+        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 14 }}>No suggestions found</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {visible.map(sug => {
@@ -538,10 +538,10 @@ function AdminSuggestionsPanel() {
                 <div style={{ padding: '14px 16px', cursor: 'pointer', display: 'flex', alignItems: 'flex-start', gap: 10 }} onClick={() => { setExpanded(isOpen ? null : sug.id); setNote(sug.adminNote) }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
-                      <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>{sug.title}</span>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: badge.color, background: badge.bg, padding: '2px 8px', borderRadius: 20, flexShrink: 0 }}>{sug.status}</span>
+                      <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text)' }}>{sug.title}</span>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: badge.color, background: badge.bg, padding: '2px 8px', borderRadius: 20, flexShrink: 0 }}>{sug.status}</span>
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>
+                    <div style={{ fontSize: 12, color: 'var(--nan-text3)' }}>
                       {sug.userEmail.split('@')[0]}*** · {sug.category} · {new Date(sug.createdAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
                     </div>
                   </div>
@@ -549,24 +549,24 @@ function AdminSuggestionsPanel() {
                 </div>
                 {isOpen && (
                   <div style={{ borderTop: `1px solid ${B}`, padding: '14px 16px', background: 'var(--nan-surface2)' }}>
-                    {sug.description && <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 12, lineHeight: 1.6 }}>{sug.description}</div>}
+                    {sug.description && <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 12, lineHeight: 1.6 }}>{sug.description}</div>}
                     <div style={{ marginBottom: 10 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Status</div>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Status</div>
                       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                         {SUG_STATUSES.map(st => (
                           <button key={st} onClick={() => { void update(sug.id, st) }}
-                            style={{ padding: '4px 10px', borderRadius: 20, border: `1px solid ${sug.status === st ? 'var(--nan-blue)' : B}`, background: sug.status === st ? 'rgba(22,119,255,0.10)' : S, color: sug.status === st ? 'var(--nan-blue)' : 'var(--nan-text2)', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textTransform: 'capitalize' }}>
+                            style={{ padding: '4px 10px', borderRadius: 20, border: `1px solid ${sug.status === st ? 'var(--nan-blue)' : B}`, background: sug.status === st ? 'rgba(22,119,255,0.10)' : S, color: sug.status === st ? 'var(--nan-blue)' : 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textTransform: 'capitalize' }}>
                             {st}
                           </button>
                         ))}
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Admin note</div>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Admin note</div>
                       <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} placeholder="Internal note…"
-                        style={{ width: '100%', padding: '8px 10px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, resize: 'none', outline: 'none', boxSizing: 'border-box' }} />
+                        style={{ width: '100%', padding: '8px 10px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, resize: 'none', outline: 'none', boxSizing: 'border-box' }} />
                       <button onClick={() => { void update(sug.id, undefined, note) }} disabled={saving}
-                        style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 8, background: 'var(--nan-blue)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, fontFamily: SANS, opacity: saving ? 0.7 : 1 }}>
+                        style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 8, background: 'var(--nan-blue)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: SANS, opacity: saving ? 0.7 : 1 }}>
                         <Save size={12} /> Save note
                       </button>
                     </div>
@@ -630,39 +630,39 @@ function AdminRewardsPanel() {
 
   return (
     <div>
-      <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Referral rewards</div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 14 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Referral rewards</div>
+      <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 14 }}>
         ${owed.toFixed(2)} awaiting payout · approve a request, send the USDC (monthly), then mark it paid.
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         {(['open', 'all'] as const).map(f => (
-          <button key={f} onClick={() => setFilter(f)} style={{ padding: '7px 14px', borderRadius: 9, border: `1px solid ${B}`, background: filter === f ? 'var(--nan-text)' : S, color: filter === f ? 'var(--nan-bg)' : 'var(--nan-text)', fontSize: 12, fontWeight: 600, fontFamily: SANS, cursor: 'pointer' }}>
+          <button key={f} onClick={() => setFilter(f)} style={{ padding: '7px 14px', borderRadius: 9, border: `1px solid ${B}`, background: filter === f ? 'var(--nan-text)' : S, color: filter === f ? 'var(--nan-bg)' : 'var(--nan-text)', fontSize: 13, fontWeight: 600, fontFamily: SANS, cursor: 'pointer' }}>
             {f === 'open' ? 'Needs action' : 'All requests'}
           </button>
         ))}
       </div>
-      {error && <div style={{ color: '#EF4444', fontSize: 13, marginBottom: 10 }}>{error}</div>}
+      {error && <div style={{ color: '#EF4444', fontSize: 14, marginBottom: 10 }}>{error}</div>}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
+        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 14 }}>Loading…</div>
       ) : visible.length === 0 ? (
-        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '40px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>No reward requests</div>
+        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '40px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 14 }}>No reward requests</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {visible.map(c => (
             <div key={c.id} style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '14px 16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                <div style={{ fontSize: 17, fontWeight: 800 }}>${c.amount.toFixed(2)} <span style={{ fontSize: 12, color: 'var(--nan-text2)', fontWeight: 600 }}>USDC</span></div>
-                <span style={{ fontSize: 11, fontWeight: 700, color: statusColor(c.status), textTransform: 'uppercase', letterSpacing: '0.05em' }}>{c.status}</span>
+                <div style={{ fontSize: 18, fontWeight: 600 }}>${c.amount.toFixed(2)} <span style={{ fontSize: 13, color: 'var(--nan-text2)', fontWeight: 600 }}>USDC</span></div>
+                <span style={{ fontSize: 12, fontWeight: 600, color: statusColor(c.status), textTransform: 'uppercase', letterSpacing: '0.05em' }}>{c.status}</span>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--nan-text2)', wordBreak: 'break-all', marginBottom: 4 }}>{c.handle ? `@${c.handle} · ` : ''}{c.wallet}</div>
-              <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginBottom: (c.status === 'pending' || c.status === 'approved') ? 10 : 0 }}>
+              <div style={{ fontSize: 13, color: 'var(--nan-text2)', wordBreak: 'break-all', marginBottom: 4 }}>{c.handle ? `@${c.handle} · ` : ''}{c.wallet}</div>
+              <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: (c.status === 'pending' || c.status === 'approved') ? 10 : 0 }}>
                 Requested {new Date(c.createdAt).toLocaleString()}{c.txHash ? ` · tx ${c.txHash.slice(0, 10)}…` : ''}
               </div>
               {(c.status === 'pending' || c.status === 'approved') && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {c.status === 'pending' && <button disabled={busyId === c.id} onClick={() => { void update(c, 'approved') }} style={{ padding: '8px 14px', borderRadius: 9, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontSize: 12, fontWeight: 700, fontFamily: SANS, cursor: 'pointer' }}>Approve</button>}
-                  {c.status === 'approved' && <button disabled={busyId === c.id} onClick={() => { void update(c, 'paid') }} style={{ padding: '8px 14px', borderRadius: 9, border: 'none', background: '#10B981', color: '#fff', fontSize: 12, fontWeight: 700, fontFamily: SANS, cursor: 'pointer' }}>Mark paid</button>}
-                  <button disabled={busyId === c.id} onClick={() => { void update(c, 'rejected') }} style={{ padding: '8px 14px', borderRadius: 9, border: `1px solid ${B}`, background: 'transparent', color: '#EF4444', fontSize: 12, fontWeight: 700, fontFamily: SANS, cursor: 'pointer' }}>Reject</button>
+                  {c.status === 'pending' && <button disabled={busyId === c.id} onClick={() => { void update(c, 'approved') }} style={{ padding: '8px 14px', borderRadius: 9, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontSize: 13, fontWeight: 600, fontFamily: SANS, cursor: 'pointer' }}>Approve</button>}
+                  {c.status === 'approved' && <button disabled={busyId === c.id} onClick={() => { void update(c, 'paid') }} style={{ padding: '8px 14px', borderRadius: 9, border: 'none', background: '#10B981', color: '#fff', fontSize: 13, fontWeight: 600, fontFamily: SANS, cursor: 'pointer' }}>Mark paid</button>}
+                  <button disabled={busyId === c.id} onClick={() => { void update(c, 'rejected') }} style={{ padding: '8px 14px', borderRadius: 9, border: `1px solid ${B}`, background: 'transparent', color: '#EF4444', fontSize: 13, fontWeight: 600, fontFamily: SANS, cursor: 'pointer' }}>Reject</button>
                 </div>
               )}
             </div>
@@ -697,29 +697,29 @@ function AdminAuditPanel() {
 
   return (
     <div>
-      <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Admin Audit Log</div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 16 }}>All important admin actions</div>
+      <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Admin Audit Log</div>
+      <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 16 }}>All important admin actions</div>
 
       <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search actions…"
-        style={{ width: '100%', marginBottom: 12, padding: '9px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, outline: 'none', boxSizing: 'border-box' }} />
+        style={{ width: '100%', marginBottom: 12, padding: '9px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, outline: 'none', boxSizing: 'border-box' }} />
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
+        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 14 }}>Loading…</div>
       ) : visible.length === 0 ? (
-        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>No audit entries yet. Admin actions will appear here.</div>
+        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 14 }}>No audit entries yet. Admin actions will appear here.</div>
       ) : (
         <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, overflow: 'hidden' }}>
           {visible.map((entry, i) => (
             <div key={entry.id} style={{ display: 'grid', gridTemplateColumns: '90px 1fr 90px', gap: 10, padding: '11px 16px', borderBottom: i < visible.length - 1 ? `1px solid ${B}` : 'none', alignItems: 'center' }}>
               <div>
-                <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text)', background: 'var(--nan-surface2)', padding: '2px 8px', borderRadius: 20, textTransform: 'capitalize' }}>{entry.action}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', padding: '2px 8px', borderRadius: 20, textTransform: 'capitalize' }}>{entry.action}</span>
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.detail}</div>
-                <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>{entry.actor}</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.detail}</div>
+                <div style={{ fontSize: 12, color: 'var(--nan-text3)' }}>{entry.actor}</div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>{new Date(entry.createdAt).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+                <div style={{ fontSize: 12, color: 'var(--nan-text3)' }}>{new Date(entry.createdAt).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
               </div>
             </div>
           ))}
@@ -740,14 +740,14 @@ function MetricCard({ label, value, sub, icon, trend }: Metric) {
           {icon}
         </div>
         {trend && (
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', padding: '2px 7px', borderRadius: 20 }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', padding: '2px 7px', borderRadius: 20 }}>
             {trend}
           </span>
         )}
       </div>
-      <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', marginBottom: 2 }}>{value}</div>
-      <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>{label}</div>
-      <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{sub}</div>
+      <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', marginBottom: 2 }}>{value}</div>
+      <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>{label}</div>
+      <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{sub}</div>
     </div>
   )
 }
@@ -764,10 +764,10 @@ function InfraCard({ name, status, desc, icon }: InfraItem) {
         {icon}
       </div>
       <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>{name}</div>
-        <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>{desc}</div>
+        <div style={{ fontSize: 16, fontWeight: 600 }}>{name}</div>
+        <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>{desc}</div>
       </div>
-      <span style={{ fontSize: 11, fontWeight: 700, color: badgeColor, background: badgeBg, padding: '3px 9px', borderRadius: 20, flexShrink: 0 }}>
+      <span style={{ fontSize: 12, fontWeight: 600, color: badgeColor, background: badgeBg, padding: '3px 9px', borderRadius: 20, flexShrink: 0 }}>
         {label}
       </span>
     </div>
@@ -842,8 +842,8 @@ function AdminTxPanel() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Transaction Volume</div>
-        <button onClick={load} style={{ padding: '6px 12px', borderRadius: 8, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>Refresh</button>
+        <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Transaction Volume</div>
+        <button onClick={load} style={{ padding: '6px 12px', borderRadius: 8, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>Refresh</button>
       </div>
 
       {/* Volume summary cards */}
@@ -854,9 +854,9 @@ function AdminTxPanel() {
           { label: 'Agent Wallet', value: report ? `$${report.agentVolume.toFixed(2)}` : '$0.00', sub: 'Agent spend', color: '#F59E0B' },
         ].map(card => (
           <div key={card.label} style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{card.label}</div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
-            <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{card.sub}</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{card.label}</div>
+            <div style={{ fontSize: 22, fontWeight: 600, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
+            <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{card.sub}</div>
           </div>
         ))}
       </div>
@@ -864,11 +864,11 @@ function AdminTxPanel() {
       {/* By-type breakdown */}
       {report && Object.keys(report.byType).length > 0 && (
         <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px', marginBottom: 16 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>By Type</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>By Type</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {Object.entries(report.byType).map(([type, { count, volume }]) => (
-              <div key={type} style={{ background: 'var(--nan-surface2)', border: `1px solid ${B}`, borderRadius: 8, padding: '6px 12px', fontSize: 12 }}>
-                <span style={{ fontWeight: 700, textTransform: 'capitalize', color: 'var(--nan-text)' }}>{type}</span>
+              <div key={type} style={{ background: 'var(--nan-surface2)', border: `1px solid ${B}`, borderRadius: 8, padding: '6px 12px', fontSize: 13 }}>
+                <span style={{ fontWeight: 600, textTransform: 'capitalize', color: 'var(--nan-text)' }}>{type}</span>
                 <span style={{ color: 'var(--nan-text2)', marginLeft: 6 }}>{count}× · ${volume.toFixed(2)}</span>
               </div>
             ))}
@@ -879,21 +879,21 @@ function AdminTxPanel() {
       {/* Filters */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search address, email, hash…"
-          style={{ flex: 1, minWidth: 160, padding: '8px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, outline: 'none' }} />
+          style={{ flex: 1, minWidth: 160, padding: '8px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, outline: 'none' }} />
         {(['all', 'main', 'agent'] as const).map(w => (
           <button key={w} onClick={() => setWalletFilter(w)}
-            style={{ padding: '8px 12px', borderRadius: 9, border: `1px solid ${walletFilter === w ? 'var(--nan-blue)' : B}`, background: walletFilter === w ? 'rgba(22,119,255,0.10)' : S, color: walletFilter === w ? 'var(--nan-blue)' : 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textTransform: 'capitalize' }}>{w}</button>
+            style={{ padding: '8px 12px', borderRadius: 9, border: `1px solid ${walletFilter === w ? 'var(--nan-blue)' : B}`, background: walletFilter === w ? 'rgba(22,119,255,0.10)' : S, color: walletFilter === w ? 'var(--nan-blue)' : 'var(--nan-text2)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textTransform: 'capitalize' }}>{w}</button>
         ))}
         <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}
-          style={{ padding: '8px 10px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 12, fontFamily: SANS, cursor: 'pointer' }}>
+          style={{ padding: '8px 10px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, cursor: 'pointer' }}>
           {txTypes.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
+        <div style={{ textAlign: 'center', padding: 40, color: 'var(--nan-text2)', fontSize: 14 }}>Loading…</div>
       ) : visible.length === 0 ? (
-        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>
+        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 14 }}>
           No transactions tracked yet. They appear here as users make transfers.
         </div>
       ) : (
@@ -901,30 +901,30 @@ function AdminTxPanel() {
           {/* Header */}
           <div style={{ display: 'grid', gridTemplateColumns: '60px 1fr 80px 70px 90px', gap: 8, padding: '10px 16px', borderBottom: `1px solid ${B}`, background: 'var(--nan-surface2)' }}>
             {['Wallet', 'Description', 'Amount', 'Type', 'Time'].map(h => (
-              <div key={h} style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</div>
+              <div key={h} style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</div>
             ))}
           </div>
           {visible.slice(0, 200).map((t, i) => (
             <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '60px 1fr 80px 70px 90px', gap: 8, padding: '11px 16px', borderBottom: i < visible.length - 1 ? `1px solid ${B}` : 'none', alignItems: 'center' }}>
               <div>
-                <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 20, background: t.walletType === 'agent' ? 'rgba(245,158,11,0.12)' : 'rgba(22,119,255,0.10)', color: t.walletType === 'agent' ? '#F59E0B' : 'var(--nan-blue)' }}>
+                <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 20, background: t.walletType === 'agent' ? 'rgba(245,158,11,0.12)' : 'rgba(22,119,255,0.10)', color: t.walletType === 'agent' ? '#F59E0B' : 'var(--nan-blue)' }}>
                   {t.walletType}
                 </span>
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.description}</div>
-                <div style={{ fontSize: 11, color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.description}</div>
+                <div style={{ fontSize: 12, color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {t.userEmail !== 'anonymous' ? t.userEmail.split('@')[0] + '***' : 'anon'}
                   {t.txHash ? ` · ${t.txHash.slice(0, 8)}…` : ''}
                 </div>
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: t.type === 'received' ? '#10B981' : 'var(--nan-text)' }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: t.type === 'received' ? '#10B981' : 'var(--nan-text)' }}>
                 ${t.amount.toFixed(2)}
               </div>
               <div>
-                <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 7px', borderRadius: 20, background: 'var(--nan-surface2)', color: 'var(--nan-text2)', textTransform: 'capitalize' }}>{t.type}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 20, background: 'var(--nan-surface2)', color: 'var(--nan-text2)', textTransform: 'capitalize' }}>{t.type}</span>
               </div>
-              <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>
+              <div style={{ fontSize: 12, color: 'var(--nan-text3)' }}>
                 {new Date(t.timestamp).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
               </div>
             </div>
@@ -960,8 +960,8 @@ function AdminFeesPanel() {
 
   return (
     <div>
-      <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Fees & Revenue</div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>Platform fees collected via Circle App Kit + NAN Name registrations</div>
+      <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Fees & Revenue</div>
+      <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 20 }}>Platform fees collected via Circle App Kit + NAN Name registrations</div>
 
       {/* Estimated totals */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 24 }}>
@@ -971,43 +971,43 @@ function AdminFeesPanel() {
           { label: 'NAN Name fees', value: `$${nameVol.toFixed(2)}`, sub: `${report?.byType?.['name_registration']?.count ?? 0} registrations`, color: '#F59E0B' },
         ].map(card => (
           <div key={card.label} style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{card.label}</div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
-            <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{card.sub}</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{card.label}</div>
+            <div style={{ fontSize: 22, fontWeight: 600, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
+            <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{card.sub}</div>
           </div>
         ))}
       </div>
 
       <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 2 }}>Total estimated revenue</div>
-          <div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Swap + bridge fees + name registrations</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 2 }}>Total estimated revenue</div>
+          <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Swap + bridge fees + name registrations</div>
         </div>
-        <div style={{ fontSize: 28, fontWeight: 900, color: 'var(--nan-blue)', letterSpacing: '-0.03em' }}>${totalEst.toFixed(2)}</div>
+        <div style={{ fontSize: 30, fontWeight: 900, color: 'var(--nan-blue)', letterSpacing: '-0.03em' }}>${totalEst.toFixed(2)}</div>
       </div>
 
       {/* Fee wallet */}
       <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 16 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Platform fee wallet (swap + bridge)</div>
+        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Platform fee wallet (swap + bridge)</div>
         {feeWallet ? (
           <div>
-            <div style={{ fontFamily: 'var(--nan-mono)', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{feeWallet}</div>
+            <div style={{ fontFamily: 'var(--nan-mono)', fontSize: 14, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{feeWallet}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button onClick={() => { void navigator.clipboard.writeText(feeWallet) }}
-                style={{ padding: '7px 14px', borderRadius: 9, background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: SANS }}>
+                style={{ padding: '7px 14px', borderRadius: 9, background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
                 Copy address
               </button>
               <a href={`${explorerBase}/${feeWallet}`} target="_blank" rel="noopener noreferrer"
-                style={{ padding: '7px 14px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                style={{ padding: '7px 14px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 13, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 View on explorer ↗
               </a>
             </div>
-            <div style={{ marginTop: 10, fontSize: 12, color: 'var(--nan-text2)', lineHeight: 1.6 }}>
+            <div style={{ marginTop: 10, fontSize: 13, color: 'var(--nan-text2)', lineHeight: 1.6 }}>
               Swap fees (0.30%) and bridge fees (0.50%) are sent directly to this wallet by Circle App Kit on every transaction. Funds arrive automatically. No withdrawal needed. Check the balance on the Arc explorer above.
             </div>
           </div>
         ) : (
-          <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: '#F59E0B' }}>
+          <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 10, padding: '12px 14px', fontSize: 14, color: '#F59E0B' }}>
             VITE_FEE_WALLET is not set in Vercel. Add your wallet address there to start collecting platform fees on every swap and bridge.
           </div>
         )}
@@ -1015,18 +1015,18 @@ function AdminFeesPanel() {
 
       {/* NAN Name registry */}
       <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>NAN Name registration fees</div>
-        <div style={{ fontFamily: 'var(--nan-mono)', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{nameRegistry}</div>
-        <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 10, lineHeight: 1.6 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>NAN Name registration fees</div>
+        <div style={{ fontFamily: 'var(--nan-mono)', fontSize: 14, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{nameRegistry}</div>
+        <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 10, lineHeight: 1.6 }}>
           Name registration fees (2–8 USDC) go to the NANNameRegistry contract. The contract owner can call <code style={{ background: 'var(--nan-surface2)', padding: '1px 5px', borderRadius: 4 }}>withdrawFees()</code> to pull all accumulated USDC to the owner address.
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={() => { void navigator.clipboard.writeText(nameRegistry) }}
-            style={{ padding: '7px 14px', borderRadius: 9, background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: SANS }}>
+            style={{ padding: '7px 14px', borderRadius: 9, background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
             Copy contract address
           </button>
           <a href={`${explorerBase}/${nameRegistry}`} target="_blank" rel="noopener noreferrer"
-            style={{ padding: '7px 14px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            style={{ padding: '7px 14px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 13, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             View on Arc explorer ↗
           </a>
         </div>
@@ -1084,13 +1084,13 @@ function AdminDashboardInner() {
           >
             <ArrowLeft size={16} color='var(--nan-text)' />
           </button>
-          <span style={{fontWeight:700,fontSize:17,letterSpacing:"-0.02em",color:"var(--nan-text)",fontFamily:"var(--nan-font)"}}>NAN</span>
+          <span style={{fontWeight:600,fontSize:18,letterSpacing:"-0.02em",color:"var(--nan-text)",fontFamily:"var(--nan-font)"}}>NAN</span>
           <div style={{ width: 1, height: 20, background: B }} />
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text2)' }}>Admin Dashboard</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>Admin Dashboard</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={adminLogout} style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text2)', background: S, border: `1px solid ${B}`, borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontFamily: SANS }}>Sign out</button>
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', padding: '2px 8px', borderRadius: 20 }}>● Live</span>
+          <button onClick={adminLogout} style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text2)', background: S, border: `1px solid ${B}`, borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontFamily: SANS }}>Sign out</button>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', padding: '2px 8px', borderRadius: 20 }}>● Live</span>
         </div>
       </div>
 
@@ -1098,7 +1098,7 @@ function AdminDashboardInner() {
       <div style={{ background: 'var(--nan-surface2)', borderBottom: '1px solid var(--nan-bdr)', display: 'flex', overflowX: 'auto', padding: '0 20px', flexShrink: 0 }}>
         {tabs.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)} style={{
-            padding: '12px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', background: 'none',
+            padding: '12px 16px', fontSize: 14, fontWeight: 600, cursor: 'pointer', background: 'none',
             border: 'none', fontFamily: SANS, whiteSpace: 'nowrap',
             color: tab === t.id ? '#ffffff' : 'var(--nan-text2)',
             borderBottom: `2px solid ${tab === t.id ? '#ffffff' : 'transparent'}`,
@@ -1135,28 +1135,28 @@ function AdminDashboardInner() {
         {/* ── ACTIVITY ── */}
         {tab === 'activity' && (
           <div>
-            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 16 }}>All Transactions</div>
+            <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 16 }}>All Transactions</div>
             {activity.length === 0 ? (
-              <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>
+              <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 14 }}>
                 No transactions yet. Connect a wallet and make a transfer to see activity here.
               </div>
             ) : (
               <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, overflow: 'hidden' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', padding: '10px 16px', borderBottom: `1px solid ${B}`, background: S }}>
                   {['Type', 'Amount', 'Status', 'Hash'].map(h => (
-                    <div key={h} style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text2)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</div>
+                    <div key={h} style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text2)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</div>
                   ))}
                 </div>
                 {activity.map((a, i) => (
                   <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', padding: '12px 16px', borderBottom: i < activity.length - 1 ? `1px solid ${B}` : 'none', alignItems: 'center' }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, textTransform: 'capitalize' }}>{a.type}</div>
-                    <div style={{ fontSize: 13, fontWeight: 700 }}>{a.amount?.toFixed(2) ?? '0.00'} USDC</div>
+                    <div style={{ fontSize: 14, fontWeight: 600, textTransform: 'capitalize' }}>{a.type}</div>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{a.amount?.toFixed(2) ?? '0.00'} USDC</div>
                     <div>
-                      <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', padding: '2px 7px', borderRadius: 20 }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', padding: '2px 7px', borderRadius: 20 }}>
                         {a.status}
                       </span>
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--nan-text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: 12, color: 'var(--nan-text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {a.txHash ? a.txHash.slice(0, 12) + '...' : 'No hash'}
                     </div>
                   </div>
@@ -1169,12 +1169,12 @@ function AdminDashboardInner() {
         {/* ── CIRCLE INFRA ── */}
         {tab === 'circle' && (
           <div>
-            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Circle Infrastructure</div>
-            <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>All Circle SDKs and contracts integrated into NAN</div>
+            <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Circle Infrastructure</div>
+            <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 20 }}>All Circle SDKs and contracts integrated into NAN</div>
             {CIRCLE_INFRA.map(item => <InfraCard key={item.name} {...item} />)}
 
             {/* Env var checklist */}
-            <div style={{ marginTop: 24, fontSize: 15, fontWeight: 700, marginBottom: 12 }}>Environment Variables</div>
+            <div style={{ marginTop: 24, fontSize: 16, fontWeight: 600, marginBottom: 12 }}>Environment Variables</div>
             <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, overflow: 'hidden' }}>
               {[
                 { key: 'GROQ_API_KEY', desc: 'Real AI agent chat', set: hasGroq },
@@ -1184,12 +1184,12 @@ function AdminDashboardInner() {
               ].map(({ key, desc, set }, i) => (
                 <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', borderBottom: i < 3 ? `1px solid ${B}` : 'none' }}>
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 700, fontFamily: 'var(--nan-mono)', color: 'var(--nan-text)' }}>{key}</div>
-                    <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{desc}</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, fontFamily: 'var(--nan-mono)', color: 'var(--nan-text)' }}>{key}</div>
+                    <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{desc}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 12 }}>
                     {set ? <CheckCircle size={14} color="#ffffff" /> : <XCircle size={14} color="var(--nan-text3)" />}
-                    <span style={{ fontSize: 11, fontWeight: 600, color: set ? '#ffffff' : 'var(--nan-text3)' }}>{set ? 'Set' : 'Not set'}</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: set ? '#ffffff' : 'var(--nan-text3)' }}>{set ? 'Set' : 'Not set'}</span>
                   </div>
                 </div>
               ))}
