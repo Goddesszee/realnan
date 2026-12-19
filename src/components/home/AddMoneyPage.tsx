@@ -18,7 +18,7 @@ export function AddMoneyPage({ C, onClose, children, title = 'Add money', subtit
   }, [])
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: C.bg, fontFamily: F, overflowY: 'auto' }}>
+    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, fontFamily: F, overflowY: 'auto' }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '16px 16px max(100px, env(safe-area-inset-bottom, 0px))' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
           <button

@@ -50,7 +50,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
   }, [items, filter, query])
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', inset: 0, zIndex: 1000, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: F }}>
+    <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: F }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' }}>
         <header style={{ padding: '12px 16px 8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, minHeight: 44 }}>

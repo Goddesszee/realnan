@@ -185,7 +185,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
 
       {/* Full page, with a back arrow like every other page */}
       <div role="dialog" aria-modal="true" aria-label="Rewards" style={{
-        position: 'fixed', inset: 0, zIndex: 1000,
+        position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000,
         background: C.bg,
         padding: '12px max(16px, calc((100vw - 560px) / 2)) max(40px, env(safe-area-inset-bottom))',
         fontFamily: F,

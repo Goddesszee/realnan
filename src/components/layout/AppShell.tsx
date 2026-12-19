@@ -541,6 +541,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [rewardsOpen, setRewardsOpen] = useState(false)
+  // Full pages (Rewards, Add money, History...) stop above the bottom bar so it stays reachable.
+  const navRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const root = document.documentElement
+    const el = navRef.current
+    if (!el) { root.style.setProperty('--nan-nav-h', '0px'); return }
+    const sync = () => root.style.setProperty('--nan-nav-h', `${el.offsetHeight}px`)
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(el)
+    return () => { ro.disconnect(); root.style.setProperty('--nan-nav-h', '0px') }
+  })
 
   // Global payment watcher — polls every 30 s regardless of which screen is open.
   // Fires notifications + adds to the activity store on new incoming USDC transfers.
@@ -594,7 +606,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navActive = (id: string) => activeView === id
 
   const go = (id: string) => {
-    setActiveView(id); setDrawerOpen(false)
+    setActiveView(id); setDrawerOpen(false); setRewardsOpen(false)
   }
 
   // Alert a seller from any page when a buyer pays them into escrow.
@@ -776,7 +788,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile bottom nav: compact, four items. Rewards opens the same sheet as on Home, from any page. */}
-      <nav aria-label="Primary" className="nan-bottom-nav" style={{
+      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{
         flexShrink: 0, zIndex: 100, background: C.surf, borderTop: `1px solid ${C.bdr}`,
       }}>
         <div style={{ display: 'flex', maxWidth: 480, margin: '0 auto' }}>
