@@ -59,7 +59,7 @@ function Pill({ C, Icon, label, onClick, primary, avatar }: { C: NanTheme; Icon?
       className="nan-home-hit"
       style={{
         flexShrink: 0, minHeight: 0, height: 44, padding: avatar ? '0 16px 0 8px' : '0 16px', borderRadius: 22, display: 'inline-flex', alignItems: 'center', gap: 8,
-        background: primary ? C.text : cardBg(C), color: primary ? C.bg : C.text, border: `1px solid ${primary ? C.text : C.bdr}`,
+        background: primary ? C.text : C.isDark ? C.surf2 : HOME_BG_LIGHT, color: primary ? C.bg : C.text, border: 'none',
         fontFamily: F, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap',
       }}
     >
@@ -116,34 +116,38 @@ export function HomeCalm(p: Props) {
       {/* Content sheet slides up over the hero */}
       <div style={{ position: 'relative', marginTop: -24, padding: `clamp(14px, 2.2dvh, 20px) 16px 24px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* Main actions */}
-      <div role="group" aria-label="Quick actions" className="nan-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: `2px 2px ${GAP}` }}>
-        <Pill C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={p.emptyBalance} />
-        <Pill C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
-        <Pill C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
-        <Pill C={C} label="NAN AI" onClick={() => p.go('agent')} avatar={<AgentRobot size={28} label="NAN AI" />} />
+      {/* One card: the quick actions on top, the NAN name or pay link underneath */}
+      <div style={{ ...card, padding: '14px 14px 12px' }}>
+        <div role="group" aria-label="Quick actions" className="nan-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+          <Pill C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={p.emptyBalance} />
+          <Pill C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
+          <Pill C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
+          <Pill C={C} label="NAN AI" onClick={() => p.go('agent')} avatar={<AgentRobot size={28} label="NAN AI" />} />
+        </div>
+
+        {p.emptyBalance && (
+          <button onClick={p.onAddMoney} className="nan-home-hit" style={{ display: 'block', margin: '8px auto 0', padding: '4px 12px', minHeight: 0, border: 'none', background: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, color: C.text }}>
+            Add your first dollars
+          </button>
+        )}
+
+        <div style={p.nanHandle ? { marginTop: 12 } : { marginTop: 12, paddingTop: 4, borderTop: `1px solid ${C.bdr}` }}>
+          {p.nanHandle ? (
+            <PayLinkCard C={C} embedded nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
+          ) : (
+            <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 0 0', background: 'none', border: 'none', fontFamily: F }}>
+              <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.isDark ? C.surf2 : HOME_BG_LIGHT, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>Claim your NAN name</span>
+                <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Your own pay link, like @you</span>
+              </span>
+              <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2, height: 32, padding: '0 8px 0 14px', borderRadius: 16, background: C.blue, color: '#fff', fontSize: 14, fontWeight: 600 }}>
+                Claim <ChevronRight size={14} />
+              </span>
+            </button>
+          )}
+        </div>
       </div>
-
-      {p.emptyBalance && (
-        <button onClick={p.onAddMoney} className="nan-home-hit" style={{ display: 'block', margin: `-4px auto ${GAP}`, padding: '4px 12px', minHeight: 0, border: 'none', background: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, color: C.text }}>
-          Add your first dollars
-        </button>
-      )}
-
-      {/* NAN name: a quiet row until claimed, then the pay link */}
-      {p.nanHandle ? (
-        <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
-      ) : (
-        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 10px 10px 14px', marginTop: 4, background: C.surf, border: `1px solid ${C.bdr}`, boxShadow: 'none' }}>
-          <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.surf2, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>Claim your NAN name</span>
-            <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Your own pay link, like @you</span>
-          </span>
-          <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2, height: 32, padding: '0 8px 0 14px', borderRadius: 16, background: C.blue, color: '#fff', fontSize: 14, fontWeight: 600 }}>
-            Claim <ChevronRight size={14} />
-          </span>
-        </button>
-      )}
 
       {/* History */}
       <div style={card}>
