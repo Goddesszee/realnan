@@ -1,12 +1,15 @@
 /**
  * Naira on/off-ramp switch.
  * Hidden for everyone until a licensed partner is connected. To preview the screens on one device,
- * run localStorage.setItem('nan_flag_naira','1') in the browser; to turn on for all users, set the
- * Vercel env var VITE_NAIRA_RAMP=on.
+ * open the app once with ?naira=1 on the end of the address (?naira=0 turns it off again); to turn on
+ * for all users, set the Vercel env var VITE_NAIRA_RAMP=on.
  */
 export function nairaRampVisible(): boolean {
   try {
     if (import.meta.env.VITE_NAIRA_RAMP === 'on') return true
+    const q = new URLSearchParams(window.location.search).get('naira')
+    if (q === '1') localStorage.setItem('nan_flag_naira', '1')
+    if (q === '0') localStorage.removeItem('nan_flag_naira')
     return localStorage.getItem('nan_flag_naira') === '1'
   } catch { return false }
 }
