@@ -5,11 +5,12 @@ import {
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle, Gift, ShieldCheck,
+  FileText, AtSign, Sparkles, AlertTriangle, Gift, ShieldCheck, ArrowLeft,
 } from 'lucide-react'
 import '../home/home.css'
 import { useAppStore } from '../../store/appStore'
 import { useEscrowAlerts } from '../../hooks/useEscrowAlerts'
+import { useGoBack } from '../../hooks/useGoBack'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
@@ -337,6 +338,28 @@ const SIDEBAR_SECTIONS = [
 //  - No "Swap" (complex enough to be desktop-first)
 // - No "Bridge" (it's in the bottom nav) and no "Help & Info" section (Support, FAQ, Feedback,
 //   Suggestions and About now live on the Profile page).
+// Pages that don't draw their own back arrow get one from the shell.
+const NEEDS_BACK = new Set([
+  'dashboard', 'trade', 'bridge', 'swap', 'converter', 'settings', 'help', 'gateway',
+  'recurring', 'notifications', 'favorites', 'payroll', 'activity', 'search', 'exports',
+])
+
+function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTheme> }) {
+  const goBack = useGoBack(view)
+  if (!NEEDS_BACK.has(view)) return null
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', minHeight: 52, marginBottom: 4 }}>
+      <button
+        onClick={goBack}
+        aria-label="Back"
+        style={{ minHeight: 44, padding: '0 14px 0 10px', borderRadius: 14, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
+      >
+        <ArrowLeft size={18} /> Back
+      </button>
+    </div>
+  )
+}
+
 export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== 'Help & Info').map(s => ({
   ...s,
   items: s.items.filter(i =>
@@ -709,6 +732,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               display: activeView === 'agent' ? 'flex' : 'block',
               flexDirection: activeView === 'agent' ? 'column' : undefined,
             }}>
+              <ShellBackBar view={activeView} C={C} />
               {children}
             </div>
           </main>
@@ -747,6 +771,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         width: '100%',
         boxSizing: 'border-box',
       }}>
+        <ShellBackBar view={activeView} C={C} />
         {children}
       </main>
 

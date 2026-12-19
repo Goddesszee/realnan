@@ -7,6 +7,7 @@
  * Both save as Invoice records (mode: 'quick' | 'full').
  * Payment Requests page is retired; this page replaces it entirely.
  */
+import { useGoBack } from '../../hooks/useGoBack'
 import { useState, useMemo, useCallback } from 'react'
 import {
   FileText, Plus, Download, Share2, Printer, Copy,
@@ -353,6 +354,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
 }
 
 export function InvoicePage() {
+  const goBackFromInvoices = useGoBack('invoices')
   const C = useNanTheme()
   // Theme-reactive shorthand locals (replaces module-level static vars)
   const SURF  = C.surf
@@ -599,7 +601,7 @@ export function InvoicePage() {
 
   if (view === 'list') return (
     <div style={{ fontFamily: F, width: '100%', paddingBottom: 96 }}>
-      {renderHeader('Invoices & Requests')}
+      {renderHeader('Invoices & Requests', goBackFromInvoices)}
 
       {invoices.length > 0 && (() => {
         const openStatuses = ['sent', 'viewed', 'partially_paid', 'overdue']

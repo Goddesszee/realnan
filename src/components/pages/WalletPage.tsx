@@ -12,6 +12,7 @@ import { RecipientModeTabs, BankTransferPanel, type RecipientMode } from '../ui/
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { toast } from 'sonner'
 import { Card } from '../ui/Card'
+import { BackButton } from '../ui/BackButton'
 import { Textarea } from '../ui/Input'
 import { Badge } from '../ui/Badge'
 import { useAppStore, ActivityItem } from '../../store/appStore'
@@ -342,7 +343,10 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
   return (
     <div className="max-w-lg mx-auto px-4 py-6 space-y-4 pb-28 lg:pb-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-nan" style={{ fontFamily: SANS }}>Wallet</h1>
+        <div className="flex items-center gap-3">
+          <BackButton from="wallet" />
+          <h1 className="text-xl font-bold text-nan" style={{ fontFamily: SANS }}>Wallet</h1>
+        </div>
         <Badge variant="default" size="sm">{chain.name}</Badge>
       </div>
 
