@@ -156,7 +156,9 @@ html, body, #root {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
-  font-feature-settings: 'cv01', 'cv02', 'cv03', 'cv04';
+  /* calt off: Plus Jakarta Sans turns the x in addresses (0x9b95…) into a multiplication sign */
+  font-feature-settings: 'calt' 0;
+  letter-spacing: -0.01em;
 }
 
 /* ── Typography scale ── */

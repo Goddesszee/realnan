@@ -92,7 +92,7 @@ html.nan-public-page #app-root {
 }
 body{
   font-family:var(--nan-font);
-  font-feature-settings:'liga' 1,'calt' 1,'tnum' 1;
+  font-feature-settings:'calt' 0;
   background:var(--bg);color:var(--text);
   font-size:15px;line-height:1.6;font-weight:400;
   -webkit-font-smoothing:antialiased;
