@@ -1,6 +1,7 @@
-import { QrCode, ScanLine } from 'lucide-react'
+import { QrCode, ScanLine, UserRound } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
+import { useAppStore } from '../../store/appStore'
 import { F, ellipsis } from './shared'
 
 interface Props {
@@ -27,6 +28,8 @@ function greetingFor(name: string): string {
 /** One compact row: the greeting on the left, scan, your code and notifications on the right. */
 export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, onBlue }: Props) {
   const greeting = greetingFor(name)
+  const avatarUrl = useAppStore(s => s.profile.avatarUrl)
+  const initial = (name.replace(/^@/, '').trim()[0] ?? '').toUpperCase()
   const icon = { width: 38, height: 38, minHeight: 0, borderRadius: 19, border: 'none', background: 'transparent', color: onBlue ? '#fff' : C.t2, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
   return (
     <div style={{ marginBottom: 'clamp(6px, 1.2dvh, 12px)', background: 'transparent', border: 'none', boxShadow: 'none', padding: 0, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -34,8 +37,11 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
         onClick={onProfile}
         className="nan-home-hit"
         aria-label="Open Me"
-        style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: name.trim() ? 1 : '0 1 auto', padding: 0, border: 'none', background: 'none', textAlign: 'left', fontFamily: F }}
+        style={{ display: 'flex', alignItems: 'center', gap: 16, minWidth: 0, flex: name.trim() ? 1 : '0 1 auto', padding: 0, border: 'none', background: 'none', textAlign: 'left', fontFamily: F }}
       >
+        <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, overflow: 'hidden', background: onBlue ? 'rgba(255,255,255,0.22)' : C.surf2, color: onBlue ? '#fff' : C.text, border: onBlue ? '1px solid rgba(255,255,255,0.35)' : `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 600 }}>
+          {avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (initial || <UserRound size={18} />)}
+        </span>
         <h1 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3, color: onBlue ? '#fff' : C.text, ...ellipsis }}>{greeting}</h1>
       </button>
       {!name.trim() && (
