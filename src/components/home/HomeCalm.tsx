@@ -116,8 +116,8 @@ export function HomeCalm(p: Props) {
       {/* Content sheet slides up over the hero */}
       <div style={{ position: 'relative', marginTop: -24, padding: `clamp(14px, 2.2dvh, 20px) 16px 24px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* Main actions */}
-      {/* One card: the quick actions on top, the NAN name or pay link underneath */}
-      <div style={{ ...card, padding: '14px 14px 12px' }}>
+      {/* One card: quick actions on top, the latest transaction underneath */}
+      <div style={{ ...card, padding: '14px 14px 8px' }}>
         <div role="group" aria-label="Quick actions" className="nan-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
           <Pill C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={p.emptyBalance} />
           <Pill C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
@@ -131,28 +131,26 @@ export function HomeCalm(p: Props) {
           </button>
         )}
 
-        <div style={p.nanHandle ? { marginTop: 12 } : { marginTop: 12, paddingTop: 4, borderTop: `1px solid ${C.bdr}` }}>
-          {p.nanHandle ? (
-            <PayLinkCard C={C} embedded nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
-          ) : (
-            <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 0 0', background: 'none', border: 'none', fontFamily: F }}>
-              <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.isDark ? C.surf2 : HOME_BG_LIGHT, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>Claim your NAN name</span>
-                <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Your own pay link, like @you</span>
-              </span>
-              <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2, height: 32, padding: '0 8px 0 14px', borderRadius: 16, background: C.blue, color: '#fff', fontSize: 14, fontWeight: 600 }}>
-                Claim <ChevronRight size={14} />
-              </span>
-            </button>
-          )}
+        <div style={{ marginTop: 14 }}>
+          <TransactionsPreview C={C} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
         </div>
       </div>
 
-      {/* History */}
-      <div style={card}>
-        <TransactionsPreview C={C} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
-      </div>
+      {/* NAN name: a quiet row until claimed, then the pay link */}
+      {p.nanHandle ? (
+        <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
+      ) : (
+        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 10px 10px 14px' }}>
+          <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.isDark ? C.surf2 : HOME_BG_LIGHT, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>Claim your NAN name</span>
+            <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Your own pay link, like @you</span>
+          </span>
+          <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2, height: 32, padding: '0 8px 0 14px', borderRadius: 16, background: C.blue, color: '#fff', fontSize: 14, fontWeight: 600 }}>
+            Claim <ChevronRight size={14} />
+          </span>
+        </button>
+      )}
 
       {/* Insights keep their original design */}
       <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} />
