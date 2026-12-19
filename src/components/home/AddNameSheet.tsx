@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
+import { pushProfile } from '../../lib/profile-sync'
 import { AccountsSheet } from './AccountsSheet'
 import { F } from './shared'
 
 /** Asks for the name shown in the Home greeting. Replaced by the NAN name once one is claimed. */
 export function AddNameSheet({ C, onClose }: { C: NanTheme; onClose: () => void }) {
-  const { setProfile, profile, auth } = useAppStore()
+  const { setProfile, profile } = useAppStore()
   const [value, setValue] = useState('')
   const [saving, setSaving] = useState(false)
   const name = value.trim().slice(0, 40)
@@ -17,14 +18,7 @@ export function AddNameSheet({ C, onClose }: { C: NanTheme; onClose: () => void 
     setSaving(true)
     setProfile({ displayName: name })
     try {
-      const token = auth?.sessionToken
-      if (token) {
-        await fetch('/api/account/profile', {
-          method: 'PATCH',
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-          body: JSON.stringify({ displayName: name, bio: profile.bio }),
-        })
-      }
+      await pushProfile({ displayName: name, bio: profile.bio })
     } catch { /* the name is already saved on this device */ }
     setSaving(false)
     toast.success('Name saved')

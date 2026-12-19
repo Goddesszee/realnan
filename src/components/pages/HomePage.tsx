@@ -8,6 +8,7 @@ import { useSyncMultiChainBalances } from '../../hooks/useMultiChainBalances'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
+import { localAvatar, pullProfile, pushProfile } from '../../lib/profile-sync'
 import { useDisplayCurrency, useFxRate, formatLocalNumber } from '../../lib/display-currency'
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
@@ -65,27 +66,33 @@ export function HomePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidates, registrySet, nanHandle])
 
-  // Bring back the saved name and photo from the account when this device has none (new device, cleared storage).
+  // Bring back the saved name and photo when this device has lost them (new device, cleared or full storage).
   const sessionToken = auth?.sessionToken
   const { setProfile } = useAppStore.getState()
-  const hasLocalProfile = !!(profile.displayName || profile.avatarUrl)
+  const hasAvatar = !!profile.avatarUrl
+  const hasName = !!profile.displayName
   useEffect(() => {
-    if (!sessionToken || hasLocalProfile) return
+    const guard = `nan_profile_sync:${(address ?? sessionToken ?? '').toString().toLowerCase()}`
+    try { if (sessionStorage.getItem(guard) && hasAvatar && hasName) return; sessionStorage.setItem(guard, '1') } catch { /* storage blocked: sync anyway */ }
     let cancelled = false
-    fetch('/api/account/profile', { headers: { authorization: `Bearer ${sessionToken}` } })
-      .then(r => (r.ok ? r.json() : null))
-      .then((d: { profile?: { displayName?: string; bio?: string; avatarUrl?: string } } | null) => {
-        const sp = d?.profile
-        if (cancelled || !sp) return
-        const next: { displayName?: string; bio?: string; avatarUrl?: string } = {}
-        if (sp.displayName) next.displayName = sp.displayName
-        if (sp.bio) next.bio = sp.bio
-        if (sp.avatarUrl) next.avatarUrl = sp.avatarUrl
-        if (Object.keys(next).length) setProfile(next)
-      })
-      .catch(() => {})
+    // The small local copy of the photo comes back first, with no network needed.
+    if (!hasAvatar) { const local = localAvatar(); if (local) setProfile({ avatarUrl: local }) }
+    void pullProfile(address).then(sp => {
+      if (cancelled || !sp) return
+      const now = useAppStore.getState().profile
+      const next: { displayName?: string; bio?: string; avatarUrl?: string } = {}
+      if (!now.displayName && sp.displayName) next.displayName = sp.displayName
+      if (!now.avatarUrl && sp.avatarUrl) next.avatarUrl = sp.avatarUrl
+      if (!now.bio && sp.bio) next.bio = sp.bio
+      if (Object.keys(next).length) setProfile(next)
+      // Back up what only this device has, so it survives a cleared browser
+      const backup: { displayName?: string; avatarUrl?: string } = {}
+      if (now.avatarUrl && !sp.avatarUrl) backup.avatarUrl = now.avatarUrl
+      if (now.displayName && !sp.displayName) backup.displayName = now.displayName
+      if (Object.keys(backup).length) void pushProfile(backup, address)
+    })
     return () => { cancelled = true }
-  }, [sessionToken, hasLocalProfile, setProfile])
+  }, [sessionToken, address, hasAvatar, hasName, setProfile])
 
   // Single-chain Arc USDC read: the store setter expects the Arc balance for the payment watcher.
   const usdcFact = getUsdc(ARC)

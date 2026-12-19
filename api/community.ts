@@ -360,6 +360,41 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ success: true })
   }
 
+  // ── account/profile: name, bio and photo saved to the account so they survive a cleared browser or a new device ──
+  // The person is found by their signed-in email when the session is real, otherwise by their wallet address.
+  if (route === 'account/profile' && (req.method === 'GET' || req.method === 'PATCH' || req.method === 'POST')) {
+    const src = (req.method === 'GET' ? req.query : (req.body ?? {})) as Record<string, unknown>
+    const verifiedEmail = sess?.verified && sess.email.includes('@') ? sess.email : ''
+    const key = pickUserKey(verifiedEmail, src.address, src.circleWalletAddress)
+    if (!key) return res.status(200).json({ success: true, profile: null })
+    const ip = String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
+    try { const rl = `rl:profile:${ip}`; const n = num(await kv.incr(rl)); if (n === 1) await kv.expire(rl, 3600); if (n > 60) return res.status(429).json({ success: false, error: 'Too many requests. Try again later.' }) } catch { /* best effort */ }
+    const pk = `profile:${key}`
+    type Saved = { displayName?: string; bio?: string; avatarUrl?: string; updatedAt?: number }
+    const read = async (): Promise<Saved> => {
+      const raw = await kv.get<unknown>(pk).catch(() => null)
+      if (!raw) return {}
+      try { return (typeof raw === 'string' ? JSON.parse(raw) : raw) as Saved } catch { return {} }
+    }
+    if (req.method === 'GET') {
+      res.setHeader('Cache-Control', 'no-store')
+      return res.status(200).json({ success: true, profile: await read() })
+    }
+    const b = (req.body ?? {}) as Record<string, unknown>
+    const cur = await read()
+    const next: Saved = { ...cur, updatedAt: Date.now() }
+    if (typeof b.displayName === 'string') next.displayName = b.displayName.trim().slice(0, 60)
+    if (typeof b.bio === 'string') next.bio = b.bio.slice(0, 300)
+    if (typeof b.avatarUrl === 'string') {
+      const a = b.avatarUrl
+      if (a === '') next.avatarUrl = ''
+      else if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a) && a.length <= 150_000) next.avatarUrl = a
+      else return res.status(400).json({ success: false, error: 'That photo is too large or not a supported image.' })
+    }
+    await kv.set(pk, JSON.stringify(next))
+    return res.status(200).json({ success: true, profile: next })
+  }
+
   // ── pay-proof: did this transaction pay this wallet? (public, read-only, chain-verified) ──────
   // Used by NAN name pay links so a payer can prove a payment and show the recipient a link that anyone can check.
   if (route === 'pay-proof' && (req.method === 'GET' || req.method === 'POST')) {

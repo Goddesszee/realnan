@@ -8,6 +8,7 @@ import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useNanName } from '../../hooks/useNanName'
+import { pushProfile } from '../../lib/profile-sync'
 import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
@@ -29,7 +30,6 @@ export function ProfilePage() {
   const [photoError, setPhotoError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const token = auth?.sessionToken ?? ''
   const walletAddr = (address ?? auth?.walletAddress ?? auth?.circleWalletAddress ?? '').toLowerCase()
   const isAdmin = ADMIN_ADDRESS !== '' && !!walletAddr && walletAddr === ADMIN_ADDRESS
 
@@ -55,13 +55,7 @@ export function ProfilePage() {
         ctx?.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size)
         const dataUrl = ctx ? canvas.toDataURL('image/jpeg', 0.85) : (reader.result as string)
         setProfile({ avatarUrl: dataUrl })
-        if (token) {
-          fetch('/api/account/profile', {
-            method: 'PATCH',
-            headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-            body: JSON.stringify({ avatarUrl: dataUrl }),
-          }).catch(() => {})
-        }
+        void pushProfile({ avatarUrl: dataUrl }, address)
         setAvatarUploading(false)
       }
       img.onerror = () => { setPhotoError('Could not read that image'); setAvatarUploading(false) }

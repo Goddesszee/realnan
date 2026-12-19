@@ -102,6 +102,7 @@
     { "source": "/api/admin/kyc",                                   "destination": "/api/community?route=admin/kyc" },
     { "source": "/api/admin/kyc/decision",                          "destination": "/api/community?route=admin/kyc/decision" },
     { "source": "/api/identify",                                 "destination": "/api/community?route=identify" },
+    { "source": "/api/account/profile",                          "destination": "/api/community?route=account/profile" },
     { "source": "/api/admin/analytics",                          "destination": "/api/community?route=admin/analytics" },
     { "source": "/api/tx-track",                                 "destination": "/api/community?route=tx-track" },
     { "source": "/api/spending-guard",                           "destination": "/api/community?route=spending-guard" },
