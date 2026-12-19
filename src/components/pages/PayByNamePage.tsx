@@ -35,7 +35,7 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
-const BG    = '#F3F4F6'
+const BG    = '#F5F7FA'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
 const BDR   = '#E5E7EB'

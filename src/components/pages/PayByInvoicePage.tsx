@@ -54,7 +54,7 @@ interface Props { invoiceId: string; isRequest?: boolean }
 
 function NotFound() {
   return (
-    <div style={{ minHeight: '100dvh', background: '#F3F4F6', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: F, padding: '48px 24px' }}>
+    <div style={{ minHeight: '100dvh', background: '#F5F7FA', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: F, padding: '48px 24px' }}>
       <div style={{ textAlign: 'center', maxWidth: 340 }}>
         <div style={{ width: 56, height: 56, borderRadius: 16, background: '#fff', border: `1px solid ${BORDER}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
           <FileText size={24} color={GREY} />
@@ -69,7 +69,7 @@ function NotFound() {
 
 function LoadingScreen() {
   return (
-    <div style={{ minHeight: '100dvh', background: '#F3F4F6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F }}>
+    <div style={{ minHeight: '100dvh', background: '#F5F7FA', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
         <Loader size={28} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />
         <div style={{ fontSize: 14, color: GREY }}>Loading invoice…</div>
@@ -165,7 +165,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   if (paid || isPaidAlready || nanPaid) {
     const isConfirmed = claimResult?.matched || isPaidAlready
     return (
-      <div style={{ minHeight: '100dvh', background: '#F3F4F6', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', fontFamily: F, padding: '48px 20px 80px', overflowY: 'auto' }}>
+      <div style={{ minHeight: '100dvh', background: '#F5F7FA', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', fontFamily: F, padding: '48px 20px 80px', overflowY: 'auto' }}>
         <div style={{ maxWidth: 440, width: '100%' }}>
           {/* Brand */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 32, justifyContent: 'center' }}>
@@ -235,7 +235,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   const hasBreakdown = invoice.discountTotal > 0 || invoice.taxTotal > 0
 
   return (
-    <div style={{ minHeight: '100dvh', background: '#F3F4F6', fontFamily: F, overflowY: 'auto', overflowX: 'hidden' }}>
+    <div style={{ minHeight: '100dvh', background: '#F5F7FA', fontFamily: F, overflowY: 'auto', overflowX: 'hidden' }}>
       {/* ── Top bar ── */}
       <div style={{ background: '#fff', borderBottom: `1px solid ${BORDER}`, padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
