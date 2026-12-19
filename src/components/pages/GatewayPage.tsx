@@ -317,8 +317,8 @@ export function GatewayPage() {
               <ArrowLeft size={18} />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>Gateway</h1>
-              <div style={{ fontSize: 13, color: white(0.8), marginTop: 2 }}>Circle Gateway · Unified USDC</div>
+              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>Networks</h1>
+              <div style={{ fontSize: 13, color: white(0.8), marginTop: 2 }}>One dollar balance across every network</div>
             </div>
             <button onClick={refetchAll} aria-label="Refresh balance" style={{ width: 40, height: 40, borderRadius: 20, background: white(0.2), border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
               <RefreshCw size={16} color="#fff" />

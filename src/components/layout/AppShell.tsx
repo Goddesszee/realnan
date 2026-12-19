@@ -796,8 +796,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {[
             { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
             { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true), dialog: true },
-            { id: 'gateway',      label: 'Gateway',      Icon: Layers,   active: navActive('gateway'),      onClick: () => go('gateway') },
-            { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
+            { id: 'gateway',      label: 'Networks',     Icon: Layers,   active: navActive('gateway'),      onClick: () => go('gateway') },
+            { id: 'agent-wallet', label: 'AI Wallet',    Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
             { id: 'me',           label: 'Me',           Icon: User,     active: navActive('profile'),      onClick: () => go('profile') },
           ].map(({ id, label, Icon, active, onClick, dialog }) => (
             <button
@@ -808,20 +808,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-haspopup={dialog ? 'dialog' : undefined}
               className="nan-home-hit"
               style={{
-                flex: 1, minWidth: 0, height: 52, minHeight: 0, padding: 0,
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
+                flex: 1, minWidth: 0, height: 54, minHeight: 0, padding: 0,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
                 border: 'none', background: 'transparent', fontFamily: F,
                 color: active ? C.blue : C.t2,
               }}
             >
-              {id === 'agent-wallet' ? (
-                // The agent gets its own soft blue badge so it reads as a distinct, always-ready feature.
-                <span aria-hidden="true" style={{ width: 42, height: 26, borderRadius: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? C.blue : C.blueDim, color: active ? '#fff' : C.blue, transition: 'background .15s' }}>
-                  <Icon size={19} strokeWidth={2} />
-                </span>
-              ) : (
-                <Icon size={22} strokeWidth={active ? 2.3 : 1.8} />
-              )}
+              {/* Every tab uses the same selected look: the current one gets a soft pill behind its icon. */}
+              <span aria-hidden="true" style={{ width: 46, height: 28, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? C.blueDim : 'transparent', transition: 'background .15s' }}>
+                <Icon size={21} strokeWidth={active ? 2.3 : 1.8} />
+              </span>
               <span style={{ fontSize: 10.5, fontWeight: active ? 700 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
             </button>
           ))}

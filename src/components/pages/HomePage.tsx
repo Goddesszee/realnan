@@ -34,10 +34,8 @@ const ARC = 5042
  * Home dashboard. This file owns the data (wallet, portfolio, FX, activity, NAN name)
  * and navigation; every visual section lives in src/components/home/.
  */
-/** The local currency to switch back to: the last one used, otherwise naira. */
-function lastLocalCode(): string {
-  try { return localStorage.getItem('nan_last_local_ccy') || 'NGN' } catch { return 'NGN' }
-}
+/** The local currency the quick switch flips to. Naira is the default for NAN users. */
+const LOCAL_CODE = 'NGN'
 
 export function HomePage() {
   const C = useNanTheme()
@@ -221,11 +219,10 @@ export function HomePage() {
   // One tap to flip between dollars and the last local currency (naira by default), with a short confirmation
   const toggleCurrency = () => {
     if (localCcy.code !== 'USD') {
-      try { localStorage.setItem('nan_last_local_ccy', localCcy.code) } catch { /* storage blocked */ }
       localCcy.setCode('USD')
       toast.success('Showing your balance in US dollars')
     } else {
-      const next = lastLocalCode()
+      const next = LOCAL_CODE
       localCcy.setCode(next)
       toast.success(`Showing your balance in ${currencyName(next)}`)
     }
@@ -249,7 +246,7 @@ export function HomePage() {
         symbol={totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
         currencyCode={shownCode}
         subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
-        toggleLabel={shownCode !== 'USD' ? 'Show in USD' : `Show in ${lastLocalCode()}`}
+        toggleLabel={shownCode !== 'USD' ? 'Show in USD' : `Show in ${LOCAL_CODE}`}
         onToggleCurrency={toggleCurrency}
         nanHandle={nanHandle}
         recent={recent}
@@ -257,6 +254,7 @@ export function HomePage() {
         period={period}
         onPeriod={setPeriod}
         rangeLabel={current.label}
+        lowBalance={!portfolio.isLoading && hasWallet && totalUsdNum < 5 ? (totalUsdNum > 0 ? 'low' : 'empty') : null}
         go={setActiveView}
         onAddMoney={addMoney}
         onAddName={() => setNameOpen(true)}

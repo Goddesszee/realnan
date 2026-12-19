@@ -30,6 +30,8 @@ interface Props {
   onToggleCurrency: () => void
   nanHandle: string
   recent: ActivityItem[]
+  /** 'empty' when the balance is zero, 'low' when under $5, otherwise null. Makes Add money stand out. */
+  lowBalance: 'empty' | 'low' | null
   insights: Insight[]
   period: Period
   onPeriod: (p: Period) => void
@@ -46,14 +48,14 @@ interface Props {
 /** Page background that fills the shell's side padding so the white cards stand out. */
 const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F1F4F9')
 
-function Round({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
+function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
   const size = 'clamp(46px, 12.5vw, 52px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: '50%', background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${C.bdr}`, boxShadow: C.isDark ? 'none' : '0 2px 6px rgba(16,24,40,0.06)' }}>
+      <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? C.blue : C.surf, color: primary ? '#fff' : C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? C.blue : C.bdr}`, boxShadow: primary ? `0 4px 12px ${C.blue}55` : C.isDark ? 'none' : '0 2px 6px rgba(16,24,40,0.06)' }}>
         <Icon size={22} strokeWidth={1.75} />
       </span>
-      <span style={{ fontSize: 12.5, fontWeight: 500, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 12.5, fontWeight: primary ? 700 : 500, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -118,11 +120,17 @@ export function HomeCalm(p: Props) {
       <div style={{ position: 'relative', marginTop: -24, padding: `clamp(14px, 2.2dvh, 20px) 16px 24px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* Main actions */}
       <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px ${GAP}` }}>
-        <Round C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} />
+        <Round C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={!!p.lowBalance} />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
         <Round C={C} Icon={ShieldCheck} label="Sell safely" onClick={() => p.go('safe-sale')} />
       </div>
+
+      {p.lowBalance && (
+        <button onClick={p.onAddMoney} className="nan-home-hit" style={{ display: 'block', margin: `-4px auto ${GAP}`, padding: '4px 12px', minHeight: 0, border: 'none', background: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.blue }}>
+          {p.lowBalance === 'empty' ? 'Add your first dollars' : 'Running low? Add money in seconds'}
+        </button>
+      )}
 
       {/* NAN name: a quiet row until claimed, then the pay link */}
       {p.nanHandle ? (
@@ -142,10 +150,10 @@ export function HomeCalm(p: Props) {
 
       {/* Shortcuts: a bare row of tiles (no card or heading) so History stays in view on shorter phones */}
       <div role="group" aria-label="Shortcuts" style={{ display: 'flex', gap: 6, padding: `8px 4px ${GAP}` }}>
-        <Tile C={C} Icon={ReceiptText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
-        <Tile C={C} Icon={CalendarSync} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
-        <Tile C={C} Icon={HandCoins} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
-        <Tile C={C} label="NAN AI" color="#1677FF" onClick={() => p.go('agent')} avatar={<AgentRobot size={40} label="NAN AI" />} />
+        <Tile C={C} Icon={ReceiptText} label="Invoices" color={C.blue} onClick={() => p.go('invoices')} />
+        <Tile C={C} Icon={CalendarSync} label="Recurring" color={C.blue} onClick={() => p.go('recurring')} />
+        <Tile C={C} Icon={HandCoins} label="Payroll" color={C.blue} onClick={() => p.go('payroll')} />
+        <Tile C={C} label="NAN AI" color={C.blue} onClick={() => p.go('agent')} avatar={<AgentRobot size={40} label="NAN AI" />} />
       </div>
 
       {/* History */}

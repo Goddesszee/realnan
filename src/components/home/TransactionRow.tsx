@@ -7,6 +7,7 @@ import { activityToken } from '../../lib/activity-token'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useDisplayCurrency } from '../../lib/display-currency'
+import { useCounterpartyName } from '../../hooks/useCounterpartyName'
 
 const TOKEN_RE = /\b(EURC|USDC|USDT|PYUSD|DAI|USDE|WBTC|WETH)\b/gi
 
@@ -52,8 +53,9 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
   const contacts = useAppStore(s => s.contacts)
   const { approx } = useDisplayCurrency()
   const cp = item.counterparty?.trim()
-  // A saved contact's name beats a raw address
-  const person = cp ? (contacts.find(c => c.address.toLowerCase() === cp.toLowerCase())?.name ?? shortName(cp)) : ''
+  // A saved contact's name comes first, then their NAN name, and only then the shortened address
+  const nanName = useCounterpartyName(cp)
+  const person = cp ? (contacts.find(c => c.address.toLowerCase() === cp.toLowerCase())?.name ?? (nanName || shortName(cp))) : ''
   const title = person && !swapLike ? `${item.sign === '+' ? 'From' : 'To'} ${person}` : person || label(item)
   const when = whenLabel(item.timestamp)
   const sub = [label(item), when].join(' · ')

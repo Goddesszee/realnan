@@ -635,7 +635,10 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
         <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
           <ArrowLeft size={18} color={C.text} />
         </button>
-        <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Agent Wallet</h1>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>AI Wallet</h1>
+          <div style={{ fontSize: 12.5, color: C.t2, marginTop: 1 }}>Let NAN AI pay for things, within your limits</div>
+        </div>
         <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
           <Settings size={18} color={C.text} />
         </button>
