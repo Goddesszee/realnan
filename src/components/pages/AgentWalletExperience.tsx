@@ -14,6 +14,7 @@
  * api/otp.ts, api/_redis.ts, and all main-app files are untouched.
  */
 
+import { createPortal } from 'react-dom'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import {
@@ -22,7 +23,7 @@ import {
   Copy, Check, ChevronDown, ChevronRight,
   RefreshCw, AlertTriangle, Coins, Clock,
   CheckCircle, Wifi, Mail, Loader, X as XIcon,
-  Settings, Info, ExternalLink, ArrowDownToLine, Send,
+  Info, ExternalLink, ArrowDownToLine, Send,
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { executeWithGuard } from '../../lib/circle-execute'
@@ -664,274 +665,93 @@ function CapabilityRow({ label, status, note, C, noBorder }: {
 // mainnet only). We show the exact CLI command to copy/run, then re-read
 // policy from Circle once the user confirms they ran it.
 
-interface CirclePolicy {
-  per_tx?: string | number
-  daily?: string | number
-  weekly?: string | number
-  monthly?: string | number
-  origin?: string
-  [k: string]: unknown
-}
-
 function ManagePolicyModal({ onClose, C }: { onClose: () => void; C: ReturnType<typeof useNanTheme> }) {
-  const { agentWallet } = useAppStore()
+  const { agentPermissions, setAgentPermissions } = useAppStore()
+  const [perTx,   setPerTx]   = useState(String(agentPermissions.perTxLimit || ''))
+  const [daily,   setDaily]   = useState(String(agentPermissions.dailyLimit || ''))
+  const [weekly,  setWeekly]  = useState(String(agentPermissions.weeklyLimit || ''))
+  const [monthly, setMonthly] = useState(String(agentPermissions.monthlyLimit || ''))
+  const [saved, setSaved] = useState(false)
 
-  const address   = agentWallet.address   ?? ''
-  const blockchain = agentWallet.blockchain ?? ''
-  // Circle policies: mainnet only. Testnet = ARC, etc.
-  const isTestnet  = false // app is on mainnet
-  const chainKey   = blockchain.replace(/-TESTNET|-SEPOLIA|-AMOY|-FUJI|-DEVNET/i, '').toUpperCase() || 'ARC'
+  const num = (v: string) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : 0 }
+  const vals = { perTx: num(perTx), daily: num(daily), weekly: num(weekly), monthly: num(monthly) }
 
-  const [loading,    setLoading]    = useState(true)
-  const [policy,     setPolicy]     = useState<CirclePolicy | null>(null)
-  const [cliError,   setCliError]   = useState<string | null>(null)
-  const [showCmd,    setShowCmd]    = useState(false)
+  // 0 means "no limit". Only compare limits that are actually set.
+  const error = (() => {
+    if (vals.perTx && vals.daily && vals.perTx > vals.daily) return 'One payment can\'t be more than the daily limit.'
+    if (vals.daily && vals.weekly && vals.daily > vals.weekly) return 'The daily limit can\'t be more than the weekly limit.'
+    if (vals.weekly && vals.monthly && vals.weekly > vals.monthly) return 'The weekly limit can\'t be more than the monthly limit.'
+    if (vals.perTx && vals.weekly && vals.perTx > vals.weekly) return 'One payment can\'t be more than the weekly limit.'
+    if (vals.daily && vals.monthly && vals.daily > vals.monthly) return 'The daily limit can\'t be more than the monthly limit.'
+    return ''
+  })()
 
-  // Form fields for the "copy CLI command" helper
-  const [perTx,    setPerTx]    = useState('100')
-  const [daily,    setDaily]    = useState('500')
-  const [weekly,   setWeekly]   = useState('2000')
-  const [monthly,  setMonthly]  = useState('5000')
-  const [cmdCopied, setCmdCopied] = useState(false)
-
-  const validateForm = (): string[] => {
-    const errs: string[] = []
-    const tx = parseFloat(perTx) || 0
-    const d  = parseFloat(daily) || 0
-    const w  = parseFloat(weekly) || 0
-    const m  = parseFloat(monthly) || 0
-    if (tx <= 0) errs.push('Per-transaction limit must be greater than 0.')
-    if (d <= 0)  errs.push('Daily limit must be greater than 0.')
-    if (w <= 0)  errs.push('Weekly limit must be greater than 0.')
-    if (m <= 0)  errs.push('Monthly limit must be greater than 0.')
-    if (tx > d)  errs.push('Per-transaction cannot exceed daily.')
-    if (d > w)   errs.push('Daily cannot exceed weekly.')
-    if (w > m)   errs.push('Weekly cannot exceed monthly.')
-    return errs
+  const save = () => {
+    if (error) return
+    setAgentPermissions({ perTxLimit: vals.perTx, dailyLimit: vals.daily, weeklyLimit: vals.weekly, monthlyLimit: vals.monthly })
+    setSaved(true)
+    setTimeout(onClose, 700)
   }
 
-  const abortRef = useRef<AbortController | null>(null)
+  const fields = [
+    { label: 'Per payment', hint: 'The most your agent can send at once', val: perTx,   set: setPerTx   },
+    { label: 'Per day',     hint: 'Total in any 24 hours',               val: daily,   set: setDaily   },
+    { label: 'Per week',    hint: 'Total in any 7 days',                 val: weekly,  set: setWeekly  },
+    { label: 'Per month',   hint: 'Total in any 30 days',                val: monthly, set: setMonthly },
+  ]
 
-  const fetchPolicy = useCallback(async () => {
-    if (abortRef.current) abortRef.current.abort()
-    const ctrl = new AbortController()
-    abortRef.current = ctrl
-    if (!address) { setLoading(false); return }
-    setLoading(true); setCliError(null)
-    try {
-      const r = await fetch('/api/agent-wallet', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'policy-read', address, chain: chainKey }),
-        signal: ctrl.signal,
-      })
-      if (ctrl.signal.aborted) return
-      const d = await r.json() as {
-        mainnet_only?: boolean; message?: string; ok?: boolean
-        policy?: CirclePolicy; cli_error?: string
-      }
-      if (ctrl.signal.aborted) return
-      if (d.mainnet_only) {
-        setPolicy(null); setCliError(null)
-      } else if (d.ok && d.policy) {
-        setPolicy(d.policy)
-      } else {
-        setCliError(d.cli_error ?? 'Could not read policy from Circle.')
-      }
-    } catch (e) {
-      if (!ctrl.signal.aborted) setCliError(e instanceof Error ? e.message : 'Network error')
-    } finally {
-      if (!ctrl.signal.aborted) setLoading(false)
-    }
-  }, [address, chainKey])
-
-  const didMountRef = useRef(false)
-  useEffect(() => {
-    if (!didMountRef.current) { didMountRef.current = true; void fetchPolicy() }
-    return () => { abortRef.current?.abort() }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  const cliCmd = address
-    ? `circle wallet limit set \\\n  --address ${address} \\\n  --chain ${chainKey} \\\n  --policy-type stablecoin \\\n  --per-tx ${perTx} \\\n  --daily ${daily} \\\n  --weekly ${weekly} \\\n  --monthly ${monthly}`
-    : ''
-
-  const copyCmd = () => {
-    void navigator.clipboard.writeText(cliCmd)
-    setCmdCopied(true)
-    setTimeout(() => setCmdCopied(false), 2000)
-  }
-
-  const formErrors = showCmd ? validateForm() : []
-
-  const policyRow = (label: string, value: string | number | undefined) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: `1px solid ${C.bdr}` }}>
-      <span style={{ fontSize: 12, color: C.t2 }}>{label}</span>
-      <span style={{ fontSize: 12, fontWeight: 700, color: value ? C.text : C.t3, fontFamily: MONO }}>
-        {value ? `${value} USDC` : 'Not set (default)'}
-      </span>
-    </div>
-  )
-
-  return (
+  return createPortal(
     <div
-      style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Spending limits"
+      style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div style={{ width: '100%', maxWidth: 520, background: C.bg, borderRadius: '22px 22px 0 0', padding: '24px 20px 40px', maxHeight: '92vh', overflowY: 'auto' }}>
-
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Shield size={17} color={BLUE} strokeWidth={1.8} />
-            </div>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>Agent Spending Policy</div>
-              <div style={{ fontSize: 11, color: C.t3 }}>Source of truth: Circle Agent Wallet</div>
-            </div>
+      <div style={{ width: '100%', maxWidth: 520, background: C.bg, borderRadius: '22px 22px 0 0', padding: '22px 20px max(28px, env(safe-area-inset-bottom))', maxHeight: '92vh', overflowY: 'auto', boxSizing: 'border-box' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
+          <div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Spending limits</div>
+            <div style={{ fontSize: 13.5, color: C.t2, marginTop: 4, lineHeight: 1.45 }}>Your agent will never spend more than this. Leave a box empty for no limit.</div>
           </div>
-          <button onClick={onClose} style={{ width: 34, height: 34, borderRadius: 9, background: C.surf2, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-            <XIcon size={15} color={C.t2} />
+          <button onClick={onClose} aria-label="Close" style={{ width: 44, height: 44, marginRight: -8, marginTop: -8, borderRadius: 12, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <XIcon size={18} color={C.t2} />
           </button>
         </div>
 
-        {/* Mainnet-only gate */}
-        {isTestnet && (
-          <div style={{ background: 'rgba(255,149,0,0.06)', border: '1px solid rgba(255,149,0,0.22)', borderRadius: 14, padding: '14px 16px', marginBottom: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <Info size={14} color={AMBER} />
-              <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Custom spending policies require Mainnet</span>
-            </div>
-            <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.6 }}>
-              Your wallet is on <strong style={{ color: C.text }}>{blockchain || 'Arc'}</strong>.
-              Circle on-chain spending policies (per-tx, daily, weekly, monthly limits and allowlists) are supported for mainnet agent wallets only.
-              Move your agent wallet to a supported mainnet to configure Circle-enforced limits.
-            </div>
-            <div style={{ marginTop: 10, padding: '8px 12px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 10, fontSize: 11, color: C.t3 }}>
-              Supported mainnet chains: ARC, BASE, ETH, MATIC, ARB, AVAX, OP, UNI
-            </div>
-          </div>
-        )}
-
-        {/* Live policy read */}
-        {!isTestnet && (
-          <>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: C.t2, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Current Circle Policy</span>
-              <button
-                onClick={() => void fetchPolicy()}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: BLUE, fontSize: 11, display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 7, WebkitTapHighlightColor: 'transparent' }}
-              >
-                <RefreshCw size={11} /> Refresh
-              </button>
-            </div>
-
-            <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '0 16px', marginBottom: 16 }}>
-              {loading ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '16px 0', color: C.t3, fontSize: 13 }}>
-                  <Loader size={14} style={{ animation: 'spin 1s linear infinite' }} /> Reading from Circle...
-                </div>
-              ) : cliError ? (
-                <div style={{ padding: '12px 0' }}>
-                  <div style={{ fontSize: 12, color: RED, marginBottom: 6 }}>Could not read Circle policy:</div>
-                  <div style={{ fontSize: 11, color: C.t3, fontFamily: MONO, wordBreak: 'break-all' }}>{cliError}</div>
-                  <div style={{ fontSize: 11, color: C.t3, marginTop: 6 }}>
-                    Make sure your Circle CLI session is active: <code style={{ fontFamily: MONO }}>circle login</code>
-                  </div>
-                </div>
-              ) : policy ? (
-                <>
-                  {policyRow('Per transaction', policy.per_tx)}
-                  {policyRow('Daily',  policy.daily)}
-                  {policyRow('Weekly', policy.weekly)}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0' }}>
-                    <span style={{ fontSize: 12, color: C.t2 }}>Monthly</span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: policy.monthly ? C.text : C.t3, fontFamily: MONO }}>
-                      {policy.monthly ? `${policy.monthly} USDC` : 'Not set (default)'}
-                    </span>
-                  </div>
-                  {policy.origin && (
-                    <div style={{ fontSize: 10, color: C.t3, paddingBottom: 10 }}>Origin: {String(policy.origin)}</div>
-                  )}
-                </>
-              ) : (
-                <div style={{ padding: '12px 0', fontSize: 12, color: C.t3 }}>No custom policy set. Circle code defaults apply.</div>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* Set Policy section — CLI command helper */}
-        <div style={{ marginBottom: 12 }}>
-          <button
-            onClick={() => setShowCmd(v => !v)}
-            style={{ width: '100%', height: 46, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, fontSize: 13, fontWeight: 700, color: BLUE, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, WebkitTapHighlightColor: 'transparent' }}
-          >
-            <Settings size={14} color={BLUE} strokeWidth={2} />
-            {showCmd ? 'Hide' : 'Set Policy (via Circle CLI)'}
-            <ChevronDown size={13} color={BLUE} style={{ transform: showCmd ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-          </button>
-        </div>
-
-        {showCmd && (
-          <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '16px', marginBottom: 16 }}>
-            <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.6, marginBottom: 14 }}>
-              Circle requires a <strong style={{ color: C.text }}>human OTP confirmation</strong> to set spending policies. For security, this cannot be done automatically.
-              Enter your desired limits, copy the command, and run it in your terminal. Circle will send an OTP to your agent session email.
-            </div>
-
-            {/* Limit inputs */}
-            {[
-              { label: 'Per transaction (USDC)', hint: 'Max per single transfer or service call', val: perTx, set: setPerTx },
-              { label: 'Daily (USDC)',            hint: 'Rolling 24-hour cap',                   val: daily, set: setDaily },
-              { label: 'Weekly (USDC)',           hint: 'Rolling 7-day cap',                     val: weekly, set: setWeekly },
-              { label: 'Monthly (USDC)',          hint: 'Rolling 30-day cap',                    val: monthly, set: setMonthly },
-            ].map(({ label, hint, val, set }) => (
-              <div key={label} style={{ marginBottom: 10 }}>
-                <div style={{ fontSize: 11, color: C.t2, marginBottom: 4 }}>{label}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 14 }}>
+          {fields.map(f => (
+            <label key={f.label} style={{ display: 'block' }}>
+              <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: C.text }}>{f.label}</span>
+              <span style={{ display: 'block', fontSize: 12.5, color: C.t3, margin: '1px 0 6px' }}>{f.hint}</span>
+              <span style={{ position: 'relative', display: 'block' }}>
                 <input
-                  type="number" min="0" step="0.01" value={val}
-                  onChange={e => set(e.target.value)}
-                  style={{ width: '100%', padding: '9px 12px', border: `1px solid ${C.bdr}`, borderRadius: 10, fontFamily: F, fontSize: 13, fontWeight: 600, color: C.text, background: C.surf2, outline: 'none', boxSizing: 'border-box' }}
+                  type="text" inputMode="decimal" placeholder="No limit" value={f.val}
+                  onChange={e => f.set(e.target.value.replace(/[^0-9.]/g, ''))}
+                  style={{ width: '100%', boxSizing: 'border-box', height: 52, padding: '0 64px 0 14px', border: `1px solid ${C.bdr}`, borderRadius: 14, fontFamily: F, fontSize: 17, fontWeight: 600, color: C.text, background: C.surf, outline: 'none' }}
                 />
-                <div style={{ fontSize: 10, color: C.t3, marginTop: 2 }}>{hint}</div>
-              </div>
-            ))}
+                <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 13, fontWeight: 600, color: C.t3 }}>USDC</span>
+              </span>
+            </label>
+          ))}
+        </div>
 
-            {formErrors.length > 0 && (
-              <div style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.22)', borderRadius: 10, padding: '10px 12px', marginBottom: 12 }}>
-                {formErrors.map((e, i) => <div key={i} style={{ fontSize: 11, color: RED, lineHeight: 1.5 }}>• {e}</div>)}
-              </div>
-            )}
+        {error && <div role="alert" style={{ fontSize: 13, color: RED, marginBottom: 12 }}>{error}</div>}
 
-            <div style={{ fontSize: 11, color: C.t3, marginBottom: 8 }}>Rule: per-tx ≤ daily ≤ weekly ≤ monthly</div>
+        <button
+          onClick={save}
+          disabled={!!error || saved}
+          style={{ width: '100%', minHeight: 54, border: 'none', borderRadius: 16, background: error ? C.surf2 : saved ? GREEN : BLUE, color: error ? C.t3 : '#fff', fontFamily: F, fontSize: 16, fontWeight: 700, cursor: error ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+        >
+          {saved ? <><Check size={18} /> Saved</> : 'Save limits'}
+        </button>
 
-            {/* CLI command block */}
-            <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 12, padding: '12px 14px', marginBottom: 12, position: 'relative' }}>
-              <pre style={{ margin: 0, fontSize: 11, color: C.text, fontFamily: MONO, whiteSpace: 'pre-wrap', wordBreak: 'break-all', lineHeight: 1.7 }}>{cliCmd}</pre>
-            </div>
-
-            <button
-              onClick={formErrors.length === 0 ? copyCmd : undefined}
-              disabled={formErrors.length > 0}
-              style={{ width: '100%', height: 46, background: formErrors.length > 0 ? C.surf2 : BLUE, border: 'none', borderRadius: 12, fontSize: 13, fontWeight: 700, color: formErrors.length > 0 ? C.t3 : '#fff', fontFamily: F, cursor: formErrors.length > 0 ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'background 0.15s', WebkitTapHighlightColor: 'transparent' }}
-            >
-              {cmdCopied ? <><Check size={14} /> Copied!</> : <><Copy size={14} /> Copy Command</>}
-            </button>
-
-            <div style={{ marginTop: 12, fontSize: 11, color: C.t3, lineHeight: 1.6 }}>
-              After running the command and entering the OTP, click Refresh above to read the updated policy from Circle.
-            </div>
-          </div>
-        )}
-
-        {/* Source of truth note */}
-        <div style={{ fontSize: 11, color: C.t3, lineHeight: 1.6, textAlign: 'center', padding: '0 4px' }}>
-          Circle is the source of truth for all spending policy limits. Policy data is read directly from Circle. NAN never stores or simulates policy values.
+        <div style={{ marginTop: 12, fontSize: 12.5, color: C.t3, textAlign: 'center', lineHeight: 1.5 }}>
+          These apply to everything your agent pays or sends through NAN.
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -1432,7 +1252,7 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
           .filter(e => new Date(e.timestamp ?? 0).getTime() >= cutoff)
           .reduce((s, e) => s + (e.amount_usdc ?? 0), 0)
         // Read daily limit from appStore policy — default 20 USDC if not set
-        const dailyLimit = 20 // TODO: read from policy when store exposes it
+        const dailyLimit = agentPermissions.dailyLimit
         const pct = Math.min(100, dailyLimit > 0 ? (daySpent / dailyLimit) * 100 : 0)
         const barColor = pct >= 90 ? RED : pct >= 70 ? AMBER : GREEN
         if (daySpent === 0 && balance === 0) return null
@@ -1636,7 +1456,7 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
               <Shield size={20} color={BLUE} strokeWidth={1.9} />
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>Spending limits</span>
-                <span style={{ display: 'block', fontSize: 12.5, color: C.t3, marginTop: 1 }}>{totalSpent.toFixed(2)} USDC spent so far</span>
+                <span style={{ display: 'block', fontSize: 12.5, color: C.t3, marginTop: 1 }}>{agentPermissions.perTxLimit > 0 ? `${agentPermissions.perTxLimit} per payment` : 'No per-payment limit'}{agentPermissions.dailyLimit > 0 ? ` · ${agentPermissions.dailyLimit} per day` : ''}</span>
               </span>
             </span>
             <ChevronRight size={18} color={C.t3} />
