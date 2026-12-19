@@ -59,7 +59,7 @@ export function SendToBank() {
   const env: WagmiEnv = useMemo(() => ({ address, chainId, connector, switchChainAsync }), [address, chainId, connector, switchChainAsync])
   const balance = parseFloat(String(useAppStore(s => s.mainWalletBalance) ?? '0')) || 0
 
-  const [limits, setLimits] = useState<RampStatus>({ configured: true, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 200 })
+  const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 200 })
   const [banks, setBanks] = useState<Bank[]>([])
   const [stage, setStage] = useState<Stage>('form')
   const [mode, setMode] = useState<Mode>('ngn')
@@ -127,13 +127,14 @@ export function SendToBank() {
   useEffect(() => {
     setHolder(null); setHolderError(''); setTypedName('')
     if (!bankCode || !/^\d{10}$/.test(acct)) { setHolderState('idle'); return }
+    if (!limits.configured) { setHolderState('manual'); return } // preview: names cannot be looked up yet
     let live = true
     setHolderState('checking')
     verifyAccount(bankCode, acct)
       .then(name => { if (!live) return; setHolder(name); setHolderState(name ? 'ok' : 'manual') })
       .catch(e => { if (!live) return; setHolderState('bad'); setHolderError(e instanceof Error ? e.message : 'Could not verify that account.') })
     return () => { live = false }
-  }, [bankCode, acct])
+  }, [bankCode, acct, limits.configured])
 
   // Countdown on an open quote
   useEffect(() => {
@@ -156,8 +157,8 @@ export function SendToBank() {
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
   // Bigger payouts need a verified person (the server also counts what was already sent today)
   const kycWanted = kycAsked || (!!quote && quote.amountUsdc > limits.kycFreeUsdc)
-  const kycBlocked = kycWanted && kyc.status !== 'verified'
-  const canReview = !!quote && !outOfRange && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy && !kycBlocked
+  const kycBlocked = kycWanted && limits.configured && kyc.status !== 'verified'
+  const canReview = limits.configured && !!quote && !outOfRange && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy && !kycBlocked
 
   const review = async () => {
     setError(''); setBusy(true)
@@ -277,6 +278,11 @@ export function SendToBank() {
   // ── form ───────────────────────────────────────────────────────────────────
   return (
     <div>
+      {!limits.configured && (
+        <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.18)', marginBottom: 14, fontSize: 13, color: T2, lineHeight: 1.55 }}>
+          <b style={{ color: TEXT }}>Preview.</b> Payouts switch on automatically once our payout partner is connected. You can look around now, but nothing can be sent yet.
+        </div>
+      )}
       <Card>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
           {([['ngn', 'They receive ₦'], ['usdc', 'I send USDC']] as const).map(([m, t]) => (
@@ -313,11 +319,11 @@ export function SendToBank() {
         <input value={memo} onChange={e => setMemo(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note" style={{ ...field, marginTop: 10 }} />
       </Card>
 
-      {kycWanted && <KycCard address={payerAddressSafe(env)} status={kyc} freeUsdc={limits.kycFreeUsdc} onChange={setKyc} />}
+      {kycWanted && limits.configured && <KycCard address={payerAddressSafe(env)} status={kyc} freeUsdc={limits.kycFreeUsdc} onChange={setKyc} />}
 
       {error && !(kycBlocked && /identity check/i.test(error)) && <Err text={error} />}
       {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
-      <Button onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : 'Review payment'}</Button>
+      <Button onClick={() => void review()} disabled={!canReview}>{!limits.configured ? 'Opens when our payout partner connects' : busy ? 'Preparing…' : 'Review payment'}</Button>
 
       {history.length > 0 && (
         <div style={{ marginTop: 24 }}>

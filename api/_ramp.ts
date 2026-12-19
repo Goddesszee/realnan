@@ -99,6 +99,8 @@ async function allow(bucket: string, max: number, seconds: number): Promise<bool
 
 const fail = (res: VercelResponse, status: number, error: string) => res.status(status).json({ success: false, error })
 
+const PREVIEW_BANKS = ['Access Bank', 'Ecobank', 'Fidelity Bank', 'First Bank', 'FCMB', 'GTBank', 'Kuda', 'Moniepoint', 'OPay', 'PalmPay', 'Polaris Bank', 'Stanbic IBTC', 'Sterling Bank', 'UBA', 'Union Bank', 'Wema Bank', 'Zenith Bank']
+
 export async function handleRamp(req: VercelRequest, res: VercelResponse) {
   const action = String(req.query.action ?? req.body?.action ?? '')
   const body = (req.body ?? {}) as Record<string, unknown>
@@ -121,6 +123,23 @@ export async function handleRamp(req: VercelRequest, res: VercelResponse) {
       if (r.ok && r.data) await saveOrder(applyPartner(o, r.data))
     }
     return res.status(200).json({ success: true, signed })
+  }
+
+  // Until the payout partner is connected, show the screen with a sample bank list and the live rate
+  // so people can see what is coming. Nothing can be paid out in this state.
+  if (!paycrestConfigured() && action === 'banks') {
+    const banks = PREVIEW_BANKS.map(name => ({ name, code: name.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) }))
+    return res.status(200).json({ success: true, banks, preview: true })
+  }
+  if (action === 'quote') {
+    const usdc = num(body.amountUsdc), ngn = num(body.amountNgn)
+    if (!(usdc > 0) && !(ngn > 0)) return fail(res, 400, 'Enter an amount.')
+    const probe = usdc > 0 ? usdc : 50
+    const rate = await payoutRate(probe)
+    if (!rate) return fail(res, 502, 'The payout rate is not available right now. Please try again.')
+    const amountUsdc = usdc > 0 ? usdc : ngn / rate
+    const amountNgn = ngn > 0 ? ngn : usdc * rate
+    return res.status(200).json({ success: true, rate, amountUsdc: Number(amountUsdc.toFixed(6)), amountNgn: Math.round(amountNgn), minNgn: MIN_NGN(), maxUsdc: MAX_USDC() })
   }
 
   if (!paycrestConfigured()) return fail(res, 503, 'Naira payouts are not switched on yet.')
@@ -151,17 +170,6 @@ export async function handleRamp(req: VercelRequest, res: VercelResponse) {
     } catch (e) {
       return fail(res, 422, e instanceof Error ? e.message : 'Could not verify that account.')
     }
-  }
-
-  if (action === 'quote') {
-    const usdc = num(body.amountUsdc), ngn = num(body.amountNgn)
-    if (!(usdc > 0) && !(ngn > 0)) return fail(res, 400, 'Enter an amount.')
-    const probe = usdc > 0 ? usdc : 50
-    const rate = await payoutRate(probe)
-    if (!rate) return fail(res, 502, 'The payout rate is not available right now. Please try again.')
-    const amountUsdc = usdc > 0 ? usdc : ngn / rate
-    const amountNgn = ngn > 0 ? ngn : usdc * rate
-    return res.status(200).json({ success: true, rate, amountUsdc: Number(amountUsdc.toFixed(6)), amountNgn: Math.round(amountNgn), minNgn: MIN_NGN(), maxUsdc: MAX_USDC() })
   }
 
   if (action === 'create') {

@@ -21,7 +21,6 @@ const T3    = 'var(--nan-text3)'
 
 const NGN_PRESETS  = [5000, 20000, 50000, 100000]
 const USDC_PRESETS = [10, 25, 50, 100]
-const BANKS = ['Access Bank', 'Citibank', 'Ecobank', 'Fidelity Bank', 'First Bank', 'FCMB', 'GTBank', 'Kuda', 'Moniepoint', 'OPay', 'PalmPay', 'Polaris Bank', 'Stanbic IBTC', 'Sterling Bank', 'UBA', 'Union Bank', 'Wema Bank', 'Zenith Bank']
 
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
 
@@ -32,21 +31,17 @@ const label: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: T3, t
 const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '12px 14px', minHeight: 46, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 15, outline: 'none' }
 
 export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | 'out'; initialMethod?: 'bank' | 'opay' }) {
-  const { setActiveView, mainWalletBalance } = useAppStore()
+  const { setActiveView } = useAppStore()
   const rate = useFxRate('NGN') // naira per 1 USD (display estimate)
   const [configured, setConfigured] = useState<boolean | null>(null)
   const [method, setMethod] = useState<'bank' | 'opay'>(initialMethod)
   const [amount, setAmount] = useState('')
-  const [bank, setBank] = useState('')
-  const [acct, setAcct] = useState('')
 
   useEffect(() => { let live = true; void fetchRampStatus().then(s => { if (live) setConfigured(s.configured) }); return () => { live = false } }, [])
 
   const n = parseFloat(amount) || 0
   const estimate = rate && n > 0 ? (mode === 'in' ? n / rate : n * rate) : null
-  const available = parseFloat(String(mainWalletBalance ?? '0')) || 0
-  const acctOk = /^\d{10}$/.test(acct)
-  const live = mode === 'out' && configured === true
+  const live = mode === 'out'
   const title = mode === 'in' ? 'Add money with naira' : live ? 'Send to a bank account' : 'Cash out to naira'
   const presets = mode === 'in' ? NGN_PRESETS : USDC_PRESETS
 
@@ -63,7 +58,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
         </div>
       </div>
 
-      {live ? <SendToBank /> : (<>
+      {mode === 'out' ? <SendToBank /> : (<>
       {mode === 'in' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
           {([['bank', 'Bank transfer', Landmark], ['opay', 'OPay', Smartphone]] as const).map(([id, name, Icon]) => {
@@ -90,24 +85,12 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
             </button>
           ))}
         </div>
-        {mode === 'out' && <div style={{ fontSize: 12, color: T3, marginTop: 10 }}>Available on Arc: {fmt(available)} USDC</div>}
         <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 14, color: T2 }}>
           {mode === 'in' ? 'You get about ' : 'You receive about '}
           <b style={{ color: TEXT }}>{estimate === null ? '-' : mode === 'in' ? `${fmt(estimate)} USDC` : `₦${fmt(estimate, 0)}`}</b>
           {rate ? <div style={{ fontSize: 12, color: T3, marginTop: 4 }}>At today's rate: $1 ≈ ₦{fmt(rate, 0)}</div> : null}
         </div>
       </Card>
-
-      {mode === 'out' && (
-        <Card>
-          <div style={label}>Pay out to</div>
-          <input value={bank} onChange={e => setBank(e.target.value)} list="nan-banks" placeholder="Bank name" aria-label="Bank name" style={{ ...input, marginBottom: 10 }} />
-          <datalist id="nan-banks">{BANKS.map(b => <option key={b} value={b} />)}</datalist>
-          <input value={acct} onChange={e => setAcct(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder="Account number (10 digits)" aria-label="Account number" style={input} />
-          {acct.length > 0 && !acctOk && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 6 }}>Account numbers have 10 digits.</div>}
-          <div style={{ fontSize: 12, color: T3, marginTop: 10 }}>Our partner checks that the account name matches yours before paying out.</div>
-        </Card>
-      )}
 
       {mode === 'in' && (
         <Card>

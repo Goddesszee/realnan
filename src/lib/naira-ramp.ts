@@ -1,17 +1,17 @@
 /**
  * Naira on/off-ramp switch.
- * Hidden for everyone until a licensed partner is connected. To preview the screens on one device,
- * open the app once with ?naira=1 on the end of the address (?naira=0 turns it off again); to turn on
- * for all users, set the Vercel env var VITE_NAIRA_RAMP=on.
+ * The screens are visible to everyone. Until a payout partner is connected on the server they show a
+ * preview and cannot move money; they start working on their own once PAYCREST_API_KEY is set.
+ * To hide them again, set the Vercel env var VITE_NAIRA_RAMP=off (or open the app with ?naira=0 on one device).
  */
 export function nairaRampVisible(): boolean {
   try {
-    if (import.meta.env.VITE_NAIRA_RAMP === 'on') return true
+    if (import.meta.env.VITE_NAIRA_RAMP === 'off') return false
     const q = new URLSearchParams(window.location.search).get('naira')
-    if (q === '1') localStorage.setItem('nan_flag_naira', '1')
-    if (q === '0') localStorage.removeItem('nan_flag_naira')
-    return localStorage.getItem('nan_flag_naira') === '1'
-  } catch { return false }
+    if (q === '0') localStorage.setItem('nan_flag_naira', '0')
+    if (q === '1') localStorage.removeItem('nan_flag_naira')
+    return localStorage.getItem('nan_flag_naira') !== '0'
+  } catch { return true }
 }
 
 export interface RampStatus { configured: boolean; minNgn: number; maxUsdc: number; kycFreeUsdc: number }
