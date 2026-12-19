@@ -8,6 +8,7 @@ import { ArrowLeft, Landmark, Smartphone, Info } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useFxRate, currencyFlag } from '../../lib/display-currency'
 import { fetchRampStatus } from '../../lib/naira-ramp'
+import { SendToBank } from '../ramp/SendToBank'
 
 const F     = "'Inter', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
@@ -45,7 +46,8 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
   const estimate = rate && n > 0 ? (mode === 'in' ? n / rate : n * rate) : null
   const available = parseFloat(String(mainWalletBalance ?? '0')) || 0
   const acctOk = /^\d{10}$/.test(acct)
-  const title = mode === 'in' ? 'Add money with naira' : 'Cash out to naira'
+  const live = mode === 'out' && configured === true
+  const title = mode === 'in' ? 'Add money with naira' : live ? 'Send to a bank account' : 'Cash out to naira'
   const presets = mode === 'in' ? NGN_PRESETS : USDC_PRESETS
 
   return (
@@ -57,10 +59,11 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
         </button>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', color: TEXT, margin: 0 }}>{title}</h1>
-          <div style={{ fontSize: 13, color: T3 }}>{currencyFlag('NGN')} Nigerian naira · USDC on Arc</div>
+          <div style={{ fontSize: 13, color: T3 }}>{currencyFlag('NGN')} {live ? 'Spend USDC, they get naira in any Nigerian bank' : 'Nigerian naira · USDC on Arc'}</div>
         </div>
       </div>
 
+      {live ? <SendToBank /> : (<>
       {mode === 'in' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
           {([['bank', 'Bank transfer', Landmark], ['opay', 'OPay', Smartphone]] as const).map(([id, name, Icon]) => {
@@ -130,6 +133,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
         style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: BLUE, color: '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, opacity: 0.45, cursor: 'not-allowed' }}>
         {configured === null ? 'Checking…' : 'Launching soon'}
       </button>
+      </>)}
     </div>
   )
 }

@@ -445,7 +445,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
   // The client reads the stream line-by-line, shows the PIN popup for each challenge,
   // and waits for the next line. The Vercel function stays open for the full bridge.
   if (action === 'ucw-bridge-stream') {
-    const { userToken, walletAddress, walletId, fromChain, destChain, amount, accountType: walletAccountType, recipientAddress } = body
+    const { userToken, walletAddress, walletId, fromChain, destChain, amount, accountType: walletAccountType, recipientAddress, skipPlatformFee } = body
     if (!userToken || !walletAddress || !walletId || !destChain || !amount)
       return err(res, 400, 'userToken, walletAddress, walletId, destChain, amount required')
 
@@ -525,7 +525,8 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
         from: { adapter, chain: srcChain },
         to:   useFwd ? { chain: dstChain, recipientAddress: String(recipientAddress), useForwarder: true } : { adapter, chain: dstChain },
         amount,
-        config: { ...bridgeFeeCfg(String(amount)) },
+        // Naira payouts earn their fee through the payout partner, so no second bridge fee is added on top.
+        config: skipPlatformFee ? {} : { ...bridgeFeeCfg(String(amount)) },
           } as never) as typeof result
           break
         } catch (e) {

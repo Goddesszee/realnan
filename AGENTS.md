@@ -87,3 +87,12 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - NAN name pay links: "I have sent the payment" now checks the hash on Arc through GET/POST /api/pay-proof (api/community.ts, verifyPaymentTo in api/_txverify.ts) and shows a verified screen. Shareable proof link: /@name?proof=<txHash>, re-checked every time it is opened.
 - NAN name pay links, Card / Arc / Any chain tabs have "I have already paid": GET/POST /api/pay-arrival looks for a USDC arrival at the recipient (up to 4 x 5000 blocks, within 2.5h) and shows the verified screen; a pasted Arc hash is also accepted. Cross-chain hashes fall back to the explorer link when Arc does not know them.
 - Shops: `?shop=` links open a public storefront (ShopPage). The catalog is inside the link (src/lib/shop.ts), edited in Sell safely > Shop and saved per wallet on the device. Buy opens the safe checkout (?safe=). SellerBadge shows completed sales from the newest 100 escrow orders. Pay links and shop links show a QR code.
+
+## Send to bank (naira payouts via Paycrest)
+- Screen: `cashout` view (`SendToBank.tsx`). Spend USDC on Arc, the receiver gets naira in any Nigerian bank account.
+- Paycrest does not list Arc, so the USDC is bridged Arc -> Base straight into the order's deposit address (Circle forwarding service). The amount bridged is grossed up so the exact `amountToTransfer` arrives (`src/lib/ramp-math.ts`).
+- Server: `api/_paycrest.ts` (partner client) and `api/_ramp.ts` (routes), reached through `/api/naira-ramp` -> `api/misc.ts`. Orders are kept in Redis (`ramp:order:<id>`).
+- Vercel env vars: `PAYCREST_API_KEY` (required, switches the server side on), `PAYCREST_API_SECRET` (webhook signature check), `VITE_NAIRA_RAMP=on` (shows the screens). Optional: `RAMP_MIN_NGN` (500), `RAMP_MAX_USDC` (50000), `RAMP_DAILY_USDC` (250000), `RAMP_FEE_PERCENT` (0, paid to `FEE_WALLET`), `PAYCREST_BASE_URL`.
+- Paycrest dashboard: set the webhook URL to `https://nanarc.xyz/api/naira-ramp?action=webhook`. Webhooks only trigger a re-read of the order with our own key, so the payload is never trusted.
+- Needs Redis (orders, daily limits). Email-wallet users get a one-time Base wallet (PIN) used as the refund address.
+- Not yet tested against the live partner: run one small order with real keys first (see docs/send-to-bank.md).

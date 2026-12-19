@@ -1,0 +1,319 @@
+/**
+ * SendToBank - spend USDC, the receiver gets naira in the Nigerian bank account of their choice.
+ * The payout partner (Paycrest) pays the bank; NAN bridges the USDC from Arc to the partner's deposit
+ * address and tracks the order until the bank has been paid.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAccount, useSwitchChain } from 'wagmi'
+import { AlertTriangle, Check, CircleDot, Loader2 } from 'lucide-react'
+import { useAppStore } from '../../store/appStore'
+import {
+  createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
+  phaseLabel, verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
+} from '../../lib/naira-ramp'
+import { bridgeToDepositAddress, fetchBridgeCost, formatUsdc, grossForNet, payerAddress, refundAddressOnBase } from '../../lib/ramp-fund'
+import type { WagmiEnv } from '../../lib/agent-exec'
+
+const F = "'Inter', -apple-system, sans-serif"
+const SURF = 'var(--nan-surface)', SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
+const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
+const RED = '#EF4444', GREEN = '#10B981'
+const ACTIVE_KEY = 'nan_ramp_active'
+
+const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
+const label: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }
+const field: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '12px 14px', minHeight: 46, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 15, outline: 'none' }
+
+function Card({ children }: { children: React.ReactNode }) {
+  return <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 14, padding: 16, marginBottom: 14 }}>{children}</div>
+}
+function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
+  return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', fontSize: 14 }}><span style={{ color: T2 }}>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
+}
+function Button({ children, onClick, disabled, ghost }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; ghost?: boolean }) {
+  return (
+    <button onClick={onClick} disabled={disabled}
+      style={{ width: '100%', height: 50, borderRadius: 14, border: ghost ? `1px solid ${BDR}` : 'none', background: ghost ? SURF : BLUE, color: ghost ? TEXT : '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, opacity: disabled ? 0.45 : 1, cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      {children}
+    </button>
+  )
+}
+const Err = ({ text }: { text: string }) => (
+  <div role="alert" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 12, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', color: RED, fontSize: 13, lineHeight: 1.5, marginBottom: 14 }}>
+    <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} /> <span>{text}</span>
+  </div>
+)
+
+type Stage = 'form' | 'review' | 'paying' | 'tracking'
+type Mode = 'usdc' | 'ngn'
+
+export function SendToBank() {
+  const { address, chainId, connector } = useAccount()
+  const { switchChainAsync } = useSwitchChain()
+  const env: WagmiEnv = useMemo(() => ({ address, chainId, connector, switchChainAsync }), [address, chainId, connector, switchChainAsync])
+  const balance = parseFloat(String(useAppStore(s => s.mainWalletBalance) ?? '0')) || 0
+
+  const [limits, setLimits] = useState<RampStatus>({ configured: true, minNgn: 500, maxUsdc: 50_000 })
+  const [banks, setBanks] = useState<Bank[]>([])
+  const [stage, setStage] = useState<Stage>('form')
+  const [mode, setMode] = useState<Mode>('ngn')
+  const [amount, setAmount] = useState('')
+  const [bankCode, setBankCode] = useState('')
+  const [acct, setAcct] = useState('')
+  const [holder, setHolder] = useState<string | null>(null)
+  const [typedName, setTypedName] = useState('')
+  const [holderState, setHolderState] = useState<'idle' | 'checking' | 'ok' | 'manual' | 'bad'>('idle')
+  const [holderError, setHolderError] = useState('')
+  const [memo, setMemo] = useState('')
+  const [quote, setQuote] = useState<RampQuote | null>(null)
+  const [quoteError, setQuoteError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [progress, setProgress] = useState('')
+  const [order, setOrder] = useState<RampOrder | null>(null)
+  const [gross, setGross] = useState(0)
+  const [secondsLeft, setSecondsLeft] = useState(0)
+  const [history, setHistory] = useState<RampOrder[]>([])
+  const payingRef = useRef(false)
+
+  const bank = banks.find(b => b.code === bankCode)
+  const n = parseFloat(amount) || 0
+
+  // Banks and limits
+  useEffect(() => {
+    let live = true
+    void fetchRampStatus().then(s => { if (live) setLimits(s) })
+    void fetchBanks().then(b => { if (live) setBanks(b) }).catch(() => { if (live) setError('Could not load the list of banks. Please refresh.') })
+    return () => { live = false }
+  }, [])
+
+  const loadHistory = useCallback(() => {
+    try { void fetchRampOrders(payerAddress(env)).then(setHistory).catch(() => undefined) } catch { /* not signed in */ }
+  }, [env])
+  useEffect(() => { loadHistory() }, [loadHistory])
+
+  // Resume an unfinished payout after a reload
+  useEffect(() => {
+    let id = ''
+    try { id = sessionStorage.getItem(ACTIVE_KEY) ?? '' } catch { /* storage blocked */ }
+    if (!id) return
+    try { void fetchRampOrder(id, payerAddress(env)).then(o => { setOrder(o); setStage('tracking') }).catch(() => sessionStorage.removeItem(ACTIVE_KEY)) } catch { /* not signed in */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Live rate for what they typed
+  useEffect(() => {
+    if (!(n > 0)) { setQuote(null); setQuoteError(''); return }
+    const t = setTimeout(() => {
+      fetchQuote(mode === 'usdc' ? { amountUsdc: n } : { amountNgn: n })
+        .then(q => { setQuote(q); setQuoteError('') })
+        .catch(e => { setQuote(null); setQuoteError(e instanceof Error ? e.message : 'Rate unavailable') })
+    }, 400)
+    return () => clearTimeout(t)
+  }, [n, mode])
+
+  // Check the account name as soon as bank and number are complete
+  useEffect(() => {
+    setHolder(null); setHolderError(''); setTypedName('')
+    if (!bankCode || !/^\d{10}$/.test(acct)) { setHolderState('idle'); return }
+    let live = true
+    setHolderState('checking')
+    verifyAccount(bankCode, acct)
+      .then(name => { if (!live) return; setHolder(name); setHolderState(name ? 'ok' : 'manual') })
+      .catch(e => { if (!live) return; setHolderState('bad'); setHolderError(e instanceof Error ? e.message : 'Could not verify that account.') })
+    return () => { live = false }
+  }, [bankCode, acct])
+
+  // Countdown on an open quote
+  useEffect(() => {
+    if (!order || (stage !== 'review' && stage !== 'paying')) return
+    const tick = () => setSecondsLeft(Math.max(0, Math.floor((new Date(order.validUntil).getTime() - Date.now()) / 1000)))
+    tick(); const t = setInterval(tick, 1000); return () => clearInterval(t)
+  }, [order, stage])
+
+  // Follow the order until the bank is paid
+  useEffect(() => {
+    if (stage !== 'tracking' || !order || isFinalPhase(order.phase)) return
+    const t = setInterval(() => {
+      fetchRampOrder(order.id, order.address).then(o => { setOrder(o); if (isFinalPhase(o.phase)) { try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ } loadHistory() } }).catch(() => undefined)
+    }, 5000)
+    return () => clearInterval(t)
+  }, [stage, order, loadHistory])
+
+  const usdcNeeded = quote?.amountUsdc ?? 0
+  const outOfRange = quote ? (quote.amountNgn < limits.minNgn ? `The smallest payout is ₦${limits.minNgn.toLocaleString('en')}.` : quote.amountUsdc > limits.maxUsdc ? `The largest single payout is ${limits.maxUsdc.toLocaleString('en')} USDC.` : '') : ''
+  const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
+  const canReview = !!quote && !outOfRange && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy
+
+  const review = async () => {
+    setError(''); setBusy(true)
+    try {
+      const notify = (m: string) => setProgress(m)
+      const payer = payerAddress(env)
+      const refund = await refundAddressOnBase(env, notify)
+      setProgress('Getting your exact quote…')
+      const o = await createRampOrder({
+        address: payer, refundAddress: refund, institution: bankCode, bankName: bank?.name ?? '',
+        accountIdentifier: acct, accountName: typedName || undefined, memo: memo.trim() || undefined,
+        ...(mode === 'usdc' ? { amountUsdc: n } : { amountNgn: n }),
+      })
+      const cost = await fetchBridgeCost()
+      setGross(grossForNet(parseFloat(o.amountToTransfer), cost))
+      setOrder(o); setStage('review')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not prepare the payment.')
+    } finally { setBusy(false); setProgress('') }
+  }
+
+  const pay = async () => {
+    if (!order || payingRef.current) return
+    payingRef.current = true
+    setError(''); setBusy(true); setStage('paying'); setProgress('Starting the payment…')
+    try {
+      try { sessionStorage.setItem(ACTIVE_KEY, order.id) } catch { /* ignore */ }
+      const tx = await bridgeToDepositAddress({ receiveAddress: order.receiveAddress, gross: formatUsdc(gross), env, notify: setProgress })
+      useAppStore.getState().addActivity({
+        type: 'sent', description: `Naira payout to ${order.accountName}`, amount: gross, sign: '-',
+        status: 'confirmed', counterparty: `${order.bankName} ••${order.accountLast4}`, txHash: tx || undefined,
+      })
+      setStage('tracking')
+    } catch (e) {
+      try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
+      const m = e instanceof Error ? e.message : 'The payment did not go through.'
+      setError(/reject|denied|cancel/i.test(m) ? 'You cancelled the payment. Nothing was sent.' : m)
+      setStage('review')
+    } finally { payingRef.current = false; setBusy(false); setProgress('') }
+  }
+
+  const reset = () => {
+    try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
+    setStage('form'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setGross(0)
+  }
+
+  // ── tracking ───────────────────────────────────────────────────────────────
+  if (stage === 'tracking' && order) {
+    const done = order.phase === 'paid'
+    const bad = order.phase === 'refunded' || order.phase === 'expired' || order.phase === 'refunding'
+    const steps = [
+      { t: 'USDC sent from your wallet', on: true },
+      { t: 'Received by our payout partner', on: order.phase !== 'awaiting_deposit' },
+      { t: 'Bank account paid', on: done },
+    ]
+    return (
+      <div>
+        <Card>
+          <div style={{ textAlign: 'center', padding: '8px 0 14px' }}>
+            <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: done ? 'rgba(16,185,129,0.12)' : bad ? 'rgba(239,68,68,0.10)' : 'rgba(22,119,255,0.10)' }}>
+              {done ? <Check size={28} color={GREEN} /> : bad ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
+            </div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: TEXT }}>₦{fmt(parseFloat(order.naira), 0)}</div>
+            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{phaseLabel(order.phase)}</div>
+          </div>
+          {!bad && steps.map(s => (
+            <div key={s.t} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 14, color: s.on ? TEXT : T3 }}>
+              {s.on ? <Check size={16} color={GREEN} /> : <CircleDot size={16} color={T3} />} {s.t}
+            </div>
+          ))}
+          <div style={{ borderTop: `1px solid ${BDR}`, marginTop: 10, paddingTop: 8 }}>
+            <Row k="To" v={order.accountName} />
+            <Row k="Bank" v={`${order.bankName || 'Bank'} ••${order.accountLast4}`} />
+            {order.paymentReference && <Row k="Bank reference" v={order.paymentReference} />}
+          </div>
+          {order.phase === 'expired' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>The payment did not arrive in time, so nothing was paid out. If USDC left your wallet, it is returned automatically.</div>}
+          {order.phase === 'refunded' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>The payout could not be completed and your USDC was refunded to your wallet on Base.</div>}
+        </Card>
+        {isFinalPhase(order.phase) && <Button onClick={reset}>Send another payment</Button>}
+      </div>
+    )
+  }
+
+  // ── review / paying ────────────────────────────────────────────────────────
+  if ((stage === 'review' || stage === 'paying') && order) {
+    const short = balance < gross
+    const expired = secondsLeft <= 0
+    const tight = secondsLeft > 0 && secondsLeft < 60
+    return (
+      <div>
+        <Card>
+          <div style={label}>Review</div>
+          <Row k="They receive" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
+          <Row k="To" v={order.accountName} />
+          <Row k="Bank" v={`${order.bankName || 'Bank'} ••${order.accountLast4}`} />
+          <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
+          <Row k="You pay" v={`${fmt(gross, 4)} USDC`} strong />
+          <div style={{ fontSize: 12, color: T3, lineHeight: 1.5 }}>Includes the payout partner's fee and the network fee for moving your USDC from Arc. Rate: $1 ≈ ₦{fmt(parseFloat(order.rate), 0)}.</div>
+        </Card>
+        {short && <Err text={`You need about ${fmt(gross, 2)} USDC and have ${fmt(balance, 2)}. Add money first.`} />}
+        {expired && stage === 'review' && <Err text="This quote has expired. Go back and start again for a fresh rate." />}
+        {tight && stage === 'review' && <Err text="This quote is about to expire. Pay now, or go back for a fresh one." />}
+        {error && <Err text={error} />}
+        {stage === 'paying' && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress}</div>}
+        <div style={{ fontSize: 12, color: T3, textAlign: 'center', marginBottom: 10 }}>{expired ? 'Quote expired' : `Quote valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}</div>
+        <Button onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying'}>{stage === 'paying' ? 'Paying…' : `Pay ${fmt(gross, 2)} USDC`}</Button>
+        <div style={{ height: 10 }} />
+        <Button ghost onClick={reset} disabled={stage === 'paying'}>Back</Button>
+      </div>
+    )
+  }
+
+  // ── form ───────────────────────────────────────────────────────────────────
+  return (
+    <div>
+      <Card>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+          {([['ngn', 'They receive ₦'], ['usdc', 'I send USDC']] as const).map(([m, t]) => (
+            <button key={m} onClick={() => { setMode(m); setAmount('') }} aria-pressed={mode === m}
+              style={{ height: 40, borderRadius: 10, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, border: `1px solid ${mode === m ? BLUE : BDR}`, background: mode === m ? 'rgba(22,119,255,0.10)' : SURF, color: mode === m ? BLUE : T2 }}>{t}</button>
+          ))}
+        </div>
+        <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
+          style={{ ...field, fontSize: 26, fontWeight: 700, minHeight: 56 }} />
+        <div style={{ fontSize: 13, color: T2, marginTop: 10, minHeight: 20 }}>
+          {quote ? (mode === 'ngn' ? <>You send about <b style={{ color: TEXT }}>{fmt(usdcNeeded, 2)} USDC</b></> : <>They receive about <b style={{ color: TEXT }}>₦{fmt(quote.amountNgn, 0)}</b></>) : null}
+          {quote && <span style={{ color: T3 }}> · $1 ≈ ₦{fmt(quote.rate, 0)}</span>}
+        </div>
+        {quoteError && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{quoteError}</div>}
+        {outOfRange && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{outOfRange}</div>}
+        <div style={{ fontSize: 12, color: T3, marginTop: 8 }}>Available: {fmt(balance)} USDC</div>
+      </Card>
+
+      <Card>
+        <div style={label}>Pay out to</div>
+        <select value={bankCode} onChange={e => setBankCode(e.target.value)} aria-label="Bank" style={{ ...field, marginBottom: 10 }}>
+          <option value="">{banks.length ? 'Choose a bank' : 'Loading banks…'}</option>
+          {banks.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
+        </select>
+        <input value={acct} onChange={e => setAcct(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder="Account number (10 digits)" aria-label="Account number" style={field} />
+        <div style={{ fontSize: 13, marginTop: 8, minHeight: 20, color: holderState === 'bad' ? RED : holderState === 'ok' ? GREEN : T3 }}>
+          {holderState === 'checking' && 'Checking account…'}
+          {holderState === 'ok' && <><Check size={13} style={{ verticalAlign: -2 }} /> {holder}</>}
+          {holderState === 'bad' && holderError}
+        </div>
+        {holderState === 'manual' && (
+          <input value={typedName} onChange={e => setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={{ ...field, marginTop: 6 }} />
+        )}
+        <input value={memo} onChange={e => setMemo(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note" style={{ ...field, marginTop: 10 }} />
+      </Card>
+
+      {error && <Err text={error} />}
+      {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
+      <Button onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : 'Review payment'}</Button>
+
+      {history.length > 0 && (
+        <div style={{ marginTop: 24 }}>
+          <div style={label}>Recent bank payments</div>
+          {history.slice(0, 5).map(h => (
+            <button key={h.id} onClick={() => { setOrder(h); setStage('tracking') }}
+              style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, textAlign: 'left', padding: '12px 14px', marginBottom: 8, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF, cursor: 'pointer', fontFamily: F }}>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.accountName}</span>
+                <span style={{ display: 'block', fontSize: 12, color: T3 }}>{phaseLabel(h.phase)}</span>
+              </span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: TEXT, flexShrink: 0 }}>₦{fmt(parseFloat(h.naira), 0)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

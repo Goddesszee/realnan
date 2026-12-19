@@ -89,6 +89,12 @@ export function detectDirectAction(message: string): { reply: string; action: Re
   const transfer = detectWalletTransfer(text)
   if (transfer) return transfer
 
+  // Naira to a bank account: "send 50,000 naira to GTBank 0123456789", "cash out to naira".
+  // The amount, bank and account are entered on the Send to bank screen, where the account name is checked first.
+  if (!isQuestion && /(₦|\bnaira\b|\bngn\b)/i.test(text) && /\b(send|pay|transfer|cash ?out|withdraw|payout)\b/.test(lower) && !/0x[a-f0-9]{40}/i.test(text)) {
+    return { reply: 'Opening Send to bank. Enter the amount, pick the bank and account number, and I will show you the exact cost before anything is sent.', action: { action: 'navigate', params: { page: 'cashout' } } }
+  }
+
   // Payment request: "create a payment request for John Fatolu, he bought 2000 usdc worth of children clothing"
   if (!isQuestion && /\bpayment request\b/.test(lower) && /\b(create|make|generate|set up|raise|new|send)\b/.test(lower)) {
     const amt = lower.match(/(\d[\d,]*(?:\.\d+)?)\s*(?:usdc|usd|dollars?)\b|\$\s*(\d[\d,]*(?:\.\d+)?)/) ?? lower.match(/(\d[\d,]*(?:\.\d+)?)/)

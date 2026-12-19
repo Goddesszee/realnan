@@ -25,6 +25,7 @@
 import { parseUnits, getAddress } from 'viem'
 import { getUsdc } from '../onchain-facts'
 import { buildReceiptHtml } from './receipt'
+import { nairaRampVisible } from './naira-ramp'
 import { syncRtCreate } from '../hooks/useBackendSync'
 import { readRegistry, NAME_REGISTRY } from '../hooks/useNanName'
 import { disconnect as wagmiDisconnect } from 'wagmi/actions'
@@ -1264,6 +1265,9 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
 
     case 'navigate': {
       const page = normalizePage(action.params.page)
+      if ((page === 'cashout' || page === 'naira-in' || page === 'naira-opay') && !nairaRampVisible()) {
+        return 'Naira payments to Nigerian bank accounts are launching soon.'
+      }
       navigate(page)
       return `Navigating to ${page}.`
     }

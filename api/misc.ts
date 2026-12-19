@@ -17,6 +17,7 @@ import nodemailer from 'nodemailer'
 import { getAllServices } from '../src/lib/agent-registry.js'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { scanAndPush } from './_pushscan.js'
+import { handleRamp } from './_ramp.js'
 
 const OTP_TTL_SECONDS = 10 * 60
 const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
@@ -25,7 +26,7 @@ const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Paycrest-Signature')
   if (req.method === 'OPTIONS') return res.status(200).end()
 
   const route = (req.query.route ?? req.body?.route) as string | undefined
@@ -162,12 +163,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(502).json({ success: false, error: 'P2P rate unavailable' })
   }
 
-  // ── GET naira-ramp?action=status ─────────────────────────────────────────
-  // Naira deposits and cash-outs go through a licensed partner. Until one is connected
-  // (NAIRA_RAMP_PROVIDER set and implemented), the app keeps the screens in "launching soon" mode.
-  if (route === 'naira-ramp') {
-    return res.status(200).json({ success: true, configured: false })
-  }
+  // ── naira-ramp: send USDC, the receiver gets naira in a Nigerian bank account ──
+  // Paycrest pays the bank. Until PAYCREST_API_KEY is set the status answer is "not configured" and
+  // the app keeps the screens in "launching soon" mode. Logic lives in api/_ramp.ts.
+  if (route === 'naira-ramp') return handleRamp(req, res)
 
   // ── GET activity-feed ──────────────────────────────────────────────────────
   // Returns the last 200 stored activity records for a wallet address.

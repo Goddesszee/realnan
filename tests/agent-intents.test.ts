@@ -68,3 +68,16 @@ describe('moving money between your own wallets', () => {
     expect(detectDirectAction('how do I fund my agent wallet')).toBeNull()
   })
 })
+
+describe('naira to a bank account', () => {
+  const nav = (m: string) => detectDirectAction(m)?.action as { action: string; params: { page: string } } | undefined
+  test('opens the Send to bank screen', () => {
+    for (const m of ['send 50000 naira to GTBank 0123456789', 'cash out to naira', 'I want to send ₦20,000 to my mum', 'withdraw naira to my bank']) {
+      expect(nav(m)).toMatchObject({ action: 'navigate', params: { page: 'cashout' } })
+    }
+  })
+  test('questions and USDC sends are not affected', () => {
+    expect(detectDirectAction('what is the naira rate today')).toBeNull()
+    expect(name(`send 5 usdc to ${A}`)).toBe('send_usdc')
+  })
+})
