@@ -30,7 +30,6 @@ import { executeWithGuard } from '../../lib/circle-execute'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { AgentRecurringTab } from './AgentRecurringTab'
 import { AgentRobot } from './AgentRobot'
-import { AgentChat } from './AgentPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { syncAgentWallet } from '../../hooks/useBackendSync'
 import { LocalWorth } from '../ui/LocalWorth'
@@ -1161,7 +1160,7 @@ function AgentWelcome({ C, onClose, onFund, onLimits }: { C: ReturnType<typeof u
   const steps = [
     { n: '1', text: 'Add some USDC so I can get to work.' },
     { n: '2', text: 'Set spending limits so I always stay in budget.' },
-    { n: '3', text: 'Chat with me to pay, send or swap by typing.' },
+    { n: '3', text: 'Chat with me any time to pay, send or swap by typing.' },
   ]
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Welcome to your Agent Wallet"
@@ -1169,9 +1168,9 @@ function AgentWelcome({ C, onClose, onFund, onLimits }: { C: ReturnType<typeof u
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div style={{ width: '100%', maxWidth: 520, background: C.bg, borderRadius: '24px 24px 0 0', padding: '8px 22px max(26px, env(safe-area-inset-bottom))', boxSizing: 'border-box', textAlign: 'center' }}>
         <div style={{ margin: '0 auto 6px', width: 40, height: 4, borderRadius: 2, background: C.bdr }} />
-        <div style={{ margin: '10px 0 2px' }}><AgentRobot size={120} mood="wave" label="Your agent robot waving hello" /></div>
-        <div style={{ fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Hi! I'm your agent.</div>
-        <div style={{ fontSize: 15, color: C.t2, margin: '6px 0 18px', lineHeight: 1.45 }}>Your Agent Wallet is ready. I can pay for things and move money for you, always inside the limits you choose.</div>
+        <div style={{ margin: '10px 0 2px' }}><AgentRobot size={120} mood="wave" label="NAN AI robot waving hello" /></div>
+        <div style={{ fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Hi! I'm NAN AI.</div>
+        <div style={{ fontSize: 15, color: C.t2, margin: '6px 0 18px', lineHeight: 1.45 }}>Your Agent Wallet is ready. I'm your assistant. I can pay and send for you, always inside the limits you choose.</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left', marginBottom: 20 }}>
           {steps.map(st => (
             <div key={st.n} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -1191,11 +1190,10 @@ function AgentWelcome({ C, onClose, onFund, onLimits }: { C: ReturnType<typeof u
   )
 }
 
-type DashTab = 'overview' | 'ask' | 'activity'
+type DashTab = 'overview' | 'activity'
 
 const PRIMARY_TABS: { id: DashTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
-  { id: 'ask',      label: 'Ask NAN' },
   { id: 'activity', label: 'Activity' },
 ]
 
@@ -1206,13 +1204,7 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
   const mainAddr = (auth?.circleWalletAddress ?? auth?.walletAddress ?? '').toLowerCase()
   const agentAddr = (agentWallet.address ?? '').toLowerCase()
   const sameAddressAsMain = !!(mainAddr && agentAddr && mainAddr === agentAddr)
-  const [dashTab, setDashTab]         = useState<DashTab>(() => {
-    try {
-      const t = sessionStorage.getItem('nan_agent_tab')
-      if (t === 'ask') { sessionStorage.removeItem('nan_agent_tab'); return 'ask' }
-    } catch { /* storage blocked */ }
-    return 'overview'
-  })
+  const [dashTab, setDashTab]         = useState<DashTab>('overview')
   const welcomeId = agentWallet.walletId ?? agentWallet.address ?? ''
   const [welcomeOpen, setWelcomeOpen] = useState(() => {
     try { return !!welcomeId && !localStorage.getItem(welcomeKey(welcomeId)) } catch { return false }
@@ -1336,14 +1328,13 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
 
       {/* ── Scrollable content ──────────────────────────────────────────────── */}
       <div style={{
-        flex: 1, overflowY: dashTab === 'ask' ? 'hidden' : 'auto', overflowX: 'hidden',
+        flex: 1, overflowY: 'auto', overflowX: 'hidden',
         padding: '4px 16px 0',
         paddingBottom: 'max(120px, calc(env(safe-area-inset-bottom) + 100px))',
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',
         boxSizing: 'border-box',
       }}>
 
-      {dashTab !== 'ask' && (<>
       {/* ── Balance ─────────────────────────────────────────────────────── */}
       <div style={{ textAlign: 'center', padding: '18px 0 20px' }}>
         <div style={{ fontSize: 14, color: C.t2, marginBottom: 6 }}>Agent Wallet balance</div>
@@ -1431,7 +1422,6 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
           </div>
         )
       })()}
-      </>)}
 
       {/* ── Tabs ──────────────────────────────────────────────────────────── */}
       <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 14 }}>
@@ -1448,13 +1438,6 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
           )
         })}
       </div>
-
-      {/* ══ ASK NAN TAB ═══════════════════════════════════════════════════════ */}
-      {dashTab === 'ask' && (
-        <div style={{ height: 'calc(100dvh - 236px - env(safe-area-inset-bottom))', minHeight: 360, display: 'flex', flexDirection: 'column', borderRadius: 20, overflow: 'hidden', background: '#fff', border: `1px solid ${C.bdr}` }}>
-          <AgentChat onNavigate={(page) => setActiveView(page)} />
-        </div>
-      )}
 
       {/* ══ ACTIVITY TAB ══════════════════════════════════════════════════════ */}
       {dashTab === 'activity' && (() => {
@@ -1576,15 +1559,15 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
             const msg = balance <= 0
               ? 'My wallet is empty. Add some USDC and I will get to work.'
               : rows.length === 0
-                ? 'I am ready. Ask me to pay, send or swap for you.'
+                ? 'I am NAN AI, ready to pay, send or swap for you.'
                 : `I have handled ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'} so far. What next?`
             return (
               <>
-                <button onClick={() => setDashTab('ask')} style={{ width: '100%', minHeight: 84, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
+                <button onClick={() => setActiveView('agent')} style={{ width: '100%', minHeight: 84, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
                   <AgentRobot size={60} mood="idle" />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.35 }}>{msg}</span>
-                    <span style={{ display: 'block', fontSize: 13, color: BLUE, fontWeight: 600, marginTop: 4 }}>Chat with NAN AI</span>
+                    <span style={{ display: 'block', fontSize: 13, color: BLUE, fontWeight: 600, marginTop: 4 }}>Talk to NAN AI</span>
                   </span>
                   <ChevronRight size={18} color={C.t3} />
                 </button>

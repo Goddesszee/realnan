@@ -745,7 +745,7 @@ function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, agentAddre
 
 // ── Main chat tab ─────────────────────────────────────────────────────────────
 
-export function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string) => void }) {
+function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string) => void }) {
   const {
     agentMessages, addAgentMessage, agentPermissions, agentDailyUsed,
     approveAgentPurchase, rejectAgentPurchase, clearAgentMessages,
