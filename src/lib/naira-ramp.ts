@@ -21,8 +21,8 @@ export async function fetchRampStatus(): Promise<RampStatus> {
   try {
     const r = await fetch('/api/naira-ramp?action=status')
     const j = await r.json() as { configured?: boolean; minNgn?: number; maxUsdc?: number; kycFreeUsdc?: number }
-    return { configured: j.configured === true, minNgn: j.minNgn ?? 500, maxUsdc: j.maxUsdc ?? 50_000, kycFreeUsdc: j.kycFreeUsdc ?? 200 }
-  } catch { return { configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 200 } }
+    return { configured: j.configured === true, minNgn: j.minNgn ?? 500, maxUsdc: j.maxUsdc ?? 50_000, kycFreeUsdc: j.kycFreeUsdc ?? 0 }
+  } catch { return { configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 0 } }
 }
 
 // ── "Send to bank": USDC in, naira in any Nigerian bank account out ───────────

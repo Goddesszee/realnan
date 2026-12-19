@@ -17,7 +17,7 @@ order validity window (the quote screen shows a countdown), and whether Arc will
 
 
 ## Identity check (KYC)
-- Payouts above `RAMP_KYC_FREE_USDC` USDC per wallet per day (default 200; 0 = check everyone; a huge number = off) need a verified person.
+- Everyone who sends naira to a bank must be verified first. `RAMP_KYC_FREE_USDC` (default 0) is a daily USDC allowance without a check; leave it at 0 to require it for every payout.
 - Default provider is manual: the person gives name, phone and date of birth, and an admin approves or rejects under Admin > Identity checks (WhatsApp and call buttons are there). Set `KYC_PROVIDER` once an identity service adapter is added in `api/_kyc.ts`.
 - Ask Paycrest what they require from you for end-user KYC at your volumes, and whether results from your own provider are accepted.
 - Known gap: the wallet address on a payout request is not signed, so a caller could name another person's verified address. Fix before large volumes (session or signature check).

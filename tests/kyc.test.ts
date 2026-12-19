@@ -2,13 +2,16 @@ import { describe, expect, test } from 'bun:test'
 import { adultBirthDate, cleanPhone, kycFreeUsdc, kycNeeded } from '../api/_kyc'
 
 describe('identity check rules', () => {
-  test('small payouts need nothing, bigger ones count what was sent today', () => {
+  test('everyone needs the check by default; an allowance can let small payouts through', () => {
     delete process.env.RAMP_KYC_FREE_USDC
-    expect(kycFreeUsdc()).toBe(200)
+    expect(kycFreeUsdc()).toBe(0)
+    expect(kycNeeded(0, 1)).toBe(true)
+    process.env.RAMP_KYC_FREE_USDC = '200'
     expect(kycNeeded(0, 150)).toBe(false)
     expect(kycNeeded(0, 200)).toBe(false)
     expect(kycNeeded(0, 201)).toBe(true)
     expect(kycNeeded(150, 60)).toBe(true)
+    delete process.env.RAMP_KYC_FREE_USDC
   })
   test('the allowance can be changed, or the check turned on for everyone', () => {
     process.env.RAMP_KYC_FREE_USDC = '0'

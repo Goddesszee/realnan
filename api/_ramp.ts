@@ -225,7 +225,9 @@ export async function handleRamp(req: VercelRequest, res: VercelResponse) {
           success: false, code: 'kyc_required', kyc: publicKyc(k), kycFreeUsdc: kycFreeUsdc(),
           error: k.status === 'pending'
             ? 'Your identity check is still being reviewed. We will let you know as soon as it is done.'
-            : `Payouts above ${kycFreeUsdc().toLocaleString('en')} USDC a day need a quick identity check first.`,
+            : kycFreeUsdc() > 0
+              ? `Payouts above ${kycFreeUsdc().toLocaleString('en')} USDC a day need a quick identity check first.`
+              : 'Please complete the identity check before sending naira to a bank.',
         })
       }
     }

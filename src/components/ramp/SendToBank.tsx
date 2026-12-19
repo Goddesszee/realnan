@@ -75,7 +75,7 @@ export function SendToBank() {
   const [tick, setTick] = useState(0)
   const [feeCost, setFeeCost] = useState<BridgeCost | null>(null)
 
-  const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 200 })
+  const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 0 })
   const [banks, setBanks] = useState<Bank[]>([])
   const [stage, setStage] = useState<Stage>('form')
   const [mode, setMode] = useState<Mode>('ngn')
@@ -202,7 +202,8 @@ export function SendToBank() {
   const outOfRange = quote ? (quote.amountNgn < limits.minNgn ? `The smallest payout is ₦${limits.minNgn.toLocaleString('en')}.` : quote.amountUsdc > limits.maxUsdc ? `The largest single payout is ${limits.maxUsdc.toLocaleString('en')} USDC.` : '') : ''
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
   // Bigger payouts need a verified person (the server also counts what was already sent today)
-  const kycWanted = kycAsked || (!!quote && quote.amountUsdc > limits.kycFreeUsdc)
+  const kycMandatory = limits.kycFreeUsdc <= 0
+  const kycWanted = kycMandatory || kycAsked || (!!quote && quote.amountUsdc > limits.kycFreeUsdc)
   const kycBlocked = kycWanted && limits.configured && kyc.status !== 'verified'
   const canReview = !!quote && !outOfRange && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy && !kycBlocked
 

@@ -8,7 +8,7 @@
  *   - To use an identity service (Smile ID, Dojah, Prembly, ...), add an entry to PROVIDERS below that takes the
  *     person's details and returns a status, then set KYC_PROVIDER to its name. Nothing else needs to change.
  *
- * Rule: payouts up to RAMP_KYC_FREE_USDC (default 200) in one day need nothing. Past that the wallet must be
+ * Rule: everyone who sends naira to a bank must be verified first (RAMP_KYC_FREE_USDC defaults to 0). Set it above 0 to let small payouts through without a check; past that the wallet must be
  * "verified". Set it to 0 to check everyone, or to a huge number to switch the check off.
  */
 import { getRedis } from './_redis.js'
@@ -40,9 +40,9 @@ const INDEX = 'kyc:index'
 
 export function kycFreeUsdc(): number {
   const raw = process.env.RAMP_KYC_FREE_USDC
-  if (raw === undefined || raw.trim() === '') return 200
+  if (raw === undefined || raw.trim() === '') return 0
   const n = Number(raw)
-  return Number.isFinite(n) && n >= 0 ? n : 200
+  return Number.isFinite(n) && n >= 0 ? n : 0
 }
 
 /** True when this payout, on top of what was already sent today, is past the no-check allowance. */

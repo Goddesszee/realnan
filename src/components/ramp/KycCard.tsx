@@ -59,7 +59,7 @@ export function KycCard({ address, status, freeUsdc, onChange, collapsed, onExpa
         <Loader2 size={18} color={BLUE} style={{ flexShrink: 0, marginTop: 2, animation: 'spin 1s linear infinite' }} />
         <div>
           <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>We are checking your details</div>
-          <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, marginTop: 4 }}>This usually takes a short while. We may call or message the number you gave. You can send payouts up to {freeUsdc.toLocaleString('en')} USDC a day in the meantime.</div>
+          <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, marginTop: 4 }}>This usually takes a short while. We may call or message the number you gave. {freeUsdc > 0 ? `You can send payouts up to ${freeUsdc.toLocaleString('en')} USDC a day in the meantime.` : 'You can send naira to a bank as soon as it is approved.'}</div>
         </div>
       </div>,
     )
@@ -72,7 +72,7 @@ export function KycCard({ address, status, freeUsdc, onChange, collapsed, onExpa
           <ShieldCheck size={18} color={T3} style={{ flexShrink: 0 }} />
           <div>
             <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Identity check: not done</div>
-            <div style={{ fontSize: 12, color: T3, lineHeight: 1.4 }}>Needed for payouts above {freeUsdc.toLocaleString('en')} USDC a day</div>
+            <div style={{ fontSize: 12, color: T3, lineHeight: 1.4 }}>{freeUsdc > 0 ? `Needed for payouts above ${freeUsdc.toLocaleString('en')} USDC a day` : 'Required before you send naira to a bank'}</div>
           </div>
         </div>
         <button onClick={onExpand} style={{ flexShrink: 0, height: 36, padding: '0 14px', borderRadius: 10, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Verify now</button>
@@ -98,7 +98,7 @@ export function KycCard({ address, status, freeUsdc, onChange, collapsed, onExpa
         <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Quick identity check</div>
       </div>
       <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, marginBottom: 12 }}>
-        Payouts above {freeUsdc.toLocaleString('en')} USDC a day need a one-time check. Use your name exactly as it is on your ID. We do not ask for your ID number.
+        {freeUsdc > 0 ? `Payouts above ${freeUsdc.toLocaleString('en')} USDC a day need a one-time check.` : 'Everyone who sends naira to a bank account needs a one-time identity check.'} Use your name exactly as it is on your ID. We do not ask for your ID number.
       </div>
       <input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Full name" aria-label="Full name" autoComplete="name" style={field} />
       <input value={phone} onChange={e => setPhone(e.target.value)} inputMode="tel" placeholder="Phone number" aria-label="Phone number" autoComplete="tel" style={field} />
