@@ -1,0 +1,21 @@
+import { ArrowLeft } from 'lucide-react'
+import type { NanTheme } from '../../hooks/useNanTheme'
+import { AgentServicesTab } from '../pages/AgentServicesTab'
+import { F } from './types'
+
+/** Every service the agent can pay for, as its own page (not the chat). */
+export function ServicesPage({ C, onClose }: { C: NanTheme; onClose: () => void }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Services" style={{ position: 'fixed', inset: 0, zIndex: 1000, background: C.bg, fontFamily: F, overflowY: 'auto' }}>
+      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '16px 16px max(100px, env(safe-area-inset-bottom, 0px))' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+          <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <ArrowLeft size={18} />
+          </button>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Services</h1>
+        </div>
+        <AgentServicesTab C={C} />
+      </div>
+    </div>
+  )
+}

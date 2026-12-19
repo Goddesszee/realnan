@@ -39,6 +39,8 @@ import { AskChips } from '../agent-wallet/AskChips'
 import { ServicesStrip } from '../agent-wallet/ServicesStrip'
 import { SafetyLine } from '../agent-wallet/SafetyLine'
 import { askAgent } from '../agent-wallet/agent-ask'
+import { AgentFundPage } from '../agent-wallet/AgentFundPage'
+import { ServicesPage } from '../agent-wallet/ServicesPage'
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
@@ -1302,10 +1304,11 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
     setWelcomeOpen(false)
   }
   const [refreshing, setRefreshing]   = useState(false)
-  const [copied, setCopied]           = useState(false)
   const [policyOpen, setPolicyOpen]   = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [drawerView, setDrawerView]   = useState<DrawerView>(null)
+  const [fundOpen, setFundOpen]       = useState(false)
+  const [servicesOpen, setServicesOpen] = useState(false)
 
   const totalSpent = agentSpendLog.reduce((s, e) => s + e.amount_usdc, 0)
   const balance    = parseFloat(agentWallet.balance_usdc || '0')
@@ -1350,13 +1353,6 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
     const t = setTimeout(() => { void refresh() }, 0)
     return () => clearTimeout(t)
   }, [refresh])
-
-  const copyAddress = () => {
-    if (!agentWallet.address) return
-    navigator.clipboard.writeText(agentWallet.address).catch(() => {})
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
 
   // ── Agent progress: limits chosen, first deposit, spend today ──────────────
   const limitsKey = `nan_agent_limits_${welcomeId.toLowerCase()}`
@@ -1493,15 +1489,6 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
         )}
         <div style={{ marginTop: 4, minHeight: 18 }}><LocalWorth amount={balance} /></div>
 
-        <button
-          onClick={copyAddress}
-          aria-label="Copy wallet address"
-          style={{ marginTop: 8, minHeight: 40, padding: '0 14px', display: 'inline-flex', alignItems: 'center', gap: 8, background: C.surf2, border: 'none', borderRadius: 20, cursor: 'pointer', fontFamily: MONO, fontSize: 12.5, color: C.t2, WebkitTapHighlightColor: 'transparent' }}
-        >
-          {agentWallet.address ? shortenAddress(agentWallet.address) : '-'}
-          {copied ? <Check size={14} color={GREEN} /> : <Copy size={14} />}
-        </button>
-
         {!isActive && <div style={{ marginTop: 10, fontSize: 13, color: AMBER, fontWeight: 600 }}>This wallet is inactive</div>}
         <div style={{ marginTop: 6 }}>
           <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ minHeight: 32, padding: '0 10px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12, color: C.t3, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -1511,23 +1498,14 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
-        {([
-          { label: 'Fund',      Icon: ArrowDownToLine, view: 'fund',      primary: true  },
-          { label: 'Send',      Icon: Send,            view: 'send',      primary: false },
-          { label: 'Recurring', Icon: Repeat,          view: 'recurring', primary: false },
-        ] as { label: string; Icon: React.ElementType; view: Exclude<DrawerView, null>; primary: boolean }[]).map(({ label, Icon, view: v, primary }) => (
-          <button key={label} onClick={() => setDrawerView(v)} style={{
-            minHeight: 44, borderRadius: 22, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 0,
-            background: primary ? BLUE : C.surf, color: primary ? '#fff' : C.text,
-            border: primary ? 'none' : `1px solid ${C.bdr}`, WebkitTapHighlightColor: 'transparent',
-          }}>
-            <Icon size={16} strokeWidth={2} />
-            <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
-          </button>
-        ))}
-      </div>
+      <button onClick={() => setFundOpen(true)} style={{
+        width: '100%', minHeight: 44, marginBottom: 16, borderRadius: 22, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+        background: BLUE, color: '#fff', border: 'none', WebkitTapHighlightColor: 'transparent',
+      }}>
+        <ArrowDownToLine size={16} strokeWidth={2} />
+        <span>Fund</span>
+      </button>
 
       {/* ── Tabs ──────────────────────────────────────────────────────────── */}
       <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 14 }}>
@@ -1683,7 +1661,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                 </button>
 
                 <StartChecklist C={C} steps={[
-                  { id: 'fund', label: 'Fund your wallet', hint: 'Add USDC so your agent can pay', done: balance > 0 || rows.length > 0, onClick: () => setDrawerView('fund') },
+                  { id: 'fund', label: 'Fund your wallet', hint: 'Add USDC so your agent can pay', done: balance > 0 || rows.length > 0, onClick: () => setFundOpen(true) },
                   { id: 'limits', label: 'Set spending limits', hint: 'Choose how much it may spend', done: limitsSet, onClick: () => setPolicyOpen(true) },
                   { id: 'task', label: 'Give it a first task', hint: 'Ask NAN AI to pay or send', done: rows.length > 0, onClick: () => ask('Find a service I can pay for and run it for me. ') },
                 ]} />
@@ -1694,7 +1672,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
                 <AskChips C={C} onAsk={ask} />
 
-                <ServicesStrip C={C} onUse={ask} onBrowse={() => ask('Show me the services you can pay for.')} />
+                <ServicesStrip C={C} onUse={ask} onBrowse={() => setServicesOpen(true)} />
 
                 {/* ── Recent activity ─────────────────────────────────────────── */}
                 <section aria-label="Recent agent activity" style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, overflow: 'hidden' }}>
@@ -1772,7 +1750,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
         <AgentWelcome
           C={C}
           onClose={closeWelcome}
-          onFund={() => { closeWelcome(); setDrawerView('fund') }}
+          onFund={() => { closeWelcome(); setFundOpen(true) }}
           onLimits={() => { closeWelcome(); setPolicyOpen(true) }}
         />
       )}
@@ -1788,6 +1766,11 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
           createdLabel={createdLabel}
         />
       )}
+
+      {fundOpen && agentWallet.address && (
+        <AgentFundPage C={C} agentAddress={agentWallet.address} onClose={() => setFundOpen(false)} />
+      )}
+      {servicesOpen && <ServicesPage C={C} onClose={() => setServicesOpen(false)} />}
 
       {/* Policy modal */}
       {policyOpen && <ManagePolicyModal onClose={() => setPolicyOpen(false)} onSaved={markLimitsSet} C={C} />}

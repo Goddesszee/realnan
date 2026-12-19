@@ -13,6 +13,8 @@ interface Props {
   bankAvailable: boolean
   /** Navigate to another screen (the page closes first). */
   onGo: (view: string) => void
+  /** Funding the Agent Wallet: no bank-transfer row, and the address belongs to the agent. */
+  agent?: boolean
 }
 
 function Row({ C, Icon, title, sub, onClick, disabled, tag, expanded }: {
@@ -48,7 +50,7 @@ function Row({ C, Icon, title, sub, onClick, disabled, tag, expanded }: {
 }
 
 /** Every way to put money in, in one place: Nigerian bank transfer, card (Circle), or receive to your wallet address and QR. */
-export function AddMoneyOptions({ C, address, bankAvailable, onGo }: Props) {
+export function AddMoneyOptions({ C, address, bankAvailable, onGo, agent }: Props) {
   const [receiveOpen, setReceiveOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>()
@@ -65,14 +67,14 @@ export function AddMoneyOptions({ C, address, bankAvailable, onGo }: Props) {
 
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <Row
+      {!agent && <Row
         C={C} Icon={Landmark} disabled={!bankAvailable} tag={bankAvailable ? undefined : 'Soon'}
         title="Bank transfer" sub={bankAvailable ? 'Send naira from any Nigerian bank or OPay' : 'Nigerian bank transfer is launching soon'}
         onClick={() => onGo('naira-in')}
-      />
+      />}
       <Row C={C} Icon={CreditCard} title="Buy with card" sub="Debit or credit card, powered by Circle" onClick={() => onGo('onramp')} />
       <Row
-        C={C} Icon={QrCode} title="Receive crypto" sub="Your wallet address and QR code"
+        C={C} Icon={QrCode} title="Receive crypto" sub={agent ? 'Your Agent Wallet address and QR code' : 'Your wallet address and QR code'}
         expanded={receiveOpen} onClick={() => setReceiveOpen(o => !o)}
       />
 
@@ -107,13 +109,13 @@ export function AddMoneyOptions({ C, address, bankAvailable, onGo }: Props) {
               <p style={{ margin: '12px 0 0', fontSize: 12, lineHeight: 1.5, color: C.t2 }}>
                 Send only USDC or EURC on the Arc network to this address. Funds sent on another network will not arrive.
               </p>
-              <button
+              {!agent && <button
                 onClick={() => onGo('receive')}
                 className="nan-home-hit"
                 style={{ marginTop: 6, padding: '10px 0', background: 'none', border: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.blue, ...ellipsis }}
               >
                 Open the full Receive page
-              </button>
+              </button>}
             </>
           ) : (
             <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>Connect or create a wallet to get an address you can receive to.</div>

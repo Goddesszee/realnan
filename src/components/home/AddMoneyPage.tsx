@@ -4,7 +4,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import { F } from './shared'
 
 /** Full-screen page, laid out like the Send screen: close button, title with a step line, then the content. */
-export function AddMoneyPage({ C, onClose, children }: { C: NanTheme; onClose: () => void; children: ReactNode }) {
+export function AddMoneyPage({ C, onClose, children, title = 'Add money', subtitle = 'Choose how to add funds' }: { C: NanTheme; onClose: () => void; children: ReactNode; title?: string; subtitle?: string }) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
@@ -18,7 +18,7 @@ export function AddMoneyPage({ C, onClose, children }: { C: NanTheme; onClose: (
   }, [])
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Add money" style={{ position: 'fixed', inset: 0, zIndex: 1000, background: C.bg, fontFamily: F, overflowY: 'auto' }}>
+    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: C.bg, fontFamily: F, overflowY: 'auto' }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '16px 16px max(100px, env(safe-area-inset-bottom, 0px))' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
           <button
@@ -31,8 +31,8 @@ export function AddMoneyPage({ C, onClose, children }: { C: NanTheme; onClose: (
             <X size={16} />
           </button>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em', color: C.text }}>Add money</h1>
-            <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>Choose how to add funds</div>
+            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em', color: C.text }}>{title}</h1>
+            <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>{subtitle}</div>
           </div>
         </div>
         {children}
