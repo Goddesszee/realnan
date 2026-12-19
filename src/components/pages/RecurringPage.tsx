@@ -538,7 +538,7 @@ export function RecurringPage() {
                   cursor: 'pointer', textAlign: 'left',
                 }}>
                   <div>{opt.label}</div>
-                  <div style={{ fontSize: 10, fontWeight: 400, color: newFreq === opt.value ? 'rgba(8,102,245,0.7)' : T3, marginTop: 2 }}>{opt.sub}</div>
+                  <div style={{ fontSize: 10, fontWeight: 400, color: newFreq === opt.value ? 'rgba(22,119,255,0.7)' : T3, marginTop: 2 }}>{opt.sub}</div>
                 </button>
               ))}
             </div>

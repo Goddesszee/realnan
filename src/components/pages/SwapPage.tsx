@@ -752,7 +752,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
               cursor: canReview ? 'pointer' : 'not-allowed',
               fontFamily: F, transition: 'all 0.15s',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-              boxShadow: canReview && phase === 'idle' ? '0 4px 20px rgba(8,102,245,0.26)' : 'none',
+              boxShadow: canReview && phase === 'idle' ? '0 4px 20px rgba(22,119,255,0.26)' : 'none',
               WebkitTapHighlightColor: 'transparent',
             }}>
             {phase === 'estimating'

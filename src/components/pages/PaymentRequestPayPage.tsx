@@ -22,8 +22,8 @@ import { UniversalPayPanel } from './UniversalPayPanel'
 const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
-const BLUE_L = '#EFF4FF'
-const BLUE_M = '#DBEAFE'
+const BLUE_L = 'rgba(22,119,255,0.08)'
+const BLUE_M = 'rgba(22,119,255,0.18)'
 const BG    = '#F3F4F6'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
@@ -271,7 +271,7 @@ function QrPanel({ req }: { req: PaymentRequest }) {
           </div>
           <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 10, padding: '8px 14px', width: '100%', textAlign: 'center' }}>
             <div style={{ fontSize: 10, color: '#1677FF', marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Pre-fills amount</div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#1E40AF', fontFamily: MONO }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--nan-blue)', fontFamily: MONO }}>
               {fmt(req.amount)} {req.currency}
             </div>
           </div>

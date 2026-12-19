@@ -388,7 +388,7 @@ function SideNavBtn({
         width: '100%', display: 'flex', alignItems: 'center', gap: 11,
         padding: '9px 12px', borderRadius: 10,
         border: `1px solid ${isActive ? 'rgba(22,119,255,0.28)' : 'transparent'}`,
-        background: isActive ? 'rgba(8,102,245,0.1)' : 'transparent',
+        background: isActive ? 'rgba(22,119,255,0.1)' : 'transparent',
         cursor: 'pointer', transition: 'all 0.12s', fontFamily: F, marginBottom: 2,
         WebkitTapHighlightColor: 'transparent',
       }}

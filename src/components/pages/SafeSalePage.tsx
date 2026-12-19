@@ -40,7 +40,7 @@ export function SafeSalePage() {
   const disputeCount = orders.filter(o => o.state === 'disputed').length
 
   const tabBtn = (t: Tab, label: string) => (
-    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, height: 38, minHeight: 0, borderRadius: 10, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: tab === t ? C.surf : 'transparent', color: tab === t ? C.text : C.t2, boxShadow: tab === t ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
+    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, height: 38, minHeight: 0, borderRadius: 10, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: tab === t ? C.surf : 'transparent', color: tab === t ? C.blue : C.t2, boxShadow: tab === t ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
   )
 
   return (

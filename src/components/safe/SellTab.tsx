@@ -46,7 +46,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
   const reset = () => setLink('')
   const field = { width: '100%', boxSizing: 'border-box', height: 48, padding: '0 14px', borderRadius: 12, border: `1px solid ${C.bdr2}`, background: C.surf2, color: C.text, fontFamily: F, fontSize: 16, outline: 'none' } as const
   const pill = (c: 'NGN' | 'USD', label: string) => (
-    <button type="button" onClick={() => { setCur(c); reset() }} aria-pressed={cur === c} style={{ flex: 1, height: 34, minHeight: 0, borderRadius: 10, border: 'none', fontFamily: F, fontSize: 13.5, fontWeight: 600, background: cur === c ? C.surf : 'transparent', color: cur === c ? C.text : C.t2, boxShadow: cur === c ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
+    <button type="button" onClick={() => { setCur(c); reset() }} aria-pressed={cur === c} style={{ flex: 1, height: 34, minHeight: 0, borderRadius: 10, border: 'none', fontFamily: F, fontSize: 13.5, fontWeight: 600, background: cur === c ? C.surf : 'transparent', color: cur === c ? C.blue : C.t2, boxShadow: cur === c ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{label}</button>
   )
 
   return (

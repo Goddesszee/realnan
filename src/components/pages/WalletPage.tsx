@@ -285,7 +285,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
   if (!hydrated) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 240 }}>
-        <div style={{ width: 32, height: 32, border: '3px solid rgba(8,102,245,0.2)', borderTopColor: 'var(--nan-blue)', borderRadius: '50%', animation: 'nan-spin 0.8s linear infinite' }} />
+        <div style={{ width: 32, height: 32, border: '3px solid rgba(22,119,255,0.2)', borderTopColor: 'var(--nan-blue)', borderRadius: '50%', animation: 'nan-spin 0.8s linear infinite' }} />
       </div>
     )
   }
@@ -297,7 +297,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
       // Circle user logged in but wallet not yet loaded — show loading
       return (
         <div style={{ width: '100%', padding: '48px 24px', textAlign: 'center', fontFamily: SANS }}>
-          <div style={{ width: 48, height: 48, border: '3px solid rgba(8,102,245,0.2)', borderTopColor: 'var(--nan-blue)', borderRadius: '50%', animation: 'nan-spin 0.8s linear infinite', margin: '0 auto 20px' }} />
+          <div style={{ width: 48, height: 48, border: '3px solid rgba(22,119,255,0.2)', borderTopColor: 'var(--nan-blue)', borderRadius: '50%', animation: 'nan-spin 0.8s linear infinite', margin: '0 auto 20px' }} />
           <p style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Loading your wallet…</p>
         </div>
       )

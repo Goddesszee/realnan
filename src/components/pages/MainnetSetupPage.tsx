@@ -413,7 +413,7 @@ export function MainnetSetupPage() {
             <div style={{
               padding: '4px 10px', borderRadius: 20,
               background: allRequiredFilled ? 'rgba(34,197,94,0.12)' : 'rgba(22,119,255,0.08)',
-              border: `1px solid ${allRequiredFilled ? 'rgba(34,197,94,0.3)' : 'rgba(8,102,245,0.2)'}`,
+              border: `1px solid ${allRequiredFilled ? 'rgba(34,197,94,0.3)' : 'rgba(22,119,255,0.2)'}`,
               fontSize: 11, fontWeight: 600,
               color: allRequiredFilled ? '#22c55e' : 'var(--nan-blue)',
             }}>

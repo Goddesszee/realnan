@@ -75,7 +75,7 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
         </button>
         <button
           onClick={() => setActiveView('setup')}
-          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, border: '1px solid rgba(8,102,245,0.2)', cursor: 'pointer', fontFamily: "'Inter', sans-serif", marginBottom: 8 }}
+          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, border: '1px solid rgba(22,119,255,0.2)', cursor: 'pointer', fontFamily: "'Inter', sans-serif", marginBottom: 8 }}
         >
           Mainnet Setup Wizard
         </button>

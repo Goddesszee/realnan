@@ -48,8 +48,8 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function typeIcon(type: string, sign: string, agentInitiated?: boolean) {
-  if (agentInitiated)                                         return { icon: <Bot size={16} color={BLUE} />,            bg: 'rgba(8,102,245,0.1)',  border: 'rgba(8,102,245,0.2)'  }
-  if (type === 'bridge')                                      return { icon: <ArrowLeftRight size={16} color={BLUE} />, bg: 'rgba(8,102,245,0.1)',  border: 'rgba(8,102,245,0.2)'  }
+  if (agentInitiated)                                         return { icon: <Bot size={16} color={BLUE} />,            bg: 'rgba(22,119,255,0.1)',  border: 'rgba(22,119,255,0.2)'  }
+  if (type === 'bridge')                                      return { icon: <ArrowLeftRight size={16} color={BLUE} />, bg: 'rgba(22,119,255,0.1)',  border: 'rgba(22,119,255,0.2)'  }
   if (type === 'purchase' || type === 'agent_purchase')       return { icon: <ShoppingBag size={16} color={GOLD} />,    bg: 'rgba(245,158,11,0.1)',  border: 'rgba(245,158,11,0.2)'  }
   if (sign === '+')                                           return { icon: <ArrowDownLeft size={16} color={GREEN} />, bg: 'rgba(16,185,129,0.1)',   border: 'rgba(16,185,129,0.2)'   }
   return                                                             { icon: <ArrowUpRight size={16} color={RED} />,    bg: 'rgba(239,68,68,0.1)',  border: 'rgba(239,68,68,0.2)'  }
@@ -170,7 +170,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             <a href={txUrl} target="_blank" rel="noreferrer" style={{
               display: 'flex', alignItems: 'center', gap: 6, marginTop: 12,
               padding: '10px 14px', borderRadius: 10,
-              background: 'rgba(8,102,245,0.07)', border: '1px solid rgba(22,119,255,0.15)',
+              background: 'rgba(22,119,255,0.07)', border: '1px solid rgba(22,119,255,0.15)',
               color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, textDecoration: 'none',
             }}>
               <ExternalLink size={13} /> View on Explorer

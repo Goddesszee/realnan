@@ -76,7 +76,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
               const active = filter === f.key
               return (
                 <button key={f.key} role="tab" aria-selected={active} onClick={() => setFilter(f.key)} className="nan-home-hit"
-                  style={{ flexShrink: 0, height: 34, minHeight: 34, padding: '0 14px', borderRadius: 17, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: active ? C.text : C.surf2, color: active ? C.bg : C.t2 }}>
+                  style={{ flexShrink: 0, height: 34, minHeight: 34, padding: '0 14px', borderRadius: 17, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: active ? C.blue : C.surf2, color: active ? '#fff' : C.t2 }}>
                   {f.label}
                 </button>
               )

@@ -20,8 +20,8 @@ import { UniversalPayPanel } from './UniversalPayPanel'
 const F     = "'Inter', -apple-system, sans-serif"
 const MONO  = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
-const BLUE_L = '#EFF4FF'
-const BLUE_M = '#DBEAFE'
+const BLUE_L = 'rgba(22,119,255,0.08)'
+const BLUE_M = 'rgba(22,119,255,0.18)'
 const GREEN = '#16A34A'
 const GREEN_L = '#DCFCE7'
 const AMBER = '#D97706'
@@ -485,7 +485,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="12" height="18"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
                       </div>
                       <div>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: '#1E40AF', marginBottom: 2 }}>Pay with your NAN wallet</div>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-blue)', marginBottom: 2 }}>Pay with your NAN wallet</div>
                         <div style={{ fontSize: 13, color: '#1677FF', lineHeight: 1.5 }}>Instant USDC payment. No card needed.</div>
                       </div>
                     </div>

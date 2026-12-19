@@ -84,7 +84,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
                 className="nan-home-hit"
                 style={{
                   height: 30, minHeight: 30, padding: '0 12px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 13,
-                  fontWeight: active ? 600 : 500, color: active ? C.text : C.t2,
+                  fontWeight: active ? 600 : 500, color: active ? C.blue : C.t2,
                   background: active ? (C.isDark ? C.surf3 : C.surf) : 'transparent',
                   boxShadow: active && !C.isDark ? '0 1px 2px rgba(16,24,40,0.10)' : 'none',
                 }}

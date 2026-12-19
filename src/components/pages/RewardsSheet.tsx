@@ -290,7 +290,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                   border: 'none', color: claiming ? C.t2 : '#fff',
                   fontSize: 16, fontWeight: 800, cursor: claiming ? 'not-allowed' : 'pointer',
                   fontFamily: F, letterSpacing: '-0.01em',
-                  boxShadow: claiming ? 'none' : '0 6px 20px rgba(8,102,245,0.40)',
+                  boxShadow: claiming ? 'none' : '0 6px 20px rgba(22,119,255,0.40)',
                   transition: 'all 0.15s',
                 }}
               >
@@ -370,7 +370,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                         background: C.blue, border: 'none', color: '#fff',
                         fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F,
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                        boxShadow: '0 5px 18px rgba(8,102,245,0.38)',
+                        boxShadow: '0 5px 18px rgba(22,119,255,0.38)',
                       }}
                     >
                       <Share2 size={16} /> Share my referral link

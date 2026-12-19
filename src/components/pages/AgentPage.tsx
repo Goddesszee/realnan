@@ -327,10 +327,10 @@ export function AgentPage() {
         {/* Avatar */}
         <div style={{
           width: 38, height: 38, borderRadius: '50%',
-          background: `linear-gradient(135deg, ${BLUE} 0%, #5B9FFF 100%)`,
+          background: `linear-gradient(135deg, ${BLUE} 0%, var(--nan-blue-hover) 100%)`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0,
-          boxShadow: '0 2px 8px rgba(8,102,245,0.2)',
+          boxShadow: '0 2px 8px rgba(22,119,255,0.2)',
         }}>
           <Bot size={19} color="#fff" />
         </div>
@@ -350,7 +350,7 @@ export function AgentPage() {
             style={{
               display: 'flex', alignItems: 'center', gap: 4,
               height: 28, padding: '0 10px',
-              background: 'rgba(8,102,245,0.1)',
+              background: 'rgba(22,119,255,0.1)',
               border: '1px solid rgba(22,119,255,0.22)',
               borderRadius: 20, cursor: 'pointer',
               fontSize: 11, fontWeight: 600, color: BLUE,
@@ -1658,7 +1658,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         {typing && (
           <div style={{ display:'flex', alignItems:'flex-end', gap:7 }}>
             {/* NAN avatar */}
-            <div style={{ width:28, height:28, borderRadius:'50%', background:`linear-gradient(135deg,${BLUE} 0%,#5B9FFF 100%)`, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+            <div style={{ width:28, height:28, borderRadius:'50%', background:`linear-gradient(135deg,${BLUE} 0%,var(--nan-blue-hover) 100%)`, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
               <Bot size={13} color="#fff" />
             </div>
             {/* Typing bubble */}
@@ -1910,7 +1910,7 @@ function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectService }:
       {/* NAN avatar — only shown on last bubble in a run */}
       <div style={{
         width:28, height:28, borderRadius:'50%',
-        background:`linear-gradient(135deg,${BLUE} 0%,#5B9FFF 100%)`,
+        background:`linear-gradient(135deg,${BLUE} 0%,var(--nan-blue-hover) 100%)`,
         display:'flex', alignItems:'center', justifyContent:'center',
         flexShrink:0,
       }}>
@@ -2008,7 +2008,7 @@ function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectService }:
         <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
           <div style={{ fontSize:10, color:TEXT3 }}>{formatRelativeTime(msg.timestamp)}</div>
           {msg.serviceSource && (
-            <div style={{ fontSize:10, fontWeight:600, color:'var(--nan-blue)', background:'rgba(22,119,255,0.08)', border:'1px solid rgba(8,102,245,0.2)', borderRadius:6, padding:'1px 7px', display:'flex', alignItems:'center', gap:3 }}>
+            <div style={{ fontSize:10, fontWeight:600, color:'var(--nan-blue)', background:'rgba(22,119,255,0.08)', border:'1px solid rgba(22,119,255,0.2)', borderRadius:6, padding:'1px 7px', display:'flex', alignItems:'center', gap:3 }}>
               <Zap size={9} color='var(--nan-blue)' /> {msg.serviceSource}
             </div>
           )}
@@ -2240,7 +2240,7 @@ function AgentMarketplace() {
         <button key={agent.agent_id} onClick={() => setSelected(agent)}
           style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14, textAlign:'left', cursor:'pointer', width:'100%' }}>
           <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
-            <div style={{ width:38, height:38, borderRadius:10, background:'rgba(8,102,245,0.1)', border:'1px solid rgba(22,119,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+            <div style={{ width:38, height:38, borderRadius:10, background:'rgba(22,119,255,0.1)', border:'1px solid rgba(22,119,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
               <Bot size={17} color={BLUE} />
             </div>
             <div style={{ flex:1, minWidth:0 }}>
@@ -2294,7 +2294,7 @@ function AgentDetail({ agent, onBack }: { agent: NetworkAgent; onBack: () => voi
       </button>
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:16 }}>
         <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:12 }}>
-          <div style={{ width:44, height:44, borderRadius:12, background:'rgba(8,102,245,0.1)', border:'1px solid rgba(22,119,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+          <div style={{ width:44, height:44, borderRadius:12, background:'rgba(22,119,255,0.1)', border:'1px solid rgba(22,119,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
             <Bot size={20} color={BLUE} />
           </div>
           <div style={{ flex:1, minWidth:0 }}>
@@ -2509,7 +2509,7 @@ function MultiAgentOrchestrator() {
           <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
             {subtasks.map((st, i) => (
               <div key={st.id} style={{ display:'flex', alignItems:'flex-start', gap:10, paddingBottom: i < subtasks.length-1 ? 8 : 0, borderBottom: i < subtasks.length-1 ? `1px solid ${BDR}` : 'none' }}>
-                <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(8,102,245,0.1)', border:'1px solid rgba(8,102,245,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:10, fontWeight:800, color:BLUE }}>{i+1}</div>
+                <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(22,119,255,0.1)', border:'1px solid rgba(22,119,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:10, fontWeight:800, color:BLUE }}>{i+1}</div>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>{st.label}</div>
                   {st.agentRef && <div style={{ fontSize:11, color:TEXT2, marginTop:1 }}>→ {st.agentRef.capabilityName}</div>}
@@ -2888,7 +2888,7 @@ function ExecutionLogTab() {
           {agentExecutionLog.map(entry => (
             <div key={entry.id} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14 }}>
               <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
-                <div style={{ width:32, height:32, borderRadius:9, background:'rgba(8,102,245,0.1)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                <div style={{ width:32, height:32, borderRadius:9, background:'rgba(22,119,255,0.1)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
                   <Bot size={14} color={BLUE} />
                 </div>
                 <div style={{ flex:1, minWidth:0 }}>

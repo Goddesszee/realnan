@@ -24,7 +24,7 @@ function ContactAvatar({ contact, size = 44 }: { contact: Contact; size?: number
   return (
     <div style={{
       width: size, height: size, borderRadius: size / 3, flexShrink: 0,
-      background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(8,102,245,0.2)',
+      background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.2)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontSize: size * 0.38, fontWeight: 700, color: BLUE, fontFamily: F,
     }}>

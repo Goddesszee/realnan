@@ -596,7 +596,7 @@ export function NanNamePage() {
         <div style={{ marginBottom: 20 }}>
           {/* Handle hero card */}
           <div style={{
-            background: 'linear-gradient(135deg, rgba(22,119,255,0.12) 0%, rgba(8,102,245,0.05) 100%)',
+            background: 'linear-gradient(135deg, rgba(22,119,255,0.12) 0%, rgba(22,119,255,0.05) 100%)',
             border: '1.5px solid rgba(22,119,255,0.28)',
             borderRadius: 22, padding: '28px 22px', marginBottom: 16,
           }}>

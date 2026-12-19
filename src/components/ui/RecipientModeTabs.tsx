@@ -25,7 +25,7 @@ export function RecipientModeTabs({ mode, onChange }: { mode: RecipientMode; onC
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '0 4px',
               fontFamily: "'Inter', -apple-system, sans-serif", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap',
               background: active ? 'var(--nan-surface)' : 'transparent',
-              color: active ? 'var(--nan-text)' : 'var(--nan-text3)',
+              color: active ? 'var(--nan-blue)' : 'var(--nan-text3)',
               boxShadow: active ? '0 1px 2px rgba(16,24,40,0.10)' : 'none',
             }}
           >

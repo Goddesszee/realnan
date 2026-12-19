@@ -34,8 +34,8 @@ import { toast } from 'sonner'
 const F     = "'Inter', -apple-system, sans-serif"
 const MONO  = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
-const BLUE_L = '#EFF6FF'
-const BLUE_M = '#BFDBFE'
+const BLUE_L = 'rgba(22,119,255,0.08)'
+const BLUE_M = 'rgba(22,119,255,0.24)'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
 const BDR   = '#E5E7EB'

@@ -160,11 +160,11 @@ function PrimaryBtn({ label, onClick, disabled, loading, C: _C }: {
       disabled={disabled || loading}
       style={{
         width: '100%', height: 54,
-        background: disabled || loading ? 'rgba(8,102,245,0.45)' : BLUE,
+        background: disabled || loading ? 'rgba(22,119,255,0.45)' : BLUE,
         border: 'none', borderRadius: 16,
         fontSize: 15, fontWeight: 700, color: '#fff',
         fontFamily: F, cursor: disabled || loading ? 'not-allowed' : 'pointer',
-        boxShadow: disabled || loading ? 'none' : '0 6px 22px rgba(8,102,245,0.40)',
+        boxShadow: disabled || loading ? 'none' : '0 6px 22px rgba(22,119,255,0.40)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         WebkitTapHighlightColor: 'transparent', transition: 'opacity 0.2s',
       }}
@@ -229,7 +229,7 @@ function EmailScreen({ onBack, onSend, C }: {
       {/* Hero icon */}
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 28 }}>
         <div style={{ position: 'relative' }}>
-          <div style={{ width: 80, height: 80, borderRadius: 24, background: 'linear-gradient(135deg, rgba(22,119,255,0.15) 0%, rgba(8,102,245,0.08) 100%)', border: '1px solid rgba(22,119,255,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 80, height: 80, borderRadius: 24, background: 'linear-gradient(135deg, rgba(22,119,255,0.15) 0%, rgba(22,119,255,0.08) 100%)', border: '1px solid rgba(22,119,255,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Mail size={34} color={BLUE} strokeWidth={1.5} />
           </div>
           {/* Glow ring */}
@@ -292,7 +292,7 @@ function EmailScreen({ onBack, onSend, C }: {
           borderRadius: 16, fontSize: 15, fontWeight: 700,
           cursor: canSubmit ? 'pointer' : 'not-allowed',
           fontFamily: F,
-          boxShadow: canSubmit ? '0 6px 22px rgba(8,102,245,0.32)' : 'none',
+          boxShadow: canSubmit ? '0 6px 22px rgba(22,119,255,0.32)' : 'none',
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           WebkitTapHighlightColor: 'transparent', transition: 'all 0.2s',
         }}
@@ -337,7 +337,7 @@ function OtpSentScreen({ email, onVerify, onResend, onChangeEmail, C }: {
         Tap the button below. A popup will open where you enter the code.
       </p>
 
-      <div style={{ background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(8,102,245,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
+      <div style={{ background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
         Code sent. Check your inbox and spam folder.
       </div>
 
@@ -1513,9 +1513,9 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
           const active = dashTab === t.id
           return (
             <button key={t.id} role="tab" aria-selected={active} onClick={() => setDashTab(t.id)} style={{
-              flex: 1, minHeight: 44, border: 'none', borderBottom: `2px solid ${active ? C.text : 'transparent'}`, marginBottom: -1,
+              flex: 1, minHeight: 44, border: 'none', borderBottom: `2px solid ${active ? BLUE : 'transparent'}`, marginBottom: -1,
               background: 'transparent', cursor: 'pointer', fontFamily: F, fontSize: 14,
-              fontWeight: active ? 700 : 500, color: active ? C.text : C.t3, WebkitTapHighlightColor: 'transparent',
+              fontWeight: active ? 700 : 500, color: active ? BLUE : C.t3, WebkitTapHighlightColor: 'transparent',
             }}>
               {t.label}
             </button>
@@ -2098,7 +2098,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
       <div style={{ width: '100%', minHeight: '100%', padding: 0, fontFamily: F, boxSizing: 'border-box', background: C.bg }}>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 320 }}>
           <svg width="28" height="28" viewBox="0 0 28 28" style={{ animation: 'aw-spin 0.9s linear infinite' }}>
-            <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(8,102,245,0.2)" strokeWidth="3" />
+            <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(22,119,255,0.2)" strokeWidth="3" />
             <path d="M14 3 A11 11 0 0 1 25 14" fill="none" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
           </svg>
         </div>
@@ -2117,7 +2117,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
         }
         @keyframes aw-pulse {
           0%, 100% { box-shadow: 0 0 0 0 rgba(22,119,255,0.22); }
-          50%       { box-shadow: 0 0 0 16px rgba(8,102,245,0); }
+          50%       { box-shadow: 0 0 0 16px rgba(22,119,255,0); }
         }
         @keyframes drawer-up {
           from { transform: translateY(100%); opacity: 0.7; }

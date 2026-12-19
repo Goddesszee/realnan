@@ -124,7 +124,7 @@ export function WelcomeBalloon() {
         padding: '48px 36px 36px',
         maxWidth: 340, width: '88%',
         textAlign: 'center',
-        boxShadow: '0 0 0 1px rgba(255,255,255,0.04), 0 40px 100px rgba(8,102,245,0.45)',
+        boxShadow: '0 0 0 1px rgba(255,255,255,0.04), 0 40px 100px rgba(22,119,255,0.45)',
         transform: cardIn ? 'scale(1) translateY(0)' : 'scale(0.6) translateY(50px)',
         opacity: cardIn ? 1 : 0,
         transition: 'transform 0.5s cubic-bezier(0.34,1.56,0.64,1), opacity 0.35s ease',
@@ -211,7 +211,7 @@ export function WelcomeBalloon() {
             color: '#fff', fontSize: 16, fontWeight: 800,
             cursor: 'pointer', fontFamily: F,
             letterSpacing: '-0.02em',
-            boxShadow: '0 10px 30px rgba(8,102,245,0.55)',
+            boxShadow: '0 10px 30px rgba(22,119,255,0.55)',
           }}
         >
           Let's go 🚀

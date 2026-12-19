@@ -206,8 +206,8 @@ export function RecentActivity({ C, activity, onViewAll }: Props) {
               className="nan-home-hit"
               style={{
                 flexShrink: 0, minHeight: 40, padding: 0, marginBottom: -1, background: 'none', fontFamily: F, fontSize: 14,
-                fontWeight: active ? 600 : 500, color: active ? C.text : C.t2, border: 'none',
-                borderBottom: `2px solid ${active ? C.text : 'transparent'}`,
+                fontWeight: active ? 600 : 500, color: active ? C.blue : C.t2, border: 'none',
+                borderBottom: `2px solid ${active ? C.blue : 'transparent'}`,
               }}
             >
               {text}

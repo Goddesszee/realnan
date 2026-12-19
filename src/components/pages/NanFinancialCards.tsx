@@ -97,7 +97,7 @@ export function BalanceCard({ data }: { data: BalanceCardData }) {
                 <Zap size={11} color={BLUE} />
                 <span style={{ fontSize:12, fontWeight:600, color:TEXT2 }}>Cross-chain USDC</span>
                 {nonZeroChains.length > 0 && (
-                  <span style={{ fontSize:10, fontWeight:700, color:BLUE, background:'rgba(8,102,245,0.1)', borderRadius:6, padding:'1px 6px' }}>
+                  <span style={{ fontSize:10, fontWeight:700, color:BLUE, background:'rgba(22,119,255,0.1)', borderRadius:6, padding:'1px 6px' }}>
                     {nonZeroChains.length} chain{nonZeroChains.length > 1 ? 's' : ''}
                   </span>
                 )}

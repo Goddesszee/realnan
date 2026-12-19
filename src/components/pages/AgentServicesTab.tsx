@@ -294,7 +294,7 @@ function ServiceDetail({ svc, onBack, C }: {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
           <div style={{
             width: 46, height: 46, borderRadius: 14, flexShrink: 0,
-            background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(8,102,245,0.2)',
+            background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.2)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             <CategoryIcon cat={svc.category} size={20} color={BLUE} strokeWidth={1.7} />
@@ -329,7 +329,7 @@ function ServiceDetail({ svc, onBack, C }: {
 
       {/* Payment mechanism explanation */}
       <div style={{
-        background: 'rgba(8,102,245,0.05)', border: '1px solid rgba(22,119,255,0.12)',
+        background: 'rgba(22,119,255,0.05)', border: '1px solid rgba(22,119,255,0.12)',
         borderRadius: 12, padding: '11px 14px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}>
@@ -415,12 +415,12 @@ function ServiceDetail({ svc, onBack, C }: {
         onClick={handleUse}
         style={{
           width: '100%', height: 52,
-          background: selected ? C.surf : (isReady ? BLUE : 'rgba(8,102,245,0.45)'),
-          border: selected ? `2px solid ${GREEN}` : 'none',
+          background: selected ? C.surf : (isReady ? BLUE : 'rgba(22,119,255,0.45)'),
+          border: selected ? `2px solid ${BLUE}` : 'none',
           borderRadius: 16, fontSize: 15, fontWeight: 700,
-          color: selected ? GREEN : '#fff',
+          color: selected ? BLUE : '#fff',
           fontFamily: F, cursor: 'pointer',
-          boxShadow: selected || !isReady ? 'none' : '0 6px 22px rgba(8,102,245,0.38)',
+          boxShadow: selected || !isReady ? 'none' : '0 6px 22px rgba(22,119,255,0.38)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           WebkitTapHighlightColor: 'transparent', transition: 'all 0.2s',
         }}
@@ -578,7 +578,7 @@ export function AgentServicesTab({ C }: Props) {
 
       {/* Header */}
       <div style={{
-        background: 'rgba(8,102,245,0.07)', border: '1px solid rgba(22,119,255,0.14)',
+        background: 'rgba(22,119,255,0.07)', border: '1px solid rgba(22,119,255,0.14)',
         borderRadius: 14, padding: '14px 16px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>

@@ -42,7 +42,7 @@ export function ReferralCard() {
 
   return (
     <div style={{
-      background: 'linear-gradient(135deg, rgba(22,119,255,0.10) 0%, rgba(8,102,245,0.03) 100%)',
+      background: 'linear-gradient(135deg, rgba(22,119,255,0.10) 0%, rgba(22,119,255,0.03) 100%)',
       border: '1px solid rgba(22,119,255,0.18)',
       borderRadius: 16, padding: '16px 18px', marginBottom: 16, fontFamily: F,
     }}>
