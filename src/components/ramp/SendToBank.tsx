@@ -50,6 +50,9 @@ function payerAddressSafe(env: WagmiEnv): string {
   try { return payerAddress(env) } catch { return '' }
 }
 
+const isDemoOrder = (o: RampOrder | null) => !!o && o.id.startsWith('demo_')
+const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+
 type Stage = 'form' | 'review' | 'paying' | 'tracking'
 type Mode = 'usdc' | 'ngn'
 
@@ -84,6 +87,8 @@ export function SendToBank() {
   const [kycAsked, setKycAsked] = useState(false)
   const payingRef = useRef(false)
 
+  // Without a payout partner the whole flow still runs, as a demo. No wallet is touched and no money moves.
+  const demo = !limits.configured
   const bank = banks.find(b => b.code === bankCode)
   const n = parseFloat(amount) || 0
 
@@ -145,7 +150,7 @@ export function SendToBank() {
 
   // Follow the order until the bank is paid
   useEffect(() => {
-    if (stage !== 'tracking' || !order || isFinalPhase(order.phase)) return
+    if (stage !== 'tracking' || !order || isFinalPhase(order.phase) || isDemoOrder(order)) return
     const t = setInterval(() => {
       fetchRampOrder(order.id, order.address).then(o => { setOrder(o); if (isFinalPhase(o.phase)) { try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ } loadHistory() } }).catch(() => undefined)
     }, 5000)
@@ -158,11 +163,29 @@ export function SendToBank() {
   // Bigger payouts need a verified person (the server also counts what was already sent today)
   const kycWanted = kycAsked || (!!quote && quote.amountUsdc > limits.kycFreeUsdc)
   const kycBlocked = kycWanted && limits.configured && kyc.status !== 'verified'
-  const canReview = limits.configured && !!quote && !outOfRange && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy && !kycBlocked
+  const canReview = !!quote && !outOfRange && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy && !kycBlocked
 
   const review = async () => {
     setError(''); setBusy(true)
     try {
+      if (demo) {
+        setProgress('Getting your quote…')
+        const usdc = quote ? quote.amountUsdc : 0
+        let cost = null as Awaited<ReturnType<typeof fetchBridgeCost>> | null
+        try { cost = await fetchBridgeCost() } catch { /* the estimate just shows no network fee */ }
+        const now = Date.now()
+        setOrder({
+          id: `demo_${now}`, address: '', status: 'demo', phase: 'awaiting_deposit', network: 'base',
+          receiveAddress: '', validUntil: new Date(now + 10 * 60_000).toISOString(),
+          amountToTransfer: usdc.toFixed(6), amountUsdc: usdc.toFixed(6),
+          naira: String(quote?.amountNgn ?? 0), rate: String(quote?.rate ?? 0), institution: bankCode,
+          bankName: bank?.name ?? '', accountLast4: acct.slice(-4), accountName: (typedName || 'Account holder').trim(),
+          paymentReference: null, createdAt: now, updatedAt: now,
+        })
+        setGross(cost ? grossForNet(usdc, cost) : usdc)
+        setStage('review')
+        return
+      }
       const notify = (m: string) => setProgress(m)
       const payer = payerAddress(env)
       const refund = await refundAddressOnBase(env, notify)
@@ -188,6 +211,16 @@ export function SendToBank() {
     if (!order || payingRef.current) return
     payingRef.current = true
     setError(''); setBusy(true); setStage('paying'); setProgress('Starting the payment…')
+    if (isDemoOrder(order)) {
+      try {
+        for (const m of ['Preparing your USDC…', 'Sending to our payout partner…', 'Waiting for the bank…']) { setProgress(m); await wait(1100) }
+        const base = Date.now()
+        setOrder({ ...order, phase: 'processing', updatedAt: base }); setStage('tracking')
+        await wait(2800)
+        setOrder(o => (o && o.id === order.id ? { ...o, phase: 'paid', paymentReference: `DEMO-${String(base).slice(-6)}`, updatedAt: Date.now() } : o))
+      } finally { payingRef.current = false; setBusy(false); setProgress('') }
+      return
+    }
     try {
       try { sessionStorage.setItem(ACTIVE_KEY, order.id) } catch { /* ignore */ }
       const tx = await bridgeToDepositAddress({ receiveAddress: order.receiveAddress, gross: formatUsdc(gross), env, notify: setProgress })
@@ -226,7 +259,7 @@ export function SendToBank() {
               {done ? <Check size={28} color={GREEN} /> : bad ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
             </div>
             <div style={{ fontSize: 20, fontWeight: 700, color: TEXT }}>₦{fmt(parseFloat(order.naira), 0)}</div>
-            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{phaseLabel(order.phase)}</div>
+            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{isDemoOrder(order) ? (done ? 'Demo complete. No money moved' : 'Demo in progress. No money moves') : phaseLabel(order.phase)}</div>
           </div>
           {!bad && steps.map(s => (
             <div key={s.t} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 14, color: s.on ? TEXT : T3 }}>
@@ -248,7 +281,7 @@ export function SendToBank() {
 
   // ── review / paying ────────────────────────────────────────────────────────
   if ((stage === 'review' || stage === 'paying') && order) {
-    const short = balance < gross
+    const short = !demo && balance < gross
     const expired = secondsLeft <= 0
     const tight = secondsLeft > 0 && secondsLeft < 60
     return (
@@ -268,7 +301,7 @@ export function SendToBank() {
         {error && <Err text={error} />}
         {stage === 'paying' && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress}</div>}
         <div style={{ fontSize: 12, color: T3, textAlign: 'center', marginBottom: 10 }}>{expired ? 'Quote expired' : `Quote valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}</div>
-        <Button onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying'}>{stage === 'paying' ? 'Paying…' : `Pay ${fmt(gross, 2)} USDC`}</Button>
+        <Button onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying'}>{stage === 'paying' ? 'Paying…' : demo ? 'Run the demo payment' : `Pay ${fmt(gross, 2)} USDC`}</Button>
         <div style={{ height: 10 }} />
         <Button ghost onClick={reset} disabled={stage === 'paying'}>Back</Button>
       </div>
@@ -278,9 +311,9 @@ export function SendToBank() {
   // ── form ───────────────────────────────────────────────────────────────────
   return (
     <div>
-      {!limits.configured && (
+      {demo && (
         <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.18)', marginBottom: 14, fontSize: 13, color: T2, lineHeight: 1.55 }}>
-          <b style={{ color: TEXT }}>Preview.</b> Payouts switch on automatically once our payout partner is connected. You can look around now, but nothing can be sent yet.
+          <b style={{ color: TEXT }}>Demo mode.</b> Everything works so you can try it, but no money moves. Real payouts switch on automatically once our payout partner is connected.
         </div>
       )}
       <Card>
@@ -323,7 +356,7 @@ export function SendToBank() {
 
       {error && !(kycBlocked && /identity check/i.test(error)) && <Err text={error} />}
       {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
-      <Button onClick={() => void review()} disabled={!canReview}>{!limits.configured ? 'Opens when our payout partner connects' : busy ? 'Preparing…' : 'Review payment'}</Button>
+      <Button onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : 'Review payment'}</Button>
 
       {history.length > 0 && (
         <div style={{ marginTop: 24 }}>
