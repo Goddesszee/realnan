@@ -5,6 +5,8 @@ import { label } from './RecentActivity'
 import { TokenLogo } from '../ui/TokenLogo'
 import { activityToken } from '../../lib/activity-token'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { useAppStore } from '../../store/appStore'
+import { useDisplayCurrency } from '../../lib/display-currency'
 
 const TOKEN_RE = /\b(EURC|USDC|USDT|PYUSD|DAI|USDE|WBTC|WETH)\b/gi
 
@@ -31,19 +33,38 @@ export function formatAmount(i: ActivityItem): string {
   return `${i.sign === '+' ? '+' : '−'}${activityToken(i) === 'EURC' ? '€' : '$'}${v}`
 }
 
+/** "Today", "Yesterday" or "Dec 18", then the time. */
+export function whenLabel(ts: Date | string | number): string {
+  const d = new Date(ts)
+  const time = d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const days = Math.round((startOf(new Date()) - startOf(d)) / 86_400_000)
+  if (days <= 0) return time
+  if (days === 1) return `Yesterday, ${time}`
+  return `${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}, ${time}`
+}
+
 /** One transaction line. Used in the balance card and on the full Transactions page. */
 export function TransactionRow({ C, item, onClick, divider }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean }) {
   const token = tokenOf(item)
   const swapLike = item.type === 'swap' || item.type === 'bridge'
   const st = txStatus(item)
+  const contacts = useAppStore(s => s.contacts)
+  const { approx } = useDisplayCurrency()
   const cp = item.counterparty?.trim()
-  const time = new Date(item.timestamp).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })
-  const sub = [cp ? label(item) : '', time, st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : ''].filter(Boolean).join(' · ')
+  // A saved contact's name beats a raw address
+  const person = cp ? (contacts.find(c => c.address.toLowerCase() === cp.toLowerCase())?.name ?? shortName(cp)) : ''
+  const title = person && !swapLike ? `${item.sign === '+' ? 'From' : 'To'} ${person}` : person || label(item)
+  const when = whenLabel(item.timestamp)
+  const sub = [label(item), when].join(' · ')
+  const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Done'
+  const statusColor = st === 'pending' ? C.gold : st === 'failed' ? C.red : C.green
+  const local = token === 'USDC' && !swapLike && st !== 'failed' ? approx(Number(item.amount)) : null
   return (
     <button
       onClick={onClick}
       className="nan-home-hit"
-      aria-label={`${cp ? shortName(cp) : label(item)}, ${formatAmount(item)}, ${sub}. Open details`}
+      aria-label={`${title}, ${formatAmount(item)}, ${statusText}, ${sub}. Open details`}
       style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '10px 0', textAlign: 'left',
         background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', fontFamily: F, cursor: 'pointer',
@@ -58,11 +79,17 @@ export function TransactionRow({ C, item, onClick, divider }: { C: NanTheme; ite
         )}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.3, ...ellipsis }}>{cp ? shortName(cp) : label(item)}</span>
-        <span style={{ display: 'block', fontSize: 13, lineHeight: 1.3, color: st === 'failed' ? C.red : st === 'pending' ? C.gold : C.t2, ...ellipsis }}>{sub}</span>
+        <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.3, ...ellipsis }}>{title}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, lineHeight: 1.3, color: C.t2, minWidth: 0 }}>
+          <span style={{ ...ellipsis, minWidth: 0 }}>{sub}</span>
+          <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 600, padding: '1px 7px', borderRadius: 999, color: statusColor, background: `${statusColor}1F` }}>{statusText}</span>
+        </span>
       </span>
-      <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
-        {formatAmount(item)}
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
+        <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
+          {formatAmount(item)}
+        </span>
+        {local && <span style={{ fontSize: 12, color: C.t3, whiteSpace: 'nowrap', ...NUM }}>{local}</span>}
       </span>
     </button>
   )

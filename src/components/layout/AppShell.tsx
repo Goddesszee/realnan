@@ -600,6 +600,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // While a full page like Rewards is open on top, only its own tab is highlighted.
   const navActive = (id: string) => !rewardsOpen && activeView === id
 
+  // Colour the phone's status bar to match the page: blue behind the Home header, plain elsewhere
+  useEffect(() => {
+    const color = activeView === 'home' ? '#1677FF' : C.bg
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(m => { m.content = color })
+  }, [activeView, C.bg])
+
   const go = (id: string) => {
     setActiveView(id); setRewardsOpen(false)
   }
@@ -779,7 +785,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         boxSizing: 'border-box',
       }}>
         <ShellBackBar view={activeView} C={C} />
-        {children}
+        {activeView === 'agent' ? children : <div key={activeView} className="nan-view-in" style={{ display: 'contents' }}>{children}</div>}
       </main>
 
       {/* Mobile bottom nav: compact, four items. Rewards opens the same sheet as on Home, from any page. */}

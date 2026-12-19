@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowDownToLine, ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Repeat, Send, ShieldCheck, Users } from 'lucide-react'
+import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Plus, Repeat, Send, ShieldCheck, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, GAP, NUM, PAD, cardBox } from './shared'
@@ -25,6 +25,9 @@ interface Props {
   currencyCode: string
   /** Small line under the amount, e.g. the USD equivalent. */
   subline: string | null
+  /** Label for the quick switch between dollars and the local currency, e.g. "Show in USD". */
+  toggleLabel: string
+  onToggleCurrency: () => void
   nanHandle: string
   recent: ActivityItem[]
   insights: Insight[]
@@ -59,7 +62,7 @@ function Tile({ C, Icon, label, color, onClick, avatar }: { C: NanTheme; Icon?: 
   const size = 'clamp(44px, 12.5vw, 52px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: 16, background: `${color}1A`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <span style={{ width: size, height: size, borderRadius: 16, background: `${color}1A`, border: `1px solid ${color}33`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {avatar ?? (Icon ? <Icon size={22} strokeWidth={1.75} /> : null)}
       </span>
       <span style={{ fontSize: 12.5, fontWeight: 500, letterSpacing: '-0.005em', color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
@@ -91,10 +94,15 @@ export function HomeCalm(p: Props) {
               {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
-          <div aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#fff', ...NUM }}>
+          <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#fff', ...NUM }}>
             {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
           </div>
           {!p.isLoading && !p.hidden && p.subline && <div style={{ marginTop: 4, fontSize: 13, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</div>}
+          {!p.isLoading && !p.hidden && (
+            <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ marginTop: 10, minHeight: 0, height: 28, padding: '0 12px', borderRadius: 14, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 12.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <ArrowLeftRight size={13} /> {p.toggleLabel}
+            </button>
+          )}
           {p.hydrated && !p.hasWallet && (
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <div style={{ fontSize: 13, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>
@@ -108,7 +116,7 @@ export function HomeCalm(p: Props) {
       <div style={{ position: 'relative', marginTop: -24, padding: `clamp(14px, 2.2dvh, 20px) 16px 24px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* Main actions */}
       <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px ${GAP}` }}>
-        <Round C={C} Icon={ArrowDownToLine} label="Add money" onClick={p.onAddMoney} />
+        <Round C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
         <Round C={C} Icon={ShieldCheck} label="Sell safely" onClick={() => p.go('safe-sale')} />
@@ -135,7 +143,8 @@ export function HomeCalm(p: Props) {
 
       {/* Shortcuts */}
       <section aria-label="Shortcuts" style={card}>
-        <h2 style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Shortcuts</h2>
+        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Shortcuts</h2>
+        <div style={{ margin: '2px 0 14px', fontSize: 13, color: C.t2 }}>Invoices, repeat payments, payroll and your AI helper</div>
         <div style={{ display: 'flex', gap: 6 }}>
           <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
           <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
