@@ -1,5 +1,7 @@
+import { toast } from 'sonner'
+
 /**
- * Shared NAN receipt HTML builder.
+ * Shared NAN receipt builder (HTML for chat, PNG for download and share).
  * Used by ActivityPage (existing transactions) and WalletPage (send success).
  */
 
@@ -136,63 +138,234 @@ export function buildReceiptHtml(r: ReceiptData): string {
 </html>`
 }
 
-// Upload HTML to the backend and get back a real same-origin URL the browser
-// can navigate to directly — works in sandboxed iframes where blob URLs are blocked.
-async function getDownloadUrl(html: string, filename: string): Promise<string> {
-  const res = await fetch('/api/download', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ html, filename }),
-  })
-  if (!res.ok) throw new Error('Download service unavailable')
-  const { url } = await res.json() as { url: string }
-  return url
+// ── Receipt as a picture ─────────────────────────────────────────────────────
+// The receipt is drawn on a canvas in the browser. No server, no popup, no pop-up blocker:
+// a PNG can be saved with one tap and shared to WhatsApp or any app as a real image.
+
+const SANS = "Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+const MONO_FONT = "Menlo, 'Courier New', monospace"
+
+function middle(v: string, head = 10, tail = 6): string {
+  return v.length > head + tail + 1 ? `${v.slice(0, head)}…${v.slice(-tail)}` : v
 }
 
-export async function downloadReceipt(data: ReceiptData) {
-  const html = buildReceiptHtml(data)
-  const ts   = new Date(data.timestamp).toISOString().slice(0, 10)
-  const id   = data.id ? data.id.slice(-6) : ts
-  const filename = `nan-receipt-${ts}-${id}.html`
-  try {
-    const url = await getDownloadUrl(html, filename)
-    window.open(url, '_blank')
-  } catch {
-    // Final fallback: data URI open in new tab
-    const encoded = encodeURIComponent(html)
-    window.open(`data:text/html;charset=utf-8,${encoded}`, '_blank')
+function receiptFields(r: ReceiptData) {
+  const isIn = r.sign === '+'
+  const statusOk = ['confirmed', 'completed'].includes(r.status)
+  const statusPnd = ['pending', 'payment_protected'].includes(r.status)
+  const ts = new Date(r.timestamp)
+  const token = r.token ?? 'USDC'
+  const idSuffix = r.id ? r.id.slice(-4).toUpperCase() : ts.getTime().toString(36).slice(-4).toUpperCase()
+  const rows: { label: string; value: string; mono?: boolean }[] = [
+    { label: 'Date', value: ts.toLocaleString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) },
+    { label: 'Network', value: r.chain ? r.chain.charAt(0).toUpperCase() + r.chain.slice(1) : 'Arc' },
+    { label: 'NAN reference', value: `NAN-${idSuffix}-${ts.getTime().toString(36).toUpperCase().slice(-4)}` },
+  ]
+  const sender = isIn ? r.counterparty : r.sender
+  const receiver = !isIn ? r.counterparty : r.sender
+  if (sender) rows.push({ label: 'Sender', value: middle(sender), mono: true })
+  if (receiver) rows.push({ label: 'Receiver', value: middle(receiver), mono: true })
+  if (r.txHash) rows.push({ label: 'Transaction', value: middle(r.txHash, 8, 4), mono: true })
+  return {
+    rows,
+    token,
+    sign: r.sign === '+' ? '+' : r.sign === '-' ? '-' : '',
+    amount: String(r.amount),
+    narrative: r.description || (isIn ? `Received ${r.amount} ${token}` : `Sent ${r.amount} ${token}`),
+    status: statusOk ? { text: 'Completed', bg: '#E8F8EF', fg: '#1A7A42' }
+      : statusPnd ? { text: 'Pending', bg: '#FFF8E1', fg: '#B45309' }
+      : { text: r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : 'Unknown', bg: '#FEE8E8', fg: '#C0392B' },
   }
 }
 
-export async function shareReceipt(data: ReceiptData) {
-  const html = buildReceiptHtml(data)
-  const ts   = new Date(data.timestamp).toISOString().slice(0, 10)
-  const id   = data.id ? data.id.slice(-6) : ts
-  const filename = `nan-receipt-${ts}-${id}.html`
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.arcTo(x + w, y, x + w, y + h, r)
+  ctx.arcTo(x + w, y + h, x, y + h, r)
+  ctx.arcTo(x, y + h, x, y, r)
+  ctx.arcTo(x, y, x + w, y, r)
+  ctx.closePath()
+}
 
-  // Try native file share first (OS share sheet — stays in app on mobile)
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.split(/\s+/)
+  const lines: string[] = []
+  let line = ''
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w
+    if (ctx.measureText(test).width <= maxWidth || !line) line = test
+    else { lines.push(line); line = w }
+  }
+  if (line) lines.push(line)
+  return lines.slice(0, 3)
+}
+
+/** Draws the receipt and returns it as a PNG. */
+export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
+  const f = receiptFields(data)
+  const W = 720
+  const PAD = 56
+  const rowH = 76
+  const narrativeLines = 2
+  const H = 150 + 190 + narrativeLines * 44 + 40 + f.rows.length * rowH + 120
+  const scale = 2
+  const canvas = document.createElement('canvas')
+  canvas.width = W * scale
+  canvas.height = H * scale
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas not supported')
+  ctx.scale(scale, scale)
+
+  // page + card
+  ctx.fillStyle = '#EEF0F3'
+  ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#FFFFFF'
+  roundRect(ctx, 24, 24, W - 48, H - 48, 36)
+  ctx.fill()
+  ctx.strokeStyle = '#E4E4E4'
+  ctx.lineWidth = 2
+  ctx.stroke()
+
+  let y = 24 + PAD
+
+  // logo + name
+  ctx.fillStyle = '#1677FF'
+  roundRect(ctx, PAD + 24, y, 64, 64, 16)
+  ctx.fill()
+  ctx.save()
+  ctx.translate(PAD + 24 + 32 - 12, y + 32 - 16.5)
+  ctx.scale(24 / 324, 33 / 480)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fill(new Path2D('M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z'))
+  ctx.fill(new Path2D('M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z'))
+  ctx.restore()
+  ctx.fillStyle = '#111111'
+  ctx.font = `700 32px ${SANS}`
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'left'
+  ctx.fillText('NAN', PAD + 24 + 64 + 16, y + 32)
+
+  // status pill
+  ctx.font = `600 22px ${SANS}`
+  const pillW = ctx.measureText(f.status.text).width + 40
+  ctx.fillStyle = f.status.bg
+  roundRect(ctx, W - 24 - PAD - pillW, y + 12, pillW, 40, 20)
+  ctx.fill()
+  ctx.fillStyle = f.status.fg
+  ctx.textAlign = 'center'
+  ctx.fillText(f.status.text, W - 24 - PAD - pillW / 2, y + 33)
+
+  // amount
+  y += 64 + 48
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#888888'
+  ctx.font = `500 24px ${SANS}`
+  ctx.fillText('NAN receipt', PAD + 24, y)
+  y += 76
+  const amountText = `${f.sign}${f.amount}`
+  let size = 76
+  ctx.font = `800 ${size}px ${SANS}`
+  const maxW = W - 48 - 2 * PAD - 140
+  while (ctx.measureText(amountText).width > maxW && size > 36) { size -= 4; ctx.font = `800 ${size}px ${SANS}` }
+  ctx.fillStyle = '#111111'
+  ctx.fillText(amountText, PAD + 24, y)
+  const aw = ctx.measureText(amountText).width
+  ctx.fillStyle = '#888888'
+  ctx.font = `600 32px ${SANS}`
+  ctx.fillText(f.token, PAD + 24 + aw + 14, y)
+
+  // narrative
+  y += 56
+  ctx.fillStyle = '#333333'
+  ctx.font = `500 26px ${SANS}`
+  const lines = wrapLines(ctx, f.narrative, W - 48 - 2 * PAD)
+  for (const line of lines) { ctx.fillText(line, PAD + 24, y); y += 38 }
+  y += 14 + (narrativeLines - lines.length) * 0
+
+  // rows
+  const left = PAD + 24
+  const right = W - 24 - PAD
+  ctx.strokeStyle = '#EBEBEB'
+  ctx.lineWidth = 2
+  ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke()
+  f.rows.forEach((row, i) => {
+    const cy = y + rowH * i + rowH / 2
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#888888'
+    ctx.font = `500 24px ${SANS}`
+    ctx.fillText(row.label, left, cy)
+    ctx.textAlign = 'right'
+    ctx.fillStyle = '#111111'
+    ctx.font = row.mono ? `600 22px ${MONO_FONT}` : `600 24px ${SANS}`
+    ctx.fillText(row.value, right, cy)
+    if (i < f.rows.length - 1) {
+      ctx.strokeStyle = '#EBEBEB'
+      ctx.beginPath(); ctx.moveTo(left, y + rowH * (i + 1)); ctx.lineTo(right, y + rowH * (i + 1)); ctx.stroke()
+    }
+  })
+
+  // footer
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#B5B5B5'
+  ctx.font = `500 20px ${SANS}`
+  ctx.fillText('Powered by NAN  ·  nanarc.xyz', W / 2, H - 24 - 36)
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not create the image'))), 'image/png')
+  })
+}
+
+function fileName(data: ReceiptData): string {
+  const ts = new Date(data.timestamp).toISOString().slice(0, 10)
+  const id = data.id ? data.id.slice(-6) : ts
+  return `nan-receipt-${ts}-${id}.png`
+}
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+/** Saves the receipt to the phone as a PNG. */
+export async function downloadReceipt(data: ReceiptData) {
   try {
-    const blob = new Blob([html], { type: 'text/html' })
-    const file = new File([blob], filename, { type: 'text/html' })
+    const blob = await buildReceiptImage(data)
+    saveBlob(blob, fileName(data))
+    toast.success('Receipt saved')
+  } catch {
+    toast.error('Could not create the receipt. Please try again.')
+  }
+}
+
+/** Opens the phone share sheet with the receipt picture. Saves it instead if sharing is not available. */
+export async function shareReceipt(data: ReceiptData) {
+  let blob: Blob
+  try {
+    blob = await buildReceiptImage(data)
+  } catch {
+    toast.error('Could not create the receipt. Please try again.')
+    return
+  }
+  const file = new File([blob], fileName(data), { type: 'image/png' })
+  try {
     if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ title: 'NAN Receipt', files: [file] })
+      await navigator.share({ title: 'NAN receipt', text: 'Payment receipt from NAN', files: [file] })
       return
     }
-  } catch { /* fall through */ }
-
-  // Fallback: get a real URL from the backend and open/share it
-  try {
-    const url = await getDownloadUrl(html, filename)
-    const fullUrl = `${window.location.origin}${url}`
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'NAN Receipt', url: fullUrl })
-        return
-      } catch { /* fall through */ }
-    }
-    window.open(url, '_blank')
-  } catch {
-    const encoded = encodeURIComponent(html)
-    window.open(`data:text/html;charset=utf-8,${encoded}`, '_blank')
+  } catch (e) {
+    if ((e as Error)?.name === 'AbortError') return
   }
+  saveBlob(blob, file.name)
+  toast.success('Sharing is not available here, so the receipt was saved instead')
 }
