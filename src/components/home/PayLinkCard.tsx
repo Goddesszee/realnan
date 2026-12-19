@@ -3,10 +3,10 @@ import { toast } from 'sonner'
 import { AtSign, Check, ChevronRight, Copy, Link2, Share2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { shareLink } from '../../lib/share-sheet'
-import { F, R, SECTION_GAP, ellipsis } from './shared'
+import { F, R, ellipsis } from './shared'
 
 const TITLE = 'Get paid with NAN'
-const SUBTITLE = 'Your money, your link. Receive payments from anywhere.'
+const SUBTITLE = 'Receive payments from anywhere.'
 
 interface Props {
   C: NanTheme
@@ -26,11 +26,11 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
   const payLink = handle ? `https://nanarc.xyz/@${handle}` : ''
 
   const card = {
-    background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 16,
-    marginBottom: SECTION_GAP, fontFamily: F, boxSizing: 'border-box',
+    background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 14,
+    marginBottom: 10, fontFamily: F, boxSizing: 'border-box',
   } as const
   const disc = {
-    width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.blueDim, color: C.blue,
+    width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.blueDim, color: C.blue,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   } as const
   const copy = (
@@ -109,17 +109,17 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
     )
   }
 
-  const iconBtn = { width: 44, height: 44, borderRadius: R.control, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
+  const iconBtn = { width: 40, height: 40, borderRadius: R.control, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
 
   return (
     <section aria-label={TITLE} style={card}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-        <span style={disc}><Link2 size={18} /></span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span style={disc}><Link2 size={17} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>{copy}</div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
         <div style={{
-          flex: 1, minWidth: 0, height: 44, display: 'flex', alignItems: 'center', padding: '0 14px',
+          flex: 1, minWidth: 0, height: 40, display: 'flex', alignItems: 'center', padding: '0 14px',
           background: C.surf2, borderRadius: R.control, fontSize: 14, fontWeight: 600, color: C.t2, ...ellipsis,
         }}>
           <span style={ellipsis}>nanarc.xyz/<span style={{ color: C.blue }}>@{handle}</span></span>
