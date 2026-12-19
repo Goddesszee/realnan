@@ -642,22 +642,8 @@ let _marketplaceCache: MarketplaceService[] | null = null
 let _marketplaceFetchedAt = 0
 const CACHE_TTL_MS = 5 * 60 * 1000 // 5 minutes
 
-export async function fetchLiveMarketplace(): Promise<MarketplaceService[]> {
-  const now = Date.now()
-  if (_marketplaceCache && now - _marketplaceFetchedAt < CACHE_TTL_MS) return _marketplaceCache
-
-  try {
-    const r = await fetch('/api/agent-wallet?action=marketplace', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'marketplace' }) })
-    if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    const d = await r.json() as { services?: MarketplaceService[] }
-    if (d.services && Array.isArray(d.services)) {
-      _marketplaceCache = d.services
-      _marketplaceFetchedAt = now
-      return d.services
-    }
-  } catch { /* use static */ }
-
-  // Return static registry as MarketplaceService[]
+/** The curated NAN service registry in marketplace shape. Always available, no network. */
+export function staticMarketplace(): MarketplaceService[] {
   return SERVICE_REGISTRY.map(s => ({
     id: s.service_id,
     name: s.name,
@@ -667,4 +653,32 @@ export async function fetchLiveMarketplace(): Promise<MarketplaceService[]> {
     endpoint: s.endpoint,
     payment_methods: [s.payment_method],
   }))
+}
+
+export async function fetchLiveMarketplace(): Promise<MarketplaceService[]> {
+  const now = Date.now()
+  if (_marketplaceCache && now - _marketplaceFetchedAt < CACHE_TTL_MS) return _marketplaceCache
+
+  // Never wait forever: after 6 seconds fall back to the built-in list.
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 6000)
+  try {
+    const r = await fetch('/api/agent-wallet?action=marketplace', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'marketplace' }),
+      signal: ctrl.signal,
+    })
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    const d = await r.json() as { services?: MarketplaceService[] }
+    if (d.services && Array.isArray(d.services) && d.services.length > 0) {
+      _marketplaceCache = d.services
+      _marketplaceFetchedAt = now
+      return d.services
+    }
+  } catch { /* use static */ } finally {
+    clearTimeout(timer)
+  }
+
+  return staticMarketplace()
 }

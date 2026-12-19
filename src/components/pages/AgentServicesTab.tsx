@@ -21,7 +21,7 @@
  * Only read from existing wallet state — never creates a wallet.
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import {
   Search, Globe, FileText, Cpu, Sparkles, ShoppingBag,
   TrendingUp, Zap, RefreshCw, Check, CheckCircle2,
@@ -29,7 +29,7 @@ import {
   Coins, Shield, Wifi, BarChart3, X,
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
-import { fetchLiveMarketplace } from '../../lib/agent-registry'
+import { fetchLiveMarketplace, staticMarketplace } from '../../lib/agent-registry'
 import type { MarketplaceService } from '../../lib/agent-registry'
 
 // ── design tokens (match AgentWalletExperience) ──────────────────────────────
@@ -485,14 +485,12 @@ export function AgentServicesTab({ C }: Props) {
   const { selectedServiceIds } = useAppStore()
 
   const [view, setView]           = useState<ViewState>({ kind: 'list' })
-  const [services, setServices]   = useState<MarketplaceService[]>([])
-  const [loading, setLoading]     = useState(true)
+  const [services, setServices]   = useState<MarketplaceService[]>(() => staticMarketplace().filter(s => isCategoryAllowed(s.category)))
+  const [loading, setLoading]     = useState(false)
   const [error, setError]         = useState('')
   const [query, setQuery]         = useState('')
   const [activeCat, setActiveCat] = useState('all')
   const [dataSource, setDataSource] = useState<'live' | 'static' | ''>('')
-
-  const loadRef = useRef(false)
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
@@ -515,9 +513,8 @@ export function AgentServicesTab({ C }: Props) {
   }, [])
 
   // Load on mount — deferred so React finishes rendering first
+  // The built-in list shows straight away; the live list replaces it when it arrives.
   useEffect(() => {
-    if (loadRef.current) return
-    loadRef.current = true
     const t = setTimeout(() => { void load() }, 0)
     return () => clearTimeout(t)
   }, [load])
@@ -677,7 +674,7 @@ export function AgentServicesTab({ C }: Props) {
       </div>
 
       {/* Loading */}
-      {loading && (
+      {loading && services.length === 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 0', gap: 12 }}>
           <Loader size={22} color={BLUE} style={{ animation: 'aw-spin 1s linear infinite' }} />
           <span style={{ fontSize: 13, color: C.t2 }}>Discovering services…</span>
@@ -709,7 +706,7 @@ export function AgentServicesTab({ C }: Props) {
       )}
 
       {/* Empty state */}
-      {!loading && !error && filtered.length === 0 && (
+      {(!loading || services.length > 0) && !error && filtered.length === 0 && (
         <div style={{ textAlign: 'center', padding: '48px 0' }}>
           <Globe size={28} color={C.t3} style={{ margin: '0 auto 10px', display: 'block' }} />
           <div style={{ fontSize: 13, fontWeight: 600, color: C.text, marginBottom: 4 }}>
@@ -734,7 +731,7 @@ export function AgentServicesTab({ C }: Props) {
       )}
 
       {/* Service cards */}
-      {!loading && !error && filtered.map(svc => (
+      {(!loading || services.length > 0) && !error && filtered.map(svc => (
         <ServiceCard
           key={svc.id}
           svc={svc}
@@ -744,7 +741,7 @@ export function AgentServicesTab({ C }: Props) {
       ))}
 
       {/* Policy note */}
-      {!loading && !error && filtered.length > 0 && (
+      {(!loading || services.length > 0) && !error && filtered.length > 0 && (
         <div style={{
           background: 'rgba(255,149,0,0.06)',
           border: '1px solid rgba(255,149,0,0.20)',
