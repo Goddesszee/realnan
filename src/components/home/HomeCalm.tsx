@@ -1,10 +1,11 @@
-import type { ElementType } from 'react'
+import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowDownToLine, ArrowLeftRight, AtSign, Bot, Calculator, ChevronDown, ChevronRight, Contact, Eye, EyeOff, FileText, HandCoins, Repeat, Send, ShieldCheck, Users, Waypoints } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Repeat, Send, ShieldCheck, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, GAP, NUM, PAD, cardBox } from './shared'
 import { HomeHeader } from './HomeHeader'
+import { AgentRobot } from '../pages/AgentRobot'
 import { InsightCards, type Insight, type Period } from './InsightCards'
 import { PayLinkCard } from './PayLinkCard'
 import { TransactionsPreview } from './TransactionsPreview'
@@ -55,12 +56,12 @@ function Round({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; la
   )
 }
 
-function Tile({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
+function Tile({ C, Icon, label, color, onClick, avatar }: { C: NanTheme; Icon?: ElementType; label: string; color: string; onClick: () => void; avatar?: ReactNode }) {
   const size = 'clamp(44px, 12.5vw, 52px)'
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: 16, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={22} strokeWidth={1.75} />
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
+      <span style={{ width: size, height: size, borderRadius: 16, background: `${color}1A`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        {avatar ?? (Icon ? <Icon size={22} strokeWidth={1.75} /> : null)}
       </span>
       <span style={{ fontSize: 12.5, fontWeight: 500, letterSpacing: '-0.005em', color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
@@ -133,21 +134,14 @@ export function HomeCalm(p: Props) {
         <TransactionsPreview C={C} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
       </div>
 
-      {/* Shortcuts: two rows so nothing is cut off */}
+      {/* Shortcuts */}
       <section aria-label="Shortcuts" style={card}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 0 14px' }}>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Shortcuts</h2>
-          <button onClick={() => p.go('more')} className="nan-home-hit" style={{ background: 'none', border: 'none', padding: '4px 0 4px 12px', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.blue }}>See all</button>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '16px 6px' }}>
-          <Tile C={C} Icon={FileText} label="Invoices" onClick={() => p.go('invoices')} />
-          <Tile C={C} Icon={Repeat} label="Recurring" onClick={() => p.go('recurring')} />
-          <Tile C={C} Icon={Users} label="Payroll" onClick={() => p.go('payroll')} />
-          <Tile C={C} Icon={Bot} label="NAN AI" onClick={() => p.go('agent')} />
-          <Tile C={C} Icon={HandCoins} label="Requests" onClick={() => p.go('payment-requests')} />
-          <Tile C={C} Icon={Contact} label="Contacts" onClick={() => p.go('contacts')} />
-          <Tile C={C} Icon={Calculator} label="Convert" onClick={() => p.go('converter')} />
-          <Tile C={C} Icon={Waypoints} label="Bridge" onClick={() => p.go('bridge')} />
+        <h2 style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Shortcuts</h2>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
+          <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
+          <Tile C={C} Icon={Users} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
+          <Tile C={C} label="NAN AI" color="#1677FF" onClick={() => p.go('agent')} avatar={<AgentRobot size={44} label="NAN AI" />} />
         </div>
       </section>
 
