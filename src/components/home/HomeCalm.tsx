@@ -47,7 +47,7 @@ interface Props {
 const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F1F4F9')
 
 function Round({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
-  const size = 'clamp(48px, 13.5vw, 56px)'
+  const size = 'clamp(46px, 12.5vw, 52px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
       <span style={{ width: size, height: size, borderRadius: '50%', background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${C.bdr}`, boxShadow: C.isDark ? 'none' : '0 2px 6px rgba(16,24,40,0.06)' }}>
@@ -59,7 +59,7 @@ function Round({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; la
 }
 
 function Tile({ C, Icon, label, color, onClick, avatar }: { C: NanTheme; Icon?: ElementType; label: string; color: string; onClick: () => void; avatar?: ReactNode }) {
-  const size = 'clamp(44px, 12.5vw, 52px)'
+  const size = 'clamp(40px, 11vw, 46px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
       <span style={{ width: size, height: size, borderRadius: 16, background: `${color}1A`, border: `1px solid ${color}33`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
@@ -126,7 +126,7 @@ export function HomeCalm(p: Props) {
       {p.nanHandle ? (
         <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
       ) : (
-        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 12px 12px 14px', marginTop: 6, background: C.isDark ? C.blueDim : '#EAF2FF', border: `1px solid ${C.blue}33`, boxShadow: 'none' }}>
+        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 10px 10px 14px', marginTop: 4, background: C.isDark ? C.blueDim : '#EAF2FF', border: `1px solid ${C.blue}33`, boxShadow: 'none' }}>
           <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text }}>Claim your NAN name</span>
@@ -138,16 +138,13 @@ export function HomeCalm(p: Props) {
         </button>
       )}
 
-      {/* Shortcuts sit above History so they are visible without scrolling */}
-      <section aria-label="Shortcuts" style={{ ...card, padding: '12px 14px 14px' }}>
-        <h2 style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Shortcuts</h2>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
-          <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
-          <Tile C={C} Icon={Users} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
-          <Tile C={C} label="NAN AI" color="#1677FF" onClick={() => p.go('agent')} avatar={<AgentRobot size={44} label="NAN AI" />} />
-        </div>
-      </section>
+      {/* Shortcuts: a bare row of tiles (no card or heading) so History stays in view on shorter phones */}
+      <div role="group" aria-label="Shortcuts" style={{ display: 'flex', gap: 6, padding: `2px 4px ${GAP}` }}>
+        <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
+        <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
+        <Tile C={C} Icon={Users} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
+        <Tile C={C} label="NAN AI" color="#1677FF" onClick={() => p.go('agent')} avatar={<AgentRobot size={40} label="NAN AI" />} />
+      </div>
 
       {/* History */}
       <div style={card}>
