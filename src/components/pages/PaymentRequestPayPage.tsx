@@ -44,7 +44,7 @@ function StatusBanner({ req }: { req: PaymentRequest }) {
       <div>
         <div style={{ fontSize: 14, fontWeight: 700, color: '#1a7a42', marginBottom: 2 }}>Payment received</div>
         <div style={{ fontSize: 12, color: '#2d6a4f' }}>
-          Paid on {req.paidAt ? new Date(req.paidAt).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' }) : '—'}.
+          Paid on {req.paidAt ? new Date(req.paidAt).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' }) : '-'}.
         </div>
         {req.paidTxHash && (
           <div style={{ fontSize: 11, color: '#2d6a4f', fontFamily: MONO, marginTop: 3 }}>
@@ -387,9 +387,9 @@ function NanPanel({ req }: { req: PaymentRequest }) {
   const [paid, setPaid] = useState(false)
   const handle = (req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle
   const nanUrl = handle
-    ? `https://nanarc.xyz/@${handle}?amount=${req.amount}&note=${encodeURIComponent(`Payment Request — ${req.title}`)}`
+    ? `https://nanarc.xyz/@${handle}?amount=${req.amount}&note=${encodeURIComponent(`Payment Request. ${req.title}`)}`
     : req.creatorAddress
-      ? `https://nanarc.xyz/?send=1&to=${encodeURIComponent(req.creatorAddress)}&amount=${req.amount}&note=${encodeURIComponent(`Payment Request — ${req.title}`)}&currency=${req.currency ?? 'USDC'}`
+      ? `https://nanarc.xyz/?send=1&to=${encodeURIComponent(req.creatorAddress)}&amount=${req.amount}&note=${encodeURIComponent(`Payment Request. ${req.title}`)}&currency=${req.currency ?? 'USDC'}`
       : ''
 
   if (paid) return (
@@ -444,7 +444,7 @@ function NanPanel({ req }: { req: PaymentRequest }) {
         {[
           'Tap the button below to open NAN',
           'Log in or create a free wallet (takes 30 seconds)',
-          'Send the payment — it arrives instantly on Arc',
+          'Send the payment. It arrives instantly on Arc',
           'Come back and tap "I\'ve paid" below',
         ].map((step, i) => (
           <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
@@ -590,7 +590,7 @@ export function PaymentRequestPayPage({
   // Share receipt helper
   const shareReceipt = (txHash: string) => {
     const url = `https://explorer.arc.io/tx/${txHash}`
-    const text = `Payment sent for "${req?.title ?? 'request'}" — settled on Arc USDC`
+    const text = `Payment sent for "${req?.title ?? 'request'}". Settled on Arc USDC`
     if (navigator.share) {
       void navigator.share({ title: 'NAN Payment Receipt', text, url }).catch(() => {})
     } else {

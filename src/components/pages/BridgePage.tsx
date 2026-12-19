@@ -64,7 +64,7 @@ interface BridgeChain {
 /** Hide raw viem/RPC dumps from users: show one plain sentence instead. */
 function cleanBridgeError(msg: string): string {
   if (/exceeds defined timeout|HTTP request failed|Raw Call Arguments|viem@|Read contract failed/i.test(msg))
-    return 'The network was slow to respond. Nothing was sent — please tap Bridge again.'
+    return 'The network was slow to respond. Nothing was sent. Please tap Bridge again.'
   return msg.length > 220 ? msg.slice(0, 220) + '…' : msg
 }
 
@@ -76,13 +76,13 @@ const UCW_CHAIN_ENUM: Record<number, string> = { 1: 'ETH', 8453: 'BASE', 42161: 
 // cannot have a managed wallet there. Wagmi users are unaffected.
 const CHAINS: BridgeChain[] = [
   { label:'Arc',          kitName:'Arc',              chainId:5042,    cctpDomain:26, explorer:'https://explorer.arc.io/tx/',                        gasToken:'USDC', gasIsUsdc:true,  paymasterSupported:false, ucwSupported:true  },
-  { label:'Ethereum',     kitName:'Ethereum',         chainId:1,       cctpDomain:0,  explorer:'https://etherscan.io/tx/',                           gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.8 — pay gas in USDC (ERC-4337 wallet required)',                       ucwSupported:true  },
-  { label:'Base',         kitName:'Base',             chainId:8453,    cctpDomain:6,  explorer:'https://basescan.org/tx/',                           gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.7 + v0.8 — pay gas in USDC (10% surcharge, ERC-4337 required)',       ucwSupported:true  },
-  { label:'Arbitrum One', kitName:'Arbitrum',         chainId:42161,   cctpDomain:3,  explorer:'https://arbiscan.io/tx/',                            gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.7 + v0.8 — pay gas in USDC (10% surcharge, ERC-4337 required)',       ucwSupported:true  },
-  { label:'OP Mainnet',   kitName:'Optimism',         chainId:10,      cctpDomain:2,  explorer:'https://optimistic.etherscan.io/tx/',                gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.8 — pay gas in USDC (ERC-4337 wallet required)',                       ucwSupported:true  },
-  { label:'Polygon',      kitName:'Polygon',          chainId:137,     cctpDomain:7,  explorer:'https://polygonscan.com/tx/',                        gasToken:'POL',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.8 — pay gas in USDC (ERC-4337 wallet required)',                       ucwSupported:true  },
-  { label:'Avalanche',    kitName:'Avalanche',        chainId:43114,   cctpDomain:1,  explorer:'https://snowtrace.io/tx/',                           gasToken:'AVAX', gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.8 — pay gas in USDC (ERC-4337 wallet required)',                       ucwSupported:true  },
-  { label:'Unichain',     kitName:'Unichain',         chainId:130,     cctpDomain:10, explorer:'https://uniscan.xyz/tx/',                            gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.8 — pay gas in USDC (ERC-4337 wallet required)',                       ucwSupported:true  },
+  { label:'Ethereum',     kitName:'Ethereum',         chainId:1,       cctpDomain:0,  explorer:'https://etherscan.io/tx/',                           gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.8. Pay gas in USDC (ERC-4337 wallet required)',                       ucwSupported:true  },
+  { label:'Base',         kitName:'Base',             chainId:8453,    cctpDomain:6,  explorer:'https://basescan.org/tx/',                           gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.7 + v0.8. Pay gas in USDC (10% surcharge, ERC-4337 required)',       ucwSupported:true  },
+  { label:'Arbitrum One', kitName:'Arbitrum',         chainId:42161,   cctpDomain:3,  explorer:'https://arbiscan.io/tx/',                            gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.7 + v0.8. Pay gas in USDC (10% surcharge, ERC-4337 required)',       ucwSupported:true  },
+  { label:'OP Mainnet',   kitName:'Optimism',         chainId:10,      cctpDomain:2,  explorer:'https://optimistic.etherscan.io/tx/',                gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.8. Pay gas in USDC (ERC-4337 wallet required)',                       ucwSupported:true  },
+  { label:'Polygon',      kitName:'Polygon',          chainId:137,     cctpDomain:7,  explorer:'https://polygonscan.com/tx/',                        gasToken:'POL',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.8. Pay gas in USDC (ERC-4337 wallet required)',                       ucwSupported:true  },
+  { label:'Avalanche',    kitName:'Avalanche',        chainId:43114,   cctpDomain:1,  explorer:'https://snowtrace.io/tx/',                           gasToken:'AVAX', gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.8. Pay gas in USDC (ERC-4337 wallet required)',                       ucwSupported:true  },
+  { label:'Unichain',     kitName:'Unichain',         chainId:130,     cctpDomain:10, explorer:'https://uniscan.xyz/tx/',                            gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:true,  paymasterNote:'Paymaster v0.8. Pay gas in USDC (ERC-4337 wallet required)',                       ucwSupported:true  },
   { label:'Linea',        kitName:'Linea',            chainId:59144,   cctpDomain:11, explorer:'https://lineascan.build/tx/',                        gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:false,                                                                                                      ucwSupported:false },
   { label:'Sei',          kitName:'Sei',              chainId:1329,    cctpDomain:16, explorer:'https://seistream.app/tx/',                          gasToken:'SEI',  gasIsUsdc:false, paymasterSupported:false,                                                                                                      ucwSupported:false },
   { label:'World Chain',  kitName:'World_Chain',      chainId:480,     cctpDomain:14, explorer:'https://worldchain-mainnet.explorer.alchemy.com/tx/', gasToken:'ETH',  gasIsUsdc:false, paymasterSupported:false,                                                                                                      ucwSupported:false },
@@ -216,7 +216,7 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
         <div style={{ background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 14, padding: '14px 16px', marginBottom: 10 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: c.text, marginBottom: 4 }}>Fund from your Arc wallet</div>
           <div style={{ fontSize: 11, color: c.t3, marginBottom: 12, lineHeight: 1.5 }}>
-            Send <strong style={{ color: c.text }}>{amount} USDC</strong> from your Arc wallet to this {chainLabel} wallet instantly — no gas needed on your end.
+            Send <strong style={{ color: c.text }}>{amount} USDC</strong> from your Arc wallet to this {chainLabel} wallet instantly. No gas needed on your end.
             Then tap Bridge and the bridge will proceed automatically.
           </div>
 
@@ -263,7 +263,7 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
             cursor: 'pointer', fontFamily: F,
           }}
         >
-          I'll fund it externally — close
+          I'll fund it externally. Close
         </button>
       </div>
     </div>
@@ -589,7 +589,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
       setStatus('done')
     } catch (e) {
       const m = e instanceof Error ? e.message : 'Mint failed'
-      setErrText(m.includes('already') || m.includes('Used nonce') ? 'This transfer was already minted — check your destination wallet balance.' : m.slice(0, 200))
+      setErrText(m.includes('already') || m.includes('Used nonce') ? 'This transfer was already minted. Check your destination wallet balance.' : m.slice(0, 200))
       setStatus('error')
     }
   }, [msg, isConnected, address, chainId, switchChainAsync, connector])
@@ -670,7 +670,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
           {msg && status === 'ready' && (
             <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 10, padding: '10px 12px', marginBottom: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
               <CheckCircle size={14} color="#10B981" style={{ flexShrink: 0 }} />
-              <span style={{ fontSize: 12, color: '#10B981', fontWeight: 600 }}>Attestation confirmed — ready to mint on {CHAINS.find(ch => ch.cctpDomain === msg.destDomain)?.label ?? 'destination chain'}</span>
+              <span style={{ fontSize: 12, color: '#10B981', fontWeight: 600 }}>Attestation confirmed. Ready to mint on {CHAINS.find(ch => ch.cctpDomain === msg.destDomain)?.label ?? 'destination chain'}</span>
             </div>
           )}
 
@@ -682,7 +682,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
               <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 10, padding: '10px 12px', marginBottom: 12, fontSize: 12, color: c.t2, lineHeight: 1.6 }}>
                 <div>Amount: <b style={{ color: c.text }}>{d.amountUsdc?.toFixed(2)} USDC</b></div>
                 <div style={{ wordBreak: 'break-all' }}>Will be minted to: <b style={{ color: c.text, fontFamily: 'var(--nan-mono)' }}>{d.mintRecipient}</b></div>
-                <div style={{ color: c.t3, marginTop: 4 }}>Whichever wallet sends this transaction only pays the gas — the USDC always goes to the address above.</div>
+                <div style={{ color: c.t3, marginTop: 4 }}>Whichever wallet sends this transaction only pays the gas. The USDC always goes to the address above.</div>
                 {restricted && (
                   <div style={{ color: '#EF4444', marginTop: 6, fontWeight: 600 }}>
                     Only {d.destinationCaller!.slice(0, 8)}…{d.destinationCaller!.slice(-6)} can complete this transfer. Connect that wallet.
@@ -763,7 +763,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   const [steps,       setSteps]       = useState<StepState[]>(INITIAL_STEPS)
   const [status,      setStatus]      = useState<'idle'|'bridging'|'done'|'error'>('idle')
   const [errMsg,      setErrMsg]      = useState('')
-  const [liveFee,     setLiveFee]     = useState<LiveFee>({ bps: 0, label: '—', fetched: false })
+  const [liveFee,     setLiveFee]     = useState<LiveFee>({ bps: 0, label: '-', fetched: false })
   const [feeLoading,  setFeeLoading]  = useState(false)
   const [showDetails, setShowDetails] = useState(false)
 
@@ -854,7 +854,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
     // Circle UCW (email / Google) path
     if (isCircleUser && wagmiAddress === undefined) {
       const authState = useAppStore.getState().auth
-      if (!authState?.userToken) { setErrMsg('Session expired — please log in again.'); setStatus('error'); return }
+      if (!authState?.userToken) { setErrMsg('Session expired. Please log in again.'); setStatus('error'); return }
 
       let resolvedWalletId  = authState.circleWalletId
       let resolvedAddress   = authState.circleWalletAddress
@@ -874,7 +874,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       let walletId    = resolvedWalletId
       const arcAddress = resolvedAddress
       let srcAccountType: 'EOA' | 'SCA' = 'SCA'
-      if (!userAddress || !walletId) { setErrMsg('Could not load Circle wallet — please log out and log in again.'); setStatus('error'); return }
+      if (!userAddress || !walletId) { setErrMsg('Could not load Circle wallet. Please log out and log in again.'); setStatus('error'); return }
 
       // Bridging FROM another chain: the email wallet needs its own wallet on that chain (Circle creates one per
       // blockchain). Create it on demand (PIN), then the user funds it and taps Bridge again.
@@ -902,7 +902,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
               executeWithGuard(sdk0, cd.challengeId!, (err) => { if (err) { reject(new Error(err instanceof Error ? err.message : 'PIN approval failed')) } else { resolve() } })
             })
             for (let i = 0; i < 8 && !w; i++) { await new Promise(r => setTimeout(r, 1500)); w = await pick() }
-            if (!w) throw new Error('Your wallet is being created — wait a few seconds and tap Bridge again.')
+            if (!w) throw new Error('Your wallet is being created. Wait a few seconds and tap Bridge again.')
             // Wallet just created — show the funding modal instead of a plain error string
             setStatus('idle')
             setFundModal({
@@ -927,7 +927,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         const dbc = UCW_CHAIN_ENUM[toChain.chainId]
         // Linea (59144), Sei (1329), World Chain (480) are not in UCW_CHAIN_ENUM — Circle UCW does not
         // support wallet creation on those chains for email/Google users yet.
-        if (!dbc) { setErrMsg(`Email wallets can't bridge to ${toChain.label} yet — connect MetaMask or another browser wallet instead.`); setStatus('error'); return }
+        if (!dbc) { setErrMsg(`Email wallets can't bridge to ${toChain.label} yet. Connect MetaMask or another browser wallet instead.`); setStatus('error'); return }
         try {
           const creds = await ensureCircleCreds()
           const tok = creds.userToken ?? authState.userToken
@@ -948,7 +948,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
               executeWithGuard(sdkD, cd.challengeId!, (err) => { if (err) { reject(new Error(err instanceof Error ? err.message : 'PIN approval failed')) } else { resolve() } })
             })
             for (let i = 0; i < 8 && !dw; i++) { await new Promise(r => setTimeout(r, 1500)); dw = (await listD())[0] }
-            if (!dw) throw new Error(`Your ${toChain.label} wallet is being created — wait a few seconds and tap Bridge again.`)
+            if (!dw) throw new Error(`Your ${toChain.label} wallet is being created. Wait a few seconds and tap Bridge again.`)
           }
           recipient = dw.address
         } catch (e) {
@@ -1404,7 +1404,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           <div style={{ margin: '0 12px 8px', padding: '8px 10px', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, fontSize: 11, color: '#F59E0B', lineHeight: 1.5 }}>
             {UCW_CHAIN_ENUM[fromChain.chainId]
               ? `To bridge from ${fromChain.label}, NAN creates a ${fromChain.label} wallet for you (one PIN approval), then you send USDC to it and bridge. Gas on ${fromChain.label} is needed.`
-              : `Email wallets can't bridge from ${fromChain.label} yet — connect MetaMask or a browser wallet instead.`}
+              : `Email wallets can't bridge from ${fromChain.label} yet. Connect MetaMask or a browser wallet instead.`}
           </div>
         )}
 
@@ -1487,8 +1487,8 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         {/* Main fee rows */}
         {[
           { label: 'You send',                                               value: `${amount || '0.00'} USDC`,                                          highlight: false },
-          { label: `CCTP fee${feeLoading ? ' …' : ''}`,                     value: cctpProtocolFee > 0 ? `${cctpProtocolFee.toFixed(4)} USDC` : (liveFee.label === '—' ? '0 bps (0.000%)' : liveFee.label), highlight: false },
-          { label: `Platform fee (${bpsToPercent(BRIDGE_FEE_BPS)}, added)`, value: platformFee > 0 ? `${platformFee.toFixed(4)} USDC` : '—',            highlight: false },
+          { label: `CCTP fee${feeLoading ? ' …' : ''}`,                     value: cctpProtocolFee > 0 ? `${cctpProtocolFee.toFixed(4)} USDC` : (liveFee.label === '-' ? '0 bps (0.000%)' : liveFee.label), highlight: false },
+          { label: `Platform fee (${bpsToPercent(BRIDGE_FEE_BPS)}, added)`, value: platformFee > 0 ? `${platformFee.toFixed(4)} USDC` : '-',            highlight: false },
           ...(fwdFee > 0 ? [{ label: 'Forwarding fee (pays destination gas)', value: `${fwdFee.toFixed(4)} USDC`, highlight: false }] : []),
           { label: 'You receive (est.)',                                     value: netReceived > 0 ? `${netReceived.toFixed(4)} USDC` : '0.0000 USDC',  highlight: true },
         ].map(({ label, value, highlight }, i, arr) => (
@@ -1550,7 +1550,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             <span>
               The burn on <strong style={{ color: c.text }}>{fromChain.label}</strong> requires a small amount of{' '}
               <strong style={{ color: c.text }}>{fromChain.gasToken}</strong> for gas.
-              The mint on <strong style={{ color: c.text }}>{toChain.label}</strong> costs nothing — Arc gas is paid in USDC.
+              The mint on <strong style={{ color: c.text }}>{toChain.label}</strong> costs nothing. Arc gas is paid in USDC.
             </span>
           ) : (
             <span>
@@ -1572,7 +1572,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         }}>
           <Info size={12} color={c.blue} style={{ flexShrink: 0, marginTop: 1 }} />
           <span>
-            <strong style={{ color: c.text }}>Circle Paymaster available</strong> — pay gas in USDC with an ERC-4337 wallet.{' '}
+            <strong style={{ color: c.text }}>Circle Paymaster available</strong>. Pay gas in USDC with an ERC-4337 wallet.{' '}
             <a href="https://developers.circle.com/paymaster" target="_blank" rel="noreferrer" style={{ color: c.blue, fontWeight: 600, textDecoration: 'none' }}>Learn more</a>
           </span>
         </div>
@@ -1634,7 +1634,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             ? <><span className="nan-spinner" />Bridging…</>
             : isSameChain ? 'Select a different destination chain'
             : !amount || parseFloat(amount) === 0 ? 'Enter an amount'
-            : feeExceedsAmount ? `Amount too small — fees are about ${(fwdFee + cctpProtocolFee).toFixed(2)} USDC`
+            : feeExceedsAmount ? `Amount too small. Fees are about ${(fwdFee + cctpProtocolFee).toFixed(2)} USDC`
             : 'Review bridge'}
         </button>
       </div>

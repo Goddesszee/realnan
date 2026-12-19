@@ -277,7 +277,7 @@ export function AdminUsersPanel() {
         <H>Wallets</H>
         <div style={{ ...card, marginBottom: 20, fontSize: 12, lineHeight: 2, fontFamily: 'monospace', wordBreak: 'break-all' }}>
           {[['Main', u.mainWallet], ['Circle', u.circleWallet], ['Agent', u.agentWallet]].map(([n, a]) => (
-            <div key={n}><span style={{ fontFamily: SANS, color: 'var(--nan-text3)', display: 'inline-block', width: 56 }}>{n}</span>{a || '—'}</div>
+            <div key={n}><span style={{ fontFamily: SANS, color: 'var(--nan-text3)', display: 'inline-block', width: 56 }}>{n}</span>{a || '-'}</div>
           ))}
         </div>
         <H>Recent transactions</H>

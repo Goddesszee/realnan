@@ -333,7 +333,7 @@ export function BatchPayrollPage() {
                     )}
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: valid ? TEXT : AMBER }}>{row.amount || '—'}</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: valid ? TEXT : AMBER }}>{row.amount || '-'}</div>
                     <div style={{ fontSize: 10, color: T3 }}>USDC</div>
                   </div>
                   {!running && (

@@ -432,7 +432,7 @@ export function ExportsPage() {
       const bg = i % 2 === 0 ? '#ffffff' : '#fafbfc'
       const typeLabel = r.type.replace(/_/g, ' ')
       const narration = r.description || typeLabel
-      const ref = r.counterparty ? short(r.counterparty) : (r.txHash ? short(r.txHash) : '—')
+      const ref = r.counterparty ? short(r.counterparty) : (r.txHash ? short(r.txHash) : '-')
       return `<tr style="background:${bg};">
         <td class="tc">${fmtD(r.date)}</td>
         <td class="tc">${fmtD(r.date)}</td>

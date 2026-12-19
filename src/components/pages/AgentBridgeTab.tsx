@@ -60,7 +60,7 @@ export function AgentBridgeTab({ C }: Props) {
   const [status,  setStatus]  = useState<'idle' | 'bridging' | 'done' | 'error'>('idle')
   const [errMsg,  setErrMsg]  = useState('')
   const [mintTx,  setMintTx]  = useState('')
-  const [feeLabel, setFeeLabel] = useState<string>('—')
+  const [feeLabel, setFeeLabel] = useState<string>('-')
   const [feeLoading, setFeeLoading] = useState(false)
 
   const fromChain = CHAINS[fromIdx]
@@ -312,7 +312,7 @@ export function AgentBridgeTab({ C }: Props) {
           { label: 'Est. time', value: '8–20 seconds' },
           { label: 'You send', value: `${amount || '0.00'} USDC` },
           { label: `CCTP fee${feeLoading ? ' …' : ''}`, value: feeLabel },
-          { label: 'Recipient', value: `${agentWallet.address ? agentWallet.address.slice(0, 10) + '…' : '—'} (Agent Wallet)` },
+          { label: 'Recipient', value: `${agentWallet.address ? agentWallet.address.slice(0, 10) + '…' : '-'} (Agent Wallet)` },
         ].map(({ label, value }) => (
           <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0', borderBottom: `1px solid ${C.bdr}` }}>
             <span style={{ fontSize: 11, color: C.t2 }}>{label}</span>

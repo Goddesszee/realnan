@@ -17,7 +17,7 @@ function Sparkline({ points, color, height = 80 }: { points: number[]; color: st
   if (points.length < 2) return (
     <div style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', fontFamily: F }}>
-        No balance history recorded yet — this starts tracking real changes from today.
+        No balance history recorded yet. This starts tracking real changes from today.
       </span>
     </div>
   )
@@ -295,7 +295,7 @@ export function DashboardPage() {
         </div>
         {activity.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '28px 0', color: C.t3, fontSize: 13 }}>
-            No transactions yet — send or receive USDC to get started.
+            No transactions yet. Send or receive USDC to get started.
           </div>
         ) : (
           activity.slice(0, 6).map((tx, i) => {
@@ -431,7 +431,7 @@ export function DashboardPage() {
                 <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>Arc</span>
                 <span style={{ width: 5, height: 5, borderRadius: '50%', background: C.t3, display: 'inline-block' }} />
                 <span style={{ fontSize: 14, color: C.t3, fontFamily: MONO }}>
-                  {address ? `${address.slice(0,8)}...${address.slice(-6)}` : '—'}
+                  {address ? `${address.slice(0,8)}...${address.slice(-6)}` : '-'}
                 </span>
               </div>
               <p style={{ fontSize: 12, color: C.t3 }}>Only send USDC on Arc to this address</p>

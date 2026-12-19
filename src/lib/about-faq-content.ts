@@ -28,7 +28,7 @@ export interface AboutFeature {
 }
 
 export const ABOUT: AboutContent = {
-  headline: 'NAN — Your AI-powered money app',
+  headline: 'NAN. Your AI-powered money app',
   tagline: 'Send, swap, bridge and automate USDC. Just ask.',
   body: `NAN is a stablecoin app built on Arc, Circle's blockchain where USDC is the native gas token. You hold, send and receive USDC and EURC, move money between blockchains, swap tokens, and set up payments that run on a schedule, all from one simple app.
 

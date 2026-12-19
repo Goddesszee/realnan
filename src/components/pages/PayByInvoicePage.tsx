@@ -36,7 +36,7 @@ function fmtAmt(n: number, cur = 'USDC') {
   return `${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`
 }
 function fmtDate(iso?: string) {
-  if (!iso) return '—'
+  if (!iso) return '-'
   try { return new Date(iso).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) }
   catch { return iso }
 }
@@ -118,7 +118,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
 
   const shareReceipt = (txHash: string) => {
     const url = buildTxExplorerUrl(ARC, txHash)
-    const text = `Payment confirmed for ${invoice?.businessName ?? 'invoice'} — settled on Arc USDC`
+    const text = `Payment confirmed for ${invoice?.businessName ?? 'invoice'}. Settled on Arc USDC`
     if (navigator.share) void navigator.share({ title: 'NAN Payment Receipt', text, url }).catch(() => {})
     else { void navigator.clipboard.writeText(`${text}\n${url}`); toast.success('Receipt link copied!') }
   }
@@ -140,7 +140,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
       const result = {
         matched: data.matched ?? false,
         txHash: data.txHash ?? txHash,
-        aiSummary: data.aiSummary ?? (data.matched ? 'Payment confirmed onchain — funds are on their way.' : 'Payment claimed — the merchant has been notified.'),
+        aiSummary: data.aiSummary ?? (data.matched ? 'Payment confirmed onchain. Funds are on their way.' : 'Payment claimed. The merchant has been notified.'),
       }
       setClaimResult(result)
       if (result.txHash) setPaidTx(result.txHash)
@@ -149,7 +149,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
         updateInvoice(invoice.id, { status: 'paid', amountPaid: invoice.total, amountDue: 0, updatedAt: new Date().toISOString() })
       }
     } catch {
-      setClaimResult({ matched: false, aiSummary: 'Payment claimed — the merchant has been notified.' })
+      setClaimResult({ matched: false, aiSummary: 'Payment claimed. The merchant has been notified.' })
     } finally {
       setClaiming(false)
       setPaid(true)
@@ -486,7 +486,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                       </div>
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 600, color: '#1E40AF', marginBottom: 2 }}>Pay with your NAN wallet</div>
-                        <div style={{ fontSize: 13, color: '#1677FF', lineHeight: 1.5 }}>Instant USDC payment — no card needed.</div>
+                        <div style={{ fontSize: 13, color: '#1677FF', lineHeight: 1.5 }}>Instant USDC payment. No card needed.</div>
                       </div>
                     </div>
 
@@ -503,7 +503,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                     </div>
 
                     <div style={{ marginBottom: 20 }}>
-                      {['Tap "Open NAN" below', 'Log in or create a free wallet (30 sec)', 'Send payment — arrives instantly', 'Come back and tap "I\'ve paid"'].map((step, i) => (
+                      {['Tap "Open NAN" below', 'Log in or create a free wallet (30 sec)', 'Send payment. Arrives instantly', 'Come back and tap "I\'ve paid"'].map((step, i) => (
                         <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: i < 3 ? 10 : 0 }}>
                           <div style={{ width: 22, height: 22, borderRadius: '50%', background: BLUE, color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>{i + 1}</div>
                           <div style={{ fontSize: 13, color: '#374151', lineHeight: 1.4 }}>{step}</div>
@@ -513,8 +513,8 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
 
                     {(invoice.payToNanHandle || invoice.payToAddress) ? (
                       <a href={invoice.payToNanHandle
-                          ? `https://nanarc.xyz/@${invoice.payToNanHandle}?amount=${invoice.amountDue}&note=${encodeURIComponent(`${isRequest ? 'Payment Request' : 'Invoice'} ${invoice.number ?? ''} — ${invoice.businessName ?? ''}`)}`
-                          : `https://nanarc.xyz/?send=1&to=${encodeURIComponent(invoice.payToAddress!)}&amount=${invoice.amountDue}&note=${encodeURIComponent(`${isRequest ? 'Payment Request' : 'Invoice'} ${invoice.number ?? ''} — ${invoice.businessName ?? ''}`)}&currency=${invoice.currency ?? 'USDC'}`}
+                          ? `https://nanarc.xyz/@${invoice.payToNanHandle}?amount=${invoice.amountDue}&note=${encodeURIComponent(`${isRequest ? 'Payment Request' : 'Invoice'} ${invoice.number ?? ''}. ${invoice.businessName ?? ''}`)}`
+                          : `https://nanarc.xyz/?send=1&to=${encodeURIComponent(invoice.payToAddress!)}&amount=${invoice.amountDue}&note=${encodeURIComponent(`${isRequest ? 'Payment Request' : 'Invoice'} ${invoice.number ?? ''}. ${invoice.businessName ?? ''}`)}&currency=${invoice.currency ?? 'USDC'}`}
                         target="_blank" rel="noopener noreferrer"
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 52, background: BLUE, color: '#fff', border: 'none', borderRadius: 14, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxSizing: 'border-box', marginBottom: 12, boxShadow: '0 4px 16px rgba(22,119,255,0.3)' }}>
                         Open NAN to pay <ChevronRight size={17} />

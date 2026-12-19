@@ -603,7 +603,7 @@ function CreateForm({
         <Field labelColor={C.t2} label="Your NAN handle (optional)">
           <input
             value={nanHandle} onChange={e => setNanHandle(e.target.value)}
-            placeholder="@yourname — lets payers use your NAN name"
+            placeholder="@yourname. Lets payers use your NAN name"
             style={inputStyle}
           />
         </Field>
@@ -617,7 +617,7 @@ function CreateForm({
           }}>
             <AlertCircle size={14} color={GOLD} />
             <span style={{ fontSize: 12, color: GOLD, fontWeight: 500 }}>
-              Connect a wallet first — your address is used to receive the payment
+              Connect a wallet first. Your address is used to receive the payment
             </span>
           </div>
         )}
@@ -821,7 +821,7 @@ function DetailView({
           Payment destination
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ flex: 1, fontSize: 12, fontFamily: MONO, color: C.t2, wordBreak: 'break-all', lineHeight: 1.5 }}>{req.creatorAddress ?? '—'}</span>
+          <span style={{ flex: 1, fontSize: 12, fontFamily: MONO, color: C.t2, wordBreak: 'break-all', lineHeight: 1.5 }}>{req.creatorAddress ?? '-'}</span>
           <button
             onClick={() => { if (req.creatorAddress) { void navigator.clipboard.writeText(req.creatorAddress); toast.success('Address copied') } }}
             style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: '7px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', WebkitTapHighlightColor: 'transparent' }}
@@ -1020,7 +1020,7 @@ export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest;
     const params = new URLSearchParams()
     params.set('pay', g.creatorAddress ?? '')
     params.set('amount', String(split.amount))
-    params.set('note', `${g.title} — ${split.name}`)
+    params.set('note', `${g.title}. ${split.name}`)
     params.set('split', split.uniqueToken)
     if (g.creatorNanHandle) params.set('nan', g.creatorNanHandle)
     return `${base}?${params.toString()}`

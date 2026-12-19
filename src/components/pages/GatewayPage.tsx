@@ -212,7 +212,7 @@ async function submitBurnIntent(
       // network blip — keep polling
     }
   }
-  throw new Error('Timed out waiting for Gateway attestation. Your funds are safe — check your balance in a few minutes.')
+  throw new Error('Timed out waiting for Gateway attestation. Your funds are safe. Check your balance in a few minutes.')
 }
 
 type Tab = 'balance' | 'deposit' | 'transfer'
@@ -323,7 +323,7 @@ export function GatewayPage() {
 
         {!address ? (
           <div style={{ padding:'12px 0 8px' }}>
-            <div style={{ fontSize:32, fontWeight:700, color:T3, fontVariantNumeric:'tabular-nums' }}>—</div>
+            <div style={{ fontSize:32, fontWeight:700, color:T3, fontVariantNumeric:'tabular-nums' }}>-</div>
             <div style={{ fontSize:12, color:T3, marginTop:6 }}>Connect your wallet to view your unified balance</div>
           </div>
         ) : isLoading ? (
@@ -404,7 +404,7 @@ export function GatewayPage() {
           {infoOpen && (
             <div style={{ padding:'0 16px 16px', borderTop:`1px solid ${BDR}` }}>
               <div style={{ fontSize:13, color:T2, lineHeight:1.65, paddingTop:12 }}>
-                Circle Gateway holds a unified USDC balance across multiple chains. Deposit on any supported chain and transfer instantly to any other — no CCTP wait time, no destination-chain gas required.
+                Circle Gateway holds a unified USDC balance across multiple chains. Deposit on any supported chain and transfer instantly to any other. No CCTP wait time, no destination-chain gas required.
               </div>
               <div style={{ marginTop:12, display:'flex', gap:6, flexWrap:'wrap' }}>
                 {['Arc', 'Ethereum', 'Base', 'Arbitrum', 'Polygon', 'OP', 'Avalanche', 'Unichain'].map(c => (
@@ -506,7 +506,7 @@ function DepositTab({ address, walletBalance, usdcFact, onSuccess }: {
       <div style={{ background:BLUE_DIM, border:`1px solid ${BLUE_BD}`, borderRadius:12, padding:'11px 14px', display:'flex', gap:8, alignItems:'flex-start' }}>
         <Info size={13} color={BLUE} style={{ flexShrink:0, marginTop:1 }} />
         <div style={{ fontSize:12, color:T2, lineHeight:1.55 }}>
-          Approves USDC spend then calls <strong style={{ color:TEXT }}>GatewayWallet.deposit</strong> — credits your unified cross-chain balance.
+          Approves USDC spend then calls <strong style={{ color:TEXT }}>GatewayWallet.deposit</strong>. Credits your unified cross-chain balance.
         </div>
       </div>
 
@@ -519,7 +519,7 @@ function DepositTab({ address, walletBalance, usdcFact, onSuccess }: {
           <span style={{ position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', fontSize:13, fontWeight:600, color:T2 }}>USDC</span>
         </div>
         <div style={{ display:'flex', justifyContent:'space-between', marginTop:7 }}>
-          <span style={{ fontSize:12, color:T2 }}>Available: <strong style={{ color:TEXT, fontVariantNumeric:'tabular-nums' }}>{walletBalance ? parseFloat(walletBalance).toFixed(2) : '—'} USDC</strong></span>
+          <span style={{ fontSize:12, color:T2 }}>Available: <strong style={{ color:TEXT, fontVariantNumeric:'tabular-nums' }}>{walletBalance ? parseFloat(walletBalance).toFixed(2) : '-'} USDC</strong></span>
           {walletBalance && <button onClick={() => setAmount(parseFloat(walletBalance).toFixed(6))} style={{ fontSize:12, fontWeight:600, color:BLUE, background:'none', border:'none', cursor:'pointer' }}>Max</button>}
         </div>
         <div style={{ display:'flex', gap:8, marginTop:10 }}>
@@ -619,7 +619,7 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
     setPhase('busy')
     try {
       const clientKey = getClientKey()
-      if (!clientKey) throw new Error('VITE_CLIENT_KEY not set — passkey transactions require a Circle Client Key.')
+      if (!clientKey) throw new Error('VITE_CLIENT_KEY not set. Passkey transactions require a Circle Client Key.')
 
       const { encodeFunctionData, erc20Abi: abi, parseUnits: pu } = await import('viem')
       const parsed = pu(amount, 6)
@@ -702,7 +702,7 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
       } else if (/insufficient|exceeds balance|AA21|AA31/i.test(raw)) {
         msg = 'Not enough USDC in your passkey wallet to cover this deposit plus network fee.'
       } else if (/AA23|AA24|signature/i.test(raw)) {
-        msg = 'Passkey signature was rejected — sign out, sign back in with your passkey, then retry.'
+        msg = 'Passkey signature was rejected. Sign out, sign back in with your passkey, then retry.'
       } else if (/internal error/i.test(raw)) {
         msg = "Circle's network returned an internal error. Please retry in a moment."
       } else {
@@ -720,7 +720,7 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
       <div style={{ background:BLUE_DIM, border:`1px solid ${BLUE_BD}`, borderRadius:12, padding:'11px 14px', display:'flex', gap:8, alignItems:'flex-start' }}>
         <Info size={13} color={BLUE} style={{ flexShrink:0, marginTop:1 }} />
         <div style={{ fontSize:12, color:T2, lineHeight:1.55 }}>
-          Approve + deposit batched into <strong style={{ color:TEXT }}>one user operation</strong> — a single passkey prompt covers both steps.
+          Approve + deposit batched into <strong style={{ color:TEXT }}>one user operation</strong>. A single passkey prompt covers both steps.
         </div>
       </div>
       <div>
@@ -731,7 +731,7 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
             style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:700, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
           <span style={{ position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', fontSize:13, fontWeight:600, color:T2 }}>USDC</span>
         </div>
-        <div style={{ fontSize:12, color:T2, marginTop:7 }}>Available: <strong style={{ color:TEXT, fontVariantNumeric:'tabular-nums' }}>{walletBalance ? parseFloat(walletBalance).toFixed(2) : '—'} USDC</strong></div>
+        <div style={{ fontSize:12, color:T2, marginTop:7 }}>Available: <strong style={{ color:TEXT, fontVariantNumeric:'tabular-nums' }}>{walletBalance ? parseFloat(walletBalance).toFixed(2) : '-'} USDC</strong></div>
         <div style={{ display:'flex', gap:8, marginTop:10 }}>
           {['1','5','10','25'].map(v => (
             <button key={v} onClick={() => setAmount(v)} disabled={busy}
@@ -825,7 +825,7 @@ function W3SDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
             style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:700, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
           <span style={{ position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', fontSize:13, fontWeight:600, color:T2 }}>USDC</span>
         </div>
-        <div style={{ fontSize:12, color:T2, marginTop:7 }}>Available: <strong style={{ color:TEXT, fontVariantNumeric:'tabular-nums' }}>{walletBalance ? parseFloat(walletBalance).toFixed(2) : '—'} USDC</strong></div>
+        <div style={{ fontSize:12, color:T2, marginTop:7 }}>Available: <strong style={{ color:TEXT, fontVariantNumeric:'tabular-nums' }}>{walletBalance ? parseFloat(walletBalance).toFixed(2) : '-'} USDC</strong></div>
         <div style={{ display:'flex', gap:8, marginTop:10 }}>
           {['1','5','10','25'].map(v => (
             <button key={v} onClick={() => setAmount(v)} disabled={busy}
@@ -936,7 +936,7 @@ function TransferTab({ address, gatewayBalance, onSuccess }: {
     // on MetaMask mobile in-app browser that value is permanently NaN.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment
     const provider = (window as any).ethereum
-    if (!provider) { setErrMsg('No injected wallet — please open in MetaMask browser'); return }
+    if (!provider) { setErrMsg('No injected wallet. Please open in MetaMask browser'); return }
 
     // Switch chain without going through viem's chain-ID validator.
     const switchToChain = async (chainId: number) => {
@@ -1068,13 +1068,13 @@ function TransferTab({ address, gatewayBalance, onSuccess }: {
         }
         if (status === 'expired') throw new Error('Transfer attestation expired before forwarding completed')
       }
-      throw new Error('Timed out waiting for forwarding. Your balance is intact — check Gateway balance and retry.')
+      throw new Error('Timed out waiting for forwarding. Your balance is intact. Check Gateway balance and retry.')
 
     } catch (e: unknown) {
       setPhase('error')
       const msg = (e as { message?: string })?.message ?? 'Transfer failed.'
       setErrMsg(msg.includes('User rejected') || msg.includes('user rejected')
-        ? 'Wallet prompt rejected — tap Transfer again to retry.'
+        ? 'Wallet prompt rejected. Tap Transfer again to retry.'
         : msg)
     }
   }
@@ -1088,7 +1088,7 @@ function TransferTab({ address, gatewayBalance, onSuccess }: {
       <div style={{ background:BLUE_DIM, border:`1px solid ${BLUE_BD}`, borderRadius:12, padding:'11px 14px', display:'flex', gap:8, alignItems:'flex-start' }}>
         <Info size={13} color={BLUE} style={{ flexShrink:0, marginTop:1 }} />
         <div style={{ fontSize:12, color:T2, lineHeight:1.55 }}>
-          Signs a <strong style={{ color:TEXT }}>Gateway BurnIntent</strong> on Arc. Circle's Forwarding Service mints on the destination — <strong style={{ color:TEXT }}>no dest-chain gas needed</strong>.
+          Signs a <strong style={{ color:TEXT }}>Gateway BurnIntent</strong> on Arc. Circle's Forwarding Service mints on the destination. <strong style={{ color:TEXT }}>no dest-chain gas needed</strong>.
         </div>
       </div>
 
@@ -1266,7 +1266,7 @@ function CircleTransferTab({ address, gatewayBalance, onSuccess }: {
         // requires the app domain to be whitelisted in Circle Console.
         // We route those calls through /api/gateway-proxy to avoid CORS failures.
         const clientKey = getClientKey()
-        if (!clientKey) throw new Error('VITE_CLIENT_KEY not set — add it to your Vercel environment variables.')
+        if (!clientKey) throw new Error('VITE_CLIENT_KEY not set. Add it to your Vercel environment variables.')
 
         const { toWebAuthnAccount } = await import('viem/account-abstraction')
         const { toCircleSmartAccount, toWebAuthnCredential, WebAuthnMode, toPasskeyTransport, toModularTransport } = await import('@circle-fin/modular-wallets-core')
@@ -1343,7 +1343,7 @@ function CircleTransferTab({ address, gatewayBalance, onSuccess }: {
               if ((pollErr as Error)?.message?.startsWith('Gateway transfer failed')) throw pollErr
             }
           }
-          if (!done) throw new Error('Timed out waiting for Gateway to confirm. Your funds are safe — check your balance in a few minutes.')
+          if (!done) throw new Error('Timed out waiting for Gateway to confirm. Your funds are safe. Check your balance in a few minutes.')
         } else if (gwJson.attestation && gwJson.signature) {
           // Non-forwarded: got attestation immediately — this shouldn't happen with enableForwarder=true
           // but handle it gracefully
@@ -1389,7 +1389,7 @@ function CircleTransferTab({ address, gatewayBalance, onSuccess }: {
       <div style={{ background:BLUE_DIM, border:`1px solid ${BLUE_BD}`, borderRadius:12, padding:'11px 14px', display:'flex', gap:8, alignItems:'flex-start' }}>
         <Info size={13} color={BLUE} style={{ flexShrink:0, marginTop:1 }} />
         <div style={{ fontSize:12, color:T2, lineHeight:1.55 }}>
-          Signs a <strong style={{ color:TEXT }}>Gateway BurnIntent</strong> using your {isPasskey ? 'passkey' : 'Circle wallet'}. Circle mints on the destination — <strong style={{ color:TEXT }}>no dest-chain gas needed</strong>.
+          Signs a <strong style={{ color:TEXT }}>Gateway BurnIntent</strong> using your {isPasskey ? 'passkey' : 'Circle wallet'}. Circle mints on the destination. <strong style={{ color:TEXT }}>no dest-chain gas needed</strong>.
         </div>
       </div>
 

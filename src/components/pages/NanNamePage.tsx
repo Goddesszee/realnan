@@ -317,8 +317,8 @@ export function NanNamePage() {
     if (!registerWrite.error) return
     const msg = registerWrite.error.message ?? ''
     const human = msg.includes('Name already taken') ? 'That name is already taken.'
-      : msg.includes('Payment failed') ? 'USDC payment failed — do you have enough USDC?'
-      : msg.includes('Invalid name') ? 'Invalid name — use lowercase letters, numbers, hyphens only.'
+      : msg.includes('Payment failed') ? 'USDC payment failed. Do you have enough USDC?'
+      : msg.includes('Invalid name') ? 'Invalid name. Use lowercase letters, numbers, hyphens only.'
       : msg.slice(0, 100)
     toast.error(human)
     registerWrite.reset()
@@ -395,7 +395,7 @@ export function NanNamePage() {
       await new Promise(r => setTimeout(r, 60))
       const msg = circleErrRef.current ?? 'Registration failed'
       toast.error(msg.includes('Name already taken') ? 'That name is already taken.'
-        : msg.includes('Payment') ? 'USDC payment failed — the approve may not have settled yet. Try again in a moment.'
+        : msg.includes('Payment') ? 'USDC payment failed. The approve may not have settled yet. Try again in a moment.'
         : msg.slice(0, 120))
       setStep('lookup')
     }
@@ -468,7 +468,7 @@ export function NanNamePage() {
       const lower = msg.toLowerCase()
       toast.error(msg.includes('Name already taken') ? 'That name is already taken.'
         : lower.includes('cancel') || lower.includes('notallowed') || lower.includes('not allowed') ? 'Passkey approval was cancelled.'
-        : lower.includes('insufficient') || lower.includes('transfer amount exceeds') ? 'Not enough USDC — you need the name price plus a little for gas.'
+        : lower.includes('insufficient') || lower.includes('transfer amount exceeds') ? 'Not enough USDC. You need the name price plus a little for gas.'
         : msg.slice(0, 120))
       setStep('lookup')
     } finally {
@@ -781,7 +781,7 @@ export function NanNamePage() {
           {searchResult === 'error' && (
             <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 10, padding: '10px 14px' }}>
               <AlertCircle size={15} color="#F59E0B" />
-              <span style={{ fontSize: 13, color: '#F59E0B', fontWeight: 600 }}>Couldn't check — try again in a moment</span>
+              <span style={{ fontSize: 13, color: '#F59E0B', fontWeight: 600 }}>Couldn't check. Try again in a moment</span>
             </div>
           )}
         </div>
@@ -791,7 +791,7 @@ export function NanNamePage() {
       <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px' }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: C.t2, marginBottom: 6 }}>About NAN Names</div>
         <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.6 }}>
-          NAN Names are onchain handles stored on Arc. Your @handle resolves to your wallet address — anyone can send you USDC without a long hex address. Registration costs 2 USDC/yr and requires two wallet approvals (approve + register).
+          NAN Names are onchain handles stored on Arc. Your @handle resolves to your wallet address. Anyone can send you USDC without a long hex address. Registration costs 2 USDC/yr and requires two wallet approvals (approve + register).
         </div>
       </div>
 

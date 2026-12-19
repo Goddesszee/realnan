@@ -118,7 +118,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
   // ── Step 4a: execute wallet creation challenge ────────────────────────────
   const handleCreateWallet = (loginRes: LoginResult, challengeId: string) => {
     const sdk = sdkRef.current
-    if (!sdk) { setError('SDK not ready — please refresh.'); setStep('error'); return }
+    if (!sdk) { setError('SDK not ready. Please refresh.'); setStep('error'); return }
     setStatusMsg('Complete wallet setup in the popup…')
     sdk.setAuthentication({ userToken: loginRes.userToken, encryptionKey: loginRes.encryptionKey })
     executeWithGuard(sdk, challengeId, (execErr) => {
@@ -128,7 +128,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
           void handleFinishAuth(loginRes.userToken, loginRes.encryptionKey)
           return
         }
-        setError('Wallet setup failed — please try again.')
+        setError('Wallet setup failed. Please try again.')
         setStep('error')
         return
       }
@@ -164,7 +164,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       // New user — execute wallet creation challenge
       handleCreateWallet(loginRes, data.challengeId)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Setup error — please try again.')
+      setError(e instanceof Error ? e.message : 'Setup error. Please try again.')
       setStep('error')
     }
   }
@@ -190,10 +190,10 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
         }
         // Circle keeps its popup open on a wrong code — stay on this screen, let them retype
         if (document.getElementById('sdkIframe')) {
-          setStatusMsg(`${msg || 'Verification failed'} — please try again in the popup.`)
+          setStatusMsg(`${msg || 'Verification failed'}. Please try again in the popup.`)
           return
         }
-        setError('Verification failed — please check your code and try again.')
+        setError('Verification failed. Please check your code and try again.')
         setStep('otp_sent')
         return
       }
@@ -223,13 +223,13 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
     setLoading(true); setError('')
 
     const sdk = sdkRef.current
-    if (!sdk) { setError('SDK not ready — please refresh the page.'); setLoading(false); return }
+    if (!sdk) { setError('SDK not ready. Please refresh the page.'); setLoading(false); return }
 
     let deviceId: string
     try {
       deviceId = await sdk.getDeviceId()
     } catch {
-      setError('Could not initialise Circle SDK — please refresh the page.')
+      setError('Could not initialise Circle SDK. Please refresh the page.')
       setLoading(false)
       return
     }
@@ -256,7 +256,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       sdk.updateConfigs(cfgRef.current, loginCbRef.current as never)
       setStep('otp_sent')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to send code — please check your email address.')
+      setError(e instanceof Error ? e.message : 'Failed to send code. Please check your email address.')
     } finally {
       setLoading(false)
     }
@@ -281,7 +281,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
   const verifyOtp = () => {
     if (!otpTokensRef.current) { setError('Please request a code first.'); return }
     const sdk = sdkRef.current
-    if (!sdk) { setError('SDK not ready — please refresh the page.'); return }
+    if (!sdk) { setError('SDK not ready. Please refresh the page.'); return }
 
     setError('')
     loginResultRef.current = null
@@ -397,12 +397,12 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
           </h2>
           <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
             A verification code was sent to <strong style={{ color: TEXT }}>{email}</strong>.<br />
-            Tap the button below — a popup will open where you enter the code.
+            Tap the button below. A popup will open where you enter the code.
           </p>
 
           <div style={{ background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(8,102,245,0.2)',
             borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
-            Code sent — check inbox and spam folder.
+            Code sent. Check inbox and spam folder.
           </div>
 
           {error && <p style={errS}>{error}</p>}

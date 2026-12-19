@@ -46,8 +46,8 @@ export function buildInvoiceHtml(inv: Invoice): string {
         </td>
         <td style="padding:10px 16px;font-size:13px;color:#374151;text-align:right;white-space:nowrap;">${item.quantity}</td>
         <td style="padding:10px 16px;font-size:13px;color:#374151;text-align:right;white-space:nowrap;">${fmt(item.unitPrice, inv.currency)}</td>
-        ${item.discount ? `<td style="padding:10px 16px;font-size:13px;color:#B45309;text-align:right;white-space:nowrap;">−${item.discount}%</td>` : `<td style="padding:10px 16px;font-size:13px;color:#9CA3AF;text-align:right;">—</td>`}
-        ${item.tax ? `<td style="padding:10px 16px;font-size:13px;color:#374151;text-align:right;white-space:nowrap;">${item.tax}%</td>` : `<td style="padding:10px 16px;font-size:13px;color:#9CA3AF;text-align:right;">—</td>`}
+        ${item.discount ? `<td style="padding:10px 16px;font-size:13px;color:#B45309;text-align:right;white-space:nowrap;">−${item.discount}%</td>` : `<td style="padding:10px 16px;font-size:13px;color:#9CA3AF;text-align:right;">-</td>`}
+        ${item.tax ? `<td style="padding:10px 16px;font-size:13px;color:#374151;text-align:right;white-space:nowrap;">${item.tax}%</td>` : `<td style="padding:10px 16px;font-size:13px;color:#9CA3AF;text-align:right;">-</td>`}
         <td style="padding:10px 16px;font-size:13px;font-weight:700;color:#111827;text-align:right;white-space:nowrap;">${fmt(lineTotal, inv.currency)}</td>
       </tr>`
   }).join('')
@@ -57,7 +57,7 @@ export function buildInvoiceHtml(inv: Invoice): string {
       <td style="padding:8px 16px;font-size:12px;color:#374151;">${fmtDate(p.date)}</td>
       <td style="padding:8px 16px;font-size:12px;color:#374151;">${p.note ?? 'Payment received'}</td>
       <td style="padding:8px 16px;font-size:12px;font-weight:700;color:#15803D;text-align:right;">${fmt(p.amount, inv.currency)}</td>
-      <td style="padding:8px 16px;font-size:11px;color:#9CA3AF;font-family:monospace;">${p.txHash ? `${p.txHash.slice(0,10)}…${p.txHash.slice(-4)}` : '—'}</td>
+      <td style="padding:8px 16px;font-size:11px;color:#9CA3AF;font-family:monospace;">${p.txHash ? `${p.txHash.slice(0,10)}…${p.txHash.slice(-4)}` : '-'}</td>
     </tr>`).join('') : ''
 
   return `<!DOCTYPE html>

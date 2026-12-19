@@ -218,7 +218,7 @@ function WalletPayPanel({
       {onWrongChain && (
         <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A',
           borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#92400E', marginBottom: 12 }}>
-          Wrong network — click Pay to switch to Arc automatically.
+          Wrong network. Click Pay to switch to Arc automatically.
         </div>
       )}
       {writeError && (

@@ -69,7 +69,7 @@ export function ReferralPage() {
     if (navigator.share) {
       navigator.share({
         title: 'Join NAN',
-        text: 'Join NAN — we both earn $1 USDC when you make your first transfer!',
+        text: 'Join NAN. We both earn $1 USDC when you make your first transfer!',
         url: referralLink,
       }).catch(() => handleCopyLink())
     } else {
@@ -258,7 +258,7 @@ export function ReferralPage() {
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 12, color: T3, padding: '4px 0' }}>
         <Users size={14} color={T3} strokeWidth={1.6} />
-        No referrals yet — share your link to start earning
+        No referrals yet. Share your link to start earning
       </div>
 
     </div>

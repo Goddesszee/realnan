@@ -44,7 +44,7 @@ export function useOfflineQueue() {
     }
     queueRef.current = [...queueRef.current, entry]
     saveQueue(queueRef.current)
-    toast.warning(`You're offline. Send queued — it will remind you when you're back.`)
+    toast.warning(`You're offline. Send queued. It will remind you when you're back.`)
     return entry.id
   }, [])
 

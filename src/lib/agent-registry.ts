@@ -115,7 +115,7 @@ const SERVICE_REGISTRY: NanService[] = [
   {
     service_id: 'serper-search',
     name: 'Serper Google Search',
-    description: 'Google search results via Serper API — fast and structured.',
+    description: 'Google search results via Serper API. Fast and structured.',
     category: 'search',
     provider: 'Serper.dev',
     endpoint: 'https://google.serper.dev/search',
@@ -149,7 +149,7 @@ const SERVICE_REGISTRY: NanService[] = [
     avg_response_ms: 1800,
     reliability: 0.94,
     response_format: 'json',
-    terms: 'Requires SKYSCANNER_API_KEY. Search only — booking redirects to provider.',
+    terms: 'Requires SKYSCANNER_API_KEY. Search only. Booking redirects to provider.',
     enabled: true,
   },
   {

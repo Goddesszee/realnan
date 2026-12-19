@@ -162,7 +162,7 @@ function checkCompatibility(
   }
   const dailyRemaining = agentPermissions.dailyLimit - agentPermissions.dailyUsed
   if (!isFree && cost > dailyRemaining) {
-    return { walletExists: true, hasBalance: true, policyAllows: false, paymentSupported, currentBalance: balance, requiredBalance: cost, reason: `Daily budget has ${dailyRemaining.toFixed(2)} USDC remaining — insufficient for this service.` }
+    return { walletExists: true, hasBalance: true, policyAllows: false, paymentSupported, currentBalance: balance, requiredBalance: cost, reason: `Daily budget has ${dailyRemaining.toFixed(2)} USDC remaining. Insufficient for this service.` }
   }
   return { walletExists: true, hasBalance: true, policyAllows: true, paymentSupported, currentBalance: balance, requiredBalance: cost }
 }
@@ -358,7 +358,7 @@ function ServiceDetail({ svc, onBack, C }: {
           {
             label: 'Balance',
             ok: isFree || compat.hasBalance,
-            note: isFree ? 'Free — no balance required' : `${compat.currentBalance.toFixed(4)} USDC available${!compat.hasBalance ? ` (need ${compat.requiredBalance})` : ''}`,
+            note: isFree ? 'Free. No balance required' : `${compat.currentBalance.toFixed(4)} USDC available${!compat.hasBalance ? ` (need ${compat.requiredBalance})` : ''}`,
           },
           {
             label: 'Policy',
@@ -368,7 +368,7 @@ function ServiceDetail({ svc, onBack, C }: {
           {
             label: 'Payment method',
             ok: compat.paymentSupported,
-            note: `${paymentShort(svc.payment_methods ?? [])} — supported`,
+            note: `${paymentShort(svc.payment_methods ?? [])}. Supported`,
           },
         ].map(({ label, ok, note }, i, arr) => (
           <div key={label} style={{
@@ -627,7 +627,7 @@ export function AgentServicesTab({ C }: Props) {
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Search services — e.g. web research, financial data…"
+          placeholder="Search services. E.g. web research, financial data…"
           style={{
             width: '100%', padding: '10px 36px 10px 34px',
             border: `1px solid ${C.bdr}`, borderRadius: 12,

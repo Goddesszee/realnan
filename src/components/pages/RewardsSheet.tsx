@@ -124,7 +124,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
     if (!referralLink) return
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Join me on NAN', text: 'Send and receive USDC instantly — earn $1 USDC for signing up!', url: referralLink })
+        await navigator.share({ title: 'Join me on NAN', text: 'Send and receive USDC instantly. Earn $1 USDC for signing up!', url: referralLink })
         return
       } catch { /* dismissed */ }
     }
@@ -170,7 +170,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
       if (!d?.success) { setError(d?.error ?? 'Could not request the payout. Please try again.'); return }
       setClaimed({ amount: d.amount ?? '' })
     } catch {
-      setError('Network error — please try again')
+      setError('Network error. Please try again')
     } finally {
       setClaiming(false)
     }
@@ -235,7 +235,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
               ${claimed.amount} USDC requested
             </div>
             <div style={{ fontSize: 14, color: C.t2, marginBottom: 8, lineHeight: 1.5 }}>
-              Your payout is waiting for admin approval.<br />Approved payouts are paid monthly{data?.nextPayout ? ` — next on ${new Date(data.nextPayout).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.
+              Your payout is waiting for admin approval.<br />Approved payouts are paid monthly{data?.nextPayout ? `. Next on ${new Date(data.nextPayout).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.
             </div>
             <div style={{ marginTop: 28 }}>
               <button onClick={onClose} style={{ width: '100%', padding: '13px', borderRadius: 12, background: C.blue, border: 'none', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
@@ -278,7 +278,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                   ))}
                 </div>
                 <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.5, marginBottom: 10, textAlign: 'center' }}>
-                  {(data.pendingFriends ?? 0) > 0 && <>{data.pendingFriends} friend{data.pendingFriends === 1 ? '' : 's'} joined — you earn ${data.rewardUsd ?? 1} when they make a ${data.minTxUsd ?? 100} transfer.<br /></>}
+                  {(data.pendingFriends ?? 0) > 0 && <>{data.pendingFriends} friend{data.pendingFriends === 1 ? '' : 's'} joined. You earn ${data.rewardUsd ?? 1} when they make a ${data.minTxUsd ?? 100} transfer.<br /></>}
                   Payouts are approved by an admin and paid monthly{data.nextPayout ? ` (next: ${new Date(data.nextPayout).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })})` : ''}.
                 </div>
                 {(data.claims ?? []).length > 0 && (
@@ -343,7 +343,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                       Claim your NAN name first
                     </div>
                     <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.55, marginBottom: 16 }}>
-                      Your NAN name becomes your unique referral link — easy to share and instantly recognisable.
+                      Your NAN name becomes your unique referral link. Easy to share and instantly recognisable.
                     </div>
                     <button
                       onClick={() => { onClose(); setActiveView('nan-name') }}

@@ -765,7 +765,7 @@ export function describeAction(action: NanAction): { title: string; lines: Array
         { label: 'From', value: 'Arc' },
         ...(action.params.toChain ? [{ label: 'To Chain', value: action.params.toChain }] : []),
         { label: 'Via', value: 'Circle CCTP V2' },
-        { label: 'Note', value: ready ? 'Runs here in chat — you approve the signature' : 'Opens Bridge tab pre-filled' },
+        { label: 'Note', value: ready ? 'Runs here in chat. You approve the signature' : 'Opens Bridge tab pre-filled' },
       ]}
     }
     case 'swap_start': {
@@ -775,7 +775,7 @@ export function describeAction(action: NanAction): { title: string; lines: Array
         ...(action.params.toToken ? [{ label: 'To', value: action.params.toToken }] : []),
         ...(action.params.amount  ? [{ label: 'Amount', value: action.params.amount }] : []),
         { label: 'Slippage', value: '3%' },
-        { label: 'Note', value: ready ? 'Runs here in chat — you approve the signature' : 'Opens Swap tab pre-filled' },
+        { label: 'Note', value: ready ? 'Runs here in chat. You approve the signature' : 'Opens Swap tab pre-filled' },
       ]}
     }
     case 'navigate':
@@ -789,7 +789,7 @@ export function describeAction(action: NanAction): { title: string; lines: Array
         { label: 'From',   value: action.params.fromChain },
         { label: 'To',     value: action.params.toChain },
         { label: 'Amount', value: `${action.params.amount} USDC` },
-        { label: 'Note',   value: 'Opens Bridge tab — confirm there' },
+        { label: 'Note',   value: 'Opens Bridge tab. Confirm there' },
       ]}
     case 'create_payment_request':
       return { title: 'Create Payment Request', lines: [
@@ -1023,12 +1023,12 @@ async function sendMainWallet(params: { toAddress: string; amount: string; note?
   if (loginKind(ctx) !== 'wagmi') {
     if (!ctx.triggerCircleSend) {
       ctx.navigate('wallet')
-      return `Opening your wallet — ${amount} USDC to ${short}. Confirm the send there.`
+      return `Opening your wallet. ${amount} USDC to ${short}. Confirm the send there.`
     }
     // triggerCircleSend throws on failure, so we never record a send that did not happen
     const txHash = await ctx.triggerCircleSend({ toAddress, amount, note })
     store.addActivity({ type: 'sent', description: note ?? 'Agent send', amount: n, sign: '-', status: 'confirmed', counterparty: short, txHash: txHash || undefined })
-    return `Sent ${amount} USDC to ${short}${txHash ? ` — tx: ${txHash.slice(0, 12)}…` : ''}`
+    return `Sent ${amount} USDC to ${short}${txHash ? `. Tx: ${txHash.slice(0, 12)}…` : ''}`
   }
 
   if (!ctx.connectedAddress || !ctx.writeContractAsync) {
@@ -1081,7 +1081,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const owner = ctx.connectedAddress ?? store.auth?.walletAddress ?? store.auth?.circleWalletAddress ?? ''
       if (created && owner) void syncRtCreate(owner, created)
       navigate('recurring')
-      return `Recurring payment "${name}" created — ${amount} USDC ${frequency} to ${recipient.slice(0, 10)}… You can see it in your Recurring dashboard.${ctx.connectedAddress ? '' : ' With a Circle (email) wallet each payment needs your approval, so tap "Run now" on it when it is due.'}`
+      return `Recurring payment "${name}" created. ${amount} USDC ${frequency} to ${recipient.slice(0, 10)}… You can see it in your Recurring dashboard.${ctx.connectedAddress ? '' : ' With a Circle (email) wallet each payment needs your approval, so tap "Run now" on it when it is due.'}`
     }
 
     case 'add_agent_recurring': {
@@ -1097,7 +1097,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const owner = ctx.connectedAddress ?? store.auth?.walletAddress ?? store.auth?.circleWalletAddress ?? ''
       if (created && owner) void syncRtCreate(owner, created)
       navigate('recurring')
-      return `Recurring payment "${name}" created — ${amount} USDC ${frequency} to ${recipient.slice(0, 10)}… You can see it in your Recurring dashboard.${ctx.connectedAddress ? '' : ' With a Circle (email) wallet each payment needs your approval, so tap "Run now" on it when it is due.'}`
+      return `Recurring payment "${name}" created. ${amount} USDC ${frequency} to ${recipient.slice(0, 10)}… You can see it in your Recurring dashboard.${ctx.connectedAddress ? '' : ' With a Circle (email) wallet each payment needs your approval, so tap "Run now" on it when it is due.'}`
     }
 
     case 'cancel_recurring': {
@@ -1113,7 +1113,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
     case 'set_policy': {
       store.setAgentPermissions(action.params)
       const desc = Object.entries(action.params).map(([k, v]) => `${k}: ${v}`).join(', ')
-      return `Spending policy updated — ${desc}`
+      return `Spending policy updated. ${desc}`
     }
 
     case 'send_usdc':
@@ -1211,7 +1211,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
         store.addAgentSpend({ id: `spend-${Date.now()}`, service_id: 'agent-send', service_name: note ?? `Send to ${short}`, amount_usdc: txAmt, txId: txRef || undefined, paid: true, timestamp: new Date().toISOString() })
         store.addActivity({ type: 'sent', description: note ?? 'Agent send', amount: txAmt, sign: '-', status: txRef ? 'confirmed' : 'pending', counterparty: short, txHash: txRef || undefined, agentInitiated: true })
 
-        const explorerLink = txRef ? ` — [View on explorer](https://explorer.arc.io/tx/${txRef})` : ''
+        const explorerLink = txRef ? `. [View on explorer](https://explorer.arc.io/tx/${txRef})` : ''
         return `Sent ${amount} USDC from Agent Wallet to ${short}${explorerLink}`
       }
 
@@ -1229,7 +1229,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const short = `${toAddress.slice(0, 10)}…`
       store.addAgentSpend({ id: `spend-${Date.now()}`, service_id: 'agent-send', service_name: note ?? `Send to ${short}`, amount_usdc: txAmt, txId: txRef || undefined, paid: true, timestamp: new Date().toISOString() })
       store.addActivity({ type: 'sent', description: note ?? 'Agent send', amount: txAmt, sign: '-', status: txRef ? 'confirmed' : 'pending', counterparty: short, txHash: txRef || undefined, agentInitiated: true })
-      return `Sent ${amount} USDC from Agent Wallet to ${short}${txRef ? ` — [View on explorer](https://explorer.arc.io/tx/${txRef})` : ''}`
+      return `Sent ${amount} USDC from Agent Wallet to ${short}${txRef ? `. [View on explorer](https://explorer.arc.io/tx/${txRef})` : ''}`
     }
 
     case 'ucw_send':
@@ -1240,26 +1240,26 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       if (ctx.runBridge) return ctx.runBridge({ amount: action.params.amount, toChain: action.params.toChain })
       store.setBridgePrefill({ amount: action.params.amount, toChain: action.params.toChain })
       navigate('bridge')
-      return `Opening Bridge tab — ${action.params.amount} USDC → ${action.params.toChain} via Circle CCTP V2. Complete the transaction there.`
+      return `Opening Bridge tab. ${action.params.amount} USDC → ${action.params.toChain} via Circle CCTP V2. Complete the transaction there.`
     }
 
     case 'ucw_swap': {
       if (ctx.runSwap) return ctx.runSwap({ fromToken: action.params.fromToken, toToken: action.params.toToken, amount: action.params.amount })
       store.setSwapPrefill({ fromToken: action.params.fromToken, toToken: action.params.toToken, amount: action.params.amount })
       navigate('swap')
-      return `Opening Swap tab — ${action.params.amount} ${action.params.fromToken} → ${action.params.toToken}. Complete the swap there.`
+      return `Opening Swap tab. ${action.params.amount} ${action.params.fromToken} → ${action.params.toToken}. Complete the swap there.`
     }
 
     case 'ucw_gateway_deposit': {
       store.setGatewayPrefill({ mode: 'deposit', amount: action.params.amount })
       navigate('gateway')
-      return `Opening Gateway with a ${action.params.amount} USDC deposit filled in — tap Deposit to confirm.`
+      return `Opening Gateway with a ${action.params.amount} USDC deposit filled in. Tap Deposit to confirm.`
     }
 
     case 'ucw_gateway_transfer': {
       store.setGatewayPrefill({ mode: 'transfer', amount: action.params.amount, toChain: action.params.toChain })
       navigate('gateway')
-      return `Opening Gateway with a ${action.params.amount} USDC transfer to ${action.params.toChain} filled in — tap Transfer to confirm.`
+      return `Opening Gateway with a ${action.params.amount} USDC transfer to ${action.params.toChain} filled in. Tap Transfer to confirm.`
     }
 
     case 'navigate': {
@@ -1297,7 +1297,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
         return ctx.runBridge({ amount: action.params.amount, toChain: action.params.toChain })
       }
       navigate('bridge')
-      return `Opening Bridge tab — bridge ${action.params.amount} USDC from ${action.params.fromChain} to ${action.params.toChain}.`
+      return `Opening Bridge tab. Bridge ${action.params.amount} USDC from ${action.params.fromChain} to ${action.params.toChain}.`
     }
 
     case 'swap_start': {
@@ -1338,7 +1338,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const link = `${window.location.origin}?pr=${inv.id}`
       let copied = false
       try { await navigator.clipboard.writeText(link); copied = true } catch { /* clipboard unavailable */ }
-      return `Payment request **${inv.number}** created${payerName ? ` for ${payerName}` : ''}: ${amount} USDC — "${title}".\n\nShare this link:\n[Open payment link](${link})\n\n${link}${copied ? '\n\n(Link copied to your clipboard.)' : ''}\n\nYou can track it under Invoices & Requests.`
+      return `Payment request **${inv.number}** created${payerName ? ` for ${payerName}` : ''}: ${amount} USDC. "${title}".\n\nShare this link:\n[Open payment link](${link})\n\n${link}${copied ? '\n\n(Link copied to your clipboard.)' : ''}\n\nYou can track it under Invoices & Requests.`
     }
 
     case 'create_invoice': {
@@ -1367,7 +1367,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
         amountDue: amount,
       })
       navigate('exports')
-      return `Invoice ${inv.number} created — ${amount} USDC for ${customerName}, due ${dueDate}. Opening Exports tab.`
+      return `Invoice ${inv.number} created. ${amount} USDC for ${customerName}, due ${dueDate}. Opening Exports tab.`
     }
 
     case 'check_balance': {
@@ -1414,7 +1414,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const blob = new Blob([html], { type: 'text/html' })
       const url = URL.createObjectURL(blob)
       window.open(url, '_blank')
-      return `Receipt generated for ${tx.sign}${parseFloat(String(tx.amount)).toFixed(2)} USDC — "${tx.description}". Opening in a new tab.`
+      return `Receipt generated for ${tx.sign}${parseFloat(String(tx.amount)).toFixed(2)} USDC. "${tx.description}". Opening in a new tab.`
     }
 
     case 'show_qr': {
@@ -1482,8 +1482,8 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       store.setGatewayPrefill({ mode, amount, toChain })
       navigate('gateway')
       return mode === 'deposit'
-        ? `Opening Gateway${amount ? ` with a ${amount} USDC deposit filled in` : ''} — tap Deposit to confirm.`
-        : `Opening Gateway${amount ? ` with a ${amount} USDC transfer` : ''}${toChain ? ` to ${toChain}` : ''} filled in — tap Transfer to confirm.`
+        ? `Opening Gateway${amount ? ` with a ${amount} USDC deposit filled in` : ''}. Tap Deposit to confirm.`
+        : `Opening Gateway${amount ? ` with a ${amount} USDC transfer` : ''}${toChain ? ` to ${toChain}` : ''} filled in. Tap Transfer to confirm.`
     }
 
     case 'update_profile': {
@@ -1491,7 +1491,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       if (action.params.displayName) patch.displayName = action.params.displayName
       if (action.params.bio) patch.bio = action.params.bio
       store.setProfile(patch)
-      return `Profile updated${patch.displayName ? ` — name is now "${patch.displayName}"` : ''}.`
+      return `Profile updated${patch.displayName ? `. Name is now "${patch.displayName}"` : ''}.`
     }
 
     case 'set_theme': {
@@ -1516,13 +1516,13 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       store.setOnrampPrefill(action.params.amount ? { amount: action.params.amount } : null)
       navigate('onramp')
       return action.params.amount
-        ? `Opening Buy USDC with $${action.params.amount} filled in — tap "Buy" to continue with Circle.`
-        : 'Opening Buy USDC — pick an amount and continue with Circle.'
+        ? `Opening Buy USDC with $${action.params.amount} filled in. Tap "Buy" to continue with Circle.`
+        : 'Opening Buy USDC. Pick an amount and continue with Circle.'
     }
 
     case 'claim_faucet': {
       const addr = ctx.connectedAddress ?? store.auth?.walletAddress ?? store.auth?.circleWalletAddress
-      if (!addr) throw new Error('No wallet connected — sign in first.')
+      if (!addr) throw new Error('No wallet connected. Sign in first.')
       const r = await fetch('/api/misc?route=faucet', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -1531,7 +1531,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const d = await r.json().catch(() => ({})) as { message?: string; retryAfterMs?: number }
       if (r.status === 429) {
         const mins = d.retryAfterMs ? Math.ceil(d.retryAfterMs / 60000) : null
-        return d.message ?? `This address already claimed recently${mins ? ` — try again in ~${mins} min` : ''}.`
+        return d.message ?? `This address already claimed recently${mins ? `. Try again in ~${mins} min` : ''}.`
       }
       if (!r.ok) throw new Error(d.message ?? `Faucet returned HTTP ${r.status}`)
       return d.message ?? 'Testnet USDC is on its way to your wallet.'
@@ -1546,7 +1546,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       })
       const d = await r.json().catch(() => null) as { success?: boolean; error?: string; message?: string } | null
       if (!d?.success) throw new Error(d?.error ?? d?.message ?? `Server error (${r.status})`)
-      return 'Thanks — your feedback was submitted.'
+      return 'Thanks. Your feedback was submitted.'
     }
 
     case 'create_support_ticket': {
@@ -1603,7 +1603,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       navigate('nan-name')
       const yrs = action.params.years ?? 1
       const price = yrs === 5 ? 8 : yrs === 2 ? 3 : 2
-      return `Opening NAN Name with @${q} filled in (${yrs} year${yrs > 1 ? 's' : ''}, ${price} USDC) — tap Register and approve to claim it.`
+      return `Opening NAN Name with @${q} filled in (${yrs} year${yrs > 1 ? 's' : ''}, ${price} USDC). Tap Register and approve to claim it.`
     }
 
     case 'add_contact': {
@@ -1617,7 +1617,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
     case 'list_contacts': {
       const cs = store.contacts
       if (cs.length === 0) return 'You have no saved contacts yet. Say "save Ada 0x…" to add one.'
-      return `Your contacts (${cs.length}):\n` + cs.slice(0, 20).map(c => `• ${c.name} — ${c.address.slice(0, 6)}…${c.address.slice(-4)}`).join('\n')
+      return `Your contacts (${cs.length}):\n` + cs.slice(0, 20).map(c => `• ${c.name}. ${c.address.slice(0, 6)}…${c.address.slice(-4)}`).join('\n')
     }
 
     case 'remove_contact': {
@@ -1633,7 +1633,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const all = store.paymentRequests
       const rows = (want && want !== 'all' ? all.filter(r => r.status === want) : all.filter(r => r.status !== 'cancelled')).slice(0, 10)
       if (rows.length === 0) return want && want !== 'all' ? `No ${want} payment requests.` : 'You have no payment requests yet. Say "create a payment request for Ada, 50 USDC for design".'
-      return `Your payment requests:\n` + rows.map(r => `• #${r.refNumber} ${r.title} — ${r.amount} ${r.currency}${r.recipientName ? ` (${r.recipientName})` : ''} — ${r.status}`).join('\n')
+      return `Your payment requests:\n` + rows.map(r => `• #${r.refNumber} ${r.title}. ${r.amount} ${r.currency}${r.recipientName ? ` (${r.recipientName})` : ''}. ${r.status}`).join('\n')
     }
 
     case 'cancel_payment_request': {
@@ -1664,7 +1664,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const sent = done.filter(a => a.sign === '-').reduce((t, a) => t + a.amount, 0)
       const recv = done.filter(a => a.sign === '+').reduce((t, a) => t + a.amount, 0)
       const fmt = (d: Date | string) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-      const lines = rows.slice(0, limit).map(a => `• ${fmt(a.timestamp)} — ${a.description} — ${a.sign}${a.amount} USDC (${a.status})`)
+      const lines = rows.slice(0, limit).map(a => `• ${fmt(a.timestamp)}. ${a.description}. ${a.sign}${a.amount} USDC (${a.status})`)
       return `${rows.length} transaction${rows.length > 1 ? 's' : ''}${period !== 'all' ? ` in the ${period === 'today' ? 'last 24 hours' : `last ${period}`}` : ''} · sent ${sent.toFixed(2)} USDC · received ${recv.toFixed(2)} USDC\n` + lines.join('\n')
     }
 
@@ -1700,13 +1700,13 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
         lines.push('**Network Agents:**')
         agents.forEach(a => {
           const cap = a.capabilities[0]
-          lines.push(`- **${a.name}**: ${cap.description} — ${cap.price_usdc > 0 ? `${cap.price_usdc} USDC` : 'Free'}`)
+          lines.push(`- **${a.name}**: ${cap.description}. ${cap.price_usdc > 0 ? `${cap.price_usdc} USDC` : 'Free'}`)
         })
       }
       if (services.length > 0) {
         lines.push('\n**Services:**')
         services.forEach(r => {
-          lines.push(`- **${r.service.name}**: ${r.service.description} — ${r.service.price_usdc > 0 ? `${r.service.price_usdc} USDC` : 'Free'}`)
+          lines.push(`- **${r.service.name}**: ${r.service.description}. ${r.service.price_usdc > 0 ? `${r.service.price_usdc} USDC` : 'Free'}`)
         })
       }
       if (lines.length === 0) return `No services found for "${query}". Try searching for research, flights, weather, crypto prices, or code.`
@@ -1717,7 +1717,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const { serviceId, serviceName, amount, query } = action.params
       const userToken = store.agentWallet.userToken
       if (!store.agentWallet.provisioned) return 'Your Agent Wallet is not set up yet. Set it up in the Agent Wallet tab first.'
-      if (!userToken) return 'Agent Wallet session expired — re-authenticate in the Agent Wallet tab.'
+      if (!userToken) return 'Agent Wallet session expired. Re-authenticate in the Agent Wallet tab.'
       try {
         const r = await fetch('/api/agent-execute', {
           method: 'POST',

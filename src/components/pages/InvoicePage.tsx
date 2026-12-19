@@ -37,7 +37,7 @@ function inDays(n: number) {
   return d.toISOString().slice(0, 10)
 }
 function fmtDate(iso?: string) {
-  if (!iso) return '—'
+  if (!iso) return '-'
   try { return new Date(iso).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) }
   catch { return iso }
 }
@@ -158,7 +158,7 @@ function AutopayToggle({ invoice, recurringTasks, addRecurringTask, updateRecurr
         frequency: 'monthly', // 'once' not a valid frequency — use monthly and cancel after first run
         nextRunAt: invoice.dueDate,
       })
-      toast.success('Autopay enabled — agent wallet will pay on the due date')
+      toast.success('Autopay enabled. Agent wallet will pay on the due date')
     }
   }, [autopayTask, isEnabled, invoice, addRecurringTask, updateRecurringTask])
 
@@ -650,7 +650,7 @@ export function InvoicePage() {
             <FileText size={24} color={T3} />
           </div>
           <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>No invoices or requests yet</div>
-          <div style={{ fontSize: 13, color: T2, maxWidth: 260, lineHeight: 1.5 }}>Create a quick payment request or a full invoice. Share a pay link — anyone can pay by card or crypto.</div>
+          <div style={{ fontSize: 13, color: T2, maxWidth: 260, lineHeight: 1.5 }}>Create a quick payment request or a full invoice. Share a pay link. Anyone can pay by card or crypto.</div>
           <div style={{ display: 'flex', gap: 10, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center' }}>
             <button onClick={openNew} style={{ ...btnPrimary, flex: 'none', padding: '0 20px', width: 'auto' }}>
               <Zap size={14} /> Quick request
@@ -951,7 +951,7 @@ export function InvoicePage() {
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 16, fontWeight: 700, color: TEXT, marginBottom: 3 }}>Quick request</div>
-                <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>An amount and a note. Ready in seconds — great for splitting bills or a quick ask.</div>
+                <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>An amount and a note. Ready in seconds. Great for splitting bills or a quick ask.</div>
               </div>
               <ChevronRight size={18} color={T3} />
             </div>
@@ -965,7 +965,7 @@ export function InvoicePage() {
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 16, fontWeight: 700, color: TEXT, marginBottom: 3 }}>Full invoice</div>
-                <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>Line items, tax, due terms and a PDF — for formal billing to clients and companies.</div>
+                <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>Line items, tax, due terms and a PDF. For formal billing to clients and companies.</div>
               </div>
               <ChevronRight size={18} color={T3} />
             </div>

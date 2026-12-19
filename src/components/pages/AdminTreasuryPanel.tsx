@@ -85,7 +85,7 @@ function ContractCard({ kind, address, label }: { kind: Kind; address: `0x${stri
         ? await writeContractAsync({ address, abi: REGISTRY_ABI, functionName: 'withdraw', args: [dest as `0x${string}`, amountWei], chainId: ARC_CHAIN_ID })
         : await writeContractAsync({ address, abi: ESCROW_ABI, functionName: 'emergencyWithdraw', args: [USDC, dest as `0x${string}`, amountWei], chainId: ARC_CHAIN_ID })
       setLastTx(hash)
-      toast.info('Withdrawal submitted — waiting for confirmation…')
+      toast.info('Withdrawal submitted. Waiting for confirmation…')
       const receipt = await publicClient?.waitForTransactionReceipt({ hash })
       if (receipt && receipt.status !== 'success') throw new Error('Transaction reverted')
       toast.success(`Withdrew ${amount} USDC`)
@@ -146,7 +146,7 @@ export function AdminTreasuryPanel() {
     <div>
       <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Treasury</div>
       <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 14 }}>
-        Withdraw USDC held by the platform contracts. Only the contract&apos;s owner wallet can do this — connect it below and approve in your wallet.
+        Withdraw USDC held by the platform contracts. Only the contract&apos;s owner wallet can do this. Connect it below and approve in your wallet.
       </div>
       <ContractCard kind="registry" address={REGISTRY as `0x${string}`} label="NAN Name Registry" />
       {isAddress(ESCROW) && <ContractCard kind="escrow" address={ESCROW} label="Paywell Escrow (surplus only)" />}

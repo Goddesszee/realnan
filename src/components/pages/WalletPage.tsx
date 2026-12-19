@@ -75,7 +75,7 @@ export function QRScanModal({ onScan, onClose }: { onScan: (addr: string) => voi
   const finish = useCallback((raw: string) => {
     if (doneRef.current) return
     const addr = parseScanned(raw)
-    if (!addr) { setHint('That QR is not a wallet address — try another'); return }
+    if (!addr) { setHint('That QR is not a wallet address. Try another'); return }
     doneRef.current = true
     stopStream()
     onScanRef.current(addr)
@@ -999,7 +999,7 @@ function SendFlow({
               </div>
               {recipient.startsWith('@') && !nameResolving && !resolvedName && !recipientError && (
                 <div style={{ fontSize: 12, color: 'var(--nan-blue)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <AtSign size={11} /> NAN handle — will be resolved onchain
+                  <AtSign size={11} /> NAN handle. Will be resolved onchain
                 </div>
               )}
               {nameResolving && <p style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 6 }}>Resolving {recipient}…</p>}
@@ -1041,8 +1041,8 @@ function SendFlow({
                 borderRadius: 24, padding: '20px 24px',
               }}>
                 {[
-                  { label: 'Sending', value: amount ? `${formatUSDC(numVal)} ${selectedToken.symbol}` : '—' },
-                  { label: 'To', value: recipient ? formatAddress(recipient) : '—' },
+                  { label: 'Sending', value: amount ? `${formatUSDC(numVal)} ${selectedToken.symbol}` : '-' },
+                  { label: 'To', value: recipient ? formatAddress(recipient) : '-' },
                   { label: 'Fee', value: '~0.00 USDC' },
                 ].map(({ label, value }) => (
                   <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--nan-bdr)' }}>
@@ -1119,10 +1119,10 @@ function SendFlow({
             Send {selectedToken.symbol}
           </div>
           <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 1 }}>
-            {displayStep === 'recipient' && (picked ? 'Step 1 of 4 — Recipient' : 'Choose who to send to')}
-            {displayStep === 'amount' && 'Step 2 of 4 — Amount'}
-            {displayStep === 'note' && 'Step 3 of 4 — Note'}
-            {displayStep === 'review' && 'Step 4 of 4 — Review'}
+            {displayStep === 'recipient' && (picked ? 'Step 1 of 4. Recipient' : 'Choose who to send to')}
+            {displayStep === 'amount' && 'Step 2 of 4. Amount'}
+            {displayStep === 'note' && 'Step 3 of 4. Note'}
+            {displayStep === 'review' && 'Step 4 of 4. Review'}
             {displayStep === 'error' && 'Transaction failed'}
           </div>
         </div>
@@ -1242,7 +1242,7 @@ function SendFlow({
           {/* NAN name hint */}
           {recipient.startsWith('@') && !nameResolving && !resolvedName && !recipientError && (
             <div style={{ fontSize: 12, color: 'var(--nan-blue)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
-              <AtSign size={11} /> NAN handle — will be resolved onchain
+              <AtSign size={11} /> NAN handle. Will be resolved onchain
             </div>
           )}
           {nameResolving && (

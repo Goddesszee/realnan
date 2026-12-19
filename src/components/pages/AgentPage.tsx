@@ -650,7 +650,7 @@ function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, agentAddre
       if (!r.ok || d.error) throw new Error(d.error ?? 'Swap failed.')
       setTxHash(d.txHash ?? '')
       setPhase('done')
-      onDone(`Swap complete — ${amount} ${fromToken} → ${d.toAmount ?? quote.toAmount} ${toToken}${d.txHash ? ` · tx: ${d.txHash.slice(0,10)}…` : ''}`)
+      onDone(`Swap complete. ${amount} ${fromToken} → ${d.toAmount ?? quote.toAmount} ${toToken}${d.txHash ? ` · tx: ${d.txHash.slice(0,10)}…` : ''}`)
     } catch (e) {
       setErrMsg(e instanceof Error ? e.message : 'Swap failed.')
       setPhase('error')
@@ -709,9 +709,9 @@ function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, agentAddre
       {/* Details */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: `1px solid ${BDR}`, paddingTop: 10 }}>
         {[
-          { label: 'Rate', value: quote?.rate ?? '—' },
+          { label: 'Rate', value: quote?.rate ?? '-' },
           { label: 'Fee', value: quote?.fee ?? 'None' },
-          { label: 'Provider', value: quote?.provider ?? '—' },
+          { label: 'Provider', value: quote?.provider ?? '-' },
           { label: 'Agent Wallet balance', value: `${balance.toFixed(4)} USDC` },
         ].map(row => (
           <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
@@ -950,7 +950,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           : ''
         addAgentMessage({
           role: 'agent',
-          content: `Done — here's what I found.\n\n${d.result}`,
+          content: `Done. Here's what I found.\n\n${d.result}`,
           action: 'info',
           serviceSource: providerName + costNote,
         })
@@ -1024,7 +1024,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       return false
     }
     if (svc.price_usdc > 0 && agentBalance < svc.price_usdc) {
-      updateLast({ label: 'Insufficient Agent Wallet balance', detail: `Need ${svc.price_usdc} USDC — wallet has ${agentBalance.toFixed(4)} USDC. Fund your Agent Wallet first.`, status: 'error' })
+      updateLast({ label: 'Insufficient Agent Wallet balance', detail: `Need ${svc.price_usdc} USDC. Wallet has ${agentBalance.toFixed(4)} USDC. Fund your Agent Wallet first.`, status: 'error' })
       addExecutionLog({ taskId: `t-${Date.now()}`, userRequest: text, serviceId: svc.service_id, serviceName: svc.name, status: 'blocked', cost: svc.price_usdc, result: 'Insufficient balance' })
       return false
     }
@@ -1061,7 +1061,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           resolve()
         })
       })
-      updateLast({ label: 'Confirmed — executing service', status: 'done' })
+      updateLast({ label: 'Confirmed. Executing service', status: 'done' })
     }
 
     // Step 5 — execute via orchestrate()
@@ -1132,7 +1132,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
               addAgentMessage({ role: 'agent', content: `Transaction signing failed: ${(err as { message?: string })?.message ?? 'Unknown error'}`, action: 'info' })
             } else {
               const tx = (res as { txHash?: string })?.txHash ?? ''
-              addAgentMessage({ role: 'agent', content: `Sent **${amt} USDC** to ${toAddr.slice(0,6)}...${toAddr.slice(-4)}!${tx ? ` [View on explorer](https://explorer.arc.io/tx/${tx})` : ''}${note ? ` — "${note}"` : ''}`, action: 'info' })
+              addAgentMessage({ role: 'agent', content: `Sent **${amt} USDC** to ${toAddr.slice(0,6)}...${toAddr.slice(-4)}!${tx ? ` [View on explorer](https://explorer.arc.io/tx/${tx})` : ''}${note ? `. "${note}"` : ''}`, action: 'info' })
               useAppStore.getState().addActivity({ type: 'sent', description: `Agent Send → ${toAddr.slice(0,8)}…${toAddr.slice(-4)}`, amount: parseFloat(amt), sign: '-', status: 'confirmed', counterparty: toAddr, txHash: tx || undefined, agentInitiated: true })
             }
           })
@@ -1151,7 +1151,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         return
       }
       setActionResult(result)
-      addAgentMessage({ role: 'agent', content: `Done — ${result}`, action: 'info' })
+      addAgentMessage({ role: 'agent', content: `Done. ${result}`, action: 'info' })
     } catch (e) {
       setActionError(e instanceof Error ? e.message : 'Action failed')
     } finally {
@@ -1457,7 +1457,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         return
       }
     } catch (chatErr) {
-      console.warn('[agent] chat request failed — using the offline fallback', chatErr)
+      console.warn('[agent] chat request failed. Using the offline fallback', chatErr)
       // LLM call failed — try orchestration for service-like queries, then
       // show an inline keyword-based reply so the user never sees an error card
       const needsService = /flight|hotel|search|research|find|book|supplier|price|compare|weather|news|data|job|career|invoice|translate|image|video|check|lookup/i.test(text)
@@ -1479,7 +1479,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       } else if (/recent|activity|transaction|history/.test(lower)) {
         const acts = storeSnap2.activity.slice(0, 5)
         if (acts.length > 0) {
-          const lines = acts.map((a, i) => `${i + 1}. ${a.sign}${a.amount.toFixed ? a.amount.toFixed(2) : a.amount} USDC — ${a.description} (${a.status})`).join('\n')
+          const lines = acts.map((a, i) => `${i + 1}. ${a.sign}${a.amount.toFixed ? a.amount.toFixed(2) : a.amount} USDC. ${a.description} (${a.status})`).join('\n')
           addAgentMessage({ role: 'agent', content: `Here are your last ${acts.length} transactions:\n\n${lines}`, action: 'info' })
         } else {
           addAgentMessage({ role: 'agent', content: "You don't have any transactions yet.", action: 'info' })
@@ -1487,7 +1487,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       } else if (/recurring|scheduled/.test(lower)) {
         const tasks = storeSnap2.recurringTasks
         if (tasks.length > 0) {
-          const lines = tasks.map((t, i) => `${i + 1}. "${t.name}" — ${t.amount} USDC ${t.frequency} (${t.active ? 'active' : 'paused'})`).join('\n')
+          const lines = tasks.map((t, i) => `${i + 1}. "${t.name}". ${t.amount} USDC ${t.frequency} (${t.active ? 'active' : 'paused'})`).join('\n')
           addAgentMessage({ role: 'agent', content: `You have ${tasks.length} recurring payment${tasks.length > 1 ? 's' : ''}:\n\n${lines}`, action: 'info' })
         } else {
           addAgentMessage({ role: 'agent', content: "No recurring payments set up yet. Say \"add a weekly payment of 5 USDC to 0x...\" to create one.", action: 'info' })
@@ -1508,11 +1508,11 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           addAgentMessage({ role: 'agent', content: "I couldn't reach the AI service just now, so I can only handle exact commands. Try: \"Send 10 USDC to @name\" or \"Send 10 USDC to 0x…\" (a 0x address or a @name), or try again in a moment.", action: 'info' })
         }
       } else if (/bridge/.test(lower)) {
-        addAgentMessage({ role: 'agent', content: "You can bridge USDC to other chains from the **Bridge** page. Tell me the chain and amount — for example: \"Bridge 20 USDC to Base\"", action: 'info' })
+        addAgentMessage({ role: 'agent', content: "You can bridge USDC to other chains from the **Bridge** page. Tell me the chain and amount. For example: \"Bridge 20 USDC to Base\"", action: 'info' })
       } else if (/swap/.test(lower)) {
-        addAgentMessage({ role: 'agent', content: "You can swap tokens from the **Swap** page. Tell me what you want to swap — for example: \"Swap 10 USDC to ETH\"", action: 'info' })
+        addAgentMessage({ role: 'agent', content: "You can swap tokens from the **Swap** page. Tell me what you want to swap. For example: \"Swap 10 USDC to ETH\"", action: 'info' })
       } else if (/payment request|invoice/.test(lower)) {
-        addAgentMessage({ role: 'agent', content: "You can create and manage payment requests from the **Payment Requests** page. Tell me the amount and I'll set one up — for example: \"Create a payment request for 50 USDC\"", action: 'info' })
+        addAgentMessage({ role: 'agent', content: "You can create and manage payment requests from the **Payment Requests** page. Tell me the amount and I'll set one up. For example: \"Create a payment request for 50 USDC\"", action: 'info' })
       } else if (/hello|hi|hey|good morning|good afternoon|good evening/.test(lower)) {
         addAgentMessage({ role: 'agent', content: `Hey! I'm NAN, your financial assistant. Your main wallet has **${mainBal} USDC**. What can I help you with today?`, action: 'info' })
       } else {
@@ -1585,7 +1585,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
             onReject={rejectAgentPurchase}
             onUseService={(s) => {
               addAgentMessage({ role: 'user', content: `Use ${s.provider}` })
-              addAgentMessage({ role: 'agent', content: `Sure — let me check the service details and your Agent Wallet.`, action: 'info' })
+              addAgentMessage({ role: 'agent', content: `Sure. Let me check the service details and your Agent Wallet.`, action: 'info' })
               scrollToBottom()
               // Derive a reasonable query from the last user message
               const lastUserMsg = agentMessages.filter(m => m.role === 'user').slice(-2)[0]?.content ?? `use ${s.provider}`
@@ -1629,7 +1629,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
             }}
             onCancel={() => {
               setServiceExecState({ phase: 'idle' })
-              addAgentMessage({ role:'agent', content:'Cancelled — I didn\'t send any payment.', action:'info' })
+              addAgentMessage({ role:'agent', content:'Cancelled. I didn\'t send any payment.', action:'info' })
             }}
           />
         )}
@@ -2753,7 +2753,7 @@ function ProviderDashboard() {
       <div style={{ background:'rgba(22,119,255,0.06)', border:'1px solid rgba(22,119,255,0.12)', borderRadius:12, padding:12 }}>
         <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Provider Activity</div>
         <div style={{ fontSize:11, color:TEXT2, lineHeight:1.5 }}>
-          Transparent record of all agent economic activity — services used, payments made, and task results.
+          Transparent record of all agent economic activity. Services used, payments made, and task results.
         </div>
       </div>
 
@@ -2872,7 +2872,7 @@ function ExecutionLogTab() {
         <div style={{ textAlign:'center', padding:'48px 0', color:TEXT3 }}>
           <Bot size={28} color={TEXT3} style={{ margin:'0 auto 10px' }} />
           <div style={{ fontSize:13 }}>No agent executions yet</div>
-          <div style={{ fontSize:11, marginTop:4 }}>Ask the agent to find something — service calls appear here</div>
+          <div style={{ fontSize:11, marginTop:4 }}>Ask the agent to find something. Service calls appear here</div>
         </div>
       ) : (
         <>

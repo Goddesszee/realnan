@@ -128,7 +128,7 @@ export function CurrencyConverterPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {chip(to, 'to')}
           <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 24, fontWeight: 800, overflowWrap: 'anywhere' }} aria-live="polite">
-            {result !== null ? money(result) : (rates ? '—' : 'Loading…')}
+            {result !== null ? money(result) : (rates ? '-' : 'Loading…')}
           </div>
         </div>
         <div style={{ fontSize: 12, color: T3, marginTop: 6 }}>{nameOf(to)}</div>

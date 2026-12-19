@@ -199,7 +199,7 @@ function EmailScreen({ onBack, onSend, C }: {
     try {
       await onSend(email.trim())
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to send code — please try again.')
+      setError(e instanceof Error ? e.message : 'Failed to send code. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -324,11 +324,11 @@ function OtpSentScreen({ email, onVerify, onResend, onChangeEmail, C }: {
       </h2>
       <p style={{ fontSize: 14, color: C.t2, marginBottom: 22, lineHeight: 1.55 }}>
         A verification code was sent to <strong style={{ color: C.text }}>{email}</strong>.<br />
-        Tap the button below — a popup will open where you enter the code.
+        Tap the button below. A popup will open where you enter the code.
       </p>
 
       <div style={{ background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(8,102,245,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
-        Code sent — check your inbox and spam folder.
+        Code sent. Check your inbox and spam folder.
       </div>
 
       <button
@@ -574,7 +574,7 @@ function SuccessScreen({ address, walletId, onDashboard, C }: {
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '4px 16px', marginBottom: 20, marginTop: -16 }}>
           {[
             { label: 'Wallet address', value: address },
-            { label: 'Wallet ID',      value: walletId ?? '—' },
+            { label: 'Wallet ID',      value: walletId ?? '-' },
             { label: 'Network',        value: 'Arc' },
             { label: 'Currency',       value: 'USDC' },
             { label: 'Created',        value: new Date().toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' }) },
@@ -877,7 +877,7 @@ function ManagePolicyModal({ onClose, C }: { onClose: () => void; C: ReturnType<
         {showCmd && (
           <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '16px', marginBottom: 16 }}>
             <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.6, marginBottom: 14 }}>
-              Circle requires a <strong style={{ color: C.text }}>human OTP confirmation</strong> to set spending policies — for security, this cannot be done automatically.
+              Circle requires a <strong style={{ color: C.text }}>human OTP confirmation</strong> to set spending policies. For security, this cannot be done automatically.
               Enter your desired limits, copy the command, and run it in your terminal. Circle will send an OTP to your agent session email.
             </div>
 
@@ -928,7 +928,7 @@ function ManagePolicyModal({ onClose, C }: { onClose: () => void; C: ReturnType<
 
         {/* Source of truth note */}
         <div style={{ fontSize: 11, color: C.t3, lineHeight: 1.6, textAlign: 'center', padding: '0 4px' }}>
-          Circle is the source of truth for all spending policy limits. Policy data is read directly from Circle — NAN never stores or simulates policy values.
+          Circle is the source of truth for all spending policy limits. Policy data is read directly from Circle. NAN never stores or simulates policy values.
         </div>
       </div>
     </div>
@@ -1049,10 +1049,10 @@ function ActionDrawer({ view, agentAddress, onClose, C }: {
 
   const submitSend = async () => {
     if (!to.trim() || !amount.trim() || parseFloat(amount) <= 0) { setErr('Enter a valid recipient and amount'); return }
-    if (!/^0x[0-9a-fA-F]{40}$/.test(to.trim())) { setErr('Invalid recipient address — must be a 0x Ethereum address'); return }
+    if (!/^0x[0-9a-fA-F]{40}$/.test(to.trim())) { setErr('Invalid recipient address. Must be a 0x Ethereum address'); return }
     const userToken = agentWallet.userToken
     const walletId  = agentWallet.walletId
-    if (!userToken || !walletId) { setErr('Agent Wallet session expired — please re-authenticate'); return }
+    if (!userToken || !walletId) { setErr('Agent Wallet session expired. Please re-authenticate'); return }
     setErr(''); setSending(true)
     try {
       const r = await fetch('/api/agent-wallet', {
@@ -1068,11 +1068,11 @@ function ActionDrawer({ view, agentAddress, onClose, C }: {
       // user must re-authenticate (re-enter OTP) to restore it for this session.
       if (!agentWallet.encryptionKey) {
         setSending(false)
-        setErr('Session expired — please re-authenticate your Agent Wallet to restore signing access.')
+        setErr('Session expired. Please re-authenticate your Agent Wallet to restore signing access.')
         return
       }
       // Open Circle PIN popup to sign the transaction
-      if (!_agentSdk) throw new Error('SDK not initialised — please reload')
+      if (!_agentSdk) throw new Error('SDK not initialised. Please reload')
       _agentSdk.setAuthentication({ userToken, encryptionKey: agentWallet.encryptionKey })
       executeWithGuard(_agentSdk, d.challengeId, (execErr, execResult) => {
         setSending(false)
@@ -1143,7 +1143,7 @@ function ActionDrawer({ view, agentAddress, onClose, C }: {
             {err && <div style={{ fontSize: 12, color: RED, marginBottom: 10 }}>{err}</div>}
             {sending && (
               <div style={{ fontSize: 12, color: BLUE, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Loader size={13} style={{ animation: 'aw-spin 1s linear infinite' }} /> Circle PIN popup opening — sign to send…
+                <Loader size={13} style={{ animation: 'aw-spin 1s linear infinite' }} /> Circle PIN popup opening. Sign to send…
               </div>
             )}
             <div style={{ fontSize: 12, color: C.t3, marginBottom: 16, lineHeight: 1.5 }}>A Circle PIN popup will appear to authorise the transaction.</div>
@@ -1328,7 +1328,7 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
 
   const createdLabel = agentWallet.createDate
     ? new Date(agentWallet.createDate).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' })
-    : '—'
+    : '-'
 
   // Derive a stable label from the ISO timestamp string — no Date.now() at render time
   const lastRefreshedLabel = agentWallet.lastRefreshed
@@ -1345,7 +1345,7 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: AMBER, marginBottom: 3 }}>Agent Wallet update needed</div>
             <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5, marginBottom: 10 }}>
-              Your Agent Wallet currently shares the same address as your main NAN wallet. Tap "Fix Now" to disconnect and reconnect — this creates a separate dedicated address.
+              Your Agent Wallet currently shares the same address as your main NAN wallet. Tap "Fix Now" to disconnect and reconnect. This creates a separate dedicated address.
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
@@ -1392,7 +1392,7 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
           aria-label="Copy wallet address"
           style={{ marginTop: 12, minHeight: 44, padding: '0 14px', display: 'inline-flex', alignItems: 'center', gap: 8, background: C.surf2, border: 'none', borderRadius: 22, cursor: 'pointer', fontFamily: MONO, fontSize: 13, color: C.t2, WebkitTapHighlightColor: 'transparent' }}
         >
-          {agentWallet.address ? shortenAddress(agentWallet.address) : '—'}
+          {agentWallet.address ? shortenAddress(agentWallet.address) : '-'}
           {copied ? <Check size={14} color={GREEN} /> : <Copy size={14} />}
         </button>
 
@@ -1611,7 +1611,7 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
                                   <ExternalLink size={9} />
                                 </a>
                               ) : (
-                                <span style={{ fontSize: 10, color: C.t3 }}>—</span>
+                                <span style={{ fontSize: 10, color: C.t3 }}>-</span>
                               )}
                             </div>
                           </div>
@@ -1657,7 +1657,7 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
                 <div style={{ padding: '4px 16px' }}>
                   {pending.slice(0, 3).map((t, i) => {
                     const isLast = i === Math.min(pending.length, 3) - 1
-                    const nextDate = t.nextRunAt ? new Date(t.nextRunAt).toLocaleDateString('en', { month: 'short', day: 'numeric' }) : '—'
+                    const nextDate = t.nextRunAt ? new Date(t.nextRunAt).toLocaleDateString('en', { month: 'short', day: 'numeric' }) : '-'
                     return (
                       <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: isLast ? 'none' : `1px solid ${C.bdr}` }}>
                         <div style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, background: 'rgba(22,119,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1709,11 +1709,11 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
             </button>
             {detailsOpen && (
               <div style={{ padding: '0 16px 4px', borderTop: `1px solid ${C.bdr}` }}>
-                <InfoRow label="Wallet address" value={agentWallet.address ?? '—'}  mono C={C} />
-                <InfoRow label="Wallet ID"      value={agentWallet.walletId ?? '—'} mono C={C} />
+                <InfoRow label="Wallet address" value={agentWallet.address ?? '-'}  mono C={C} />
+                <InfoRow label="Wallet ID"      value={agentWallet.walletId ?? '-'} mono C={C} />
                 <InfoRow label="Network"        value={chainLabel}                        C={C} />
                 <InfoRow label="Asset"          value="USDC"                              C={C} />
-                <InfoRow label="Account type"   value={agentWallet.accountType ?? '—'}    C={C} />
+                <InfoRow label="Account type"   value={agentWallet.accountType ?? '-'}    C={C} />
                 <InfoRow label="Wallet status"  value={agentWallet.walletState ?? 'LIVE'} C={C} />
                 <InfoRow label="Infrastructure" value="Circle Agent Stack"                C={C} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0' }}>
@@ -1832,7 +1832,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
         }
         if (attempt < MAX_ATTEMPTS) await new Promise(resolve => setTimeout(resolve, DELAY_MS))
       }
-      setErrorMsg('Your wallet is taking longer than expected. Please go back and try again — it may already be ready.')
+      setErrorMsg('Your wallet is taking longer than expected. Please go back and try again. It may already be ready.')
       setScreen('error')
     }
 
@@ -1858,7 +1858,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
             const msg = execErr instanceof Error ? execErr.message : String(execErr)
             setErrorMsg(msg.toLowerCase().includes('cancel')
               ? 'Agent Wallet creation was cancelled. Your main NAN balance has not been affected.'
-              : 'Could not create your Agent Wallet — please try again.')
+              : 'Could not create your Agent Wallet. Please try again.')
             setScreen('error')
             return
           }
@@ -1868,7 +1868,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
       }
       if (!d.ok && d.error) { setErrorMsg(d.error); setScreen('error'); return }
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'Could not create your Agent Wallet — please try again.')
+      setErrorMsg(e instanceof Error ? e.message : 'Could not create your Agent Wallet. Please try again.')
       setScreen('error')
       return
     }
@@ -1915,14 +1915,14 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
             await finishProvision(loginRes)
             return
           }
-          setErrorMsg('Wallet setup failed — please try again.')
+          setErrorMsg('Wallet setup failed. Please try again.')
           setScreen('error')
           return
         }
         await finishProvision(loginRes)
       })
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'Setup error — please try again.')
+      setErrorMsg(e instanceof Error ? e.message : 'Setup error. Please try again.')
       setScreen('error')
     }
   }, [finishProvision])
@@ -1945,7 +1945,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
           }
         }
         setTimeout(() => {
-          setErrorMsg('Verification failed — please check your code and try again.')
+          setErrorMsg('Verification failed. Please check your code and try again.')
           setScreen('error')
         }, 0)
         return
@@ -1980,7 +1980,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
   // ── Step 1: send OTP (same as CircleEmailLogin.sendOtp) ───────────────────
   const handleSendOtp = useCallback(async (email: string) => {
     emailRef.current = email
-    if (!_agentSdk) throw new Error('SDK not ready — please refresh.')
+    if (!_agentSdk) throw new Error('SDK not ready. Please refresh.')
     const deviceId = await _agentSdk.getDeviceId()
     const res  = await fetch('/api/wallet', {
       method: 'POST',
@@ -2010,12 +2010,12 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
   // result is never hijacked by the main-app CircleEmailLogin callback.
   const handleVerify = useCallback(() => {
     if (!_agentOtpCfg) {
-      setErrorMsg('Session expired — please request a new code.')
+      setErrorMsg('Session expired. Please request a new code.')
       setScreen('error')
       return
     }
     if (!_agentSdk) {
-      setErrorMsg('SDK not ready — please refresh the page.')
+      setErrorMsg('SDK not ready. Please refresh the page.')
       setScreen('error')
       return
     }
@@ -2126,7 +2126,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
         {screen === 'creating'     && <CreatingScreen    C={C} statusMsg={statusMsg} />}
         {screen === 'success'      && <SuccessScreen     address={newAddress} walletId={newWalletId} onDashboard={() => setScreen('dashboard')} C={C} />}
         {screen === 'dashboard'    && <DashboardScreen   C={C} onDisconnect={() => {
-          if (!window.confirm('Disconnect your Agent Wallet from this device? Your wallet and funds are safe — you can reconnect by logging in again.')) return
+          if (!window.confirm('Disconnect your Agent Wallet from this device? Your wallet and funds are safe. You can reconnect by logging in again.')) return
           setAgentWallet({ provisioned: false, address: undefined, walletId: undefined, balance_usdc: '0', userToken: undefined, lastRefreshed: undefined })
           try { sessionStorage.removeItem('aw_login_res') } catch { /* ignore */ }
           setScreen('email')

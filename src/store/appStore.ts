@@ -580,7 +580,7 @@ export const useAppStore = create<AppState>()(
       agentMessages: [{
         id: 'msg-welcome',
         role: 'agent',
-        content: "Hi! I'm NAN — your AI financial assistant on Arc.\n\nI have full access to your platform state: balances, transactions, recurring payments, invoices, payment requests, agent wallet, and spending policy.\n\nI can send USDC, bridge across chains, swap tokens, set up recurring payments, create invoices and payment requests, manage your agent policy, and connect you to the Circle Agent Marketplace.\n\nWhat would you like to do?",
+        content: "Hi! I'm NAN. Your AI financial assistant on Arc.\n\nI have full access to your platform state: balances, transactions, recurring payments, invoices, payment requests, agent wallet, and spending policy.\n\nI can send USDC, bridge across chains, swap tokens, set up recurring payments, create invoices and payment requests, manage your agent policy, and connect you to the Circle Agent Marketplace.\n\nWhat would you like to do?",
         timestamp: new Date(Date.now() - 1000 * 60 * 5),
       }],
       addAgentMessage: (msg) =>

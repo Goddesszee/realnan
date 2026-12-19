@@ -123,7 +123,7 @@ export function checkPolicy(service: NanService, policy: AgentPolicy): PolicyChe
   if (needsConfirmation && service.price_usdc > 0) {
     return { allowed: true, reason: `Service costs ${service.price_usdc} USDC. Requires your confirmation.`, requiresConfirmation: true, estimatedCost: service.price_usdc }
   }
-  return { allowed: true, reason: service.price_usdc === 0 ? 'Free service — no payment required.' : `${service.price_usdc} USDC will be used from your agent wallet.`, requiresConfirmation: false, estimatedCost: service.price_usdc }
+  return { allowed: true, reason: service.price_usdc === 0 ? 'Free service. No payment required.' : `${service.price_usdc} USDC will be used from your agent wallet.`, requiresConfirmation: false, estimatedCost: service.price_usdc }
 }
 
 // ── Execution plan builder ─────────────────────────────────────────────────────
@@ -147,7 +147,7 @@ export function buildPlan(
         `Discovered ${services.length} matching service${services.length !== 1 ? 's' : ''}`,
         selected ? `Selected: ${selected.name} (${selected.provider})` : 'No suitable service found',
         selected?.price_usdc ? `Estimated cost: ${selected.price_usdc} USDC` : 'Service is free',
-        policyCheck.requiresConfirmation ? 'Awaiting your confirmation before proceeding' : policyCheck.allowed ? 'Policy approved — ready to execute' : `Blocked: ${policyCheck.reason}`,
+        policyCheck.requiresConfirmation ? 'Awaiting your confirmation before proceeding' : policyCheck.allowed ? 'Policy approved. Ready to execute' : `Blocked: ${policyCheck.reason}`,
       ]
 
   return {

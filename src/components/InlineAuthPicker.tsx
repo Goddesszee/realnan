@@ -101,7 +101,7 @@ export function InlineAuthPicker({ onWalletConnected, onCircleSuccess, onBack, d
             <Mail size={18} color={BLUE} />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: text, marginBottom: 2 }}>Email — NAN wallet</div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: text, marginBottom: 2 }}>Email. NAN wallet</div>
             <div style={{ fontSize: 12, color: text2 }}>Create a free wallet or sign in to your existing one</div>
           </div>
           <ChevronRight size={16} color={text2} />

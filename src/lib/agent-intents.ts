@@ -157,7 +157,7 @@ export function detectDirectAction(message: string): { reply: string; action: Re
     const amt = lower.match(/\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:usdc|usd|dollars?)\b/)
     const amount = amt ? Number(amt[1] ?? amt[2]) : undefined
     return {
-      reply: amount ? `Opening Buy USDC with $${amount} filled in.` : 'Opening Buy USDC — pick an amount to continue.',
+      reply: amount ? `Opening Buy USDC with $${amount} filled in.` : 'Opening Buy USDC. Pick an amount to continue.',
       action: { action: 'buy_usdc', params: amount ? { amount } : {} },
     }
   }
@@ -236,7 +236,7 @@ export function detectDirectAction(message: string): { reply: string; action: Re
 
   // Logout
   if (/^(please\s+)?(log\s*out|sign\s*out|logout)[.!]*$/.test(lower)) {
-    return { reply: 'Ready to log you out — please confirm.', action: { action: 'logout', params: {} } }
+    return { reply: 'Ready to log you out. Please confirm.', action: { action: 'logout', params: {} } }
   }
 
   return null

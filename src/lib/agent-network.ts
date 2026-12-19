@@ -295,7 +295,7 @@ export function checkMultiAgentPolicy(
     return {
       allowed: true,
       requiresConfirmation: true,
-      reason: `Total cost: ${estimate.totalUsdc.toFixed(4)} USDC — requires your confirmation.`,
+      reason: `Total cost: ${estimate.totalUsdc.toFixed(4)} USDC. Requires your confirmation.`,
       blockedSubtasks: [],
     }
   }
@@ -304,7 +304,7 @@ export function checkMultiAgentPolicy(
     allowed: true,
     requiresConfirmation: false,
     reason: estimate.allFree
-      ? 'All services are free — no payment required.'
+      ? 'All services are free. No payment required.'
       : `${estimate.totalUsdc.toFixed(4)} USDC will be used from your agent wallet.`,
     blockedSubtasks: [],
   }
@@ -427,7 +427,7 @@ export async function runA2ATask(opts: {
   const rawSubtasks = decomposeTask(userRequest)
 
   // 2. Discover agents
-  onProgress({ step: 'discover', message: `Found ${rawSubtasks.length} subtask${rawSubtasks.length > 1 ? 's' : ''} — discovering agents…` })
+  onProgress({ step: 'discover', message: `Found ${rawSubtasks.length} subtask${rawSubtasks.length > 1 ? 's' : ''}. Discovering agents…` })
   await delay(350)
   const subtasks = assignAgentsToSubtasks(rawSubtasks)
 
@@ -467,7 +467,7 @@ export async function runA2ATask(opts: {
       const task: A2ATask = {
         id: taskId, userRequest, subtasks, status: 'failed',
         totalCostUsdc: estimate.totalUsdc, paidUsdc: 0,
-        finalResult: 'Task cancelled — not confirmed.',
+        finalResult: 'Task cancelled. Not confirmed.',
         startedAt,
       }
       return task

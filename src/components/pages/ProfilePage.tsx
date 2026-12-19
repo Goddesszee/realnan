@@ -292,7 +292,7 @@ export function ProfilePage() {
                 </div>
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>Your NAN Pay Link</div>
-                  <div style={{ fontSize: 11, color: C.t3 }}>Share it — anyone can pay you without a crypto wallet</div>
+                  <div style={{ fontSize: 11, color: C.t3 }}>Share it. Anyone can pay you without a crypto wallet</div>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 9, padding: '7px 8px 7px 12px', marginBottom: 10 }}>
@@ -384,7 +384,7 @@ export function ProfilePage() {
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '10px 0', borderBottom: `1px solid ${C.bdr}` }}>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Email</div>
-                <div style={{ fontSize: 12, color: C.t3, marginTop: 1, fontFamily: MONO }}>{auth?.email ?? '—'}</div>
+                <div style={{ fontSize: 12, color: C.t3, marginTop: 1, fontFamily: MONO }}>{auth?.email ?? '-'}</div>
               </div>
               <span style={{ fontSize: 11, fontWeight: 600, color: '#10B981', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.15)', padding: '2px 8px', borderRadius: 20 }}>Verified</span>
             </div>

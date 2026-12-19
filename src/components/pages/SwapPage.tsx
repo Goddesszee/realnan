@@ -209,7 +209,7 @@ function SlippagePanel({ slippageBps, onChange, onClose, c }: { slippageBps: num
         </div>
         {slippageBps > 200 && (
           <div className="nan-warn-box" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, marginBottom: 12 }}>
-            <AlertCircle size={13} /> High slippage — your trade may result in a worse price.
+            <AlertCircle size={13} /> High slippage. Your trade may result in a worse price.
           </div>
         )}
         <div style={{ fontSize: 12, color: c.t3, lineHeight: 1.55 }}>
@@ -241,7 +241,7 @@ function useTokenBalance(token: Token, address: `0x${string}` | undefined) {
     query: { enabled: !!address && isNative },
   })
 
-  if (!address) return '—'
+  if (!address) return '-'
   if (isNative && nativeBal) {
     // native on Arc = 18-dec USDC gas; display as USDC
     const val = Number(nativeBal.value) / 1e18
@@ -251,7 +251,7 @@ function useTokenBalance(token: Token, address: `0x${string}` | undefined) {
     const val = Number(erc20Raw) / 10 ** meta.decimals
     return val.toLocaleString(undefined, { maximumFractionDigits: 4 })
   }
-  return '—'
+  return '-'
 }
 
 // ── Inline summary row ────────────────────────────────────────────────────────
@@ -332,7 +332,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
   // ── % chips: parse live balance and apply fraction ────────────────────────
   const applyPct = useCallback((pct: number | 'max') => {
     const raw = balIn
-    if (!raw || raw === '—') return
+    if (!raw || raw === '-') return
     const num = parseFloat(raw.replace(/,/g, ''))
     if (isNaN(num) || num <= 0) return
     const val = pct === 'max' ? num : num * (pct / 100)
@@ -359,7 +359,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
     if (!circleWalletAddress) return
     // On Arc, NATIVE and USDC are the same asset — reject before estimation
     if ((tokenIn === 'USDC' && tokenOut === 'NATIVE') || (tokenIn === 'NATIVE' && tokenOut === 'USDC')) {
-      setErrMsg('USDC and native gas are the same asset on Arc — no swap needed.')
+      setErrMsg('USDC and native gas are the same asset on Arc. No swap needed.')
       return
     }
     const auth = useAppStore.getState().auth
@@ -466,7 +466,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
     if (!canReview) return
     // On Arc, NATIVE and USDC are the same asset — reject before estimation
     if ((tokenIn === 'USDC' && tokenOut === 'NATIVE') || (tokenIn === 'NATIVE' && tokenOut === 'USDC')) {
-      setErrMsg('USDC and native gas are the same asset on Arc — no swap needed.')
+      setErrMsg('USDC and native gas are the same asset on Arc. No swap needed.')
       return
     }
     if (isCircleUser) { await reviewSwapCircle(); return }
@@ -581,7 +581,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         {/* Label + balance */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <span style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You pay</span>
-          {(isConnected || isCircleUser || isPasskeyUser) && balIn !== '—' && (
+          {(isConnected || isCircleUser || isPasskeyUser) && balIn !== '-' && (
             <span style={{ fontSize: 11, color: c.t3 }}>
               Balance: <span style={{ color: c.t2, fontWeight: 600 }}>{balIn} {tokenIn}</span>
             </span>
@@ -650,7 +650,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <span style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You receive</span>
-          {(isConnected || isCircleUser || isPasskeyUser) && balOut !== '—' && (
+          {(isConnected || isCircleUser || isPasskeyUser) && balOut !== '-' && (
             <span style={{ fontSize: 11, color: c.t3 }}>
               Balance: <span style={{ color: c.t2, fontWeight: 600 }}>{balOut} {tokenOut}</span>
             </span>

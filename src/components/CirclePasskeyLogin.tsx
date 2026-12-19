@@ -208,7 +208,7 @@ export function CirclePasskeyLogin({ onBack, onSuccess }: Props) {
         background: SURFACE, border: `1px solid ${BORDER}`,
         borderRadius: 10, fontSize: 12, color: TEXT3, lineHeight: 1.6 }}>
         <strong style={{ color: TEXT2 }}>Circle Modular Wallet</strong><br />
-        Smart contract account (ERC-4337) on Arc. Gas is sponsored — no USDC needed to get started.
+        Smart contract account (ERC-4337) on Arc. Gas is sponsored. No USDC needed to get started.
       </div>
     </div>
   )
@@ -237,7 +237,7 @@ export async function getPasskeyAdapter({
   const { createViemAdapterFromProvider } = await import('@circle-fin/adapter-viem-v2')
 
   const credential = getStoredCredential()
-  if (!credential) throw new Error('No passkey credential found — please log in with your passkey first.')
+  if (!credential) throw new Error('No passkey credential found. Please log in with your passkey first.')
 
   // Derive a stable credential id for cache invalidation (use rawId if present, else hash)
   const credentialId = (credential as { rawId?: string }).rawId

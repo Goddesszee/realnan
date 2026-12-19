@@ -78,7 +78,7 @@ export function PrivacyPage() {
       <p style={{ fontSize: 13, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
 
       <Section title="1. Information We Collect">
-        <strong>Account information:</strong> email address (for Circle OTP login only — stored by Circle, not NAN).<br />
+        <strong>Account information:</strong> email address (for Circle OTP login only. Stored by Circle, not NAN).<br />
         <strong>Wallet data:</strong> public wallet addresses and on-chain transaction data (public by nature of the blockchain).<br />
         <strong>Usage data:</strong> app activity, feedback, support messages you submit through the App.<br />
         <strong>Device data:</strong> browser type, approximate location (for FX rate display), push notification tokens if you opt in.<br />
@@ -89,11 +89,11 @@ export function PrivacyPage() {
       </Section>
       <Section title="3. Third-Party Services">
         NAN uses the following third-party services:<br />
-        • <strong>Circle</strong> — wallet infrastructure and OTP login (circle.com/legal/privacy-policy)<br />
-        • <strong>Vercel</strong> — hosting and serverless functions<br />
-        • <strong>Upstash Redis</strong> — session and data storage<br />
-        • <strong>Resend</strong> — transactional email delivery<br />
-        • <strong>OpenAI / Groq</strong> — AI agent responses (no personal data is sent; only wallet balances and explicit queries)<br />
+        • <strong>Circle</strong>. Wallet infrastructure and OTP login (circle.com/legal/privacy-policy)<br />
+        • <strong>Vercel</strong>. Hosting and serverless functions<br />
+        • <strong>Upstash Redis</strong>. Session and data storage<br />
+        • <strong>Resend</strong>. Transactional email delivery<br />
+        • <strong>OpenAI / Groq</strong>. AI agent responses (no personal data is sent; only wallet balances and explicit queries)<br />
         Each provider has their own privacy policy governing their data handling.
       </Section>
       <Section title="4. Data Storage and Retention">

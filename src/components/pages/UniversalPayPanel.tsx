@@ -484,7 +484,7 @@ export function UniversalPayPanel({
         Pay from any chain, any token
       </p>
       <p style={{ fontSize: 13, color: TEXT2, marginBottom: 16, lineHeight: 1.5 }}>
-        Connect your wallet — NAN will detect what you have and pick the best route automatically.
+        Connect your wallet. NAN will detect what you have and pick the best route automatically.
         USDC, USDT, EURC, DAI on Ethereum, Base, Arbitrum, Polygon, Optimism, or Arc.
       </p>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
@@ -558,7 +558,7 @@ export function UniversalPayPanel({
             <div style={{ marginTop: 8, fontSize: 11, color: AMBER, background: AMBER_L,
               border: '1px solid #FDE68A', borderRadius: 8, padding: '6px 10px' }}>
               Swap is routed through LiFi, a third-party DEX aggregator. You are subject to their terms of service.
-              Output is estimated — actual may vary by up to 1%.
+              Output is estimated. Actual may vary by up to 1%.
             </div>
           )}
         </div>

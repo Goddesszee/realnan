@@ -51,7 +51,7 @@ export function executeWithGuard<S extends ExecSdk>(
     }
   }, 400)
 
-  timer = setTimeout(() => settle(new Error('Approval timed out — please try again'), undefined, true), timeoutMs)
+  timer = setTimeout(() => settle(new Error('Approval timed out. Please try again'), undefined, true), timeoutMs)
 
   ;(sdk.execute as unknown as (id: string, c: (e?: unknown, r?: unknown) => void) => void)(
     challengeId,

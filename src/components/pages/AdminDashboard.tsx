@@ -1002,7 +1002,7 @@ function AdminFeesPanel() {
               </a>
             </div>
             <div style={{ marginTop: 10, fontSize: 12, color: 'var(--nan-text2)', lineHeight: 1.6 }}>
-              Swap fees (0.30%) and bridge fees (0.50%) are sent directly to this wallet by Circle App Kit on every transaction. Funds arrive automatically — no withdrawal needed. Check the balance on the Arc explorer above.
+              Swap fees (0.30%) and bridge fees (0.50%) are sent directly to this wallet by Circle App Kit on every transaction. Funds arrive automatically. No withdrawal needed. Check the balance on the Arc explorer above.
             </div>
           </div>
         ) : (

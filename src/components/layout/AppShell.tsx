@@ -490,7 +490,7 @@ function WrongChainBanner() {
     }}>
       <AlertTriangle size={13} color="#FF9500" strokeWidth={2.5} style={{ flexShrink: 0 }} />
       <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: '#FF9500', fontFamily: F }}>
-        Not on Arc — NAN needs Arc to send USDC.
+        Not on Arc. NAN needs Arc to send USDC.
       </span>
       <button
         onClick={() => switchChain({ chainId: ARC_CHAIN_ID })}

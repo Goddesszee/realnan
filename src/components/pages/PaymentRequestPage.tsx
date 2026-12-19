@@ -344,7 +344,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
                 )}
               </div>
               <div style={{ fontSize: 28, fontWeight: 800, color: BLACK, fontFamily: FONT, letterSpacing: '-0.5px' }}>
-                {amount ? `${formatUSDC(parseFloat(amount))} USDC` : '—'}
+                {amount ? `${formatUSDC(parseFloat(amount))} USDC` : '-'}
               </div>
               <div style={{ fontSize: 12, color: TEXT3, marginTop: 4 }}>
                 Balance: {formatUSDC(balance)} USDC

@@ -94,7 +94,7 @@ export function BusinessDashboard() {
       {/* Quick actions */}
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, overflow: 'hidden', marginBottom: 16 }}>
         {[
-          { icon: <QrCode size={17} color={BLUE} />, label: 'My payment QR code', sub: 'Printable QR — customers pay without an account', action: () => setActiveView('merchant-qr') },
+          { icon: <QrCode size={17} color={BLUE} />, label: 'My payment QR code', sub: 'Printable QR. Customers pay without an account', action: () => setActiveView('merchant-qr') },
           { icon: <FileText size={17} color={C.gold} />, label: 'New payment request', sub: 'Create & send an invoice link', action: () => setActiveView('payment-requests') },
           { icon: <Share2 size={17} color={C.green} />, label: 'Share my pay link', sub: payUrl ? payUrl.slice(0, 40) + '…' : 'Connect wallet first', action: sharePayPage },
           { icon: <TrendingUp size={17} color="#818CF8" />, label: 'Download statement', sub: 'CSV / JSON transaction history', action: () => setActiveView('exports') },

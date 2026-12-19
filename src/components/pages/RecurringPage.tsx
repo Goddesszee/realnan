@@ -88,7 +88,7 @@ function nextRunDate(freq: RecurringFrequency): string | undefined {
 }
 
 function fmtDate(iso?: string) {
-  if (!iso) return '—'
+  if (!iso) return '-'
   return new Date(iso).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
@@ -184,11 +184,11 @@ export function RecurringPage() {
           notified.push(notifId)
           try { localStorage.setItem(notifiedKey, JSON.stringify(notified.slice(-50))) } catch { /* ignore */ }
           const mins = Math.ceil(diff / 60000)
-          toast(`⏰ ${task.name} — ${task.amount} USDC sends in ${mins < 60 ? `${mins} min` : '1 hour'}`, { duration: 8000 })
+          toast(`⏰ ${task.name}. ${task.amount} USDC sends in ${mins < 60 ? `${mins} min` : '1 hour'}`, { duration: 8000 })
           // Also push a browser notification if permission granted
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
             try {
-              new Notification('NAN — Upcoming payment', {
+              new Notification('NAN. Upcoming payment', {
                 body: `${task.name}: ${task.amount} USDC in ${mins < 60 ? `${mins} min` : '1 hour'}`,
                 icon: '/icon-192.png',
               })
@@ -234,7 +234,7 @@ export function RecurringPage() {
       const { id, name, amount, recipient } = runningRef.current
       recordRecurringRun(id, txHash)
       addActivity({ type: 'sent', description: name, amount: parseFloat(amount), sign: '-', status: 'confirmed', counterparty: formatAddress(recipient), txHash })
-      toast.success(`Sent ${amount} USDC — ${name}`)
+      toast.success(`Sent ${amount} USDC. ${name}`)
       setRunningId(null); runningRef.current = null; reset()
     }
   }, [isSuccess, txHash]) // eslint-disable-line
@@ -316,7 +316,7 @@ export function RecurringPage() {
         const hash = txHash ?? 'passkey-tx'
         recordRecurringRun(task.id, hash)
         addActivity({ type: 'sent', description: task.name, amount: parseFloat(task.amount), sign: '-', status: 'confirmed', counterparty: formatAddress(task.recipient), txHash: hash })
-        toast.success(`Sent ${task.amount} USDC — ${task.name}`)
+        toast.success(`Sent ${task.amount} USDC. ${task.name}`)
         setRunningId(null); runningRef.current = null
       }).catch((e: unknown) => {
         toast.error(e instanceof Error ? e.message : 'Transaction failed')
@@ -335,7 +335,7 @@ export function RecurringPage() {
         const hash = txHash ?? 'circle-tx'
         recordRecurringRun(task.id, hash)
         addActivity({ type: 'sent', description: task.name, amount: parseFloat(task.amount), sign: '-', status: 'confirmed', counterparty: formatAddress(task.recipient), txHash: hash })
-        toast.success(`Sent ${task.amount} USDC — ${task.name}`)
+        toast.success(`Sent ${task.amount} USDC. ${task.name}`)
         setRunningId(null); runningRef.current = null
       }).catch((e: unknown) => {
         toast.error(e instanceof Error ? e.message : 'Transaction failed')
@@ -487,7 +487,7 @@ export function RecurringPage() {
             />
           </Field>
 
-          <Field label="Recipient — address or NAN name" error={errors.recipient}>
+          <Field label="Recipient. Address or NAN name" error={errors.recipient}>
             <div style={{ position: 'relative' }}>
               <input
                 placeholder="0x… or zara (NAN name)"
@@ -715,7 +715,7 @@ export function RecurringPage() {
                     {!task.active && (
                       <div style={{ background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.18)', borderRadius: 10, padding: '8px 12px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 7 }}>
                         <Pause size={12} color="#F59E0B" style={{ flexShrink: 0 }} />
-                        <span style={{ fontSize: 12, color: '#F59E0B', fontWeight: 600 }}>Paused — no payments will fire until resumed</span>
+                        <span style={{ fontSize: 12, color: '#F59E0B', fontWeight: 600 }}>Paused. No payments will fire until resumed</span>
                       </div>
                     )}
 

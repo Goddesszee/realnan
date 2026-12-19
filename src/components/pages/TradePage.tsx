@@ -210,7 +210,7 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
               </div>
               <div style={{ textAlign: 'right' as const }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: c.text }}>
-                  {a.sign === '-' ? '-' : '+'}{a.amount?.toFixed(2) ?? '—'}
+                  {a.sign === '-' ? '-' : '+'}{a.amount?.toFixed(2) ?? '-'}
                 </div>
                 <div style={{
                   fontSize: 10, fontWeight: 600, marginTop: 1,

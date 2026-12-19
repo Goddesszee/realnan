@@ -87,7 +87,7 @@ export function useCircleTransaction() {
       // encryptionKey is required by the Circle SDK to execute the challenge — if it is
       // missing (wiped on reload), the SDK will prompt the user to re-authenticate.
       if (!userToken || !walletId) {
-        setError('Circle session expired — please log in again')
+        setError('Circle session expired. Please log in again')
         setStatus('error')
         return undefined
       }
@@ -102,7 +102,7 @@ export function useCircleTransaction() {
         encryptionKey = fresh.encryptionKey
       }
       if (!appId) {
-        setError('VITE_CIRCLE_APP_ID is not set — add it to .env and restart the dev server')
+        setError('VITE_CIRCLE_APP_ID is not set. Add it to .env and restart the dev server')
         setStatus('error')
         return undefined
       }
@@ -186,7 +186,7 @@ export function useCircleTransaction() {
         setError(
           lastChallenge?.status === 'FAILED'
             ? `Circle rejected the transaction${lastChallenge.errorMessage ? `: ${lastChallenge.errorMessage}` : ''}`
-            : 'Transaction was approved but Circle has not returned a transaction id yet — check your balance in a minute before retrying',
+            : 'Transaction was approved but Circle has not returned a transaction id yet. Check your balance in a minute before retrying',
         )
         setStatus('error')
         return undefined
@@ -230,7 +230,7 @@ export function useCircleTransaction() {
         }
       }
 
-      setError('Transaction timed out — check explorer for status')
+      setError('Transaction timed out. Check explorer for status')
       setStatus('error')
       return undefined
     },
@@ -294,7 +294,7 @@ export function useCircleTransaction() {
       const walletId      = auth?.circleWalletId
       const appId         = import.meta.env.VITE_CIRCLE_APP_ID as string | undefined
       if (!userToken || !walletId) {
-        setError('Circle session expired — please log in again')
+        setError('Circle session expired. Please log in again')
         setStatus('error')
         return undefined
       }
@@ -369,7 +369,7 @@ export function useCircleTransaction() {
       const walletId      = auth?.circleWalletId
       const appId         = import.meta.env.VITE_CIRCLE_APP_ID as string | undefined
       if (!userToken || !walletId) {
-        setError('Circle session expired — please log in again')
+        setError('Circle session expired. Please log in again')
         setStatus('error')
         return undefined
       }

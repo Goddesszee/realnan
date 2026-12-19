@@ -43,7 +43,7 @@ const ENV_GROUPS: EnvGroup[] = [
       {
         key: 'NODE_ENV',
         label: 'Node Environment',
-        description: 'Enables production mode — disables mock fallbacks and activates startup guards.',
+        description: 'Enables production mode. Disables mock fallbacks and activates startup guards.',
         placeholder: 'production',
         required: true,
         autoGenerate: () => 'production',
@@ -105,7 +105,7 @@ const ENV_GROUPS: EnvGroup[] = [
     id: 'redis',
     title: 'Redis / KV Store',
     icon: <Database size={16} />,
-    description: 'Sessions, OTP rate-limits, and notifications require Redis. Use Vercel KV (Upstash-backed) — it auto-injects these vars when connected.',
+    description: 'Sessions, OTP rate-limits, and notifications require Redis. Use Vercel KV (Upstash-backed). It auto-injects these vars when connected.',
     fields: [
       {
         key: 'KV_REST_API_URL',
@@ -436,7 +436,7 @@ export function MainnetSetupPage() {
         {/* Step 1 — Fill vars */}
         <div style={{ marginBottom: 6 }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text2)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>
-            Step 1 — Configure environment variables
+            Step 1. Configure environment variables
           </div>
           {ENV_GROUPS.map(g => (
             <GroupCard key={g.id} group={g} values={values} onChange={set} />
@@ -449,7 +449,7 @@ export function MainnetSetupPage() {
           borderRadius: 14, padding: '14px 16px', marginBottom: 16,
         }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-blue)', marginBottom: 6 }}>
-            Step 2 — Connect Redis (Vercel KV)
+            Step 2. Connect Redis (Vercel KV)
           </div>
           <p style={{ fontSize: 12, color: 'var(--nan-text)', margin: '0 0 10px', lineHeight: 1.5 }}>
             Sessions and rate-limits need Redis. In your Vercel project:
@@ -458,7 +458,7 @@ export function MainnetSetupPage() {
             <li>Go to <strong>Storage</strong> → <strong>Create Database</strong> → <strong>KV</strong></li>
             <li>Click <strong>Connect</strong> to link it to your project</li>
             <li>Vercel injects <code style={{ fontSize: 11, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>KV_REST_API_URL</code> and <code style={{ fontSize: 11, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>KV_REST_API_TOKEN</code> automatically</li>
-            <li>No copy/paste needed — just redeploy after connecting</li>
+            <li>No copy/paste needed. Just redeploy after connecting</li>
           </ol>
           <a
             href="https://vercel.com/dashboard"
@@ -475,7 +475,7 @@ export function MainnetSetupPage() {
         {/* Step 3 — Deploy */}
         <div style={{ marginBottom: 16 }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text2)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>
-            Step 3 — Deploy
+            Step 3. Deploy
           </div>
 
           {/* Option A — One-click deploy */}
@@ -484,7 +484,7 @@ export function MainnetSetupPage() {
             borderRadius: 14, padding: '14px 16px', marginBottom: 10,
           }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 4 }}>
-              Option A — One-click Vercel deploy
+              Option A. One-click Vercel deploy
             </div>
             <p style={{ fontSize: 12, color: 'var(--nan-text2)', margin: '0 0 12px', lineHeight: 1.5 }}>
               Opens Vercel's deploy page with your env vars pre-filled from Step 1. Review them, then click Deploy.
@@ -517,7 +517,7 @@ export function MainnetSetupPage() {
             borderRadius: 14, padding: '14px 16px', marginBottom: 10,
           }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 4 }}>
-              Option B — Push to GitHub (auto-deploy)
+              Option B. Push to GitHub (auto-deploy)
             </div>
             <p style={{ fontSize: 12, color: 'var(--nan-text2)', margin: '0 0 10px', lineHeight: 1.5 }}>
               If Vercel is already connected to your GitHub repo, every push to <code style={{ fontSize: 11, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>main</code> deploys automatically.
@@ -540,7 +540,7 @@ export function MainnetSetupPage() {
             borderRadius: 14, padding: '14px 16px',
           }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 4 }}>
-              Option C — Paste env vars manually into Vercel
+              Option C. Paste env vars manually into Vercel
             </div>
             <p style={{ fontSize: 12, color: 'var(--nan-text2)', margin: '0 0 10px', lineHeight: 1.5 }}>
               Go to your Vercel project → <strong>Settings</strong> → <strong>Environment Variables</strong> and add each key/value below.
@@ -592,7 +592,7 @@ export function MainnetSetupPage() {
           borderRadius: 14, padding: '14px 16px', marginBottom: 16,
         }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#f97316', marginBottom: 6 }}>
-            Step 4 — Deploy smart contracts to Arc Mainnet
+            Step 4. Deploy smart contracts to Arc Mainnet
           </div>
           <p style={{ fontSize: 12, color: 'var(--nan-text)', margin: '0 0 8px', lineHeight: 1.5 }}>
             Run these from your machine (not Arc Studio). Replace <code style={{ fontSize: 11, background: 'var(--nan-bg)', padding: '1px 5px', borderRadius: 4 }}>0xYOUR_FEE_RECIPIENT</code> with your wallet address.

@@ -153,7 +153,7 @@ export async function runAgentBridge(
   // Email / Google (Circle user-controlled wallet): server creates challenge, user approves PIN
   if (kind === 'ucw') {
     const auth = store.auth
-    if (!auth?.userToken) throw new Error('Session expired — please log in again.')
+    if (!auth?.userToken) throw new Error('Session expired. Please log in again.')
     let walletId = auth.circleWalletId
     let walletAddress = auth.circleWalletAddress
     if (!walletId || !walletAddress) {
@@ -164,7 +164,7 @@ export async function runAgentBridge(
         walletAddress = wd.wallets?.[0]?.address
       } catch { /* fall through to the clear error below */ }
     }
-    if (!walletId || !walletAddress) throw new Error('Could not load your Circle wallet — please log out and log in again.')
+    if (!walletId || !walletAddress) throw new Error('Could not load your Circle wallet. Please log out and log in again.')
 
     notify(`Preparing the bridge of ${params.amount} USDC to ${dest.label}…`)
     const start = await postWallet<{ challengeId?: string }>({
@@ -260,7 +260,7 @@ export async function runAgentSwap(
     if (kind === 'ucw') {
       const auth = store.auth
       const walletAddress = auth?.circleWalletAddress
-      if (!auth?.userToken || !auth.circleWalletId || !walletAddress) throw new Error('Session expired — please log in again.')
+      if (!auth?.userToken || !auth.circleWalletId || !walletAddress) throw new Error('Session expired. Please log in again.')
       const base = { userToken: auth.userToken, walletAddress, walletId: auth.circleWalletId, tokenIn, tokenOut, slippageBps: SLIPPAGE_BPS }
 
       notify(`Getting a quote for ${params.amount} ${tokenIn} → ${tokenOut}…`)
@@ -269,7 +269,7 @@ export async function runAgentSwap(
 
       const start = await postWallet<{ challengeId?: string }>({ action: 'ucw-swap-start', ...base, amountIn: params.amount })
       if (!start.challengeId) throw new Error('Could not start the swap.')
-      notify(`Quote: about ${outAmount ?? '—'} ${tokenOut}. Approve the swap in the Circle PIN window.`)
+      notify(`Quote: about ${outAmount ?? '-'} ${tokenOut}. Approve the swap in the Circle PIN window.`)
       const txId = await executeCircleChallenge(start.challengeId, auth.userToken, auth.encryptionKey)
 
       let hash = txId
@@ -293,7 +293,7 @@ export async function runAgentSwap(
       config: { slippageBps: SLIPPAGE_BPS, ...swapKeyConfig(), ...swapCustomFee() },
     })
     const outAmount = estimate.estimatedOutput?.amount
-    notify(`Quote: about ${outAmount ?? '—'} ${tokenOut}. ${kind === 'passkey' ? 'Approve with your passkey' : 'Confirm in your wallet'}…`)
+    notify(`Quote: about ${outAmount ?? '-'} ${tokenOut}. ${kind === 'passkey' ? 'Approve with your passkey' : 'Confirm in your wallet'}…`)
     const result = await appKit.swap({
       from: { adapter, chain: ARC_KIT_NAME },
       tokenIn, tokenOut, amountIn: params.amount,

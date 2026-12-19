@@ -76,7 +76,7 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
 
     const onLoginComplete = (err: unknown, result: unknown) => {
       if (err) {
-        setError('Google login failed — please try again.')
+        setError('Google login failed. Please try again.')
         setStep('error')
         return
       }
@@ -109,14 +109,14 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
           sdk.setAuthentication({ userToken: r.userToken, encryptionKey: r.encryptionKey })
           executeWithGuard(sdk, data.challengeId, async (execErr) => {
             if (execErr) {
-              setError('Wallet creation failed — please try again.')
+              setError('Wallet creation failed. Please try again.')
               setStep('error')
               return
             }
             await finishAuth(r.userToken, r.encryptionKey, r.refreshToken)
           })
         } catch {
-          setError('Network error — please try again.')
+          setError('Network error. Please try again.')
           setStep('error')
         } finally {
           setLoading(false)
@@ -154,7 +154,7 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
     setLoading(true); setError('')
     try {
       const deviceId = sessionStorage.getItem('nan_g_deviceId') ?? ''
-      if (!deviceId) throw new Error('SDK not ready — please try again in a moment.')
+      if (!deviceId) throw new Error('SDK not ready. Please try again in a moment.')
 
       // create device token for social login
       const res  = await fetch('/api/wallet', {

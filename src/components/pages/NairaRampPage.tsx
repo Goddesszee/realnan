@@ -90,7 +90,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
         {mode === 'out' && <div style={{ fontSize: 12, color: T3, marginTop: 10 }}>Available on Arc: {fmt(available)} USDC</div>}
         <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 14, color: T2 }}>
           {mode === 'in' ? 'You get about ' : 'You receive about '}
-          <b style={{ color: TEXT }}>{estimate === null ? '—' : mode === 'in' ? `${fmt(estimate)} USDC` : `₦${fmt(estimate, 0)}`}</b>
+          <b style={{ color: TEXT }}>{estimate === null ? '-' : mode === 'in' ? `${fmt(estimate)} USDC` : `₦${fmt(estimate, 0)}`}</b>
           {rate ? <div style={{ fontSize: 12, color: T3, marginTop: 4 }}>At today's rate: $1 ≈ ₦{fmt(rate, 0)}</div> : null}
         </div>
       </Card>

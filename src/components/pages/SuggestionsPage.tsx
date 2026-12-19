@@ -62,7 +62,7 @@ export function SuggestionsPage() {
       const text = await res.text()
       let data: { success: boolean; error?: string; message?: string }
       try { data = JSON.parse(text) as typeof data }
-      catch { throw new Error(res.status === 503 ? 'Service temporarily unavailable — please try again shortly.' : `Server error (${res.status})`) }
+      catch { throw new Error(res.status === 503 ? 'Service temporarily unavailable. Please try again shortly.' : `Server error (${res.status})`) }
       if (!data.success) throw new Error(data.error ?? data.message ?? 'Failed')
       setDone(true)
     } catch (e) {
