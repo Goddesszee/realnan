@@ -679,7 +679,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {/* ── Balance ─────────────────────────────────────────────────────── */}
       <div style={{ textAlign: 'center', padding: '10px 0 16px' }}>
-        <div style={{ fontSize: 16, fontWeight: 500, color: C.t2, marginBottom: 4 }}>Agent Wallet balance</div>
+        <div style={{ fontSize: 16, fontWeight: 500, color: C.t2, marginBottom: 4 }}>Balance</div>
         {refreshing ? (
           <div style={{ height: 36, width: 150, margin: '0 auto', borderRadius: 12, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
         ) : (
