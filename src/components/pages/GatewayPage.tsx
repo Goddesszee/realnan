@@ -10,7 +10,7 @@ import { getClientKey } from '../../lib/circle-session'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const SURF = 'var(--nan-surface)'
 const SURF2= 'var(--nan-surface2)'

@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { CreditCard, Loader2, CheckCircle2 } from 'lucide-react'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const BLUE = '#1677FF'
 const GREEN = '#16A34A'
 const GREEN_L = '#DCFCE7'

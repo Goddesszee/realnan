@@ -1,6 +1,6 @@
 import React from 'react'
 
-const FONT = "'Inter', -apple-system, sans-serif"
+const FONT = "var(--nan-font)"
 
 interface LogoProps {
   size?: number

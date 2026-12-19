@@ -23,7 +23,7 @@ export function RecipientModeTabs({ mode, onChange }: { mode: RecipientMode; onC
             style={{
               flex: 1, minWidth: 0, height: 38, minHeight: 38, borderRadius: 10, border: 'none', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '0 4px',
-              fontFamily: "'Inter', -apple-system, sans-serif", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap',
+              fontFamily: "var(--nan-font)", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap',
               background: active ? 'var(--nan-surface)' : 'transparent',
               color: active ? 'var(--nan-blue)' : 'var(--nan-text3)',
               boxShadow: active ? '0 1px 2px rgba(16,24,40,0.10)' : 'none',
@@ -52,7 +52,7 @@ export function BankTransferPanel({ available, onContinue }: { available: boolea
         disabled={!available}
         style={{
           width: '100%', height: 48, borderRadius: 12, border: 'none', fontSize: 15, fontWeight: 700,
-          fontFamily: "'Inter', -apple-system, sans-serif",
+          fontFamily: "var(--nan-font)",
           background: available ? 'var(--nan-blue)' : 'var(--nan-surface2)',
           color: available ? '#fff' : 'var(--nan-text3)', cursor: available ? 'pointer' : 'not-allowed',
         }}

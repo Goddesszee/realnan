@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { adminJson } from '../../lib/admin-api'
 
-const SANS = "'Inter', -apple-system, sans-serif"
+const SANS = "var(--nan-font)"
 const S = 'var(--nan-surface)', B = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 12, fontFamily: SANS }
 const btn: React.CSSProperties = { padding: '8px 14px', borderRadius: 9, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textDecoration: 'none', display: 'inline-block' }

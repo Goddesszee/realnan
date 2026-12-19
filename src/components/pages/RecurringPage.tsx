@@ -20,7 +20,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
 
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "var(--nan-font)"
 const SURF  = 'var(--nan-surface)'
 const SURF2 = 'var(--nan-surface2)'
 const BDR   = 'var(--nan-bdr)'
@@ -641,7 +641,7 @@ export function RecurringPage() {
                     {/* Recipient */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 4 }}>
                       <span style={{ fontSize: 11, color: T3, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>To</span>
-                      <span style={{ fontSize: 12, color: TEXT, fontFamily: 'monospace' }}>{shortAddr(task.recipient)}</span>
+                      <span style={{ fontSize: 12, color: TEXT, fontFamily: 'var(--nan-mono)' }}>{shortAddr(task.recipient)}</span>
                     </div>
 
                     {/* Grid: Schedule | Completed */}

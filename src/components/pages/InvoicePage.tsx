@@ -27,7 +27,7 @@ import { useAccount } from 'wagmi'
 import { TokenLogo } from '../ui/TokenLogo'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 const AMBER = '#F59E0B'
 
 // ── Shared look: matches Home and Sell Safely ────────────────────────────────
@@ -819,7 +819,7 @@ export function InvoicePage() {
         <div style={{ background: 'rgba(22,119,255,0.06)', border: `1px solid rgba(22,119,255,0.12)`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 8 }}>Payment link</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ flex: 1, fontSize: 12, color: T2, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{payLink}</div>
+            <div style={{ flex: 1, fontSize: 12, color: T2, fontFamily: 'var(--nan-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{payLink}</div>
             <button onClick={() => copyLink(selected)} style={{ flexShrink: 0, height: 30, padding: '0 12px', background: BLUE, color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 5 }}>
               <Copy size={11} /> Copy
             </button>
@@ -832,7 +832,7 @@ export function InvoicePage() {
                 </span>
               )}
               {selected.payToAddress && (
-                <span style={{ fontSize: 11, color: T3, fontFamily: 'monospace' }}>
+                <span style={{ fontSize: 11, color: T3, fontFamily: 'var(--nan-mono)' }}>
                   {selected.payToAddress.slice(0, 10)}…{selected.payToAddress.slice(-6)}
                 </span>
               )}
@@ -992,7 +992,7 @@ export function InvoicePage() {
             </Field>
             <Field t2={T2} red={RED} label="Your wallet address">
               <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))}
-                placeholder="0x…" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 13 }} />
+                placeholder="0x…" style={{ ...inputBase, fontFamily: 'var(--nan-mono)', fontSize: 13 }} />
             </Field>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -1028,7 +1028,7 @@ export function InvoicePage() {
               <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))} placeholder="@yourname" style={inputBase} />
             </Field>
             <Field t2={T2} red={RED} label="Wallet address (optional)">
-              <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))} placeholder="0x…" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 12 }} />
+              <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))} placeholder="0x…" style={{ ...inputBase, fontFamily: 'var(--nan-mono)', fontSize: 12 }} />
             </Field>
           </div>
           <div style={{ fontSize: 11, color: T3 }}>Payers can use either your NAN handle or wallet address.</div>

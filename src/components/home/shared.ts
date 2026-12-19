@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 
-/** Typography shared by every home dashboard section. Inter is loaded in index.html. */
-export const F = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+/** Typography shared by every home dashboard section. Plus Jakarta Sans is loaded in index.html. */
+export const F = "var(--nan-font)"
 export const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 /** Financial figures always use tabular numerals so digits line up. */

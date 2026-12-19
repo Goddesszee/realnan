@@ -32,7 +32,7 @@ import { createPublicClient, http } from 'viem'
 import { usePublicPage } from '../../hooks/usePublicPage'
 
 // ── Constants ──────────────────────────────────────────────────────────────────
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
 const BG    = '#F3F4F6'

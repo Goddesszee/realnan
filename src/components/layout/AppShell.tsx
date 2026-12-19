@@ -21,7 +21,7 @@ import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 
-const F = "'Inter',-apple-system,sans-serif"
+const F = "var(--nan-font)"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
 
 // ── Search result catalogue ────────────────────────────────────────────────────
@@ -210,7 +210,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
               <X size={12} color={C.t2} />
             </button>
           ) : (
-            <kbd style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 5, padding: '2px 6px', fontSize: 11, color: C.t3, fontFamily: 'monospace' }}>Esc</kbd>
+            <kbd style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 5, padding: '2px 6px', fontSize: 11, color: C.t3, fontFamily: 'var(--nan-mono)' }}>Esc</kbd>
           )}
         </div>
 
@@ -281,7 +281,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
         <div style={{ flexShrink: 0, borderTop: `1px solid ${C.bdr}`, padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
           {[['↑↓', 'Navigate'], ['↵', 'Open'], ['Esc', 'Close']].map(([key, label]) => (
             <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, color: C.t3, fontFamily: 'monospace' }}>{key}</kbd>
+              <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, color: C.t3, fontFamily: 'var(--nan-mono)' }}>{key}</kbd>
               <span style={{ fontSize: 11, color: C.t3 }}>{label}</span>
             </div>
           ))}
@@ -684,7 +684,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <Search size={13} color={C.t3} />
                 <span style={{ flex: 1 }}>Search…</span>
-                <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, fontFamily: 'monospace', color: C.t3, flexShrink: 0 }}>⌘K</kbd>
+                <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, fontFamily: 'var(--nan-mono)', color: C.t3, flexShrink: 0 }}>⌘K</kbd>
               </button>
               <NotificationBell color={C.t2} />
             </div>

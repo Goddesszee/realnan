@@ -7,7 +7,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useAppStore } from '../store/appStore'
 
 const MONO = "'JetBrains Mono', Menlo, monospace"
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 
 const FLOATERS = [
   { emoji: '🎈', x: 6,  y: 8,  size: 52, delay: 0.0, dur: 3.2 },

@@ -44,7 +44,7 @@
   --nan-r-xl:  20px;
 
   /* ── Typography ── */
-  --nan-font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --nan-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --nan-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
 
   /* ── v3 no-dash aliases (used by legacy CSS classes + UI atom inline styles) ── */

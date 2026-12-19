@@ -24,7 +24,7 @@ import { executeWithGuard } from '../lib/circle-execute'
 import { fetchPrimaryWallet } from '../lib/circle-session'
 import { ArrowLeft, ArrowRight, Loader, Mail } from 'lucide-react'
 
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "var(--nan-font)"
 const BLUE  = 'var(--nan-blue)'
 const TEXT  = 'var(--nan-text)'
 const TEXT2 = '#8A8F9E'

@@ -53,7 +53,7 @@ export function TokenLogo({
         background: bg,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: size * 0.36, fontWeight: 800, color: '#fff',
-        fontFamily: "'Inter',-apple-system,sans-serif",
+        fontFamily: "var(--nan-font)",
         userSelect: 'none',
       }}>
         {symbol.slice(0, 2).toUpperCase()}

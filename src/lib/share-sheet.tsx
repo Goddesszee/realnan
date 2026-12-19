@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 
 export interface ShareOptions { title: string; text: string; url: string }
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 
 function openExternal(href: string) {
   if (/^(mailto:|sms:)/.test(href)) { window.location.href = href; return }

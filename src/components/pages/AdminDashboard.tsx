@@ -35,7 +35,7 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
   return (
     <div style={{
       position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'var(--nan-bg)', fontFamily: "'Inter', sans-serif", zIndex: 10,
+      background: 'var(--nan-bg)', fontFamily: "var(--nan-font)", zIndex: 10,
     }}>
       <div style={{
         width: 'min(360px, calc(100vw - 40px))',
@@ -63,26 +63,26 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
           style={{
             width: '100%', padding: '12px 14px', borderRadius: 11, boxSizing: 'border-box',
             background: 'var(--nan-surface2)', border: `1px solid ${error ? '#EF4444' : 'var(--nan-bdr)'}`,
-            color: 'var(--nan-text)', fontSize: 15, fontFamily: "'Inter', sans-serif", outline: 'none',
+            color: 'var(--nan-text)', fontSize: 15, fontFamily: "var(--nan-font)", outline: 'none',
             marginBottom: error ? 8 : 16,
           }}
         />
         {error && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 12, fontWeight: 500 }}>{error}</div>}
         <button
           onClick={() => void attempt()} disabled={busy}
-          style={{ width: '100%', padding: '12px', borderRadius: 11, background: 'var(--nan-blue)', color: '#fff', fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: "'Inter', sans-serif", marginBottom: 10 }}
+          style={{ width: '100%', padding: '12px', borderRadius: 11, background: 'var(--nan-blue)', color: '#fff', fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: "var(--nan-font)", marginBottom: 10 }}
         >
           {busy ? 'Checking…' : 'Unlock Dashboard'}
         </button>
         <button
           onClick={() => setActiveView('setup')}
-          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, border: '1px solid rgba(22,119,255,0.2)', cursor: 'pointer', fontFamily: "'Inter', sans-serif", marginBottom: 8 }}
+          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, border: '1px solid rgba(22,119,255,0.2)', cursor: 'pointer', fontFamily: "var(--nan-font)", marginBottom: 8 }}
         >
           Mainnet Setup Wizard
         </button>
         <button
           onClick={() => setActiveView('home')}
-          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'transparent', color: 'var(--nan-text2)', fontSize: 13, fontWeight: 500, border: '1px solid var(--nan-bdr)', cursor: 'pointer', fontFamily: "'Inter', sans-serif" }}
+          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'transparent', color: 'var(--nan-text2)', fontSize: 13, fontWeight: 500, border: '1px solid var(--nan-bdr)', cursor: 'pointer', fontFamily: "var(--nan-font)" }}
         >
           Cancel
         </button>
@@ -92,7 +92,7 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
 }
 
 
-const SANS = "'Inter', -apple-system, sans-serif"
+const SANS = "var(--nan-font)"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
 
@@ -991,7 +991,7 @@ function AdminFeesPanel() {
         <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Platform fee wallet (swap + bridge)</div>
         {feeWallet ? (
           <div>
-            <div style={{ fontFamily: 'monospace', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{feeWallet}</div>
+            <div style={{ fontFamily: 'var(--nan-mono)', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{feeWallet}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button onClick={() => { void navigator.clipboard.writeText(feeWallet) }}
                 style={{ padding: '7px 14px', borderRadius: 9, background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: SANS }}>
@@ -1016,7 +1016,7 @@ function AdminFeesPanel() {
       {/* NAN Name registry */}
       <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px' }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>NAN Name registration fees</div>
-        <div style={{ fontFamily: 'monospace', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{nameRegistry}</div>
+        <div style={{ fontFamily: 'var(--nan-mono)', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{nameRegistry}</div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 10, lineHeight: 1.6 }}>
           Name registration fees (2–8 USDC) go to the NANNameRegistry contract. The contract owner can call <code style={{ background: 'var(--nan-surface2)', padding: '1px 5px', borderRadius: 4 }}>withdrawFees()</code> to pull all accumulated USDC to the owner address.
         </div>
@@ -1084,7 +1084,7 @@ function AdminDashboardInner() {
           >
             <ArrowLeft size={16} color='var(--nan-text)' />
           </button>
-          <span style={{fontWeight:700,fontSize:18,letterSpacing:"-0.02em",color:"var(--nan-text)",fontFamily:"Inter,sans-serif"}}>NAN</span>
+          <span style={{fontWeight:700,fontSize:18,letterSpacing:"-0.02em",color:"var(--nan-text)",fontFamily:"var(--nan-font)"}}>NAN</span>
           <div style={{ width: 1, height: 20, background: B }} />
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text2)' }}>Admin Dashboard</span>
         </div>
@@ -1184,7 +1184,7 @@ function AdminDashboardInner() {
               ].map(({ key, desc, set }, i) => (
                 <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', borderBottom: i < 3 ? `1px solid ${B}` : 'none' }}>
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 700, fontFamily: 'monospace', color: 'var(--nan-text)' }}>{key}</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, fontFamily: 'var(--nan-mono)', color: 'var(--nan-text)' }}>{key}</div>
                     <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{desc}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 12 }}>

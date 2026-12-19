@@ -34,7 +34,7 @@ import type { MarketplaceService } from '../../lib/agent-registry'
 
 // ── design tokens (match AgentWalletExperience) ──────────────────────────────
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'

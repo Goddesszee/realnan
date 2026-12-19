@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { Check, Loader2, ShieldCheck } from 'lucide-react'
 import { fetchKyc, submitKyc, type PublicKyc } from '../../lib/naira-ramp'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 const SURF = 'var(--nan-surface)', SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 const RED = '#EF4444', GREEN = '#10B981'

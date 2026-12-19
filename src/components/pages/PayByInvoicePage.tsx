@@ -17,7 +17,7 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
 
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "var(--nan-font)"
 const MONO  = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
 const BLUE_L = 'rgba(22,119,255,0.08)'
@@ -561,7 +561,7 @@ function DetailRow({ label, value, mono, muted, last }: { label: string; value: 
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, padding: '10px 0', borderBottom: last ? 'none' : `1px solid ${BORDER}` }}>
       <span style={{ fontSize: 13, color: GREY, flexShrink: 0 }}>{label}</span>
-      <span style={{ fontSize: 13, fontWeight: muted ? 400 : 600, color: muted ? GREY : '#111827', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0, fontFamily: mono ? MONO : "'Inter', sans-serif" }}>{value}</span>
+      <span style={{ fontSize: 13, fontWeight: muted ? 400 : 600, color: muted ? GREY : '#111827', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0, fontFamily: mono ? MONO : "var(--nan-font)" }}>{value}</span>
     </div>
   )
 }

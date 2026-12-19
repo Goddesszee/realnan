@@ -6,7 +6,7 @@ import { Button } from '../ui/Button'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 import { ArrowRight, Check } from 'lucide-react'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const BG   = 'var(--nan-bg)'
 const SURF = 'var(--nan-surface)'
 const SURF2= 'var(--nan-surface2)'

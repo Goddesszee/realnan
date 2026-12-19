@@ -51,7 +51,7 @@ function ChainLogo({ chainId, size = 34, hasQty, C }: {
   )
 }
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 const TOKEN_COLOR: Record<string, string> = {

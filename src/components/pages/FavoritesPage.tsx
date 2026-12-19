@@ -2,7 +2,7 @@ import { Bookmark, Trash2, ArrowRight, Search } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 
 export function FavoritesPage() {
   const C = useNanTheme()

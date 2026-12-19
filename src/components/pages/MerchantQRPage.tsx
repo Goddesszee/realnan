@@ -12,7 +12,7 @@ import { formatAddress } from '../../utils/format'
 import { toast } from 'sonner'
 import QRCode from 'qrcode'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 const BLUE = 'var(--nan-blue)'
 
 /** Canvas-based QR — no external API, works fully offline */
@@ -70,7 +70,8 @@ export function MerchantQRPage() {
         <title>${businessName || 'NAN Payment'}. Pay</title>
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <style>
-          body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; font-family: -apple-system, sans-serif; }
+          @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+          body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
           .card { border: 2px solid #e5e7eb; border-radius: 20px; padding: 40px; max-width: 340px; text-align: center; }
           .logo { font-size: 28px; font-weight: 900; letter-spacing: -0.04em; color: #1677FF; margin-bottom: 6px; }
           .biz { font-size: 20px; font-weight: 700; margin-bottom: 4px; }

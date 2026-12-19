@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 const HERO_BG = 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)'
 
 interface PageShellProps {

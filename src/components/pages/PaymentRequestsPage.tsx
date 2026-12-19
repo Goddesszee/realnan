@@ -18,7 +18,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAccount } from 'wagmi'
 import { syncPrCreate, syncPrUpdate, syncPrDelete } from '../../hooks/useBackendSync'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'

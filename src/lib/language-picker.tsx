@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { LANGUAGES, languageByCode } from './languages'
 import { getLang, setLang } from './i18n'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 
 function Sheet({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('')

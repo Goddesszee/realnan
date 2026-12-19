@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { useState } from 'react'
 import { currencyFlag, type DisplayCurrency } from './display-currency'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 
 function Sheet({ list, current, onPick, onClose, title }: { title: string; list: DisplayCurrency[]; current: string; onPick: (c: string) => void; onClose: () => void }) {
   const [q, setQ] = useState('')

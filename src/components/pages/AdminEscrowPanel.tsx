@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { adminJson } from '../../lib/admin-api'
 
-const SANS = "'Inter', -apple-system, sans-serif"
+const SANS = "var(--nan-font)"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
 const BLUE = 'var(--nan-blue)'

@@ -12,7 +12,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { formatAddress } from '../../utils/format'
 import { toast } from 'sonner'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE = 'var(--nan-blue)'
 

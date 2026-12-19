@@ -35,7 +35,7 @@ export function Badge({ variant = 'default', children, dot, size = 'md' }: Badge
         display: 'inline-flex', alignItems: 'center', gap: 5,
         padding: size === 'sm' ? '2px 7px' : '3px 9px', borderRadius: 100,
         fontSize: size === 'sm' ? 11 : 12, fontWeight: 600,
-        fontFamily: "'Inter', -apple-system, sans-serif",
+        fontFamily: "var(--nan-font)",
         whiteSpace: 'nowrap',
         ...styles[variant],
       }}

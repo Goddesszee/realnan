@@ -9,7 +9,7 @@ const PW_TEXT    = 'var(--nan-text)'
 const PW_TEXT_2  = 'var(--nan-text2)'
 const PW_BLACK   = 'var(--nan-blue)'
 const PW_WHITE   = 'var(--nan-surface2)'
-const SANS       = 'Inter, sans-serif'
+const SANS       = 'var(--nan-font)'
 
 /**
  * FaucetPage — mainnet variant.

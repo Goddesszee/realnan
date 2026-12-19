@@ -31,7 +31,7 @@ import { createPublicClient, http, erc20Abi, parseUnits, formatUnits } from 'vie
 import { toast } from 'sonner'
 
 // ── Design tokens (match PayByNamePage light theme) ──────────────────────────
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "var(--nan-font)"
 const MONO  = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
 const BLUE_L = 'rgba(22,119,255,0.08)'

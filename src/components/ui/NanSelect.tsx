@@ -35,7 +35,7 @@ export function NanSelect({ value, onChange, options, placeholder = 'Select…',
     border: `1px solid ${C.bdr}`, background: C.surf2,
     cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
     fontSize: 14, fontWeight: 600, color: selected ? C.text : C.t3,
-    fontFamily: "'Inter', sans-serif", minHeight: 42,
+    fontFamily: "var(--nan-font)", minHeight: 42,
     ...style,
   }
 
@@ -58,7 +58,7 @@ export function NanSelect({ value, onChange, options, placeholder = 'Select…',
         >
           <div
             onClick={e => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: 480, background: C.surf, borderRadius: '20px 20px 0 0', padding: '0 0 max(20px, env(safe-area-inset-bottom)) 0', fontFamily: "'Inter', sans-serif", maxHeight: '70vh', overflowY: 'auto' }}
+            style={{ width: '100%', maxWidth: 480, background: C.surf, borderRadius: '20px 20px 0 0', padding: '0 0 max(20px, env(safe-area-inset-bottom)) 0', fontFamily: "var(--nan-font)", maxHeight: '70vh', overflowY: 'auto' }}
           >
             {/* Handle */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px 12px' }}>
@@ -168,7 +168,7 @@ export function NanDatePicker({ value, onChange, label, placeholder = 'Select da
     border: `1px solid ${C.bdr}`, background: C.surf2,
     cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
     fontSize: 14, fontWeight: 600, color: displayValue ? C.text : C.t3,
-    fontFamily: "'Inter', sans-serif", minHeight: 42, width: '100%',
+    fontFamily: "var(--nan-font)", minHeight: 42, width: '100%',
     ...style,
   }
 
@@ -191,7 +191,7 @@ export function NanDatePicker({ value, onChange, label, placeholder = 'Select da
         >
           <div
             onClick={e => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: 480, background: C.surf, borderRadius: '20px 20px 0 0', padding: '16px 20px max(24px, env(safe-area-inset-bottom))', fontFamily: "'Inter', sans-serif" }}
+            style={{ width: '100%', maxWidth: 480, background: C.surf, borderRadius: '20px 20px 0 0', padding: '16px 20px max(24px, env(safe-area-inset-bottom))', fontFamily: "var(--nan-font)" }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{label ?? 'Select date'}</div>

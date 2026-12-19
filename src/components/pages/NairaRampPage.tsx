@@ -10,7 +10,7 @@ import { fetchRampStatus } from '../../lib/naira-ramp'
 import { SendToBank } from '../ramp/SendToBank'
 import { BackButton } from '../ui/BackButton'
 
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "var(--nan-font)"
 const SURF  = 'var(--nan-surface)'
 const SURF2 = 'var(--nan-surface2)'
 const BDR   = 'var(--nan-bdr)'

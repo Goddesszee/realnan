@@ -1,6 +1,6 @@
 import { AgentRobot } from '../pages/AgentRobot'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 
 /** The robot waves hello to someone opening NAN AI for the first time. */
 export function AgentWelcomeHero({ title, body }: { title: string; body: string }) {

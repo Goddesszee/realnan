@@ -25,7 +25,7 @@ import {
   describeAction, type NanAction,
 } from '../../lib/agent-actions'
 
-const F       = "'Inter', -apple-system, sans-serif"
+const F       = "var(--nan-font)"
 const TEXT    = 'var(--nan-text)'
 const SURF    = 'var(--nan-surface)'
 const SURF2   = 'var(--nan-surface2)'

@@ -5,7 +5,7 @@ import { useAppStore } from '../../store/appStore'
 import { ABOUT as about, ABOUT_FEATURES } from '../../lib/about-faq-content'
 import { CONTACT_EMAIL, CONTACT_MAILTO, X_HANDLE, X_URL } from '../../lib/contact'
 
-const SANS = "var(--nan-font, 'Inter', sans-serif)"
+const SANS = "var(--nan-font)"
 
 const contactRow: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12,

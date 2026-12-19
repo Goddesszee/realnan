@@ -13,7 +13,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAccount } from 'wagmi'
 import { toast } from 'sonner'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 const BLUE = 'var(--nan-blue)'
 
 interface StatCardProps {

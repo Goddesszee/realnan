@@ -4,7 +4,7 @@ import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/recei
 import { copyText, shortHash } from '../../lib/tx-confirmation'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 const ARC = 5042
 
 export interface TxReceiptProps {

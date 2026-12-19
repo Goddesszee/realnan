@@ -9,7 +9,7 @@ import { useAccount } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useReferral } from '../../hooks/useReferral'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 // ── Balloon confetti ───────────────────────────────────────────────────────────

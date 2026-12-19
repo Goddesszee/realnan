@@ -5,7 +5,7 @@ import { Wallet, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "var(--nan-font)"
 const BLUE  = 'var(--nan-blue)'
 const TEXT  = 'var(--nan-text)'
 const TEXT2 = '#8A8F9E'

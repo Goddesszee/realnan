@@ -28,7 +28,7 @@ function usePrRequest(prId: string | null) {
 }
 
 const ARC_ID = 5042
-const FONT = "'Inter', -apple-system, sans-serif"
+const FONT = "var(--nan-font)"
 const BLACK = 'var(--nan-text)'
 const SURFACE = 'var(--nan-surface)'
 const BORDER = 'var(--nan-bdr)'
@@ -259,7 +259,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
         {/* To address */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '10px 14px' }}>
           <Wallet size={14} color="rgba(255,255,255,0.5)" />
-          <span style={{ fontSize: 12, fontFamily: 'monospace', color: 'rgba(255,255,255,0.7)' }}>
+          <span style={{ fontSize: 12, fontFamily: 'var(--nan-mono)', color: 'rgba(255,255,255,0.7)' }}>
             {params.to.slice(0, 10)}…{params.to.slice(-8)}
           </span>
           <button

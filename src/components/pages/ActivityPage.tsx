@@ -12,7 +12,7 @@ import { useAccount } from 'wagmi'
 import { downloadReceipt, shareReceipt } from '../../lib/receipt'
 import { copyText, shortHash } from '../../lib/tx-confirmation'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'
@@ -128,7 +128,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
         border: `1px solid ${C.bdr}`,
         boxShadow: '0 -16px 64px rgba(0,0,0,0.4)',
         maxHeight: '90dvh', overflow: 'hidden', display: 'flex', flexDirection: 'column',
-        fontFamily: "'Inter', -apple-system, sans-serif",
+        fontFamily: "var(--nan-font)",
       }}>
         {/* Handle */}
         <div style={{ width: 36, height: 4, borderRadius: 2, background: C.bdr, margin: '12px auto 0', flexShrink: 0 }} />
@@ -192,7 +192,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
             padding: '13px', borderRadius: 12,
             background: 'var(--nan-blue)', border: 'none', color: '#fff',
-            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "'Inter', sans-serif",
+            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "var(--nan-font)",
             boxShadow: '0 4px 16px rgba(22,119,255,0.28)',
           }}>
             <Download size={15} /> Download
@@ -201,7 +201,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
             padding: '13px', borderRadius: 12,
             background: C.surf2, border: `1px solid ${C.bdr}`, color: C.text,
-            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "'Inter', sans-serif",
+            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "var(--nan-font)",
           }}>
             <Share2 size={15} /> Share
           </button>

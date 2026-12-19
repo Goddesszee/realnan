@@ -10,7 +10,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, cardStyle } from '../ui/PageShell'
 
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "var(--nan-font)"
 const BDR   = 'var(--nan-bdr)'
 const TEXT  = 'var(--nan-text)'
 const T2    = 'var(--nan-text2)'

@@ -41,7 +41,7 @@ import { BackButton, CreatingScreen, EduScreen, EmailScreen, ErrorScreen, InfoRo
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'

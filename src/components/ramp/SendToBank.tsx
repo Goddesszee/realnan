@@ -17,7 +17,7 @@ import type { WagmiEnv } from '../../lib/agent-exec'
 import { useFxRate } from '../../lib/display-currency'
 import type { BridgeCost } from '../../lib/ramp-math'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const SURF = 'var(--nan-surface)', SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'

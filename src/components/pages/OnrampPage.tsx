@@ -7,7 +7,7 @@ import { InlineAuthPicker } from '../InlineAuthPicker'
 import { useGoBack } from '../../hooks/useGoBack'
 
 // NAN design tokens
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "var(--nan-font)"
 const SURF  = 'var(--nan-surface)'
 const SURF2 = 'var(--nan-surface2)'
 const BDR   = 'var(--nan-bdr)'
@@ -291,7 +291,7 @@ export function OnrampPage() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: TEXT, fontFamily: 'var(--nan-mono, monospace)', letterSpacing: '0.01em' }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: TEXT, fontFamily: 'var(--nan-mono)', letterSpacing: '0.01em' }}>
                     {destinationAddress.slice(0, 8)}…{destinationAddress.slice(-6)}
                   </div>
                   <div style={{ fontSize: 11, color: T3, marginTop: 3 }}>Arc · USDC · ERC-20</div>
@@ -303,7 +303,7 @@ export function OnrampPage() {
               </div>
               <details style={{ marginTop: 10 }}>
                 <summary style={{ fontSize: 11, color: T3, cursor: 'pointer', userSelect: 'none' as const }}>Verify full address</summary>
-                <div style={{ marginTop: 6, padding: '8px 10px', background: SURF2, borderRadius: 8, fontSize: 11, color: T2, fontFamily: 'var(--nan-mono, monospace)', wordBreak: 'break-all' as const, lineHeight: 1.6 }}>{destinationAddress}</div>
+                <div style={{ marginTop: 6, padding: '8px 10px', background: SURF2, borderRadius: 8, fontSize: 11, color: T2, fontFamily: 'var(--nan-mono)', wordBreak: 'break-all' as const, lineHeight: 1.6 }}>{destinationAddress}</div>
               </details>
             </div>
           )}
@@ -317,7 +317,7 @@ export function OnrampPage() {
               <input
                 type="number" value={custom} min={1}
                 onChange={e => onCustom(e.target.value)}
-                style={{ flex: 1, border: 'none', outline: 'none', fontSize: 32, fontWeight: 800, color: TEXT, background: 'transparent', fontFamily: 'var(--nan-mono, monospace)', letterSpacing: '-0.02em', minWidth: 0 }}
+                style={{ flex: 1, border: 'none', outline: 'none', fontSize: 32, fontWeight: 800, color: TEXT, background: 'transparent', fontFamily: 'var(--nan-mono)', letterSpacing: '-0.02em', minWidth: 0 }}
               />
               <span style={{ fontSize: 14, fontWeight: 700, color: T2, flexShrink: 0 }}>USD</span>
             </div>
@@ -464,7 +464,7 @@ export function OnrampPage() {
               : 'Your purchase was submitted. USDC will arrive on Arc once settled by Circle.'}
           </div>
           {depositInfo?.transactionHash && (
-            <div style={{ fontSize: 11, color: T3, fontFamily: 'var(--nan-mono, monospace)', marginBottom: 20, wordBreak: 'break-all', padding: '8px 12px', background: SURF2, borderRadius: 8 }}>
+            <div style={{ fontSize: 11, color: T3, fontFamily: 'var(--nan-mono)', marginBottom: 20, wordBreak: 'break-all', padding: '8px 12px', background: SURF2, borderRadius: 8 }}>
               {depositInfo.transactionHash}
             </div>
           )}

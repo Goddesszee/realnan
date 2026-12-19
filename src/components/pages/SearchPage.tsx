@@ -3,7 +3,7 @@ import { Search, X, Clock, ArrowRight, ShoppingBag, Repeat, ArrowLeftRight, Bot,
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 
 interface SearchResult {
   id: string

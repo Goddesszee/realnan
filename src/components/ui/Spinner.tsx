@@ -52,7 +52,7 @@ export function PageLoader() {
       <Spinner size={22} />
       <p style={{
         fontSize: 12, color: 'var(--nan-text-3)',
-        fontFamily: "'Inter', sans-serif",
+        fontFamily: "var(--nan-font)",
         letterSpacing: '0.06em', textTransform: 'uppercase',
       }}>
         loading

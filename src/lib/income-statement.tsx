@@ -11,7 +11,7 @@ import { saveFile, shareFile } from './files'
 
 export type StatementPeriod = 'month' | 'last-month' | 'year' | 'all'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 const money = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const day = (d: Date) => d.toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' })
 

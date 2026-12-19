@@ -31,7 +31,7 @@ import { useNanName } from '../../hooks/useNanName'
 import { getClientKey } from '../../lib/circle-session'
 
 const ARC_ID = 5042
-const SANS = 'Inter, -apple-system, sans-serif'
+const SANS = 'var(--nan-font)'
 
 // ── Supported send tokens ─────────────────────────────────────────────────────
 const SEND_TOKENS = [
@@ -228,7 +228,7 @@ function TokenList({ address, usdcBalance }: { address: string; usdcBalance: str
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
             {'loading' in token && token.loading
               ? <div style={{ width: 48, height: 14, borderRadius: 6, background: 'var(--nan-surface2)', animation: 'nan-pulse 1.2s ease-in-out infinite' }} />
-              : <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--nan-text)', fontFamily: 'JetBrains Mono, monospace' }}>{token.balance}</div>
+              : <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--nan-text)', fontFamily: 'var(--nan-mono)' }}>{token.balance}</div>
             }
             <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>{token.symbol}</div>
           </div>
@@ -357,13 +357,13 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
         borderRadius: 16, padding: '20px 20px 16px',
         boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
       }}>
-        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', letterSpacing: '0.18em', textTransform: 'uppercase', marginBottom: 6, fontFamily: 'JetBrains Mono, Menlo, monospace' }}>
+        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', letterSpacing: '0.18em', textTransform: 'uppercase', marginBottom: 6, fontFamily: 'var(--nan-mono)' }}>
           Total Balance
         </div>
         {isLoading ? (
           <div style={{ height: 48, width: 160, background: 'rgba(255,255,255,0.08)', borderRadius: 10, marginBottom: 16 }} />
         ) : (
-          <div style={{ fontSize: 40, fontWeight: 700, color: '#FFFFFF', letterSpacing: '-1.5px', fontFamily: 'JetBrains Mono, Menlo, monospace', marginBottom: 16 }}>
+          <div style={{ fontSize: 40, fontWeight: 700, color: '#FFFFFF', letterSpacing: '-1.5px', fontFamily: 'var(--nan-mono)', marginBottom: 16 }}>
             <AnimatedNumber value={parseFloat(balance ?? '0')} decimals={2} duration={800} />{' '}
             <span style={{ fontSize: 18, color: 'rgba(255,255,255,0.5)' }}>USDC</span>
           </div>
@@ -375,7 +375,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
           ].map(({ label, val }) => (
             <div key={label} style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 10, padding: '10px 12px' }}>
               <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', marginBottom: 4 }}>{label}</div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', fontFamily: 'JetBrains Mono, Menlo, monospace' }}>{val}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', fontFamily: 'var(--nan-mono)' }}>{val}</div>
             </div>
           ))}
         </div>
@@ -474,7 +474,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description}</div>
                   <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginTop: 1 }}>{item.counterparty || new Date(item.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</div>
                 </div>
-                <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 13, fontWeight: 700, color: isIn ? '#10B981' : '#EF4444', flexShrink: 0 }}>
+                <span style={{ fontFamily: 'var(--nan-mono)', fontSize: 13, fontWeight: 700, color: isIn ? '#10B981' : '#EF4444', flexShrink: 0 }}>
                   {item.sign}{item.amount}
                 </span>
               </div>
@@ -875,7 +875,7 @@ function SendFlow({
 
             {/* Amount display */}
             <div style={{ textAlign: 'center', marginBottom: 8 }}>
-              <div style={{ fontSize: 56, fontWeight: 800, color: amount ? 'var(--nan-text)' : 'rgba(255,255,255,0.2)', letterSpacing: '-0.04em', fontFamily: 'JetBrains Mono, monospace', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <div style={{ fontSize: 56, fontWeight: 800, color: amount ? 'var(--nan-text)' : 'rgba(255,255,255,0.2)', letterSpacing: '-0.04em', fontFamily: 'var(--nan-mono)', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                 <span>{amount || '0'}</span>
                 <span style={{ fontSize: 28, color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>{selectedToken.symbol}</span>
               </div>
@@ -951,7 +951,7 @@ function SendFlow({
                     width: '100%', padding: '14px 16px', borderRadius: 12,
                     background: 'var(--nan-surface2)',
                     border: `1px solid ${recipientError ? '#EF4444' : resolvedName ? 'rgba(16,185,129,0.5)' : recipient.startsWith('@') ? 'rgba(22,119,255,0.35)' : 'var(--nan-bdr)'}`,
-                    color: 'var(--nan-text)', fontSize: 14, fontFamily: 'JetBrains Mono, monospace',
+                    color: 'var(--nan-text)', fontSize: 14, fontFamily: 'var(--nan-mono)',
                     outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s',
                   }}
                 />
@@ -1016,7 +1016,7 @@ function SendFlow({
                 ].map(({ label, value }) => (
                   <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--nan-bdr)' }}>
                     <span style={{ fontSize: 13, color: 'var(--nan-text2)' }}>{label}</span>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--nan-text)', fontFamily: 'JetBrains Mono, monospace' }}>{value}</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--nan-text)', fontFamily: 'var(--nan-mono)' }}>{value}</span>
                   </div>
                 ))}
               </div>
@@ -1193,7 +1193,7 @@ function SendFlow({
                 width: '100%', padding: '14px 44px 14px 16px', borderRadius: 12, boxSizing: 'border-box',
                 background: 'var(--nan-surface2)',
                 border: `1.5px solid ${recipientError ? '#EF4444' : resolvedName ? 'rgba(16,185,129,0.5)' : recipient.startsWith('@') ? 'rgba(22,119,255,0.35)' : 'var(--nan-bdr)'}`,
-                color: 'var(--nan-text)', fontSize: 14, fontFamily: 'JetBrains Mono, monospace', outline: 'none',
+                color: 'var(--nan-text)', fontSize: 14, fontFamily: 'var(--nan-mono)', outline: 'none',
                 transition: 'border-color 0.15s',
               }}
             />
@@ -1251,7 +1251,7 @@ function SendFlow({
               style={{
                 width: '100%', padding: '14px 72px 14px 16px', borderRadius: 12, boxSizing: 'border-box',
                 background: 'var(--nan-surface2)', border: `1.5px solid ${amountError ? '#EF4444' : 'var(--nan-bdr)'}`,
-                color: 'var(--nan-text)', fontSize: 22, fontWeight: 700, fontFamily: 'JetBrains Mono, monospace', outline: 'none',
+                color: 'var(--nan-text)', fontSize: 22, fontWeight: 700, fontFamily: 'var(--nan-mono)', outline: 'none',
               }}
             />
             <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 13, fontWeight: 700, color: 'var(--nan-text3)' }}>
@@ -1442,7 +1442,7 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 4 }}>
             <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--nan-text)' }}>Arc</span>
             <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--nan-text3)', display: 'inline-block' }} />
-            <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--nan-text3)', fontFamily: 'JetBrains Mono, monospace' }}>{shortAddr}</span>
+            <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--nan-text3)', fontFamily: 'var(--nan-mono)' }}>{shortAddr}</span>
           </div>
           <p style={{ fontSize: 12, color: 'var(--nan-text3)' }}>Only send USDC on Arc to this address</p>
         </div>

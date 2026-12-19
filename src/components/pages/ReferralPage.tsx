@@ -11,7 +11,7 @@ import { ArrowLeft, Copy, Check, Users, Link2, Gift, AtSign } from 'lucide-react
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 const BLUE  = 'var(--nan-blue)'

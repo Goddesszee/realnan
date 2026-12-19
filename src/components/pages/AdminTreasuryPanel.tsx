@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 import { buildTxExplorerUrl, buildAddressExplorerUrl } from '../../onchain-facts'
 import { adminFetch } from '../../lib/admin-api'
 
-const SANS = "'Inter', -apple-system, sans-serif"
+const SANS = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'

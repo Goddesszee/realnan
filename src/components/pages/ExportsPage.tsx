@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 import { saveFile, shareFile } from '../../lib/files'
 import { buildStatementPdf } from '../../lib/statement-pdf'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 // ── helpers ────────────────────────────────────────────────────────────────────

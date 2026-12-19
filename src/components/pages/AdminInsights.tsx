@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { adminJson } from '../../lib/admin-api'
 import { AdminTreasury } from './AdminTreasury'
 
-const SANS = "'Inter', -apple-system, sans-serif"
+const SANS = "var(--nan-font)"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
 const usd = (n: number) => `$${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -275,7 +275,7 @@ export function AdminUsersPanel() {
           <Stat title="Tickets" value={String(sel.tickets.length)} />
         </Grid>
         <H>Wallets</H>
-        <div style={{ ...card, marginBottom: 20, fontSize: 12, lineHeight: 2, fontFamily: 'monospace', wordBreak: 'break-all' }}>
+        <div style={{ ...card, marginBottom: 20, fontSize: 12, lineHeight: 2, fontFamily: 'var(--nan-mono)', wordBreak: 'break-all' }}>
           {[['Main', u.mainWallet], ['Circle', u.circleWallet], ['Agent', u.agentWallet]].map(([n, a]) => (
             <div key={n}><span style={{ fontFamily: SANS, color: 'var(--nan-text3)', display: 'inline-block', width: 56 }}>{n}</span>{a || '-'}</div>
           ))}
@@ -330,7 +330,7 @@ export function AdminUsersPanel() {
               <div key={u.key} onClick={() => void open(u.key)} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 10, padding: '12px 16px', borderTop: i ? `1px solid ${B}` : 'none', cursor: 'pointer', opacity: selLoading ? 0.6 : 1 }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || short(u.key)}</div>
-                  <div style={{ fontSize: 11, color: 'var(--nan-text3)', fontFamily: 'monospace' }}>
+                  <div style={{ fontSize: 11, color: 'var(--nan-text3)', fontFamily: 'var(--nan-mono)' }}>
                     {short(u.mainWallet || u.circleWallet)}{u.agentWallet ? ` · agent ${short(u.agentWallet)}` : ''}
                   </div>
                 </div>

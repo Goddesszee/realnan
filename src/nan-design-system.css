@@ -34,8 +34,15 @@
   --nan-gold-dim:  rgba(245,158,11,0.10);
 
   /* Font */
-  --nan-font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --nan-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --nan-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+
+  /* Type scale: use these sizes so every screen shares one hierarchy */
+  --nan-fs-display: 40px;  /* balances */
+  --nan-fs-title:   20px;  /* page and section titles */
+  --nan-fs-body:    15px;  /* row titles, body text */
+  --nan-fs-caption: 13px;  /* dates, secondary text */
+  --nan-fs-label:   12px;  /* tabs, small labels */
 
   /* Radius */
   --nan-r-sm:  8px;

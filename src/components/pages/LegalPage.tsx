@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "var(--nan-font)"
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const C = useNanTheme()

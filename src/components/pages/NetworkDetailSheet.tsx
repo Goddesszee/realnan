@@ -14,7 +14,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
 import type { NetworkSummary, TokenPosition } from '../../hooks/usePortfolioBalances'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 const TOKEN_COLORS: Record<string, string> = {

@@ -28,7 +28,7 @@ import {
   type Subtask, type CostEstimate, type A2AProgress,
 } from '../../lib/agent-network'
 
-const F       = "'Inter', -apple-system, sans-serif"
+const F       = "var(--nan-font)"
 const TEXT    = 'var(--nan-text)'
 const SURF    = 'var(--nan-surface)'
 const SURF2   = 'var(--nan-surface2)'
@@ -831,7 +831,7 @@ function ProviderDashboard() {
             </div>
             <div style={{ marginTop:8, paddingTop:8, borderTop:`1px solid ${BDR}`, display:'flex', gap:8 }}>
               <div style={{ fontSize:10, color:TEXT3 }}>Policy: <span style={{ fontWeight:700, color: p.policy_decision === 'allowed' ? SUCCESS : DANGER }}>{p.policy_decision}</span></div>
-              {p.tx_id && <div style={{ fontSize:10, color:TEXT3, marginLeft:'auto', fontFamily:'monospace' }}>{p.tx_id.slice(0,16)}…</div>}
+              {p.tx_id && <div style={{ fontSize:10, color:TEXT3, marginLeft:'auto', fontFamily: 'var(--nan-mono)' }}>{p.tx_id.slice(0,16)}…</div>}
             </div>
           </div>
         ))

@@ -29,7 +29,7 @@ const NAME_REGISTRY = ((import.meta.env.VITE_NAME_REGISTRY as string | undefined
 const USDC_ADDRESS  = '0x3600000000000000000000000000000000000000'
 const ARC_CHAIN_ID  = 5042
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 type Step = 'loading' | 'noWallet' | 'noRegistry' | 'lookup' | 'registered' | 'approving' | 'committing' | 'waitingBlocks' | 'registering' | 'success'

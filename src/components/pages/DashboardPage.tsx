@@ -7,7 +7,7 @@ import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "var(--nan-font)"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 type PerfPeriod = '24H' | '7D' | '1M' | '3M' | '1Y'

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAppStore } from '../../store/appStore'
 
-const F    = "'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
+const F    = "var(--nan-font)"
 const BLUE = 'var(--nan-blue)'
 const BG   = '#FFFFFF'
 const TEXT = '#1A1A2E'

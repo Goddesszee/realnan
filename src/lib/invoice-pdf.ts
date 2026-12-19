@@ -67,10 +67,10 @@ export function buildInvoiceHtml(inv: Invoice): string {
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>NAN ${docTitle} ${inv.number}</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
     *{box-sizing:border-box;margin:0;padding:0}
     html{-webkit-text-size-adjust:100%}
-    body{background:#F3F4F6;font-family:'Inter',-apple-system,sans-serif;padding:32px 16px;color:#111827;}
+    body{background:#F3F4F6;font-family:'Plus Jakarta Sans',-apple-system,sans-serif;padding:32px 16px;color:#111827;}
     .page{background:#fff;border-radius:12px;box-shadow:0 1px 12px rgba(0,0,0,0.08);max-width:860px;margin:0 auto;overflow:hidden;}
     table{border-collapse:collapse;width:100%;}
     th{background:#F9FAFB;padding:10px 16px;font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:0.06em;text-align:left;border-bottom:1px solid #E5E7EB;}
