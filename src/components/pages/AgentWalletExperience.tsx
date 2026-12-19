@@ -746,19 +746,16 @@ function ManagePolicyModal({ onClose, C }: { onClose: () => void; C: ReturnType<
       role="dialog"
       aria-modal="true"
       aria-label="Spending limits"
-      style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}
+      style={{ position: 'fixed', inset: 0, zIndex: 3000, background: C.bg, display: 'flex', justifyContent: 'center', overflowY: 'auto' }}
     >
-      <div style={{ width: '100%', maxWidth: 520, background: C.bg, borderRadius: '22px 22px 0 0', padding: '22px 20px max(28px, env(safe-area-inset-bottom))', maxHeight: '92vh', overflowY: 'auto', boxSizing: 'border-box' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
-          <div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Spending limits</div>
-            <div style={{ fontSize: 13.5, color: C.t2, marginTop: 4, lineHeight: 1.45 }}>Your agent will never spend more than this. Leave a box empty for no limit.</div>
-          </div>
-          <button onClick={onClose} aria-label="Close" style={{ width: 44, height: 44, marginRight: -8, marginTop: -8, borderRadius: 12, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <XIcon size={18} color={C.t2} />
+      <div style={{ width: '100%', maxWidth: 520, padding: '12px 20px max(28px, env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 6 }}>
+          <button onClick={onClose} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <ArrowLeft size={20} color={C.text} />
           </button>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Spending limits</h1>
         </div>
+        <div style={{ fontSize: 14, color: C.t2, marginBottom: 18, lineHeight: 1.45 }}>Your agent will never spend more than this. Leave a box empty for no limit.</div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 14 }}>
           {fields.map(f => (
@@ -1078,28 +1075,22 @@ function ActionDrawer({ view, agentAddress, onClose, C }: {
 
   return (
     <div
-      style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={DRAWER_TITLES[view]}
+      style={{ position: 'fixed', inset: 0, zIndex: 1000, background: C.bg ?? 'var(--nan-bg)', display: 'flex', justifyContent: 'center' }}
     >
       <div style={{
-        width: '100%', maxWidth: 560,
-        background: C.bg ?? 'var(--nan-bg)',
-        borderRadius: '24px 24px 0 0',
-        padding: '0 0 max(32px, env(safe-area-inset-bottom))',
-        maxHeight: '92vh', display: 'flex', flexDirection: 'column',
-        boxShadow: '0 -8px 40px rgba(0,0,0,0.35)',
-        animation: 'drawer-up 0.22s cubic-bezier(0.32,0.72,0,1)',
+        width: '100%', maxWidth: 560, height: '100%',
+        padding: '0 0 max(24px, env(safe-area-inset-bottom))',
+        display: 'flex', flexDirection: 'column',
       }}>
-        {/* Drag handle */}
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 0' }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: C.bdr }} />
-        </div>
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px 12px' }}>
-          <span style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>{DRAWER_TITLES[view]}</span>
-          <button onClick={onClose} style={{ width: 32, height: 32, borderRadius: 9, background: C.surf2, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-            <XIcon size={14} color={C.t2} />
+        {/* Header with back arrow */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '12px 16px 8px' }}>
+          <button onClick={onClose} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+            <ArrowLeft size={20} color={C.text} />
           </button>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>{DRAWER_TITLES[view]}</h1>
         </div>
         {/* Scrollable body */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '0 20px 16px', WebkitOverflowScrolling: 'touch' as const }}>

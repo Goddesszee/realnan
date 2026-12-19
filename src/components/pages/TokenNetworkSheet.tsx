@@ -7,7 +7,7 @@
  */
 import React, { useState } from 'react'
 import {
-  X, ExternalLink,
+  ArrowLeft, ExternalLink,
   CheckCircle2, Clock, AlertCircle,
   Globe,
 } from 'lucide-react'
@@ -114,40 +114,24 @@ export function TokenNetworkSheet({
 
   return (
     <>
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        style={{
-          position: 'fixed', inset: 0, zIndex: 200,
-          background: 'rgba(0,0,0,0.6)',
-          backdropFilter: 'blur(4px)',
-        }}
-      />
-
-      {/* Sheet */}
-      <div style={{
-        position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 201,
-        background: C.surf,
-        borderRadius: '24px 24px 0 0',
-        border: `1px solid ${C.bdr}`,
-        borderBottom: 'none',
-        maxHeight: '92vh',
+      {/* Full page with a back arrow, like every other page */}
+      <div role="dialog" aria-modal="true" style={{
+        position: 'fixed', inset: 0, zIndex: 1000,
+        background: C.bg,
         overflowY: 'auto',
         fontFamily: F,
-        maxWidth: 480,
-        margin: '0 auto',
+        padding: '0 max(0px, calc((100vw - 560px) / 2)) max(24px, env(safe-area-inset-bottom))',
+        boxSizing: 'border-box',
       }}>
-
-        {/* Drag handle */}
-        <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 12, paddingBottom: 2 }}>
-          <div style={{ width: 40, height: 4, borderRadius: 4, background: C.bdr2 }} />
-        </div>
-
         {/* Header */}
         <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 12,
           padding: '12px 20px 14px',
         }}>
+          <button onClick={onClose} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+            <ArrowLeft size={20} color={C.text} />
+          </button>
+
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             {/* Token dot */}
             <div style={{
@@ -172,17 +156,6 @@ export function TokenNetworkSheet({
               </div>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            style={{
-              width: 34, height: 34, borderRadius: 10,
-              background: C.surf2, border: `1px solid ${C.bdr}`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-          >
-            <X size={16} color={C.t2} />
-          </button>
         </div>
 
         <div style={{ padding: '0 20px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>

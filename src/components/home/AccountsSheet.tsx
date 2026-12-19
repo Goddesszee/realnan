@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F } from './shared'
 
@@ -12,15 +12,19 @@ interface Props {
   flush?: boolean
 }
 
-/** Bottom sheet: closes on backdrop tap, the close button or Escape, and returns focus to what opened it. */
+/**
+ * Full-screen page with a back arrow, like every other page in the app.
+ * (The file keeps its old name because several screens already import it.)
+ * Goes back on the arrow or Escape, and returns focus to what opened it.
+ */
 export function AccountsSheet({ C, title, onClose, children, flush }: Props) {
-  const closeRef = useRef<HTMLButtonElement>(null)
+  const backRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
-    closeRef.current?.focus()
+    backRef.current?.focus()
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current() }
     document.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('keydown', onKey); opener?.focus?.() }
@@ -29,36 +33,25 @@ export function AccountsSheet({ C, title, onClose, children, flush }: Props) {
   return (
     <div
       className="nan-sheet-backdrop"
-      onClick={onClose}
-      style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(8,12,20,0.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      style={{ position: 'fixed', inset: 0, zIndex: 1000, background: C.bg, color: C.text, fontFamily: F, overflowY: 'auto' }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="nan-sheet"
-        onClick={e => e.stopPropagation()}
-        style={{
-          width: '100%', maxWidth: 560, maxHeight: '85dvh', overflowY: 'auto', boxSizing: 'border-box',
-          background: C.surf, color: C.text, fontFamily: F,
-          borderRadius: '24px 24px 0 0', border: `1px solid ${C.bdr}`, borderBottom: 'none',
-          paddingBottom: 'max(16px, env(safe-area-inset-bottom))',
-        }}
-      >
-        <div aria-hidden style={{ width: 40, height: 4, borderRadius: 2, background: C.bdr2, margin: '10px auto 0' }} />
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px 4px 16px' }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{title}</h2>
+      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '12px 16px max(40px, env(safe-area-inset-bottom, 0px))' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 12 }}>
           <button
-            ref={closeRef}
+            ref={backRef}
             onClick={onClose}
             className="nan-home-hit"
-            aria-label="Close"
-            style={{ width: 40, height: 40, borderRadius: 20, border: 'none', background: C.surf2, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            aria-label="Back"
+            style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
           >
-            <X size={18} />
+            <ArrowLeft size={20} />
           </button>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', minWidth: 0 }}>{title}</h1>
         </div>
-        <div style={{ padding: flush ? 0 : '0 16px', boxSizing: 'border-box', minWidth: 0 }}>{children}</div>
+        <div style={{ margin: flush ? '0 -16px' : 0, boxSizing: 'border-box', minWidth: 0 }}>{children}</div>
       </div>
     </div>
   )

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Camera, X } from 'lucide-react'
+import { ArrowLeft, Camera } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F } from '../home/shared'
 import { compressPhoto, rememberContact, rememberedContact, submitStatement } from '../../lib/escrow-cases'
@@ -49,11 +49,11 @@ export function ReportProblemSheet({ C, orderId, side, startsReport, wallet, bef
   const title = side === 'buyer' ? (startsReport ? 'Report a problem' : 'Tell us what went wrong') : 'Add your side'
 
   return (
-    <div onClick={busy ? undefined : onClose} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-      <div onClick={e => e.stopPropagation()} role="dialog" aria-label={title} style={{ width: '100%', maxWidth: 480, maxHeight: '92dvh', overflowY: 'auto', background: C.surf, color: C.text, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: '18px 16px calc(18px + env(safe-area-inset-bottom))', fontFamily: F }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>{title}</div>
-          <button onClick={onClose} disabled={busy} aria-label="Close" style={{ width: 32, height: 32, minHeight: 0, borderRadius: 16, border: 'none', background: C.surf2, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><X size={16} /></button>
+    <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: C.bg, color: C.text, fontFamily: F, overflowY: 'auto' }}>
+      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '12px 16px max(32px, env(safe-area-inset-bottom))' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 8 }}>
+          <button onClick={onClose} disabled={busy} aria-label="Back" style={{ width: 44, height: 44, minHeight: 0, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer' }}><ArrowLeft size={20} /></button>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{title}</h1>
         </div>
         <p style={{ margin: '0 0 14px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>
           {side === 'buyer'

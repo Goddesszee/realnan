@@ -3,7 +3,7 @@
  * Shows claimable balance, a Claim button, and balloon confetti on success.
  */
 import { useState, useEffect } from 'react'
-import { X, Gift, CheckCircle2, Share2, Copy, Check as CheckIcon, AtSign } from 'lucide-react'
+import { ArrowLeft, Gift, CheckCircle2, Share2, Copy, Check as CheckIcon, AtSign } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAccount } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
@@ -183,44 +183,24 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
     <>
       <BalloonCanvas visible={showBalloons} />
 
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        style={{ position: 'fixed', inset: 0, zIndex: 600, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
-      />
-
-      {/* Sheet */}
-      <div style={{
-        position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 610,
-        background: C.surf,
-        borderRadius: '20px 20px 0 0',
-        border: `1px solid ${C.bdr}`,
-        borderBottom: 'none',
-        padding: '0 20px 24px',
+      {/* Full page, with a back arrow like every other page */}
+      <div role="dialog" aria-modal="true" aria-label="Rewards" style={{
+        position: 'fixed', inset: 0, zIndex: 1000,
+        background: C.bg,
+        padding: '12px max(16px, calc((100vw - 560px) / 2)) max(40px, env(safe-area-inset-bottom))',
         fontFamily: F,
-        maxHeight: '94dvh',
         overflowY: 'auto',
-        boxShadow: C.isDark ? '0 -24px 64px rgba(0,0,0,0.7)' : '0 -24px 64px rgba(0,0,0,0.15)',
+        boxSizing: 'border-box',
       }}>
-        {/* Handle */}
-        <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 12, marginBottom: 4 }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: C.bdr }} />
-        </div>
-
         {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0 12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 12, background: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Gift size={20} color="#fff" strokeWidth={1.8} />
-            </div>
-            <div>
-              <div style={{ fontSize: 17, fontWeight: 700, color: C.text }}>Rewards</div>
-              <div style={{ fontSize: 12, color: C.t3 }}>Earn USDC by referring friends</div>
-            </div>
-          </div>
-          <button onClick={onClose} style={{ width: 32, height: 32, borderRadius: 8, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-            <X size={14} color={C.t2} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 12 }}>
+          <button onClick={onClose} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+            <ArrowLeft size={20} color={C.text} />
           </button>
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Rewards</h1>
+            <div style={{ fontSize: 13, color: C.t3 }}>Earn USDC by referring friends</div>
+          </div>
         </div>
 
         {loading ? (
