@@ -75,6 +75,7 @@ const FAQPage = lazyWithReload('fAQPage', () => import('./components/pages/FAQPa
 const AboutPage = lazyWithReload('aboutPage', () => import('./components/pages/AboutPage').then(m => ({ default: m.AboutPage })))
 const FeedbackPage = lazyWithReload('feedbackPage', () => import('./components/pages/FeedbackPage').then(m => ({ default: m.FeedbackPage })))
 const SuggestionsPage = lazyWithReload('suggestionsPage', () => import('./components/pages/SuggestionsPage').then(m => ({ default: m.SuggestionsPage })))
+const MorePage = lazyWithReload('morePage', () => import('./components/pages/MorePage').then(m => ({ default: m.MorePage })))
 const ProfilePage = lazyWithReload('profilePage', () => import('./components/pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
 const SearchPage = lazyWithReload('searchPage', () => import('./components/pages/SearchPage').then(m => ({ default: m.SearchPage })))
 const FavoritesPage = lazyWithReload('favoritesPage', () => import('./components/pages/FavoritesPage').then(m => ({ default: m.FavoritesPage })))
@@ -383,7 +384,7 @@ export default function App() {
         {activeView === 'invoices' && <InvoicePage />}
         {activeView === 'payroll' && <BatchPayrollPage />}
         {activeView === 'safe-sale' && <SafeSalePage />}
-        {activeView === 'more' && <ProfilePage />}
+        {activeView === 'more' && <MorePage />}
         {activeView === 'terms' && <TermsPage />}
         {activeView === 'privacy' && <PrivacyPage />}
       </Suspense>

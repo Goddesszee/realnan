@@ -3,7 +3,7 @@ import {
   Home, Activity, X, LayoutDashboard,
   ArrowLeftRight, Settings, ChevronRight,
   Layers, Bot, Wallet,
-  MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
+  MessageSquare, HelpCircle, Info, User, Users, LayoutGrid, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
   FileText, AtSign, Sparkles, AlertTriangle, Gift, ShieldCheck, ArrowLeft,
 } from 'lucide-react'
@@ -798,7 +798,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true), dialog: true },
             { id: 'gateway',      label: 'Gateway',      Icon: Layers,   active: navActive('gateway'),      onClick: () => go('gateway') },
             { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
-            { id: 'me',           label: 'Me',           Icon: User,     active: navActive('profile'),      onClick: () => go('profile') },
+            { id: 'more',         label: 'More',         Icon: LayoutGrid, active: navActive('more'),       onClick: () => go('more') },
           ].map(({ id, label, Icon, active, onClick, dialog }) => (
             <button
               key={id}
