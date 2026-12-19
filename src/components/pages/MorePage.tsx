@@ -1,5 +1,5 @@
 import type { ElementType } from 'react'
-import { CalendarSync, ChevronRight, HandCoins, ReceiptText } from 'lucide-react'
+import { CalendarSync, ChevronRight, HandCoins, ReceiptText, ShieldCheck } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -13,6 +13,7 @@ const SECTIONS: Array<{ title: string; items: Item[] }> = [
     items: [
       { view: 'invoices', label: 'Invoices', sub: 'Create and send invoices', Icon: ReceiptText },
       { view: 'payroll', label: 'Payroll', sub: 'Pay several people at once', Icon: HandCoins },
+      { view: 'safe-sale', label: 'Sell safely', sub: 'Get paid with payment protection', Icon: ShieldCheck },
     ],
   },
   {
@@ -23,13 +24,13 @@ const SECTIONS: Array<{ title: string; items: Item[] }> = [
   },
 ]
 
-/** The tools that are not needed every day, grouped in one calm list. */
+/** Business tools and other things that are not needed every day, grouped in one calm list. */
 export function MorePage() {
   const C = useNanTheme()
   const goBack = useGoBack('more')
   const setActiveView = useAppStore(s => s.setActiveView)
   return (
-    <PageShell title="More" subtitle="Tools for your payments" onBack={goBack}>
+    <PageShell title="Business" subtitle="Tools for selling and getting paid" onBack={goBack}>
       {SECTIONS.map(section => (
         <section key={section.title} aria-label={section.title} style={{ marginBottom: 20 }}>
           <h2 style={{ margin: '0 0 8px 2px', fontSize: 14, fontWeight: 600, color: C.t2 }}>{section.title}</h2>

@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, LayoutGrid, Plus, Send, ShieldCheck } from 'lucide-react'
+import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, Briefcase, Plus, Send } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, GAP, NUM, PAD, cardBox } from './shared'
@@ -110,7 +110,6 @@ export function HomeCalm(p: Props) {
         <Round C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={!!p.lowBalance} />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
-        <Round C={C} Icon={ShieldCheck} label="Sell safely" onClick={() => p.go('safe-sale')} />
       </div>
 
       {p.lowBalance && (
@@ -135,12 +134,12 @@ export function HomeCalm(p: Props) {
         </button>
       )}
 
-      {/* One quiet row for the tools that are not needed every day */}
-      <button onClick={() => p.go('more')} className="nan-home-hit" aria-label="More tools" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 14px' }}>
-        <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><LayoutGrid size={18} strokeWidth={2} /></span>
+      {/* One quiet row for business tools and things that are not needed every day */}
+      <button onClick={() => p.go('more')} className="nan-home-hit" aria-label="Business" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 14px' }}>
+        <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Briefcase size={18} strokeWidth={2} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>More</span>
-          <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Invoices, payroll, recurring payments</span>
+          <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>Business</span>
+          <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Invoices, payroll, selling safely, recurring</span>
         </span>
         <ChevronRight size={16} color={C.t3} />
       </button>
