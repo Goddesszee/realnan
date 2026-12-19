@@ -50,6 +50,7 @@ import { resolveActionRecipients } from '../../lib/agent-resolve'
 import { detectDirectAction } from '../../lib/agent-intents'
 import { executeWithGuard } from '../../lib/circle-execute'
 import { AgentWalletExperience } from './AgentWalletExperience'
+import { AGENT_OPEN_CHAT_EVENT, peekAgentPrefill, clearAgentPrefill } from '../agent-wallet/agent-ask'
 import { getClientKey } from '../../lib/circle-session'
 
 const F       = "'Inter', -apple-system, sans-serif"
@@ -275,6 +276,13 @@ export function AgentPage() {
   const [tab, setTab] = useState<AgentTab>('chat')
   const [menuOpen, setMenuOpen] = useState(false)
   const { setActiveView } = useAppStore()
+
+  // The wallet tab can ask NAN AI to open with a request already typed in.
+  useEffect(() => {
+    const open = (e: Event) => { e.preventDefault(); setTab('chat') }
+    window.addEventListener(AGENT_OPEN_CHAT_EVENT, open)
+    return () => window.removeEventListener(AGENT_OPEN_CHAT_EVENT, open)
+  }, [])
 
   return (
     /* Chat fills AppShell's flex container — no padding, no gaps */
@@ -795,7 +803,8 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       (m) => addAgentMessage({ role: 'agent', content: m, action: 'info' })),
   [address, chainId, connector, switchChainAsync, addAgentMessage])
 
-  const [input, setInput] = useState('')
+  const [input, setInput] = useState(() => peekAgentPrefill())
+  useEffect(() => { clearAgentPrefill() }, [])
   const [typing, setTyping] = useState(false)
   const [_loadingMessage, setLoadingMessage] = useState('Let me check on that...')
   const [x402Paying, setX402Paying] = useState(false)

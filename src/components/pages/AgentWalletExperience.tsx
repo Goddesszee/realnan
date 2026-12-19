@@ -33,6 +33,12 @@ import { AgentRobot } from './AgentRobot'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { syncAgentWallet } from '../../hooks/useBackendSync'
 import { LocalWorth } from '../ui/LocalWorth'
+import { BudgetRing } from '../agent-wallet/BudgetRing'
+import { StartChecklist } from '../agent-wallet/StartChecklist'
+import { AskChips } from '../agent-wallet/AskChips'
+import { ServicesStrip } from '../agent-wallet/ServicesStrip'
+import { SafetyLine } from '../agent-wallet/SafetyLine'
+import { askAgent } from '../agent-wallet/agent-ask'
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
@@ -695,7 +701,7 @@ async function saveServerLimits(userToken: string, limits: ServerLimits): Promis
   } catch { return false }
 }
 
-function ManagePolicyModal({ onClose, C }: { onClose: () => void; C: ReturnType<typeof useNanTheme> }) {
+function ManagePolicyModal({ onClose, onSaved, C }: { onClose: () => void; onSaved?: () => void; C: ReturnType<typeof useNanTheme> }) {
   const { agentPermissions, setAgentPermissions, agentWallet } = useAppStore()
   const [perTx,   setPerTx]   = useState(String(agentPermissions.perTxLimit || ''))
   const [daily,   setDaily]   = useState(String(agentPermissions.dailyLimit || ''))
@@ -727,6 +733,7 @@ function ManagePolicyModal({ onClose, C }: { onClose: () => void; C: ReturnType<
     const onServer = token ? await saveServerLimits(token, limits) : false
     setSaving(false)
     if (onServer) {
+      onSaved?.()
       setSaved(true)
       setTimeout(onClose, 700)
     } else {
@@ -1351,18 +1358,64 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
     setTimeout(() => setCopied(false), 2000)
   }
 
+  // ── Agent progress: limits chosen, first deposit, spend today ──────────────
+  const limitsKey = `nan_agent_limits_${welcomeId.toLowerCase()}`
+  const [limitsSet, setLimitsSet] = useState(() => {
+    try { return !!welcomeId && !!localStorage.getItem(limitsKey) } catch { return false }
+  })
+  const markLimitsSet = useCallback(() => {
+    try { localStorage.setItem(limitsKey, '1') } catch { /* storage blocked */ }
+    setLimitsSet(true)
+  }, [limitsKey])
   // Pull the limits saved on the server so every device shows the same ones.
   const limitsToken = agentWallet.userToken
   useEffect(() => {
     if (!limitsToken) return
     let live = true
     void loadServerLimits(limitsToken).then(l => {
-      if (live && l) setAgentPermissions({ perTxLimit: l.perTxLimit, dailyLimit: l.dailyLimit, weeklyLimit: l.weeklyLimit, monthlyLimit: l.monthlyLimit })
+      if (live && l) {
+        setAgentPermissions({ perTxLimit: l.perTxLimit, dailyLimit: l.dailyLimit, weeklyLimit: l.weeklyLimit, monthlyLimit: l.monthlyLimit })
+        markLimitsSet()
+      }
     })
     return () => { live = false }
-  }, [limitsToken, setAgentPermissions])
+  }, [limitsToken, setAgentPermissions, markLimitsSet])
 
   const [migDismissed, setMigDismissed] = useState(false)
+
+  const [cheering, setCheering] = useState(false)
+
+  // Celebrate once, when an empty wallet receives its first USDC.
+  useEffect(() => {
+    if (!welcomeId || refreshing) return
+    const seenEmpty = `nan_agent_seen_empty_${welcomeId.toLowerCase()}`
+    const cheered = `nan_agent_cheered_${welcomeId.toLowerCase()}`
+    const t = setTimeout(() => {
+      try {
+        if (balance <= 0) { localStorage.setItem(seenEmpty, '1'); return }
+        if (localStorage.getItem(seenEmpty) && !localStorage.getItem(cheered)) {
+          localStorage.setItem(cheered, '1')
+          setCheering(true)
+        }
+      } catch { /* storage blocked */ }
+    }, 0)
+    return () => clearTimeout(t)
+  }, [balance, refreshing, welcomeId])
+  useEffect(() => {
+    if (!cheering) return
+    const t = setTimeout(() => setCheering(false), 6000)
+    return () => clearTimeout(t)
+  }, [cheering])
+
+  const ask = (text: string) => askAgent(text, setActiveView)
+  const agentRows = buildAgentRows(agentSpendLog, activity)
+  const dayCutoff = new Date().getTime() - 86_400_000
+  const spentToday = agentRows
+    .filter(r => r.sign === '-' && r.status !== 'failed' && r.time >= dayCutoff)
+    .reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0)
+  const dailyLimit = agentPermissions.dailyLimit
+  const budgetPct = dailyLimit > 0 ? (spentToday / dailyLimit) * 100 : 0
+  const robotMood: 'idle' | 'cheer' | 'warn' = cheering ? 'cheer' : budgetPct >= 80 ? 'warn' : 'idle'
 
   const chainLabel = agentWallet.blockchain
     ? agentWallet.blockchain.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
@@ -1475,45 +1528,6 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
           </button>
         ))}
       </div>
-
-      {/* ── Daily budget meter ────────────────────────────────────────────── */}
-      {(() => {
-        const DAY_MS = 86_400_000
-        const nowMs = new Date().getTime()
-        const cutoff = nowMs - DAY_MS
-        const daySpent = agentSpendLog
-          .filter(e => new Date(e.timestamp ?? 0).getTime() >= cutoff)
-          .reduce((s, e) => s + (e.amount_usdc ?? 0), 0)
-        // Read daily limit from appStore policy — default 20 USDC if not set
-        const dailyLimit = agentPermissions.dailyLimit
-        const pct = Math.min(100, dailyLimit > 0 ? (daySpent / dailyLimit) * 100 : 0)
-        const barColor = pct >= 90 ? RED : pct >= 70 ? AMBER : GREEN
-        if (daySpent === 0 && balance === 0) return null
-        return (
-          <div style={{ marginBottom: 14, padding: '12px 14px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, boxSizing: 'border-box' as const }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: C.t2, textTransform: 'uppercase' as const, letterSpacing: '0.06em' }}>Daily spending</span>
-              <span style={{ fontSize: 11, fontFamily: MONO, color: pct >= 90 ? RED : C.t2 }}>
-                {daySpent.toFixed(2)} / {dailyLimit} USDC
-              </span>
-            </div>
-            <div style={{ height: 6, borderRadius: 999, background: C.surf2, overflow: 'hidden', border: `1px solid ${C.bdr}` }}>
-              <div style={{
-                height: '100%', borderRadius: 999,
-                width: `${pct}%`,
-                background: barColor,
-                transition: 'width 0.4s ease',
-              }} />
-            </div>
-            {pct >= 80 && (
-              <div style={{ fontSize: 10, color: pct >= 90 ? RED : AMBER, marginTop: 5, display: 'flex', alignItems: 'center', gap: 4 }}>
-                <AlertTriangle size={10} />
-                {pct >= 100 ? 'Daily limit reached' : `${(100 - pct).toFixed(0)}% remaining today`}
-              </div>
-            )}
-          </div>
-        )
-      })()}
 
       {/* ── Tabs ──────────────────────────────────────────────────────────── */}
       <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 14 }}>
@@ -1647,22 +1661,40 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
           {/* ── Robot greeter ─────────────────────────────────────────────────── */}
           {(() => {
-            const rows = buildAgentRows(agentSpendLog, activity)
-            const msg = balance <= 0
-              ? 'My wallet is empty. Add some USDC and I will get to work.'
-              : rows.length === 0
-                ? 'I am NAN AI, ready to pay, send or swap for you.'
-                : `I have handled ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'} so far. What next?`
+            const rows = agentRows
+            const msg = cheering
+              ? 'Your first deposit is in. Let us get to work!'
+              : robotMood === 'warn'
+                ? budgetPct >= 100 ? 'I have reached my daily limit. I will wait until tomorrow.' : 'Careful, I am close to my daily limit.'
+                : balance <= 0
+                  ? 'My wallet is empty. Add some USDC and I will get to work.'
+                  : rows.length === 0
+                    ? 'I am NAN AI, ready to pay, send or swap for you.'
+                    : `I have handled ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'} so far. What next?`
             return (
               <>
-                <button onClick={() => setActiveView('agent')} style={{ width: '100%', minHeight: 84, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
-                  <AgentRobot size={60} mood="idle" />
+                <button onClick={() => ask('')} style={{ width: '100%', minHeight: 84, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
+                  <AgentRobot size={60} mood={robotMood} label={robotMood === 'cheer' ? 'NAN AI robot celebrating' : robotMood === 'warn' ? 'NAN AI robot warning about the daily limit' : undefined} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.35 }}>{msg}</span>
                     <span style={{ display: 'block', fontSize: 13, color: BLUE, fontWeight: 600, marginTop: 4 }}>Talk to NAN AI</span>
                   </span>
                   <ChevronRight size={18} color={C.t3} />
                 </button>
+
+                <StartChecklist C={C} steps={[
+                  { id: 'fund', label: 'Fund your wallet', hint: 'Add USDC so your agent can pay', done: balance > 0 || rows.length > 0, onClick: () => setDrawerView('fund') },
+                  { id: 'limits', label: 'Set spending limits', hint: 'Choose how much it may spend', done: limitsSet, onClick: () => setPolicyOpen(true) },
+                  { id: 'task', label: 'Give it a first task', hint: 'Ask NAN AI to pay or send', done: rows.length > 0, onClick: () => ask('Find a service I can pay for and run it for me. ') },
+                ]} />
+
+                {(balance > 0 || spentToday > 0) && (
+                  <BudgetRing C={C} spentToday={spentToday} dailyLimit={dailyLimit} onChangeLimit={() => setPolicyOpen(true)} />
+                )}
+
+                <AskChips C={C} onAsk={ask} />
+
+                <ServicesStrip C={C} onUse={ask} onBrowse={() => ask('Show me the services you can pay for.')} />
 
                 {/* ── Recent activity ─────────────────────────────────────────── */}
                 <section aria-label="Recent agent activity" style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, overflow: 'hidden' }}>
@@ -1729,6 +1761,8 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
             )
           })()}
 
+          <SafetyLine C={C} />
+
         </div>
       )}
 
@@ -1756,7 +1790,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
       )}
 
       {/* Policy modal */}
-      {policyOpen && <ManagePolicyModal onClose={() => setPolicyOpen(false)} C={C} />}
+      {policyOpen && <ManagePolicyModal onClose={() => setPolicyOpen(false)} onSaved={markLimitsSet} C={C} />}
 
       {/* Unified action drawer */}
       {drawerView && agentWallet.address && (
