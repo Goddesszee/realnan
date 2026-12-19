@@ -45,7 +45,7 @@ export function whenLabel(ts: Date | string | number): string {
 }
 
 /** One transaction line. Used in the balance card and on the full Transactions page. */
-export function TransactionRow({ C, item, onClick, divider }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean }) {
+export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean; /** Tighter row for the Home preview: status pill only, no local-currency line. */ compact?: boolean }) {
   const token = tokenOf(item)
   const swapLike = item.type === 'swap' || item.type === 'bridge'
   const st = txStatus(item)
@@ -66,7 +66,7 @@ export function TransactionRow({ C, item, onClick, divider }: { C: NanTheme; ite
       className="nan-home-hit"
       aria-label={`${title}, ${formatAmount(item)}, ${statusText}, ${sub}. Open details`}
       style={{
-        width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '10px 0', textAlign: 'left',
+        width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: compact ? 56 : 60, padding: compact ? '8px 0' : '10px 0', textAlign: 'left',
         background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', fontFamily: F, cursor: 'pointer',
       }}
     >
@@ -90,10 +90,9 @@ export function TransactionRow({ C, item, onClick, divider }: { C: NanTheme; ite
         <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
           {formatAmount(item)}
         </span>
-        {/* Done is the normal state, so only Pending and Failed get a pill, right under the amount. */}
-        {st !== 'done'
-          ? <span style={{ fontSize: 11, fontWeight: 600, padding: '1px 8px', borderRadius: 999, color: statusColor, background: `${statusColor}1F` }}>{statusText}</span>
-          : local && <span style={{ fontSize: 12, color: C.t3, whiteSpace: 'nowrap', ...NUM }}>{local}</span>}
+        {/* Status pill sits right under the amount on every row, so it lines up in one column. */}
+        <span style={{ fontSize: 11, fontWeight: 600, padding: '1px 8px', borderRadius: 999, color: statusColor, background: `${statusColor}1F` }}>{statusText}</span>
+        {!compact && local && <span style={{ fontSize: 12, color: C.t3, whiteSpace: 'nowrap', ...NUM }}>{local}</span>}
       </span>
     </button>
   )

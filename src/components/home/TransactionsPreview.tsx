@@ -20,7 +20,7 @@ export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone }
       {latest.length === 0 ? (
         <div style={{ padding: '14px 0 4px', fontSize: 14, color: C.t2 }}>No transactions yet. Payments you send, receive or swap will show up here.</div>
       ) : (
-        latest.map((i, n) => <TransactionRow key={i.id} C={C} item={i} divider={n > 0} onClick={() => onSelect(i)} />)
+        latest.map((i, n) => <TransactionRow key={i.id} C={C} compact item={i} divider={n > 0} onClick={() => onSelect(i)} />)
       )}
     </section>
   )

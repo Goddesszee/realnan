@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Plus, Repeat, Send, ShieldCheck, Users } from 'lucide-react'
+import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, CalendarSync, HandCoins, Plus, ReceiptText, Send, ShieldCheck } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, GAP, NUM, PAD, cardBox } from './shared'
@@ -97,11 +97,13 @@ export function HomeCalm(p: Props) {
           <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#fff', ...NUM }}>
             {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
           </div>
-          {!p.isLoading && !p.hidden && p.subline && <div style={{ marginTop: 4, fontSize: 13, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</div>}
           {!p.isLoading && !p.hidden && (
-            <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ marginTop: 10, minHeight: 0, height: 28, padding: '0 12px', borderRadius: 14, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 12.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <ArrowLeftRight size={13} /> {p.toggleLabel}
-            </button>
+            <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+              {p.subline && <span style={{ fontSize: 13, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</span>}
+              <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ minHeight: 0, height: 26, padding: '0 11px', borderRadius: 13, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <ArrowLeftRight size={12} /> {p.toggleLabel}
+              </button>
+            </div>
           )}
           {p.hydrated && !p.hasWallet && (
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -139,10 +141,10 @@ export function HomeCalm(p: Props) {
       )}
 
       {/* Shortcuts: a bare row of tiles (no card or heading) so History stays in view on shorter phones */}
-      <div role="group" aria-label="Shortcuts" style={{ display: 'flex', gap: 6, padding: `2px 4px ${GAP}` }}>
-        <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
-        <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
-        <Tile C={C} Icon={Users} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
+      <div role="group" aria-label="Shortcuts" style={{ display: 'flex', gap: 6, padding: `8px 4px ${GAP}` }}>
+        <Tile C={C} Icon={ReceiptText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
+        <Tile C={C} Icon={CalendarSync} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
+        <Tile C={C} Icon={HandCoins} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
         <Tile C={C} label="NAN AI" color="#1677FF" onClick={() => p.go('agent')} avatar={<AgentRobot size={40} label="NAN AI" />} />
       </div>
 
