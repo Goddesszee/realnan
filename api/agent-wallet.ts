@@ -48,7 +48,7 @@ function err(res: VercelResponse, status: number, message: string) {
 const CIRCLE_BIN = process.env.CIRCLE_CLI_PATH ?? 'circle'
 
 const BLOCKED_CATS = new Set([
-  'GAMBLING', 'BETTING', 'PREDICTION_MARKET', 'ADULT',
+  'GAMBLING', 'BETTING', 'PREDICTION_MARKET', 'PREDICTION_MARKETS', 'ADULT',
   'ILLEGAL', 'WEAPONS', 'DRUGS', 'DARK_WEB', 'SCAM', 'FRAUD',
 ])
 
@@ -77,6 +77,9 @@ const CAT_LABELS: Record<string, string> = {
   ANALYTICS: 'Analytics',
   COMPUTE: 'Infrastructure',
   STORAGE: 'Infrastructure',
+  TRAVEL_SHOPPING: 'Travel & Shopping',
+  MAPS_WEATHER: 'Maps & Weather',
+  SOCIAL_INTELLIGENCE: 'Social Data',
   OTHER: 'Other',
 }
 
@@ -170,6 +173,62 @@ function normaliseItem(item: RawItem): MarketplaceServiceCard | null {
   }
 }
 
+// ── Circle Discovery API (public HTTP, no key, works on Vercel) ───────────────
+const DISCOVERY_URL = 'https://api.circle.com/v2/x402/discovery/resources'
+const ARC_MAINNET = 'eip155:5042'
+
+async function discoveryFetch(params: Record<string, string>): Promise<RawItem[]> {
+  const url = new URL(DISCOVERY_URL)
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 8000)
+  try {
+    const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctrl.signal })
+    if (!r.ok) throw new Error(`Discovery API returned ${r.status}`)
+    const d = await r.json() as { items?: RawItem[] }
+    return Array.isArray(d.items) ? d.items : []
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Cards for the user: safe categories only, one per endpoint, services that accept Arc first. */
+function itemsToCards(items: RawItem[]): MarketplaceServiceCard[] {
+  const takesArc = (i: RawItem) => (i.accepts ?? []).some(a => a.network === ARC_MAINNET)
+  const ordered = [...items].sort((a, b) => Number(takesArc(b)) - Number(takesArc(a)))
+  const seen = new Set<string>()
+  const cards: MarketplaceServiceCard[] = []
+  for (const item of ordered) {
+    const c = normaliseItem(item)
+    if (!c || seen.has(c.endpoint)) continue
+    seen.add(c.endpoint)
+    cards.push(c)
+  }
+  return cards
+}
+
+async function discoverySearch(query: string): Promise<MarketplaceServiceCard[]> {
+  const base: Record<string, string> = { siwx: 'false', limit: '30' }
+  const generic = /^(services?|general|all)$/i.test(query.trim())
+  const run = async (q?: string) => itemsToCards(await discoveryFetch(q ? { ...base, query: q } : base))
+  let cards = await run(generic ? undefined : query)
+  if (cards.length === 0 && !generic) {
+    // A long sentence rarely matches; try its longest word.
+    const word = query.split(/\s+/).filter(w => w.length > 3).sort((a, b) => b.length - a.length)[0]
+    if (word && word !== query) cards = await run(word)
+  }
+  return cards.slice(0, 12)
+}
+
+/** Live search over the public catalog, with the Circle CLI as a backup where it is installed. */
+async function marketplaceSearch(query: string): Promise<MarketplaceServiceCard[]> {
+  try {
+    const cards = await discoverySearch(query)
+    if (cards.length > 0) return cards
+  } catch { /* try the CLI */ }
+  return cliSearch(query)
+}
+
 async function cliSearch(query: string): Promise<MarketplaceServiceCard[]> {
   const { stdout } = await execFileAsync(
     CIRCLE_BIN,
@@ -253,25 +312,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // ── marketplace — no auth needed ─────────────────────────────────────────
   if (action === 'marketplace') {
     try {
-      const ctrl = new AbortController()
-      const t = setTimeout(() => ctrl.abort(), 5000)
-      let r: Response
-      try {
-        r = await fetch('https://agents.circle.com/services', {
-          headers: { Accept: 'application/json' },
-          signal: ctrl.signal,
-        })
-      } finally {
-        clearTimeout(t)
-      }
-      if (r.ok) {
-        const ct = r.headers.get('content-type') ?? ''
-        if (ct.includes('application/json')) {
-          const data = await r.json()
-          return res.status(200).json({ services: data, source: 'live' })
+      const cards = itemsToCards(await discoveryFetch({ siwx: 'false', limit: '60' }))
+      const services = cards.map(c => {
+        const path = (() => { try { return new URL(c.endpoint).pathname.replace(/\/$/, '') } catch { return '' } })()
+        const raw = c.price_raw !== undefined ? parseInt(c.price_raw, 10) : 0
+        return {
+          id: c.id,
+          name: path && path !== '/' ? `${c.provider} ${path}` : c.provider,
+          category: c.category_label,
+          price_usdc: Number.isFinite(raw) ? raw / 1e6 : 0,
+          description: c.description,
+          endpoint: c.endpoint,
+          payment_methods: ['x402'],
+          payment_address: c.payment_address,
         }
-      }
-    } catch { /* fall through */ }
+      })
+      if (services.length > 0) return res.status(200).json({ services, source: 'live' })
+    } catch { /* fall through to the built-in list */ }
     return res.status(200).json({ source: 'static', services: STATIC_SERVICES })
   }
 
@@ -282,7 +339,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const safe = query.replace(/[^\w\s\-.,&]/g, '').slice(0, 100).trim()
     if (!safe) return err(res, 400, 'query contains no valid characters')
     try {
-      const services = await cliSearch(safe)
+      const services = await marketplaceSearch(safe)
       return res.status(200).json({ ok: true, source: 'circle_marketplace', query: safe, count: services.length, services })
     } catch {
       return res.status(200).json({ ok: false, error: 'Circle Marketplace unreachable. Please try again.', services: [] })

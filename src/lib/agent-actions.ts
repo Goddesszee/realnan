@@ -1691,13 +1691,18 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
     }
 
     case 'agent_service_search': {
-      const { discoverServices, discoverNetworkAgents, getEnabledServices } = await import('./agent-registry')
+      const { discoverServices, discoverNetworkAgents } = await import('./agent-registry')
       const query = action.params.query
       if (query.trim().toLowerCase() === 'all') {
-        const all = getEnabledServices()
+        // Live Circle Agent Marketplace first; the built-in list is used if it cannot be reached.
+        const { fetchLiveMarketplace } = await import('./agent-registry')
+        const all = await fetchLiveMarketplace()
         if (all.length === 0) return 'No services are available right now.'
-        const lines = all.slice(0, 12).map(sv => `- **${sv.name}**: ${sv.description}. ${sv.price_usdc > 0 ? `${sv.price_usdc} USDC per request` : 'Free'}`)
-        return ['**Services your agent can pay for:**', ...lines, '', 'Open Agent Wallet, then Services, to browse them all. Ask me to use one, for example "Use Perplexity Research to look up the latest USDC news".'].join('\n')
+        const clean = (t: string) => t.replace(/[*_`#\n\r]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90)
+        const price = (n: number) => n > 0 ? `${Number(n.toFixed(6))} USDC per request` : 'Free'
+        const lines = all.slice(0, 10).map(sv => `- **${clean(sv.name)}**: ${clean(sv.description)}. ${price(sv.price_usdc)}`)
+        const more = all.length > 10 ? ` There are ${all.length} in total.` : ''
+        return ['**Services your agent can pay for:**', ...lines, '', `Open Agent Wallet, then Services, to browse them all.${more} Ask me to use one, or search for a type such as "find a weather service".`].join('\n')
       }
       const agents = discoverNetworkAgents(query).slice(0, 3)
       const services = discoverServices(query, 3)
