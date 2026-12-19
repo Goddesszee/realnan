@@ -1,7 +1,10 @@
 /* eslint-disable react/purity */
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
-  Bot, Send, X, Coins, Loader2, } from 'lucide-react'
+  Send, X, Coins, Loader2, } from 'lucide-react'
+import { BotAvatar } from '../agent/BotAvatar'
+import { AgentWelcomeHero } from '../agent/AgentWelcomeHero'
+import { buildNewUserWelcome, buildReturningGreeting } from '../../lib/agent-greeting'
 import { useWriteContract, useAccount, useSwitchChain } from 'wagmi'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
@@ -107,15 +110,7 @@ export function AgentPage() {
         </button>
 
         {/* Avatar */}
-        <div style={{
-          width: 38, height: 38, borderRadius: '50%',
-          background: `linear-gradient(135deg, ${BLUE} 0%, var(--nan-blue-hover) 100%)`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          flexShrink: 0,
-          boxShadow: '0 2px 8px rgba(22,119,255,0.2)',
-        }}>
-          <Bot size={19} color="#fff" />
-        </div>
+        <BotAvatar size={40} glow />
 
         {/* Name + status */}
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -243,6 +238,39 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
 
   const [input, setInput] = useState(() => peekAgentPrefill())
   useEffect(() => { clearAgentPrefill() }, [])
+
+  // ── Welcome: the robot greets first-timers with a card and returning users once per visit ──
+  const identity = (auth?.circleWalletAddress ?? auth?.walletAddress ?? address ?? 'guest').toLowerCase()
+  const seenKey = `nan_agent_seen_${identity}`
+  const [isNewUser] = useState(() => {
+    if (useAppStore.getState().agentMessages.some(m => m.role === 'user')) return false
+    try { return !localStorage.getItem(seenKey) } catch { return false }
+  })
+  useEffect(() => {
+    if (isNewUser) return
+    const greetedKey = `nan_agent_greeted_${identity}`
+    try {
+      if (sessionStorage.getItem(greetedKey)) return
+      sessionStorage.setItem(greetedKey, '1')
+      localStorage.setItem(seenKey, '1')
+    } catch { return }
+    const st = useAppStore.getState()
+    addAgentMessage({
+      role: 'agent',
+      action: 'info',
+      content: buildReturningGreeting({
+        name: st.profile.displayName || st.nanHandle || undefined,
+        hour: new Date().getHours(),
+        mainBalance: parseFloat(st.mainWalletBalance || '0'),
+        agentProvisioned: st.agentWallet.provisioned,
+        agentBalance: parseFloat(st.agentWallet.balance_usdc || '0'),
+      }),
+    })
+  // Runs once when the chat opens.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const showWelcomeHero = isNewUser && !agentMessages.some(m => m.role === 'user')
+  const newUserWelcome = buildNewUserWelcome(useAppStore.getState().profile.displayName || useAppStore.getState().nanHandle || undefined)
   const [typing, setTyping] = useState(false)
   const [_loadingMessage, setLoadingMessage] = useState('Let me check on that...')
   const [x402Paying, setX402Paying] = useState(false)
@@ -617,6 +645,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       if (!paid) { addAgentMessage({ role:'agent', content:'Payment of 0.001 USDC required. Approve in your wallet.', action:'info' }); return }
     }
     addAgentMessage({ role:'user', content:text })
+    try { localStorage.setItem(seenKey, '1') } catch { /* storage blocked */ }
     scrollToBottom()
 
     // Choose a contextual loading message
@@ -1013,6 +1042,8 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           msOverflowStyle: 'none',
         }}
       >
+        {showWelcomeHero && <AgentWelcomeHero title={newUserWelcome.title} body={newUserWelcome.body} />}
+
         {/* Quick-action chips — only shown when conversation is fresh */}
         {agentMessages.length <= 2 && (
           <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginBottom:4 }}>
@@ -1095,10 +1126,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         )}
         {typing && (
           <div style={{ display:'flex', alignItems:'flex-end', gap:7 }}>
-            {/* NAN avatar */}
-            <div style={{ width:28, height:28, borderRadius:'50%', background:`linear-gradient(135deg,${BLUE} 0%,var(--nan-blue-hover) 100%)`, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-              <Bot size={13} color="#fff" />
-            </div>
+            <BotAvatar size={30} />
             {/* Typing bubble */}
             <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:18, borderBottomLeftRadius:4, padding:'11px 16px', display:'flex', alignItems:'center', gap:5 }}>
               <span style={{ width:7, height:7, borderRadius:'50%', background:TEXT3, display:'inline-block', animation:'nanTyping 1.2s ease-in-out infinite', animationDelay:'0s' }} />

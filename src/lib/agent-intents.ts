@@ -25,10 +25,69 @@ function normalizeChain(raw: string): string | null {
   return null
 }
 
+/** True when the message points at the Agent Wallet ("from my agent wallet", "using the agent"). */
+function mentionsAgent(lower: string): boolean {
+  return /\bagent(?:'s|’s)?\s*wallet\b|\b(?:my|the)\s+agent\b|\b(?:from|via|using|with|through)\s+(?:the\s+)?agent\b/.test(lower)
+}
+
+/** Drops a polite opener so "can you fund my agent wallet with 5 usdc" reads as a command. */
+function stripPolite(text: string): string {
+  let t = text.trim()
+  for (let i = 0; i < 3; i++) {
+    const next = t.replace(/^(?:hey|hi|hello|nan|nan ai|please|kindly|can you|could you|would you|will you|i want to|i would like to|i'd like to|i need to|help me)[\s,:]+/i, '')
+    if (next === t) break
+    t = next
+  }
+  return t
+}
+
+const AMT = String.raw`\$?(\d+(?:\.\d+)?)\s*(?:usdc|usd|dollars?)?`
+const AGENT_W = String.raw`(?:my\s+|the\s+)?agent(?:'s|’s)?\s*wallet`
+const MAIN_W = String.raw`(?:my\s+|the\s+)?(?:main|nan|primary)(?:\s*wallet)?`
+
+/** Moves money between the user's own two wallets. Returns null when the message is something else. */
+function detectWalletTransfer(text: string): { reply: string; action: Record<string, unknown> } | null {
+  const cmd = stripPolite(text)
+  const lower = cmd.toLowerCase()
+  if (/^(how|what|why|where|when|is|are|does|do|which)\b/.test(lower)) return null
+
+  // Main -> Agent: "fund my agent wallet with 10 usdc", "send 5 usdc to my agent wallet", "move 5 from main to agent wallet"
+  const fund = lower.match(new RegExp(String.raw`^(?:fund|top\s*up|topup|load|credit|charge|refill)\s+${AGENT_W}\s*(?:with|using|by|up\s+with|for)?\s*${AMT}`))
+    ?? lower.match(new RegExp(String.raw`^(?:send|transfer|move|put|add|deposit|pay)\s+${AMT}\s*(?:from\s+${MAIN_W}\s+)?(?:in)?to\s+${AGENT_W}\b`))
+  if (fund) {
+    const amount = fund[1]
+    if (Number(amount) > 0) {
+      return {
+        reply: `Ready to move ${amount} USDC from your main wallet to your Agent Wallet. Please confirm below.`,
+        action: { action: 'send_usdc', params: { toAddress: '__self:agent__', amount, note: 'Fund Agent Wallet' } },
+      }
+    }
+  }
+
+  // Agent -> Main: "withdraw 5 usdc from my agent wallet", "move 5 usdc from agent wallet to main wallet"
+  const back = lower.match(new RegExp(String.raw`^(?:withdraw|take\s+out|pull|return|send|transfer|move)\s+${AMT}\s*from\s+${AGENT_W}\s*(?:back\s+)?(?:to\s+${MAIN_W}\s*(?:wallet)?)?[.!?\s]*$`))
+    ?? lower.match(new RegExp(String.raw`^(?:withdraw|take\s+out|pull|return)\s+${AMT}\s*(?:back\s+)?(?:from\s+${AGENT_W}\s+)?to\s+${MAIN_W}\s*(?:wallet)?[.!?\s]*$`))
+  if (back) {
+    const amount = back[1]
+    if (Number(amount) > 0) {
+      return {
+        reply: `Ready to move ${amount} USDC from your Agent Wallet back to your main wallet. Please confirm below.`,
+        action: { action: 'agent_wallet_send', params: { toAddress: '__self:main__', amount, note: 'Withdraw to main wallet' } },
+      }
+    }
+  }
+  return null
+}
+
 export function detectDirectAction(message: string): { reply: string; action: Record<string, unknown> } | null {
   const text = message.trim()
   const lower = text.toLowerCase()
   const isQuestion = /^(how|what|why|where|when|can|could|is|are|does|do|which)\b/.test(lower)
+
+  // Moving money between the main wallet and the Agent Wallet (checked first: "send 5 to my agent wallet"
+  // must never be read as a send to a person called "agent wallet").
+  const transfer = detectWalletTransfer(text)
+  if (transfer) return transfer
 
   // Payment request: "create a payment request for John Fatolu, he bought 2000 usdc worth of children clothing"
   if (!isQuestion && /\bpayment request\b/.test(lower) && /\b(create|make|generate|set up|raise|new|send)\b/.test(lower)) {
@@ -81,9 +140,10 @@ export function detectDirectAction(message: string): { reply: string; action: Re
       const frequency = /day|daily/.test(f) ? 'daily' : /week/.test(f) ? 'weekly' : 'monthly'
       const short = `${recurAddr[0].slice(0, 6)}…${recurAddr[0].slice(-4)}`
       const name = `${frequency.charAt(0).toUpperCase() + frequency.slice(1)} payment to ${short}`
+      const fromAgent = mentionsAgent(lower)
       return {
-        reply: `Ready to set up a ${frequency} payment of ${amount} USDC to ${short}. Please confirm below.`,
-        action: { action: 'add_recurring', params: { name, recipient: recurAddr[0], amount, frequency } },
+        reply: `Ready to set up a ${frequency} payment of ${amount} USDC to ${short}${fromAgent ? ' from your Agent Wallet' : ''}. Please confirm below.`,
+        action: { action: fromAgent ? 'add_agent_recurring' : 'add_recurring', params: { name, recipient: recurAddr[0], amount, frequency } },
       }
     }
   }
@@ -92,7 +152,7 @@ export function detectDirectAction(message: string): { reply: string; action: Re
   if (swap) {
     const from = SWAP_TOKENS[swap[2]], to = SWAP_TOKENS[swap[3]]
     if (from && to && from !== to) {
-      const source = /agent wallet/.test(lower) ? 'agent' : 'main'
+      const source = mentionsAgent(lower) ? 'agent' : 'main'
       return {
         reply: `Ready to swap ${swap[1]} ${from} to ${to} from your ${source} wallet. Please confirm below.`,
         action: { action: 'swap_start', params: { fromToken: from, toToken: to, amount: swap[1], source } },
@@ -105,7 +165,7 @@ export function detectDirectAction(message: string): { reply: string; action: Re
     const dest = text.match(/(?:\bto\b|->|→)\s+(.+?)[.!?\s]*$/i)
     const chain = dest ? normalizeChain(dest[1]) : null
     if (chain) {
-      const fromAgent = /(?:agent wallet|from agent|from my agent)/i.test(lower)
+      const fromAgent = mentionsAgent(lower)
       return {
         reply: `Ready to bridge ${bridge[1]} USDC from Arc to ${chain}${fromAgent ? ' from your Agent Wallet' : ''}. Please confirm below.`,
         action: { action: 'bridge_start', params: { amount: bridge[1], toChain: chain, source: fromAgent ? 'agent' : 'main' } },
@@ -131,7 +191,7 @@ export function detectDirectAction(message: string): { reply: string; action: Re
   if (addr && SENDER_ADDR_RE.test(text)) return null
 
   if (addr && send && amtAnywhere && Number(amtAnywhere[1]) > 0) {
-    const fromAgent = /(?:agent wallet|from agent|from my agent)/.test(lower)
+    const fromAgent = mentionsAgent(lower)
     const short = `${addr[0].slice(0, 6)}…${addr[0].slice(-4)}`
     return {
       reply: `Ready to send ${amtAnywhere[1]} USDC to ${short} from your ${fromAgent ? 'Agent Wallet' : 'main wallet'}. Please confirm below.`,
@@ -145,15 +205,17 @@ export function detectDirectAction(message: string): { reply: string; action: Re
   // "send 20 USDC to John from my agent wallet" / "pay Ada 5 USDC from agent wallet"
   {
     const agentSendM = text.match(
-      /\b(?:send|pay|transfer)\s+\$?(\d+(?:\.\d+)?)\s*(?:usdc|usd|dollars?)?\s+to\s+([@A-Za-z][A-Za-z0-9'._\- ]{1,40}?)\s+(?:from\s+(?:my\s+)?agent\s+wallet|via\s+agent\s+wallet)/i
+      /\b(?:send|pay|transfer)\s+\$?(\d+(?:\.\d+)?)\s*(?:usdc|usd|dollars?)?\s+to\s+([@A-Za-z][A-Za-z0-9'._\- ]{1,40}?)\s+(?:from|via|using|with|through)\s+(?:my\s+|the\s+)?agent(?:'s|’s)?(?:\s*wallet)?[.!?\s]*$/i
     ) ?? text.match(
       /\b(?:send|pay|transfer)\s+(?:from\s+(?:my\s+)?agent\s+wallet\s+)?\$?(\d+(?:\.\d+)?)\s*(?:usdc|usd|dollars?)?\s+to\s+([@A-Za-z][A-Za-z0-9'._\- ]{1,40}?)\s*(?:from\s+(?:my\s+)?agent\s+wallet)?[.!?]*$/i
+    ) ?? text.match(
+      /\b(?:send|pay|transfer)\s+(?:from\s+(?:my\s+)?agent\s+wallet\s+)?\$?(\d+(?:\.\d+)?)\s*(?:usdc|usd|dollars?)?\s+from\s+(?:my\s+|the\s+)?agent(?:'s|’s)?\s*wallet\s+to\s+([@A-Za-z][A-Za-z0-9'._\- ]{1,40}?)[.!?\s]*$/i
     )
     if (!isQuestion && agentSendM) {
       const amt = agentSendM[1]
       const recipient = agentSendM[2].trim()
-      // Only fire if there is an explicit "agent wallet" mention in the original
-      if (/(?:agent wallet|from agent|from my agent)/i.test(lower)) {
+      // Only fire if there is an explicit agent mention in the original
+      if (mentionsAgent(lower)) {
         return {
           reply: `Preparing to send ${amt} USDC to ${recipient} from your Agent Wallet…`,
           action: { action: 'agent_wallet_send', params: { toAddress: recipient, amount: amt } },
@@ -163,7 +225,8 @@ export function detectDirectAction(message: string): { reply: string; action: Re
   }
 
   // Agent wallet balance / address — direct lookup without LLM round-trip
-  if (!isQuestion && /\bagent wallet\b/.test(lower) && /\b(balance|how much|funds?)\b/.test(lower)) {
+  const howTo = /^(how (?:do|can|to|should)|can i|could i|why)\b/.test(lower)
+  if (!howTo && /\bagent(?:'s|’s)?\s*wallet\b/.test(lower) && /\b(balance|how much|funds)\b/.test(lower)) {
     return { reply: 'Checking your Agent Wallet balance…', action: { action: 'agent_wallet_balance', params: {} } }
   }
   // "show agent wallet address" / "what is my agent wallet address"

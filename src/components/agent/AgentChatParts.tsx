@@ -1,7 +1,9 @@
 /* eslint-disable react/purity */
 import React, { useState, useEffect, } from 'react'
+import { BotAvatar } from './BotAvatar'
+import { extractBalances } from '../../lib/balance-text'
 import {
-  Bot, Check, Zap, Shield,
+  Check, Zap, Shield,
   Coins, Loader2, AlertTriangle, CheckCircle2,
   Clock, Sparkles, Network, Activity,
   } from 'lucide-react'
@@ -583,18 +585,6 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
 // ── Main chat tab ─────────────────────────────────────────────────────────────
 
 
-// Detects patterns like "main wallet balance: 0 usdc" or "main wallet\n0.00 usdc"
-export function extractBalances(text: string): { main?: string; agent?: string } | null {
-  const lower = text.toLowerCase()
-  // Must mention both wallets to count as a dual-balance message
-  if (!lower.includes('main') && !lower.includes('agent')) return null
-  if (!lower.includes('usdc')) return null
-  const mainMatch = lower.match(/main[^0-9]*(\d+(?:\.\d+)?)\s*usdc/)
-  const agentMatch = lower.match(/agent[^0-9]*(\d+(?:\.\d+)?)\s*usdc/)
-  if (!mainMatch && !agentMatch) return null
-  return { main: mainMatch?.[1], agent: agentMatch?.[1] }
-}
-
 export function isAddressRequest(text: string): boolean {
   const lower = text.toLowerCase()
   return lower.includes('address') && (lower.includes('agent wallet') || lower.includes('wallet address') || lower.includes('my address'))
@@ -678,15 +668,7 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
 
   return (
     <div style={{ display:'flex', alignItems:'flex-end', gap:7, paddingRight: 48 }}>
-      {/* NAN avatar — only shown on last bubble in a run */}
-      <div style={{
-        width:28, height:28, borderRadius:'50%',
-        background:`linear-gradient(135deg,${BLUE} 0%,var(--nan-blue-hover) 100%)`,
-        display:'flex', alignItems:'center', justifyContent:'center',
-        flexShrink:0,
-      }}>
-        <Bot size={13} color="#fff" />
-      </div>
+      <BotAvatar size={30} />
       <div style={{ flex:1, display:'flex', flexDirection:'column', gap:6 }}>
 
         {/* Main text bubble — hide if empty or fully replaced by a card */}

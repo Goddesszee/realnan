@@ -41,3 +41,30 @@ describe('services question', () => {
     expect(detectDirectAction('customer service hours')).toBeNull()
   })
 })
+
+describe('moving money between your own wallets', () => {
+  const act = (m: string) => detectDirectAction(m)?.action as { action: string; params: { toAddress?: string; amount?: string } } | undefined
+  test('funding the Agent Wallet from the main wallet', () => {
+    for (const m of ['fund my agent wallet with 10 usdc', 'Send 10 USDC to my agent wallet', 'move 10 usdc from my main wallet to my agent wallet', 'can you top up my agent wallet with $10']) {
+      expect(act(m)).toMatchObject({ action: 'send_usdc', params: { toAddress: '__self:agent__', amount: '10' } })
+    }
+  })
+  test('taking money back out of the Agent Wallet', () => {
+    for (const m of ['withdraw 5 usdc from my agent wallet', 'move 5 usdc from agent wallet to main wallet', 'send 5 usdc from my agent wallet to my main wallet']) {
+      expect(act(m)).toMatchObject({ action: 'agent_wallet_send', params: { toAddress: '__self:main__', amount: '5' } })
+    }
+  })
+  test('a send to a person from the Agent Wallet is not a wallet transfer', () => {
+    expect(act('send 5 usdc to John from my agent wallet')).toMatchObject({ action: 'agent_wallet_send', params: { toAddress: 'John', amount: '5' } })
+    expect(act('send 5 usdc from my agent wallet to John')).toMatchObject({ action: 'agent_wallet_send', params: { toAddress: 'John', amount: '5' } })
+    expect(act(`pay 5 usdc to ${A} using my agent`)).toMatchObject({ action: 'agent_wallet_send' })
+  })
+  test('recurring payments can come from the Agent Wallet', () => {
+    expect(name(`send 5 usdc to ${A} every week from my agent wallet`)).toBe('add_agent_recurring')
+    expect(name(`send 5 usdc to ${A} every week`)).toBe('add_recurring')
+  })
+  test('questions about the Agent Wallet are answered directly', () => {
+    expect(name('what is my agent wallet balance')).toBe('agent_wallet_balance')
+    expect(detectDirectAction('how do I fund my agent wallet')).toBeNull()
+  })
+})

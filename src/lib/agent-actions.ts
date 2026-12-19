@@ -258,7 +258,7 @@ export interface OpenFaucetAction {
 
 export interface AgentWalletSendAction {
   action: 'agent_wallet_send'
-  params: { toAddress: string; amount: string; note?: string }
+  params: { toAddress: string; amount: string; note?: string; toLabel?: string }
 }
 
 export interface AgentWalletFundAction {
@@ -823,7 +823,7 @@ export function describeAction(action: NanAction): { title: string; lines: Array
       return { title: 'Open Faucet', lines: [{ label: 'Action', value: 'Open faucet page' }] }
     case 'agent_wallet_send':
       return { title: 'Send from Agent Wallet', lines: [
-        { label: 'To', value: action.params.toAddress },
+        { label: 'To', value: action.params.toLabel ? `${action.params.toLabel} (${action.params.toAddress})` : action.params.toAddress },
         { label: 'Amount', value: `${action.params.amount} USDC` },
         ...(action.params.note ? [{ label: 'Note', value: action.params.note }] : []),
       ]}
