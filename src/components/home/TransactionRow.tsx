@@ -52,7 +52,7 @@ export function TransactionRow({ C, item, onClick, divider }: { C: NanTheme; ite
       <span style={{ position: 'relative', width: 40, height: 40, flexShrink: 0 }}>
         <TokenLogo symbol={token} size={40} radius={20} />
         {!swapLike && (
-          <span aria-hidden style={{ position: 'absolute', right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, border: `2px solid ${C.surf}`, boxSizing: 'border-box', background: st === 'failed' ? C.red : item.sign === '+' ? C.green : C.text, color: st === 'failed' || item.sign === '+' ? '#fff' : C.surf, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span aria-hidden style={{ position: 'absolute', right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, border: `2px solid ${C.surf}`, boxSizing: 'border-box', background: st === 'failed' || item.sign !== '+' ? C.red : C.green, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {item.sign === '+' ? <ArrowDownLeft size={10} strokeWidth={3} /> : <ArrowUpRight size={10} strokeWidth={3} />}
           </span>
         )}
@@ -61,7 +61,7 @@ export function TransactionRow({ C, item, onClick, divider }: { C: NanTheme; ite
         <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.3, ...ellipsis }}>{cp ? shortName(cp) : label(item)}</span>
         <span style={{ display: 'block', fontSize: 13, lineHeight: 1.3, color: st === 'failed' ? C.red : st === 'pending' ? C.gold : C.t2, ...ellipsis }}>{sub}</span>
       </span>
-      <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: item.sign === '+' ? C.green : C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
+      <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
         {formatAmount(item)}
       </span>
     </button>
