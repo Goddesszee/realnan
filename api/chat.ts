@@ -78,7 +78,7 @@ async function fetchMarketplace(query: string, baseUrl: string): Promise<Marketp
 // ── service intent classification ─────────────────────────────────────────────
 type ServiceIntent = { service_id: string; query: string } | null
 
-function classifyToService(message: string): ServiceIntent {
+function classifyOne(message: string): ServiceIntent {
   const m = message.toLowerCase()
   // Transaction commands (swap/bridge/send…) are not market-data lookups, even if they mention ETH/BTC
   if (/\b(swap|bridge|send|transfer|deposit|withdraw)\b/.test(m)) return null
@@ -86,10 +86,12 @@ function classifyToService(message: string): ServiceIntent {
     return { service_id: 'coingecko-prices', query: message }
   if (/exchange rate|usd to|dollar to|naira|ngn|gbp|forex|convert.*currency|currency.*convert|how much is.*in/.test(m))
     return { service_id: 'exchangerate-fx', query: message }
+  // Travel: a live web search gives real, current options when a search key is set; otherwise the
+  // travel services answer with their built-in estimates.
   if (/flight|cheapest flight|fly from|fly to|book.*flight|airline|ticket to|travel to.*by plane/.test(m))
-    return { service_id: 'skyscanner-flights', query: message }
+    return { service_id: process.env.SERPER_API_KEY ? 'serper-search' : 'skyscanner-flights', query: message }
   if (/hotel|accommodation|where to stay|hostel|airbnb|book.*hotel|place to stay/.test(m))
-    return { service_id: 'amadeus-hotels', query: message }
+    return { service_id: process.env.SERPER_API_KEY ? 'serper-search' : 'amadeus-hotels', query: message }
   if (/github|open source|repository|npm package|library for|code for|find.*package|find.*library/.test(m))
     return { service_id: 'github-code-search', query: message }
   if (/research|analyze|deep dive|comprehensive overview|explain in detail|compare.*options|summarize.*topic/.test(m))
@@ -99,6 +101,17 @@ function classifyToService(message: string): ServiceIntent {
   if (/search for|look up|what is the latest|current news|who is|where is|find information|tell me about/.test(m)) {
     if (process.env.SERPER_API_KEY) return { service_id: 'serper-search', query: message }
     if (process.env.BRAVE_SEARCH_API_KEY) return { service_id: 'brave-search', query: message }
+  }
+  return null
+}
+
+/** Like classifyOne, but a short follow-up ("for tomorrow", "in Lekki") continues the previous topic. */
+function classifyToService(message: string, history: { role: string; content: string }[] = []): ServiceIntent {
+  const direct = classifyOne(message)
+  if (direct) return direct
+  if (message.trim().length <= 80) {
+    const previous = history.filter(h => h.role === 'user').slice(-2).map(h => h.content).join('. ')
+    if (previous) return classifyOne(`${previous}. ${message}`)
   }
   return null
 }
@@ -113,7 +126,11 @@ async function callExecute(service_id: string, query: string, baseUrl: string): 
     })
     if (!r.ok) return null
     const d = await r.json() as { result?: string }
-    return d.result ?? null
+    if (!d.result) return null
+    // "No SERPER_API_KEY configured" is a setup note for the developer, not data.
+    if (/^No [A-Z_]+ configured|requires [A-Z_]+_KEY/.test(d.result)) return null
+    // Keep estimates but drop the "_Add X_API_KEY for live results_" line.
+    return d.result.split('\n').filter(l => !/_Add [A-Z_]+_(?:API_)?KEY/.test(l)).join('\n').trim()
   } catch { return null }
 }
 
@@ -437,6 +454,7 @@ Open faucet (get free testnet USDC):
 **Sending, bridging and swapping from the main wallet works for EVERY login type** (email, Google, passkey, MetaMask). The app picks the correct signing path itself. Always emit send_usdc, bridge_start, swap_start (and gateway_start for Gateway). The ucw_* actions are accepted as aliases but you should not need them.
 **Agent Wallet**: use agent_wallet_send for agent wallet sends, agent_wallet_balance to check balance, agent_wallet_fund to open funding, agent_service_search to find services, agent_service_pay to hire a service.
 
+**NO "PLEASE HOLD ON"**: you cannot run a search or look something up after you reply. Never write "I will search", "let me look", or "please hold on". If LIVE DATA is below, answer from it now. If it is not, answer now from what you know, say plainly that live prices or availability are not available, and name where to check. A short follow-up such as a date or a place continues the previous question.
 **NEVER SAY YOU WILL DO SOMETHING WITHOUT DOING IT**: if you tell the user you will create / send / schedule / swap / bridge / set up anything, the SAME reply MUST end with the matching nan-action block. If a required detail is missing (recipient address, amount), ask for it instead of saying "please hold on".
 **PAYMENT REQUEST rule**: user says "create a payment request for <name> … <amount>" → emit create_payment_request with title (what it is for), amount and payerName. The app returns the shareable link automatically.
 **RECURRING rule**: user wants a repeating payment (daily/weekly/monthly) to a 0x address → emit add_recurring (it appears in the Recurring dashboard). If no address is given, ask for it.
@@ -623,7 +641,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   let liveServiceResult: string | null = null
   let liveServiceId: string | null = null
   if (!marketplaceQuery) {
-    const intent = classifyToService(message)
+    const intent = classifyToService(message, history)
     if (intent) {
       liveServiceResult = await callExecute(intent.service_id, intent.query, baseUrl)
       liveServiceId = intent.service_id

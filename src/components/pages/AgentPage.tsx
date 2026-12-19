@@ -57,6 +57,49 @@ const USDC_TRANSFER_ABI = [{
 }] as const
 
 
+/**
+ * The planner answers "__EXECUTE__:<service id>" when a service should be called. This makes the call
+ * (trying a live search first when the planned service is not switched on) and returns the text for
+ * the chat, so the raw marker never reaches the screen.
+ */
+async function resolveServiceSentinel(result: string, query: string): Promise<string> {
+  const m = result.match(/^__EXECUTE__:([a-z0-9-]+)$/i)
+  if (!m) return result
+  const planned = m[1]
+  // The offline planner can pick the wrong service (a news question once went to weather), so the
+  // wording of the question decides first and the planned service is only a last resort.
+  const wantsHotel = /\b(hotel|hotels|accommodation|hostel|where to stay|place to stay)\b/i.test(query)
+  const wantsFlight = /\b(flight|flights|airline|fly)\b/i.test(query)
+  const wantsWeather = /\b(weather|forecast|temperature|rain|climate)\b/i.test(query)
+  const wantsWebSearch = /\b(news|latest|headlines|search|look up|who is|what is|tell me about)\b/i.test(query)
+  const order = Array.from(new Set(
+    wantsHotel ? ['serper-search', 'amadeus-hotels']
+      : wantsFlight ? ['serper-search', 'skyscanner-flights']
+        : wantsWeather ? ['openweather-data', 'serper-search']
+          : wantsWebSearch ? ['serper-search', 'brave-search']
+            : [planned, 'serper-search', 'brave-search'],
+  ))
+  const notSetUp = /API_KEY|API_SECRET|not configured/i
+  let estimate: string | null = null
+  for (const id of order) {
+    try {
+      const r = await fetch('/api/agent-execute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service_id: id, query }),
+      })
+      const d = await r.json().catch(() => ({})) as { result?: string }
+      const text = d.result
+      if (!r.ok || !text) continue
+      if (!notSetUp.test(text)) return text
+      // A service that answers with an estimate plus a developer note: keep the estimate, drop the note.
+      if (/estimate/i.test(text) && !estimate) estimate = text.split('\n').filter(l => !/API_KEY|API_SECRET/i.test(l)).join('\n').trim()
+    } catch { /* try the next service */ }
+  }
+  if (estimate) return `${estimate}\n\nThese are estimates, not live prices.`
+  return "I couldn't get live results for that right now. Please try again later."
+}
+
 export function AgentPage() {
   const [tab, setTab] = useState<AgentTab>('chat')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -248,13 +291,15 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
   })
   useEffect(() => {
     if (isNewUser) return
-    const greetedKey = `nan_agent_greeted_${identity}`
+    const greetedKey = 'nan_agent_greeted'
     try {
       if (sessionStorage.getItem(greetedKey)) return
       sessionStorage.setItem(greetedKey, '1')
       localStorage.setItem(seenKey, '1')
     } catch { return }
     const st = useAppStore.getState()
+    const lastWelcome = [...st.agentMessages].reverse().find(m => m.role === 'agent' && m.content.startsWith('Welcome back'))
+    if (lastWelcome && Date.now() - new Date(lastWelcome.timestamp).getTime() < 30 * 60_000) return
     addAgentMessage({
       role: 'agent',
       action: 'info',
@@ -546,7 +591,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       const orchResult = await orchestrate(text, policy, (update: OrchestrationUpdate) => {
         updateLast({ label: update.message, status: update.step === 'error' ? 'error' : 'running' })
       }, svc.service_id)
-      if (orchResult.result) finalResult = orchResult.result
+      if (orchResult.result) finalResult = await resolveServiceSentinel(orchResult.result, text)
     } catch { /* use default result */ }
 
     updateLast({ label: 'Service complete', detail: finalResult.slice(0, 80), status: 'done' })
@@ -786,7 +831,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         const serviceLabel = res.service_used ? (SERVICE_LABELS[res.service_used] ?? res.service_used) : undefined
         addAgentMessage({
           role: 'agent',
-          content: clean || res.reply,
+          content: clean || (/__[A-Z_]+__/.test(res.reply) ? "I couldn't finish that just now. Please try again." : res.reply),
           action: 'info',
           serviceSource: serviceLabel,
           marketplaceServices: res.marketplace_services,

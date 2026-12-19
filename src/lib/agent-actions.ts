@@ -1728,7 +1728,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
         const r = await fetch('/api/agent-execute', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ serviceId, query }),
+          body: JSON.stringify({ service_id: serviceId, query }),
         })
         if (!r.ok) throw new Error(`Service error ${r.status}`)
         const d = await r.json() as { result?: string }
