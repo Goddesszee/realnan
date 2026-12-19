@@ -60,7 +60,7 @@ export function SafeSalePage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, minHeight: 0, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: '#fff' }}>Sell Safely</h1>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: '#fff' }}>Sell Safely</h1>
             <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Secure payments for buyers and sellers</div>
           </div>
         </div>

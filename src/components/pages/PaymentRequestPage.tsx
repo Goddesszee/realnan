@@ -154,7 +154,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
           <div style={{ width: 64, height: 64, borderRadius: '50%', background: SURFACE, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <Check size={28} color={BLACK} />
           </div>
-          <h1 style={{ fontSize: 26, fontWeight: 700, color: BLACK, fontFamily: FONT, marginBottom: 8 }}>Payment sent</h1>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: BLACK, fontFamily: FONT, marginBottom: 8 }}>Payment sent</h1>
           <p style={{ fontSize: 16, color: TEXT2, marginBottom: 24 }}>
             {formatUSDC(parseFloat(amount))} USDC sent to {formatAddress(params.to)}
           </p>

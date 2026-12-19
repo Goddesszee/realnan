@@ -47,7 +47,7 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Order details</h1>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Order details</h1>
             <div style={{ fontSize: 13, color: C.t3, marginTop: 1 }}>{orderRef(id)}</div>
           </div>
         </div>

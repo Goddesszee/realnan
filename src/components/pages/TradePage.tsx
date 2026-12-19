@@ -250,6 +250,12 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
       padding: '8px 0 40px',
       fontFamily: 'var(--nan-font)',
     }}>
+      {/* Page heading, same style as Send and Add money */}
+      <div style={{ margin: '0 0 14px', padding: '0 2px' }}>
+        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: c.text }}>Trade</h1>
+        <div style={{ fontSize: 13, color: c.t3, marginTop: 1 }}>Swap tokens or move USDC across chains</div>
+      </div>
+
       {/* Unified card — header + content in one surface */}
       <div style={{
         background: c.surf,

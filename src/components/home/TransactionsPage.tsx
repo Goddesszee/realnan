@@ -57,7 +57,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
             <button ref={backRef} onClick={onClose} aria-label="Back" className="nan-home-hit" style={{ width: 40, height: 40, marginLeft: -10, borderRadius: 20, border: 'none', background: 'transparent', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <ChevronLeft size={24} />
             </button>
-            <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: C.text }}>Transactions</h1>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', color: C.text }}>Transactions</h1>
           </div>
 
           <label style={{ marginTop: 10, height: 42, borderRadius: R.control, background: C.surf2, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', color: C.t3 }}>

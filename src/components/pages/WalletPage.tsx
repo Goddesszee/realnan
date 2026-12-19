@@ -1413,7 +1413,7 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
         }}>
           <X size={22} color="var(--nan-text)" />
         </button>
-        <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--nan-text)', marginLeft: 12, letterSpacing: '-0.02em' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--nan-text)', marginLeft: 12, letterSpacing: '-0.02em' }}>
           Receive
         </h1>
       </div>

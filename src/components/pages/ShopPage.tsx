@@ -54,7 +54,7 @@ export function ShopPage({ shop: payload }: { shop: string }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
               <span style={{ width: 44, height: 44, borderRadius: 14, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><ShoppingBag size={22} /></span>
               <div style={{ minWidth: 0 }}>
-                <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: C.text, overflowWrap: 'anywhere' }}>{shop.t || 'Shop'}</h1>
+                <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: C.text, overflowWrap: 'anywhere' }}>{shop.t || 'Shop'}</h1>
                 <div style={{ fontSize: 13, color: C.t3, marginTop: 2 }}>Seller {shortName(shop.m)}</div>
               </div>
             </div>

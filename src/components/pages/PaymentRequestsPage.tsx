@@ -169,7 +169,7 @@ function ListView({
       {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 0 16px' }}>
         <div>
-          <h1 style={{ fontSize: 26, fontWeight: 700, color: C.text, margin: 0, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: C.text, margin: 0, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
             Payment Requests
           </h1>
           <p style={{ fontSize: 13, color: C.t3, marginTop: 3, marginBottom: 0 }}>
