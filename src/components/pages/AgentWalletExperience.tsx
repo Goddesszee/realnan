@@ -22,8 +22,8 @@ import {
   Wallet, Shield, Zap, BarChart3,
   Copy, Check, ChevronDown, ChevronRight,
   RefreshCw, AlertTriangle, Coins, Clock,
-  CheckCircle, Wifi, Mail, Loader, X as XIcon,
-  Info, ExternalLink, ArrowDownToLine, Send,
+  CheckCircle, Wifi, Mail, Loader,
+  Info, ExternalLink, ArrowDownToLine, Send, Settings,
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { executeWithGuard } from '../../lib/circle-execute'
@@ -1078,7 +1078,7 @@ function ActionDrawer({ view, agentAddress, onClose, C }: {
       role="dialog"
       aria-modal="true"
       aria-label={DRAWER_TITLES[view]}
-      style={{ position: 'fixed', inset: 0, zIndex: 1000, background: C.bg ?? 'var(--nan-bg)', display: 'flex', justifyContent: 'center' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 1100, background: C.bg ?? 'var(--nan-bg)', display: 'flex', justifyContent: 'center' }}
     >
       <div style={{
         width: '100%', maxWidth: 560, height: '100%',
@@ -1098,6 +1098,96 @@ function ActionDrawer({ view, agentAddress, onClose, C }: {
         </div>
       </div>
     </div>
+  )
+}
+
+// Settings: limits, what the agent may do, and wallet details live here, off the main screen.
+function AgentSettingsPage({ C, onClose, onLimits, onCapabilities, onDisconnect, chainLabel, createdLabel }: {
+  C: ReturnType<typeof useNanTheme>
+  onClose: () => void
+  onLimits: () => void
+  onCapabilities: () => void
+  onDisconnect: () => void
+  chainLabel: string
+  createdLabel: string
+}) {
+  const { agentWallet, agentPermissions } = useAppStore()
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const keys = ['canSend', 'canPayServices', 'canRecurring', 'canBridge', 'canSwap'] as const
+  const enabledCount = keys.filter(k => agentPermissions[k] !== false).length
+  const row = { width: '100%', minHeight: 64, padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' } as const
+  const title = { display: 'block', fontSize: 15.5, fontWeight: 600, color: C.text } as const
+  const sub = { display: 'block', fontSize: 12.5, color: C.t3, marginTop: 1 } as const
+
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Agent wallet settings" style={{ position: 'fixed', inset: 0, zIndex: 1000, background: C.bg, display: 'flex', justifyContent: 'center', overflowY: 'auto', fontFamily: F }}>
+      <div style={{ width: '100%', maxWidth: 560, padding: '8px 16px max(32px, env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, marginBottom: 10 }}>
+          <button onClick={onClose} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <ArrowLeft size={20} color={C.text} />
+          </button>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Settings</h1>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <button onClick={onLimits} style={row}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+              <Shield size={20} color={BLUE} strokeWidth={1.9} />
+              <span style={{ minWidth: 0 }}>
+                <span style={title}>Spending limits</span>
+                <span style={sub}>{agentPermissions.perTxLimit > 0 ? `${agentPermissions.perTxLimit} per payment` : 'No per-payment limit'}{agentPermissions.dailyLimit > 0 ? ` · ${agentPermissions.dailyLimit} per day` : ''}</span>
+              </span>
+            </span>
+            <ChevronRight size={18} color={C.t3} />
+          </button>
+
+          <button onClick={onCapabilities} style={row}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+              <Zap size={20} color={BLUE} strokeWidth={1.9} />
+              <span style={{ minWidth: 0 }}>
+                <span style={title}>What your agent can do</span>
+                <span style={sub}>{enabledCount} of {keys.length} allowed</span>
+              </span>
+            </span>
+            <ChevronRight size={18} color={C.t3} />
+          </button>
+
+          <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, overflow: 'hidden' }}>
+            <button onClick={() => setDetailsOpen(o => !o)} aria-expanded={detailsOpen} style={{ ...row, border: 'none', borderRadius: 0, background: 'transparent' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <Info size={20} color={BLUE} strokeWidth={1.9} />
+                <span style={title}>About this wallet</span>
+              </span>
+              {detailsOpen ? <ChevronDown size={18} color={C.t3} /> : <ChevronRight size={18} color={C.t3} />}
+            </button>
+            {detailsOpen && (
+              <div style={{ padding: '0 16px 4px', borderTop: `1px solid ${C.bdr}` }}>
+                <InfoRow label="Wallet address" value={agentWallet.address ?? '-'}  mono C={C} />
+                <InfoRow label="Wallet ID"      value={agentWallet.walletId ?? '-'} mono C={C} />
+                <InfoRow label="Network"        value={chainLabel}                        C={C} />
+                <InfoRow label="Asset"          value="USDC"                              C={C} />
+                <InfoRow label="Account type"   value={agentWallet.accountType ?? '-'}    C={C} />
+                <InfoRow label="Wallet status"  value={agentWallet.walletState ?? 'LIVE'} C={C} />
+                <InfoRow label="Infrastructure" value="Circle Agent Stack"                C={C} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0' }}>
+                  <span style={{ fontSize: 12, color: C.t2 }}>Created</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{createdLabel}</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <button onClick={onDisconnect} style={{ width: '100%', minHeight: 52, marginTop: 28, background: 'none', border: 'none', borderRadius: 12, fontSize: 14.5, fontWeight: 600, color: RED, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, WebkitTapHighlightColor: 'transparent' }}>
+          <AlertTriangle size={15} color={RED} strokeWidth={2} />
+          Disconnect Agent Wallet
+        </button>
+        <div style={{ fontSize: 12.5, color: C.t3, textAlign: 'center', lineHeight: 1.5 }}>
+          Your wallet and funds remain safe. Reconnect any time by logging in again.
+        </div>
+      </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -1188,7 +1278,7 @@ const PRIMARY_TABS: { id: DashTab; label: string }[] = [
   { id: 'activity', label: 'Activity' },
 ]
 
-function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme>; onDisconnect: () => void }) {
+function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof useNanTheme>; onDisconnect: () => void; onBack: () => void }) {
   const { agentWallet, setAgentWallet, agentSpendLog, activity, recurringTasks, setActiveView, agentPermissions, setAgentPermissions, auth } = useAppStore()
   // Detect if agent wallet shares the same address as the main NAN wallet
   // (affects users who set up the agent wallet before the refId='agent' fix)
@@ -1206,8 +1296,8 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
   }
   const [refreshing, setRefreshing]   = useState(false)
   const [copied, setCopied]           = useState(false)
-  const [detailsOpen, setDetailsOpen] = useState(false)
   const [policyOpen, setPolicyOpen]   = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [drawerView, setDrawerView]   = useState<DrawerView>(null)
 
   const totalSpent = agentSpendLog.reduce((s, e) => s + e.amount_usdc, 0)
@@ -1289,6 +1379,17 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
 
   return (
     <div style={{ fontFamily: F, width: '100%', maxWidth: '100%', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.bg }}>
+
+      {/* ── Top bar: back, title, settings ───────────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px', minHeight: 60, flexShrink: 0 }}>
+        <button onClick={onBack} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+          <ArrowLeft size={20} color={C.text} />
+        </button>
+        <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Agent Wallet</h1>
+        <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+          <Settings size={20} color={C.text} />
+        </button>
+      </div>
 
       {/* ── Migration notice: agent address = main address (pre-fix users) ─── */}
       {sameAddressAsMain && !migDismissed && (
@@ -1594,18 +1695,6 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
             )
           })()}
 
-          {/* ── Spending limit ────────────────────────────────────────────────── */}
-          <button onClick={() => setPolicyOpen(true)} style={{ width: '100%', minHeight: 60, padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-              <Shield size={20} color={BLUE} strokeWidth={1.9} />
-              <span style={{ minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>Spending limits</span>
-                <span style={{ display: 'block', fontSize: 12.5, color: C.t3, marginTop: 1 }}>{agentPermissions.perTxLimit > 0 ? `${agentPermissions.perTxLimit} per payment` : 'No per-payment limit'}{agentPermissions.dailyLimit > 0 ? ` · ${agentPermissions.dailyLimit} per day` : ''}</span>
-              </span>
-            </span>
-            <ChevronRight size={18} color={C.t3} />
-          </button>
-
           {/* ── Pending recurring payments ──────────────────────────────────────── */}
           {(() => {
             const pending = recurringTasks.filter(t => t.active && t.frequency !== 'manual' && t.nextRunAt)
@@ -1640,63 +1729,6 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
             )
           })()}
 
-          {/* ── What your agent can do ─────────────────────────────────────────── */}
-          {(() => {
-            const perms = agentPermissions
-            const keys = ['canSend', 'canPayServices', 'canRecurring', 'canBridge', 'canSwap'] as const
-            const enabledCount = keys.filter(k => perms[k] !== false).length
-            return (
-              <button onClick={() => setDrawerView('capabilities')} style={{ width: '100%', minHeight: 60, padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                  <Zap size={20} color={BLUE} strokeWidth={1.9} />
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>What your agent can do</span>
-                    <span style={{ display: 'block', fontSize: 12.5, color: C.t3, marginTop: 1 }}>{enabledCount} of {keys.length} allowed</span>
-                  </span>
-                </span>
-                <ChevronRight size={18} color={C.t3} />
-              </button>
-            )
-          })()}
-
-          {/* ── Wallet details (collapsible) ───────────────────────────────────── */}
-          <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, overflow: 'hidden' }}>
-            <button
-              onClick={() => setDetailsOpen(o => !o)}
-              style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 60, padding: '0 16px', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Info size={20} color={BLUE} strokeWidth={1.9} />
-                <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Wallet details</span>
-              </div>
-              {detailsOpen ? <ChevronDown size={14} color={C.t3} /> : <ChevronRight size={14} color={C.t3} />}
-            </button>
-            {detailsOpen && (
-              <div style={{ padding: '0 16px 4px', borderTop: `1px solid ${C.bdr}` }}>
-                <InfoRow label="Wallet address" value={agentWallet.address ?? '-'}  mono C={C} />
-                <InfoRow label="Wallet ID"      value={agentWallet.walletId ?? '-'} mono C={C} />
-                <InfoRow label="Network"        value={chainLabel}                        C={C} />
-                <InfoRow label="Asset"          value="USDC"                              C={C} />
-                <InfoRow label="Account type"   value={agentWallet.accountType ?? '-'}    C={C} />
-                <InfoRow label="Wallet status"  value={agentWallet.walletState ?? 'LIVE'} C={C} />
-                <InfoRow label="Infrastructure" value="Circle Agent Stack"                C={C} />
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0' }}>
-                  <span style={{ fontSize: 12, color: C.t2 }}>Created</span>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{createdLabel}</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* ── Disconnect ────────────────────────────────────────────────────── */}
-          <button onClick={onDisconnect} style={{ width: '100%', minHeight: 48, background: 'none', border: 'none', borderRadius: 12, fontSize: 13.5, fontWeight: 600, color: RED, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, WebkitTapHighlightColor: 'transparent' }}>
-            <AlertTriangle size={13} color={RED} strokeWidth={2} />
-            Disconnect Agent Wallet
-          </button>
-          <div style={{ fontSize: 11, color: C.t3, textAlign: 'center', paddingBottom: 8 }}>
-            Your wallet and funds remain safe. Reconnect any time by logging in again.
-          </div>
-
         </div>
       )}
 
@@ -1708,6 +1740,18 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
           onClose={closeWelcome}
           onFund={() => { closeWelcome(); setDrawerView('fund') }}
           onLimits={() => { closeWelcome(); setPolicyOpen(true) }}
+        />
+      )}
+
+      {settingsOpen && (
+        <AgentSettingsPage
+          C={C}
+          onClose={() => setSettingsOpen(false)}
+          onLimits={() => setPolicyOpen(true)}
+          onCapabilities={() => setDrawerView('capabilities')}
+          onDisconnect={() => { setSettingsOpen(false); onDisconnect() }}
+          chainLabel={chainLabel}
+          createdLabel={createdLabel}
         />
       )}
 
@@ -2069,15 +2113,6 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
         {showBack && (
           <BackButton onBack={() => { if (screen === 'setup') setScreen('edu'); else setActiveView(backView) }} C={C} />
         )}
-        {screen === 'dashboard' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, paddingTop: 4 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 10, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Wallet size={17} color={BLUE} strokeWidth={1.8} />
-            </div>
-            <span style={{ fontSize: 16, fontWeight: 800, color: C.text }}>Agent Wallet</span>
-          </div>
-        )}
-
         {/* Warn when Circle credentials are not configured — agent wallet will fail without them */}
         {!CIRCLE_API_CONFIGURED && screen !== 'dashboard' && (
           <div style={{ display: 'flex', gap: 10, padding: '12px 14px', background: 'rgba(255,149,0,0.08)', border: '1px solid rgba(255,149,0,0.25)', borderRadius: 12, marginBottom: 16 }}>
@@ -2098,7 +2133,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
         {screen === 'setup'        && <SetupScreen       onCreate={() => { void handleProvision() }} C={C} />}
         {screen === 'creating'     && <CreatingScreen    C={C} statusMsg={statusMsg} />}
         {screen === 'success'      && <SuccessScreen     address={newAddress} walletId={newWalletId} onDashboard={() => setScreen('dashboard')} C={C} />}
-        {screen === 'dashboard'    && <DashboardScreen   C={C} onDisconnect={() => {
+        {screen === 'dashboard'    && <DashboardScreen   C={C} onBack={() => setActiveView(backView)} onDisconnect={() => {
           if (!window.confirm('Disconnect your Agent Wallet from this device? Your wallet and funds are safe. You can reconnect by logging in again.')) return
           setAgentWallet({ provisioned: false, address: undefined, walletId: undefined, balance_usdc: '0', userToken: undefined, lastRefreshed: undefined })
           try { sessionStorage.removeItem('aw_login_res') } catch { /* ignore */ }
