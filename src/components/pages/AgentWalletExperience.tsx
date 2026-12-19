@@ -29,6 +29,8 @@ import { useAppStore } from '../../store/appStore'
 import { executeWithGuard } from '../../lib/circle-execute'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { AgentRecurringTab } from './AgentRecurringTab'
+import { AgentRobot } from './AgentRobot'
+import { AgentChat } from './AgentPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { syncAgentWallet } from '../../hooks/useBackendSync'
 import { LocalWorth } from '../ui/LocalWorth'
@@ -1109,10 +1111,91 @@ function ActionDrawer({ view, agentAddress, onClose, C }: {
   )
 }
 
-type DashTab = 'overview' | 'activity'
+type AgentStore = ReturnType<typeof useAppStore.getState>
+
+interface AgentRow {
+  key: string
+  time: number
+  label: string
+  sublabel: string
+  amount: string
+  amountColor: string
+  sign: string
+  txHash?: string
+  status?: string
+  paid?: boolean
+}
+
+// Everything the agent has done: service payments plus sends and recurring runs it started.
+function buildAgentRows(agentSpendLog: AgentStore['agentSpendLog'], activity: AgentStore['activity']): AgentRow[] {
+  return [
+    ...agentSpendLog.map(e => ({
+      key:         e.id,
+      time:        new Date(e.timestamp).getTime(),
+      label:       e.service_name,
+      sublabel:    'Service payment',
+      amount:      e.amount_usdc.toFixed(4),
+      amountColor: AMBER,
+      sign:        '-',
+      txHash:      e.txId,
+      paid:        e.paid,
+    })),
+    ...activity.filter(a => a.agentInitiated).map(a => ({
+      key:         a.id,
+      time:        new Date(a.timestamp).getTime(),
+      label:       a.description || a.type,
+      sublabel:    a.type === 'sent' ? 'Agent Send' : 'Agent Payment',
+      amount:      String(a.amount),
+      amountColor: a.sign === '+' ? GREEN : RED,
+      sign:        a.sign,
+      txHash:      a.txHash,
+      status:      a.status,
+    })),
+  ].sort((a, b) => b.time - a.time)
+}
+
+const welcomeKey = (id: string) => `nan_agent_welcome_${id.toLowerCase()}`
+
+// Shown once, right after the agent wallet is created.
+function AgentWelcome({ C, onClose, onFund, onLimits }: { C: ReturnType<typeof useNanTheme>; onClose: () => void; onFund: () => void; onLimits: () => void }) {
+  const steps = [
+    { n: '1', text: 'Add some USDC so I can get to work.' },
+    { n: '2', text: 'Set spending limits so I always stay in budget.' },
+    { n: '3', text: 'Chat with me to pay, send or swap by typing.' },
+  ]
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Welcome to your Agent Wallet"
+      style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
+      onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div style={{ width: '100%', maxWidth: 520, background: C.bg, borderRadius: '24px 24px 0 0', padding: '8px 22px max(26px, env(safe-area-inset-bottom))', boxSizing: 'border-box', textAlign: 'center' }}>
+        <div style={{ margin: '0 auto 6px', width: 40, height: 4, borderRadius: 2, background: C.bdr }} />
+        <div style={{ margin: '10px 0 2px' }}><AgentRobot size={120} mood="wave" label="Your agent robot waving hello" /></div>
+        <div style={{ fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Hi! I'm your agent.</div>
+        <div style={{ fontSize: 15, color: C.t2, margin: '6px 0 18px', lineHeight: 1.45 }}>Your Agent Wallet is ready. I can pay for things and move money for you, always inside the limits you choose.</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left', marginBottom: 20 }}>
+          {steps.map(st => (
+            <div key={st.n} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span style={{ width: 28, height: 28, borderRadius: 14, background: C.surf2, color: BLUE, fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{st.n}</span>
+              <span style={{ fontSize: 15, color: C.text, lineHeight: 1.4 }}>{st.text}</span>
+            </div>
+          ))}
+        </div>
+        <button onClick={onFund} style={{ width: '100%', minHeight: 54, border: 'none', borderRadius: 16, background: BLUE, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>Add money</button>
+        <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+          <button onClick={onLimits} style={{ flex: 1, minHeight: 50, border: `1px solid ${C.bdr}`, borderRadius: 16, background: C.surf, color: C.text, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Set limits</button>
+          <button onClick={onClose} style={{ flex: 1, minHeight: 50, border: 'none', borderRadius: 16, background: 'none', color: C.t2, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Maybe later</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+type DashTab = 'overview' | 'ask' | 'activity'
 
 const PRIMARY_TABS: { id: DashTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'ask',      label: 'Ask NAN' },
   { id: 'activity', label: 'Activity' },
 ]
 
@@ -1123,7 +1206,21 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
   const mainAddr = (auth?.circleWalletAddress ?? auth?.walletAddress ?? '').toLowerCase()
   const agentAddr = (agentWallet.address ?? '').toLowerCase()
   const sameAddressAsMain = !!(mainAddr && agentAddr && mainAddr === agentAddr)
-  const [dashTab, setDashTab]         = useState<DashTab>('overview')
+  const [dashTab, setDashTab]         = useState<DashTab>(() => {
+    try {
+      const t = sessionStorage.getItem('nan_agent_tab')
+      if (t === 'ask') { sessionStorage.removeItem('nan_agent_tab'); return 'ask' }
+    } catch { /* storage blocked */ }
+    return 'overview'
+  })
+  const welcomeId = agentWallet.walletId ?? agentWallet.address ?? ''
+  const [welcomeOpen, setWelcomeOpen] = useState(() => {
+    try { return !!welcomeId && !localStorage.getItem(welcomeKey(welcomeId)) } catch { return false }
+  })
+  const closeWelcome = () => {
+    try { localStorage.setItem(welcomeKey(welcomeId), '1') } catch { /* storage blocked */ }
+    setWelcomeOpen(false)
+  }
   const [refreshing, setRefreshing]   = useState(false)
   const [copied, setCopied]           = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -1239,13 +1336,14 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
 
       {/* ── Scrollable content ──────────────────────────────────────────────── */}
       <div style={{
-        flex: 1, overflowY: 'auto', overflowX: 'hidden',
+        flex: 1, overflowY: dashTab === 'ask' ? 'hidden' : 'auto', overflowX: 'hidden',
         padding: '4px 16px 0',
         paddingBottom: 'max(120px, calc(env(safe-area-inset-bottom) + 100px))',
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',
         boxSizing: 'border-box',
       }}>
 
+      {dashTab !== 'ask' && (<>
       {/* ── Balance ─────────────────────────────────────────────────────── */}
       <div style={{ textAlign: 'center', padding: '18px 0 20px' }}>
         <div style={{ fontSize: 14, color: C.t2, marginBottom: 6 }}>Agent Wallet balance</div>
@@ -1333,6 +1431,7 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
           </div>
         )
       })()}
+      </>)}
 
       {/* ── Tabs ──────────────────────────────────────────────────────────── */}
       <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 14 }}>
@@ -1350,51 +1449,20 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
         })}
       </div>
 
+      {/* ══ ASK NAN TAB ═══════════════════════════════════════════════════════ */}
+      {dashTab === 'ask' && (
+        <div style={{ height: 'calc(100dvh - 236px - env(safe-area-inset-bottom))', minHeight: 360, display: 'flex', flexDirection: 'column', borderRadius: 20, overflow: 'hidden', background: '#fff', border: `1px solid ${C.bdr}` }}>
+          <AgentChat onNavigate={(page) => setActiveView(page)} />
+        </div>
+      )}
+
       {/* ══ ACTIVITY TAB ══════════════════════════════════════════════════════ */}
       {dashTab === 'activity' && (() => {
         // Agent Wallet activity only — main wallet activity lives in the main Activity page.
         // agentSpendLog = service payments; activity entries with agentInitiated = send/recurring txs.
         const ARC_EXPLORER = 'https://explorer.arc.io'
 
-        type AgentRow = {
-          key: string
-          time: number
-          label: string
-          sublabel: string
-          amount: string
-          amountColor: string
-          sign: string
-          txHash?: string
-          status?: string
-          paid?: boolean
-        }
-
-        const rows: AgentRow[] = [
-          // Service spend entries from agentSpendLog
-          ...agentSpendLog.map(e => ({
-            key:          e.id,
-            time:         new Date(e.timestamp).getTime(),
-            label:        e.service_name,
-            sublabel:     'Service payment',
-            amount:       e.amount_usdc.toFixed(4),
-            amountColor:  AMBER,
-            sign:         '-',
-            txHash:       e.txId,
-            paid:         e.paid,
-          })),
-          // Sent / recurring txs from main activity store that were agent-initiated
-          ...activity.filter(a => a.agentInitiated).map(a => ({
-            key:         a.id,
-            time:        new Date(a.timestamp).getTime(),
-            label:       a.description || a.type,
-            sublabel:    a.type === 'sent' ? 'Agent Send' : 'Agent Payment',
-            amount:      String(a.amount),
-            amountColor: a.sign === '+' ? GREEN : RED,
-            sign:        a.sign,
-            txHash:      a.txHash,
-            status:      a.status,
-          })),
-        ].sort((a, b) => b.time - a.time)
+        const rows = buildAgentRows(agentSpendLog, activity)
 
         // Group by date
         const groups: Map<string, AgentRow[]> = new Map()
@@ -1501,6 +1569,56 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
       {/* ══ OVERVIEW TAB ══════════════════════════════════════════════════════ */}
       {dashTab === 'overview' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+
+          {/* ── Robot greeter ─────────────────────────────────────────────────── */}
+          {(() => {
+            const rows = buildAgentRows(agentSpendLog, activity)
+            const msg = balance <= 0
+              ? 'My wallet is empty. Add some USDC and I will get to work.'
+              : rows.length === 0
+                ? 'I am ready. Ask me to pay, send or swap for you.'
+                : `I have handled ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'} so far. What next?`
+            return (
+              <>
+                <button onClick={() => setDashTab('ask')} style={{ width: '100%', minHeight: 84, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
+                  <AgentRobot size={60} mood="idle" />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.35 }}>{msg}</span>
+                    <span style={{ display: 'block', fontSize: 13, color: BLUE, fontWeight: 600, marginTop: 4 }}>Chat with NAN AI</span>
+                  </span>
+                  <ChevronRight size={18} color={C.t3} />
+                </button>
+
+                {/* ── Recent activity ─────────────────────────────────────────── */}
+                <section aria-label="Recent agent activity" style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 6px' }}>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Recent activity</span>
+                    {rows.length > 0 && (
+                      <button onClick={() => setDashTab('activity')} style={{ minHeight: 44, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: 600, color: BLUE }}>See all</button>
+                    )}
+                  </div>
+                  {rows.length === 0 ? (
+                    <div style={{ padding: '6px 16px 18px', fontSize: 13.5, color: C.t3, lineHeight: 1.5 }}>Nothing yet. Payments your agent makes will show up here.</div>
+                  ) : (
+                    <div style={{ padding: '0 16px 6px' }}>
+                      {rows.slice(0, 4).map((r, i, arr) => (
+                        <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, borderBottom: i === arr.length - 1 ? 'none' : `1px solid ${C.bdr}` }}>
+                          <span style={{ width: 36, height: 36, borderRadius: 18, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            {r.sublabel === 'Service payment' ? <Zap size={16} color={BLUE} /> : <Send size={16} color={BLUE} />}
+                          </span>
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
+                            <span style={{ display: 'block', fontSize: 12.5, color: C.t3 }}>{r.sublabel} · {new Date(r.time).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
+                          </span>
+                          <span style={{ fontSize: 14.5, fontWeight: 700, color: r.amountColor, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{r.sign}{r.amount}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </>
+            )
+          })()}
 
           {/* ── Spending limit ────────────────────────────────────────────────── */}
           <button onClick={() => setPolicyOpen(true)} style={{ width: '100%', minHeight: 60, padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
@@ -1609,6 +1727,15 @@ function DashboardScreen({ C, onDisconnect }: { C: ReturnType<typeof useNanTheme
       )}
 
       </div>{/* end scrollable content */}
+
+      {welcomeOpen && (
+        <AgentWelcome
+          C={C}
+          onClose={closeWelcome}
+          onFund={() => { closeWelcome(); setDrawerView('fund') }}
+          onLimits={() => { closeWelcome(); setPolicyOpen(true) }}
+        />
+      )}
 
       {/* Policy modal */}
       {policyOpen && <ManagePolicyModal onClose={() => setPolicyOpen(false)} C={C} />}

@@ -2,7 +2,7 @@ import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
 import { ArrowDownToLine, ArrowLeftRight, AtSign, Bot, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Repeat, Send, ShieldCheck, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import type { ActivityItem } from '../../store/appStore'
+import { useAppStore, type ActivityItem } from '../../store/appStore'
 import { F, NUM, cardBox } from './shared'
 import { HomeHeader } from './HomeHeader'
 import { InsightCards, type Insight, type Period } from './InsightCards'
@@ -70,6 +70,14 @@ function Tile({ C, Icon, label, color, onClick }: { C: NanTheme; Icon: ElementTy
  * quiet shortcut tiles, and one white card per topic. Same data as the current Home.
  */
 export function HomeCalm(p: Props) {
+  // NAN AI lives inside the Agent Wallet. Without an agent wallet yet, open the standalone assistant.
+  const hasAgentWallet = useAppStore(s => !!s.agentWallet.address)
+  const openNanAi = () => {
+    if (!hasAgentWallet) { p.go('agent'); return }
+    try { sessionStorage.setItem('nan_agent_tab', 'ask') } catch { /* storage blocked */ }
+    p.go('agent-wallet')
+  }
+
   const { C } = p
   const card = { ...cardBox(C), marginBottom: 12, padding: 16 }
   return (
@@ -133,7 +141,7 @@ export function HomeCalm(p: Props) {
           <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
           <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />
           <Tile C={C} Icon={Users} label="Payroll" color="#F08A24" onClick={() => p.go('payroll')} />
-          <Tile C={C} Icon={Bot} label="NAN AI" color="#7A5AF8" onClick={() => p.go('agent')} />
+          <Tile C={C} Icon={Bot} label="NAN AI" color="#7A5AF8" onClick={openNanAi} />
         </div>
       </section>
 
