@@ -45,7 +45,7 @@ export function TransactionRow({ C, item, onClick, divider }: { C: NanTheme; ite
       className="nan-home-hit"
       aria-label={`${cp ? shortName(cp) : label(item)}, ${formatAmount(item)}, ${sub}. Open details`}
       style={{
-        width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 0', textAlign: 'left',
+        width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '10px 0', textAlign: 'left',
         background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', fontFamily: F, cursor: 'pointer',
       }}
     >

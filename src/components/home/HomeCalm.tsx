@@ -3,7 +3,7 @@ import { ConnectKitButton } from 'connectkit'
 import { ArrowDownToLine, ArrowLeftRight, AtSign, Bot, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Repeat, Send, ShieldCheck, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
-import { F, NUM, cardBox } from './shared'
+import { F, GAP, NUM, PAD, cardBox } from './shared'
 import { HomeHeader } from './HomeHeader'
 import { InsightCards, type Insight, type Period } from './InsightCards'
 import { PayLinkCard } from './PayLinkCard'
@@ -44,23 +44,25 @@ interface Props {
 const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F1F4F9')
 
 function Round({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
+  const size = 'clamp(46px, 13vw, 54px)'
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: 44, height: 44, borderRadius: 22, background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.06)', border: C.isDark ? `1px solid ${C.bdr}` : 'none' }}>
-        <Icon size={17} strokeWidth={1.9} />
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
+      <span style={{ width: size, height: size, borderRadius: '50%', background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.06)', border: C.isDark ? `1px solid ${C.bdr}` : 'none' }}>
+        <Icon size={21} strokeWidth={1.9} />
       </span>
-      <span style={{ fontSize: 11.5, fontWeight: 500, color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 12.5, fontWeight: 500, color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
 
 function Tile({ C, Icon, label, color, onClick }: { C: NanTheme; Icon: ElementType; label: string; color: string; onClick: () => void }) {
+  const size = 'clamp(40px, 11.5vw, 48px)'
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: 34, height: 34, borderRadius: 11, background: `${color}1A`, color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={17} strokeWidth={1.9} />
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
+      <span style={{ width: size, height: size, borderRadius: 14, background: `${color}1A`, color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon size={20} strokeWidth={1.9} />
       </span>
-      <span style={{ fontSize: 11.5, fontWeight: 500, color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 12, fontWeight: 500, color: C.text, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -71,13 +73,13 @@ function Tile({ C, Icon, label, color, onClick }: { C: NanTheme; Icon: ElementTy
  */
 export function HomeCalm(p: Props) {
   const { C } = p
-  const card = { ...cardBox(C), marginBottom: 8, padding: 12 }
+  const card = { ...cardBox(C), marginBottom: GAP, padding: PAD }
   return (
     <div style={{ background: pageBg(C), margin: '-6px -16px -20px', padding: '6px 16px 24px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
       <HomeHeader C={C} name={p.name} avatarUrl={p.avatarUrl} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
 
       {/* Balance, no card */}
-      <section aria-label="Total balance" style={{ textAlign: 'center', padding: '2px 0 10px' }}>
+      <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(6px, 1.4dvh, 14px) 0 ${GAP}` }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: C.t2 }}>
           Total balance
           <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Show accounts" style={{ minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -87,7 +89,7 @@ export function HomeCalm(p: Props) {
             {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         </div>
-        <div aria-live="polite" style={{ marginTop: 2, fontSize: 'clamp(30px, 9.5vw, 38px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text, ...NUM }}>
+        <div aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text, ...NUM }}>
           {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: C.surf2, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
         </div>
         {!p.isLoading && !p.hidden && p.subline && <div style={{ marginTop: 4, fontSize: 13, color: C.t3, ...NUM }}>{p.subline}</div>}
@@ -100,7 +102,7 @@ export function HomeCalm(p: Props) {
       </section>
 
       {/* Main actions */}
-      <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: '0 4px 10px' }}>
+      <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px ${GAP}` }}>
         <Round C={C} Icon={ArrowDownToLine} label="Add money" onClick={p.onAddMoney} />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
@@ -111,8 +113,8 @@ export function HomeCalm(p: Props) {
       {p.nanHandle ? (
         <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
       ) : (
-        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 14px' }}>
-          <span style={{ width: 36, height: 36, borderRadius: 12, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
+        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px 16px' }}>
+          <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text }}>Claim your NAN name</span>
             <span style={{ display: 'block', fontSize: 12.5, color: C.t2, marginTop: 1 }}>Your own pay link, like @you</span>
@@ -127,8 +129,8 @@ export function HomeCalm(p: Props) {
       </div>
 
       {/* Shortcuts */}
-      <section aria-label="Shortcuts" style={{ ...card, padding: '10px 12px 12px' }}>
-        <h2 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Shortcuts</h2>
+      <section aria-label="Shortcuts" style={card}>
+        <h2 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Shortcuts</h2>
         <div style={{ display: 'flex', gap: 6 }}>
           <Tile C={C} Icon={FileText} label="Invoices" color="#1677FF" onClick={() => p.go('invoices')} />
           <Tile C={C} Icon={Repeat} label="Recurring" color="#12A150" onClick={() => p.go('recurring')} />

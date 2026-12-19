@@ -29,7 +29,7 @@ export function HomeHeader({ C, name, avatarUrl, onProfile, onAddName, onScan, o
   const initial = (name.trim().replace(/^@/, '').charAt(0) || 'N').toUpperCase()
   const icon = { width: 38, height: 38, minHeight: 0, borderRadius: 19, border: 'none', background: 'transparent', color: C.t2, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
   return (
-    <div style={{ marginBottom: 10, background: 'transparent', border: 'none', boxShadow: 'none', padding: 0, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div style={{ marginBottom: 'clamp(6px, 1.2dvh, 12px)', background: 'transparent', border: 'none', boxShadow: 'none', padding: 0, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}>
       <button
         onClick={onProfile}
         className="nan-home-hit"

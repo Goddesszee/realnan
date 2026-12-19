@@ -16,6 +16,9 @@ export const R = { card: 20, control: 12, pill: 999 } as const
 
 /** Vertical rhythm between top-level dashboard sections. */
 export const SECTION_GAP = 24
+/** Breathing room that scales with the screen: tighter on short phones, roomier on tall ones and tablets. */
+export const GAP = 'clamp(12px, 2dvh, 18px)'
+export const PAD = 'clamp(14px, 4.2vw, 20px)'
 
 /** Section title typography (medium weight, consistent everywhere). */
 export const sectionTitle: CSSProperties = { margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 }
