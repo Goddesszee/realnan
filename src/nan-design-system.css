@@ -78,13 +78,13 @@
 
 /* ── Light mode token overrides ── */
 [data-theme="light"] {
-  --nan-bg:        #FFFFFF;
-  --nan-bg-2:      #F1F1F3;
-  --nan-surface:   #F8F8F9;
-  --nan-surface2:  #F1F1F3;
-  --nan-surface3:  #E8E8EB;
-  --nan-surface-2: #F1F1F3;
-  --nan-surface-3: #E8E8EB;
+  --nan-bg:        #F5F7FA;
+  --nan-bg-2:      #EEF1F5;
+  --nan-surface:   #FFFFFF;
+  --nan-surface2:  #EEF1F5;
+  --nan-surface3:  #E4E8EE;
+  --nan-surface-2: #EEF1F5;
+  --nan-surface-3: #E4E8EE;
   --nan-blue:      #1677FF;
   --nan-blue-dim:  rgba(22,119,255,0.08);
   --nan-blue-bd:   rgba(22,119,255,0.15);
@@ -95,10 +95,10 @@
   --nan-text3:     #8E8E96;
   --nan-text-2:    #55555C;
   --nan-text-3:    #8E8E96;
-  --nan-bdr:       rgba(0,0,0,0.08);
-  --nan-bdr2:      rgba(0,0,0,0.13);
-  --nan-border:    rgba(0,0,0,0.08);
-  --nan-border-2:  rgba(0,0,0,0.13);
+  --nan-bdr:       #E6EAF0;
+  --nan-bdr2:      #D5DBE4;
+  --nan-border:    #E6EAF0;
+  --nan-border-2:  #D5DBE4;
   --nan-green:     #059669;
   --nan-red:       #DC2626;
   --nan-gold:      #D97706;

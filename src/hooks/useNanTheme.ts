@@ -58,14 +58,14 @@ const DARK: NanTheme = {
 }
 
 // ── LIGHT palette ─────────────────────────────────────────────────────────────
-// White first, neutral greys. Blue is only an accent.
+// Soft off-white page (#F5F7FA) with pure white cards. Blue is only an accent.
 const LIGHT: NanTheme = {
-  bg:      '#FFFFFF',
-  surf:    '#F8F8F9',
-  surf2:   '#F1F1F3',
-  surf3:   '#E8E8EB',
-  bdr:     '#E8E8EB',
-  bdr2:    '#D6D6DA',
+  bg:      '#F5F7FA',
+  surf:    '#FFFFFF',
+  surf2:   '#EEF1F5',
+  surf3:   '#E4E8EE',
+  bdr:     '#E6EAF0',
+  bdr2:    '#D5DBE4',
   text:    '#0A0A0B',
   t2:      '#55555C',
   t3:      '#8E8E96',

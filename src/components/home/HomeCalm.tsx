@@ -46,7 +46,7 @@ interface Props {
 }
 
 /** Page background that fills the shell's side padding so the white cards stand out. */
-const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F1F4F9')
+const pageBg = (C: NanTheme) => C.bg
 
 function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
   const size = 'clamp(46px, 12.5vw, 52px)'
