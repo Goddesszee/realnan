@@ -64,13 +64,13 @@ button {
 
 /* â”€â”€ NAN Wallet â€” style.css â€” Relay v2 â”€â”€ */
 :root{
-  --bg:#0B0D12;--surface:#171A21;--card:#171A21;--card2:#1D2029;
+  --bg:#000000;--surface:#0F0F11;--card:#0F0F11;--card2:#18181B;
   --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.12);
   --accent:var(--nan-blue);--accent3:#1677FF;--accent4:#1677FF;
   --text:#F5F7FB;--text2:#A0A7B5;--text3:#5A6175;
   --danger:#EF4444;--success:#10B981;--gold:#F59E0B;--warning:#F59E0B;
   --radius:14px;--radius-sm:10px;
-  --topbar-bg:#0B0D12;--nav-bg:#0B0D12;
+  --topbar-bg:#000000;--nav-bg:#000000;
 }
 *{box-sizing:border-box;margin:0;padding:0;transition:background-color .25s,border-color .25s,color .25s;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;overflow:hidden;background:var(--bg);-webkit-font-smoothing:antialiased;}
@@ -250,8 +250,8 @@ body::after{display:none;}
 .stab.active{background:var(--card2);border-color:var(--accent);color:var(--accent3);}
 .field{margin-bottom:8px;}
 .flbl{display:block;font-family:var(--nan-font);font-variant-numeric:tabular-nums;font-size:1rem;color:var(--text2);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;}
-input{width:100%;background:#171A21;border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-sm);color:var(--text);font-family:var(--nan-font);font-variant-numeric:tabular-nums;font-size:.95rem;padding:10px 13px;outline:none;transition:all .2s;-webkit-appearance:none;appearance:none;cursor:pointer;}
-select{width:100%;background:#171A21;border:1px solid #1a1a1a;border-radius:var(--radius-sm);color:var(--text);font-family:var(--nan-font);font-variant-numeric:tabular-nums;font-size:.95rem;padding:10px 13px;outline:none;transition:all .2s;-webkit-appearance:auto;appearance:auto;cursor:pointer;}
+input{width:100%;background:#0F0F11;border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-sm);color:var(--text);font-family:var(--nan-font);font-variant-numeric:tabular-nums;font-size:.95rem;padding:10px 13px;outline:none;transition:all .2s;-webkit-appearance:none;appearance:none;cursor:pointer;}
+select{width:100%;background:#0F0F11;border:1px solid #1a1a1a;border-radius:var(--radius-sm);color:var(--text);font-family:var(--nan-font);font-variant-numeric:tabular-nums;font-size:.95rem;padding:10px 13px;outline:none;transition:all .2s;-webkit-appearance:auto;appearance:auto;cursor:pointer;}
 input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(22,119,255,0.15),0 0 0 1px rgba(22,119,255,0.45);}
 input::placeholder{color:var(--text3);opacity:.7;}
 input:disabled{opacity:.5;cursor:not-allowed;}
@@ -1447,7 +1447,7 @@ a:hover{color:var(--text);}
   /* Keep home balance card styled */
   .home-bal-card,
   .bal-card{
-    background: linear-gradient(145deg, #0F1117 0%, #171A21 55%, #0D1017 100%) !important;
+    background: linear-gradient(145deg, #0F1117 0%, #0F0F11 55%, #080809 100%) !important;
     border: 1px solid var(--nan-border-2) !important;
     border-radius: 18px !important;
     box-shadow: 0 8px 32px rgba(0,0,0,.35) !important;
@@ -1895,7 +1895,7 @@ a:hover{color:var(--text);}
 /* nan-design-system.css sets html/body background via CSS vars.
    This is a bare fallback for pages that load before the design system. */
 html, body {
-  background-color: var(--nan-bg, #0B0D12);
+  background-color: var(--nan-bg, #000000);
   color: var(--nan-text, #F5F7FB);
 }
 

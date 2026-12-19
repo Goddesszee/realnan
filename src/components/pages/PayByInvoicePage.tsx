@@ -256,7 +256,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
         <div style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden', marginBottom: 20 }}>
 
           {/* Card header — blue gradient */}
-          <div style={{ background: `linear-gradient(135deg, #0F68E8 0%, #1677FF 60%, #1677FF 100%)`, padding: '28px 24px 24px', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ background: `linear-gradient(135deg, #1A1A1D 0%, #060607 100%)`, padding: '28px 24px 24px', position: 'relative', overflow: 'hidden' }}>
             {/* Decorative circles */}
             <div aria-hidden style={{ position: 'absolute', top: -40, right: -40, width: 160, height: 160, borderRadius: '50%', background: 'rgba(255,255,255,0.06)', pointerEvents: 'none' }} />
             <div aria-hidden style={{ position: 'absolute', bottom: -30, left: -20, width: 100, height: 100, borderRadius: '50%', background: 'rgba(255,255,255,0.04)', pointerEvents: 'none' }} />

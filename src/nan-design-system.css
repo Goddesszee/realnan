@@ -6,10 +6,10 @@
 /* ── Color tokens ── */
 :root {
   /* Core brand */
-  --nan-bg:       #0B0D12;
-  --nan-surface:  #171A21;
-  --nan-surface2: #1D2029;
-  --nan-surface3: #232731;
+  --nan-bg:       #000000;
+  --nan-surface:  #0F0F11;
+  --nan-surface2: #18181B;
+  --nan-surface3: #222226;
   --nan-blue:     #1677FF;
   --nan-blue-dim: rgba(22,119,255,0.10);
   --nan-blue-bd:  rgba(22,119,255,0.22);
@@ -17,9 +17,9 @@
   --nan-blue-hover:#0555D4;
 
   /* Text */
-  --nan-text:   #F5F7FB;
-  --nan-text2:  #A0A7B5;
-  --nan-text3:  #5A6175;
+  --nan-text:   #F5F5F7;
+  --nan-text2:  #A1A1A8;
+  --nan-text3:  #6C6C74;
 
   /* Borders */
   --nan-bdr:    rgba(255,255,255,0.07);
@@ -62,14 +62,14 @@
      Both sets are defined here so either naming convention resolves
      correctly regardless of which file loads last.
   ────────────────────────────────────────────────────────────── */
-  --nan-bg-2:       #0F1117;
+  --nan-bg-2:       #080809;
   /* dash-suffix aliases (v4 canonical) */
-  --nan-surface-2:  #1D2029;
-  --nan-surface-3:  #232731;
+  --nan-surface-2:  #18181B;
+  --nan-surface-3:  #222226;
   --nan-border:     rgba(255,255,255,0.07);
   --nan-border-2:   rgba(255,255,255,0.12);
-  --nan-text-2:     #A0A7B5;
-  --nan-text-3:     #5A6175;
+  --nan-text-2:     #A1A1A8;
+  --nan-text-3:     #6C6C74;
   --nan-white:      #FFFFFF;
   /* no-dash aliases (v3 components, useNanTheme hook references) */
   --nan-bdr:        rgba(255,255,255,0.07);
@@ -78,26 +78,26 @@
 
 /* ── Light mode token overrides ── */
 [data-theme="light"] {
-  --nan-bg:        #F4F6FA;
-  --nan-bg-2:      #EEF1F7;
-  --nan-surface:   #FFFFFF;
-  --nan-surface2:  #EEF1F7;
-  --nan-surface3:  #E5E9F2;
-  --nan-surface-2: #EEF1F7;
-  --nan-surface-3: #E5E9F2;
+  --nan-bg:        #FFFFFF;
+  --nan-bg-2:      #F1F1F3;
+  --nan-surface:   #F8F8F9;
+  --nan-surface2:  #F1F1F3;
+  --nan-surface3:  #E8E8EB;
+  --nan-surface-2: #F1F1F3;
+  --nan-surface-3: #E8E8EB;
   --nan-blue:      #1677FF;
   --nan-blue-dim:  rgba(22,119,255,0.08);
   --nan-blue-bd:   rgba(22,119,255,0.15);
   --nan-blue-glow: rgba(22,119,255,0.14);
   --nan-blue-hover:#0555D4;
-  --nan-text:      #0A0C14;
-  --nan-text2:     #4A5068;
-  --nan-text3:     #8A8FA8;
-  --nan-text-2:    #4A5068;
-  --nan-text-3:    #8A8FA8;
-  --nan-bdr:       rgba(0,0,0,0.07);
+  --nan-text:      #0A0A0B;
+  --nan-text2:     #55555C;
+  --nan-text3:     #8E8E96;
+  --nan-text-2:    #55555C;
+  --nan-text-3:    #8E8E96;
+  --nan-bdr:       rgba(0,0,0,0.08);
   --nan-bdr2:      rgba(0,0,0,0.13);
-  --nan-border:    rgba(0,0,0,0.07);
+  --nan-border:    rgba(0,0,0,0.08);
   --nan-border-2:  rgba(0,0,0,0.13);
   --nan-green:     #059669;
   --nan-red:       #DC2626;

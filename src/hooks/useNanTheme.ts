@@ -12,7 +12,7 @@
  * NAN Brand Direction
  * -------------------
  * Premium, professional, clean. Electric blue (#1677FF) as the sole
- * accent. Deep navy backgrounds. Restrained use of color — only for
+ * accent. White in light mode, black in dark mode. Restrained use of color — only for
  * meaningful signals (actions, status, highlights).
  */
 import { useSyncExternalStore } from 'react'
@@ -37,17 +37,17 @@ export interface NanTheme {
 }
 
 // ── DARK palette ─────────────────────────────────────────────────────────────
-// Deep navy + electric blue. Restrained — no purple, no neon.
+// True black with neutral greys. Blue is only an accent.
 const DARK: NanTheme = {
-  bg:      '#090B10',
-  surf:    '#171B24',
-  surf2:   '#202632',
-  surf3:   '#2A3140',
-  bdr:     '#292D38',
-  bdr2:    '#363C4A',
-  text:    '#F5F7FA',
-  t2:      '#A6AEBB',
-  t3:      '#6B7384',
+  bg:      '#000000',
+  surf:    '#0F0F11',
+  surf2:   '#18181B',
+  surf3:   '#222226',
+  bdr:     '#232326',
+  bdr2:    '#323237',
+  text:    '#F5F5F7',
+  t2:      '#A1A1A8',
+  t3:      '#6C6C74',
   blue:    '#1677FF',
   blueDim: 'rgba(22,119,255,0.12)',
   blueBd:  'rgba(22,119,255,0.32)',
@@ -58,17 +58,17 @@ const DARK: NanTheme = {
 }
 
 // ── LIGHT palette ─────────────────────────────────────────────────────────────
-// Clean white + electric blue. High contrast, minimal shadows.
+// White first, neutral greys. Blue is only an accent.
 const LIGHT: NanTheme = {
-  bg:      '#F5F7FA',
-  surf:    '#FFFFFF',
-  surf2:   '#F0F2F6',
-  surf3:   '#E7EAF0',
-  bdr:     '#E7EAF0',
-  bdr2:    '#D7DCE5',
-  text:    '#090B10',
-  t2:      '#5B6472',
-  t3:      '#929BAA',
+  bg:      '#FFFFFF',
+  surf:    '#F8F8F9',
+  surf2:   '#F1F1F3',
+  surf3:   '#E8E8EB',
+  bdr:     '#E8E8EB',
+  bdr2:    '#D6D6DA',
+  text:    '#0A0A0B',
+  t2:      '#55555C',
+  t3:      '#8E8E96',
   blue:    '#1677FF',
   blueDim: 'rgba(22,119,255,0.08)',
   blueBd:  'rgba(22,119,255,0.24)',
