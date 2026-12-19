@@ -74,33 +74,38 @@ function Tile({ C, Icon, label, color, onClick }: { C: NanTheme; Icon: ElementTy
 export function HomeCalm(p: Props) {
   const { C } = p
   const card = { ...cardBox(C), marginBottom: GAP, padding: PAD }
+  const HERO = 'rgba(255,255,255,'
   return (
-    <div style={{ background: pageBg(C), margin: '-6px -16px -20px', padding: '6px 16px 24px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
-      <HomeHeader C={C} name={p.name} avatarUrl={p.avatarUrl} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
+    <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
+      {/* Blue hero: greeting and total balance */}
+      <div style={{ padding: '10px 16px clamp(48px, 7dvh, 64px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
+        <HomeHeader C={C} onBlue name={p.name} avatarUrl={p.avatarUrl} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
 
-      {/* Balance, no card */}
-      <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(6px, 1.4dvh, 14px) 0 ${GAP}` }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: C.t2 }}>
-          Total balance
-          <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Show accounts" style={{ minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: 'none', background: C.surf2, color: C.text, fontFamily: F, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            {p.currencyCode} <ChevronDown size={14} />
-          </button>
-          <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
-          </button>
-        </div>
-        <div aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text, ...NUM }}>
-          {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: C.surf2, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
-        </div>
-        {!p.isLoading && !p.hidden && p.subline && <div style={{ marginTop: 4, fontSize: 13, color: C.t3, ...NUM }}>{p.subline}</div>}
-        {p.hydrated && !p.hasWallet && (
-          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <div style={{ fontSize: 13, color: C.t2, marginBottom: 8 }}>Connect a wallet to see your balance</div>
-            <ConnectKitButton />
+        <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(6px, 1.4dvh, 14px) 0 0` }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: `${HERO}0.82)` }}>
+            Total balance
+            <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Show accounts" style={{ minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: 'none', background: `${HERO}0.20)`, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              {p.currencyCode} <ChevronDown size={14} />
+            </button>
+            <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: `${HERO}0.9)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
           </div>
-        )}
-      </section>
+          <div aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#fff', ...NUM }}>
+            {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
+          </div>
+          {!p.isLoading && !p.hidden && p.subline && <div style={{ marginTop: 4, fontSize: 13, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</div>}
+          {p.hydrated && !p.hasWallet && (
+            <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div style={{ fontSize: 13, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>
+              <ConnectKitButton />
+            </div>
+          )}
+        </section>
+      </div>
 
+      {/* Content sheet slides up over the hero */}
+      <div style={{ position: 'relative', marginTop: -28, padding: `clamp(18px, 3dvh, 26px) 16px 24px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* Main actions */}
       <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px ${GAP}` }}>
         <Round C={C} Icon={ArrowDownToLine} label="Add money" onClick={p.onAddMoney} />
@@ -141,6 +146,7 @@ export function HomeCalm(p: Props) {
 
       {/* Insights keep their original design */}
       <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} />
+      </div>
     </div>
   )
 }

@@ -14,6 +14,8 @@ interface Props {
   onScan: () => void
   /** Shows the user's own code for others to scan. */
   onMyCode: () => void
+  /** Sits on the blue hero: white text and icons. */
+  onBlue?: boolean
 }
 
 /** "Hi Name". An email falls back to the part before the @. */
@@ -24,10 +26,10 @@ function greetingFor(name: string): string {
 }
 
 /** One compact row: profile photo and greeting on the left, scan, your code and notifications on the right. */
-export function HomeHeader({ C, name, avatarUrl, onProfile, onAddName, onScan, onMyCode }: Props) {
+export function HomeHeader({ C, name, avatarUrl, onProfile, onAddName, onScan, onMyCode, onBlue }: Props) {
   const greeting = greetingFor(name)
   const initial = (name.trim().replace(/^@/, '').charAt(0) || 'N').toUpperCase()
-  const icon = { width: 38, height: 38, minHeight: 0, borderRadius: 19, border: 'none', background: 'transparent', color: C.t2, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
+  const icon = { width: 38, height: 38, minHeight: 0, borderRadius: 19, border: 'none', background: 'transparent', color: onBlue ? '#fff' : C.t2, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
   return (
     <div style={{ marginBottom: 'clamp(6px, 1.2dvh, 12px)', background: 'transparent', border: 'none', boxShadow: 'none', padding: 0, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}>
       <button
@@ -36,20 +38,20 @@ export function HomeHeader({ C, name, avatarUrl, onProfile, onAddName, onScan, o
         aria-label="Open profile"
         style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: name.trim() ? 1 : '0 1 auto', padding: 0, border: 'none', background: 'none', textAlign: 'left', fontFamily: F }}
       >
-        <span style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, overflow: 'hidden', background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 600 }}>
+        <span style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, overflow: 'hidden', background: onBlue ? 'rgba(255,255,255,0.22)' : C.blueDim, color: onBlue ? '#fff' : C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 600 }}>
           {avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initial}
         </span>
-        <h1 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3, color: C.text, ...ellipsis }}>{greeting}</h1>
+        <h1 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3, color: onBlue ? '#fff' : C.text, ...ellipsis }}>{greeting}</h1>
       </button>
       {!name.trim() && (
-        <button onClick={onAddName} className="nan-home-hit" style={{ minHeight: 0, height: 28, padding: '0 12px', borderRadius: 14, border: 'none', background: C.blueDim, color: C.blue, fontFamily: F, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
+        <button onClick={onAddName} className="nan-home-hit" style={{ minHeight: 0, height: 28, padding: '0 12px', borderRadius: 14, border: 'none', background: onBlue ? '#fff' : C.blueDim, color: C.blue, fontFamily: F, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
           Add your name
         </button>
       )}
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginRight: -6, marginLeft: 'auto' }}>
         <button onClick={onScan} className="nan-home-hit" aria-label="Scan to pay" style={icon}><ScanLine size={20} /></button>
         <button onClick={onMyCode} className="nan-home-hit" aria-label="My code" style={icon}><QrCode size={20} /></button>
-        <NotificationBell color={C.t2} size={20} plain />
+        <NotificationBell color={onBlue ? '#fff' : C.t2} size={20} plain badgeColor={onBlue ? C.red : undefined} />
       </div>
     </div>
   )

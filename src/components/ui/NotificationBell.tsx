@@ -7,9 +7,11 @@ interface Props {
   size?: number
   /** No outline, for quiet headers. */
   plain?: boolean
+  /** Badge fill, for headers where the brand blue would disappear. */
+  badgeColor?: string
 }
 
-export function NotificationBell({ color, size = 18, plain }: Props) {
+export function NotificationBell({ color, size = 18, plain, badgeColor }: Props) {
   const { unreadCount, fetchNotifications, setActiveView, auth } = useAppStore()
 
   // Poll for new notifications every 30 seconds while logged in
@@ -32,7 +34,7 @@ export function NotificationBell({ color, size = 18, plain }: Props) {
           position: 'absolute', top: 3, right: 3,
           width: unreadCount > 9 ? 16 : 14, height: 14,
           borderRadius: 7,
-          background: 'var(--nan-blue)',
+          background: badgeColor ?? 'var(--nan-blue)',
           color: '#fff',
           fontSize: 9, fontWeight: 800,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
