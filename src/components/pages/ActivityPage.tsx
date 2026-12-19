@@ -12,7 +12,7 @@ import { useAccount } from 'wagmi'
 import { downloadReceipt, shareReceipt } from '../../lib/receipt'
 import { copyText, shortHash } from '../../lib/tx-confirmation'
 
-const F    = "var(--nan-font)"
+const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'
@@ -42,7 +42,7 @@ function StatusBadge({ status }: { status: string }) {
         ? <Clock size={10} color={color} />
         : <XCircle size={10} color={color} />
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, color, fontWeight: 600 }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10, color, fontWeight: 600 }}>
       {icon} {status}
     </span>
   )
@@ -128,7 +128,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
         border: `1px solid ${C.bdr}`,
         boxShadow: '0 -16px 64px rgba(0,0,0,0.4)',
         maxHeight: '90dvh', overflow: 'hidden', display: 'flex', flexDirection: 'column',
-        fontFamily: "var(--nan-font)",
+        fontFamily: "'Inter', -apple-system, sans-serif",
       }}>
         {/* Handle */}
         <div style={{ width: 36, height: 4, borderRadius: 2, background: C.bdr, margin: '12px auto 0', flexShrink: 0 }} />
@@ -140,8 +140,8 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
               <FileText size={16} color={isIn ? '#10B981' : '#EF4444'} />
             </div>
             <div>
-              <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Payment Receipt</div>
-              <div style={{ fontSize: 12, color: C.t3 }}>NAN · {new Date(item.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Payment Receipt</div>
+              <div style={{ fontSize: 11, color: C.t3 }}>NAN · {new Date(item.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
             </div>
           </div>
           <button onClick={onClose} style={{ width: 30, height: 30, borderRadius: 8, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
@@ -151,24 +151,24 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
 
         {/* Amount hero */}
         <div style={{ textAlign: 'center', padding: '8px 20px 16px', borderBottom: `1px solid ${C.bdr}`, flexShrink: 0 }}>
-          <div style={{ fontSize: 34, fontWeight: 700, color: isIn ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', Menlo, monospace", letterSpacing: '-0.03em' }}>
+          <div style={{ fontSize: 36, fontWeight: 800, color: isIn ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', Menlo, monospace", letterSpacing: '-0.03em' }}>
             {item.sign}{item.amount} USDC
           </div>
-          <div style={{ fontSize: 14, color: C.t3, marginTop: 4 }}>{item.description}</div>
+          <div style={{ fontSize: 13, color: C.t3, marginTop: 4 }}>{item.description}</div>
         </div>
 
         {/* Details */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px', scrollbarWidth: 'none' }}>
           {rows.map(({ label, value, mono }, i) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '8px 0', borderBottom: i < rows.length - 1 ? `1px solid ${C.bdr}` : 'none', gap: 12 }}>
-              <span style={{ fontSize: 13, color: C.t3, flexShrink: 0, paddingTop: 1 }}>{label}</span>
+              <span style={{ fontSize: 12, color: C.t3, flexShrink: 0, paddingTop: 1 }}>{label}</span>
               {label === 'Tx Hash' ? (
                 <button onClick={() => { void copyText(value, 'Transaction hash copied') }} aria-label="Copy transaction hash"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 10px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, fontFamily: "'JetBrains Mono', Menlo, monospace" }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 10px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, fontFamily: "'JetBrains Mono', Menlo, monospace" }}>
                   {shortHash(value)} <Copy size={14} />
                 </button>
               ) : (
-                <span style={{ fontSize: 13, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: mono ? "'JetBrains Mono', Menlo, monospace" : 'inherit' }}>{value}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: mono ? "'JetBrains Mono', Menlo, monospace" : 'inherit' }}>{value}</span>
               )}
             </div>
           ))}
@@ -179,7 +179,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
               display: 'flex', alignItems: 'center', gap: 6, marginTop: 12,
               padding: '10px 14px', borderRadius: 10,
               background: 'rgba(22,119,255,0.07)', border: '1px solid rgba(22,119,255,0.15)',
-              color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, textDecoration: 'none',
+              color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, textDecoration: 'none',
             }}>
               <ExternalLink size={13} /> View on Explorer
             </a>
@@ -192,7 +192,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
             padding: '13px', borderRadius: 12,
             background: 'var(--nan-blue)', border: 'none', color: '#fff',
-            fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: "var(--nan-font)",
+            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "'Inter', sans-serif",
             boxShadow: '0 4px 16px rgba(22,119,255,0.28)',
           }}>
             <Download size={15} /> Download
@@ -201,7 +201,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
             padding: '13px', borderRadius: 12,
             background: C.surf2, border: `1px solid ${C.bdr}`, color: C.text,
-            fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: "var(--nan-font)",
+            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "'Inter', sans-serif",
           }}>
             <Share2 size={15} /> Share
           </button>
@@ -286,7 +286,7 @@ export function ActivityPage() {
             display: 'flex', alignItems: 'center', gap: 5,
             padding: '6px 12px', borderRadius: 10,
             background: C.surf, border: `1px solid ${C.bdr}`,
-            color: C.t2, fontSize: 13, fontWeight: 600,
+            color: C.t2, fontSize: 12, fontWeight: 600,
             cursor: refreshing ? 'not-allowed' : 'pointer',
             fontFamily: F, opacity: refreshing ? 0.6 : 1,
           }}
@@ -295,7 +295,7 @@ export function ActivityPage() {
           {refreshing ? 'Syncing…' : 'Refresh'}
         </button>
       </div>
-      <p style={{ fontSize: 13, color: C.t3, marginBottom: 16 }}>
+      <p style={{ fontSize: 12, color: C.t3, marginBottom: 16 }}>
         Your NAN wallet transactions. Agent Wallet activity is in the Agent Wallet tab.
       </p>
 
@@ -309,7 +309,7 @@ export function ActivityPage() {
           style={{
             width: '100%', padding: '10px 14px 10px 34px',
             background: C.surf, border: `1px solid ${C.bdr}`,
-            borderRadius: 10, fontSize: 14, fontFamily: F,
+            borderRadius: 10, fontSize: 13, fontFamily: F,
             color: C.text, outline: 'none', boxSizing: 'border-box',
           }}
         />
@@ -320,7 +320,7 @@ export function ActivityPage() {
         {FILTERS.map(f => (
           <button key={f.id} onClick={() => setActiveFilter(f.id)} style={{
             padding: '6px 14px', borderRadius: 20, cursor: 'pointer', fontFamily: F,
-            fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0,
+            fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0,
             background: activeFilter === f.id ? BLUE : C.surf,
             color: activeFilter === f.id ? '#fff' : C.t2,
             border: `1px solid ${activeFilter === f.id ? BLUE : C.bdr}`,
@@ -343,10 +343,10 @@ export function ActivityPage() {
               : <Filter size={20} color={C.t3} />
             }
           </div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 5 }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 5 }}>
             {refreshing ? 'Syncing…' : 'No transactions'}
           </div>
-          <div style={{ fontSize: 14, color: C.t3 }}>
+          <div style={{ fontSize: 13, color: C.t3 }}>
             {!address
               ? 'Connect a wallet to see your transaction history'
               : search
@@ -361,9 +361,9 @@ export function ActivityPage() {
 
               {/* Date group header */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{label}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{label}</span>
                 <div style={{ flex: 1, height: 1, background: C.bdr }} />
-                <span style={{ fontSize: 12, color: C.t3 }}>{items.length} tx{items.length !== 1 ? 's' : ''}</span>
+                <span style={{ fontSize: 11, color: C.t3 }}>{items.length} tx{items.length !== 1 ? 's' : ''}</span>
               </div>
 
               <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, overflow: 'hidden' }}>
@@ -397,21 +397,21 @@ export function ActivityPage() {
                       {/* Description + meta */}
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{
-                          fontSize: 14, fontWeight: 600, color: C.text,
+                          fontSize: 13, fontWeight: 600, color: C.text,
                           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                         }}>
                           {item.description || item.type}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '3px 8px', marginTop: 3 }}>
                           {/* Date + time */}
-                          <span style={{ fontSize: 12, color: C.t3 }}>
+                          <span style={{ fontSize: 11, color: C.t3 }}>
                             {ts.toLocaleDateString('en', { month: 'short', day: 'numeric' })} · {timeStr(ts)}
                           </span>
                           {/* Status */}
                           {item.status && <StatusBadge status={item.status} />}
                           {/* Counterparty */}
                           {item.counterparty && (
-                            <span style={{ fontSize: 12, color: C.t3, fontFamily: MONO, overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 120 }}>
+                            <span style={{ fontSize: 10, color: C.t3, fontFamily: MONO, overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 120 }}>
                               {item.counterparty.startsWith('0x') && item.counterparty.length > 16
                                 ? `${item.counterparty.slice(0, 6)}…${item.counterparty.slice(-4)}`
                                 : item.counterparty}
@@ -425,7 +425,7 @@ export function ActivityPage() {
                         textAlign: 'right', flexShrink: 0,
                         display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5,
                       }}>
-                        <div style={{ fontSize: 16, fontWeight: 600, color: isIn ? GREEN : RED, fontFamily: MONO }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: isIn ? GREEN : RED, fontFamily: MONO }}>
                           {item.sign}{item.amount} USDC
                         </div>
 
@@ -439,7 +439,7 @@ export function ActivityPage() {
                               padding: '3px 7px', borderRadius: 6,
                               background: C.isDark ? 'rgba(255,255,255,0.06)' : C.surf2,
                               border: `1px solid ${C.bdr}`,
-                              color: C.t3, fontSize: 12, fontWeight: 600,
+                              color: C.t3, fontSize: 11, fontWeight: 600,
                               cursor: 'pointer', fontFamily: F,
                             }}
                           >
@@ -453,7 +453,7 @@ export function ActivityPage() {
                               target="_blank"
                               rel="noreferrer"
                               style={{
-                                fontSize: 12, color: BLUE, fontFamily: MONO,
+                                fontSize: 11, color: BLUE, fontFamily: MONO,
                                 display: 'flex', alignItems: 'center', gap: 3,
                                 textDecoration: 'none', fontWeight: 600,
                                 background: 'rgba(22,119,255,0.08)',

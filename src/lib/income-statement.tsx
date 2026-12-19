@@ -11,7 +11,7 @@ import { saveFile, shareFile } from './files'
 
 export type StatementPeriod = 'month' | 'last-month' | 'year' | 'all'
 
-const F = "var(--nan-font)"
+const F = "'Inter', -apple-system, sans-serif"
 const money = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const day = (d: Date) => d.toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' })
 
@@ -119,17 +119,17 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
   }
   const btn = (primary: boolean): React.CSSProperties => ({
     flex: 1, minHeight: 50, borderRadius: 25, border: primary ? 'none' : '1px solid var(--nan-bdr, rgba(0,0,0,0.12))',
-    background: primary ? '#1677FF' : 'transparent', color: primary ? '#fff' : 'inherit', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+    background: primary ? '#1677FF' : 'transparent', color: primary ? '#fff' : 'inherit', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F,
   })
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: F }}>
       <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Income statement"
         style={{ width: '100%', maxWidth: 480, background: 'var(--nan-surface, #fff)', color: 'var(--nan-text, #111827)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: '20px 20px calc(20px + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ fontSize: 18, fontWeight: 600 }}>Income statement</div>
-          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, #9CA3AF)', fontSize: 26, cursor: 'pointer', lineHeight: 1, minWidth: 40, minHeight: 40 }}>×</button>
+          <div style={{ fontSize: 17, fontWeight: 700 }}>Income statement</div>
+          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, #9CA3AF)', fontSize: 24, cursor: 'pointer', lineHeight: 1, minWidth: 40, minHeight: 40 }}>×</button>
         </div>
-        <div style={{ fontSize: 16, color: 'var(--nan-text2, #6B7280)', margin: '4px 0 16px', lineHeight: 1.5 }}>
+        <div style={{ fontSize: 14, color: 'var(--nan-text2, #6B7280)', margin: '4px 0 16px', lineHeight: 1.5 }}>
           A PDF summary of the payments you received, handy as proof of income. Choose a period.
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 18 }}>
@@ -137,7 +137,7 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
             const on = o.id === period
             return (
               <button key={o.id} onClick={() => setPeriod(o.id)} aria-pressed={on}
-                style={{ minHeight: 48, borderRadius: 14, border: on ? '1.5px solid #1677FF' : '1.5px solid transparent', background: on ? 'rgba(22,119,255,0.08)' : 'var(--nan-surface2, #F1F4F9)', color: on ? '#1677FF' : 'inherit', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                style={{ minHeight: 48, borderRadius: 14, border: on ? '1.5px solid #1677FF' : '1.5px solid transparent', background: on ? 'rgba(22,119,255,0.08)' : 'var(--nan-surface2, #F1F4F9)', color: on ? '#1677FF' : 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
                 {o.label}
               </button>
             )

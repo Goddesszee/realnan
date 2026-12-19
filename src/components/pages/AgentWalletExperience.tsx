@@ -41,7 +41,7 @@ import { BackButton, CreatingScreen, EduScreen, EmailScreen, ErrorScreen, InfoRo
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
-const F    = "var(--nan-font)"
+const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'
@@ -176,39 +176,39 @@ function ManagePolicyModal({ onClose, onSaved, C }: { onClose: () => void; onSav
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ArrowLeft size={18} color={C.text} />
           </button>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Spending limits</h1>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Spending limits</h1>
         </div>
-        <div style={{ fontSize: 16, color: C.t2, marginBottom: 18, lineHeight: 1.45 }}>Your agent will never spend more than this. Leave a box empty for no limit.</div>
+        <div style={{ fontSize: 14, color: C.t2, marginBottom: 18, lineHeight: 1.45 }}>Your agent will never spend more than this. Leave a box empty for no limit.</div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 14 }}>
           {fields.map(f => (
             <label key={f.label} style={{ display: 'block' }}>
-              <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>{f.label}</span>
-              <span style={{ display: 'block', fontSize: 13, color: C.t3, margin: '1px 0 6px' }}>{f.hint}</span>
+              <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: C.text }}>{f.label}</span>
+              <span style={{ display: 'block', fontSize: 12.5, color: C.t3, margin: '1px 0 6px' }}>{f.hint}</span>
               <span style={{ position: 'relative', display: 'block' }}>
                 <input
                   type="text" inputMode="decimal" placeholder="No limit" value={f.val}
                   onChange={e => f.set(e.target.value.replace(/[^0-9.]/g, ''))}
-                  style={{ width: '100%', boxSizing: 'border-box', height: 52, padding: '0 64px 0 14px', border: `1px solid ${C.bdr}`, borderRadius: 14, fontFamily: F, fontSize: 18, fontWeight: 600, color: C.text, background: C.surf, outline: 'none' }}
+                  style={{ width: '100%', boxSizing: 'border-box', height: 52, padding: '0 64px 0 14px', border: `1px solid ${C.bdr}`, borderRadius: 14, fontFamily: F, fontSize: 17, fontWeight: 600, color: C.text, background: C.surf, outline: 'none' }}
                 />
-                <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 14, fontWeight: 600, color: C.t3 }}>USDC</span>
+                <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 13, fontWeight: 600, color: C.t3 }}>USDC</span>
               </span>
             </label>
           ))}
         </div>
 
-        {error && <div role="alert" style={{ fontSize: 14, color: RED, marginBottom: 12 }}>{error}</div>}
-        {syncNote && <div role="status" style={{ fontSize: 14, color: AMBER, marginBottom: 12, lineHeight: 1.45 }}>{syncNote}</div>}
+        {error && <div role="alert" style={{ fontSize: 13, color: RED, marginBottom: 12 }}>{error}</div>}
+        {syncNote && <div role="status" style={{ fontSize: 13, color: AMBER, marginBottom: 12, lineHeight: 1.45 }}>{syncNote}</div>}
 
         <button
           onClick={() => { void save() }}
           disabled={!!error || saved || saving}
-          style={{ width: '100%', minHeight: 54, border: 'none', borderRadius: 16, background: error ? C.surf2 : saved ? GREEN : BLUE, color: error ? C.t3 : '#fff', fontFamily: F, fontSize: 18, fontWeight: 600, cursor: error ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          style={{ width: '100%', minHeight: 54, border: 'none', borderRadius: 16, background: error ? C.surf2 : saved ? GREEN : BLUE, color: error ? C.t3 : '#fff', fontFamily: F, fontSize: 16, fontWeight: 700, cursor: error ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
         >
           {saved ? <><Check size={18} /> Saved</> : saving ? 'Saving...' : 'Save limits'}
         </button>
 
-        <div style={{ marginTop: 12, fontSize: 13, color: C.t3, textAlign: 'center', lineHeight: 1.5 }}>
+        <div style={{ marginTop: 12, fontSize: 12.5, color: C.t3, textAlign: 'center', lineHeight: 1.5 }}>
           Saved to your account, so they follow you to any device. They apply to everything your agent pays or sends through NAN.
         </div>
       </div>
@@ -241,7 +241,7 @@ function ActionDrawer({ view, onClose, C }: {
       ]
       return (
         <div>
-          <div style={{ fontSize: 14, color: C.t2, marginBottom: 18, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 13, color: C.t2, marginBottom: 18, lineHeight: 1.5 }}>
             Control exactly what your NAN Agent is allowed to do autonomously.
           </div>
           {caps.map(({ key, label, note, icon }) => {
@@ -249,12 +249,12 @@ function ActionDrawer({ view, onClose, C }: {
             return (
               <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '13px 0', borderBottom: `1px solid ${C.bdr}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{ width: 34, height: 34, borderRadius: 10, background: enabled ? 'rgba(22,119,255,0.10)' : C.surf2, border: `1px solid ${enabled ? 'rgba(22,119,255,0.2)' : C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>
+                  <div style={{ width: 34, height: 34, borderRadius: 10, background: enabled ? 'rgba(22,119,255,0.10)' : C.surf2, border: `1px solid ${enabled ? 'rgba(22,119,255,0.2)' : C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>
                     {icon}
                   </div>
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: enabled ? C.text : C.t3 }}>{label}</div>
-                    <div style={{ fontSize: 12, color: C.t3, marginTop: 2 }}>{note}</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: enabled ? C.text : C.t3 }}>{label}</div>
+                    <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{note}</div>
                   </div>
                 </div>
                 <button
@@ -300,7 +300,7 @@ function ActionDrawer({ view, onClose, C }: {
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
             <ArrowLeft size={18} color={C.text} />
           </button>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>{DRAWER_TITLES[view]}</h1>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>{DRAWER_TITLES[view]}</h1>
         </div>
         {/* Scrollable body */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '0 20px 16px', WebkitOverflowScrolling: 'touch' as const }}>
@@ -326,8 +326,8 @@ function AgentSettingsPage({ C, onClose, onLimits, onCapabilities, onDisconnect,
   const keys = ['canSend', 'canPayServices', 'canRecurring', 'canBridge', 'canSwap'] as const
   const enabledCount = keys.filter(k => agentPermissions[k] !== false).length
   const row = { width: '100%', minHeight: 64, padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' } as const
-  const title = { display: 'block', fontSize: 16, fontWeight: 600, color: C.text } as const
-  const sub = { display: 'block', fontSize: 13, color: C.t3, marginTop: 1 } as const
+  const title = { display: 'block', fontSize: 15.5, fontWeight: 600, color: C.text } as const
+  const sub = { display: 'block', fontSize: 12.5, color: C.t3, marginTop: 1 } as const
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Agent wallet settings" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, display: 'flex', justifyContent: 'center', overflowY: 'auto', fontFamily: F }}>
@@ -336,7 +336,7 @@ function AgentSettingsPage({ C, onClose, onLimits, onCapabilities, onDisconnect,
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ArrowLeft size={18} color={C.text} />
           </button>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Settings</h1>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Settings</h1>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -380,19 +380,19 @@ function AgentSettingsPage({ C, onClose, onLimits, onCapabilities, onDisconnect,
                 <InfoRow label="Wallet status"  value={agentWallet.walletState ?? 'LIVE'} C={C} />
                 <InfoRow label="Infrastructure" value="Circle Agent Stack"                C={C} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0' }}>
-                  <span style={{ fontSize: 13, color: C.t2 }}>Created</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{createdLabel}</span>
+                  <span style={{ fontSize: 12, color: C.t2 }}>Created</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{createdLabel}</span>
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        <button onClick={onDisconnect} style={{ width: '100%', minHeight: 52, marginTop: 28, background: 'none', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 600, color: RED, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, WebkitTapHighlightColor: 'transparent' }}>
+        <button onClick={onDisconnect} style={{ width: '100%', minHeight: 52, marginTop: 28, background: 'none', border: 'none', borderRadius: 12, fontSize: 14.5, fontWeight: 600, color: RED, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, WebkitTapHighlightColor: 'transparent' }}>
           <AlertTriangle size={15} color={RED} strokeWidth={2} />
           Disconnect Agent Wallet
         </button>
-        <div style={{ fontSize: 13, color: C.t3, textAlign: 'center', lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12.5, color: C.t3, textAlign: 'center', lineHeight: 1.5 }}>
           Your wallet and funds remain safe. Reconnect any time by logging in again.
         </div>
       </div>
@@ -460,20 +460,20 @@ function AgentWelcome({ C, onClose, onFund, onLimits }: { C: ReturnType<typeof u
       <div style={{ width: '100%', maxWidth: 520, background: C.bg, borderRadius: '24px 24px 0 0', padding: '8px 22px max(26px, env(safe-area-inset-bottom))', boxSizing: 'border-box', textAlign: 'center' }}>
         <div style={{ margin: '0 auto 6px', width: 40, height: 4, borderRadius: 2, background: C.bdr }} />
         <div style={{ margin: '10px 0 2px' }}><AgentRobot size={120} mood="wave" label="NAN AI robot waving hello" /></div>
-        <div style={{ fontSize: 26, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Hi! I'm NAN AI.</div>
-        <div style={{ fontSize: 16, color: C.t2, margin: '6px 0 18px', lineHeight: 1.45 }}>Your Agent Wallet is ready. I'm your assistant. I can pay and send for you, always inside the limits you choose.</div>
+        <div style={{ fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Hi! I'm NAN AI.</div>
+        <div style={{ fontSize: 15, color: C.t2, margin: '6px 0 18px', lineHeight: 1.45 }}>Your Agent Wallet is ready. I'm your assistant. I can pay and send for you, always inside the limits you choose.</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left', marginBottom: 20 }}>
           {steps.map(st => (
             <div key={st.n} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ width: 28, height: 28, borderRadius: 14, background: C.surf2, color: BLUE, fontWeight: 600, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{st.n}</span>
-              <span style={{ fontSize: 16, color: C.text, lineHeight: 1.4 }}>{st.text}</span>
+              <span style={{ width: 28, height: 28, borderRadius: 14, background: C.surf2, color: BLUE, fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{st.n}</span>
+              <span style={{ fontSize: 15, color: C.text, lineHeight: 1.4 }}>{st.text}</span>
             </div>
           ))}
         </div>
-        <button onClick={onFund} style={{ width: '100%', minHeight: 54, border: 'none', borderRadius: 16, background: BLUE, color: '#fff', fontFamily: F, fontSize: 18, fontWeight: 600, cursor: 'pointer' }}>Add money</button>
+        <button onClick={onFund} style={{ width: '100%', minHeight: 54, border: 'none', borderRadius: 16, background: BLUE, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>Add money</button>
         <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-          <button onClick={onLimits} style={{ flex: 1, minHeight: 50, border: `1px solid ${C.bdr}`, borderRadius: 16, background: C.surf, color: C.text, fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Set limits</button>
-          <button onClick={onClose} style={{ flex: 1, minHeight: 50, border: 'none', borderRadius: 16, background: 'none', color: C.t2, fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Maybe later</button>
+          <button onClick={onLimits} style={{ flex: 1, minHeight: 50, border: `1px solid ${C.bdr}`, borderRadius: 16, background: C.surf, color: C.text, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Set limits</button>
+          <button onClick={onClose} style={{ flex: 1, minHeight: 50, border: 'none', borderRadius: 16, background: 'none', color: C.t2, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Maybe later</button>
         </div>
       </div>
     </div>,
@@ -635,7 +635,10 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
         <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
           <ArrowLeft size={18} color={C.text} />
         </button>
-        <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Agent Wallet</h1>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>AI Wallet</h1>
+          <div style={{ fontSize: 12.5, color: C.t2, marginTop: 1 }}>Let NAN AI pay for things, within your limits</div>
+        </div>
         <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
           <Settings size={18} color={C.text} />
         </button>
@@ -646,20 +649,20 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
         <div style={{ margin: '10px 16px 0', padding: '12px 14px', borderRadius: 12, background: 'rgba(255,149,0,0.08)', border: '1px solid rgba(255,149,0,0.3)', display: 'flex', alignItems: 'flex-start', gap: 10 }}>
           <AlertTriangle size={16} color={AMBER} style={{ flexShrink: 0, marginTop: 1 }} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 600, color: AMBER, marginBottom: 3 }}>Agent Wallet update needed</div>
-            <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, marginBottom: 10 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: AMBER, marginBottom: 3 }}>Agent Wallet update needed</div>
+            <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5, marginBottom: 10 }}>
               Your Agent Wallet currently shares the same address as your main NAN wallet. Tap "Fix Now" to disconnect and reconnect. This creates a separate dedicated address.
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 onClick={onDisconnect}
-                style={{ padding: '7px 14px', borderRadius: 8, background: AMBER, color: '#fff', border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}
+                style={{ padding: '7px 14px', borderRadius: 8, background: AMBER, color: '#fff', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: F }}
               >
                 Fix Now
               </button>
               <button
                 onClick={() => setMigDismissed(true)}
-                style={{ padding: '7px 14px', borderRadius: 8, background: 'none', color: C.t3, border: `1px solid ${C.bdr}`, fontSize: 13, cursor: 'pointer', fontFamily: F }}
+                style={{ padding: '7px 14px', borderRadius: 8, background: 'none', color: C.t3, border: `1px solid ${C.bdr}`, fontSize: 12, cursor: 'pointer', fontFamily: F }}
               >
                 Dismiss
               </button>
@@ -679,20 +682,20 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {/* ── Balance ─────────────────────────────────────────────────────── */}
       <div style={{ textAlign: 'center', padding: '10px 0 16px' }}>
-        <div style={{ fontSize: 16, fontWeight: 500, color: C.t2, marginBottom: 4 }}>Balance</div>
+        <div style={{ fontSize: 14, fontWeight: 500, color: C.t2, marginBottom: 4 }}>Agent Wallet balance</div>
         {refreshing ? (
           <div style={{ height: 36, width: 150, margin: '0 auto', borderRadius: 12, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
         ) : (
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
-            <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 600, color: C.text, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{balance.toFixed(2)}</span>
-            <span style={{ fontSize: 16, fontWeight: 600, color: C.t2 }}>USDC</span>
+            <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 700, color: C.text, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{balance.toFixed(2)}</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: C.t2 }}>USDC</span>
           </div>
         )}
         <div style={{ marginTop: 4, minHeight: 18 }}><LocalWorth amount={balance} /></div>
 
-        {!isActive && <div style={{ marginTop: 10, fontSize: 14, color: AMBER, fontWeight: 600 }}>This wallet is inactive</div>}
+        {!isActive && <div style={{ marginTop: 10, fontSize: 13, color: AMBER, fontWeight: 600 }}>This wallet is inactive</div>}
         <div style={{ marginTop: 6 }}>
-          <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ minHeight: 32, padding: '0 10px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13, color: C.t3, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ minHeight: 32, padding: '0 10px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12, color: C.t3, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <RefreshCw size={12} style={{ animation: refreshing ? 'aw-spin 1s linear infinite' : 'none' }} />
             {refreshing ? 'Updating…' : lastRefreshedLabel ? `Updated ${lastRefreshedLabel}` : 'Refresh'}
           </button>
@@ -700,7 +703,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
       </div>
 
       <button onClick={() => setFundOpen(true)} style={{
-        width: '100%', minHeight: 44, marginBottom: 16, borderRadius: 22, cursor: 'pointer', fontFamily: F, fontSize: 16, fontWeight: 600,
+        width: '100%', minHeight: 44, marginBottom: 16, borderRadius: 22, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600,
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
         background: BLUE, color: '#fff', border: 'none', WebkitTapHighlightColor: 'transparent',
       }}>
@@ -715,7 +718,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
           return (
             <button key={t.id} role="tab" aria-selected={active} onClick={() => setDashTab(t.id)} style={{
               flex: 1, minHeight: 44, border: 'none', borderBottom: `2px solid ${active ? BLUE : 'transparent'}`, marginBottom: -1,
-              background: 'transparent', cursor: 'pointer', fontFamily: F, fontSize: 16,
+              background: 'transparent', cursor: 'pointer', fontFamily: F, fontSize: 14,
               fontWeight: active ? 700 : 500, color: active ? BLUE : C.t3, WebkitTapHighlightColor: 'transparent',
             }}>
               {t.label}
@@ -749,9 +752,9 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
         return (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Agent Wallet Activity</span>
+              <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Agent Wallet Activity</span>
               {rows.length > 0 && (
-                <span style={{ fontSize: 13, color: C.t3, fontFamily: MONO }}>
+                <span style={{ fontSize: 12, color: C.t3, fontFamily: MONO }}>
                   Total: -{totalSpent.toFixed(4)} USDC
                 </span>
               )}
@@ -760,8 +763,8 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
             {rows.length === 0 ? (
               <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '36px 20px', textAlign: 'center' }}>
                 <Clock size={24} color={C.t3} style={{ margin: '0 auto 10px', display: 'block' }} />
-                <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 4 }}>No activity yet</div>
-                <div style={{ fontSize: 13, color: C.t3 }}>Agent sends, service payments and recurring transactions appear here</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: C.text, marginBottom: 4 }}>No activity yet</div>
+                <div style={{ fontSize: 12, color: C.t3 }}>Agent sends, service payments and recurring transactions appear here</div>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -769,9 +772,9 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                   <div key={dlabel}>
                     {/* Date group header */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{dlabel}</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{dlabel}</span>
                       <div style={{ flex: 1, height: 1, background: C.bdr }} />
-                      <span style={{ fontSize: 12, color: C.t3 }}>{groupRows.length} tx{groupRows.length !== 1 ? 's' : ''}</span>
+                      <span style={{ fontSize: 10, color: C.t3 }}>{groupRows.length} tx{groupRows.length !== 1 ? 's' : ''}</span>
                     </div>
 
                     <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, overflow: 'hidden' }}>
@@ -788,24 +791,24 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
                             {/* Label + meta */}
                             <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontSize: 13, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.label}</div>
+                              <div style={{ fontSize: 12, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.label}</div>
                               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 6px', marginTop: 2 }}>
-                                <span style={{ fontSize: 12, color: C.t3 }}>
+                                <span style={{ fontSize: 10, color: C.t3 }}>
                                   {ts.toLocaleDateString('en', { month: 'short', day: 'numeric' })} · {ts.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}
                                 </span>
-                                <span style={{ fontSize: 12, color: C.t3 }}>{row.sublabel}</span>
+                                <span style={{ fontSize: 10, color: C.t3 }}>{row.sublabel}</span>
                                 {row.status && (
-                                  <span style={{ fontSize: 12, color: row.status === 'confirmed' ? GREEN : AMBER, fontWeight: 600 }}>{row.status}</span>
+                                  <span style={{ fontSize: 10, color: row.status === 'confirmed' ? GREEN : AMBER, fontWeight: 600 }}>{row.status}</span>
                                 )}
                                 {row.paid !== undefined && (
-                                  <span style={{ fontSize: 12, color: row.paid ? GREEN : AMBER, fontWeight: 600 }}>{row.paid ? 'settled' : 'pending'}</span>
+                                  <span style={{ fontSize: 10, color: row.paid ? GREEN : AMBER, fontWeight: 600 }}>{row.paid ? 'settled' : 'pending'}</span>
                                 )}
                               </div>
                             </div>
 
                             {/* Amount + explorer link */}
                             <div style={{ textAlign: 'right', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                              <div style={{ fontSize: 13, fontWeight: 600, color: row.amountColor, fontFamily: MONO }}>
+                              <div style={{ fontSize: 12, fontWeight: 700, color: row.amountColor, fontFamily: MONO }}>
                                 {row.sign}{row.amount} USDC
                               </div>
                               {txUrl ? (
@@ -813,13 +816,13 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                                   href={txUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  style={{ fontSize: 12, color: BLUE, fontFamily: MONO, display: 'flex', alignItems: 'center', gap: 3, textDecoration: 'none' }}
+                                  style={{ fontSize: 10, color: BLUE, fontFamily: MONO, display: 'flex', alignItems: 'center', gap: 3, textDecoration: 'none' }}
                                 >
                                   {row.txHash!.slice(0, 6)}…{row.txHash!.slice(-4)}
                                   <ExternalLink size={9} />
                                 </a>
                               ) : (
-                                <span style={{ fontSize: 12, color: C.t3 }}>-</span>
+                                <span style={{ fontSize: 10, color: C.t3 }}>-</span>
                               )}
                             </div>
                           </div>
@@ -855,8 +858,8 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                 <button onClick={() => ask('')} style={{ width: '100%', minHeight: 68, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 12, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
                   <AgentRobot size={48} mood={robotMood} label={robotMood === 'cheer' ? 'NAN AI robot celebrating' : robotMood === 'warn' ? 'NAN AI robot warning about the daily limit' : undefined} />
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text, lineHeight: 1.35 }}>{msg}</span>
-                    <span style={{ display: 'block', fontSize: 14, color: BLUE, fontWeight: 600, marginTop: 2 }}>Talk to NAN AI</span>
+                    <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: C.text, lineHeight: 1.35 }}>{msg}</span>
+                    <span style={{ display: 'block', fontSize: 13, color: BLUE, fontWeight: 600, marginTop: 2 }}>Talk to NAN AI</span>
                   </span>
                   <ChevronRight size={18} color={C.t3} />
                 </button>
@@ -878,13 +881,13 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                 {/* ── Recent activity ─────────────────────────────────────────── */}
                 <section aria-label="Recent agent activity" style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, overflow: 'hidden' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px 2px' }}>
-                    <span style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Recent activity</span>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Recent activity</span>
                     {rows.length > 0 && (
-                      <button onClick={() => setDashTab('activity')} style={{ minHeight: 44, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 16, fontWeight: 600, color: BLUE }}>See all</button>
+                      <button onClick={() => setDashTab('activity')} style={{ minHeight: 44, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, color: BLUE }}>See all</button>
                     )}
                   </div>
                   {rows.length === 0 ? (
-                    <div style={{ padding: '6px 16px 18px', fontSize: 14, color: C.t3, lineHeight: 1.5 }}>Nothing yet. Payments your agent makes will show up here.</div>
+                    <div style={{ padding: '6px 16px 18px', fontSize: 13.5, color: C.t3, lineHeight: 1.5 }}>Nothing yet. Payments your agent makes will show up here.</div>
                   ) : (
                     <div style={{ padding: '0 16px 6px' }}>
                       {rows.slice(0, 4).map((r, i, arr) => (
@@ -893,10 +896,10 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                             {r.sublabel === 'Service payment' ? <Zap size={16} color={BLUE} /> : <Send size={16} color={BLUE} />}
                           </span>
                           <span style={{ flex: 1, minWidth: 0 }}>
-                            <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
-                            <span style={{ display: 'block', fontSize: 14, color: C.t2 }}>{r.sublabel} · {new Date(r.time).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
+                            <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
+                            <span style={{ display: 'block', fontSize: 13, color: C.t2 }}>{r.sublabel} · {new Date(r.time).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
                           </span>
-                          <span style={{ fontSize: 16, fontWeight: 600, color: r.amountColor, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{r.sign}{r.amount}</span>
+                          <span style={{ fontSize: 15, fontWeight: 600, color: r.amountColor, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{r.sign}{r.amount}</span>
                         </div>
                       ))}
                     </div>
@@ -913,8 +916,8 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
             return (
               <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '13px 16px 10px', borderBottom: `1px solid ${C.bdr}` }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Upcoming Recurring</div>
-                  <button onClick={() => setActiveView('recurring')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: BLUE, fontFamily: F, display: 'flex', alignItems: 'center', gap: 3, padding: 0 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Upcoming Recurring</div>
+                  <button onClick={() => setActiveView('recurring')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 11, color: BLUE, fontFamily: F, display: 'flex', alignItems: 'center', gap: 3, padding: 0 }}>
                     View all <ChevronRight size={11} color={BLUE} />
                   </button>
                 </div>
@@ -928,10 +931,10 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                           <Repeat size={13} color={BLUE} />
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</div>
-                          <div style={{ fontSize: 12, color: C.t3 }}>{t.frequency} · next {nextDate}</div>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</div>
+                          <div style={{ fontSize: 11, color: C.t3 }}>{t.frequency} · next {nextDate}</div>
                         </div>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: C.text, fontFamily: MONO, flexShrink: 0 }}>{t.amount} <span style={{ fontSize: 12, color: C.t3 }}>USDC</span></div>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: MONO, flexShrink: 0 }}>{t.amount} <span style={{ fontSize: 10, color: C.t3 }}>USDC</span></div>
                       </div>
                     )
                   })}
@@ -1335,9 +1338,9 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
           <div style={{ display: 'flex', gap: 10, padding: '12px 14px', background: 'rgba(255,149,0,0.08)', border: '1px solid rgba(255,149,0,0.25)', borderRadius: 12, marginBottom: 16 }}>
             <AlertTriangle size={16} color={AMBER} style={{ flexShrink: 0, marginTop: 1 }} />
             <div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: AMBER, marginBottom: 2 }}>Circle credentials not configured</div>
-              <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5 }}>
-                Agent Wallet requires <code style={{ background: C.surf2, padding: '1px 5px', borderRadius: 4, fontSize: 12 }}>VITE_CIRCLE_APP_ID</code> and <code style={{ background: C.surf2, padding: '1px 5px', borderRadius: 4, fontSize: 12 }}>CIRCLE_API_KEY</code> to be set. OTP login will fail until these are added to your environment.
+              <div style={{ fontSize: 13, fontWeight: 700, color: AMBER, marginBottom: 2 }}>Circle credentials not configured</div>
+              <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5 }}>
+                Agent Wallet requires <code style={{ background: C.surf2, padding: '1px 5px', borderRadius: 4, fontSize: 11 }}>VITE_CIRCLE_APP_ID</code> and <code style={{ background: C.surf2, padding: '1px 5px', borderRadius: 4, fontSize: 11 }}>CIRCLE_API_KEY</code> to be set. OTP login will fail until these are added to your environment.
               </div>
             </div>
           </div>

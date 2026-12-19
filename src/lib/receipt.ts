@@ -143,7 +143,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
 // The receipt is drawn on a canvas in the browser. No server, no popup, no pop-up blocker:
 // a PNG can be saved with one tap and shared to WhatsApp or any app as a real image.
 
-const SANS = "'Inter', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+const SANS = "Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 const MONO_FONT = "Menlo, 'Courier New', monospace"
 
 function middle(v: string, head = 10, tail = 6): string {
@@ -204,8 +204,6 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
 
 /** Draws the receipt and returns it as a PNG. */
 export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
-  // Make sure the brand font is ready before drawing, otherwise the canvas falls back to a system font
-  try { await Promise.all([400, 500, 600, 700, 800].map(w => document.fonts.load(`${w} 24px "Inter"`))) } catch { /* draw with the fallback font */ }
   const f = receiptFields(data)
   const W = 720
   const PAD = 56

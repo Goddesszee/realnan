@@ -20,7 +20,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
 
-const F     = "var(--nan-font)"
+const F     = "'Inter', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
 const SURF2 = 'var(--nan-surface2)'
 const BDR   = 'var(--nan-bdr)'
@@ -115,9 +115,9 @@ function Spin({ size = 14, color = BLUE }: { size?: number; color?: string }) {
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
     <div>
-      <div style={{ fontSize: 14, fontWeight: 500, color: T2, marginBottom: 7 }}>{label}</div>
+      <div style={{ fontSize: 13, fontWeight: 500, color: T2, marginBottom: 7 }}>{label}</div>
       {children}
-      {error && <div style={{ fontSize: 12, color: RED, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}><AlertCircle size={10} />{error}</div>}
+      {error && <div style={{ fontSize: 11, color: RED, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}><AlertCircle size={10} />{error}</div>}
     </div>
   )
 }
@@ -387,13 +387,13 @@ export function RecurringPage() {
   // ── Button base ──────────────────────────────────────────────────────────
   const btnPrimary: React.CSSProperties = {
     flex: 1, height: 50, background: BLUE, color: '#fff',
-    border: 'none', borderRadius: 25, fontSize: 16, fontWeight: 600, boxShadow: '0 8px 20px rgba(22,119,255,0.28)',
+    border: 'none', borderRadius: 25, fontSize: 15, fontWeight: 600, boxShadow: '0 8px 20px rgba(22,119,255,0.28)',
     cursor: 'pointer', fontFamily: F, display: 'flex',
     alignItems: 'center', justifyContent: 'center', gap: 6,
   }
   const btnGhost: React.CSSProperties = {
     flex: 1, height: 50, background: 'transparent', color: T2,
-    border: `1px solid ${BDR}`, borderRadius: 25, fontSize: 16, fontWeight: 600,
+    border: `1px solid ${BDR}`, borderRadius: 25, fontSize: 15, fontWeight: 600,
     cursor: 'pointer', fontFamily: F,
   }
 
@@ -409,15 +409,15 @@ export function RecurringPage() {
       {isWrongChain && (
         <div style={{ background: 'rgba(22,119,255,0.06)', border: `1px solid rgba(22,119,255,0.12)`, borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <AlertCircle size={14} color={BLUE} style={{ flexShrink: 0 }} />
-          <span style={{ fontSize: 13, color: TEXT, flex: 1 }}>Switch to Arc to run payments.</span>
-          <button onClick={() => switchChain({ chainId: ARC })} style={{ fontSize: 13, fontWeight: 600, color: '#fff', background: BLUE, border: 'none', borderRadius: 8, padding: '5px 12px', cursor: 'pointer', fontFamily: F }}>Switch</button>
+          <span style={{ fontSize: 12, color: TEXT, flex: 1 }}>Switch to Arc to run payments.</span>
+          <button onClick={() => switchChain({ chainId: ARC })} style={{ fontSize: 12, fontWeight: 600, color: '#fff', background: BLUE, border: 'none', borderRadius: 8, padding: '5px 12px', cursor: 'pointer', fontFamily: F }}>Switch</button>
         </div>
       )}
 
       {!address && step === 'list' && (
         <div style={{ ...card, padding: '10px 14px', display: 'flex', gap: 8, marginBottom: 14 }}>
           <AlertCircle size={14} color={T2} style={{ flexShrink: 0, marginTop: 1 }} />
-          <span style={{ fontSize: 13, color: T2 }}>Sign in or connect your wallet to run payments.</span>
+          <span style={{ fontSize: 12, color: T2 }}>Sign in or connect your wallet to run payments.</span>
         </div>
       )}
 
@@ -430,8 +430,8 @@ export function RecurringPage() {
             { label: 'All-time runs',   value: totalRuns },
           ].map(s => (
             <div key={s.label} style={{ ...card, padding: '12px 12px 10px' }}>
-              <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em' }}>{s.value}</div>
-              <div style={{ fontSize: 12, color: T3, marginTop: 2, lineHeight: 1.3 }}>{s.label}</div>
+              <div style={{ fontSize: 20, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em' }}>{s.value}</div>
+              <div style={{ fontSize: 10, color: T3, marginTop: 2, lineHeight: 1.3 }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -443,7 +443,7 @@ export function RecurringPage() {
       {step === 'form' && (
         <div style={{ ...card, padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>New recurring payment</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>New recurring payment</div>
             <button onClick={() => setStep('list')} style={{ width: 30, height: 30, borderRadius: 8, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
               <X size={14} color={T2} />
             </button>
@@ -462,7 +462,7 @@ export function RecurringPage() {
               <input
                 placeholder="0x… or zara (NAN name)"
                 value={newRecipient} onChange={e => setNewRecipient(e.target.value)}
-                style={{ ...inputBase, fontFamily: isAddress(newRecipient) ? 'monospace' : F, fontSize: 14, paddingRight: 36, borderColor: errors.recipient ? 'rgba(239,68,68,0.5)' : resolvedAddr ? 'rgba(34,197,94,0.5)' : 'transparent' }}
+                style={{ ...inputBase, fontFamily: isAddress(newRecipient) ? 'monospace' : F, fontSize: 13, paddingRight: 36, borderColor: errors.recipient ? 'rgba(239,68,68,0.5)' : resolvedAddr ? 'rgba(34,197,94,0.5)' : 'transparent' }}
               />
               {resolving && (
                 <div style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)' }}>
@@ -476,12 +476,12 @@ export function RecurringPage() {
               )}
             </div>
             {resolvedAddr && (
-              <div style={{ fontSize: 12, color: GREEN, marginTop: 5, display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ fontSize: 11, color: GREEN, marginTop: 5, display: 'flex', alignItems: 'center', gap: 4 }}>
                 <CheckCircle2 size={10} /> Resolved: {resolvedAddr.slice(0, 8)}…{resolvedAddr.slice(-6)}
               </div>
             )}
             {!resolvedAddr && !resolving && newRecipient && !isAddress(newRecipient) && (
-              <div style={{ fontSize: 12, color: T3, marginTop: 5 }}>
+              <div style={{ fontSize: 11, color: T3, marginTop: 5 }}>
                 Type a .nan name (e.g. "zara") or a full 0x address
               </div>
             )}
@@ -492,9 +492,9 @@ export function RecurringPage() {
               <input
                 placeholder="0.00" type="number" min="0" step="0.01"
                 value={newAmount} onChange={e => setNewAmount(e.target.value)}
-                style={{ ...inputBase, paddingRight: 58, fontSize: 18, fontWeight: 600, borderColor: errors.amount ? 'rgba(239,68,68,0.5)' : 'transparent' }}
+                style={{ ...inputBase, paddingRight: 58, fontSize: 16, fontWeight: 700, borderColor: errors.amount ? 'rgba(239,68,68,0.5)' : 'transparent' }}
               />
-              <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 13, fontWeight: 600, color: T2 }}>USDC</span>
+              <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 12, fontWeight: 700, color: T2 }}>USDC</span>
             </div>
           </Field>
 
@@ -504,11 +504,11 @@ export function RecurringPage() {
                 <button key={opt.value} onClick={() => setNewFreq(opt.value)} style={{
                   padding: '10px 12px', border: `1px solid ${newFreq === opt.value ? BLUE : BDR}`,
                   borderRadius: 10, background: newFreq === opt.value ? 'rgba(22,119,255,0.10)' : SURF2,
-                  color: newFreq === opt.value ? BLUE : T2, fontFamily: F, fontSize: 14, fontWeight: 600,
+                  color: newFreq === opt.value ? BLUE : T2, fontFamily: F, fontSize: 13, fontWeight: 600,
                   cursor: 'pointer', textAlign: 'left',
                 }}>
                   <div>{opt.label}</div>
-                  <div style={{ fontSize: 12, fontWeight: 400, color: newFreq === opt.value ? 'rgba(22,119,255,0.7)' : T3, marginTop: 2 }}>{opt.sub}</div>
+                  <div style={{ fontSize: 10, fontWeight: 400, color: newFreq === opt.value ? 'rgba(22,119,255,0.7)' : T3, marginTop: 2 }}>{opt.sub}</div>
                 </button>
               ))}
             </div>
@@ -528,12 +528,12 @@ export function RecurringPage() {
       ══════════════════════════════════════════════════════════════════ */}
       {step === 'review' && (
         <div style={{ ...card, padding: 20, display: 'flex', flexDirection: 'column', gap: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 16 }}>Review payment</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 16 }}>Review payment</div>
 
           {/* Amount */}
           <div style={{ textAlign: 'center', marginBottom: 20 }}>
-            <div style={{ fontSize: 44, fontWeight: 700, color: TEXT, letterSpacing: '-0.04em', lineHeight: 1 }}>{newAmount}</div>
-            <div style={{ fontSize: 18, color: T2, fontWeight: 600, marginTop: 4 }}>USDC</div>
+            <div style={{ fontSize: 40, fontWeight: 800, color: TEXT, letterSpacing: '-0.04em', lineHeight: 1 }}>{newAmount}</div>
+            <div style={{ fontSize: 16, color: T2, fontWeight: 600, marginTop: 4 }}>USDC</div>
           </div>
 
           {/* Details */}
@@ -548,8 +548,8 @@ export function RecurringPage() {
               padding: '12px 0',
               borderBottom: i < arr.length - 1 ? `1px solid ${BDR}` : 'none',
             }}>
-              <span style={{ fontSize: 14, color: T2 }}>{row.label}</span>
-              <span style={{ fontSize: 14, fontWeight: 600, color: TEXT, fontFamily: row.mono ? 'monospace' : F }}>{row.value}</span>
+              <span style={{ fontSize: 13, color: T2 }}>{row.label}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: TEXT, fontFamily: row.mono ? 'monospace' : F }}>{row.value}</span>
             </div>
           ))}
 
@@ -570,9 +570,9 @@ export function RecurringPage() {
           <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(34,197,94,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <CheckCircle2 size={28} color={GREEN} />
           </div>
-          <div style={{ fontSize: 18, fontWeight: 600, color: TEXT }}>Recurring payment created</div>
-          <div style={{ fontSize: 14, color: T2, lineHeight: 1.5 }}>
-            <span style={{ fontWeight: 600, color: TEXT }}>{lastCreated.amount} USDC</span> will be sent {lastCreated.freq === 'Manual' ? 'on demand' : `every ${lastCreated.freq.toLowerCase()}`}.
+          <div style={{ fontSize: 17, fontWeight: 700, color: TEXT }}>Recurring payment created</div>
+          <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>
+            <span style={{ fontWeight: 700, color: TEXT }}>{lastCreated.amount} USDC</span> will be sent {lastCreated.freq === 'Manual' ? 'on demand' : `every ${lastCreated.freq.toLowerCase()}`}.
           </div>
           <button onClick={() => setStep('list')} style={{ ...btnPrimary, flex: 'none', width: '100%', marginTop: 8 }}>
             View schedules <ArrowRight size={15} />
@@ -591,8 +591,8 @@ export function RecurringPage() {
               <div style={{ width: 56, height: 56, borderRadius: 16, background: SURF, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Repeat size={24} color={T3} />
               </div>
-              <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>No recurring payments</div>
-              <div style={{ fontSize: 14, color: T2, maxWidth: 240, lineHeight: 1.5 }}>Automate payments you make regularly with NAN.</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>No recurring payments</div>
+              <div style={{ fontSize: 13, color: T2, maxWidth: 240, lineHeight: 1.5 }}>Automate payments you make regularly with NAN.</div>
               <button onClick={openForm} style={{ ...btnPrimary, flex: 'none', padding: '0 24px', marginTop: 4, width: 'auto' }}>
                 <Plus size={15} /> Create recurring payment
               </button>
@@ -620,9 +620,9 @@ export function RecurringPage() {
                       {/* Left: name + status */}
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginBottom: 4 }}>
-                          <span style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>{task.name.replace(/^agent:/, '')}</span>
+                          <span style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>{task.name.replace(/^agent:/, '')}</span>
                           <span style={{
-                            fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 20,
+                            fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
                             color: task.active ? GREEN : T3,
                             background: task.active ? 'rgba(34,197,94,0.10)' : SURF2,
                             border: `1px solid ${task.active ? 'rgba(34,197,94,0.20)' : BDR}`,
@@ -631,7 +631,7 @@ export function RecurringPage() {
                           </span>
                         </div>
                         {/* Amount */}
-                        <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1 }}>{task.amount} <span style={{ fontSize: 14, fontWeight: 700, color: T2 }}>USDC</span></div>
+                        <div style={{ fontSize: 22, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1 }}>{task.amount} <span style={{ fontSize: 13, fontWeight: 600, color: T2 }}>USDC</span></div>
                       </div>
                     </div>
                   </div>
@@ -640,8 +640,8 @@ export function RecurringPage() {
                   <div style={{ padding: '12px 14px' }}>
                     {/* Recipient */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 4 }}>
-                      <span style={{ fontSize: 12, color: T3, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>To</span>
-                      <span style={{ fontSize: 13, color: TEXT, fontFamily: 'var(--nan-mono)' }}>{shortAddr(task.recipient)}</span>
+                      <span style={{ fontSize: 11, color: T3, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>To</span>
+                      <span style={{ fontSize: 12, color: TEXT, fontFamily: 'monospace' }}>{shortAddr(task.recipient)}</span>
                     </div>
 
                     {/* Grid: Schedule | Completed */}
@@ -651,8 +651,8 @@ export function RecurringPage() {
                         { label: 'Completed', value: `${task.runCount} run${task.runCount !== 1 ? 's' : ''}` },
                       ].map(col => (
                         <div key={col.label} style={{ background: SURF2, borderRadius: 10, padding: '8px 10px' }}>
-                          <div style={{ fontSize: 12, color: T3, fontWeight: 600, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{col.label}</div>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{col.value}</div>
+                          <div style={{ fontSize: 10, color: T3, fontWeight: 600, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{col.label}</div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: TEXT }}>{col.value}</div>
                         </div>
                       ))}
                     </div>
@@ -664,8 +664,8 @@ export function RecurringPage() {
                       return (
                         <div style={{ background: SURF2, borderRadius: 10, padding: '10px 12px', marginBottom: 12 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                            <span style={{ fontSize: 12, color: T3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Next payment</span>
-                            <span style={{ fontSize: 13, fontWeight: 600, color: isDue ? '#F59E0B' : BLUE }}>
+                            <span style={{ fontSize: 10, color: T3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Next payment</span>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: isDue ? '#F59E0B' : BLUE }}>
                               {isDue ? '⚡ Due now' : nextLabel}
                             </span>
                           </div>
@@ -673,7 +673,7 @@ export function RecurringPage() {
                           <div style={{ height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 4, overflow: 'hidden' }}>
                             <div style={{ height: '100%', width: `${Math.round(progress * 100)}%`, background: isDue ? '#F59E0B' : BLUE, borderRadius: 4, transition: 'width 0.5s ease' }} />
                           </div>
-                          <div style={{ fontSize: 12, color: T3, marginTop: 4 }}>
+                          <div style={{ fontSize: 10, color: T3, marginTop: 4 }}>
                             {fmtDate(task.nextRunAt)} · {Math.round(progress * 100)}% through cycle
                           </div>
                         </div>
@@ -684,7 +684,7 @@ export function RecurringPage() {
                     {!task.active && (
                       <div style={{ background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.18)', borderRadius: 10, padding: '8px 12px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 7 }}>
                         <Pause size={12} color="#F59E0B" style={{ flexShrink: 0 }} />
-                        <span style={{ fontSize: 13, color: '#F59E0B', fontWeight: 600 }}>Paused. No payments will fire until resumed</span>
+                        <span style={{ fontSize: 12, color: '#F59E0B', fontWeight: 600 }}>Paused. No payments will fire until resumed</span>
                       </div>
                     )}
 
@@ -692,17 +692,17 @@ export function RecurringPage() {
                     {(task.lastRun || task.lastTxHash) && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
                         {task.lastRun && (
-                          <span style={{ fontSize: 12, color: T3, display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <span style={{ fontSize: 11, color: T3, display: 'flex', alignItems: 'center', gap: 4 }}>
                             <Clock size={10} color={T3} /> Last run {fmtDate(task.lastRun)}
                           </span>
                         )}
                         {task.lastTxHash && (
                           <a href={buildTxExplorerUrl(ARC, task.lastTxHash)} target="_blank" rel="noopener noreferrer"
-                            style={{ fontSize: 12, color: BLUE, fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 3 }}>
+                            style={{ fontSize: 11, color: BLUE, fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 3 }}>
                             View tx <ExternalLink size={10} />
                           </a>
                         )}
-                        <button onClick={() => setReceiptTask(task)} style={{ fontSize: 12, color: BLUE, fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 3, fontFamily: F }}>
+                        <button onClick={() => setReceiptTask(task)} style={{ fontSize: 11, color: BLUE, fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 3, fontFamily: F }}>
                           <Receipt size={10} /> Receipt
                         </button>
                       </div>
@@ -711,11 +711,11 @@ export function RecurringPage() {
                     {/* Delete confirm overlay */}
                     {confirmingDel ? (
                       <div style={{ background: 'rgba(239,68,68,0.07)', border: `1px solid rgba(239,68,68,0.18)`, borderRadius: 10, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: TEXT }}>Delete this payment?</div>
-                        <div style={{ fontSize: 13, color: T2 }}>This will permanently remove the schedule.</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>Delete this payment?</div>
+                        <div style={{ fontSize: 12, color: T2 }}>This will permanently remove the schedule.</div>
                         <div style={{ display: 'flex', gap: 8 }}>
-                          <button onClick={() => setConfirmDel(null)} style={{ ...btnGhost, flex: 1, height: 38, fontSize: 14 }}>Cancel</button>
-                          <button onClick={() => deleteTask(task.id)} style={{ flex: 1, height: 38, background: RED, color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                          <button onClick={() => setConfirmDel(null)} style={{ ...btnGhost, flex: 1, height: 38, fontSize: 13 }}>Cancel</button>
+                          <button onClick={() => deleteTask(task.id)} style={{ flex: 1, height: 38, background: RED, color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
                             {isDeleting ? <Spin color="#fff" /> : <><Trash2 size={13} /> Delete</>}
                           </button>
                         </div>
@@ -732,7 +732,7 @@ export function RecurringPage() {
                             background: running ? SURF2 : BLUE,
                             color: running ? T2 : '#fff',
                             border: `1px solid ${running ? BDR : BLUE}`,
-                            borderRadius: 9, fontSize: 13, fontWeight: 600,
+                            borderRadius: 9, fontSize: 12, fontWeight: 600,
                             cursor: (!task.active || running || !address || !!runningId) ? 'not-allowed' : 'pointer',
                             opacity: (!task.active || !address) ? 0.45 : 1,
                             fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
@@ -748,7 +748,7 @@ export function RecurringPage() {
                             background: task.active ? 'rgba(245,158,11,0.10)' : 'rgba(34,197,94,0.10)',
                             color: task.active ? '#F59E0B' : GREEN,
                             border: `1px solid ${task.active ? 'rgba(245,158,11,0.25)' : 'rgba(34,197,94,0.25)'}`,
-                            borderRadius: 9, fontSize: 13, fontWeight: 600,
+                            borderRadius: 9, fontSize: 12, fontWeight: 600,
                             cursor: 'pointer', fontFamily: F,
                             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
                           }}>
@@ -785,7 +785,7 @@ export function RecurringPage() {
               width: '100%', height: 44, marginTop: 8,
               background: 'transparent', color: BLUE,
               border: `1px dashed rgba(22,119,255,0.30)`,
-              borderRadius: 12, fontSize: 14, fontWeight: 600,
+              borderRadius: 12, fontSize: 13, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
             }}>
@@ -806,8 +806,8 @@ export function RecurringPage() {
                   <CheckCircle2 size={20} color={GREEN} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Payment Receipt</div>
-                  <div style={{ fontSize: 12, color: T3, marginTop: 1 }}>Recurring · {freqLabel(receiptTask.frequency)}</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Payment Receipt</div>
+                  <div style={{ fontSize: 11, color: T3, marginTop: 1 }}>Recurring · {freqLabel(receiptTask.frequency)}</div>
                 </div>
               </div>
               <button onClick={() => setReceiptTask(null)} style={{ width: 30, height: 30, borderRadius: 8, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
@@ -817,8 +817,8 @@ export function RecurringPage() {
 
             {/* Amount */}
             <div style={{ textAlign: 'center', padding: '16px 0', borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}`, marginBottom: 16 }}>
-              <div style={{ fontSize: 34, fontWeight: 700, color: TEXT, letterSpacing: '-0.04em' }}>{receiptTask.amount}</div>
-              <div style={{ fontSize: 16, fontWeight: 600, color: T2, marginTop: 2 }}>USDC</div>
+              <div style={{ fontSize: 36, fontWeight: 800, color: TEXT, letterSpacing: '-0.04em' }}>{receiptTask.amount}</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: T2, marginTop: 2 }}>USDC</div>
             </div>
 
             {/* Details */}
@@ -830,8 +830,8 @@ export function RecurringPage() {
               ...(receiptTask.lastTxHash && !receiptTask.lastTxHash.startsWith('auto-') ? [{ label: 'Tx hash', value: `${receiptTask.lastTxHash.slice(0, 10)}…${receiptTask.lastTxHash.slice(-6)}`, mono: true }] : []),
             ].map((row, i, arr) => (
               <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: i < arr.length - 1 ? `1px solid ${BDR}` : 'none' }}>
-                <span style={{ fontSize: 13, color: T3 }}>{row.label}</span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: TEXT, fontFamily: row.mono ? 'monospace' : F }}>{row.value}</span>
+                <span style={{ fontSize: 12, color: T3 }}>{row.label}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: TEXT, fontFamily: row.mono ? 'monospace' : F }}>{row.value}</span>
               </div>
             ))}
 
@@ -839,7 +839,7 @@ export function RecurringPage() {
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
               {receiptTask.lastTxHash && !receiptTask.lastTxHash.startsWith('auto-') && (
                 <a href={buildTxExplorerUrl(ARC, receiptTask.lastTxHash)} target="_blank" rel="noopener noreferrer"
-                  style={{ flex: 1, height: 44, background: SURF2, color: TEXT, border: `1px solid ${BDR}`, borderRadius: 11, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, textDecoration: 'none' }}>
+                  style={{ flex: 1, height: 44, background: SURF2, color: TEXT, border: `1px solid ${BDR}`, borderRadius: 11, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, textDecoration: 'none' }}>
                   <ExternalLink size={14} /> View on explorer
                 </a>
               )}
@@ -849,7 +849,7 @@ export function RecurringPage() {
                   if (navigator.share) { void navigator.share({ title: 'NAN Payment Receipt', text }) }
                   else { void navigator.clipboard.writeText(text).then(() => toast.success('Receipt copied')) }
                 }}
-                style={{ flex: 1, height: 44, background: BLUE, color: '#fff', border: 'none', borderRadius: 11, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                style={{ flex: 1, height: 44, background: BLUE, color: '#fff', border: 'none', borderRadius: 11, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <Share2 size={14} /> Share receipt
               </button>
             </div>

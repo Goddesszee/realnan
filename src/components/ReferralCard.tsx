@@ -8,7 +8,7 @@ import { useReferral } from '../hooks/useReferral'
 import { useNanTheme } from '../hooks/useNanTheme'
 import { toast } from 'sonner'
 
-const F = "var(--nan-font)"
+const F = "'Inter', -apple-system, sans-serif"
 const BLUE = 'var(--nan-blue)'
 
 export function ReferralCard() {
@@ -51,8 +51,8 @@ export function ReferralCard() {
           <Gift size={18} color={BLUE} />
         </div>
         <div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 1 }}>Invite friends to NAN</div>
-          <div style={{ fontSize: 13, color: C.t3 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 1 }}>Invite friends to NAN</div>
+          <div style={{ fontSize: 12, color: C.t3 }}>
             {data.uses === 0 ? 'Share your code. No invites yet' : `${data.uses} friend${data.uses === 1 ? '' : 's'} joined with your code`}
           </div>
         </div>
@@ -60,15 +60,15 @@ export function ReferralCard() {
 
       <div style={{ background: C.surf2, border: `1px dashed rgba(22,119,255,0.28)`, borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <div>
-          <div style={{ fontSize: 12, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 2 }}>Your code</div>
-          <div style={{ fontSize: 22, fontWeight: 900, color: BLUE, letterSpacing: '0.12em', fontFamily: "'JetBrains Mono', monospace" }}>{data.code}</div>
+          <div style={{ fontSize: 10, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 2 }}>Your code</div>
+          <div style={{ fontSize: 20, fontWeight: 900, color: BLUE, letterSpacing: '0.12em', fontFamily: "'JetBrains Mono', monospace" }}>{data.code}</div>
         </div>
         <button onClick={handleCopy} style={{ width: 34, height: 34, borderRadius: 9, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
           {copied ? <Check size={14} color="#10B981" /> : <Copy size={14} color={C.t3} />}
         </button>
       </div>
 
-      <button onClick={() => { void handleShare() }} style={{ width: '100%', padding: '11px', borderRadius: 10, background: BLUE, border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+      <button onClick={() => { void handleShare() }} style={{ width: '100%', padding: '11px', borderRadius: 10, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
         <Share2 size={14} /> Share invite link
       </button>
     </div>

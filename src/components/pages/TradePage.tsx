@@ -28,7 +28,7 @@ function PageLoading() {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '36px 0', color: 'var(--nan-text2)', fontSize: 14,
+      padding: '36px 0', color: 'var(--nan-text2)', fontSize: 13,
     }}>
       <span className="nan-spinner" style={{ marginRight: 8 }} />Loading…
     </div>
@@ -54,10 +54,10 @@ function TradeHeader({ tab, setTab, c, bridgeAvailable }: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         {/* Compact title text — changes with tab */}
         <div className="trade-sub">
-          <div style={{ fontSize: 16, fontWeight: 600, color: c.text, letterSpacing: '-0.03em', lineHeight: 1 }}>
+          <div style={{ fontSize: 15, fontWeight: 800, color: c.text, letterSpacing: '-0.03em', lineHeight: 1 }}>
             {tab === 'swap' ? 'Swap' : 'Bridge'}
           </div>
-          <div style={{ fontSize: 12, color: c.t3, marginTop: 2, lineHeight: 1 }}>
+          <div style={{ fontSize: 10, color: c.t3, marginTop: 2, lineHeight: 1 }}>
             {tab === 'swap'
               ? 'Exchange tokens on Arc'
               : 'Move USDC across chains'}
@@ -83,7 +83,7 @@ function TradeHeader({ tab, setTab, c, bridgeAvailable }: {
                 border: 'none',
                 background: tab === t ? c.surf : 'transparent',
                 color: tab === t ? c.text : c.t2,
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: tab === t ? 700 : 500,
                 cursor: 'pointer',
                 fontFamily: 'var(--nan-font)',
@@ -157,12 +157,12 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         marginBottom: 6,
       }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>
+        <span style={{ fontSize: 10, fontWeight: 700, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>
           Recent
         </span>
         <button
           onClick={() => setActiveView('activity')}
-          style={{ fontSize: 12, color: c.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--nan-font)', fontWeight: 600, padding: 0 }}
+          style={{ fontSize: 11, color: c.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--nan-font)', fontWeight: 600, padding: 0 }}
         >
           View all →
         </button>
@@ -172,7 +172,7 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
         <div style={{
           padding: '14px 0',
           textAlign: 'center' as const,
-          fontSize: 13,
+          fontSize: 12,
           color: c.t3,
         }}>
           No swap or bridge activity yet.
@@ -198,10 +198,10 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
                     : <ArrowRightLeft size={11} color={c.green} strokeWidth={2.5} />}
                 </div>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: c.text, lineHeight: 1.2 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: c.text, lineHeight: 1.2 }}>
                     {a.description ?? (a.type === 'swap' ? 'Swap' : 'Bridge')}
                   </div>
-                  <div style={{ fontSize: 12, color: c.t3, marginTop: 1 }}>
+                  <div style={{ fontSize: 10, color: c.t3, marginTop: 1 }}>
                     {a.timestamp instanceof Date
                       ? a.timestamp.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
                       : ''}
@@ -209,11 +209,11 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
                 </div>
               </div>
               <div style={{ textAlign: 'right' as const }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: c.text }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: c.text }}>
                   {a.sign === '-' ? '-' : '+'}{a.amount?.toFixed(2) ?? '-'}
                 </div>
                 <div style={{
-                  fontSize: 12, fontWeight: 600, marginTop: 1,
+                  fontSize: 10, fontWeight: 600, marginTop: 1,
                   textTransform: 'capitalize' as const,
                   color: statusColor(a.status ?? ''),
                 }}>
@@ -250,12 +250,6 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
       padding: '8px 0 40px',
       fontFamily: 'var(--nan-font)',
     }}>
-      {/* Page heading, same style as Send and Add money */}
-      <div style={{ margin: '0 0 14px', padding: '0 2px' }}>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: c.text }}>Trade</h1>
-        <div style={{ fontSize: 13, color: c.t3, marginTop: 1 }}>Swap tokens or move USDC across chains</div>
-      </div>
-
       {/* Unified card — header + content in one surface */}
       <div style={{
         background: c.surf,

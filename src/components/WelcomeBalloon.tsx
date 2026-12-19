@@ -7,7 +7,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useAppStore } from '../store/appStore'
 
 const MONO = "'JetBrains Mono', Menlo, monospace"
-const F    = "var(--nan-font)"
+const F    = "'Inter', -apple-system, sans-serif"
 
 const FLOATERS = [
   { emoji: '🎈', x: 6,  y: 8,  size: 52, delay: 0.0, dur: 3.2 },
@@ -144,14 +144,14 @@ export function WelcomeBalloon() {
 
         {/* Welcome to NAN */}
         <div style={{
-          fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,0.45)',
+          fontSize: 11, fontWeight: 800, color: 'rgba(255,255,255,0.45)',
           textTransform: 'uppercase', letterSpacing: '0.14em',
           marginBottom: 6, fontFamily: F,
         }}>
           Welcome to
         </div>
         <div style={{
-          fontSize: 44, fontWeight: 900, lineHeight: 1,
+          fontSize: 48, fontWeight: 900, lineHeight: 1,
           letterSpacing: '-0.05em', marginBottom: 6,
           fontFamily: MONO,
           background: 'linear-gradient(135deg, #ffffff 0%, rgba(255,255,255,0.7) 100%)',
@@ -161,7 +161,7 @@ export function WelcomeBalloon() {
           NAN
         </div>
         <div style={{
-          fontSize: 14, color: 'rgba(255,255,255,0.45)',
+          fontSize: 13, color: 'rgba(255,255,255,0.45)',
           fontFamily: F, marginBottom: 22, lineHeight: 1.5,
         }}>
           Your USDC wallet for everyone
@@ -175,9 +175,9 @@ export function WelcomeBalloon() {
           borderRadius: 50, padding: '9px 20px',
           marginBottom: 24,
         }}>
-          <span style={{ fontSize: 22 }}>👋</span>
+          <span style={{ fontSize: 20 }}>👋</span>
           <span style={{
-            fontSize: 18, fontWeight: 600, color: '#fff',
+            fontSize: 16, fontWeight: 700, color: '#fff',
             fontFamily: nanHandle ? MONO : F,
           }}>
             Hey, {name}!
@@ -191,7 +191,7 @@ export function WelcomeBalloon() {
         }}>
           {['Send USDC','Bridge','Swap','AI Agent','NAN Names'].map(tag => (
             <span key={tag} style={{
-              fontSize: 12, fontWeight: 600,
+              fontSize: 11, fontWeight: 600,
               color: 'rgba(255,255,255,0.55)',
               background: 'rgba(255,255,255,0.07)',
               border: '1px solid rgba(255,255,255,0.1)',
@@ -208,7 +208,7 @@ export function WelcomeBalloon() {
             width: '100%', padding: '15px',
             background: 'linear-gradient(135deg, #1677FF 0%, #1677FF 100%)',
             border: 'none', borderRadius: 16,
-            color: '#fff', fontSize: 18, fontWeight: 600,
+            color: '#fff', fontSize: 16, fontWeight: 800,
             cursor: 'pointer', fontFamily: F,
             letterSpacing: '-0.02em',
             boxShadow: '0 10px 30px rgba(22,119,255,0.55)',
@@ -218,7 +218,7 @@ export function WelcomeBalloon() {
         </button>
 
         <div style={{
-          fontSize: 12, color: 'rgba(255,255,255,0.2)',
+          fontSize: 11, color: 'rgba(255,255,255,0.2)',
           marginTop: 14, fontFamily: F,
         }}>
           Tap anywhere to continue

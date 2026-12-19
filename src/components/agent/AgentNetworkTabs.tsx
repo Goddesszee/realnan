@@ -28,7 +28,7 @@ import {
   type Subtask, type CostEstimate, type A2AProgress,
 } from '../../lib/agent-network'
 
-const F       = "var(--nan-font)"
+const F       = "'Inter', -apple-system, sans-serif"
 const TEXT    = 'var(--nan-text)'
 const SURF    = 'var(--nan-surface)'
 const SURF2   = 'var(--nan-surface2)'
@@ -83,13 +83,13 @@ export function PolicyTab() {
   const row = (label: string, hint: string, value: string, setter: (v:string)=>void, suffix: string) => (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 0', borderBottom:`1px solid ${BORDER}` }}>
       <div>
-        <span style={{ fontSize:14, color:BLACK, fontWeight:500 }}>{label}</span>
-        <div style={{ fontSize:12, color:TEXT3, marginTop:1 }}>{hint}</div>
+        <span style={{ fontSize:13, color:BLACK, fontWeight:500 }}>{label}</span>
+        <div style={{ fontSize:11, color:TEXT3, marginTop:1 }}>{hint}</div>
       </div>
       <div style={{ display:'flex', alignItems:'center', gap:6 }}>
         <input type="number" min="0" value={value} onChange={e => setter(e.target.value)}
-          style={{ width:70, padding:'6px 8px', border:`1px solid ${BORDER}`, borderRadius:8, fontFamily:F, fontSize:14, fontWeight:600, textAlign:'right', outline:'none', color:BLACK, background:SURFACE }} />
-        <span style={{ fontSize:12, color:TEXT2, fontWeight:500, minWidth:55 }}>{suffix}</span>
+          style={{ width:70, padding:'6px 8px', border:`1px solid ${BORDER}`, borderRadius:8, fontFamily:F, fontSize:13, fontWeight:600, textAlign:'right', outline:'none', color:BLACK, background:SURFACE }} />
+        <span style={{ fontSize:11, color:TEXT2, fontWeight:500, minWidth:55 }}>{suffix}</span>
       </div>
     </div>
   )
@@ -103,8 +103,8 @@ export function PolicyTab() {
             <Zap size={16} color={BLACK} />
           </div>
           <div>
-            <div style={{ fontSize:14, fontWeight:600, color:BLACK }}>Agent enabled</div>
-            <div style={{ fontSize:12, color:TEXT2 }}>Allow agent to discover and call services</div>
+            <div style={{ fontSize:13, fontWeight:700, color:BLACK }}>Agent enabled</div>
+            <div style={{ fontSize:11, color:TEXT2 }}>Allow agent to discover and call services</div>
           </div>
         </div>
         <button onClick={() => setAgentPermissions({ enabled:!agentPermissions.enabled })} style={{ background:'none', border:'none', cursor:'pointer', padding:0 }}>
@@ -116,7 +116,7 @@ export function PolicyTab() {
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:'0 14px' }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, padding:'14px 0 10px', borderBottom:`1px solid ${BORDER}` }}>
           <Shield size={14} color={BLACK} />
-          <span style={{ fontSize:14, fontWeight:600, color:BLACK }}>Spending policy</span>
+          <span style={{ fontSize:13, fontWeight:700, color:BLACK }}>Spending policy</span>
         </div>
         {row('Daily limit', 'Rolling 24-hour cap (0 = disabled)', daily, setDaily, 'USDC/day')}
         {row('Weekly limit', 'Rolling 7-day cap (0 = disabled)', weekly, setWeekly, 'USDC/week')}
@@ -126,14 +126,14 @@ export function PolicyTab() {
         {row('Per service call', 'Max per API/service call (0 = off)', perSvc, setPerSvc, 'USDC')}
         {row('Auto-approve under', 'Skip confirmation below this', autoApprove, setAutoApprove, 'USDC')}
         {row('Always ask above', 'Require approval above this', approvalAbove, setApprovalAbove, 'USDC')}
-        <div style={{ padding:'10px 0', fontSize:12, color:TEXT3 }}>All five limits are enforced simultaneously. The strictest one wins. Set to 0 to disable a limit.</div>
+        <div style={{ padding:'10px 0', fontSize:11, color:TEXT3 }}>All five limits are enforced simultaneously. The strictest one wins. Set to 0 to disable a limit.</div>
       </div>
 
       {/* Require approval */}
       <div style={{ background:WHITE, border:`1px solid ${BORDER}`, borderRadius:14, padding:14, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <div>
-          <div style={{ fontSize:14, fontWeight:600, color:BLACK }}>Always require approval</div>
-          <div style={{ fontSize:12, color:TEXT2 }}>Agent asks before every service call</div>
+          <div style={{ fontSize:13, fontWeight:700, color:BLACK }}>Always require approval</div>
+          <div style={{ fontSize:11, color:TEXT2 }}>Agent asks before every service call</div>
         </div>
         <button onClick={() => setAgentPermissions({ requireApproval:!agentPermissions.requireApproval })} style={{ background:'none', border:'none', cursor:'pointer', padding:0 }}>
           {agentPermissions.requireApproval ? <ToggleRight size={28} color={BLUE} /> : <ToggleLeft size={28} color={TEXT3} />}
@@ -144,13 +144,13 @@ export function PolicyTab() {
       <div style={{ background:WHITE, border:`1px solid ${BORDER}`, borderRadius:14, padding:14 }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10 }}>
           <Globe size={14} color={BLACK} />
-          <span style={{ fontSize:14, fontWeight:600, color:BLACK }}>Allowed service categories</span>
+          <span style={{ fontSize:13, fontWeight:700, color:BLACK }}>Allowed service categories</span>
         </div>
         <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
           {categories.map(cat => {
             const on = agentPermissions.allowedCategories.includes(cat.id)
             return (
-              <button key={cat.id} onClick={() => toggleCat(cat.id)} style={{ height:32, padding:'0 12px', borderRadius:20, border:`1px solid ${on?BLUE:BDR}`, background:on?BLUE:SURF, color:on?'#fff':TEXT, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', gap:4 }}>
+              <button key={cat.id} onClick={() => toggleCat(cat.id)} style={{ height:32, padding:'0 12px', borderRadius:20, border:`1px solid ${on?BLUE:BDR}`, background:on?BLUE:SURF, color:on?'#fff':TEXT, fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', gap:4 }}>
                 {on && <Check size={11} />}{cat.label}
               </button>
             )
@@ -158,7 +158,7 @@ export function PolicyTab() {
         </div>
       </div>
 
-      <button onClick={handleSave} style={{ width:'100%', height:48, background:BLUE, color:'#fff', border:'none', borderRadius:14, fontSize:16, fontWeight:600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+      <button onClick={handleSave} style={{ width:'100%', height:48, background:BLUE, color:'#fff', border:'none', borderRadius:14, fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
         {saved ? <><Check size={16} /> Saved</> : 'Save policy'}
       </button>
     </div>
@@ -183,9 +183,9 @@ export function NetworkTab() {
       <div style={{ background:'rgba(22,119,255,0.08)', border:'1px solid rgba(22,119,255,0.15)', borderRadius:14, padding:14 }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:4 }}>
           <Network size={14} color={BLUE} />
-          <span style={{ fontSize:14, fontWeight:600, color:TEXT }}>NAN Agent Network</span>
+          <span style={{ fontSize:13, fontWeight:700, color:TEXT }}>NAN Agent Network</span>
         </div>
-        <div style={{ fontSize:13, color:TEXT2, lineHeight:1.5 }}>
+        <div style={{ fontSize:12, color:TEXT2, lineHeight:1.5 }}>
           Discover, pay, and coordinate specialized agents. NAN is an AI-native financial and execution layer for agentic commerce.
         </div>
         <div style={{ display:'flex', gap:12, marginTop:10 }}>
@@ -195,8 +195,8 @@ export function NetworkTab() {
             { label:'Verified', value: String(getAllNetworkAgents().filter(a=>a.verification_status==='trusted').length) },
           ].map(s => (
             <div key={s.label} style={{ flex:1, textAlign:'center', background:SURF2, borderRadius:10, padding:'8px 4px' }}>
-              <div style={{ fontSize:18, fontWeight:600, color:TEXT }}>{s.value}</div>
-              <div style={{ fontSize:12, color:TEXT3, marginTop:1 }}>{s.label}</div>
+              <div style={{ fontSize:16, fontWeight:800, color:TEXT }}>{s.value}</div>
+              <div style={{ fontSize:10, color:TEXT3, marginTop:1 }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -209,7 +209,7 @@ export function NetworkTab() {
           return (
             <button key={s.id} onClick={() => setSub(s.id)} style={{
               flex:1, padding:'6px 2px', border:'none', borderRadius:7, cursor:'pointer',
-              fontFamily:F, fontSize:12, fontWeight:active?700:500,
+              fontFamily:F, fontSize:11, fontWeight:active?700:500,
               background:active?BLUE:'transparent', color:active?'#fff':TEXT2,
               transition:'all 0.15s',
             }}>{s.label}</button>
@@ -247,14 +247,14 @@ function AgentMarketplace() {
       <div style={{ position:'relative' }}>
         <Search size={13} color={TEXT3} style={{ position:'absolute', left:11, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }} />
         <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search agents or capabilities…"
-          style={{ width:'100%', padding:'9px 12px 9px 32px', border:`1px solid ${BDR}`, borderRadius:10, fontFamily:F, fontSize:14, outline:'none', background:SURF2, color:TEXT, boxSizing:'border-box' }} />
+          style={{ width:'100%', padding:'9px 12px 9px 32px', border:`1px solid ${BDR}`, borderRadius:10, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT, boxSizing:'border-box' }} />
       </div>
       <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
         {(['all', ...usedCats]).map(c => (
           <button key={c} onClick={() => setCatFilter(c)} style={{
             height:26, padding:'0 10px', borderRadius:20, border:`1px solid ${catFilter===c?BLUE:BDR}`,
             background:catFilter===c?BLUE:SURF, color:catFilter===c?'#fff':TEXT2,
-            fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:F,
+            fontSize:11, fontWeight:600, cursor:'pointer', fontFamily:F,
           }}>{c === 'all' ? 'All' : c}</button>
         ))}
       </div>
@@ -267,18 +267,18 @@ function AgentMarketplace() {
             </div>
             <div style={{ flex:1, minWidth:0 }}>
               <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
-                <span style={{ fontSize:14, fontWeight:600, color:TEXT }}>{agent.name}</span>
+                <span style={{ fontSize:13, fontWeight:700, color:TEXT }}>{agent.name}</span>
                 {agent.verification_status === 'trusted' && (
-                  <span style={{ fontSize:12, fontWeight:600, color:'#10B981', background:'rgba(16,185,129,0.1)', border:'1px solid rgba(16,185,129,0.25)', borderRadius:6, padding:'1px 6px', display:'flex', alignItems:'center', gap:3 }}>
+                  <span style={{ fontSize:10, fontWeight:700, color:'#10B981', background:'rgba(16,185,129,0.1)', border:'1px solid rgba(16,185,129,0.25)', borderRadius:6, padding:'1px 6px', display:'flex', alignItems:'center', gap:3 }}>
                     <UserCheck size={9} /> Verified
                   </span>
                 )}
-                <span style={{ fontSize:12, color:TEXT3, background:SURF2, border:`1px solid ${BDR}`, borderRadius:6, padding:'1px 6px', textTransform:'uppercase', letterSpacing:'0.04em' }}>{agent.status}</span>
+                <span style={{ fontSize:10, color:TEXT3, background:SURF2, border:`1px solid ${BDR}`, borderRadius:6, padding:'1px 6px', textTransform:'uppercase', letterSpacing:'0.04em' }}>{agent.status}</span>
               </div>
-              <div style={{ fontSize:12, color:TEXT2, marginTop:3, lineHeight:1.4 }}>{agent.description}</div>
+              <div style={{ fontSize:11, color:TEXT2, marginTop:3, lineHeight:1.4 }}>{agent.description}</div>
               <div style={{ display:'flex', gap:8, marginTop:8, flexWrap:'wrap' }}>
                 {agent.capabilities.slice(0,3).map(cap => (
-                  <div key={cap.id} style={{ fontSize:12, color:TEXT3, background:SURF2, border:`1px solid ${BDR}`, borderRadius:6, padding:'2px 7px', display:'flex', alignItems:'center', gap:4 }}>
+                  <div key={cap.id} style={{ fontSize:10, color:TEXT3, background:SURF2, border:`1px solid ${BDR}`, borderRadius:6, padding:'2px 7px', display:'flex', alignItems:'center', gap:4 }}>
                     <Coins size={9} color={cap.price_usdc > 0 ? BLUE : SUCCESS} />
                     {cap.name} · {cap.price_usdc > 0 ? `${cap.price_usdc} USDC` : 'Free'}
                   </div>
@@ -288,20 +288,20 @@ function AgentMarketplace() {
             <ChevronRight size={14} color={TEXT3} style={{ flexShrink:0, marginTop:2 }} />
           </div>
           <div style={{ display:'flex', gap:10, marginTop:10, paddingTop:10, borderTop:`1px solid ${BDR}` }}>
-            <div style={{ fontSize:12, color:TEXT3 }}>
-              <span style={{ fontWeight:600, color:TEXT }}>{agent.successful_requests}</span> completed
+            <div style={{ fontSize:10, color:TEXT3 }}>
+              <span style={{ fontWeight:700, color:TEXT }}>{agent.successful_requests}</span> completed
             </div>
-            <div style={{ fontSize:12, color:TEXT3 }}>
-              <span style={{ fontWeight:600, color:TEXT }}>{agent.avg_response_ms}ms</span> avg
+            <div style={{ fontSize:10, color:TEXT3 }}>
+              <span style={{ fontWeight:700, color:TEXT }}>{agent.avg_response_ms}ms</span> avg
             </div>
-            <div style={{ fontSize:12, color:TEXT3, marginLeft:'auto' }}>{agent.provider}</div>
+            <div style={{ fontSize:10, color:TEXT3, marginLeft:'auto' }}>{agent.provider}</div>
           </div>
         </button>
       ))}
       {agents.length === 0 && (
         <div style={{ textAlign:'center', padding:'40px 0', color:TEXT3 }}>
           <Network size={28} color={TEXT3} style={{ margin:'0 auto 10px' }} />
-          <div style={{ fontSize:14 }}>No agents match your search</div>
+          <div style={{ fontSize:13 }}>No agents match your search</div>
         </div>
       )}
     </div>
@@ -311,7 +311,7 @@ function AgentMarketplace() {
 function AgentDetail({ agent, onBack }: { agent: NetworkAgent; onBack: () => void }) {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-      <button onClick={onBack} style={{ display:'flex', alignItems:'center', gap:6, background:'none', border:'none', cursor:'pointer', padding:0, color:BLUE, fontSize:14, fontWeight:600, fontFamily:F }}>
+      <button onClick={onBack} style={{ display:'flex', alignItems:'center', gap:6, background:'none', border:'none', cursor:'pointer', padding:0, color:BLUE, fontSize:13, fontWeight:600, fontFamily:F }}>
         ← Back to marketplace
       </button>
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:16 }}>
@@ -320,16 +320,16 @@ function AgentDetail({ agent, onBack }: { agent: NetworkAgent; onBack: () => voi
             <Bot size={20} color={BLUE} />
           </div>
           <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:16, fontWeight:600, color:TEXT }}>{agent.name}</div>
-            <div style={{ fontSize:12, color:TEXT2 }}>{agent.provider}</div>
+            <div style={{ fontSize:15, fontWeight:700, color:TEXT }}>{agent.name}</div>
+            <div style={{ fontSize:11, color:TEXT2 }}>{agent.provider}</div>
           </div>
           {agent.verification_status === 'trusted' && (
-            <div style={{ fontSize:12, fontWeight:600, color:'#10B981', display:'flex', alignItems:'center', gap:4 }}>
+            <div style={{ fontSize:11, fontWeight:700, color:'#10B981', display:'flex', alignItems:'center', gap:4 }}>
               <UserCheck size={12} /> Verified
             </div>
           )}
         </div>
-        <div style={{ fontSize:13, color:TEXT2, lineHeight:1.5, marginBottom:12 }}>{agent.description}</div>
+        <div style={{ fontSize:12, color:TEXT2, lineHeight:1.5, marginBottom:12 }}>{agent.description}</div>
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:8 }}>
           {[
             { label:'Completed', value:String(agent.successful_requests) },
@@ -337,43 +337,43 @@ function AgentDetail({ agent, onBack }: { agent: NetworkAgent; onBack: () => voi
             { label:'Success rate', value:`${Math.round((agent.successful_requests/Math.max(agent.total_requests,1))*100)}%` },
           ].map(s => (
             <div key={s.label} style={{ textAlign:'center', background:SURF2, borderRadius:10, padding:'10px 6px' }}>
-              <div style={{ fontSize:16, fontWeight:600, color:TEXT }}>{s.value}</div>
-              <div style={{ fontSize:12, color:TEXT3, marginTop:1 }}>{s.label}</div>
+              <div style={{ fontSize:15, fontWeight:800, color:TEXT }}>{s.value}</div>
+              <div style={{ fontSize:10, color:TEXT3, marginTop:1 }}>{s.label}</div>
             </div>
           ))}
         </div>
       </div>
 
-      <div style={{ fontSize:14, fontWeight:600, color:TEXT }}>Capabilities</div>
+      <div style={{ fontSize:13, fontWeight:700, color:TEXT }}>Capabilities</div>
       {agent.capabilities.map(cap => (
         <div key={cap.id} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:6 }}>
-            <div style={{ fontSize:13, fontWeight:600, color:TEXT }}>{cap.name}</div>
-            <div style={{ fontSize:13, fontWeight:600, color:cap.price_usdc > 0 ? BLUE : SUCCESS }}>
+            <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>{cap.name}</div>
+            <div style={{ fontSize:12, fontWeight:700, color:cap.price_usdc > 0 ? BLUE : SUCCESS }}>
               {cap.price_usdc > 0 ? `${cap.price_usdc} USDC` : 'Free'}
             </div>
           </div>
-          <div style={{ fontSize:12, color:TEXT2, marginBottom:8 }}>{cap.description}</div>
+          <div style={{ fontSize:11, color:TEXT2, marginBottom:8 }}>{cap.description}</div>
           <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
             {cap.keywords.slice(0,5).map(k => (
-              <span key={k} style={{ fontSize:12, color:TEXT3, background:SURF2, borderRadius:6, padding:'2px 7px', border:`1px solid ${BDR}` }}>{k}</span>
+              <span key={k} style={{ fontSize:10, color:TEXT3, background:SURF2, borderRadius:6, padding:'2px 7px', border:`1px solid ${BDR}` }}>{k}</span>
             ))}
           </div>
           <div style={{ marginTop:8, paddingTop:8, borderTop:`1px solid ${BDR}`, display:'flex', gap:8 }}>
-            <div style={{ fontSize:12, color:TEXT3 }}>In: {Object.entries(cap.input_schema).map(([k,v])=>`${k}: ${v}`).join(', ')}</div>
+            <div style={{ fontSize:10, color:TEXT3 }}>In: {Object.entries(cap.input_schema).map(([k,v])=>`${k}: ${v}`).join(', ')}</div>
           </div>
-          <div style={{ fontSize:12, color:TEXT3, marginTop:2 }}>Out: {Object.entries(cap.output_schema).map(([k,v])=>`${k}: ${v}`).join(', ')}</div>
+          <div style={{ fontSize:10, color:TEXT3, marginTop:2 }}>Out: {Object.entries(cap.output_schema).map(([k,v])=>`${k}: ${v}`).join(', ')}</div>
         </div>
       ))}
 
-      <div style={{ fontSize:14, fontWeight:600, color:TEXT }}>Payment & Networks</div>
+      <div style={{ fontSize:13, fontWeight:700, color:TEXT }}>Payment & Networks</div>
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
         <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
           {agent.payment_methods.map(m => (
-            <span key={m} style={{ fontSize:12, fontWeight:600, color:BLUE, background:'rgba(22,119,255,0.08)', border:'1px solid rgba(22,119,255,0.15)', borderRadius:8, padding:'3px 8px' }}>{m}</span>
+            <span key={m} style={{ fontSize:11, fontWeight:600, color:BLUE, background:'rgba(22,119,255,0.08)', border:'1px solid rgba(22,119,255,0.15)', borderRadius:8, padding:'3px 8px' }}>{m}</span>
           ))}
           {agent.supported_networks.map(n => (
-            <span key={n} style={{ fontSize:12, fontWeight:500, color:TEXT2, background:SURF2, border:`1px solid ${BDR}`, borderRadius:8, padding:'3px 8px' }}>{n}</span>
+            <span key={n} style={{ fontSize:11, fontWeight:500, color:TEXT2, background:SURF2, border:`1px solid ${BDR}`, borderRadius:8, padding:'3px 8px' }}>{n}</span>
           ))}
         </div>
       </div>
@@ -505,8 +505,8 @@ function MultiAgentOrchestrator() {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
       <div style={{ background:'rgba(22,119,255,0.06)', border:'1px solid rgba(22,119,255,0.12)', borderRadius:12, padding:12 }}>
-        <div style={{ fontSize:13, fontWeight:600, color:TEXT, marginBottom:4 }}>Multi-Agent Orchestration</div>
-        <div style={{ fontSize:12, color:TEXT2, lineHeight:1.5 }}>
+        <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Multi-Agent Orchestration</div>
+        <div style={{ fontSize:11, color:TEXT2, lineHeight:1.5 }}>
           Describe a complex task. NAN will decompose it, discover the right agents, estimate the cost, check your policy, and coordinate execution.
         </div>
       </div>
@@ -514,12 +514,12 @@ function MultiAgentOrchestrator() {
       <textarea value={request} onChange={e => setRequest(e.target.value)}
         placeholder="e.g. Find three manufacturers for wireless earbuds and verify their companies"
         rows={3}
-        style={{ width:'100%', padding:'11px 14px', border:`1px solid ${BDR}`, borderRadius:12, fontFamily:F, fontSize:14, outline:'none', background:SURF2, color:TEXT, resize:'none', boxSizing:'border-box' }}
+        style={{ width:'100%', padding:'11px 14px', border:`1px solid ${BDR}`, borderRadius:12, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT, resize:'none', boxSizing:'border-box' }}
       />
 
       {stage === 'idle' || stage === 'planning' ? (
         <button onClick={() => void plan()} disabled={!request.trim() || stage==='planning'}
-          style={{ height:46, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:16, fontWeight:600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8, opacity:!request.trim()?0.4:1 }}>
+          style={{ height:46, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:14, fontWeight:700, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8, opacity:!request.trim()?0.4:1 }}>
           {stage === 'planning' ? <><Loader2 size={15} style={{ animation:'spin 1s linear infinite' }} /> Planning…</> : <><Sparkles size={15} /> Plan task</>}
         </button>
       ) : null}
@@ -527,16 +527,16 @@ function MultiAgentOrchestrator() {
       {/* Task plan */}
       {subtasks.length > 0 && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14 }}>
-          <div style={{ fontSize:13, fontWeight:600, color:TEXT, marginBottom:10 }}>Execution plan</div>
+          <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:10 }}>Execution plan</div>
           <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
             {subtasks.map((st, i) => (
               <div key={st.id} style={{ display:'flex', alignItems:'flex-start', gap:10, paddingBottom: i < subtasks.length-1 ? 8 : 0, borderBottom: i < subtasks.length-1 ? `1px solid ${BDR}` : 'none' }}>
-                <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(22,119,255,0.1)', border:'1px solid rgba(22,119,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:12, fontWeight:600, color:BLUE }}>{i+1}</div>
+                <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(22,119,255,0.1)', border:'1px solid rgba(22,119,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:10, fontWeight:800, color:BLUE }}>{i+1}</div>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:13, fontWeight:600, color:TEXT }}>{st.label}</div>
-                  {st.agentRef && <div style={{ fontSize:12, color:TEXT2, marginTop:1 }}>→ {st.agentRef.capabilityName}</div>}
+                  <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>{st.label}</div>
+                  {st.agentRef && <div style={{ fontSize:11, color:TEXT2, marginTop:1 }}>→ {st.agentRef.capabilityName}</div>}
                   {st.agentRef && (
-                    <div style={{ fontSize:12, color:TEXT3, marginTop:1 }}>
+                    <div style={{ fontSize:11, color:TEXT3, marginTop:1 }}>
                       {st.agentRef.price_usdc > 0 ? `${st.agentRef.price_usdc} USDC` : 'Free'}
                     </div>
                   )}
@@ -554,26 +554,26 @@ function MultiAgentOrchestrator() {
       {estimate && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14 }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
-            <div style={{ fontSize:13, fontWeight:600, color:TEXT, display:'flex', alignItems:'center', gap:6 }}>
+            <div style={{ fontSize:12, fontWeight:700, color:TEXT, display:'flex', alignItems:'center', gap:6 }}>
               <Coins size={13} color={BLUE} /> Cost estimate
             </div>
-            <div style={{ fontSize:16, fontWeight:600, color:estimate.totalUsdc > 0 ? BLUE : SUCCESS }}>
+            <div style={{ fontSize:15, fontWeight:800, color:estimate.totalUsdc > 0 ? BLUE : SUCCESS }}>
               {estimate.totalUsdc > 0 ? `${estimate.totalUsdc.toFixed(3)} USDC` : 'Free'}
             </div>
           </div>
           {estimate.subtaskBreakdown.map((b, i) => (
             <div key={i} style={{ display:'flex', justifyContent:'space-between', paddingBottom:6, marginBottom:6, borderBottom: i < estimate.subtaskBreakdown.length-1 ? `1px solid ${BDR}` : 'none' }}>
-              <span style={{ fontSize:12, color:TEXT2 }}>{b.agentName}</span>
-              <span style={{ fontSize:12, fontWeight:600, color:TEXT }}>{b.cost > 0 ? `${b.cost} USDC` : 'Free'}</span>
+              <span style={{ fontSize:11, color:TEXT2 }}>{b.agentName}</span>
+              <span style={{ fontSize:11, fontWeight:700, color:TEXT }}>{b.cost > 0 ? `${b.cost} USDC` : 'Free'}</span>
             </div>
           ))}
           {policyCheck && (
             <div style={{ marginTop:10, paddingTop:10, borderTop:`1px solid ${BDR}`, display:'flex', alignItems:'center', gap:6 }}>
               {policyCheck.allowed
-                ? <><CheckCircle2 size={12} color={SUCCESS} /><span style={{ fontSize:12, fontWeight:600, color:SUCCESS }}>Policy approved</span></>
-                : <><AlertTriangle size={12} color={DANGER} /><span style={{ fontSize:12, fontWeight:600, color:DANGER }}>{policyCheck.reason}</span></>
+                ? <><CheckCircle2 size={12} color={SUCCESS} /><span style={{ fontSize:11, fontWeight:600, color:SUCCESS }}>Policy approved</span></>
+                : <><AlertTriangle size={12} color={DANGER} /><span style={{ fontSize:11, fontWeight:600, color:DANGER }}>{policyCheck.reason}</span></>
               }
-              {policyCheck.requiresConfirmation && <span style={{ fontSize:12, color:'#FF9500', marginLeft:'auto' }}>Approval required</span>}
+              {policyCheck.requiresConfirmation && <span style={{ fontSize:11, color:'#FF9500', marginLeft:'auto' }}>Approval required</span>}
             </div>
           )}
         </div>
@@ -582,7 +582,7 @@ function MultiAgentOrchestrator() {
       {/* Progress log */}
       {progress.length > 0 && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14 }}>
-          <div style={{ fontSize:13, fontWeight:600, color:TEXT, marginBottom:10, display:'flex', alignItems:'center', gap:6 }}>
+          <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:10, display:'flex', alignItems:'center', gap:6 }}>
             <Activity size={13} color={BLUE} /> Execution log
           </div>
           <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
@@ -592,8 +592,8 @@ function MultiAgentOrchestrator() {
                   : p.step === 'error' ? <AlertTriangle size={12} color={DANGER} />
                   : <CheckCircle2 size={12} color={BLUE} />}
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:12, fontWeight:600, color:TEXT }}>{p.message}</div>
-                  {p.subtaskLabel && <div style={{ fontSize:12, color:TEXT3 }}>{p.subtaskLabel}</div>}
+                  <div style={{ fontSize:11, fontWeight:600, color:TEXT }}>{p.message}</div>
+                  {p.subtaskLabel && <div style={{ fontSize:10, color:TEXT3 }}>{p.subtaskLabel}</div>}
                 </div>
               </div>
             ))}
@@ -606,22 +606,22 @@ function MultiAgentOrchestrator() {
         <div style={{ background: stage === 'done' ? 'rgba(16,185,129,0.06)' : 'rgba(239,68,68,0.06)', border:`1px solid ${stage==='done'?'rgba(16,185,129,0.25)':'rgba(239,68,68,0.25)'}`, borderRadius:14, padding:14 }}>
           <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:8 }}>
             {stage === 'done' ? <CheckCircle2 size={13} color={SUCCESS} /> : <AlertTriangle size={13} color={DANGER} />}
-            <span style={{ fontSize:13, fontWeight:600, color:stage==='done'?SUCCESS:DANGER }}>{stage === 'done' ? 'Task completed' : 'Task failed'}</span>
+            <span style={{ fontSize:12, fontWeight:700, color:stage==='done'?SUCCESS:DANGER }}>{stage === 'done' ? 'Task completed' : 'Task failed'}</span>
           </div>
-          <div style={{ fontSize:13, color:TEXT2, lineHeight:1.6, whiteSpace:'pre-wrap' }}>{finalResult}</div>
+          <div style={{ fontSize:12, color:TEXT2, lineHeight:1.6, whiteSpace:'pre-wrap' }}>{finalResult}</div>
         </div>
       )}
 
       {/* Execute button */}
       {stage === 'estimated' && policyCheck?.allowed && (
-        <button onClick={() => void execute()} style={{ height:46, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:16, fontWeight:600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+        <button onClick={() => void execute()} style={{ height:46, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:14, fontWeight:700, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
           <Play size={15} /> Execute · {estimate?.totalUsdc.toFixed(3) ?? '0'} USDC
         </button>
       )}
 
       {(stage === 'done' || stage === 'error') && (
         <button onClick={() => { setStage('idle'); setSubtasks([]); setEstimate(null); setProgress([]); setFinalResult(''); setRequest('') }}
-          style={{ height:40, background:SURF, color:TEXT, border:`1px solid ${BDR}`, borderRadius:12, fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:F }}>
+          style={{ height:40, background:SURF, color:TEXT, border:`1px solid ${BDR}`, borderRadius:12, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:F }}>
           New task
         </button>
       )}
@@ -678,11 +678,11 @@ function RegisterAgentForm() {
   if (submitted) return (
     <div style={{ textAlign:'center', padding:'32px 0' }}>
       <PackageCheck size={32} color={SUCCESS} style={{ margin:'0 auto 12px' }} />
-      <div style={{ fontSize:16, fontWeight:600, color:TEXT, marginBottom:6 }}>Agent submitted</div>
-      <div style={{ fontSize:13, color:TEXT2, marginBottom:20, lineHeight:1.5 }}>
+      <div style={{ fontSize:15, fontWeight:700, color:TEXT, marginBottom:6 }}>Agent submitted</div>
+      <div style={{ fontSize:12, color:TEXT2, marginBottom:20, lineHeight:1.5 }}>
         Your agent has been submitted for review. It will be marked as <strong>pending</strong> until verified by the NAN Network.
       </div>
-      <button onClick={() => setSubmitted(false)} style={{ height:40, padding:'0 20px', background:BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:F }}>
+      <button onClick={() => setSubmitted(false)} style={{ height:40, padding:'0 20px', background:BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:F }}>
         Register another
       </button>
     </div>
@@ -690,24 +690,24 @@ function RegisterAgentForm() {
 
   const field = (label: string, key: keyof typeof form, placeholder: string, type = 'text') => (
     <div>
-      <div style={{ fontSize:12, fontWeight:600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>{label}</div>
+      <div style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>{label}</div>
       <input type={type} value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} placeholder={placeholder}
-        style={{ width:'100%', padding:'9px 12px', border:`1px solid ${BDR}`, borderRadius:9, fontFamily:F, fontSize:14, outline:'none', background:SURF2, color:TEXT, boxSizing:'border-box' }} />
+        style={{ width:'100%', padding:'9px 12px', border:`1px solid ${BDR}`, borderRadius:9, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT, boxSizing:'border-box' }} />
     </div>
   )
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
       <div style={{ background:'rgba(22,119,255,0.06)', border:'1px solid rgba(22,119,255,0.12)', borderRadius:12, padding:12 }}>
-        <div style={{ fontSize:13, fontWeight:600, color:TEXT, marginBottom:4 }}>Register an Agent</div>
-        <div style={{ fontSize:12, color:TEXT2, lineHeight:1.5 }}>
+        <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Register an Agent</div>
+        <div style={{ fontSize:11, color:TEXT2, lineHeight:1.5 }}>
           Register your agent or service so NAN can discover and pay for its capabilities. New agents are marked as <strong>pending</strong> until reviewed.
         </div>
       </div>
 
       {errors.length > 0 && (
         <div style={{ background:'rgba(239,68,68,0.08)', border:'1px solid rgba(239,68,68,0.25)', borderRadius:10, padding:12 }}>
-          {errors.map((e, i) => <div key={i} style={{ fontSize:12, color:DANGER, marginBottom: i < errors.length-1 ? 4 : 0 }}>• {e}</div>)}
+          {errors.map((e, i) => <div key={i} style={{ fontSize:11, color:DANGER, marginBottom: i < errors.length-1 ? 4 : 0 }}>• {e}</div>)}
         </div>
       )}
 
@@ -717,33 +717,33 @@ function RegisterAgentForm() {
       {field('Endpoint', 'endpoint', 'https://yourapi.com/agent or /api/your-agent')}
 
       <div>
-        <div style={{ fontSize:12, fontWeight:600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>Category</div>
+        <div style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>Category</div>
         <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-          style={{ width:'100%', padding:'9px 12px', border:`1px solid ${BDR}`, borderRadius:9, fontFamily:F, fontSize:14, outline:'none', background:SURF2, color:TEXT }}>
+          style={{ width:'100%', padding:'9px 12px', border:`1px solid ${BDR}`, borderRadius:9, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT }}>
           {ALL_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
       </div>
 
-      <div style={{ fontSize:13, fontWeight:600, color:TEXT }}>Capabilities</div>
+      <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>Capabilities</div>
       {capabilities.map((cap, i) => (
         <div key={i} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12, display:'flex', flexDirection:'column', gap:8 }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-            <span style={{ fontSize:12, fontWeight:600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.05em' }}>Capability {i+1}</span>
+            <span style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.05em' }}>Capability {i+1}</span>
             {capabilities.length > 1 && (
               <button onClick={() => setCapabilities(cs => cs.filter((_,j)=>j!==i))}
-                style={{ background:'none', border:'none', cursor:'pointer', color:DANGER, fontSize:12, fontFamily:F }}>Remove</button>
+                style={{ background:'none', border:'none', cursor:'pointer', color:DANGER, fontSize:11, fontFamily:F }}>Remove</button>
             )}
           </div>
           <input placeholder="Capability name" value={cap.name} onChange={e => setCapabilities(cs => cs.map((c,j)=>j===i?{...c,name:e.target.value}:c))}
-            style={{ padding:'8px 10px', border:`1px solid ${BDR}`, borderRadius:8, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT }} />
+            style={{ padding:'8px 10px', border:`1px solid ${BDR}`, borderRadius:8, fontFamily:F, fontSize:12, outline:'none', background:SURF2, color:TEXT }} />
           <input placeholder="Description" value={cap.description} onChange={e => setCapabilities(cs => cs.map((c,j)=>j===i?{...c,description:e.target.value}:c))}
-            style={{ padding:'8px 10px', border:`1px solid ${BDR}`, borderRadius:8, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT }} />
+            style={{ padding:'8px 10px', border:`1px solid ${BDR}`, borderRadius:8, fontFamily:F, fontSize:12, outline:'none', background:SURF2, color:TEXT }} />
           <input placeholder="Keywords (comma-separated)" value={cap.keywords} onChange={e => setCapabilities(cs => cs.map((c,j)=>j===i?{...c,keywords:e.target.value}:c))}
-            style={{ padding:'8px 10px', border:`1px solid ${BDR}`, borderRadius:8, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT }} />
+            style={{ padding:'8px 10px', border:`1px solid ${BDR}`, borderRadius:8, fontFamily:F, fontSize:12, outline:'none', background:SURF2, color:TEXT }} />
         </div>
       ))}
       <button onClick={() => setCapabilities(cs => [...cs, { name:'', description:'', keywords:'' }])}
-        style={{ height:36, background:SURF, color:TEXT, border:`1px dashed ${BDR}`, borderRadius:10, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
+        style={{ height:36, background:SURF, color:TEXT, border:`1px dashed ${BDR}`, borderRadius:10, fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
         <Plus size={13} /> Add capability
       </button>
 
@@ -753,9 +753,9 @@ function RegisterAgentForm() {
       </div>
 
       <div>
-        <div style={{ fontSize:12, fontWeight:600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>Payment method</div>
+        <div style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>Payment method</div>
         <select value={form.payment_method} onChange={e => setForm(f => ({ ...f, payment_method: e.target.value }))}
-          style={{ width:'100%', padding:'9px 12px', border:`1px solid ${BDR}`, borderRadius:9, fontFamily:F, fontSize:14, outline:'none', background:SURF2, color:TEXT }}>
+          style={{ width:'100%', padding:'9px 12px', border:`1px solid ${BDR}`, borderRadius:9, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT }}>
           <option value="usdc_arc">USDC on Arc</option>
           <option value="usdc_base">USDC on Base</option>
           <option value="x402">x402 HTTP micropayments</option>
@@ -764,7 +764,7 @@ function RegisterAgentForm() {
         </select>
       </div>
 
-      <button onClick={() => void handleSubmit()} style={{ height:48, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:16, fontWeight:600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+      <button onClick={() => void handleSubmit()} style={{ height:48, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:14, fontWeight:700, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
         <PackageCheck size={15} /> Submit for review
       </button>
     </div>
@@ -782,8 +782,8 @@ function ProviderDashboard() {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
       <div style={{ background:'rgba(22,119,255,0.06)', border:'1px solid rgba(22,119,255,0.12)', borderRadius:12, padding:12 }}>
-        <div style={{ fontSize:13, fontWeight:600, color:TEXT, marginBottom:4 }}>Provider Activity</div>
-        <div style={{ fontSize:12, color:TEXT2, lineHeight:1.5 }}>
+        <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Provider Activity</div>
+        <div style={{ fontSize:11, color:TEXT2, lineHeight:1.5 }}>
           Transparent record of all agent economic activity. Services used, payments made, and task results.
         </div>
       </div>
@@ -796,42 +796,42 @@ function ProviderDashboard() {
           { label:'Failed', value:String(failedTasks), sub:'tasks', icon:<AlertTriangle size={14} color={DANGER} /> },
         ].map(s => (
           <div key={s.label} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
-            <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:6 }}>{s.icon}<span style={{ fontSize:12, color:TEXT3 }}>{s.label}</span></div>
-            <div style={{ fontSize:22, fontWeight:700, color:TEXT }}>{s.value}</div>
-            <div style={{ fontSize:12, color:TEXT3, marginTop:1 }}>{s.sub}</div>
+            <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:6 }}>{s.icon}<span style={{ fontSize:11, color:TEXT3 }}>{s.label}</span></div>
+            <div style={{ fontSize:20, fontWeight:800, color:TEXT }}>{s.value}</div>
+            <div style={{ fontSize:10, color:TEXT3, marginTop:1 }}>{s.sub}</div>
           </div>
         ))}
       </div>
 
       {/* Payment records */}
-      <div style={{ fontSize:14, fontWeight:600, color:TEXT }}>Payment records</div>
+      <div style={{ fontSize:13, fontWeight:700, color:TEXT }}>Payment records</div>
       {a2aPayments.length === 0 ? (
         <div style={{ textAlign:'center', padding:'30px 0', color:TEXT3 }}>
           <TrendingUp size={26} color={TEXT3} style={{ margin:'0 auto 10px' }} />
-          <div style={{ fontSize:13 }}>No agent payments yet</div>
-          <div style={{ fontSize:12, marginTop:4 }}>Use Orchestrate to run a multi-agent task</div>
+          <div style={{ fontSize:12 }}>No agent payments yet</div>
+          <div style={{ fontSize:11, marginTop:4 }}>Use Orchestrate to run a multi-agent task</div>
         </div>
       ) : (
         a2aPayments.slice(0, 20).map(p => (
           <div key={p.id} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
               <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:13, fontWeight:600, color:TEXT }}>{p.agentName}</div>
-                <div style={{ fontSize:12, color:TEXT2, marginTop:1 }}>{p.capability} · {p.agentId}</div>
-                <div style={{ fontSize:12, color:TEXT3, marginTop:3 }}>{new Date(p.timestamp).toLocaleString()}</div>
+                <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>{p.agentName}</div>
+                <div style={{ fontSize:11, color:TEXT2, marginTop:1 }}>{p.capability} · {p.agentId}</div>
+                <div style={{ fontSize:10, color:TEXT3, marginTop:3 }}>{new Date(p.timestamp).toLocaleString()}</div>
               </div>
               <div style={{ textAlign:'right', flexShrink:0 }}>
-                <div style={{ fontSize:14, fontWeight:600, color: p.payment_status === 'confirmed' ? SUCCESS : TEXT2 }}>
+                <div style={{ fontSize:13, fontWeight:700, color: p.payment_status === 'confirmed' ? SUCCESS : TEXT2 }}>
                   {p.amount_usdc > 0 ? `${p.amount_usdc} USDC` : 'Free'}
                 </div>
-                <div style={{ fontSize:12, fontWeight:600, color: p.payment_status === 'confirmed' ? SUCCESS : p.payment_status === 'failed' ? DANGER : TEXT3, marginTop:2 }}>
+                <div style={{ fontSize:10, fontWeight:600, color: p.payment_status === 'confirmed' ? SUCCESS : p.payment_status === 'failed' ? DANGER : TEXT3, marginTop:2 }}>
                   {p.payment_status}
                 </div>
               </div>
             </div>
             <div style={{ marginTop:8, paddingTop:8, borderTop:`1px solid ${BDR}`, display:'flex', gap:8 }}>
-              <div style={{ fontSize:12, color:TEXT3 }}>Policy: <span style={{ fontWeight:600, color: p.policy_decision === 'allowed' ? SUCCESS : DANGER }}>{p.policy_decision}</span></div>
-              {p.tx_id && <div style={{ fontSize:12, color:TEXT3, marginLeft:'auto', fontFamily: 'var(--nan-mono)' }}>{p.tx_id.slice(0,16)}…</div>}
+              <div style={{ fontSize:10, color:TEXT3 }}>Policy: <span style={{ fontWeight:700, color: p.policy_decision === 'allowed' ? SUCCESS : DANGER }}>{p.policy_decision}</span></div>
+              {p.tx_id && <div style={{ fontSize:10, color:TEXT3, marginLeft:'auto', fontFamily:'monospace' }}>{p.tx_id.slice(0,16)}…</div>}
             </div>
           </div>
         ))
@@ -840,20 +840,20 @@ function ProviderDashboard() {
       {/* Task records */}
       {a2aTasks.length > 0 && (
         <>
-          <div style={{ fontSize:14, fontWeight:600, color:TEXT }}>Task records</div>
+          <div style={{ fontSize:13, fontWeight:700, color:TEXT }}>Task records</div>
           {a2aTasks.slice(0, 10).map(t => (
             <div key={t.id} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:13, fontWeight:600, color:TEXT, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{t.userRequest}</div>
-                  <div style={{ fontSize:12, color:TEXT2, marginTop:2 }}>{t.subtasks.length} subtasks · {t.subtasks.filter(s=>s.paymentStatus==='confirmed').length} payments</div>
+                  <div style={{ fontSize:12, fontWeight:600, color:TEXT, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{t.userRequest}</div>
+                  <div style={{ fontSize:11, color:TEXT2, marginTop:2 }}>{t.subtasks.length} subtasks · {t.subtasks.filter(s=>s.paymentStatus==='confirmed').length} payments</div>
                 </div>
-                <div style={{ fontSize:12, fontWeight:600, color: t.status === 'complete' ? SUCCESS : t.status === 'failed' ? DANGER : TEXT3, flexShrink:0 }}>
+                <div style={{ fontSize:11, fontWeight:700, color: t.status === 'complete' ? SUCCESS : t.status === 'failed' ? DANGER : TEXT3, flexShrink:0 }}>
                   {t.status}
                 </div>
               </div>
               {t.finalResult && (
-                <div style={{ marginTop:8, fontSize:12, color:TEXT3, lineHeight:1.4 }}>
+                <div style={{ marginTop:8, fontSize:11, color:TEXT3, lineHeight:1.4 }}>
                   {t.finalResult.slice(0,120)}{t.finalResult.length>120?'…':''}
                 </div>
               )}
@@ -890,11 +890,11 @@ export function ExecutionLogTab() {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
-        <div style={{ fontSize:16, fontWeight:600, color:BLACK }}>Execution log</div>
+        <div style={{ fontSize:15, fontWeight:700, color:BLACK }}>Execution log</div>
         <div style={{ display:'flex', gap:8, alignItems:'center' }}>
-          <span style={{ fontSize:13, fontWeight:600, color:TEXT2 }}>{agentExecutionLog.length} runs</span>
+          <span style={{ fontSize:12, fontWeight:600, color:TEXT2 }}>{agentExecutionLog.length} runs</span>
           {agentExecutionLog.length > 0 && (
-            <button onClick={clearExecutionLog} style={{ fontSize:12, color:TEXT3, background:'none', border:'none', cursor:'pointer', padding:0, textDecoration:'underline', fontFamily:F }}>Clear</button>
+            <button onClick={clearExecutionLog} style={{ fontSize:11, color:TEXT3, background:'none', border:'none', cursor:'pointer', padding:0, textDecoration:'underline', fontFamily:F }}>Clear</button>
           )}
         </div>
       </div>
@@ -902,8 +902,8 @@ export function ExecutionLogTab() {
       {agentExecutionLog.length === 0 && agentActivity.length === 0 ? (
         <div style={{ textAlign:'center', padding:'48px 0', color:TEXT3 }}>
           <Bot size={28} color={TEXT3} style={{ margin:'0 auto 10px' }} />
-          <div style={{ fontSize:14 }}>No agent executions yet</div>
-          <div style={{ fontSize:12, marginTop:4 }}>Ask the agent to find something. Service calls appear here</div>
+          <div style={{ fontSize:13 }}>No agent executions yet</div>
+          <div style={{ fontSize:11, marginTop:4 }}>Ask the agent to find something. Service calls appear here</div>
         </div>
       ) : (
         <>
@@ -914,13 +914,13 @@ export function ExecutionLogTab() {
                   <Bot size={14} color={BLUE} />
                 </div>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:13, fontWeight:600, color:TEXT, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{entry.userRequest}</div>
-                  {entry.serviceName && <div style={{ fontSize:12, color:TEXT2, marginTop:2 }}>via {entry.serviceName}</div>}
-                  {entry.result && <div style={{ fontSize:12, color:TEXT3, marginTop:4, lineHeight:1.4 }}>{entry.result.slice(0, 100)}{entry.result.length > 100 ? '…' : ''}</div>}
+                  <div style={{ fontSize:12, fontWeight:600, color:TEXT, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{entry.userRequest}</div>
+                  {entry.serviceName && <div style={{ fontSize:11, color:TEXT2, marginTop:2 }}>via {entry.serviceName}</div>}
+                  {entry.result && <div style={{ fontSize:11, color:TEXT3, marginTop:4, lineHeight:1.4 }}>{entry.result.slice(0, 100)}{entry.result.length > 100 ? '…' : ''}</div>}
                 </div>
                 <div style={{ flexShrink:0, textAlign:'right' }}>
-                  <div style={{ fontSize:12, fontWeight:600, color:statusColor(entry.status) }}>{statusLabel(entry.status)}</div>
-                  {entry.cost > 0 && <div style={{ fontSize:12, color:TEXT3, marginTop:2 }}>−{entry.cost} USDC</div>}
+                  <div style={{ fontSize:11, fontWeight:700, color:statusColor(entry.status) }}>{statusLabel(entry.status)}</div>
+                  {entry.cost > 0 && <div style={{ fontSize:11, color:TEXT3, marginTop:2 }}>−{entry.cost} USDC</div>}
                 </div>
               </div>
             </div>
@@ -931,12 +931,12 @@ export function ExecutionLogTab() {
                 <Bot size={16} color={BLACK} />
               </div>
               <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:14, fontWeight:600, color:BLACK, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{item.description}</div>
-                <div style={{ fontSize:12, color:TEXT2, marginTop:2 }}>{item.counterparty} · {formatRelativeTime(item.timestamp)}</div>
+                <div style={{ fontSize:13, fontWeight:600, color:BLACK, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{item.description}</div>
+                <div style={{ fontSize:11, color:TEXT2, marginTop:2 }}>{item.counterparty} · {formatRelativeTime(item.timestamp)}</div>
               </div>
               <div style={{ flexShrink:0, textAlign:'right' }}>
-                <div style={{ fontSize:14, fontWeight:600, color:BLACK }}>−{formatUSDC(item.amount)} USDC</div>
-                <div style={{ fontSize:12, fontWeight:600, color:TEXT3, marginTop:2 }}>{item.status}</div>
+                <div style={{ fontSize:13, fontWeight:700, color:BLACK }}>−{formatUSDC(item.amount)} USDC</div>
+                <div style={{ fontSize:10, fontWeight:600, color:TEXT3, marginTop:2 }}>{item.status}</div>
               </div>
             </div>
           ))}

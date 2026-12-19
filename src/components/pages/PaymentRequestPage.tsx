@@ -28,7 +28,7 @@ function usePrRequest(prId: string | null) {
 }
 
 const ARC_ID = 5042
-const FONT = "var(--nan-font)"
+const FONT = "'Inter', -apple-system, sans-serif"
 const BLACK = 'var(--nan-text)'
 const SURFACE = 'var(--nan-surface)'
 const BORDER = 'var(--nan-bdr)'
@@ -154,26 +154,26 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
           <div style={{ width: 64, height: 64, borderRadius: '50%', background: SURFACE, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <Check size={28} color={BLACK} />
           </div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: BLACK, fontFamily: FONT, marginBottom: 8 }}>Payment sent</h1>
-          <p style={{ fontSize: 16, color: TEXT2, marginBottom: 24 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: BLACK, fontFamily: FONT, marginBottom: 8 }}>Payment sent</h1>
+          <p style={{ fontSize: 14, color: TEXT2, marginBottom: 24 }}>
             {formatUSDC(parseFloat(amount))} USDC sent to {formatAddress(params.to)}
           </p>
           {params.note && (
-            <p style={{ fontSize: 14, color: TEXT3, marginBottom: 20 }}>"{params.note}"</p>
+            <p style={{ fontSize: 13, color: TEXT3, marginBottom: 20 }}>"{params.note}"</p>
           )}
           {txHash && (
             <a
               href={buildTxExplorerUrl(ARC_ID, txHash)}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: BLACK, textDecoration: 'none', marginBottom: 28 }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: BLACK, textDecoration: 'none', marginBottom: 28 }}
             >
               <ExternalLink size={13} /> View on explorer
             </a>
           )}
           <button
             onClick={() => setActiveView('home')}
-            style={{ display: 'block', width: '100%', padding: '14px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 12, border: 'none', fontFamily: FONT, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}
+            style={{ display: 'block', width: '100%', padding: '14px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 12, border: 'none', fontFamily: FONT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
           >
             Back to NAN
           </button>
@@ -193,7 +193,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
           <h2 style={{ fontSize: 18, fontWeight: 700, color: BLACK, fontFamily: FONT }}>
             {isPending ? 'Confirm in wallet…' : 'Confirming…'}
           </h2>
-          <p style={{ fontSize: 14, color: TEXT2, marginTop: 8 }}>
+          <p style={{ fontSize: 13, color: TEXT2, marginTop: 8 }}>
             {isPending ? 'Approve the transaction in your wallet.' : 'Waiting for blockchain confirmation…'}
           </p>
         </div>
@@ -212,9 +212,9 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
     return (
       <FullPage>
         <div style={{ textAlign: 'center', padding: '48px 0' }}>
-          <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 12 }}>{msg.title}</div>
-          <p style={{ fontSize: 16, color: TEXT2, marginBottom: 28 }}>{msg.body}</p>
-          <button onClick={() => setActiveView('home')} style={{ padding: '12px 28px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 12, border: 'none', fontFamily: FONT, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>
+          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--nan-text)', marginBottom: 12 }}>{msg.title}</div>
+          <p style={{ fontSize: 14, color: TEXT2, marginBottom: 28 }}>{msg.body}</p>
+          <button onClick={() => setActiveView('home')} style={{ padding: '12px 28px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 12, border: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
             Go to NAN
           </button>
         </div>
@@ -226,8 +226,8 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
     <FullPage>
       {/* NAN wordmark */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 }}>
-        <span style={{ fontSize: 18, fontWeight: 600, color: 'var(--nan-text)' }}>NAN</span>
-        <span style={{ fontSize: 12, color: TEXT3, background: SURFACE, padding: '3px 10px', borderRadius: 20, fontWeight: 600 }}>Arc</span>
+        <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--nan-text)' }}>NAN</span>
+        <span style={{ fontSize: 11, color: TEXT3, background: SURFACE, padding: '3px 10px', borderRadius: 20, fontWeight: 600 }}>Arc</span>
       </div>
 
       {/* Request card */}
@@ -235,9 +235,9 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
         {/* If opened from a NAN payment request, show requester info */}
         {storedReq && (
           <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 3 }}>Payment requested by</div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>{storedReq.recipientName}</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>{storedReq.refNumber}</div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 3 }}>Payment requested by</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>{storedReq.recipientName}</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>{storedReq.refNumber}</div>
           </div>
         )}
 
@@ -247,11 +247,11 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
         </div>
 
         {/* Amount */}
-        <div style={{ fontSize: 34, fontWeight: 700, color: '#fff', fontFamily: FONT, letterSpacing: '-1px', marginBottom: 4 }}>
+        <div style={{ fontSize: 36, fontWeight: 800, color: '#fff', fontFamily: FONT, letterSpacing: '-1px', marginBottom: 4 }}>
           {amount ? `${formatUSDC(parseFloat(amount))} USDC` : 'Any amount'}
         </div>
         {(storedReq?.title || params.note) && (
-          <div style={{ fontSize: 16, color: 'rgba(255,255,255,0.6)', marginBottom: 12 }}>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', marginBottom: 12 }}>
             "{storedReq?.title ?? params.note}"
           </div>
         )}
@@ -259,7 +259,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
         {/* To address */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '10px 14px' }}>
           <Wallet size={14} color="rgba(255,255,255,0.5)" />
-          <span style={{ fontSize: 13, fontFamily: 'var(--nan-mono)', color: 'rgba(255,255,255,0.7)' }}>
+          <span style={{ fontSize: 12, fontFamily: 'monospace', color: 'rgba(255,255,255,0.7)' }}>
             {params.to.slice(0, 10)}…{params.to.slice(-8)}
           </span>
           <button
@@ -274,11 +274,11 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
       {/* Not connected */}
       {!address && (
         <div style={{ background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 14, padding: '16px', marginBottom: 16, textAlign: 'center' }}>
-          <p style={{ fontSize: 16, color: BLACK, fontWeight: 600, fontFamily: FONT, marginBottom: 4 }}>Connect a wallet to pay</p>
-          <p style={{ fontSize: 13, color: TEXT2, marginBottom: 14 }}>You need a connected wallet to send USDC on Arc.</p>
+          <p style={{ fontSize: 14, color: BLACK, fontWeight: 600, fontFamily: FONT, marginBottom: 4 }}>Connect a wallet to pay</p>
+          <p style={{ fontSize: 12, color: TEXT2, marginBottom: 14 }}>You need a connected wallet to send USDC on Arc.</p>
           <button
             onClick={() => setActiveView('wallet')}
-            style={{ padding: '10px 24px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 10, border: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
+            style={{ padding: '10px 24px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 10, border: 'none', fontFamily: FONT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
           >
             Connect wallet
           </button>
@@ -289,10 +289,10 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
       {address && isWrongChain && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 12, padding: '10px 14px', marginBottom: 14 }}>
           <AlertCircle size={14} color={BLACK} />
-          <p style={{ fontSize: 14, color: BLACK, flex: 1, fontFamily: FONT }}>Switch to Arc to send USDC.</p>
+          <p style={{ fontSize: 13, color: BLACK, flex: 1, fontFamily: FONT }}>Switch to Arc to send USDC.</p>
           <button
             onClick={() => switchChain({ chainId: ARC_ID })}
-            style={{ padding: '6px 14px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 8, border: 'none', fontFamily: FONT, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+            style={{ padding: '6px 14px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 8, border: 'none', fontFamily: FONT, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
           >
             Switch
           </button>
@@ -304,7 +304,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
         <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, padding: 16, marginBottom: 14 }}>
           {step === 'edit_amount' ? (
             <div>
-              <label style={{ fontSize: 13, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 8 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 8 }}>
                 Amount (USDC)
               </label>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -315,38 +315,38 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
                   value={amount}
                   onChange={e => { setAmount(e.target.value); setAmountError('') }}
                   autoFocus
-                  style={{ flex: 1, padding: '10px 12px', border: '1px solid var(--nan-bdr)', borderRadius: 10, fontFamily: FONT, fontSize: 18, fontWeight: 600, background: 'var(--nan-surface2)', color: 'var(--nan-text)', outline: 'none' }}
+                  style={{ flex: 1, padding: '10px 12px', border: '1px solid var(--nan-bdr)', borderRadius: 10, fontFamily: FONT, fontSize: 16, fontWeight: 600, background: 'var(--nan-surface2)', color: 'var(--nan-text)', outline: 'none' }}
                   placeholder="0.00"
                 />
                 <button
                   onClick={() => setStep('review')}
-                  style={{ padding: '10px 16px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 10, border: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
+                  style={{ padding: '10px 16px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 10, border: 'none', fontFamily: FONT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
                 >
                   Set
                 </button>
               </div>
-              {amountError && <p style={{ fontSize: 13, color: BLACK, marginTop: 6 }}>{amountError}</p>}
-              <p style={{ fontSize: 13, color: TEXT3, marginTop: 8 }}>
-                Your balance: <span style={{ fontWeight: 600, color: BLACK }}>{formatUSDC(balance)} USDC</span>
+              {amountError && <p style={{ fontSize: 12, color: BLACK, marginTop: 6 }}>{amountError}</p>}
+              <p style={{ fontSize: 12, color: TEXT3, marginTop: 8 }}>
+                Your balance: <span style={{ fontWeight: 700, color: BLACK }}>{formatUSDC(balance)} USDC</span>
               </p>
             </div>
           ) : (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ fontSize: 14, color: TEXT2, fontFamily: FONT }}>You pay</span>
+                <span style={{ fontSize: 13, color: TEXT2, fontFamily: FONT }}>You pay</span>
                 {!params.amount && (
                   <button
                     onClick={() => setStep('edit_amount')}
-                    style={{ fontSize: 13, color: BLACK, fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FONT, textDecoration: 'underline' }}
+                    style={{ fontSize: 12, color: BLACK, fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FONT, textDecoration: 'underline' }}
                   >
                     Change
                   </button>
                 )}
               </div>
-              <div style={{ fontSize: 30, fontWeight: 700, color: BLACK, fontFamily: FONT, letterSpacing: '-0.5px' }}>
+              <div style={{ fontSize: 28, fontWeight: 800, color: BLACK, fontFamily: FONT, letterSpacing: '-0.5px' }}>
                 {amount ? `${formatUSDC(parseFloat(amount))} USDC` : '-'}
               </div>
-              <div style={{ fontSize: 13, color: TEXT3, marginTop: 4 }}>
+              <div style={{ fontSize: 12, color: TEXT3, marginTop: 4 }}>
                 Balance: {formatUSDC(balance)} USDC
               </div>
             </div>
@@ -359,8 +359,8 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
         <div style={{ background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 12, padding: '12px 14px', marginBottom: 14, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
           <AlertCircle size={15} color={BLACK} style={{ flexShrink: 0, marginTop: 1 }} />
           <div>
-            <p style={{ fontSize: 14, fontWeight: 600, color: BLACK, fontFamily: FONT }}>Payment failed</p>
-            <p style={{ fontSize: 13, color: TEXT2, marginTop: 2 }}>{parseOnchainError(writeError)}</p>
+            <p style={{ fontSize: 13, fontWeight: 600, color: BLACK, fontFamily: FONT }}>Payment failed</p>
+            <p style={{ fontSize: 12, color: TEXT2, marginTop: 2 }}>{parseOnchainError(writeError)}</p>
           </div>
           <button onClick={() => { reset(); setStep('review') }} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}>
             <X size={14} color={TEXT3} />
@@ -376,7 +376,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
           style={{
             width: '100%', padding: '16px', background: (!amount || parseFloat(amount) <= 0) ? 'var(--nan-surface)' : 'var(--nan-blue)',
             color: (!amount || parseFloat(amount) <= 0) ? TEXT3 : '#fff',
-            border: 'none', borderRadius: 14, fontFamily: FONT, fontSize: 18, fontWeight: 600,
+            border: 'none', borderRadius: 14, fontFamily: FONT, fontSize: 16, fontWeight: 800,
             cursor: (!amount || parseFloat(amount) <= 0) ? 'default' : 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             transition: 'all 0.15s', letterSpacing: '-0.01em',
@@ -391,7 +391,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
       {/* Footer */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 20 }}>
         <div style={{ width: 6, height: 6, borderRadius: '50%', background: TEXT3 }} />
-        <span style={{ fontSize: 12, color: TEXT3, fontFamily: FONT }}>Secured by NAN · Built on Arc · Powered by Circle</span>
+        <span style={{ fontSize: 11, color: TEXT3, fontFamily: FONT }}>Secured by NAN · Built on Arc · Powered by Circle</span>
       </div>
     </FullPage>
   )

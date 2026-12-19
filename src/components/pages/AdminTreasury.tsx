@@ -13,9 +13,9 @@ const ABI = [
 
 const S = 'var(--nan-surf)', B = 'var(--nan-border)'
 const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 20 }
-const lbl: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em' }
-const input: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRadius: 9, background: 'var(--nan-bg)', border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box' }
-const btn = (primary = false, disabled = false): React.CSSProperties => ({ padding: '10px 14px', borderRadius: 9, border: primary ? 'none' : `1px solid ${B}`, background: primary ? 'var(--nan-blue)' : 'transparent', color: primary ? '#fff' : 'var(--nan-text2)', fontSize: 14, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, fontFamily: 'inherit' })
+const lbl: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em' }
+const input: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRadius: 9, background: 'var(--nan-bg)', border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' }
+const btn = (primary = false, disabled = false): React.CSSProperties => ({ padding: '10px 14px', borderRadius: 9, border: primary ? 'none' : `1px solid ${B}`, background: primary ? 'var(--nan-blue)' : 'transparent', color: primary ? '#fff' : 'var(--nan-text2)', fontSize: 13, fontWeight: 700, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, fontFamily: 'inherit' })
 
 /**
  * Admin-only treasury card: shows the USDC held by the NAN name registry contract and lets the
@@ -68,21 +68,21 @@ export function AdminTreasury() {
 
   if (!enabled) return (
     <div style={card}><div style={lbl}>NAN name treasury</div>
-      <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginTop: 8 }}>Set <code>VITE_NAME_REGISTRY</code> in Vercel to enable withdrawals.</div></div>
+      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 8 }}>Set <code>VITE_NAME_REGISTRY</code> in Vercel to enable withdrawals.</div></div>
   )
 
   return (
     <div style={card}>
       <div style={lbl}>NAN name treasury · withdraw</div>
-      <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em', margin: '6px 0 2px' }}>{formatUnits(balance, 6)} USDC</div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 12, wordBreak: 'break-all' }}>
+      <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', margin: '6px 0 2px' }}>{formatUnits(balance, 6)} USDC</div>
+      <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 12, wordBreak: 'break-all' }}>
         In contract {registry.slice(0, 8)}…{registry.slice(-6)} · owner {owner ? `${owner.slice(0, 6)}…${owner.slice(-4)}` : '…'}
       </div>
       {!isConnected ? (
         <ConnectKitButton />
       ) : (
         <div style={{ display: 'grid', gap: 8 }}>
-          <div style={{ fontSize: 13, color: isOwner ? '#10B981' : '#F59E0B' }}>
+          <div style={{ fontSize: 12, color: isOwner ? '#10B981' : '#F59E0B' }}>
             {isOwner ? 'Owner wallet connected ✓' : `Connected ${address?.slice(0, 6)}…${address?.slice(-4)} is not the contract owner`}
           </div>
           <input style={input} placeholder={`Send to (default: ${address?.slice(0, 6)}…${address?.slice(-4)})`} value={to} onChange={e => setTo(e.target.value.trim())} />
@@ -93,7 +93,7 @@ export function AdminTreasury() {
           <button style={btn(true, busy || !isOwner || balance === 0n)} disabled={busy || !isOwner || balance === 0n} onClick={() => void withdraw()}>{busy ? 'Waiting for wallet…' : 'Withdraw'}</button>
         </div>
       )}
-      {msg && <div style={{ marginTop: 10, fontSize: 13, color: msg.ok ? '#10B981' : '#EF4444', wordBreak: 'break-all' }}>{msg.text}</div>}
+      {msg && <div style={{ marginTop: 10, fontSize: 12, color: msg.ok ? '#10B981' : '#EF4444', wordBreak: 'break-all' }}>{msg.text}</div>}
     </div>
   )
 }

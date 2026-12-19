@@ -34,7 +34,7 @@ import type { MarketplaceService } from '../../lib/agent-registry'
 
 // ── design tokens (match AgentWalletExperience) ──────────────────────────────
 
-const F    = "var(--nan-font)"
+const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'
@@ -95,7 +95,7 @@ function CategoryIcon({ cat, size, color, strokeWidth }: { cat: string; size: nu
 function SectionLabel({ label, C }: { label: string; C: ThemeColors }) {
   return (
     <div style={{
-      fontSize: 12, fontWeight: 600, color: C.t3,
+      fontSize: 11, fontWeight: 700, color: C.t3,
       textTransform: 'uppercase', letterSpacing: '0.07em',
       marginBottom: 10, marginTop: 4,
     }}>{label}</div>
@@ -112,8 +112,8 @@ function Row({ label, value, mono, last, C }: {
       gap: 12, padding: '9px 0',
       borderBottom: last ? 'none' : `1px solid ${C.bdr}`,
     }}>
-      <span style={{ fontSize: 13, color: C.t2, flexShrink: 0 }}>{label}</span>
-      <span style={{ fontSize: 13, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: mono ? MONO : F }}>
+      <span style={{ fontSize: 12, color: C.t2, flexShrink: 0 }}>{label}</span>
+      <span style={{ fontSize: 12, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: mono ? MONO : F }}>
         {value}
       </span>
     </div>
@@ -189,26 +189,26 @@ function ServiceCard({ svc, onView, C }: { svc: MarketplaceService; onView: (s: 
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
-            <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{svc.name}</span>
+            <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{svc.name}</span>
             <span style={{
-              fontSize: 12, fontWeight: 600, color: C.t3,
+              fontSize: 10, fontWeight: 600, color: C.t3,
               textTransform: 'uppercase', letterSpacing: '0.05em',
               background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 5, padding: '1px 5px',
             }}>{svc.category}</span>
           </div>
-          <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.45, marginBottom: 8 }}>
+          <div style={{ fontSize: 11, color: C.t2, lineHeight: 1.45, marginBottom: 8 }}>
             {svc.description}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <Coins size={11} color={isFree ? GREEN : BLUE} />
-              <span style={{ fontSize: 13, fontWeight: 600, color: isFree ? GREEN : BLUE }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: isFree ? GREEN : BLUE }}>
                 {isFree ? 'Free' : `${svc.price_usdc} USDC`}
               </span>
-              {!isFree && <span style={{ fontSize: 12, color: C.t3 }}>/ request</span>}
+              {!isFree && <span style={{ fontSize: 10, color: C.t3 }}>/ request</span>}
             </div>
             <span style={{
-              fontSize: 12, fontWeight: 600, color: BLUE,
+              fontSize: 10, fontWeight: 600, color: BLUE,
               background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.15)',
               borderRadius: 6, padding: '1px 6px',
             }}>{paymentShort(svc.payment_methods)}</span>
@@ -219,11 +219,11 @@ function ServiceCard({ svc, onView, C }: { svc: MarketplaceService; onView: (s: 
         marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.bdr}`,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       }}>
-        <span style={{ fontSize: 12, color: C.t3 }}>
+        <span style={{ fontSize: 11, color: C.t3 }}>
           {svc.endpoint ? new URL(svc.endpoint.startsWith('http') ? svc.endpoint : `https://example.com${svc.endpoint}`).hostname : 'NAN Network'}
         </span>
         <span style={{
-          fontSize: 13, fontWeight: 600, color: BLUE,
+          fontSize: 12, fontWeight: 600, color: BLUE,
           display: 'flex', alignItems: 'center', gap: 4,
         }}>
           View service <ArrowLeft size={11} color={BLUE} style={{ transform: 'rotate(180deg)' }} />
@@ -285,7 +285,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
         }}
       >
         <ArrowLeft size={16} color={C.t2} strokeWidth={2} />
-        <span style={{ fontSize: 14, color: C.t2, fontWeight: 500 }}>Back to services</span>
+        <span style={{ fontSize: 13, color: C.t2, fontWeight: 500 }}>Back to services</span>
       </button>
       )}
 
@@ -303,14 +303,14 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
             <CategoryIcon cat={svc.category} size={20} color={BLUE} strokeWidth={1.7} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 18, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>{svc.name}</div>
-            <div style={{ fontSize: 13, color: C.t2, marginTop: 2 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>{svc.name}</div>
+            <div style={{ fontSize: 12, color: C.t2, marginTop: 2 }}>
               {svc.category.charAt(0).toUpperCase() + svc.category.slice(1)}
             </div>
           </div>
           {selected && (
             <div style={{
-              fontSize: 12, fontWeight: 600, color: GREEN,
+              fontSize: 11, fontWeight: 700, color: GREEN,
               background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.28)',
               borderRadius: 8, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0,
             }}>
@@ -318,7 +318,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
             </div>
           )}
         </div>
-        <p style={{ fontSize: 14, color: C.t2, lineHeight: 1.6, margin: 0 }}>{svc.description}</p>
+        <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.6, margin: 0 }}>{svc.description}</p>
       </div>
 
       {/* Details */}
@@ -337,9 +337,9 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}>
           <Zap size={13} color={BLUE} />
-          <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>Payment mechanism</span>
+          <span style={{ fontSize: 12, fontWeight: 700, color: C.text }}>Payment mechanism</span>
         </div>
-        <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.55, margin: 0 }}>
+        <p style={{ fontSize: 12, color: C.t2, lineHeight: 1.55, margin: 0 }}>
           {(svc.payment_methods ?? []).includes('x402')
             ? 'This service uses Circle Gateway Nanopayments (x402). When your agent calls the service, a USDC micro-payment is authorized from the Agent Wallet via the x402 HTTP protocol and settled in batch by Circle Gateway.'
             : isFree
@@ -379,11 +379,11 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
             padding: '10px 0', borderBottom: i < arr.length - 1 ? `1px solid ${C.bdr}` : 'none',
           }}>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{label}</div>
-              <div style={{ fontSize: 12, color: C.t3, marginTop: 2 }}>{note}</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{label}</div>
+              <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{note}</div>
             </div>
             <div style={{
-              fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 6, flexShrink: 0,
+              fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 6, flexShrink: 0,
               background: ok ? 'rgba(16,185,129,0.10)' : 'rgba(239,68,68,0.08)',
               color: ok ? GREEN : RED,
               border: `1px solid ${ok ? 'rgba(16,185,129,0.28)' : 'rgba(239,68,68,0.22)'}`,
@@ -402,15 +402,15 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
           display: 'flex', alignItems: 'flex-start', gap: 8,
         }}>
           <AlertTriangle size={14} color={RED} style={{ flexShrink: 0, marginTop: 1 }} />
-          <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.55, margin: 0 }}>{compat.reason}</p>
+          <p style={{ fontSize: 12, color: C.t2, lineHeight: 1.55, margin: 0 }}>{compat.reason}</p>
         </div>
       )}
 
       {/* Availability */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0' }}>
         <div style={{ width: 7, height: 7, borderRadius: '50%', background: GREEN, boxShadow: `0 0 5px ${GREEN}` }} />
-        <span style={{ fontSize: 13, fontWeight: 600, color: GREEN }}>Available</span>
-        <span style={{ fontSize: 13, color: C.t3, marginLeft: 4 }}>· Service is live and accepting requests</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: GREEN }}>Available</span>
+        <span style={{ fontSize: 12, color: C.t3, marginLeft: 4 }}>· Service is live and accepting requests</span>
       </div>
 
       {/* CTA */}
@@ -420,7 +420,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
           width: '100%', height: 52,
           background: selected ? C.surf : (isReady ? BLUE : 'rgba(22,119,255,0.45)'),
           border: selected ? `2px solid ${BLUE}` : 'none',
-          borderRadius: 16, fontSize: 16, fontWeight: 600,
+          borderRadius: 16, fontSize: 15, fontWeight: 700,
           color: selected ? BLUE : '#fff',
           fontFamily: F, cursor: 'pointer',
           boxShadow: selected || !isReady ? 'none' : '0 6px 22px rgba(22,119,255,0.38)',
@@ -435,7 +435,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
       </button>
 
       {!isReady && !selected && (
-        <p style={{ fontSize: 12, color: C.t3, textAlign: 'center', margin: 0, lineHeight: 1.5 }}>
+        <p style={{ fontSize: 11, color: C.t3, textAlign: 'center', margin: 0, lineHeight: 1.5 }}>
           Resolve the compatibility issues above before using this service.
         </p>
       )}
@@ -447,7 +447,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
           rel="noreferrer noopener"
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-            padding: '10px 0', fontSize: 13, color: C.t2,
+            padding: '10px 0', fontSize: 12, color: C.t2,
             textDecoration: 'none', fontFamily: F,
           }}
         >
@@ -469,7 +469,7 @@ function SelectedStrip({ count }: { count: number; C?: ThemeColors }) {
       display: 'flex', alignItems: 'center', gap: 8,
     }}>
       <CheckCircle2 size={14} color={GREEN} />
-      <span style={{ fontSize: 14, fontWeight: 600, color: GREEN }}>
+      <span style={{ fontSize: 13, fontWeight: 700, color: GREEN }}>
         {count} service{count > 1 ? 's' : ''} selected for NAN Agent
       </span>
     </div>
@@ -571,7 +571,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
             }}
           >
             <ArrowLeft size={16} color={C.t2} strokeWidth={2} />
-            <span style={{ fontSize: 14, color: C.t2, fontWeight: 500 }}>Back to Services</span>
+            <span style={{ fontSize: 13, color: C.t2, fontWeight: 500 }}>Back to Services</span>
           </button>
         </div>}
         <ServiceDetail
@@ -594,9 +594,9 @@ export function AgentServicesTab({ C, registerBack }: Props) {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
           <Sparkles size={14} color={BLUE} />
-          <span style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Services</span>
+          <span style={{ fontSize: 14, fontWeight: 800, color: C.text }}>Services</span>
           {!loading && (
-            <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 600, color: C.t3 }}>
+            <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 600, color: C.t3 }}>
               {filtered.length} service{filtered.length !== 1 ? 's' : ''}
             </span>
           )}
@@ -612,12 +612,12 @@ export function AgentServicesTab({ C, registerBack }: Props) {
             <RefreshCw size={12} color={BLUE} style={{ animation: loading ? 'aw-spin 1s linear infinite' : 'none' }} />
           </button>
         </div>
-        <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.55, margin: 0 }}>
+        <p style={{ fontSize: 12, color: C.t2, lineHeight: 1.55, margin: 0 }}>
           Give your NAN Agent access to useful services. Select a service to inspect it and add it to your agent.
         </p>
         {dataSource === 'live' && (
           <div style={{
-            marginTop: 8, fontSize: 12, fontWeight: 600, color: GREEN,
+            marginTop: 8, fontSize: 10, fontWeight: 600, color: GREEN,
             display: 'flex', alignItems: 'center', gap: 4,
           }}>
             <div style={{ width: 5, height: 5, borderRadius: '50%', background: GREEN }} />
@@ -642,7 +642,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
           style={{
             width: '100%', padding: '10px 36px 10px 34px',
             border: `1px solid ${C.bdr}`, borderRadius: 12,
-            fontFamily: F, fontSize: 14, outline: 'none',
+            fontFamily: F, fontSize: 13, outline: 'none',
             background: C.surf2, color: C.text, boxSizing: 'border-box',
           }}
         />
@@ -674,7 +674,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
                 border: `1px solid ${active ? BLUE : C.bdr}`,
                 background: active ? BLUE : C.surf,
                 color: active ? '#fff' : C.t2,
-                fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+                fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: F,
                 display: 'flex', alignItems: 'center', gap: 5,
                 WebkitTapHighlightColor: 'transparent',
                 transition: 'all 0.15s',
@@ -691,7 +691,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
       {loading && services.length === 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 0', gap: 12 }}>
           <Loader size={22} color={BLUE} style={{ animation: 'aw-spin 1s linear infinite' }} />
-          <span style={{ fontSize: 14, color: C.t2 }}>Discovering services…</span>
+          <span style={{ fontSize: 13, color: C.t2 }}>Discovering services…</span>
         </div>
       )}
 
@@ -704,12 +704,12 @@ export function AgentServicesTab({ C, registerBack }: Props) {
         }}>
           <AlertTriangle size={15} color={RED} style={{ flexShrink: 0, marginTop: 1 }} />
           <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 3 }}>Could not load services</div>
-            <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5 }}>{error}</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 3 }}>Could not load services</div>
+            <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5 }}>{error}</div>
             <button
               onClick={() => void load()}
               style={{
-                marginTop: 10, fontSize: 13, fontWeight: 600, color: BLUE,
+                marginTop: 10, fontSize: 12, fontWeight: 600, color: BLUE,
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: F,
               }}
             >
@@ -723,10 +723,10 @@ export function AgentServicesTab({ C, registerBack }: Props) {
       {(!loading || services.length > 0) && !error && filtered.length === 0 && (
         <div style={{ textAlign: 'center', padding: '48px 0' }}>
           <Globe size={28} color={C.t3} style={{ margin: '0 auto 10px', display: 'block' }} />
-          <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 4 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: C.text, marginBottom: 4 }}>
             No matching service found.
           </div>
-          <div style={{ fontSize: 13, color: C.t3 }}>
+          <div style={{ fontSize: 12, color: C.t3 }}>
             Try a different search term or category.
           </div>
           {query && (
@@ -734,7 +734,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
               onClick={() => { setQuery(''); setActiveCat('all') }}
               style={{
                 marginTop: 14, height: 36, padding: '0 18px', background: BLUE,
-                color: '#fff', border: 'none', borderRadius: 10, fontSize: 13,
+                color: '#fff', border: 'none', borderRadius: 10, fontSize: 12,
                 fontWeight: 600, cursor: 'pointer', fontFamily: F,
               }}
             >
@@ -763,7 +763,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
           display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 4,
         }}>
           <Shield size={13} color={AMBER} style={{ flexShrink: 0, marginTop: 1 }} />
-          <p style={{ fontSize: 12, color: C.t2, lineHeight: 1.55, margin: 0 }}>
+          <p style={{ fontSize: 11, color: C.t2, lineHeight: 1.55, margin: 0 }}>
             All service calls pass through your NAN Agent spending policy. You can adjust limits in the Policy tab. Payments never leave the Agent Wallet without passing the policy check.
           </p>
         </div>

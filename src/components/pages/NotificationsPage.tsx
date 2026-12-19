@@ -3,7 +3,7 @@ import { Bell, CheckCheck, ChevronRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import type { AppNotification } from '../../store/appStore'
 
-const SANS = "var(--nan-font)"
+const SANS = "var(--nan-font, 'Inter', sans-serif)"
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
@@ -57,19 +57,19 @@ export function NotificationsPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
             <Bell size={18} color="var(--nan-blue)" />
-            <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Notifications</span>
+            <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Notifications</span>
             {unreadCount > 0 && (
-              <span style={{ background: 'var(--nan-blue)', color: '#fff', fontSize: 12, fontWeight: 600, padding: '1px 7px', borderRadius: 20, marginLeft: 4 }}>
+              <span style={{ background: 'var(--nan-blue)', color: '#fff', fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 20, marginLeft: 4 }}>
                 {unreadCount}
               </span>
             )}
           </div>
-          <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Account activity and support updates</div>
+          <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Account activity and support updates</div>
         </div>
         {unreadCount > 0 && (
           <button
             onClick={markAllNotificationsRead}
-            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 13px', borderRadius: 9, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text2)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}
+            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 13px', borderRadius: 9, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}
           >
             <CheckCheck size={13} />
             Mark all read
@@ -81,8 +81,8 @@ export function NotificationsPage() {
       {notifications.length === 0 ? (
         <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '52px 24px', textAlign: 'center' }}>
           <Bell size={32} style={{ margin: '0 auto 14px', color: 'var(--nan-text3)' }} />
-          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No notifications yet</div>
-          <div style={{ fontSize: 14, color: 'var(--nan-text2)', lineHeight: 1.6, maxWidth: 280, margin: '0 auto' }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No notifications yet</div>
+          <div style={{ fontSize: 13, color: 'var(--nan-text2)', lineHeight: 1.6, maxWidth: 280, margin: '0 auto' }}>
             Account activity, support replies, and important updates will appear here.
           </div>
         </div>
@@ -105,20 +105,20 @@ export function NotificationsPage() {
               <NanAppIcon size={44} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                  <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--nan-text)', lineHeight: 1.3, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--nan-text)', lineHeight: 1.3, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.title}</span>
                     {!n.read && <span aria-label="Unread" style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--nan-blue)', flexShrink: 0 }} />}
                   </div>
-                  <span style={{ fontSize: 13, color: 'var(--nan-text3)', whiteSpace: 'nowrap', flexShrink: 0 }}>{timeAgo(n.createdAt)}</span>
+                  <span style={{ fontSize: 12, color: 'var(--nan-text3)', whiteSpace: 'nowrap', flexShrink: 0 }}>{timeAgo(n.createdAt)}</span>
                 </div>
-                <div style={{ fontSize: 16, color: 'var(--nan-text2)', lineHeight: 1.4, marginTop: 2 }}>{n.body}</div>
+                <div style={{ fontSize: 14, color: 'var(--nan-text2)', lineHeight: 1.4, marginTop: 2 }}>{n.body}</div>
                 {(n.type === 'invoice_paid' || n.type === 'invoice_claimed') && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600 }}>
                     View invoice <ChevronRight size={12} />
                   </div>
                 )}
                 {n.ticketId && n.type !== 'invoice_paid' && n.type !== 'invoice_claimed' && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600 }}>
                     View conversation <ChevronRight size={12} />
                   </div>
                 )}

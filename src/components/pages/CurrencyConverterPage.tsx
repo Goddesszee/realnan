@@ -10,7 +10,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, cardStyle } from '../ui/PageShell'
 
-const F     = "var(--nan-font)"
+const F     = "'Inter', -apple-system, sans-serif"
 const BDR   = 'var(--nan-bdr)'
 const TEXT  = 'var(--nan-text)'
 const T2    = 'var(--nan-text2)'
@@ -101,24 +101,24 @@ export function CurrencyConverterPage() {
   const chip = (code: string, which: 'from' | 'to') => (
     <button onClick={() => pick(which)} aria-label={which === 'from' ? 'Choose currency to convert from' : 'Choose currency to convert to'}
       style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '0 14px', borderRadius: 24, border: 'none', background: fill, color: TEXT, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
-      <span aria-hidden style={{ fontSize: 22, lineHeight: 1 }}>{currencyFlag(code)}</span>
-      <span style={{ fontSize: 16, fontWeight: 600 }}>{code}</span>
+      <span aria-hidden style={{ fontSize: 20, lineHeight: 1 }}>{currencyFlag(code)}</span>
+      <span style={{ fontSize: 15, fontWeight: 700 }}>{code}</span>
       <ChevronDown size={14} color={T3} />
     </button>
   )
 
   return (
     <PageShell title="Currency converter" subtitle="Live rates for every currency" onBack={goBack}>
-      <div style={{ fontSize: 14, color: T2, margin: '0 4px 14px', lineHeight: 1.5 }}>Estimate only. Your balance and payments are not affected.</div>
+      <div style={{ fontSize: 13, color: T2, margin: '0 4px 14px', lineHeight: 1.5 }}>Estimate only. Your balance and payments are not affected.</div>
 
       <div style={{ ...card, padding: 16, marginBottom: 14 }}>
-        <div style={{ fontSize: 14, fontWeight: 500, color: T2, marginBottom: 10 }}>You have</div>
+        <div style={{ fontSize: 13, fontWeight: 500, color: T2, marginBottom: 10 }}>You have</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {chip(from, 'from')}
           <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="decimal" aria-label="Amount"
-            style={{ flex: 1, minWidth: 0, textAlign: 'right', background: 'transparent', border: 'none', outline: 'none', color: TEXT, fontFamily: F, fontSize: 26, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }} />
+            style={{ flex: 1, minWidth: 0, textAlign: 'right', background: 'transparent', border: 'none', outline: 'none', color: TEXT, fontFamily: F, fontSize: 26, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} />
         </div>
-        <div style={{ fontSize: 13, color: T3, marginTop: 6 }}>{nameOf(from)}</div>
+        <div style={{ fontSize: 12, color: T3, marginTop: 6 }}>{nameOf(from)}</div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0' }}>
           <div style={{ flex: 1, height: 1, background: BDR }} />
@@ -129,22 +129,22 @@ export function CurrencyConverterPage() {
           <div style={{ flex: 1, height: 1, background: BDR }} />
         </div>
 
-        <div style={{ fontSize: 14, fontWeight: 500, color: T2, marginBottom: 10 }}>They get</div>
+        <div style={{ fontSize: 13, fontWeight: 500, color: T2, marginBottom: 10 }}>They get</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {chip(to, 'to')}
-          <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 26, fontWeight: 700, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }} aria-live="polite">
+          <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 26, fontWeight: 600, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }} aria-live="polite">
             {result !== null ? money(result) : (rates ? '-' : 'Loading…')}
           </div>
         </div>
-        <div style={{ fontSize: 13, color: T3, marginTop: 6 }}>{nameOf(to)}</div>
+        <div style={{ fontSize: 12, color: T3, marginTop: 6 }}>{nameOf(to)}</div>
       </div>
 
-      <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 18 }}>
+      <div style={{ fontSize: 13, color: T2, textAlign: 'center', marginBottom: 18 }}>
         {unit !== null ? <>1 {from} = <b style={{ color: TEXT }}>{money(unit)} {to}</b></> : (rates ? 'No rate for this pair' : 'Getting live rates…')}
-        {unit !== null && usingP2P && p2p && <div style={{ fontSize: 12, color: T3, marginTop: 3 }}>
+        {unit !== null && usingP2P && p2p && <div style={{ fontSize: 11, color: T3, marginTop: 3 }}>
           Live P2P market rate ({p2p.source}), updated {new Date(p2p.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </div>}
-        {unit !== null && !usingP2P && (sourceAt || updatedAt) && <div style={{ fontSize: 12, color: T3, marginTop: 3 }}>
+        {unit !== null && !usingP2P && (sourceAt || updatedAt) && <div style={{ fontSize: 11, color: T3, marginTop: 3 }}>
           {sourceAt
             ? <>Market rate set {sourceAt.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</>
             : <>Checked {updatedAt!.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</>}
@@ -154,33 +154,33 @@ export function CurrencyConverterPage() {
 
       {p2p && p2pFiat && (
         <div style={{ ...card, padding: 16, marginBottom: 14 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginBottom: 10 }}>P2P market rate (USDT)</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 10 }}>P2P market rate (USDT)</div>
           {([
             { label: 'Selling dollars', rate: p2p.sell, note: 'what you get' },
             { label: 'Buying dollars', rate: p2p.buy, note: 'what you pay' },
           ]).map(r => (
             <div key={r.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderTop: `1px solid ${BDR}` }}>
               <div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{r.label}</div>
-                <div style={{ fontSize: 12, color: T3 }}>1 USD = {money(r.rate)} {p2pFiat}</div>
+                <div style={{ fontSize: 13, fontWeight: 700 }}>{r.label}</div>
+                <div style={{ fontSize: 11, color: T3 }}>1 USD = {money(r.rate)} {p2pFiat}</div>
               </div>
-              <div style={{ fontSize: 18, fontWeight: 600, textAlign: 'right' }}>
+              <div style={{ fontSize: 16, fontWeight: 800, textAlign: 'right' }}>
                 {p2pUsd !== null ? `${money(p2pUsd * r.rate)} ${p2pFiat}` : p2pLocal !== null ? `${money(p2pLocal / r.rate)} USD` : ''}
               </div>
             </div>
           ))}
-          <div style={{ fontSize: 12, color: T3, marginTop: 8 }}>Median of top {p2p.source} adverts, updated {new Date(p2p.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Street rate for USDT, not an official rate, and not a payout quote.</div>
+          <div style={{ fontSize: 11, color: T3, marginTop: 8 }}>Median of top {p2p.source} adverts, updated {new Date(p2p.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Street rate for USDT, not an official rate, and not a payout quote.</div>
         </div>
       )}
 
       {ready && Number.isFinite(value) && (
         <div style={{ ...card, padding: '6px 16px' }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, padding: '12px 0 6px' }}>{money(value)} {from} in other currencies</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, padding: '12px 0 6px' }}>{money(value)} {from} in other currencies</div>
           {QUICK.filter(c => c !== from && rateOf(c)).map(c => (
             <button key={c} onClick={() => save(from, c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', background: 'none', border: 'none', borderTop: `1px solid ${BDR}`, color: TEXT, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
-              <span aria-hidden style={{ fontSize: 22 }}>{currencyFlag(c)}</span>
-              <span style={{ fontSize: 16, fontWeight: 600, width: 40 }}>{c}</span>
-              <span style={{ flex: 1, textAlign: 'right', fontSize: 16, fontWeight: 600 }}>{money((value / rFrom!) * rateOf(c)!)}</span>
+              <span aria-hidden style={{ fontSize: 20 }}>{currencyFlag(c)}</span>
+              <span style={{ fontSize: 14, fontWeight: 800, width: 40 }}>{c}</span>
+              <span style={{ flex: 1, textAlign: 'right', fontSize: 15, fontWeight: 600 }}>{money((value / rFrom!) * rateOf(c)!)}</span>
             </button>
           ))}
         </div>

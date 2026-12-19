@@ -11,7 +11,7 @@ import { ArrowLeft, Copy, Check, Users, Link2, Gift, AtSign } from 'lucide-react
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
-const F    = "var(--nan-font)"
+const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 const BLUE  = 'var(--nan-blue)'
@@ -104,10 +104,10 @@ export function ReferralPage() {
           }}>
             <AtSign size={26} color={BLUE} />
           </div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, marginBottom: 8, letterSpacing: '-0.02em' }}>
+          <div style={{ fontSize: 20, fontWeight: 800, color: TEXT, marginBottom: 8, letterSpacing: '-0.02em' }}>
             Get a NAN name first
           </div>
-          <div style={{ fontSize: 14, color: T2, lineHeight: 1.55, marginBottom: 22 }}>
+          <div style={{ fontSize: 13, color: T2, lineHeight: 1.55, marginBottom: 22 }}>
             Your NAN name is your unique referral code. Claim yours to start earning $1 USDC for every friend you invite.
           </div>
           <button
@@ -115,7 +115,7 @@ export function ReferralPage() {
             style={{
               width: '100%', padding: '14px', borderRadius: 14,
               background: BLUE, border: 'none', color: '#fff',
-              fontSize: 16, fontWeight: 600, cursor: 'pointer',
+              fontSize: 15, fontWeight: 700, cursor: 'pointer',
               fontFamily: F, letterSpacing: '-0.01em',
               WebkitTapHighlightColor: 'transparent',
             }}
@@ -128,7 +128,7 @@ export function ReferralPage() {
   }
 
   // ── Has NAN name → full referral page ────────────────────────────────────
-  const label: React.CSSProperties = { fontSize: 12, color: T3, fontWeight: 600, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 6 }
+  const label: React.CSSProperties = { fontSize: 11, color: T3, fontWeight: 600, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 6 }
 
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 24 }}>
@@ -160,10 +160,10 @@ export function ReferralPage() {
             <Gift size={20} color={BLUE} />
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.2 }}>
+            <div style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.2 }}>
               Refer a friend and earn $1
             </div>
-            <div style={{ fontSize: 13, color: T3, lineHeight: 1.5, marginTop: 4 }}>
+            <div style={{ fontSize: 12, color: T3, lineHeight: 1.5, marginTop: 4 }}>
               Get $1 USDC when your friend signs up and makes their first transfer.
             </div>
           </div>
@@ -181,7 +181,7 @@ export function ReferralPage() {
               cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
             }}
           >
-            <span style={{ fontSize: 18, fontWeight: 600, color: BLUE, fontFamily: MONO, letterSpacing: '0.06em' }}>
+            <span style={{ fontSize: 16, fontWeight: 800, color: BLUE, fontFamily: MONO, letterSpacing: '0.06em' }}>
               {code}
             </span>
             {copiedCode
@@ -200,7 +200,7 @@ export function ReferralPage() {
           }}>
             <Link2 size={13} color={BLUE} style={{ flexShrink: 0 }} />
             <span style={{
-              flex: 1, minWidth: 0, fontSize: 13, color: T2,
+              flex: 1, minWidth: 0, fontSize: 12, color: T2,
               fontFamily: MONO, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
               {referralLink}
@@ -220,7 +220,7 @@ export function ReferralPage() {
               {copiedLink
                 ? <Check size={13} color={GREEN} strokeWidth={2.5} />
                 : <Copy size={13} color="#fff" />}
-              <span style={{ fontSize: 13, fontWeight: 600, color: copiedLink ? GREEN : '#fff' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: copiedLink ? GREEN : '#fff' }}>
                 {copiedLink ? 'Copied!' : 'Copy'}
               </span>
             </button>
@@ -233,7 +233,7 @@ export function ReferralPage() {
           style={{
             width: '100%', padding: '14px', borderRadius: 14,
             background: BLUE, border: 'none', color: '#fff',
-            fontSize: 16, fontWeight: 600, cursor: 'pointer',
+            fontSize: 15, fontWeight: 700, cursor: 'pointer',
             fontFamily: F, letterSpacing: '-0.01em',
             WebkitTapHighlightColor: 'transparent',
           }}
@@ -245,18 +245,18 @@ export function ReferralPage() {
       {/* Stats: earnings + referrals */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
         <div style={{ flex: 1, minWidth: 0, background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: '14px 14px' }}>
-          <div style={{ fontSize: 13, color: T3, fontWeight: 500, marginBottom: 4 }}>Total Earnings</div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em', fontFamily: MONO }}>
-            $0.00 <span style={{ fontSize: 13, color: BLUE }}>USDC</span>
+          <div style={{ fontSize: 12, color: T3, fontWeight: 500, marginBottom: 4 }}>Total Earnings</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', fontFamily: MONO }}>
+            $0.00 <span style={{ fontSize: 12, color: BLUE }}>USDC</span>
           </div>
         </div>
         <div style={{ flex: 1, minWidth: 0, background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: '14px 14px' }}>
-          <div style={{ fontSize: 13, color: T3, fontWeight: 500, marginBottom: 4 }}>My Referrals</div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em', fontFamily: MONO }}>0</div>
+          <div style={{ fontSize: 12, color: T3, fontWeight: 500, marginBottom: 4 }}>My Referrals</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', fontFamily: MONO }}>0</div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, color: T3, padding: '4px 0' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 12, color: T3, padding: '4px 0' }}>
         <Users size={14} color={T3} strokeWidth={1.6} />
         No referrals yet. Share your link to start earning
       </div>

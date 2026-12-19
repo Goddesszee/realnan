@@ -70,7 +70,7 @@ function TokenLogo({ symbol, size = 24 }: { symbol: Token; size?: number }) {
       width: size, height: size, borderRadius: '50%', flexShrink: 0,
       background: meta.color + '22', border: `1.5px solid ${meta.color}44`,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: size * 0.28, fontWeight: 600, color: meta.color,
+      fontSize: size * 0.28, fontWeight: 800, color: meta.color,
     }}>
       {symbol.slice(0, 2)}
     </div>
@@ -91,8 +91,8 @@ function TokenPill({ token, onClick, c }: { token: Token; onClick: () => void; c
         fontFamily: 'var(--nan-font)', transition: 'all 0.15s', flexShrink: 0,
       }}>
       <TokenLogo symbol={token} size={18} />
-      <span style={{ fontSize: 14, fontWeight: 600, color: c.text }}>{token}</span>
-      <span style={{ fontSize: 12, color: c.t3 }}>▾</span>
+      <span style={{ fontSize: 13, fontWeight: 700, color: c.text }}>{token}</span>
+      <span style={{ fontSize: 9, color: c.t3 }}>▾</span>
     </button>
   )
 }
@@ -125,7 +125,7 @@ function TokenModal({ current, exclude, onSelect, onClose, c }: {
           <div style={{ width: 36, height: 4, borderRadius: 2, background: c.bdr2 }} />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 16px 10px' }}>
-          <span style={{ fontSize: 16, fontWeight: 600, color: c.text }}>Select token</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: c.text }}>Select token</span>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: c.t2, padding: 4 }}><X size={16} /></button>
         </div>
         <div style={{ padding: '0 14px 8px' }}>
@@ -137,7 +137,7 @@ function TokenModal({ current, exclude, onSelect, onClose, c }: {
               value={query}
               onChange={e => setQuery(e.target.value)}
               aria-label="Search tokens"
-              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: c.text, fontSize: 14, fontFamily: 'var(--nan-font)' }}
+              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: c.text, fontSize: 13, fontFamily: 'var(--nan-font)' }}
             />
           </div>
         </div>
@@ -148,10 +148,10 @@ function TokenModal({ current, exclude, onSelect, onClose, c }: {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <TokenLogo symbol={t} size={34} />
                 <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: t === current ? c.blue : c.text }}>{t}</div>
-                  <div style={{ fontSize: 12, color: c.t3 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: t === current ? c.blue : c.text }}>{t}</div>
+                  <div style={{ fontSize: 11, color: c.t3 }}>
                     {TOKEN_META[t].label}
-                    {TOKEN_META[t].arcUnsupported && <span style={{ marginLeft: 5, fontSize: 12, color: '#F59E0B', fontWeight: 600 }}>· Not on Arc</span>}
+                    {TOKEN_META[t].arcUnsupported && <span style={{ marginLeft: 5, fontSize: 10, color: '#F59E0B', fontWeight: 600 }}>· Not on Arc</span>}
                   </div>
                 </div>
               </div>
@@ -181,19 +181,19 @@ function SlippagePanel({ slippageBps, onChange, onClose, c }: { slippageBps: num
           <div style={{ width: 36, height: 4, borderRadius: 2, background: c.bdr2 }} />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0 16px' }}>
-          <span style={{ fontSize: 16, fontWeight: 600, color: c.text }}>Slippage tolerance</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: c.text }}>Slippage tolerance</span>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: c.t2 }}><X size={16} /></button>
         </div>
         <div style={{ display: 'flex', gap: 7, marginBottom: 14 }}>
           {presets.map(bps => (
             <button key={bps} onClick={() => { onChange(bps); setCustom('') }}
-              style={{ flex: 1, padding: '9px 0', borderRadius: 10, border: `1px solid ${slippageBps === bps && !custom ? c.blue : c.bdr2}`, background: slippageBps === bps && !custom ? c.blueDim : c.surf2, color: slippageBps === bps && !custom ? c.blue : c.t2, fontFamily: 'var(--nan-font)', fontSize: 14, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}>
+              style={{ flex: 1, padding: '9px 0', borderRadius: 10, border: `1px solid ${slippageBps === bps && !custom ? c.blue : c.bdr2}`, background: slippageBps === bps && !custom ? c.blueDim : c.surf2, color: slippageBps === bps && !custom ? c.blue : c.t2, fontFamily: 'var(--nan-font)', fontSize: 13, fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s' }}>
               {bps / 100}%
             </button>
           ))}
         </div>
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 12, color: c.t3, marginBottom: 5, fontWeight: 600, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>Custom</div>
+          <div style={{ fontSize: 11, color: c.t3, marginBottom: 5, fontWeight: 600, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>Custom</div>
           <div style={{ display: 'flex', alignItems: 'center', background: c.surf2, border: `1px solid ${custom ? c.blue : c.bdr}`, borderRadius: 10, padding: '9px 12px', boxShadow: custom ? `0 0 0 3px ${c.blueDim}` : 'none', transition: 'all 0.15s' }}>
             <input
               type="text"
@@ -202,17 +202,17 @@ function SlippagePanel({ slippageBps, onChange, onClose, c }: { slippageBps: num
               value={custom}
               onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); setCustom(v); const bps = Math.round(parseFloat(v || '0') * 100); if (bps > 0 && bps <= 5000) onChange(bps) }}
               aria-label="Custom slippage percentage"
-              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: c.text, fontSize: 16, fontWeight: 600, fontFamily: 'var(--nan-font)' }}
+              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: c.text, fontSize: 14, fontWeight: 700, fontFamily: 'var(--nan-font)' }}
             />
-            <span style={{ fontSize: 14, color: c.t2, fontWeight: 600 }}>%</span>
+            <span style={{ fontSize: 13, color: c.t2, fontWeight: 600 }}>%</span>
           </div>
         </div>
         {slippageBps > 200 && (
-          <div className="nan-warn-box" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 12 }}>
+          <div className="nan-warn-box" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, marginBottom: 12 }}>
             <AlertCircle size={13} /> High slippage. Your trade may result in a worse price.
           </div>
         )}
-        <div style={{ fontSize: 13, color: c.t3, lineHeight: 1.55 }}>
+        <div style={{ fontSize: 12, color: c.t3, lineHeight: 1.55 }}>
           Current: <strong style={{ color: c.text }}>{(slippageBps / 100).toFixed(2)}%</strong>
         </div>
       </div>
@@ -262,8 +262,8 @@ function SummaryRow({ label, value, c, last = false }: { label: string; value: s
       padding: '6px 0',
       borderBottom: last ? 'none' : `1px solid ${c.bdr}`,
     }}>
-      <span style={{ fontSize: 12, color: c.t3 }}>{label}</span>
-      <span style={{ fontSize: 12, fontWeight: 600, color: c.text }}>{value}</span>
+      <span style={{ fontSize: 11, color: c.t3 }}>{label}</span>
+      <span style={{ fontSize: 11, fontWeight: 700, color: c.text }}>{value}</span>
     </div>
   )
 }
@@ -524,15 +524,15 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(16,185,129,0.10)', border: '1.5px solid rgba(16,185,129,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
           <CheckCircle size={22} color={c.green} strokeWidth={1.6} />
         </div>
-        <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Swap complete</div>
-        <div style={{ fontSize: 13, color: c.t2, marginBottom: 16 }}>Your tokens have been exchanged.</div>
+        <div style={{ fontSize: 18, fontWeight: 800, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Swap complete</div>
+        <div style={{ fontSize: 12, color: c.t2, marginBottom: 16 }}>Your tokens have been exchanged.</div>
         {txHash && (
           <a href={explorerUrl || `https://explorer.arc.io/tx/${txHash}`} target="_blank" rel="noreferrer"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: c.blue, textDecoration: 'none', background: c.blueDim, border: `1px solid ${c.blueBd}`, borderRadius: 8, padding: '5px 12px', marginBottom: 16, fontFamily: MONO }}>
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: c.blue, textDecoration: 'none', background: c.blueDim, border: `1px solid ${c.blueBd}`, borderRadius: 8, padding: '5px 12px', marginBottom: 16, fontFamily: MONO }}>
             {txHash.slice(0, 14)}… <ExternalLink size={10} />
           </a>
         )}
-        <button onClick={reset} style={{ width: '100%', height: 46, background: c.blue, color: '#fff', border: 'none', borderRadius: 13, fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)' }}>
+        <button onClick={reset} style={{ width: '100%', height: 46, background: c.blue, color: '#fff', border: 'none', borderRadius: 13, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)' }}>
           Swap again
         </button>
       </div>
@@ -546,13 +546,13 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       {/* ── Header row with slippage ── */}
       {!inCard && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0 12px' }}>
-          <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.03em' }}>Swap</div>
+          <div style={{ fontSize: 18, fontWeight: 800, color: c.text, letterSpacing: '-0.03em' }}>Swap</div>
           <button
             onClick={() => setShowSlippage(true)}
             aria-label="Slippage settings"
             style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 10px', borderRadius: 8, border: `1px solid ${c.bdr}`, background: c.surf, cursor: 'pointer', transition: 'all 0.15s', WebkitTapHighlightColor: 'transparent' }}>
             <Settings size={11} color={c.t2} strokeWidth={2} />
-            <span style={{ fontSize: 12, fontWeight: 600, color: c.t2 }}>{(slippageBps / 100).toFixed(2)}%</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: c.t2 }}>{(slippageBps / 100).toFixed(2)}%</span>
           </button>
         </div>
       )}
@@ -563,7 +563,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             aria-label="Slippage settings"
             style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 9px', borderRadius: 7, border: `1px solid ${c.bdr}`, background: 'transparent', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
             <Settings size={10} color={c.t3} strokeWidth={2} />
-            <span style={{ fontSize: 12, fontWeight: 600, color: c.t3 }}>{(slippageBps / 100).toFixed(2)}%</span>
+            <span style={{ fontSize: 10, fontWeight: 600, color: c.t3 }}>{(slippageBps / 100).toFixed(2)}%</span>
           </button>
         </div>
       )}
@@ -580,9 +580,9 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       }}>
         {/* Label + balance */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You pay</span>
+          <span style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You pay</span>
           {(isConnected || isCircleUser || isPasskeyUser) && balIn !== '-' && (
-            <span style={{ fontSize: 12, color: c.t3 }}>
+            <span style={{ fontSize: 11, color: c.t3 }}>
               Balance: <span style={{ color: c.t2, fontWeight: 600 }}>{balIn} {tokenIn}</span>
             </span>
           )}
@@ -598,7 +598,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             aria-label="Amount to swap"
             onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); if (v === '' || /^\d*\.?\d*$/.test(v)) { setAmountIn(v); setReviewed(null); setPhase('idle') } }}
             disabled={phase === 'swapping'}
-            style={{ flex: 1, fontSize: 30, fontWeight: 700, color: c.text, border: 'none', outline: 'none', background: 'transparent', fontFamily: MONO, minWidth: 0, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}
+            style={{ flex: 1, fontSize: 28, fontWeight: 700, color: c.text, border: 'none', outline: 'none', background: 'transparent', fontFamily: MONO, minWidth: 0, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}
           />
           <TokenPill token={tokenIn} onClick={() => setShowSellModal(true)} c={c} />
         </div>
@@ -612,7 +612,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
                 key={label}
                 onClick={() => applyPct(pct)}
                 aria-label={`Set amount to ${label}`}
-                style={{ flex: 1, padding: '6px 0', border: `1px solid ${c.bdr2}`, borderRadius: 8, background: c.surf, color: label === 'Max' ? c.blue : c.t2, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F, transition: 'all 0.12s', WebkitTapHighlightColor: 'transparent' }}>
+                style={{ flex: 1, padding: '6px 0', border: `1px solid ${c.bdr2}`, borderRadius: 8, background: c.surf, color: label === 'Max' ? c.blue : c.t2, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: F, transition: 'all 0.12s', WebkitTapHighlightColor: 'transparent' }}>
                 {label}
               </button>
             )
@@ -649,15 +649,15 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         margin: inCard ? '0 14px 0' : '2px 0 10px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You receive</span>
+          <span style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You receive</span>
           {(isConnected || isCircleUser || isPasskeyUser) && balOut !== '-' && (
-            <span style={{ fontSize: 12, color: c.t3 }}>
+            <span style={{ fontSize: 11, color: c.t3 }}>
               Balance: <span style={{ color: c.t2, fontWeight: 600 }}>{balOut} {tokenOut}</span>
             </span>
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ flex: 1, fontSize: 30, fontWeight: 700, color: estimatedOut ? c.green : c.t3, fontFamily: MONO, minWidth: 0, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+          <div style={{ flex: 1, fontSize: 28, fontWeight: 700, color: estimatedOut ? c.green : c.t3, fontFamily: MONO, minWidth: 0, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
             {phase === 'estimating'
               ? <span style={{ display: 'inline-block', width: 90, height: 28, borderRadius: 7, background: c.surf3, animation: 'nan-pulse 1.2s ease-in-out infinite' }} />
               : estimatedOut ? estimatedOut.amount : '0.00'}
@@ -668,7 +668,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
 
       {/* ── Pair warnings ── */}
       {(sameToken || arcNoPair || arcUnsupportedPair) && (
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, padding: '9px 11px', background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.20)', borderRadius: 11, margin: inCard ? '8px 14px 0' : '0 0 8px', fontSize: 12, color: c.t2, lineHeight: 1.5 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, padding: '9px 11px', background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.20)', borderRadius: 11, margin: inCard ? '8px 14px 0' : '0 0 8px', fontSize: 11, color: c.t2, lineHeight: 1.5 }}>
           <AlertCircle size={12} color="#F59E0B" style={{ flexShrink: 0, marginTop: 1 }} />
           <span>
             {arcNoPair ? 'USDC and NATIVE are the same asset on Arc.'
@@ -688,8 +688,8 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
           {/* Rate row */}
           {estimatedOut && amountIn && parseFloat(amountIn) > 0 && parseFloat(estimatedOut.amount) > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8, marginBottom: 8, borderBottom: `1px solid ${c.bdr}` }}>
-              <span style={{ fontSize: 12, color: c.t3 }}>Rate</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: c.t2, fontFamily: MONO }}>
+              <span style={{ fontSize: 11, color: c.t3 }}>Rate</span>
+              <span style={{ fontSize: 11, fontWeight: 600, color: c.t2, fontFamily: MONO }}>
                 1 {tokenIn} ≈ {(parseFloat(estimatedOut.amount) / parseFloat(amountIn)).toFixed(6)} {tokenOut}
               </span>
             </div>
@@ -708,16 +708,16 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 12px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: inCard ? '8px 14px 0' : '0 0 8px' }}>
             <AlertCircle size={12} color={c.gold} style={{ flexShrink: 0, marginTop: 1 }} />
             <div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: c.text, marginBottom: 3 }}>PIN required</div>
-              <div style={{ fontSize: 12, color: c.t2, marginBottom: 7, lineHeight: 1.5 }}>Get a new quote and confirm with your Circle PIN.</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: c.text, marginBottom: 3 }}>PIN required</div>
+              <div style={{ fontSize: 11, color: c.t2, marginBottom: 7, lineHeight: 1.5 }}>Get a new quote and confirm with your Circle PIN.</div>
               <button onClick={() => { setPhase('idle'); setErrMsg(''); setReviewed(null) }}
-                style={{ padding: '5px 12px', background: c.blue, border: 'none', borderRadius: 7, color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                style={{ padding: '5px 12px', background: c.blue, border: 'none', borderRadius: 7, color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
                 Get new quote
               </button>
             </div>
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, padding: '9px 11px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: inCard ? '8px 14px 0' : '0 0 8px', fontSize: 12, color: c.t2, lineHeight: 1.5 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, padding: '9px 11px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: inCard ? '8px 14px 0' : '0 0 8px', fontSize: 11, color: c.t2, lineHeight: 1.5 }}>
             <AlertCircle size={12} color={c.gold} style={{ flexShrink: 0, marginTop: 1 }} /><span>{errMsg}</span>
           </div>
         )
@@ -730,12 +730,12 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             <button
               onClick={clearQuote}
               aria-label="Get new quote"
-              style={{ width: 46, height: 46, borderRadius: 13, border: `1px solid ${c.bdr}`, background: c.surf, color: c.t2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, WebkitTapHighlightColor: 'transparent' }}>
+              style={{ width: 46, height: 46, borderRadius: 13, border: `1px solid ${c.bdr}`, background: c.surf, color: c.t2, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, WebkitTapHighlightColor: 'transparent' }}>
               <RefreshCw size={14} color={c.t2} />
             </button>
             <button
               onClick={() => void executeSwap()}
-              style={{ flex: 1, height: 46, borderRadius: 13, border: 'none', background: c.blue, color: '#fff', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)', WebkitTapHighlightColor: 'transparent' }}>
+              style={{ flex: 1, height: 46, borderRadius: 13, border: 'none', background: c.blue, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)', WebkitTapHighlightColor: 'transparent' }}>
               Confirm swap
             </button>
           </div>
@@ -748,7 +748,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
               width: '100%', height: 46, borderRadius: 13, border: 'none',
               background: canReview && phase !== 'estimating' && phase !== 'swapping' ? c.blue : c.surf2,
               color: canReview && phase !== 'estimating' && phase !== 'swapping' ? '#fff' : c.t3,
-              fontSize: 16, fontWeight: 600,
+              fontSize: 14, fontWeight: 700,
               cursor: canReview ? 'pointer' : 'not-allowed',
               fontFamily: F, transition: 'all 0.15s',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
@@ -769,7 +769,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       </div>
 
       {/* Poweredby footer */}
-      <div style={{ fontSize: 12, color: c.t3, textAlign: 'center' as const, padding: inCard ? '0 14px 10px' : '6px 0 0' }}>
+      <div style={{ fontSize: 10, color: c.t3, textAlign: 'center' as const, padding: inCard ? '0 14px 10px' : '6px 0 0' }}>
         Circle App Kit · LiFi
       </div>
 

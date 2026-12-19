@@ -49,7 +49,7 @@ export function AccountsSheet({ C, title, onClose, children, flush }: Props) {
           >
             <ArrowLeft size={20} />
           </button>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', minWidth: 0 }}>{title}</h1>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', minWidth: 0 }}>{title}</h1>
         </div>
         <div style={{ margin: flush ? '0 -16px' : 0, boxSizing: 'border-box', minWidth: 0 }}>{children}</div>
       </div>

@@ -4,7 +4,7 @@ import { useAppStore } from '../../store/appStore'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
-const F = "var(--nan-font)"
+const F = "'Inter', -apple-system, sans-serif"
 const API = (import.meta.env.VITE_RAILWAY_URL as string | undefined) ?? (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 const CATEGORIES = [
   { id: 'feature',       label: '✨ Feature Idea' },
@@ -78,16 +78,16 @@ export function SuggestionsPage() {
         <CheckCircle size={28} color="#10B981" />
       </div>
       <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', marginBottom: 8 }}>Suggestion submitted!</div>
-      <div style={{ fontSize: 16, color: C.t2, textAlign: 'center', maxWidth: 280, lineHeight: 1.6, marginBottom: 32 }}>
+      <div style={{ fontSize: 14, color: C.t2, textAlign: 'center', maxWidth: 280, lineHeight: 1.6, marginBottom: 32 }}>
         We review every suggestion and use them to prioritize future improvements.
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={() => { setDone(false); setView('list'); setTitle(''); setDescription(''); setCategory('feature') }}
-          style={{ padding: '12px 20px', borderRadius: 12, background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, border: 'none', cursor: 'pointer' }}>
+          style={{ padding: '12px 20px', borderRadius: 12, background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer' }}>
           View my suggestions
         </button>
         <button onClick={() => setActiveView('home')}
-          style={{ padding: '12px 20px', borderRadius: 12, background: C.surf, color: C.t2, fontFamily: F, fontSize: 16, fontWeight: 600, border: `1px solid ${C.bdr}`, cursor: 'pointer' }}>
+          style={{ padding: '12px 20px', borderRadius: 12, background: C.surf, color: C.t2, fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${C.bdr}`, cursor: 'pointer' }}>
           Home
         </button>
       </div>
@@ -104,15 +104,15 @@ export function SuggestionsPage() {
             <ArrowLeft size={15} color={C.t2} />
           </button>
           <div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
               {view === 'new' ? 'New Suggestion' : 'Suggestions'}
             </div>
-            <div style={{ fontSize: 14, color: C.t3, marginTop: 2 }}>Help make NAN better</div>
+            <div style={{ fontSize: 13, color: C.t3, marginTop: 2 }}>Help make NAN better</div>
           </div>
         </div>
         {view === 'list' && (
           <button onClick={() => setView('new')}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: 'var(--nan-blue)', color: '#fff', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600 }}>
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: 'var(--nan-blue)', color: '#fff', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600 }}>
             <Plus size={14} /> New
           </button>
         )}
@@ -126,20 +126,20 @@ export function SuggestionsPage() {
               <Lightbulb size={20} color="var(--nan-blue)" />
             </div>
             <div>
-              <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Help make NAN better</div>
-              <div style={{ fontSize: 14, color: C.t2, marginTop: 3, lineHeight: 1.5 }}>Share ideas, improvements, or problems you've noticed.</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Help make NAN better</div>
+              <div style={{ fontSize: 13, color: C.t2, marginTop: 3, lineHeight: 1.5 }}>Share ideas, improvements, or problems you've noticed.</div>
             </div>
           </div>
 
           {loading ? (
-            <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: 40, textAlign: 'center', color: C.t3, fontSize: 14 }}>Loading…</div>
+            <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: 40, textAlign: 'center', color: C.t3, fontSize: 13 }}>Loading…</div>
           ) : suggestions.length === 0 ? (
             <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '40px 20px', textAlign: 'center' }}>
               <Lightbulb size={32} color={C.t3} style={{ margin: '0 auto 12px' }} />
-              <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>No suggestions yet</div>
-              <div style={{ fontSize: 14, color: C.t3, marginBottom: 20 }}>Be the first to share an idea!</div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 6 }}>No suggestions yet</div>
+              <div style={{ fontSize: 13, color: C.t3, marginBottom: 20 }}>Be the first to share an idea!</div>
               <button onClick={() => setView('new')}
-                style={{ padding: '10px 20px', borderRadius: 10, background: 'var(--nan-blue)', color: '#fff', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600 }}>
+                style={{ padding: '10px 20px', borderRadius: 10, background: 'var(--nan-blue)', color: '#fff', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600 }}>
                 Submit a suggestion
               </button>
             </div>
@@ -150,13 +150,13 @@ export function SuggestionsPage() {
                 return (
                   <div key={s.id} style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px' }}>
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
-                      <div style={{ fontSize: 16, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{s.title}</div>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: badge.color, background: badge.bg, padding: '2px 8px', borderRadius: 20, flexShrink: 0, whiteSpace: 'nowrap' }}>{badge.label}</span>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{s.title}</div>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: badge.color, background: badge.bg, padding: '2px 8px', borderRadius: 20, flexShrink: 0, whiteSpace: 'nowrap' }}>{badge.label}</span>
                     </div>
-                    {s.description && <div style={{ fontSize: 13, color: C.t2, marginBottom: 8, lineHeight: 1.5 }}>{s.description.slice(0, 120)}{s.description.length > 120 ? '…' : ''}</div>}
+                    {s.description && <div style={{ fontSize: 12, color: C.t2, marginBottom: 8, lineHeight: 1.5 }}>{s.description.slice(0, 120)}{s.description.length > 120 ? '…' : ''}</div>}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: C.t3, background: C.surf2, padding: '2px 8px', borderRadius: 20 }}>{CATEGORIES.find(c => c.id === s.category)?.label ?? s.category}</span>
-                      <span style={{ fontSize: 12, color: C.t3 }}>{new Date(s.createdAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
+                      <span style={{ fontSize: 10, fontWeight: 600, color: C.t3, background: C.surf2, padding: '2px 8px', borderRadius: 20 }}>{CATEGORIES.find(c => c.id === s.category)?.label ?? s.category}</span>
+                      <span style={{ fontSize: 11, color: C.t3 }}>{new Date(s.createdAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
                     </div>
                   </div>
                 )
@@ -169,12 +169,12 @@ export function SuggestionsPage() {
         <div>
           {/* Category */}
           <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '16px 18px', marginBottom: 12 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Category</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Category</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {CATEGORIES.map(cat => (
                 <button key={cat.id} onClick={() => setCategory(cat.id)}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, border: `1px solid ${category === cat.id ? 'var(--nan-blue)' : C.bdr}`, background: category === cat.id ? 'rgba(22,119,255,0.08)' : C.surf2, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: category === cat.id ? 'var(--nan-blue)' : C.text }}>{cat.label}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: category === cat.id ? 'var(--nan-blue)' : C.text }}>{cat.label}</span>
                   {category === cat.id && <ChevronRight size={14} color="var(--nan-blue)" />}
                 </button>
               ))}
@@ -183,23 +183,23 @@ export function SuggestionsPage() {
 
           {/* Title */}
           <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '16px 18px', marginBottom: 12 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Title *</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Title *</div>
             <input value={title} onChange={e => setTitle(e.target.value)} placeholder="One-line summary…" maxLength={200}
-              style={{ width: '100%', padding: '10px 12px', background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 10, color: C.text, fontSize: 16, fontFamily: F, outline: 'none', boxSizing: 'border-box' }} />
+              style={{ width: '100%', padding: '10px 12px', background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 10, color: C.text, fontSize: 14, fontFamily: F, outline: 'none', boxSizing: 'border-box' }} />
           </div>
 
           {/* Description */}
           <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '16px 18px', marginBottom: 16 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Description (optional)</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Description (optional)</div>
             <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe your idea in more detail…" rows={5} maxLength={2000}
-              style={{ width: '100%', padding: '10px 12px', background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 10, color: C.text, fontSize: 14, fontFamily: F, resize: 'none', outline: 'none', boxSizing: 'border-box', lineHeight: 1.6 }} />
-            <div style={{ fontSize: 12, color: C.t3, textAlign: 'right', marginTop: 4 }}>{description.length}/2000</div>
+              style={{ width: '100%', padding: '10px 12px', background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 10, color: C.text, fontSize: 13, fontFamily: F, resize: 'none', outline: 'none', boxSizing: 'border-box', lineHeight: 1.6 }} />
+            <div style={{ fontSize: 11, color: C.t3, textAlign: 'right', marginTop: 4 }}>{description.length}/2000</div>
           </div>
 
-          {error && <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.18)', borderRadius: 10, padding: '10px 14px', fontSize: 14, color: '#EF4444', marginBottom: 12 }}>{error}</div>}
+          {error && <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.18)', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#EF4444', marginBottom: 12 }}>{error}</div>}
 
           <button onClick={() => { void submit() }} disabled={submitting || !title.trim()}
-            style={{ width: '100%', padding: '14px', borderRadius: 12, background: title.trim() ? 'var(--nan-blue)' : C.surf2, color: title.trim() ? '#fff' : C.t3, border: 'none', fontSize: 16, fontWeight: 600, cursor: title.trim() ? 'pointer' : 'not-allowed', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: submitting ? 0.7 : 1 }}>
+            style={{ width: '100%', padding: '14px', borderRadius: 12, background: title.trim() ? 'var(--nan-blue)' : C.surf2, color: title.trim() ? '#fff' : C.t3, border: 'none', fontSize: 15, fontWeight: 600, cursor: title.trim() ? 'pointer' : 'not-allowed', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: submitting ? 0.7 : 1 }}>
             <Send size={15} /> {submitting ? 'Submitting…' : 'Submit Suggestion'}
           </button>
         </div>

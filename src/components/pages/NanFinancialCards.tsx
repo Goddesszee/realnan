@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 
 // ── design tokens (matches existing AgentPage tokens) ─────────────────────────
-const F       = "var(--nan-font)"
+const F       = "'Inter', -apple-system, sans-serif"
 const TEXT    = 'var(--nan-text)'
 const SURF    = 'var(--nan-surface)'
 const SURF2   = 'var(--nan-surface2)'
@@ -43,7 +43,7 @@ function CopyButton({ value }: { value: string }) {
   return (
     <button
       onClick={() => void copy()}
-      style={{ display:'flex', alignItems:'center', gap:4, height:28, padding:'0 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2, cursor:'pointer', fontSize:12, fontWeight:600, color:copied?SUCCESS:TEXT2, fontFamily:F, flexShrink:0 }}
+      style={{ display:'flex', alignItems:'center', gap:4, height:28, padding:'0 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2, cursor:'pointer', fontSize:11, fontWeight:600, color:copied?SUCCESS:TEXT2, fontFamily:F, flexShrink:0 }}
       title="Copy to clipboard"
     >
       {copied ? <Check size={11} color={SUCCESS} /> : <Copy size={11} />}
@@ -76,7 +76,7 @@ export function BalanceCard({ data }: { data: BalanceCardData }) {
       {/* header label */}
       <div style={{ padding:'10px 14px 0', display:'flex', alignItems:'center', gap:6 }}>
         <Wallet size={12} color={TEXT3} />
-        <span style={{ fontSize:12, fontWeight:600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.07em' }}>Your balances</span>
+        <span style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.07em' }}>Your balances</span>
       </div>
 
       {/* main wallets */}
@@ -95,16 +95,16 @@ export function BalanceCard({ data }: { data: BalanceCardData }) {
             >
               <div style={{ display:'flex', alignItems:'center', gap:5 }}>
                 <Zap size={11} color={BLUE} />
-                <span style={{ fontSize:13, fontWeight:600, color:TEXT2 }}>Cross-chain USDC</span>
+                <span style={{ fontSize:12, fontWeight:600, color:TEXT2 }}>Cross-chain USDC</span>
                 {nonZeroChains.length > 0 && (
-                  <span style={{ fontSize:12, fontWeight:600, color:BLUE, background:'rgba(22,119,255,0.1)', borderRadius:6, padding:'1px 6px' }}>
+                  <span style={{ fontSize:10, fontWeight:700, color:BLUE, background:'rgba(22,119,255,0.1)', borderRadius:6, padding:'1px 6px' }}>
                     {nonZeroChains.length} chain{nonZeroChains.length > 1 ? 's' : ''}
                   </span>
                 )}
               </div>
               <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-                <span style={{ fontSize:16, fontWeight:600, color:TEXT, fontFamily:F, fontVariantNumeric:'tabular-nums' }}>
-                  {fmt2(totalCrossChain)} <span style={{ fontSize:12, fontWeight:500, color:TEXT3 }}>USDC</span>
+                <span style={{ fontSize:14, fontWeight:700, color:TEXT, fontFamily:F, fontVariantNumeric:'tabular-nums' }}>
+                  {fmt2(totalCrossChain)} <span style={{ fontSize:11, fontWeight:500, color:TEXT3 }}>USDC</span>
                 </span>
                 {showChains ? <ChevronUp size={13} color={TEXT3} /> : <ChevronDown size={13} color={TEXT3} />}
               </div>
@@ -113,9 +113,9 @@ export function BalanceCard({ data }: { data: BalanceCardData }) {
               <div style={{ paddingBottom:4 }}>
                 {chainEntries.map(([chain, bal]) => (
                   <div key={chain} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'5px 0 5px 16px' }}>
-                    <span style={{ fontSize:13, color: parseFloat(bal) > 0 ? TEXT2 : TEXT3 }}>{chain}</span>
-                    <span style={{ fontSize:14, fontWeight:600, color: parseFloat(bal) > 0 ? TEXT : TEXT3, fontVariantNumeric:'tabular-nums' }}>
-                      {fmt2(bal)} <span style={{ fontSize:12, fontWeight:400, color:TEXT3 }}>USDC</span>
+                    <span style={{ fontSize:12, color: parseFloat(bal) > 0 ? TEXT2 : TEXT3 }}>{chain}</span>
+                    <span style={{ fontSize:13, fontWeight:600, color: parseFloat(bal) > 0 ? TEXT : TEXT3, fontVariantNumeric:'tabular-nums' }}>
+                      {fmt2(bal)} <span style={{ fontSize:11, fontWeight:400, color:TEXT3 }}>USDC</span>
                     </span>
                   </div>
                 ))}
@@ -129,7 +129,7 @@ export function BalanceCard({ data }: { data: BalanceCardData }) {
       {data.onViewWallet && (
         <button
           onClick={data.onViewWallet}
-          style={{ width:'100%', padding:'10px 14px', background:'transparent', border:'none', borderTop:`1px solid ${BDR}`, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:5, fontSize:13, fontWeight:600, color:BLUE, fontFamily:F }}
+          style={{ width:'100%', padding:'10px 14px', background:'transparent', border:'none', borderTop:`1px solid ${BDR}`, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:5, fontSize:12, fontWeight:600, color:BLUE, fontFamily:F }}
         >
           View wallet details <ArrowRight size={11} />
         </button>
@@ -141,9 +141,9 @@ export function BalanceCard({ data }: { data: BalanceCardData }) {
 function BalanceRow({ label, amount, accent }: { label: string; amount: string; accent?: boolean }) {
   return (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'8px 0' }}>
-      <span style={{ fontSize:14, color:TEXT2, fontWeight:500 }}>{label}</span>
-      <span style={{ fontSize:16, fontWeight:600, color:accent ? BLUE : TEXT, fontFamily:F, fontVariantNumeric:'tabular-nums' }}>
-        {fmt2(amount)} <span style={{ fontSize:13, fontWeight:500, color:TEXT3 }}>USDC</span>
+      <span style={{ fontSize:13, color:TEXT2, fontWeight:500 }}>{label}</span>
+      <span style={{ fontSize:15, fontWeight:700, color:accent ? BLUE : TEXT, fontFamily:F, fontVariantNumeric:'tabular-nums' }}>
+        {fmt2(amount)} <span style={{ fontSize:12, fontWeight:500, color:TEXT3 }}>USDC</span>
       </span>
     </div>
   )
@@ -164,14 +164,14 @@ export function SpendingCard({ data }: { data: SpendingCardData }) {
     <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:16, padding:'12px 14px' }}>
       <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:10 }}>
         <TrendingUp size={12} color={TEXT3} />
-        <span style={{ fontSize:12, fontWeight:600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.07em' }}>Agent spending today</span>
+        <span style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.07em' }}>Agent spending today</span>
       </div>
       <div style={{ display:'flex', alignItems:'flex-end', justifyContent:'space-between', marginBottom:8 }}>
         <div>
-          <div style={{ fontSize:22, fontWeight:700, color:low?DANGER:TEXT, fontVariantNumeric:'tabular-nums', lineHeight:1 }}>
-            {fmt2(remaining)} <span style={{ fontSize:14, fontWeight:500, color:TEXT3 }}>USDC remaining</span>
+          <div style={{ fontSize:22, fontWeight:800, color:low?DANGER:TEXT, fontVariantNumeric:'tabular-nums', lineHeight:1 }}>
+            {fmt2(remaining)} <span style={{ fontSize:13, fontWeight:500, color:TEXT3 }}>USDC remaining</span>
           </div>
-          <div style={{ fontSize:12, color:TEXT3, marginTop:3 }}>
+          <div style={{ fontSize:11, color:TEXT3, marginTop:3 }}>
             {fmt2(data.dailyUsed)} used of {fmt2(data.dailyLimit)} daily limit
           </div>
         </div>
@@ -203,7 +203,7 @@ export function PaymentCard({ data }: { data: PaymentCardData }) {
     <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:16, overflow:'hidden' }}>
       <div style={{ padding:'10px 14px 0', display:'flex', alignItems:'center', gap:6 }}>
         <Zap size={12} color={BLUE} />
-        <span style={{ fontSize:12, fontWeight:600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.07em' }}>Payment ready</span>
+        <span style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.07em' }}>Payment ready</span>
       </div>
 
       <div style={{ padding:'8px 14px 12px', display:'flex', flexDirection:'column', gap:1 }}>
@@ -215,7 +215,7 @@ export function PaymentCard({ data }: { data: PaymentCardData }) {
       </div>
 
       {insufficient && (
-        <div style={{ margin:'0 14px 12px', padding:'8px 12px', background:'rgba(239,68,68,0.06)', border:'1px solid rgba(239,68,68,0.18)', borderRadius:10, fontSize:13, color:DANGER }}>
+        <div style={{ margin:'0 14px 12px', padding:'8px 12px', background:'rgba(239,68,68,0.06)', border:'1px solid rgba(239,68,68,0.18)', borderRadius:10, fontSize:12, color:DANGER }}>
           Your Agent Wallet doesn't have enough USDC for this payment.
         </div>
       )}
@@ -224,14 +224,14 @@ export function PaymentCard({ data }: { data: PaymentCardData }) {
         <button
           onClick={data.onCancel}
           disabled={data.executing}
-          style={{ flex:1, height:42, background:SURF2, color:TEXT, border:`1px solid ${BDR}`, borderRadius:11, fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:F }}
+          style={{ flex:1, height:42, background:SURF2, color:TEXT, border:`1px solid ${BDR}`, borderRadius:11, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:F }}
         >
           Cancel
         </button>
         <button
           onClick={data.onConfirm}
           disabled={insufficient || data.executing}
-          style={{ flex:2, height:42, background:insufficient?'rgba(22,119,255,0.28)':BLUE, color:'#fff', border:'none', borderRadius:11, fontSize:14, fontWeight:600, cursor:insufficient||data.executing?'not-allowed':'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}
+          style={{ flex:2, height:42, background:insufficient?'rgba(22,119,255,0.28)':BLUE, color:'#fff', border:'none', borderRadius:11, fontSize:13, fontWeight:700, cursor:insufficient||data.executing?'not-allowed':'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}
         >
           {data.executing
             ? <><Loader2 size={13} style={{ animation:'spin 1s linear infinite' }} /> Processing...</>
@@ -246,8 +246,8 @@ export function PaymentCard({ data }: { data: PaymentCardData }) {
 function PayRow({ label, value, highlight, success }: { label: string; value: string; highlight?: boolean; success?: boolean }) {
   return (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'7px 0', borderBottom:`1px solid ${BDR}` }}>
-      <span style={{ fontSize:13, color:TEXT2 }}>{label}</span>
-      <span style={{ fontSize:13, fontWeight:600, color: success ? SUCCESS : highlight ? BLUE : TEXT }}>{value}</span>
+      <span style={{ fontSize:12, color:TEXT2 }}>{label}</span>
+      <span style={{ fontSize:12, fontWeight:600, color: success ? SUCCESS : highlight ? BLUE : TEXT }}>{value}</span>
     </div>
   )
 }
@@ -276,7 +276,7 @@ export function TransactionCard({ data }: { data: TransactionCardData }) {
     <div style={{ background: data.status==='failed' ? 'rgba(239,68,68,0.04)' : 'rgba(16,185,129,0.04)', border:`1px solid ${data.status==='failed'?'rgba(239,68,68,0.18)':'rgba(16,185,129,0.18)'}`, borderRadius:16, padding:'12px 14px' }}>
       <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:10 }}>
         <StatusIcon size={13} color={statusColor} style={data.status==='pending'?{ animation:'spin 1s linear infinite' }:undefined} />
-        <span style={{ fontSize:13, fontWeight:600, color:statusColor }}>
+        <span style={{ fontSize:12, fontWeight:700, color:statusColor }}>
           {data.status === 'confirmed' || data.status === 'completed' ? 'Payment complete' : data.status === 'failed' ? 'Payment failed' : 'Processing...'}
         </span>
       </div>
@@ -287,9 +287,9 @@ export function TransactionCard({ data }: { data: TransactionCardData }) {
         <TxRow label="Status" value={statusLabel} color={statusColor} />
         {data.showTxId && data.txId && (
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'7px 0' }}>
-            <span style={{ fontSize:13, color:TEXT2 }}>Reference</span>
+            <span style={{ fontSize:12, color:TEXT2 }}>Reference</span>
             <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-              <span style={{ fontSize:12, fontFamily: 'var(--nan-mono)', color:TEXT3 }}>{data.txId.slice(0, 10)}…{data.txId.slice(-6)}</span>
+              <span style={{ fontSize:11, fontFamily:'monospace', color:TEXT3 }}>{data.txId.slice(0, 10)}…{data.txId.slice(-6)}</span>
               <CopyButton value={data.txId} />
             </div>
           </div>
@@ -302,8 +302,8 @@ export function TransactionCard({ data }: { data: TransactionCardData }) {
 function TxRow({ label, value, bold, color }: { label: string; value: string; bold?: boolean; color?: string }) {
   return (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'5px 0', borderBottom:`1px solid ${BDR}` }}>
-      <span style={{ fontSize:13, color:TEXT2 }}>{label}</span>
-      <span style={{ fontSize:13, fontWeight:bold?700:600, color:color??TEXT }}>{value}</span>
+      <span style={{ fontSize:12, color:TEXT2 }}>{label}</span>
+      <span style={{ fontSize:12, fontWeight:bold?700:600, color:color??TEXT }}>{value}</span>
     </div>
   )
 }
@@ -319,11 +319,11 @@ export interface AddressRevealData {
 export function AddressRevealCard({ data }: { data: AddressRevealData }) {
   return (
     <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:16, padding:'12px 14px' }}>
-      <div style={{ fontSize:12, fontWeight:600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.07em', marginBottom:8 }}>
+      <div style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.07em', marginBottom:8 }}>
         {data.label}
       </div>
       <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-        <span style={{ fontSize:13, fontFamily: 'var(--nan-mono)', color:TEXT, wordBreak:'break-all', flex:1 }}>{data.address}</span>
+        <span style={{ fontSize:12, fontFamily:'monospace', color:TEXT, wordBreak:'break-all', flex:1 }}>{data.address}</span>
         <CopyButton value={data.address} />
       </div>
     </div>
@@ -346,18 +346,18 @@ export interface QuoteCardData {
 export function QuoteCard({ data }: { data: QuoteCardData }) {
   return (
     <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:16, padding:'12px 14px' }}>
-      <div style={{ fontSize:12, fontWeight:600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.07em', marginBottom:10 }}>
+      <div style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.07em', marginBottom:10 }}>
         Quote
       </div>
       <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:10 }}>
         <div style={{ flex:1, background:SURF2, borderRadius:12, padding:'10px 12px', textAlign:'center' }}>
-          <div style={{ fontSize:18, fontWeight:600, color:TEXT, fontVariantNumeric:'tabular-nums' }}>{fmt2(data.fromAmount)}</div>
-          <div style={{ fontSize:13, fontWeight:600, color:TEXT3, marginTop:2 }}>{data.fromSymbol}</div>
+          <div style={{ fontSize:18, fontWeight:800, color:TEXT, fontVariantNumeric:'tabular-nums' }}>{fmt2(data.fromAmount)}</div>
+          <div style={{ fontSize:12, fontWeight:600, color:TEXT3, marginTop:2 }}>{data.fromSymbol}</div>
         </div>
         <ArrowRight size={16} color={TEXT3} style={{ flexShrink:0 }} />
         <div style={{ flex:1, background:'rgba(22,119,255,0.06)', border:'1px solid rgba(22,119,255,0.12)', borderRadius:12, padding:'10px 12px', textAlign:'center' }}>
-          <div style={{ fontSize:18, fontWeight:600, color:BLUE, fontVariantNumeric:'tabular-nums' }}>{fmt2(data.toAmount)}</div>
-          <div style={{ fontSize:13, fontWeight:600, color:TEXT3, marginTop:2 }}>{data.toSymbol}</div>
+          <div style={{ fontSize:18, fontWeight:800, color:BLUE, fontVariantNumeric:'tabular-nums' }}>{fmt2(data.toAmount)}</div>
+          <div style={{ fontSize:12, fontWeight:600, color:TEXT3, marginTop:2 }}>{data.toSymbol}</div>
         </div>
       </div>
       {(data.rate || data.fee) && (
@@ -369,7 +369,7 @@ export function QuoteCard({ data }: { data: QuoteCardData }) {
       {data.onReview && (
         <button
           onClick={data.onReview}
-          style={{ width:'100%', height:40, marginTop:12, background:BLUE, color:'#fff', border:'none', borderRadius:11, fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:F }}
+          style={{ width:'100%', height:40, marginTop:12, background:BLUE, color:'#fff', border:'none', borderRadius:11, fontSize:13, fontWeight:700, cursor:'pointer', fontFamily:F }}
         >
           Review swap
         </button>
@@ -393,18 +393,18 @@ export function ErrorCard({ data }: { data: ErrorCardData }) {
       <div style={{ display:'flex', alignItems:'flex-start', gap:8 }}>
         <AlertCircle size={14} color={DANGER} style={{ flexShrink:0, marginTop:1 }} />
         <div style={{ flex:1 }}>
-          <div style={{ fontSize:14, fontWeight:600, color:DANGER }}>{data.message}</div>
+          <div style={{ fontSize:13, fontWeight:600, color:DANGER }}>{data.message}</div>
           {data.technical && (
             <button
               onClick={() => setShowDetails(v => !v)}
-              style={{ background:'none', border:'none', cursor:'pointer', padding:0, fontSize:12, color:TEXT3, fontFamily:F, display:'flex', alignItems:'center', gap:3, marginTop:4 }}
+              style={{ background:'none', border:'none', cursor:'pointer', padding:0, fontSize:11, color:TEXT3, fontFamily:F, display:'flex', alignItems:'center', gap:3, marginTop:4 }}
             >
               {showDetails ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
               {showDetails ? 'Hide details' : 'Details'}
             </button>
           )}
           {showDetails && data.technical && (
-            <div style={{ marginTop:6, padding:'8px 10px', background:SURF2, borderRadius:8, fontSize:12, color:TEXT3, fontFamily: 'var(--nan-mono)', wordBreak:'break-all' }}>
+            <div style={{ marginTop:6, padding:'8px 10px', background:SURF2, borderRadius:8, fontSize:11, color:TEXT3, fontFamily:'monospace', wordBreak:'break-all' }}>
               {data.technical}
             </div>
           )}
@@ -412,7 +412,7 @@ export function ErrorCard({ data }: { data: ErrorCardData }) {
         {data.onRetry && (
           <button
             onClick={data.onRetry}
-            style={{ height:28, padding:'0 10px', background:SURF, border:`1px solid ${BDR}`, borderRadius:8, fontSize:13, fontWeight:600, color:TEXT, cursor:'pointer', fontFamily:F, flexShrink:0 }}
+            style={{ height:28, padding:'0 10px', background:SURF, border:`1px solid ${BDR}`, borderRadius:8, fontSize:12, fontWeight:600, color:TEXT, cursor:'pointer', fontFamily:F, flexShrink:0 }}
           >
             Try again
           </button>
@@ -428,7 +428,7 @@ export function LoadingCard({ message }: { message: string }) {
   return (
     <div style={{ display:'flex', alignItems:'center', gap:10, padding:'12px 14px', background:SURF, border:`1px solid ${BDR}`, borderRadius:14 }}>
       <Loader2 size={14} color={BLUE} style={{ animation:'spin 1s linear infinite', flexShrink:0 }} />
-      <span style={{ fontSize:14, color:TEXT2, fontWeight:500 }}>{message}</span>
+      <span style={{ fontSize:13, color:TEXT2, fontWeight:500 }}>{message}</span>
     </div>
   )
 }
@@ -439,8 +439,8 @@ export function LoadingCard({ message }: { message: string }) {
 export function InlineAddress({ label, address }: { label?: string; address: string }) {
   return (
     <div style={{ display:'flex', alignItems:'center', gap:8, padding:'6px 0', borderBottom:`1px solid ${BDR}` }}>
-      {label && <span style={{ fontSize:13, color:TEXT2, flexShrink:0 }}>{label}</span>}
-      <span style={{ fontSize:12, fontFamily: 'var(--nan-mono)', color:TEXT3, flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+      {label && <span style={{ fontSize:12, color:TEXT2, flexShrink:0 }}>{label}</span>}
+      <span style={{ fontSize:11, fontFamily:'monospace', color:TEXT3, flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
         {address}
       </span>
       <CopyButton value={address} />
@@ -463,34 +463,34 @@ export interface PurchaseApprovalData {
 export function PurchaseApprovalCard({ data }: { data: PurchaseApprovalData }) {
   if (data.approved === true) {
     return (
-      <div style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 12px', background:'rgba(16,185,129,0.06)', border:'1px solid rgba(16,185,129,0.18)', borderRadius:12, fontSize:13, fontWeight:600, color:SUCCESS }}>
+      <div style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 12px', background:'rgba(16,185,129,0.06)', border:'1px solid rgba(16,185,129,0.18)', borderRadius:12, fontSize:12, fontWeight:600, color:SUCCESS }}>
         <CheckCircle2 size={13} color={SUCCESS} /> Approved
       </div>
     )
   }
   if (data.approved === false) {
     return (
-      <div style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 12px', background:SURF, border:`1px solid ${BDR}`, borderRadius:12, fontSize:13, color:TEXT3 }}>
+      <div style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 12px', background:SURF, border:`1px solid ${BDR}`, borderRadius:12, fontSize:12, color:TEXT3 }}>
         <X size={13} /> Declined
       </div>
     )
   }
   return (
     <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:'12px 14px' }}>
-      <div style={{ fontSize:13, color:TEXT2, marginBottom:8, lineHeight:1.5 }}>{data.description}</div>
-      <div style={{ fontSize:18, fontWeight:600, color:TEXT, fontVariantNumeric:'tabular-nums', marginBottom:12 }}>
-        {fmt2(data.amount)} <span style={{ fontSize:14, fontWeight:500, color:TEXT3 }}>{data.currency ?? 'USDC'}</span>
+      <div style={{ fontSize:12, color:TEXT2, marginBottom:8, lineHeight:1.5 }}>{data.description}</div>
+      <div style={{ fontSize:16, fontWeight:800, color:TEXT, fontVariantNumeric:'tabular-nums', marginBottom:12 }}>
+        {fmt2(data.amount)} <span style={{ fontSize:13, fontWeight:500, color:TEXT3 }}>{data.currency ?? 'USDC'}</span>
       </div>
       <div style={{ display:'flex', gap:8 }}>
         <button
           onClick={data.onApprove}
-          style={{ flex:2, height:40, background:BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}
+          style={{ flex:2, height:40, background:BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:13, fontWeight:700, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}
         >
           <Check size={12} /> Approve
         </button>
         <button
           onClick={data.onReject}
-          style={{ flex:1, height:40, background:SURF2, color:TEXT, border:`1px solid ${BDR}`, borderRadius:10, fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:F }}
+          style={{ flex:1, height:40, background:SURF2, color:TEXT, border:`1px solid ${BDR}`, borderRadius:10, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:F }}
         >
           Decline
         </button>

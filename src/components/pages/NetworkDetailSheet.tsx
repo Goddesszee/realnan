@@ -14,7 +14,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
 import type { NetworkSummary, TokenPosition } from '../../hooks/usePortfolioBalances'
 
-const F    = "var(--nan-font)"
+const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 const TOKEN_COLORS: Record<string, string> = {
@@ -26,17 +26,17 @@ const TOKEN_COLORS: Record<string, string> = {
 function StatusBadge({ status }: { status: TokenPosition['status'] }) {
   const C = useNanTheme()
   if (status === 'confirmed') return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 600, color: C.green }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, color: C.green }}>
       <CheckCircle2 size={10} color={C.green} />Confirmed
     </span>
   )
   if (status === 'pending') return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 600, color: C.gold }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, color: C.gold }}>
       <Clock size={10} color={C.gold} />Pending
     </span>
   )
   return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 600, color: C.t3 }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, color: C.t3 }}>
       <AlertCircle size={10} color={C.t3} />Unavailable
     </span>
   )
@@ -80,11 +80,11 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
           </button>
 
           <div>
-            <div style={{ fontSize: 18, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 17, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>
               {network.chainName}
             </div>
-            <div style={{ fontSize: 14, color: C.t3, marginTop: 2 }}>
-              Total: <span style={{ color: C.text, fontFamily: MONO, fontWeight: 600 }}>${network.totalUsd}</span>
+            <div style={{ fontSize: 13, color: C.t3, marginTop: 2 }}>
+              Total: <span style={{ color: C.text, fontFamily: MONO, fontWeight: 700 }}>${network.totalUsd}</span>
             </div>
           </div>
         </div>
@@ -93,11 +93,11 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
 
           {/* Token balances */}
           <section>
-            <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
               Token Balances
             </div>
             {network.positions.length === 0 ? (
-              <div style={{ fontSize: 14, color: C.t3, padding: '12px 0' }}>No tokens tracked on this chain.</div>
+              <div style={{ fontSize: 13, color: C.t3, padding: '12px 0' }}>No tokens tracked on this chain.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {network.positions.map((pos) => (
@@ -117,21 +117,21 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
                         background: `${TOKEN_COLORS[pos.symbol]}22`,
                         border: `1.5px solid ${TOKEN_COLORS[pos.symbol]}55`,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 12, fontWeight: 600,
+                        fontSize: 11, fontWeight: 800,
                         color: TOKEN_COLORS[pos.symbol],
                       }}>
                         {pos.symbol.slice(0, 2)}
                       </div>
                       <div>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{pos.symbol}</div>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{pos.symbol}</div>
                         <StatusBadge status={pos.status} />
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontFamily: MONO, fontSize: 16, fontWeight: 600, color: C.text }}>
+                      <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 800, color: C.text }}>
                         {pos.symbol === 'EURC' ? '€' : '$'}{pos.quantity}
                       </div>
-                      <div style={{ fontSize: 12, color: C.t3 }}>≈ ${pos.usdValue}</div>
+                      <div style={{ fontSize: 11, color: C.t3 }}>≈ ${pos.usdValue}</div>
                     </div>
                   </div>
                 ))}
@@ -141,7 +141,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
 
           {/* Actions */}
           <section>
-            <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
               Actions
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -166,7 +166,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
                   }}
                 >
                   <Icon size={16} color={disabled ? C.t3 : C.blue} />
-                  <span style={{ fontSize: 12, fontWeight: 600, color: disabled ? C.t3 : C.t2 }}>{label}</span>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: disabled ? C.t3 : C.t2 }}>{label}</span>
                 </button>
               ))}
             </div>
@@ -178,12 +178,12 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
               display: 'flex', alignItems: 'center',
               justifyContent: 'space-between', marginBottom: 10,
             }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                 Recent Activity
               </div>
               <button
                 onClick={() => { setActiveView('activity'); onClose() }}
-                style={{ fontSize: 12, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}
+                style={{ fontSize: 11, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}
               >
                 View all
               </button>
@@ -194,7 +194,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
                 background: C.surf2, borderRadius: 14, border: `1px solid ${C.bdr}`,
               }}>
                 <Activity size={18} color={C.t3} style={{ marginBottom: 8 }} />
-                <div style={{ fontSize: 13, color: C.t3 }}>No activity on this network yet</div>
+                <div style={{ fontSize: 12, color: C.t3 }}>No activity on this network yet</div>
               </div>
             ) : (
               <div style={{ background: C.surf2, borderRadius: 14, border: `1px solid ${C.bdr}`, overflow: 'hidden' }}>
@@ -219,15 +219,15 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
                           : <ArrowUpRight  size={14} color={C.red} />}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {tx.description}
                         </div>
-                        <div style={{ fontSize: 12, color: C.t3, marginTop: 2 }}>
+                        <div style={{ fontSize: 10, color: C.t3, marginTop: 2 }}>
                           {new Date(tx.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
                           {tx.status === 'pending' && <span style={{ color: C.gold, marginLeft: 6 }}>● Pending</span>}
                         </div>
                       </div>
-                      <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: isIn ? C.green : C.red, flexShrink: 0 }}>
+                      <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, color: isIn ? C.green : C.red, flexShrink: 0 }}>
                         {tx.sign}{typeof tx.amount === 'number' ? tx.amount.toFixed(2) : tx.amount}
                       </span>
                     </div>
@@ -246,7 +246,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
               padding: '12px 0', borderRadius: 12,
               background: C.surf2, border: `1px solid ${C.bdr}`,
-              fontSize: 14, fontWeight: 600, color: C.t2,
+              fontSize: 13, fontWeight: 600, color: C.t2,
               textDecoration: 'none', fontFamily: F,
             }}
           >

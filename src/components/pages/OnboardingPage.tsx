@@ -6,7 +6,7 @@ import { Button } from '../ui/Button'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 import { ArrowRight, Check } from 'lucide-react'
 
-const F    = "var(--nan-font)"
+const F    = "'Inter', -apple-system, sans-serif"
 const BG   = 'var(--nan-bg)'
 const SURF = 'var(--nan-surface)'
 const SURF2= 'var(--nan-surface2)'
@@ -69,8 +69,8 @@ export function OnboardingPage() {
               <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
             </svg>
           </div>
-          <span style={{ fontWeight: 700, fontSize: 22, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
-          <p style={{ color: T2, fontSize: 14, marginTop: 6 }}>The intelligent payment layer</p>
+          <span style={{ fontWeight: 800, fontSize: 22, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
+          <p style={{ color: T2, fontSize: 13, marginTop: 6 }}>The intelligent payment layer</p>
           {/* Step dots */}
           <div style={{ display: 'flex', gap: 6, marginTop: 20 }}>
             {[1,2,3,4].map(n => (
@@ -86,15 +86,15 @@ export function OnboardingPage() {
         {/* ── Step 1: Connect ── */}
         {step === 'connect' && (
           <div>
-            <div style={{ fontSize: 12, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 01</div>
+            <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 01</div>
             <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Welcome to NAN</h2>
-            <p style={{ color: T2, fontSize: 16, lineHeight: 1.6, marginBottom: 24 }}>
+            <p style={{ color: T2, fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
               Sign in with your email. A Circle wallet is created automatically on Arc.
             </p>
             <CircleEmailLogin onSuccess={() => { setStep('usecases') }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '20px 0' }}>
               <div style={{ flex: 1, height: 1, background: BDR }} />
-              <span style={{ fontSize: 13, color: T3 }}>or connect a wallet</span>
+              <span style={{ fontSize: 12, color: T3 }}>or connect a wallet</span>
               <div style={{ flex: 1, height: 1, background: BDR }} />
             </div>
             <ConnectKitButton.Custom>
@@ -103,7 +103,7 @@ export function OnboardingPage() {
                   width: '100%', padding: '12px 20px',
                   background: SURF, color: TEXT,
                   border: `1px solid ${BDR}`, borderRadius: 12,
-                  fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+                  fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
                 }}>
                   {ck ? <><span style={{ width:7,height:7,borderRadius:'50%',background:'#10B981' }}/>Connected · {truncatedAddress}</> : 'Connect MetaMask / WalletConnect'}
@@ -116,9 +116,9 @@ export function OnboardingPage() {
         {/* ── Step 2: Use cases ── */}
         {step === 'usecases' && (
           <div>
-            <div style={{ fontSize: 12, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 02</div>
+            <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 02</div>
             <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>What will you use NAN for?</h2>
-            <p style={{ color: T2, fontSize: 14, marginBottom: 20 }}>Select all that apply.</p>
+            <p style={{ color: T2, fontSize: 13, marginBottom: 20 }}>Select all that apply.</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
               {USE_CASES.map(({ id, label, icon, desc }) => {
                 const on = selected.includes(id)
@@ -132,11 +132,11 @@ export function OnboardingPage() {
                   }}>
                     <span style={{ fontSize: 18, flexShrink: 0, color: on ? BLUE : T2 }}>{icon}</span>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 2, color: on ? TEXT : TEXT }}>{label}</div>
-                      <div style={{ fontSize: 13, color: T2 }}>{desc}</div>
+                      <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 2, color: on ? TEXT : TEXT }}>{label}</div>
+                      <div style={{ fontSize: 12, color: T2 }}>{desc}</div>
                     </div>
                     {on && (
-                      <span style={{ width:20,height:20,borderRadius:'50%',background:BLUE,display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,color:'#fff',flexShrink:0 }}>
+                      <span style={{ width:20,height:20,borderRadius:'50%',background:BLUE,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,color:'#fff',flexShrink:0 }}>
                         <Check size={11} />
                       </span>
                     )}
@@ -153,9 +153,9 @@ export function OnboardingPage() {
         {/* ── Step 3: Agent ── */}
         {step === 'agent' && (
           <div>
-            <div style={{ fontSize: 12, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 03</div>
+            <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 03</div>
             <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Set up your AI Agent?</h2>
-            <p style={{ color: T2, fontSize: 16, lineHeight: 1.65, marginBottom: 28 }}>
+            <p style={{ color: T2, fontSize: 14, lineHeight: 1.65, marginBottom: 28 }}>
               NAN's AI agent can find products, execute recurring payments, and purchase items within limits you control.
             </p>
             <div style={{ display: 'flex', gap: 10, flexDirection: 'column' }}>
@@ -168,15 +168,15 @@ export function OnboardingPage() {
         {/* ── Step 4: Limits ── */}
         {step === 'limits' && (
           <div>
-            <div style={{ fontSize: 12, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 04</div>
+            <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 04</div>
             <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Configure spending limits</h2>
-            <p style={{ color: T2, fontSize: 16, lineHeight: 1.65, marginBottom: 24 }}>
+            <p style={{ color: T2, fontSize: 14, lineHeight: 1.65, marginBottom: 24 }}>
               Your agent will never exceed these. Change them anytime in Settings.
             </p>
 
             {/* Daily limit */}
             <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase', color: T2, marginBottom: 8, fontWeight: 600 }}>Daily limit (USDC)</div>
+              <div style={{ fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', color: T2, marginBottom: 8, fontWeight: 600 }}>Daily limit (USDC)</div>
               <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                 {[10,20,50,100].map(v => (
                   <button key={v} onClick={() => setDailyLimit(String(v))} style={{
@@ -184,19 +184,19 @@ export function OnboardingPage() {
                     background: dailyLimit===String(v) ? BLUE : SURF2,
                     border: `1px solid ${dailyLimit===String(v)?BLUE:'rgba(255,255,255,0.08)'}`,
                     color: dailyLimit===String(v)?'#fff':T2,
-                    fontSize:16, fontWeight:600, fontFamily:F, transition:'all 0.15s',
+                    fontSize:14, fontWeight:700, fontFamily:F, transition:'all 0.15s',
                   }}>{v}</button>
                 ))}
               </div>
               <input type="number" min="1" placeholder="Or enter custom…"
                 value={![10,20,50,100].map(String).includes(dailyLimit)?dailyLimit:''}
                 onChange={e => setDailyLimit(e.target.value)}
-                style={{ width:'100%',padding:'10px 14px',borderRadius:10,fontSize:16,fontFamily:F,border:`1px solid ${BDR}`,background:SURF,color:TEXT,outline:'none',boxSizing:'border-box' as const }} />
+                style={{ width:'100%',padding:'10px 14px',borderRadius:10,fontSize:14,fontFamily:F,border:`1px solid ${BDR}`,background:SURF,color:TEXT,outline:'none',boxSizing:'border-box' as const }} />
             </div>
 
             {/* Per-tx limit */}
             <div style={{ marginBottom: 24 }}>
-              <div style={{ fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase', color: T2, marginBottom: 8, fontWeight: 600 }}>Per-transaction limit (USDC)</div>
+              <div style={{ fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', color: T2, marginBottom: 8, fontWeight: 600 }}>Per-transaction limit (USDC)</div>
               <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                 {[5,10,25,50].map(v => (
                   <button key={v} onClick={() => setPerTxLimit(String(v))} style={{
@@ -204,14 +204,14 @@ export function OnboardingPage() {
                     background: perTxLimit===String(v) ? BLUE : SURF2,
                     border: `1px solid ${perTxLimit===String(v)?BLUE:'rgba(255,255,255,0.08)'}`,
                     color: perTxLimit===String(v)?'#fff':T2,
-                    fontSize:16, fontWeight:600, fontFamily:F, transition:'all 0.15s',
+                    fontSize:14, fontWeight:700, fontFamily:F, transition:'all 0.15s',
                   }}>{v}</button>
                 ))}
               </div>
               <input type="number" min="1" placeholder="Or enter custom…"
                 value={![5,10,25,50].map(String).includes(perTxLimit)?perTxLimit:''}
                 onChange={e => setPerTxLimit(e.target.value)}
-                style={{ width:'100%',padding:'10px 14px',borderRadius:10,fontSize:16,fontFamily:F,border:`1px solid ${BDR}`,background:SURF,color:TEXT,outline:'none',boxSizing:'border-box' as const }} />
+                style={{ width:'100%',padding:'10px 14px',borderRadius:10,fontSize:14,fontFamily:F,border:`1px solid ${BDR}`,background:SURF,color:TEXT,outline:'none',boxSizing:'border-box' as const }} />
             </div>
 
             {/* Summary */}
@@ -221,7 +221,7 @@ export function OnboardingPage() {
                 {label:'Per transaction', val:`${perTxLimit} USDC`},
                 {label:'Approval mode', val:'Ask before each purchase'},
               ].map(({label,val}) => (
-                <div key={label} style={{ display:'flex',justifyContent:'space-between',padding:'6px 0',borderBottom:`1px solid rgba(255,255,255,0.05)`,fontSize:14 }}>
+                <div key={label} style={{ display:'flex',justifyContent:'space-between',padding:'6px 0',borderBottom:`1px solid rgba(255,255,255,0.05)`,fontSize:13 }}>
                   <span style={{ color:T2 }}>{label}</span>
                   <span style={{ fontWeight:600,color:TEXT }}>{val}</span>
                 </div>
@@ -238,7 +238,7 @@ export function OnboardingPage() {
         )}
       </div>
 
-      <p style={{ marginTop: 24, fontSize: 13, color: T3 }}>
+      <p style={{ marginTop: 24, fontSize: 12, color: T3 }}>
         {isConnected ? `✓ ${fmt(address)}` : 'Powered by Arc · Circle USDC'}
       </p>
     </div>

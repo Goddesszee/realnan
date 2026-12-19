@@ -31,7 +31,7 @@ import { createPublicClient, http, erc20Abi, parseUnits, formatUnits } from 'vie
 import { toast } from 'sonner'
 
 // ── Design tokens (match PayByNamePage light theme) ──────────────────────────
-const F     = "var(--nan-font)"
+const F     = "'Inter', -apple-system, sans-serif"
 const MONO  = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
 const BLUE_L = 'rgba(22,119,255,0.08)'
@@ -278,7 +278,7 @@ function ChainBadge({ chain, token }: { chain: string; token: string }) {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px',
       borderRadius: 999, background: `${color}18`, border: `1px solid ${color}30`,
-      fontSize: 12, fontWeight: 600, color, fontFamily: F }}>
+      fontSize: 11, fontWeight: 700, color, fontFamily: F }}>
       {token} · {chain}
     </span>
   )
@@ -297,20 +297,20 @@ function BalanceRow({ bal, selected, onSelect }: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ width: 32, height: 32, borderRadius: '50%', background: selected ? BLUE : BDR,
           display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: selected ? '#fff' : TEXT2 }}>
+          <span style={{ fontSize: 11, fontWeight: 800, color: selected ? '#fff' : TEXT2 }}>
             {bal.symbol.slice(0, 2)}
           </span>
         </div>
         <div style={{ textAlign: 'left' }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: TEXT }}>{bal.symbol}</div>
-          <div style={{ fontSize: 12, color: TEXT3 }}>{bal.chainName}</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>{bal.symbol}</div>
+          <div style={{ fontSize: 11, color: TEXT3 }}>{bal.chainName}</div>
         </div>
       </div>
       <div style={{ textAlign: 'right' }}>
-        <div style={{ fontSize: 16, fontWeight: 600, color: selected ? BLUE : TEXT, fontFamily: MONO }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: selected ? BLUE : TEXT, fontFamily: MONO }}>
           {bal.balanceFormatted.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </div>
-        <div style={{ fontSize: 12, color: TEXT3 }}>{bal.symbol}</div>
+        <div style={{ fontSize: 10, color: TEXT3 }}>{bal.symbol}</div>
       </div>
     </button>
   )
@@ -479,17 +479,17 @@ export function UniversalPayPanel({
         display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
         <Globe size={24} color={BLUE} />
       </div>
-      <p style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginBottom: 6 }}>
+      <p style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 6 }}>
         Pay from any chain, any token
       </p>
-      <p style={{ fontSize: 14, color: TEXT2, marginBottom: 16, lineHeight: 1.5 }}>
+      <p style={{ fontSize: 13, color: TEXT2, marginBottom: 16, lineHeight: 1.5 }}>
         Connect your wallet. NAN will detect what you have and pick the best route automatically.
         USDC, USDT, EURC, DAI on Ethereum, Base, Arbitrum, Polygon, Optimism, or Arc.
       </p>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         <ConnectKitButton />
       </div>
-      <p style={{ fontSize: 12, color: TEXT3, marginTop: 10 }}>MetaMask · Coinbase · WalletConnect · and more</p>
+      <p style={{ fontSize: 11, color: TEXT3, marginTop: 10 }}>MetaMask · Coinbase · WalletConnect · and more</p>
     </div>
   )
 
@@ -501,8 +501,8 @@ export function UniversalPayPanel({
         justifyContent: 'center', margin: '0 auto 16px' }}>
         <CheckCircle2 size={30} color={GREEN} />
       </div>
-      <p style={{ fontSize: 22, fontWeight: 700, color: TEXT, marginBottom: 6 }}>Payment sent!</p>
-      <p style={{ fontSize: 16, color: TEXT2, marginBottom: 16, lineHeight: 1.5 }}>
+      <p style={{ fontSize: 20, fontWeight: 800, color: TEXT, marginBottom: 6 }}>Payment sent!</p>
+      <p style={{ fontSize: 14, color: TEXT2, marginBottom: 16, lineHeight: 1.5 }}>
         <strong style={{ color: TEXT }}>{fmt(execState.amountOut)} USDC</strong> arriving on Arc for{' '}
         <strong style={{ color: BLUE }}>@{handle}</strong>
       </p>
@@ -511,7 +511,7 @@ export function UniversalPayPanel({
           target="_blank" rel="noreferrer"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 18px',
             borderRadius: 10, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2,
-            fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
+            fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>
           <ExternalLink size={13} /> View transaction
         </a>
       )}
@@ -522,10 +522,10 @@ export function UniversalPayPanel({
   if (execState.phase === 'executing' || execState.phase === 'switching') return (
     <div style={{ textAlign: 'center', padding: '24px 0' }}>
       <Spin size={36} />
-      <p style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginTop: 16 }}>
+      <p style={{ fontSize: 15, fontWeight: 700, color: TEXT, marginTop: 16 }}>
         {execState.phase === 'switching' ? 'Switching network…' : execState.stepLabel}
       </p>
-      <p style={{ fontSize: 13, color: TEXT3, marginTop: 6 }}>Don't close this tab</p>
+      <p style={{ fontSize: 12, color: TEXT3, marginTop: 6 }}>Don't close this tab</p>
     </div>
   )
 
@@ -536,25 +536,25 @@ export function UniversalPayPanel({
       <div>
         {/* Route summary */}
         <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 14, padding: '16px 18px', marginBottom: 16 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 12 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 12 }}>
             {route.type === 'transfer' ? '⚡ Direct transfer' : route.type === 'bridge' ? '🌉 CCTP Bridge' : '🔄 Cross-chain Swap (via LiFi)'}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
             <div style={{ flex: 1, textAlign: 'center' }}>
-              <div style={{ fontSize: 12, color: TEXT3, marginBottom: 4 }}>You send</div>
-              <div style={{ fontSize: 18, fontWeight: 600, color: TEXT, fontFamily: MONO }}>{fmt(amount)}</div>
+              <div style={{ fontSize: 11, color: TEXT3, marginBottom: 4 }}>You send</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, fontFamily: MONO }}>{fmt(amount)}</div>
               <ChainBadge chain={route.sourceChain} token={route.tokenIn.symbol} />
             </div>
             <ArrowRight size={20} color={BLUE} style={{ flexShrink: 0 }} />
             <div style={{ flex: 1, textAlign: 'center' }}>
-              <div style={{ fontSize: 12, color: TEXT3, marginBottom: 4 }}>@{handle} gets</div>
-              <div style={{ fontSize: 18, fontWeight: 600, color: GREEN, fontFamily: MONO }}>~{fmt(estimate)}</div>
+              <div style={{ fontSize: 11, color: TEXT3, marginBottom: 4 }}>@{handle} gets</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: GREEN, fontFamily: MONO }}>~{fmt(estimate)}</div>
               <ChainBadge chain="Arc" token="USDC" />
             </div>
           </div>
-          <div style={{ fontSize: 13, color: TEXT2, lineHeight: 1.5 }}>{route.description}</div>
+          <div style={{ fontSize: 12, color: TEXT2, lineHeight: 1.5 }}>{route.description}</div>
           {route.type === 'swap' && (
-            <div style={{ marginTop: 8, fontSize: 12, color: AMBER, background: AMBER_L,
+            <div style={{ marginTop: 8, fontSize: 11, color: AMBER, background: AMBER_L,
               border: '1px solid #FDE68A', borderRadius: 8, padding: '6px 10px' }}>
               Swap is routed through LiFi, a third-party DEX aggregator. You are subject to their terms of service.
               Output is estimated. Actual may vary by up to 1%.
@@ -567,9 +567,9 @@ export function UniversalPayPanel({
           {route.steps.map((step, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
               <span style={{ width: 20, height: 20, borderRadius: '50%', background: BLUE,
-                color: '#fff', fontSize: 12, fontWeight: 600, display: 'inline-flex',
+                color: '#fff', fontSize: 11, fontWeight: 700, display: 'inline-flex',
                 alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{i + 1}</span>
-              <span style={{ fontSize: 14, color: TEXT2 }}>{step}</span>
+              <span style={{ fontSize: 13, color: TEXT2 }}>{step}</span>
             </div>
           ))}
         </div>
@@ -577,7 +577,7 @@ export function UniversalPayPanel({
         {/* CTA */}
         <button onClick={() => void executePayment()}
           style={{ width: '100%', height: 54, borderRadius: 14, background: BLUE, border: 'none',
-            color: '#fff', fontSize: 18, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+            color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: F,
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             boxShadow: '0 4px 20px rgba(22,119,255,0.35)', transition: 'all 0.15s' }}>
           <Zap size={18} />
@@ -585,7 +585,7 @@ export function UniversalPayPanel({
         </button>
         <button onClick={() => setExecState({ phase: 'idle' })}
           style={{ width: '100%', marginTop: 8, height: 38, borderRadius: 12, background: 'none',
-            border: `1px solid ${BDR}`, color: TEXT3, fontSize: 14, cursor: 'pointer', fontFamily: F }}>
+            border: `1px solid ${BDR}`, color: TEXT3, fontSize: 13, cursor: 'pointer', fontFamily: F }}>
           ← Change
         </button>
       </div>
@@ -596,7 +596,7 @@ export function UniversalPayPanel({
   if (execState.phase === 'estimating') return (
     <div style={{ textAlign: 'center', padding: '20px 0' }}>
       <Spin size={28} />
-      <p style={{ fontSize: 14, color: TEXT2, marginTop: 12 }}>Getting the best route…</p>
+      <p style={{ fontSize: 13, color: TEXT2, marginTop: 12 }}>Getting the best route…</p>
     </div>
   )
 
@@ -606,11 +606,11 @@ export function UniversalPayPanel({
       <div style={{ background: RED_L, border: '1px solid #FECACA', borderRadius: 12,
         padding: '14px 16px', marginBottom: 14, display: 'flex', gap: 10 }}>
         <AlertCircle size={18} color={RED} style={{ flexShrink: 0, marginTop: 1 }} />
-        <div style={{ fontSize: 14, color: RED, lineHeight: 1.5 }}>{execState.message}</div>
+        <div style={{ fontSize: 13, color: RED, lineHeight: 1.5 }}>{execState.message}</div>
       </div>
       <button onClick={() => setExecState({ phase: 'idle' })}
         style={{ width: '100%', height: 44, borderRadius: 12, background: SURF2,
-          border: `1px solid ${BDR}`, color: TEXT2, fontSize: 16, fontWeight: 600,
+          border: `1px solid ${BDR}`, color: TEXT2, fontSize: 14, fontWeight: 600,
           cursor: 'pointer', fontFamily: F }}>
         Try again
       </button>
@@ -629,7 +629,7 @@ export function UniversalPayPanel({
         border: `1px solid ${BDR}`, marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: GREEN, display: 'inline-block' }} />
-          <span style={{ fontSize: 13, color: TEXT2, fontFamily: MONO }}>
+          <span style={{ fontSize: 12, color: TEXT2, fontFamily: MONO }}>
             {address?.slice(0, 10)}…{address?.slice(-6)}
           </span>
         </div>
@@ -641,7 +641,7 @@ export function UniversalPayPanel({
         <button onClick={() => void scanBalances()} disabled={scanning}
           style={{ width: '100%', height: 50, borderRadius: 14, background: scanning ? SURF2 : BLUE,
             border: scanning ? `1px solid ${BDR}` : 'none', color: scanning ? TEXT3 : '#fff',
-            fontSize: 16, fontWeight: 600, cursor: scanning ? 'not-allowed' : 'pointer',
+            fontSize: 15, fontWeight: 700, cursor: scanning ? 'not-allowed' : 'pointer',
             fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center',
             gap: 8, boxShadow: scanning ? 'none' : '0 4px 16px rgba(22,119,255,0.3)',
             transition: 'all 0.15s' }}>
@@ -652,13 +652,13 @@ export function UniversalPayPanel({
       {/* Scanned balances */}
       {scanned && balances.length === 0 && (
         <div style={{ textAlign: 'center', padding: '16px 0' }}>
-          <div style={{ fontSize: 14, color: TEXT3, marginBottom: 8 }}>No supported tokens found on any chain.</div>
-          <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 13, color: TEXT3, marginBottom: 8 }}>No supported tokens found on any chain.</div>
+          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
             Supported: USDC, USDT, EURC, DAI on Ethereum, Base, Arbitrum, Polygon, Optimism, or Arc.
           </div>
           <button onClick={() => void scanBalances()} style={{ marginTop: 12, padding: '8px 18px',
             borderRadius: 10, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2,
-            fontSize: 13, cursor: 'pointer', fontFamily: F, display: 'inline-flex',
+            fontSize: 12, cursor: 'pointer', fontFamily: F, display: 'inline-flex',
             alignItems: 'center', gap: 6 }}>
             <RefreshCw size={13} /> Scan again
           </button>
@@ -668,11 +668,11 @@ export function UniversalPayPanel({
       {scanned && balances.length > 0 && (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Select token to pay with
             </div>
             <button onClick={() => void scanBalances()} style={{ background: 'none', border: 'none',
-              color: BLUE, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
+              color: BLUE, fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
               <RefreshCw size={11} />Refresh
             </button>
           </div>
@@ -686,7 +686,7 @@ export function UniversalPayPanel({
           {balances.length > 5 && (
             <button onClick={() => setShowAllChains(v => !v)}
               style={{ width: '100%', height: 36, borderRadius: 10, background: 'none',
-                border: `1px solid ${BDR}`, color: TEXT3, fontSize: 13, cursor: 'pointer',
+                border: `1px solid ${BDR}`, color: TEXT3, fontSize: 12, cursor: 'pointer',
                 fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
               <ChevronDown size={13} />
               {showAllChains ? 'Show less' : `Show ${balances.length - 5} more`}
@@ -697,10 +697,10 @@ export function UniversalPayPanel({
           {autoRoute && (
             <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 12,
               padding: '12px 14px', marginTop: 12 }}>
-              <div style={{ fontSize: 12, color: BLUE, fontWeight: 600, marginBottom: 4 }}>
+              <div style={{ fontSize: 11, color: BLUE, fontWeight: 700, marginBottom: 4 }}>
                 {autoRoute.label}
               </div>
-              <div style={{ fontSize: 13, color: TEXT2 }}>{autoRoute.description}</div>
+              <div style={{ fontSize: 12, color: TEXT2 }}>{autoRoute.description}</div>
             </div>
           )}
 
@@ -708,14 +708,14 @@ export function UniversalPayPanel({
           {selectedBal && amount > 0 ? (
             <button onClick={() => void reviewPayment()}
               style={{ width: '100%', height: 52, borderRadius: 14, background: BLUE, border: 'none',
-                color: '#fff', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+                color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F,
                 marginTop: 14, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 gap: 8, boxShadow: '0 4px 20px rgba(22,119,255,0.35)', transition: 'all 0.15s' }}>
               <Wallet size={17} />
               Review payment
             </button>
           ) : amount <= 0 ? (
-            <div style={{ textAlign: 'center', fontSize: 13, color: TEXT3, marginTop: 12 }}>
+            <div style={{ textAlign: 'center', fontSize: 12, color: TEXT3, marginTop: 12 }}>
               Enter an amount above to continue
             </div>
           ) : null}

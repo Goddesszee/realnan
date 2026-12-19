@@ -19,7 +19,7 @@ import type { BundlerClient } from 'viem/account-abstraction'
 import { ArrowLeft, Fingerprint, LogIn } from 'lucide-react'
 import { getClientKey, clientKeyProblem, explainPasskeyError } from '../lib/circle-session'
 
-const F       = "var(--nan-font)"
+const F       = "'Inter', -apple-system, sans-serif"
 const BLUE    = 'var(--nan-blue)'
 const TEXT    = 'var(--nan-text)'
 const TEXT2   = '#8A8F9E'
@@ -145,7 +145,7 @@ export function CirclePasskeyLogin({ onBack, onSuccess }: Props) {
 
   const btnBase: React.CSSProperties = {
     width: '100%', padding: '13px 20px',
-    border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 600,
+    border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600,
     cursor: status === 'loading' ? 'not-allowed' : 'pointer',
     fontFamily: F, display: 'flex', alignItems: 'center',
     justifyContent: 'center', gap: 9, letterSpacing: '-0.01em',
@@ -156,7 +156,7 @@ export function CirclePasskeyLogin({ onBack, onSuccess }: Props) {
     <div>
       <button onClick={onBack}
         style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
-          cursor: 'pointer', color: TEXT2, fontSize: 16, marginBottom: 28, padding: 0, fontFamily: F }}>
+          cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 28, padding: 0, fontFamily: F }}>
         <ArrowLeft size={14} /> Back
       </button>
 
@@ -168,7 +168,7 @@ export function CirclePasskeyLogin({ onBack, onSuccess }: Props) {
         <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
           Passkey Wallet
         </h2>
-        <p style={{ fontSize: 16, color: TEXT2, lineHeight: 1.6 }}>
+        <p style={{ fontSize: 14, color: TEXT2, lineHeight: 1.6 }}>
           Your Circle Smart Account secured by biometrics. No seed phrase. Gasless transactions.
         </p>
       </div>
@@ -199,14 +199,14 @@ export function CirclePasskeyLogin({ onBack, onSuccess }: Props) {
 
       {status === 'error' && errorMsg && (
         <div style={{ marginTop: 16, padding: '12px 14px', background: '#FEE2E2',
-          borderRadius: 10, fontSize: 14, color: '#B91C1C', lineHeight: 1.5 }}>
+          borderRadius: 10, fontSize: 13, color: '#B91C1C', lineHeight: 1.5 }}>
           {errorMsg}
         </div>
       )}
 
       <div style={{ marginTop: 24, padding: '12px 14px',
         background: SURFACE, border: `1px solid ${BORDER}`,
-        borderRadius: 10, fontSize: 13, color: TEXT3, lineHeight: 1.6 }}>
+        borderRadius: 10, fontSize: 12, color: TEXT3, lineHeight: 1.6 }}>
         <strong style={{ color: TEXT2 }}>Circle Modular Wallet</strong><br />
         Smart contract account (ERC-4337) on Arc. Gas is sponsored. No USDC needed to get started.
       </div>

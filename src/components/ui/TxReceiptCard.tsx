@@ -4,7 +4,7 @@ import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/recei
 import { copyText, shortHash } from '../../lib/tx-confirmation'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 
-const F = "var(--nan-font)"
+const F = "'Inter', -apple-system, sans-serif"
 const ARC = 5042
 
 export interface TxReceiptProps {
@@ -45,7 +45,7 @@ export function TxReceiptCard(p: TxReceiptProps) {
     ['Date', when.toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
   ]
   const btn = (primary: boolean): React.CSSProperties => ({
-    flex: 1, minHeight: 48, borderRadius: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, cursor: 'pointer', fontFamily: F, fontSize: 16, fontWeight: 600,
+    flex: 1, minHeight: 48, borderRadius: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600,
     border: primary ? 'none' : '1px solid var(--nan-bdr)', background: primary ? 'var(--nan-blue)' : 'var(--nan-surface)', color: primary ? '#fff' : 'var(--nan-text)',
     boxShadow: primary ? '0 8px 20px rgba(22,119,255,0.28)' : 'none',
   })
@@ -57,31 +57,31 @@ export function TxReceiptCard(p: TxReceiptProps) {
           <div style={{ width: 52, height: 52, borderRadius: 26, background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>
             <Check size={26} color="#10B981" />
           </div>
-          <div style={{ fontSize: 16, color: 'var(--nan-text2)' }}>Payment sent</div>
+          <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Payment sent</div>
           <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)', fontVariantNumeric: 'tabular-nums' }}>
-            {p.amount} <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text2)' }}>{token}</span>
+            {p.amount} <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text2)' }}>{token}</span>
           </div>
         </div>
       )}
 
       {rows.map(([label, value]) => (
         <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: '1px solid var(--nan-bdr)' }}>
-          <span style={{ fontSize: 16, color: 'var(--nan-text2)' }}>{label}</span>
-          <span style={{ fontSize: 16, fontWeight: 600, color: label === 'Status' ? '#10B981' : 'var(--nan-text)', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>{value}</span>
+          <span style={{ fontSize: 14, color: 'var(--nan-text2)' }}>{label}</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: label === 'Status' ? '#10B981' : 'var(--nan-text)', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>{value}</span>
         </div>
       ))}
 
       {/* Transaction hash: short on screen, full on copy */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 0', borderTop: '1px solid var(--nan-bdr)' }}>
-        <span style={{ fontSize: 16, color: 'var(--nan-text2)', flexShrink: 0 }}>Transaction</span>
+        <span style={{ fontSize: 14, color: 'var(--nan-text2)', flexShrink: 0 }}>Transaction</span>
         <button onClick={() => { void copy() }} aria-label="Copy transaction hash"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 12px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontFamily: "'JetBrains Mono', Menlo, monospace", fontSize: 14, fontWeight: 600, minWidth: 0 }}>
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 12px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontFamily: "'JetBrains Mono', Menlo, monospace", fontSize: 13, fontWeight: 600, minWidth: 0 }}>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shortHash(p.txHash)}</span>
           {copied ? <Check size={15} /> : <Copy size={15} />}
         </button>
       </div>
       <a href={buildTxExplorerUrl(ARC, p.txHash)} target="_blank" rel="noopener noreferrer"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, fontSize: 16, fontWeight: 600, color: 'var(--nan-blue)', textDecoration: 'none' }}>
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, fontSize: 14, fontWeight: 600, color: 'var(--nan-blue)', textDecoration: 'none' }}>
         <ExternalLink size={15} /> View on explorer
       </a>
 

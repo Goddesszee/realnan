@@ -29,7 +29,7 @@ const NAME_REGISTRY = ((import.meta.env.VITE_NAME_REGISTRY as string | undefined
 const USDC_ADDRESS  = '0x3600000000000000000000000000000000000000'
 const ARC_CHAIN_ID  = 5042
 
-const F    = "var(--nan-font)"
+const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 type Step = 'loading' | 'noWallet' | 'noRegistry' | 'lookup' | 'registered' | 'approving' | 'committing' | 'waitingBlocks' | 'registering' | 'success'
@@ -106,7 +106,7 @@ function BalloonCelebration({ handle, onDone }: { handle: string; onDone: () => 
         }}
       >
         <div style={{ fontSize: 56, marginBottom: 8 }}>🎉</div>
-        <div style={{ fontSize: 16, color: 'rgba(255,255,255,0.7)', fontWeight: 600, marginBottom: 4 }}>
+        <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', fontWeight: 600, marginBottom: 4 }}>
           Your NAN Name is ready!
         </div>
         <div style={{
@@ -116,11 +116,11 @@ function BalloonCelebration({ handle, onDone }: { handle: string; onDone: () => 
         }}>
           @{handle}
         </div>
-        <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>
+        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>
           Registered onchain on Arc.<br />
           Anyone can send you USDC at @{handle}.
         </div>
-        <div style={{ marginTop: 20, fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>
+        <div style={{ marginTop: 20, fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>
           Tap anywhere to continue
         </div>
       </div>
@@ -555,8 +555,8 @@ export function NanNamePage() {
           <ArrowLeft size={16} color={C.t2} />
         </button>
         <div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>NAN Name</div>
-          <div style={{ fontSize: 13, color: C.t3 }}>Your onchain identity handle</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>NAN Name</div>
+          <div style={{ fontSize: 12, color: C.t3 }}>Your onchain identity handle</div>
         </div>
       </div>
 
@@ -564,7 +564,7 @@ export function NanNamePage() {
       {!registrySet && (
         <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 14, padding: '14px 16px', marginBottom: 20, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
           <AlertCircle size={15} color="#F59E0B" style={{ flexShrink: 0, marginTop: 1 }} />
-          <div style={{ fontSize: 14, color: '#F59E0B', lineHeight: 1.5 }}>
+          <div style={{ fontSize: 13, color: '#F59E0B', lineHeight: 1.5 }}>
             Name registry contract not configured.
           </div>
         </div>
@@ -576,8 +576,8 @@ export function NanNamePage() {
           <div style={{ width: 56, height: 56, borderRadius: 18, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <AtSign size={24} color={C.t3} />
           </div>
-          <div style={{ fontSize: 18, fontWeight: 600, color: C.text, marginBottom: 6 }}>Connect a wallet</div>
-          <div style={{ fontSize: 14, color: C.t3, marginBottom: 20 }}>Connect or log in to register your @handle.</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 6 }}>Connect a wallet</div>
+          <div style={{ fontSize: 13, color: C.t3, marginBottom: 20 }}>Connect or log in to register your @handle.</div>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <ConnectKitButton />
           </div>
@@ -605,19 +605,19 @@ export function NanNamePage() {
                 <AtSign size={24} color="#fff" />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12, color: C.t3, fontWeight: 600, marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Your NAN Name</div>
+                <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Your NAN Name</div>
                 <div style={{ fontSize: 26, fontWeight: 900, color: C.text, letterSpacing: '-0.03em', lineHeight: 1, fontFamily: MONO }}>
                   @{myHandle}
                 </div>
               </div>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#10B981', background: 'rgba(16,185,129,0.10)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 20, padding: '4px 12px', flexShrink: 0 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#10B981', background: 'rgba(16,185,129,0.10)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 20, padding: '4px 12px', flexShrink: 0 }}>
                 Active
               </span>
             </div>
 
             {address && (
               <div style={{ marginTop: 16, background: 'rgba(0,0,0,0.18)', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 13, color: C.t3, fontFamily: MONO, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 12, color: C.t3, fontFamily: MONO, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {address.slice(0, 14)}…{address.slice(-8)}
                 </span>
                 <button onClick={() => copyAddress(address)}
@@ -635,11 +635,11 @@ export function NanNamePage() {
           {/* Owned names list if >1 */}
           {myNames.length > 1 && (
             <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px', marginBottom: 16 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, marginBottom: 10 }}>All your names</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: C.t2, marginBottom: 10 }}>All your names</div>
               {myNames.map(n => (
                 <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <AtSign size={13} color={C.blue} />
-                  <span style={{ fontSize: 16, fontWeight: 600, color: C.text, fontFamily: MONO }}>{n}</span>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: C.text, fontFamily: MONO }}>{n}</span>
                   {n === myHandle && <Star size={12} color="#F59E0B" fill="#F59E0B" />}
                 </div>
               ))}
@@ -648,7 +648,7 @@ export function NanNamePage() {
 
           {/* Register another */}
           <button onClick={() => setStep('lookup')}
-            style={{ width: '100%', height: 44, borderRadius: 12, background: C.surf, border: `1px solid ${C.bdr}`, color: C.t2, fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+            style={{ width: '100%', height: 44, borderRadius: 12, background: C.surf, border: `1px solid ${C.bdr}`, color: C.t2, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
             + Register another name
           </button>
         </div>
@@ -657,12 +657,12 @@ export function NanNamePage() {
       {/* ── Register form ── */}
       {(step === 'lookup' || step === 'approving' || step === 'committing' || step === 'waitingBlocks' || step === 'registering') && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '20px', marginBottom: 20 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 2 }}>Register a handle</div>
-          <div style={{ fontSize: 13, color: C.t3, marginBottom: 16 }}>Claim a unique @handle linked to your wallet.</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 2 }}>Register a handle</div>
+          <div style={{ fontSize: 12, color: C.t3, marginBottom: 16 }}>Claim a unique @handle linked to your wallet.</div>
 
           {/* Handle input */}
           <div style={{ position: 'relative', marginBottom: 10 }}>
-            <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 18, fontWeight: 600, color: 'var(--nan-blue)', pointerEvents: 'none', zIndex: 1 }}>@</span>
+            <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 16, fontWeight: 700, color: 'var(--nan-blue)', pointerEvents: 'none', zIndex: 1 }}>@</span>
             <input
               autoFocus
               value={newHandle}
@@ -674,20 +674,20 @@ export function NanNamePage() {
               style={{
                 width: '100%', height: 52, paddingLeft: 30, paddingRight: 16,
                 background: C.surf2, border: `1.5px solid ${handleError ? '#EF4444' : newHandle ? 'var(--nan-blue)' : C.bdr}`,
-                borderRadius: 12, color: C.text, fontSize: 18, fontWeight: 600, fontFamily: MONO,
+                borderRadius: 12, color: C.text, fontSize: 16, fontWeight: 700, fontFamily: MONO,
                 outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s',
                 opacity: isBusy ? 0.6 : 1,
               }}
             />
           </div>
-          {handleError && <div style={{ fontSize: 13, color: '#EF4444', marginBottom: 8 }}>{handleError}</div>}
-          <div style={{ fontSize: 12, color: C.t3, marginBottom: 16, lineHeight: 1.5 }}>
+          {handleError && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 8 }}>{handleError}</div>}
+          <div style={{ fontSize: 11, color: C.t3, marginBottom: 16, lineHeight: 1.5 }}>
             2–32 chars · lowercase letters, numbers, hyphens only · case-insensitive
           </div>
 
           {/* Duration picker */}
           <div style={{ marginBottom: 18 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, marginBottom: 10 }}>Registration period</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: C.t2, marginBottom: 10 }}>Registration period</div>
             <div style={{ display: 'flex', gap: 8 }}>
               {DUR_OPTS.map(d => (
                 <button key={d.val} onClick={() => !isBusy && setDuration(d.val)}
@@ -697,9 +697,9 @@ export function NanNamePage() {
                     border: `1.5px solid ${duration === d.val ? 'var(--nan-blue)' : C.bdr}`,
                     transition: 'all 0.15s',
                   }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: duration === d.val ? 'var(--nan-blue)' : C.text }}>{d.label}</div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: duration === d.val ? 'var(--nan-blue)' : C.t2, marginTop: 2 }}>{d.price}</div>
-                  <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>{d.sub}</div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: duration === d.val ? 'var(--nan-blue)' : C.text }}>{d.label}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: duration === d.val ? 'var(--nan-blue)' : C.t2, marginTop: 2 }}>{d.price}</div>
+                  <div style={{ fontSize: 10, color: C.t3, marginTop: 1 }}>{d.sub}</div>
                 </button>
               ))}
             </div>
@@ -709,7 +709,7 @@ export function NanNamePage() {
           {stepLabel && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(22,119,255,0.06)', border: '1px solid rgba(22,119,255,0.12)', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
               <Loader2 size={14} color="var(--nan-blue)" style={{ animation: 'nan-spin 0.8s linear infinite', flexShrink: 0 }} />
-              <span style={{ fontSize: 14, color: 'var(--nan-blue)', fontWeight: 600 }}>{stepLabel}</span>
+              <span style={{ fontSize: 13, color: 'var(--nan-blue)', fontWeight: 600 }}>{stepLabel}</span>
             </div>
           )}
 
@@ -719,7 +719,7 @@ export function NanNamePage() {
               background: (isBusy || !newHandle.trim()) ? C.surf2 : 'var(--nan-blue)',
               border: 'none',
               color: (isBusy || !newHandle.trim()) ? C.t3 : '#fff',
-              fontSize: 16, fontWeight: 600,
+              fontSize: 15, fontWeight: 700,
               cursor: (isBusy || !newHandle.trim()) ? 'not-allowed' : 'pointer',
               fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -736,10 +736,10 @@ export function NanNamePage() {
       {/* ── Search / availability checker ── */}
       {(step === 'lookup' || step === 'registered') && registrySet && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '20px', marginBottom: 20 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 10 }}>Check availability</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 10 }}>Check availability</div>
           <div style={{ display: 'flex', gap: 8 }}>
             <div style={{ flex: 1, position: 'relative' }}>
-              <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 16, fontWeight: 600, color: C.t3, pointerEvents: 'none' }}>@</span>
+              <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 14, fontWeight: 700, color: C.t3, pointerEvents: 'none' }}>@</span>
               <input
                 value={searchInput}
                 onChange={e => { setSearchInput(sanitize(e.target.value)); setSearchResult(null) }}
@@ -749,7 +749,7 @@ export function NanNamePage() {
                 style={{
                   width: '100%', height: 44, paddingLeft: 28, paddingRight: 12,
                   background: C.surf2, border: `1.5px solid ${C.bdr}`,
-                  borderRadius: 12, color: C.text, fontSize: 16, fontFamily: MONO, fontWeight: 600,
+                  borderRadius: 12, color: C.text, fontSize: 14, fontFamily: MONO, fontWeight: 600,
                   outline: 'none', boxSizing: 'border-box',
                 }}
               />
@@ -763,10 +763,10 @@ export function NanNamePage() {
           {searchResult === 'available' && (
             <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 10, padding: '10px 14px' }}>
               <CheckCircle2 size={15} color="#10B981" />
-              <span style={{ fontSize: 14, color: '#10B981', fontWeight: 600, flex: 1 }}>@{searchInput} is available!</span>
+              <span style={{ fontSize: 13, color: '#10B981', fontWeight: 600, flex: 1 }}>@{searchInput} is available!</span>
               {step === 'lookup' && (
                 <button onClick={() => { setNewHandle(searchInput); setStep('lookup') }}
-                  style={{ fontSize: 13, fontWeight: 600, color: '#10B981', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F }}>
+                  style={{ fontSize: 12, fontWeight: 700, color: '#10B981', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F }}>
                   Register it
                 </button>
               )}
@@ -775,13 +775,13 @@ export function NanNamePage() {
           {searchResult === 'taken' && (
             <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.18)', borderRadius: 10, padding: '10px 14px' }}>
               <AlertCircle size={15} color="#EF4444" />
-              <span style={{ fontSize: 14, color: '#EF4444', fontWeight: 600 }}>@{searchInput} is already taken</span>
+              <span style={{ fontSize: 13, color: '#EF4444', fontWeight: 600 }}>@{searchInput} is already taken</span>
             </div>
           )}
           {searchResult === 'error' && (
             <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 10, padding: '10px 14px' }}>
               <AlertCircle size={15} color="#F59E0B" />
-              <span style={{ fontSize: 14, color: '#F59E0B', fontWeight: 600 }}>Couldn't check. Try again in a moment</span>
+              <span style={{ fontSize: 13, color: '#F59E0B', fontWeight: 600 }}>Couldn't check. Try again in a moment</span>
             </div>
           )}
         </div>
@@ -789,8 +789,8 @@ export function NanNamePage() {
 
       {/* Info footer */}
       <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px' }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, marginBottom: 6 }}>About NAN Names</div>
-        <div style={{ fontSize: 13, color: C.t3, lineHeight: 1.6 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: C.t2, marginBottom: 6 }}>About NAN Names</div>
+        <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.6 }}>
           NAN Names are onchain handles stored on Arc. Your @handle resolves to your wallet address. Anyone can send you USDC without a long hex address. Registration costs 2 USDC/yr and requires two wallet approvals (approve + register).
         </div>
       </div>

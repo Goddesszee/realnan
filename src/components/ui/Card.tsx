@@ -35,8 +35,8 @@ export function CardTitle({ children, className = '' }: { children: React.ReactN
       className={className}
       style={{
         display: 'flex', alignItems: 'center', gap: 7, marginBottom: 14,
-        fontFamily: "var(--nan-font)",
-        fontSize: 12, fontWeight: 600,
+        fontFamily: "'Inter', sans-serif",
+        fontSize: 11, fontWeight: 700,
         letterSpacing: '0.08em', textTransform: 'uppercase',
         color: 'var(--nan-text-3)',
       }}
@@ -57,10 +57,10 @@ export function CardRow({ label, value, mono = false, className = '' }: {
         padding: '10px 0', borderBottom: '1px solid var(--nan-border)',
       }}
     >
-      <span style={{ fontSize: 14, color: 'var(--nan-text-2)', fontFamily: "var(--nan-font)" }}>{label}</span>
+      <span style={{ fontSize: 13, color: 'var(--nan-text-2)', fontFamily: "'Inter', sans-serif" }}>{label}</span>
       <span style={{
-        fontSize: 16, fontWeight: 600, color: 'var(--nan-text)',
-        fontFamily: mono ? "'JetBrains Mono','SF Mono',Menlo,monospace" : "var(--nan-font)",
+        fontSize: 14, fontWeight: 600, color: 'var(--nan-text)',
+        fontFamily: mono ? "'JetBrains Mono','SF Mono',Menlo,monospace" : "'Inter', sans-serif",
         fontVariantNumeric: mono ? 'tabular-nums' : undefined,
       }}>{value}</span>
     </div>

@@ -17,9 +17,9 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
 
 const labelStyle: React.CSSProperties = {
   display: 'block',
-  fontSize: 12, fontWeight: 600,
+  fontSize: 11, fontWeight: 600,
   color: 'var(--nan-text-3)',
-  fontFamily: "var(--nan-font)",
+  fontFamily: "'Inter', sans-serif",
   letterSpacing: '0.06em', textTransform: 'uppercase',
   marginBottom: 6,
 }
@@ -33,7 +33,7 @@ const getInputStyle = (hasError?: string, mono?: boolean): React.CSSProperties =
   fontSize: 'max(14px, 1em)',
   fontFamily: mono
     ? "'JetBrains Mono','SF Mono',Menlo,monospace"
-    : "var(--nan-font)",
+    : "'Inter', sans-serif",
   fontVariantNumeric: mono ? 'tabular-nums' : undefined,
   color: 'var(--nan-text)',
   outline: 'none',
@@ -85,8 +85,8 @@ export function Input({ label, error, helper, prefix, suffix, mono, className, s
           </div>
         )}
       </div>
-      {error  && <p style={{ marginTop: 4, fontSize: 13, color: 'var(--nan-red)', fontFamily: "var(--nan-font)" }}>{error}</p>}
-      {helper && <p style={{ marginTop: 4, fontSize: 13, color: 'var(--nan-text-3)', fontFamily: "var(--nan-font)" }}>{helper}</p>}
+      {error  && <p style={{ marginTop: 4, fontSize: 12, color: 'var(--nan-red)', fontFamily: "'Inter', sans-serif" }}>{error}</p>}
+      {helper && <p style={{ marginTop: 4, fontSize: 12, color: 'var(--nan-text-3)', fontFamily: "'Inter', sans-serif" }}>{helper}</p>}
     </div>
   )
 }
@@ -113,8 +113,8 @@ export function Textarea({ label, error, helper, style, onFocus, onBlur, ...prop
           onBlur?.(e)
         }}
       />
-      {error  && <p style={{ marginTop: 4, fontSize: 13, color: 'var(--nan-red)' }}>{error}</p>}
-      {helper && <p style={{ marginTop: 4, fontSize: 13, color: 'var(--nan-text-3)' }}>{helper}</p>}
+      {error  && <p style={{ marginTop: 4, fontSize: 12, color: 'var(--nan-red)' }}>{error}</p>}
+      {helper && <p style={{ marginTop: 4, fontSize: 12, color: 'var(--nan-text-3)' }}>{helper}</p>}
     </div>
   )
 }

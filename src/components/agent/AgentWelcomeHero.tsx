@@ -1,6 +1,6 @@
 import { AgentRobot } from '../pages/AgentRobot'
 
-const F = "var(--nan-font)"
+const F = "'Inter', -apple-system, sans-serif"
 
 /** The robot waves hello to someone opening NAN AI for the first time. */
 export function AgentWelcomeHero({ title, body }: { title: string; body: string }) {
@@ -14,8 +14,8 @@ export function AgentWelcomeHero({ title, body }: { title: string; body: string 
       }}
     >
       <AgentRobot size={96} mood="wave" label="NAN AI robot waving hello" />
-      <div style={{ marginTop: 4, fontSize: 22, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>{title}</div>
-      <div style={{ marginTop: 6, fontSize: 16, lineHeight: 1.5, color: 'var(--nan-text2)', maxWidth: 320 }}>{body}</div>
+      <div style={{ marginTop: 4, fontSize: 19, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>{title}</div>
+      <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.5, color: 'var(--nan-text2)', maxWidth: 320 }}>{body}</div>
     </section>
   )
 }

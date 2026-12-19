@@ -12,7 +12,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { formatAddress } from '../../utils/format'
 import { toast } from 'sonner'
 
-const F = "var(--nan-font)"
+const F = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE = 'var(--nan-blue)'
 
@@ -26,7 +26,7 @@ function ContactAvatar({ contact, size = 44 }: { contact: Contact; size?: number
       width: size, height: size, borderRadius: size / 3, flexShrink: 0,
       background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.2)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: size * 0.38, fontWeight: 600, color: BLUE, fontFamily: F,
+      fontSize: size * 0.38, fontWeight: 700, color: BLUE, fontFamily: F,
     }}>
       {letter}
     </div>
@@ -71,10 +71,10 @@ export function ContactsPage() {
           <ArrowLeft size={15} color={C.t2} />
         </button>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Contacts</div>
-          <div style={{ fontSize: 13, color: C.t3 }}>{contacts.length} saved</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Contacts</div>
+          <div style={{ fontSize: 12, color: C.t3 }}>{contacts.length} saved</div>
         </div>
-        <button onClick={() => setShowAdd(v => !v)} style={{ height: 34, padding: '0 14px', borderRadius: 10, background: BLUE, border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <button onClick={() => setShowAdd(v => !v)} style={{ height: 34, padding: '0 14px', borderRadius: 10, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 6 }}>
           <UserPlus size={14} /> Add
         </button>
       </div>
@@ -82,21 +82,21 @@ export function ContactsPage() {
       {/* Add contact form */}
       {showAdd && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '16px 18px', marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 14 }}>New contact</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 14 }}>New contact</div>
           {[
             { label: 'Name *', value: newName, onChange: setNewName, placeholder: 'Display name', mono: false },
             { label: 'Wallet address *', value: newAddress, onChange: setNewAddress, placeholder: '0x…', mono: true },
             { label: 'Note (optional)', value: newNote, onChange: setNewNote, placeholder: 'How do you know them?', mono: false },
           ].map(({ label, value, onChange, placeholder, mono }) => (
             <div key={label} style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 13, fontWeight: 600, color: C.t2, display: 'block', marginBottom: 5 }}>{label}</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: C.t2, display: 'block', marginBottom: 5 }}>{label}</label>
               <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
                 style={{ width: '100%', padding: '9px 12px', background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 9, color: C.text, fontSize: mono ? 12 : 14, fontFamily: mono ? MONO : F, outline: 'none', boxSizing: 'border-box' }} />
             </div>
           ))}
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={handleAdd} style={{ flex: 1, padding: '10px', borderRadius: 10, background: BLUE, border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Save</button>
-            <button onClick={() => setShowAdd(false)} style={{ flex: 1, padding: '10px', borderRadius: 10, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.t2, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Cancel</button>
+            <button onClick={handleAdd} style={{ flex: 1, padding: '10px', borderRadius: 10, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>Save</button>
+            <button onClick={() => setShowAdd(false)} style={{ flex: 1, padding: '10px', borderRadius: 10, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.t2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Cancel</button>
           </div>
         </div>
       )}
@@ -106,7 +106,7 @@ export function ContactsPage() {
         <div style={{ position: 'relative', marginBottom: 16 }}>
           <Search size={14} color={C.t3} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }} />
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search contacts…"
-            style={{ width: '100%', padding: '10px 12px 10px 36px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 12, color: C.text, fontSize: 16, fontFamily: F, outline: 'none', boxSizing: 'border-box' }} />
+            style={{ width: '100%', padding: '10px 12px 10px 36px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 12, color: C.text, fontSize: 14, fontFamily: F, outline: 'none', boxSizing: 'border-box' }} />
         </div>
       )}
 
@@ -114,8 +114,8 @@ export function ContactsPage() {
       {contacts.length === 0 && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '40px 24px', textAlign: 'center' }}>
           <Users size={36} color={C.t3} style={{ marginBottom: 12 }} />
-          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>No contacts yet</div>
-          <div style={{ fontSize: 14, color: C.t3, lineHeight: 1.6 }}>Contacts are auto-added when you send USDC, or tap + Add above.</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>No contacts yet</div>
+          <div style={{ fontSize: 13, color: C.t3, lineHeight: 1.6 }}>Contacts are auto-added when you send USDC, or tap + Add above.</div>
         </div>
       )}
 
@@ -126,15 +126,15 @@ export function ContactsPage() {
             <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', borderTop: i === 0 ? 'none' : `1px solid ${C.bdr}` }}>
               <ContactAvatar contact={c} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 2 }}>{c.name}</div>
-                <div style={{ fontSize: 12, color: C.t3, fontFamily: MONO }}>{formatAddress(c.address)}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 2 }}>{c.name}</div>
+                <div style={{ fontSize: 11, color: C.t3, fontFamily: MONO }}>{formatAddress(c.address)}</div>
                 {c.txCount > 0 && (
-                  <div style={{ fontSize: 12, color: C.t3, marginTop: 2 }}>
+                  <div style={{ fontSize: 10, color: C.t3, marginTop: 2 }}>
                     {c.txCount} tx · {c.totalSent.toFixed(2)} USDC sent
                     {c.lastTxAt && ` · ${new Date(c.lastTxAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}`}
                   </div>
                 )}
-                {c.note && <div style={{ fontSize: 12, color: C.t3, marginTop: 1, fontStyle: 'italic' }}>{c.note}</div>}
+                {c.note && <div style={{ fontSize: 10, color: C.t3, marginTop: 1, fontStyle: 'italic' }}>{c.note}</div>}
               </div>
               <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
                 <button onClick={() => handleCopy(c.id, c.address)} style={{ width: 30, height: 30, borderRadius: 8, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
@@ -155,14 +155,14 @@ export function ContactsPage() {
       {/* No results */}
       {contacts.length > 0 && filtered.length === 0 && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 12, padding: '24px', textAlign: 'center' }}>
-          <div style={{ fontSize: 14, color: C.t3 }}>No contacts match "{query}"</div>
+          <div style={{ fontSize: 13, color: C.t3 }}>No contacts match "{query}"</div>
         </div>
       )}
 
       {/* Quick nav to sends from contacts */}
       {contacts.length > 0 && (
         <div style={{ marginTop: 12 }}>
-          <button onClick={() => setActiveView('send')} style={{ width: '100%', padding: '13px', borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+          <button onClick={() => setActiveView('send')} style={{ width: '100%', padding: '13px', borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
             <ChevronRight size={15} /> Send to a contact
           </button>
         </div>

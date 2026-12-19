@@ -5,10 +5,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { adminJson } from '../../lib/admin-api'
 
-const SANS = "var(--nan-font)"
+const SANS = "'Inter', -apple-system, sans-serif"
 const S = 'var(--nan-surface)', B = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 12, fontFamily: SANS }
-const btn: React.CSSProperties = { padding: '8px 14px', borderRadius: 9, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textDecoration: 'none', display: 'inline-block' }
+const btn: React.CSSProperties = { padding: '8px 14px', borderRadius: 9, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textDecoration: 'none', display: 'inline-block' }
 
 interface Item {
   address: string; status: 'pending' | 'verified' | 'rejected'; fullName: string; phone: string; dateOfBirth: string
@@ -52,22 +52,22 @@ export function AdminKycPanel() {
     <div style={{ fontFamily: SANS }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--nan-text)' }}>Identity checks</div>
-          <div style={{ fontSize: 14, color: 'var(--nan-text3)' }}>{waiting} waiting. Contact the person to confirm their details, then approve or reject.</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--nan-text)' }}>Identity checks</div>
+          <div style={{ fontSize: 13, color: 'var(--nan-text3)' }}>{waiting} waiting. Contact the person to confirm their details, then approve or reject.</div>
         </div>
         <button style={btn} onClick={() => void load()}>Refresh</button>
       </div>
-      {error && <div role="alert" style={{ ...card, color: '#EF4444', fontSize: 14 }}>{error}</div>}
-      {items.length === 0 && !error && <div style={{ ...card, color: 'var(--nan-text3)', fontSize: 16 }}>No identity checks yet.</div>}
+      {error && <div role="alert" style={{ ...card, color: '#EF4444', fontSize: 13 }}>{error}</div>}
+      {items.length === 0 && !error && <div style={{ ...card, color: 'var(--nan-text3)', fontSize: 14 }}>No identity checks yet.</div>}
       {items.map(i => {
         const digits = i.phone.replace(/\D/g, '')
         return (
           <div key={i.address} style={card}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text)' }}>{i.fullName}</div>
-              <span style={{ fontSize: 13, fontWeight: 600, color: COLOR[i.status], textTransform: 'capitalize' }}>{i.status}</span>
+              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--nan-text)' }}>{i.fullName}</div>
+              <span style={{ fontSize: 12, fontWeight: 700, color: COLOR[i.status], textTransform: 'capitalize' }}>{i.status}</span>
             </div>
-            <div style={{ fontSize: 14, color: 'var(--nan-text2)', lineHeight: 1.7, marginTop: 4 }}>
+            <div style={{ fontSize: 13, color: 'var(--nan-text2)', lineHeight: 1.7, marginTop: 4 }}>
               Wallet {short(i.address)} · Phone {i.phone} · Born {i.dateOfBirth}<br />
               Sent {when(i.submittedAt)}{i.decidedAt ? ` · Decided ${when(i.decidedAt)}` : ''} · Provider: {i.provider}
               {i.note ? <><br />Reason: {i.note}</> : null}
@@ -79,7 +79,7 @@ export function AdminKycPanel() {
                   <a style={btn} href={`tel:${i.phone}`}>Call</a>
                 </div>
                 <input value={reason[i.address] ?? ''} onChange={e => setReason(r => ({ ...r, [i.address]: e.target.value }))} placeholder="Reason, shown to the person if you reject"
-                  style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 16, marginBottom: 10 }} />
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontFamily: SANS, fontSize: 14, marginBottom: 10 }} />
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button style={{ ...btn, background: BLUE, color: '#fff', border: 'none' }} disabled={busy === i.address} onClick={() => void decide(i.address, 'approve')}>Approve</button>
                   <button style={{ ...btn, color: '#EF4444' }} disabled={busy === i.address} onClick={() => void decide(i.address, 'reject')}>Reject</button>

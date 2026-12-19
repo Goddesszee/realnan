@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { adminJson } from '../../lib/admin-api'
 
-const SANS = "var(--nan-font)"
+const SANS = "'Inter', -apple-system, sans-serif"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
 const BLUE = 'var(--nan-blue)'
@@ -18,7 +18,7 @@ interface Payload { cases: Case[]; noStatement: ChainOrder[]; chainError: string
 const STATE_LABEL: Record<ChainOrder['state'], string> = { held: 'Held', released: 'Paid to seller', disputed: 'In dispute', refunded: 'Refunded' }
 
 const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 12 }
-const smallBtn: React.CSSProperties = { padding: '7px 12px', borderRadius: 9, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textDecoration: 'none', display: 'inline-block' }
+const smallBtn: React.CSSProperties = { padding: '7px 12px', borderRadius: 9, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: SANS, textDecoration: 'none', display: 'inline-block' }
 
 /** A link that opens the person's email or WhatsApp, depending on what they gave as contact. */
 function contactLinks(contact: string, orderId: string) {
@@ -50,7 +50,7 @@ function Photo({ pid }: { pid: string }) {
   return (
     <div style={{ marginTop: 8 }}>
       <button onClick={() => { void load() }} style={smallBtn}>View photo</button>
-      {error && <span style={{ marginLeft: 8, fontSize: 13, color: '#DC2626' }}>{error}</span>}
+      {error && <span style={{ marginLeft: 8, fontSize: 12, color: '#DC2626' }}>{error}</span>}
     </div>
   )
 }
@@ -73,38 +73,38 @@ function CaseCard({ c, onSaved }: { c: Case; onSaved: () => void }) {
   return (
     <div style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <div style={{ fontSize: 18, fontWeight: 600 }}>Order {ref(c.orderId)}{o ? ` · ${usd(o.amount)}` : ''}</div>
+        <div style={{ fontSize: 16, fontWeight: 700 }}>Order {ref(c.orderId)}{o ? ` · ${usd(o.amount)}` : ''}</div>
         <div style={{ display: 'flex', gap: 6 }}>
-          {o && <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: o.state === 'disputed' ? 'rgba(220,38,38,0.12)' : 'rgba(22,163,74,0.12)', color: o.state === 'disputed' ? '#DC2626' : '#16A34A' }}>{STATE_LABEL[o.state]}</span>}
-          <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: 'var(--nan-surface2)', color: 'var(--nan-text2)' }}>{c.status === 'closed' ? 'Case closed' : 'Case open'}</span>
+          {o && <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: o.state === 'disputed' ? 'rgba(220,38,38,0.12)' : 'rgba(22,163,74,0.12)', color: o.state === 'disputed' ? '#DC2626' : '#16A34A' }}>{STATE_LABEL[o.state]}</span>}
+          <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: 'var(--nan-surface2)', color: 'var(--nan-text2)' }}>{c.status === 'closed' ? 'Case closed' : 'Case open'}</span>
         </div>
       </div>
-      {o && <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 4 }}>Buyer {short(o.buyer)} · Seller {short(o.merchant)} · paid {when(new Date(o.createdAt * 1000).toISOString())}</div>}
+      {o && <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 4 }}>Buyer {short(o.buyer)} · Seller {short(o.merchant)} · paid {when(new Date(o.createdAt * 1000).toISOString())}</div>}
 
-      {c.messages.length === 0 && <div style={{ marginTop: 10, fontSize: 14, color: 'var(--nan-text2)' }}>No statements yet.</div>}
+      {c.messages.length === 0 && <div style={{ marginTop: 10, fontSize: 13, color: 'var(--nan-text2)' }}>No statements yet.</div>}
       {c.messages.map(m => (
         <div key={m.id} style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, background: 'var(--nan-surface2)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--nan-text2)', marginBottom: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--nan-text2)', marginBottom: 4 }}>
             <strong style={{ color: m.side === 'buyer' ? BLUE : '#F59E0B', textTransform: 'capitalize' }}>{m.side}</strong>
             <span>{when(m.at)}</span>
           </div>
-          <div style={{ fontSize: 16, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{m.text}</div>
+          <div style={{ fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{m.text}</div>
           <div style={{ marginTop: 8, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Contact: {m.contact}</span>
+            <span style={{ fontSize: 12.5, color: 'var(--nan-text2)' }}>Contact: {m.contact}</span>
             {contactLinks(m.contact, c.orderId).map(l => <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" style={smallBtn}>{l.label}</a>)}
           </div>
-          {m.wallet && <div style={{ marginTop: 4, fontSize: 12, color: 'var(--nan-text3)' }}>Wallet claimed: {short(m.wallet)}{o && ((m.side === 'buyer' && m.wallet.toLowerCase() === o.buyer.toLowerCase()) || (m.side === 'seller' && m.wallet.toLowerCase() === o.merchant.toLowerCase())) ? ' (matches the order)' : ' (does not match the order, unverified)'}</div>}
+          {m.wallet && <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--nan-text3)' }}>Wallet claimed: {short(m.wallet)}{o && ((m.side === 'buyer' && m.wallet.toLowerCase() === o.buyer.toLowerCase()) || (m.side === 'seller' && m.wallet.toLowerCase() === o.merchant.toLowerCase())) ? ' (matches the order)' : ' (does not match the order, unverified)'}</div>}
           {m.hasPhoto && m.photoId && <Photo pid={m.photoId} />}
         </div>
       ))}
 
       <div style={{ marginTop: 14 }}>
-        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--nan-text2)', marginBottom: 6 }}>Note shown to the buyer and seller on the order (public)</label>
-        <textarea value={note} onChange={e => { setNote(e.target.value); setMsg('') }} rows={2} maxLength={300} placeholder="e.g. We have asked the seller for proof of delivery." style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 9, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 14, outline: 'none', resize: 'vertical' }} />
+        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--nan-text2)', marginBottom: 6 }}>Note shown to the buyer and seller on the order (public)</label>
+        <textarea value={note} onChange={e => { setNote(e.target.value); setMsg('') }} rows={2} maxLength={300} placeholder="e.g. We have asked the seller for proof of delivery." style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 9, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontFamily: SANS, fontSize: 13, outline: 'none', resize: 'vertical' }} />
         <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <button disabled={busy} onClick={() => { void save() }} style={{ ...smallBtn, background: BLUE, color: '#fff', border: 'none' }}>Save note</button>
           <button disabled={busy} onClick={() => { void save(c.status === 'closed' ? 'open' : 'closed') }} style={smallBtn}>{c.status === 'closed' ? 'Reopen case' : 'Mark case closed'}</button>
-          {msg && <span style={{ fontSize: 13, color: 'var(--nan-text2)' }}>{msg}</span>}
+          {msg && <span style={{ fontSize: 12, color: 'var(--nan-text2)' }}>{msg}</span>}
         </div>
       </div>
     </div>
@@ -145,35 +145,35 @@ export function AdminEscrowPanel() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Disputes</div>
+        <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>Disputes</div>
         <button onClick={() => { void load() }} style={smallBtn}>Refresh</button>
       </div>
-      <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 16, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 16, lineHeight: 1.5 }}>
         Read what each side says, contact them, and leave a note they can both see. To pay the seller or refund the buyer, open <strong>Sell safely</strong> in the app with the escrow owner wallet and use the <strong>Disputes</strong> tab. Money only moves from there.
       </div>
 
-      {loading && <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Loading…</div>}
-      {error && <div role="alert" style={{ ...card, color: '#DC2626', fontSize: 14 }}>{error}</div>}
-      {data?.chainError && <div style={{ ...card, fontSize: 14, color: '#F59E0B' }}>{data.chainError} Order states may be out of date. Try Refresh.</div>}
+      {loading && <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Loading…</div>}
+      {error && <div role="alert" style={{ ...card, color: '#DC2626', fontSize: 13 }}>{error}</div>}
+      {data?.chainError && <div style={{ ...card, fontSize: 13, color: '#F59E0B' }}>{data.chainError} Order states may be out of date. Try Refresh.</div>}
 
       {data && data.noStatement.length > 0 && (
         <div style={card}>
-          <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>Problem reported, no message yet ({data.noStatement.length})</div>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>Problem reported, no message yet ({data.noStatement.length})</div>
           {data.noStatement.map(o => (
-            <div key={o.id} style={{ fontSize: 14, padding: '6px 0', borderTop: `1px solid ${B}` }}>
+            <div key={o.id} style={{ fontSize: 13, padding: '6px 0', borderTop: `1px solid ${B}` }}>
               Order {ref(o.id)} · {usd(o.amount)} · Buyer {short(o.buyer)} · Seller {short(o.merchant)}
             </div>
           ))}
-          <div style={{ fontSize: 13, color: 'var(--nan-text3)', marginTop: 6 }}>These buyers put the order on hold but did not send a reason. You can still decide from Sell safely.</div>
+          <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 6 }}>These buyers put the order on hold but did not send a reason. You can still decide from Sell safely.</div>
         </div>
       )}
 
-      {data && open.length === 0 && data.noStatement.length === 0 && !loading && <div style={{ ...card, fontSize: 16, color: 'var(--nan-text2)' }}>No open disputes.</div>}
+      {data && open.length === 0 && data.noStatement.length === 0 && !loading && <div style={{ ...card, fontSize: 14, color: 'var(--nan-text2)' }}>No open disputes.</div>}
       {open.map(c => <CaseCard key={c.orderId} c={c} onSaved={() => { void load() }} />)}
 
       {closed.length > 0 && (
         <details style={{ marginTop: 8 }}>
-          <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)', marginBottom: 10 }}>Closed cases ({closed.length})</summary>
+          <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--nan-text2)', marginBottom: 10 }}>Closed cases ({closed.length})</summary>
           {closed.map(c => <CaseCard key={c.orderId} c={c} onSaved={() => { void load() }} />)}
         </details>
       )}

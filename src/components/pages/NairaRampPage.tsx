@@ -10,7 +10,7 @@ import { fetchRampStatus } from '../../lib/naira-ramp'
 import { SendToBank } from '../ramp/SendToBank'
 import { BackButton } from '../ui/BackButton'
 
-const F     = "var(--nan-font)"
+const F     = "'Inter', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
 const SURF2 = 'var(--nan-surface2)'
 const BDR   = 'var(--nan-bdr)'
@@ -27,8 +27,8 @@ const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits
 function Card({ children }: { children: React.ReactNode }) {
   return <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 14, padding: 16, marginBottom: 14 }}>{children}</div>
 }
-const label: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }
-const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '12px 14px', minHeight: 46, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 16, outline: 'none' }
+const label: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }
+const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '12px 14px', minHeight: 46, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 15, outline: 'none' }
 
 export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | 'out'; initialMethod?: 'bank' | 'opay' }) {
   const rate = useFxRate('NGN') // naira per 1 USD (display estimate)
@@ -48,8 +48,8 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 96 }}>
       <BackButton from="home" />
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 18, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em' }}>{title}</div>
-        <div style={{ fontSize: 13, color: T3, marginTop: 2 }}>{currencyFlag('NGN')} {live ? 'Spend USDC, they get naira in any Nigerian bank' : 'Nigerian naira · USDC on Arc'}</div>
+        <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em' }}>{title}</div>
+        <div style={{ fontSize: 12, color: T3, marginTop: 2 }}>{currencyFlag('NGN')} {live ? 'Spend USDC, they get naira in any Nigerian bank' : 'Nigerian naira · USDC on Arc'}</div>
       </div>
 
       {mode === 'out' ? <SendToBank /> : (<>
@@ -59,7 +59,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
             const on = method === id
             return (
               <button key={id} onClick={() => setMethod(id)} aria-pressed={on}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 16, fontWeight: 600, border: `1px solid ${on ? BLUE : BDR}`, background: on ? 'rgba(22,119,255,0.10)' : SURF, color: on ? BLUE : T2 }}>
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${on ? BLUE : BDR}`, background: on ? 'rgba(22,119,255,0.10)' : SURF, color: on ? BLUE : T2 }}>
                 <Icon size={16} /> {name}
               </button>
             )
@@ -74,22 +74,22 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
           {presets.map(p => (
             <button key={p} onClick={() => setAmount(String(p))}
-              style={{ height: 34, padding: '0 12px', borderRadius: 999, border: `1px solid ${BDR}`, background: SURF2, color: T2, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+              style={{ height: 34, padding: '0 12px', borderRadius: 999, border: `1px solid ${BDR}`, background: SURF2, color: T2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
               {mode === 'in' ? `₦${fmt(p, 0)}` : `$${p}`}
             </button>
           ))}
         </div>
-        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 16, color: T2 }}>
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 14, color: T2 }}>
           {mode === 'in' ? 'You get about ' : 'You receive about '}
           <b style={{ color: TEXT }}>{estimate === null ? '-' : mode === 'in' ? `${fmt(estimate)} USDC` : `₦${fmt(estimate, 0)}`}</b>
-          {rate ? <div style={{ fontSize: 13, color: T3, marginTop: 4 }}>At today's rate: $1 ≈ ₦{fmt(rate, 0)}</div> : null}
+          {rate ? <div style={{ fontSize: 12, color: T3, marginTop: 4 }}>At today's rate: $1 ≈ ₦{fmt(rate, 0)}</div> : null}
         </div>
       </Card>
 
       {mode === 'in' && (
         <Card>
           <div style={label}>How it works</div>
-          <div style={{ fontSize: 14, color: T2, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 13, color: T2, lineHeight: 1.6 }}>
             {method === 'bank'
               ? 'You get a one-time Nigerian bank account number to send the naira to. Once it arrives, the USDC lands in your NAN wallet.'
               : 'You pay from your OPay app. Once the payment is confirmed, the USDC lands in your NAN wallet.'}
@@ -99,7 +99,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
 
       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '12px 14px', borderRadius: 12, background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.18)', marginBottom: 16 }}>
         <Info size={16} color={BLUE} style={{ flexShrink: 0, marginTop: 2 }} />
-        <div style={{ fontSize: 14, color: T2, lineHeight: 1.55 }}>
+        <div style={{ fontSize: 13, color: T2, lineHeight: 1.55 }}>
           {configured === false
             ? 'Naira payments are being set up with a licensed partner and are launching soon. This screen shows an estimate only.'
             : 'The exact rate and any fees are shown by our licensed partner before you confirm.'}
@@ -107,7 +107,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
       </div>
 
       <button disabled
-        style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: BLUE, color: '#fff', fontSize: 16, fontWeight: 600, fontFamily: F, opacity: 0.45, cursor: 'not-allowed' }}>
+        style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: BLUE, color: '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, opacity: 0.45, cursor: 'not-allowed' }}>
         {configured === null ? 'Checking…' : 'Launching soon'}
       </button>
       </>)}

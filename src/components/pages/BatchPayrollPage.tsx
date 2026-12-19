@@ -23,7 +23,7 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
 
 // ── Design tokens ────────────────────────────────────────────────────────────
-const F     = "var(--nan-font)"
+const F     = "'Inter', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
 const SURF2 = 'var(--nan-surface2)'
 const BDR   = 'var(--nan-bdr)'
@@ -231,8 +231,8 @@ export function BatchPayrollPage() {
       {isWrongChain && (
         <div style={{ background: 'rgba(22,119,255,0.06)', border: `1px solid rgba(22,119,255,0.12)`, borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <AlertCircle size={14} color={BLUE} />
-          <span style={{ fontSize: 13, color: TEXT, flex: 1 }}>Switch to Arc to send payments.</span>
-          <button onClick={() => switchChain({ chainId: ARC })} style={{ fontSize: 13, fontWeight: 600, color: '#fff', background: BLUE, border: 'none', borderRadius: 8, padding: '5px 12px', cursor: 'pointer', fontFamily: F }}>Switch</button>
+          <span style={{ fontSize: 12, color: TEXT, flex: 1 }}>Switch to Arc to send payments.</span>
+          <button onClick={() => switchChain({ chainId: ARC })} style={{ fontSize: 12, fontWeight: 600, color: '#fff', background: BLUE, border: 'none', borderRadius: 8, padding: '5px 12px', cursor: 'pointer', fontFamily: F }}>Switch</button>
         </div>
       )}
 
@@ -240,7 +240,7 @@ export function BatchPayrollPage() {
       {!address && (
         <div style={{ ...card, padding: '10px 14px', display: 'flex', gap: 8, marginBottom: 14 }}>
           <AlertCircle size={14} color={T2} style={{ flexShrink: 0, marginTop: 1 }} />
-          <span style={{ fontSize: 13, color: T2 }}>Connect your wallet to send payments.</span>
+          <span style={{ fontSize: 12, color: T2 }}>Connect your wallet to send payments.</span>
         </div>
       )}
 
@@ -259,21 +259,21 @@ export function BatchPayrollPage() {
           }}
         >
           <div style={{ width: 56, height: 56, borderRadius: 28, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}><Upload size={24} color={BLUE} /></div>
-          <div style={{ fontSize: 18, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Upload a CSV file</div>
-          <div style={{ fontSize: 14, color: T2 }}>Tap to choose a file · columns: name, address, amount</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Upload a CSV file</div>
+          <div style={{ fontSize: 13, color: T2 }}>Tap to choose a file · columns: name, address, amount</div>
           <input ref={fileRef} type="file" accept=".csv,.txt" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f) }} />
         </div>
       )}
 
       {/* Manual add row */}
       <div style={{ ...card, padding: 18, marginBottom: 16 }}>
-        <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginBottom: 12 }}>Add a recipient</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 12 }}>Add a recipient</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <input value={manualName} onChange={e => setManualName(e.target.value)} placeholder="Name" aria-label="Recipient name" style={inputBase} />
-          <input value={manualAddress} onChange={e => setManualAddress(e.target.value)} placeholder="0x wallet address" aria-label="Wallet address" style={{ ...inputBase, fontFamily: 'var(--nan-mono)', fontSize: 14 }} />
+          <input value={manualAddress} onChange={e => setManualAddress(e.target.value)} placeholder="0x wallet address" aria-label="Wallet address" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 13 }} />
           <div style={{ display: 'flex', gap: 10 }}>
             <input type="number" inputMode="decimal" value={manualAmount} onChange={e => setManualAmount(e.target.value)} placeholder="Amount in USDC" aria-label="Amount in USDC" style={inputBase} />
-            <button onClick={addManual} style={{ minHeight: 50, padding: '0 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 25, fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 8px 20px rgba(22,119,255,0.28)' }}>
+            <button onClick={addManual} style={{ minHeight: 50, padding: '0 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 25, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 8px 20px rgba(22,119,255,0.28)' }}>
               <Check size={16} /> Add
             </button>
           </div>
@@ -291,15 +291,15 @@ export function BatchPayrollPage() {
               { label: 'Total USDC', value: totalAmount.toFixed(2) },
             ].map(s => (
               <div key={s.label} style={{ ...card, padding: '14px 14px' }}>
-                <div style={{ fontSize: 22, fontWeight: 700, color: s.highlight ?? TEXT, fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
-                <div style={{ fontSize: 13, color: T2, marginTop: 2 }}>{s.label}</div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: s.highlight ?? TEXT, fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
+                <div style={{ fontSize: 12, color: T2, marginTop: 2 }}>{s.label}</div>
               </div>
             ))}
           </div>
 
           {totalAmount > 0 && (
             <div style={{ margin: '-6px 2px 12px', textAlign: 'right' }}>
-              <LocalWorth amount={totalAmount} /> <span style={{ fontSize: 12, color: T3 }}>at the live rate</span>
+              <LocalWorth amount={totalAmount} /> <span style={{ fontSize: 11.5, color: T3 }}>at the live rate</span>
             </div>
           )}
 
@@ -316,20 +316,20 @@ export function BatchPayrollPage() {
                     {row.status === 'failed'   && <XCircle size={14} color={RED} />}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>{row.name}</div>
-                    <div style={{ fontSize: 12, color: T3, fontFamily: 'var(--nan-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>{row.name}</div>
+                    <div style={{ fontSize: 11, color: T3, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {row.address || <span style={{ color: RED }}>missing address</span>}
                     </div>
-                    {row.error && <div style={{ fontSize: 12, color: RED, marginTop: 2 }}>{row.error}</div>}
+                    {row.error && <div style={{ fontSize: 11, color: RED, marginTop: 2 }}>{row.error}</div>}
                     {row.txHash && (
-                      <a href={`https://explorer.arc.io/tx/${row.txHash}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: BLUE, textDecoration: 'none', fontWeight: 600 }}>
+                      <a href={`https://explorer.arc.io/tx/${row.txHash}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: BLUE, textDecoration: 'none', fontWeight: 600 }}>
                         View tx →
                       </a>
                     )}
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: 18, fontWeight: 600, color: valid ? TEXT : AMBER, fontVariantNumeric: 'tabular-nums' }}>{row.amount || '-'}</div>
-                    <div style={{ fontSize: 13, color: T2 }}>USDC</div>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: valid ? TEXT : AMBER, fontVariantNumeric: 'tabular-nums' }}>{row.amount || '-'}</div>
+                    <div style={{ fontSize: 12, color: T2 }}>USDC</div>
                   </div>
                   {!running && (
                     <button onClick={() => removeRow(row.id)} style={{ width: 28, height: 28, background: SURF2, border: `1px solid ${BDR}`, borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
@@ -346,8 +346,8 @@ export function BatchPayrollPage() {
             <div style={{ background: 'rgba(34,197,94,0.08)', border: `1px solid rgba(34,197,94,0.25)`, borderRadius: 14, padding: '16px 18px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
               <CheckCircle2 size={22} color={GREEN} />
               <div>
-                <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Payroll complete</div>
-                <div style={{ fontSize: 13, color: T2 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Payroll complete</div>
+                <div style={{ fontSize: 12, color: T2 }}>
                   {doneCount} sent{failedCount > 0 ? `, ${failedCount} failed` : ''}
                 </div>
               </div>
@@ -357,19 +357,19 @@ export function BatchPayrollPage() {
           {/* Action row */}
           <div style={{ display: 'flex', gap: 8 }}>
             {!running && (
-              <button onClick={() => { setRows([]); setDone(false) }} style={{ flex: 1, height: 50, background: SURF, color: TEXT, border: 'none', boxShadow: '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)', borderRadius: 25, fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+              <button onClick={() => { setRows([]); setDone(false) }} style={{ flex: 1, height: 50, background: SURF, color: TEXT, border: 'none', boxShadow: '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)', borderRadius: 25, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
                 {done ? 'New batch' : 'Clear all'}
               </button>
             )}
             {done && failedCount > 0 && (
-              <button onClick={() => { setRows(r => r.map(x => x.status === 'failed' ? { ...x, status: 'pending', error: undefined } : x)); setDone(false) }} style={{ flex: 1, height: 50, background: SURF, border: `1px solid ${BDR}`, borderRadius: 26, fontSize: 16, fontWeight: 600, color: T2, cursor: 'pointer', fontFamily: F }}>
+              <button onClick={() => { setRows(r => r.map(x => x.status === 'failed' ? { ...x, status: 'pending', error: undefined } : x)); setDone(false) }} style={{ flex: 1, height: 50, background: SURF, border: `1px solid ${BDR}`, borderRadius: 26, fontSize: 15, fontWeight: 600, color: T2, cursor: 'pointer', fontFamily: F }}>
                 Retry failed
               </button>
             )}
             <button
               onClick={() => { void runPayroll() }}
               disabled={running || remainingRows.length === 0 || !address}
-              style={{ flex: 2, height: 52, background: running ? SURF2 : BLUE, color: running ? T2 : '#fff', border: `1px solid ${running ? BDR : BLUE}`, borderRadius: 26, fontSize: 16, fontWeight: 600, cursor: running || !address ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: !address ? 0.5 : 1 }}
+              style={{ flex: 2, height: 52, background: running ? SURF2 : BLUE, color: running ? T2 : '#fff', border: `1px solid ${running ? BDR : BLUE}`, borderRadius: 26, fontSize: 15, fontWeight: 600, cursor: running || !address ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: !address ? 0.5 : 1 }}
             >
               {running
                 ? <><Spin size={15} /> Sending {doneCount + failedCount}/{validRows.length}…</>

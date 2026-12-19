@@ -3,7 +3,7 @@ import {
   Home, Activity, X, LayoutDashboard,
   ArrowLeftRight, Settings, ChevronRight,
   Layers, Bot, Wallet,
-  MessageSquare, HelpCircle, Info, User, Users, LayoutGrid, Search, Bookmark,
+  MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
   FileText, AtSign, Sparkles, AlertTriangle, Gift, ShieldCheck, ArrowLeft,
 } from 'lucide-react'
@@ -21,7 +21,7 @@ import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 
-const F = "var(--nan-font)"
+const F = "'Inter',-apple-system,sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
 
 // ── Search result catalogue ────────────────────────────────────────────────────
@@ -103,7 +103,7 @@ function NanNameBadge({ onClaim, C }: { onClaim: () => void; C: ReturnType<typeo
         }}
       >
         <AtSign size={12} color={NAN_BLUE} strokeWidth={2.5} />
-        <span style={{ fontSize: 14, fontWeight: 600, color: NAN_BLUE, letterSpacing: '-0.01em' }}>{name}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: NAN_BLUE, letterSpacing: '-0.01em' }}>{name}</span>
       </button>
     )
   }
@@ -127,7 +127,7 @@ function NanNameBadge({ onClaim, C }: { onClaim: () => void; C: ReturnType<typeo
       }}
     >
       <Sparkles size={12} color={C.t2} strokeWidth={2} />
-      <span style={{ fontSize: 13, fontWeight: 600, color: C.t2 }}>Claim @name</span>
+      <span style={{ fontSize: 12, fontWeight: 600, color: C.t2 }}>Claim @name</span>
     </button>
   )
 }
@@ -203,14 +203,14 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
             onChange={e => setQuery(e.target.value)}
             onKeyDown={onKey}
             placeholder="Search NAN…"
-            style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', color: C.text, fontSize: 16, fontFamily: F }}
+            style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', color: C.text, fontSize: 15, fontFamily: F }}
           />
           {query ? (
             <button onClick={() => setQuery('')} style={{ background: C.surf2, border: 'none', borderRadius: 6, width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
               <X size={12} color={C.t2} />
             </button>
           ) : (
-            <kbd style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 5, padding: '2px 6px', fontSize: 12, color: C.t3, fontFamily: 'var(--nan-mono)' }}>Esc</kbd>
+            <kbd style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 5, padding: '2px 6px', fontSize: 11, color: C.t3, fontFamily: 'monospace' }}>Esc</kbd>
           )}
         </div>
 
@@ -220,15 +220,15 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
           {!query && recentSearches.length > 0 && (
             <div style={{ marginBottom: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 8px 6px' }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Recent</span>
-                <button onClick={clearSearches} style={{ fontSize: 12, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}>Clear</button>
+                <span style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Recent</span>
+                <button onClick={clearSearches} style={{ fontSize: 11, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}>Clear</button>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 4px 8px' }}>
                 {recentSearches.slice(0, 6).map(r => (
                   <button key={r} onClick={() => setQuery(r)}
                     style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, cursor: 'pointer', fontFamily: F }}>
                     <Clock size={11} color={C.t3} />
-                    <span style={{ fontSize: 13, color: C.t2 }}>{r}</span>
+                    <span style={{ fontSize: 12, color: C.t2 }}>{r}</span>
                   </button>
                 ))}
               </div>
@@ -238,7 +238,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
           {/* Grouped results */}
           {Object.entries(grouped).map(([category, items]) => (
             <div key={category} style={{ marginBottom: 4 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '6px 10px 4px' }}>{category}</div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '6px 10px 4px' }}>{category}</div>
               {items.map(r => {
                 const idx = results.indexOf(r)
                 const active = idx === cursor
@@ -259,10 +259,10 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
                       <r.Icon size={15} color={r.iconColor} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{r.title}</div>
-                      <div style={{ fontSize: 12, color: C.t3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.subtitle}</div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{r.title}</div>
+                      <div style={{ fontSize: 11, color: C.t3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.subtitle}</div>
                     </div>
-                    {active && <kbd style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '2px 6px', fontSize: 12, color: C.t3 }}>↵</kbd>}
+                    {active && <kbd style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '2px 6px', fontSize: 10, color: C.t3 }}>↵</kbd>}
                   </button>
                 )
               })}
@@ -271,8 +271,8 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
 
           {query && results.length === 0 && (
             <div style={{ padding: '32px 16px', textAlign: 'center' }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>No results</div>
-              <div style={{ fontSize: 13, color: C.t3 }}>Try different keywords</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 6 }}>No results</div>
+              <div style={{ fontSize: 12, color: C.t3 }}>Try different keywords</div>
             </div>
           )}
         </div>
@@ -281,8 +281,8 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
         <div style={{ flexShrink: 0, borderTop: `1px solid ${C.bdr}`, padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
           {[['↑↓', 'Navigate'], ['↵', 'Open'], ['Esc', 'Close']].map(([key, label]) => (
             <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 12, color: C.t3, fontFamily: 'var(--nan-mono)' }}>{key}</kbd>
-              <span style={{ fontSize: 12, color: C.t3 }}>{label}</span>
+              <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, color: C.t3, fontFamily: 'monospace' }}>{key}</kbd>
+              <span style={{ fontSize: 11, color: C.t3 }}>{label}</span>
             </div>
           ))}
         </div>
@@ -396,8 +396,8 @@ function SideNavBtn({
         <Icon size={15} color={isActive ? NAN_BLUE : C.t2} />
       </div>
       <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: isActive ? NAN_BLUE : C.text, lineHeight: 1.2 }}>{label}</div>
-        {showDesc && <div style={{ fontSize: 12, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{desc}</div>}
+        <div style={{ fontSize: 13, fontWeight: 600, color: isActive ? NAN_BLUE : C.text, lineHeight: 1.2 }}>{label}</div>
+        {showDesc && <div style={{ fontSize: 11, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{desc}</div>}
       </div>
       <ChevronRight size={12} color={isActive ? 'rgba(22,119,255,0.45)' : C.t3} />
     </button>
@@ -475,7 +475,7 @@ function NetworkPill({ compact = false }: { compact?: boolean }) {
       }}
     >
       <AlertTriangle size={11} color="#FF9500" strokeWidth={2.5} style={{ flexShrink: 0 }} />
-      <span style={{ fontSize: compact ? 11 : 12, fontWeight: 600, color: '#FF9500' }}>
+      <span style={{ fontSize: compact ? 11 : 12, fontWeight: 700, color: '#FF9500' }}>
         {switching ? 'Switching…' : `Switch to Arc`}
       </span>
     </button>
@@ -506,13 +506,13 @@ function WrongChainBanner() {
       borderBottom: '1px solid rgba(255,149,0,0.3)',
     }}>
       <AlertTriangle size={13} color="#FF9500" strokeWidth={2.5} style={{ flexShrink: 0 }} />
-      <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: '#FF9500', fontFamily: F }}>
+      <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: '#FF9500', fontFamily: F }}>
         Not on Arc. NAN needs Arc to send USDC.
       </span>
       <button
         onClick={() => switchChain({ chainId: ARC_CHAIN_ID })}
         disabled={isPending}
-        style={{ fontSize: 13, fontWeight: 600, color: '#FF9500', background: 'rgba(255,149,0,0.18)', border: '1px solid rgba(255,149,0,0.4)', borderRadius: 8, padding: '4px 10px', cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: F, flexShrink: 0 }}
+        style={{ fontSize: 12, fontWeight: 700, color: '#FF9500', background: 'rgba(255,149,0,0.18)', border: '1px solid rgba(255,149,0,0.4)', borderRadius: 8, padding: '4px 10px', cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: F, flexShrink: 0 }}
       >
         {isPending ? 'Switching…' : 'Switch'}
       </button>
@@ -621,7 +621,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', background: C.bg, fontFamily: F, overflow: 'hidden' }}>
         {adminToast && (
-          <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', background: C.blue, color: '#fff', padding: '7px 18px', borderRadius: 20, fontSize: 13, fontWeight: 600, zIndex: 300, pointerEvents: 'none' }}>Admin unlocked</div>
+          <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', background: C.blue, color: '#fff', padding: '7px 18px', borderRadius: 20, fontSize: 12, fontWeight: 600, zIndex: 300, pointerEvents: 'none' }}>Admin unlocked</div>
         )}
 
         {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onGo={go} />}
@@ -629,7 +629,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Desktop topbar */}
         <header style={{
           height: TOPBAR_H, flexShrink: 0, display: 'flex', alignItems: 'center',
-          background: C.isDark ? '#08090B' : '#EEF2F7',
+          background: C.isDark ? '#08090B' : '#FFFFFF',
           borderBottom: `1px solid ${C.bdr}`,
           zIndex: 200,
         }}>
@@ -653,7 +653,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 28, paddingRight: 28, gap: 16, minWidth: 0 }}>
             {/* Page title */}
             <div style={{
-              fontSize: 16, fontWeight: 600, color: C.text,
+              fontSize: 14, fontWeight: 600, color: C.text,
               letterSpacing: '-0.01em',
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
@@ -677,14 +677,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   border: `1px solid ${C.bdr}`,
                   background: C.surf,
                   cursor: 'pointer', fontFamily: F,
-                  color: C.t3, fontSize: 13,
+                  color: C.t3, fontSize: 12,
                   transition: 'border-color 0.15s, background 0.15s',
                   minWidth: 160,
                 }}
               >
                 <Search size={13} color={C.t3} />
                 <span style={{ flex: 1 }}>Search…</span>
-                <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 12, fontFamily: 'var(--nan-mono)', color: C.t3, flexShrink: 0 }}>⌘K</kbd>
+                <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, fontFamily: 'monospace', color: C.t3, flexShrink: 0 }}>⌘K</kbd>
               </button>
               <NotificationBell color={C.t2} />
             </div>
@@ -696,7 +696,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Desktop sidebar */}
           <nav style={{
             width: SIDEBAR_W, flexShrink: 0,
-            background: C.isDark ? '#08090B' : '#EEF2F7',
+            background: C.isDark ? '#08090B' : '#FFFFFF',
             borderRight: `1px solid ${C.bdr}`,
             display: 'flex', flexDirection: 'column',
             overflow: 'hidden',
@@ -705,7 +705,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 12 }}>
               {SIDEBAR_SECTIONS.map(section => (
                 <div key={section.title} style={{ marginBottom: 4 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
                   {section.items.map(({ id, label, Icon, desc }) => (
                     <SideNavBtn
                       key={`${id}-${label}`}
@@ -759,7 +759,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div style={{ position: 'fixed', inset: 0, height: '100dvh', display: 'flex', flexDirection: 'column', background: C.bg, fontFamily: F, overflow: 'hidden', transition: 'background 0.25s' }}>
 
       {adminToast && (
-        <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', background: C.blue, color: '#fff', padding: '7px 18px', borderRadius: 20, fontSize: 13, fontWeight: 600, zIndex: 300, pointerEvents: 'none' }}>Admin unlocked</div>
+        <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', background: C.blue, color: '#fff', padding: '7px 18px', borderRadius: 20, fontSize: 12, fontWeight: 600, zIndex: 300, pointerEvents: 'none' }}>Admin unlocked</div>
       )}
 
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onGo={go} />}
@@ -796,8 +796,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {[
             { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
             { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true), dialog: true },
-            { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
-            { id: 'more',         label: 'More',         Icon: LayoutGrid, active: navActive('more'),       onClick: () => go('more') },
+            { id: 'gateway',      label: 'Networks',     Icon: Layers,   active: navActive('gateway'),      onClick: () => go('gateway') },
+            { id: 'agent-wallet', label: 'AI Wallet',    Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
+            { id: 'me',           label: 'Me',           Icon: User,     active: navActive('profile'),      onClick: () => go('profile') },
           ].map(({ id, label, Icon, active, onClick, dialog }) => (
             <button
               key={id}
@@ -817,7 +818,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span aria-hidden="true" style={{ width: 46, height: 28, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? C.blueDim : 'transparent', transition: 'background .15s' }}>
                 <Icon size={21} strokeWidth={active ? 2.3 : 1.8} />
               </span>
-              <span style={{ fontSize: 12, fontWeight: active ? 700 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
+              <span style={{ fontSize: 10.5, fontWeight: active ? 700 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
             </button>
           ))}
         </div>

@@ -27,7 +27,7 @@ import { useAccount } from 'wagmi'
 import { TokenLogo } from '../ui/TokenLogo'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
-const F = "var(--nan-font)"
+const F = "'Inter', -apple-system, sans-serif"
 const AMBER = '#F59E0B'
 
 // ── Shared look: matches Home and Sell Safely ────────────────────────────────
@@ -95,9 +95,9 @@ function makeStatusMeta(blue: string, green: string, red: string, t3: string, su
 function Field({ label, error, t2, red, children }: { label: string; error?: string; t2: string; red: string; children: React.ReactNode }) {
   return (
     <div>
-      <div style={{ fontSize: 14, fontWeight: 500, color: t2, marginBottom: 8 }}>{label.replace(/ \*$/, '')}{/\*$/.test(label) && <span style={{ color: red }}> *</span>}</div>
+      <div style={{ fontSize: 13, fontWeight: 500, color: t2, marginBottom: 8 }}>{label.replace(/ \*$/, '')}{/\*$/.test(label) && <span style={{ color: red }}> *</span>}</div>
       {children}
-      {error && <div style={{ fontSize: 12, color: red, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}><AlertCircle size={10} />{error}</div>}
+      {error && <div style={{ fontSize: 11, color: red, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}><AlertCircle size={10} />{error}</div>}
     </div>
   )
 }
@@ -114,7 +114,7 @@ function CurrencyPicker({ value, onChange }: { value: string; onChange: (v: stri
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}
-        style={{ width: '100%', boxSizing: 'border-box', minHeight: 48, padding: '0 14px', border: '1px solid transparent', borderRadius: 14, fontFamily: F, fontSize: 16, outline: 'none', color: 'var(--nan-text)', background: fieldFill(Cx.isDark, Cx.surf2), cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, WebkitTapHighlightColor: 'transparent' }}>
+        style={{ width: '100%', boxSizing: 'border-box', minHeight: 48, padding: '0 14px', border: '1px solid transparent', borderRadius: 14, fontFamily: F, fontSize: 15, outline: 'none', color: 'var(--nan-text)', background: fieldFill(Cx.isDark, Cx.surf2), cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, WebkitTapHighlightColor: 'transparent' }}>
         <TokenLogo symbol={value} size={20} />
         <span style={{ flex: 1, textAlign: 'left', fontWeight: 600 }}>{value}</span>
         <ChevronDown size={14} color="var(--nan-text-2)" />
@@ -123,7 +123,7 @@ function CurrencyPicker({ value, onChange }: { value: string; onChange: (v: stri
         <div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }} onClick={() => setOpen(false)}>
           <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, background: 'var(--nan-surface)', borderRadius: '20px 20px 0 0', padding: '0 0 max(20px, env(safe-area-inset-bottom)) 0', fontFamily: F }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px 12px' }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text)' }}>Currency</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--nan-text)' }}>Currency</div>
               <button type="button" onClick={() => setOpen(false)} style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--nan-surface-2)', border: '1px solid var(--nan-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><X size={14} color="var(--nan-text-3)" /></button>
             </div>
             <div style={{ height: 1, background: 'var(--nan-border)' }} />
@@ -131,7 +131,7 @@ function CurrencyPicker({ value, onChange }: { value: string; onChange: (v: stri
               <button key={c} type="button" onClick={() => { onChange(c); setOpen(false) }}
                 style={{ width: '100%', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 12, background: c === value ? 'rgba(22,119,255,0.08)' : 'transparent', border: 'none', borderBottom: '1px solid var(--nan-border)', cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
                 <TokenLogo symbol={c} size={24} />
-                <span style={{ fontSize: 16, fontWeight: 600, color: c === value ? 'var(--nan-blue)' : 'var(--nan-text)', flex: 1, textAlign: 'left' }}>{c}</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: c === value ? 'var(--nan-blue)' : 'var(--nan-text)', flex: 1, textAlign: 'left' }}>{c}</span>
                 {c === value && <Check size={16} color="var(--nan-blue)" />}
               </button>
             ))}
@@ -178,8 +178,8 @@ function AutopayToggle({ invoice, recurringTasks, addRecurringTask, updateRecurr
         <RefreshCw size={17} color={isEnabled ? blue : t3} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 16, fontWeight: 600, color: text }}>Autopay</div>
-        <div style={{ fontSize: 13, color: t3, marginTop: 1 }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: text }}>Autopay</div>
+        <div style={{ fontSize: 12, color: t3, marginTop: 1 }}>
           {isEnabled
             ? `Scheduled: ${invoice.amountDue.toFixed(2)} ${invoice.currency} on ${fmtDate(invoice.dueDate)}`
             : 'Auto-pay this invoice from your Agent Wallet on the due date'}
@@ -273,12 +273,12 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
 
   const look = cardLook(C.DARK, C.BDR)
   const fill = fieldFill(C.DARK, C.SURF2)
-  const fieldStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box', minHeight: 48, padding: '0 14px', border: '1px solid transparent', borderRadius: 14, fontFamily: F, fontSize: 16, color: C.TEXT, background: fill, outline: 'none' }
-  const caption: React.CSSProperties = { display: 'block', fontSize: 14, fontWeight: 500, color: C.T2, marginBottom: 8 }
+  const fieldStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box', minHeight: 48, padding: '0 14px', border: '1px solid transparent', borderRadius: 14, fontFamily: F, fontSize: 15, color: C.TEXT, background: fill, outline: 'none' }
+  const caption: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 500, color: C.T2, marginBottom: 8 }
   const header = (text: string) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
       <RoundBack onClick={onBack} bg={C.SURF} border={`1px solid ${C.BDR}`} color={C.TEXT} />
-      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: C.TEXT, letterSpacing: '-0.02em' }}>{text}</h1>
+      <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.TEXT, letterSpacing: '-0.02em' }}>{text}</h1>
     </div>
   )
 
@@ -289,25 +289,25 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
         <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', background: C.DARK ? 'rgba(34,197,94,0.14)' : 'rgba(18,161,80,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <CheckCircle2 size={26} color={C.GREEN} />
         </div>
-        <div style={{ fontSize: 18, fontWeight: 600, color: C.TEXT }}>{created.title}</div>
-        <div style={{ fontSize: 14, color: C.T2, marginTop: 4 }}>{created.splits.length} people · {total.toFixed(2)} {currency}</div>
+        <div style={{ fontSize: 17, fontWeight: 700, color: C.TEXT }}>{created.title}</div>
+        <div style={{ fontSize: 13.5, color: C.T2, marginTop: 4 }}>{created.splits.length} people · {total.toFixed(2)} {currency}</div>
       </div>
       <div style={{ background: C.SURF, ...look, padding: '4px 16px', marginBottom: 16 }}>
         {created.splits.map((s2, i) => (
           <div key={s2.id} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, borderTop: i === 0 ? 'none' : `1px solid ${C.BDR}` }}>
-            <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(22,119,255,0.10)', color: C.BLUE, fontWeight: 600, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{(s2.name[0] ?? '?').toUpperCase()}</span>
+            <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(22,119,255,0.10)', color: C.BLUE, fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{(s2.name[0] ?? '?').toUpperCase()}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: C.TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s2.name}</div>
-              <div style={{ fontSize: 14, color: C.T2, fontVariantNumeric: 'tabular-nums' }}>{s2.amount.toFixed(2)} {currency}</div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: C.TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s2.name}</div>
+              <div style={{ fontSize: 13, color: C.T2, fontVariantNumeric: 'tabular-nums' }}>{s2.amount.toFixed(2)} {currency}</div>
             </div>
             <button onClick={() => { void navigator.clipboard.writeText(buildPayLink({ id: s2.id, amount: String(s2.amount) }, s2.uniqueToken)).then(() => toast.success(`${s2.name}'s link copied`)).catch(() => toast.error('Could not copy the link')) }}
-              style={{ height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(22,119,255,0.10)', border: 'none', fontSize: 14, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
+              style={{ height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(22,119,255,0.10)', border: 'none', fontSize: 13, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
               Copy link
             </button>
           </div>
         ))}
       </div>
-      <button onClick={copyAll} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(22,119,255,0.28)' }}>
+      <button onClick={copyAll} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(22,119,255,0.28)' }}>
         Copy all links
       </button>
     </div>
@@ -335,15 +335,15 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 4px 10px' }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.TEXT }}>People <span style={{ color: C.T3, fontWeight: 500 }}>{splits.length}</span></h2>
-        <button onClick={addSplit} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(22,119,255,0.10)', border: 'none', fontSize: 14, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
+        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: C.TEXT }}>People <span style={{ color: C.T3, fontWeight: 500 }}>{splits.length}</span></h2>
+        <button onClick={addSplit} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(22,119,255,0.10)', border: 'none', fontSize: 13.5, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
           <Plus size={14} /> Add person
         </button>
       </div>
       {splits.map((sp, idx) => (
         <div key={sp.id} style={{ background: C.SURF, ...look, padding: 16, marginBottom: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <span style={{ fontSize: 14, fontWeight: 600, color: C.T2 }}>Person {idx + 1}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: C.T2 }}>Person {idx + 1}</span>
             {splits.length > 2 && <button onClick={() => removeSplit(sp.id)} aria-label={`Remove person ${idx + 1}`} style={{ width: 32, height: 32, borderRadius: 16, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={16} color={C.T3} /></button>}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 104px', gap: 10 }}>
@@ -354,11 +354,11 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
       ))}
 
       <div style={{ background: C.SURF, ...look, padding: '14px 18px', margin: '4px 0 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span style={{ fontSize: 16, color: C.T2 }}>Total</span>
-        <span style={{ fontSize: 22, fontWeight: 700, color: C.TEXT, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{total.toFixed(2)} <span style={{ fontSize: 14, fontWeight: 700, color: C.T2 }}>{currency}</span></span>
+        <span style={{ fontSize: 14, color: C.T2 }}>Total</span>
+        <span style={{ fontSize: 20, fontWeight: 700, color: C.TEXT, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{total.toFixed(2)} <span style={{ fontSize: 13, fontWeight: 600, color: C.T2 }}>{currency}</span></span>
       </div>
 
-      <button onClick={handleCreate} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(22,119,255,0.28)' }}>
+      <button onClick={handleCreate} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(22,119,255,0.28)' }}>
         Create split bill
       </button>
     </div>
@@ -383,20 +383,20 @@ export function InvoicePage() {
   const inputBase: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box', padding: '12px 16px', minHeight: 50,
     border: '1px solid transparent', borderRadius: 14,
-    fontFamily: F, fontSize: 18, outline: 'none',
+    fontFamily: F, fontSize: 16, outline: 'none',
     color: TEXT, background: fieldFill(C.isDark, SURF2),
   }
   const look = cardLook(C.isDark, BDR)
   const btnPrimary: React.CSSProperties = {
     flex: 1, height: 52, background: BLUE, color: '#fff',
-    border: 'none', borderRadius: 26, fontSize: 16, fontWeight: 600,
+    border: 'none', borderRadius: 26, fontSize: 15, fontWeight: 600,
     boxShadow: '0 8px 20px rgba(22,119,255,0.28)',
     cursor: 'pointer', fontFamily: F, display: 'flex',
     alignItems: 'center', justifyContent: 'center', gap: 6,
   }
   const btnGhost: React.CSSProperties = {
     flex: 1, height: 52, background: 'transparent', color: T2,
-    border: `1px solid ${BDR}`, borderRadius: 26, fontSize: 16,
+    border: `1px solid ${BDR}`, borderRadius: 26, fontSize: 15,
     fontWeight: 600, cursor: 'pointer', fontFamily: F,
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
   }
@@ -580,7 +580,7 @@ export function InvoicePage() {
   const renderHeader = (title: string, onBack?: () => void) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
       {onBack && <RoundBack onClick={onBack} bg={SURF} border={`1px solid ${BDR}`} color={TEXT} />}
-      <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em' }}>{title}</h1>
+      <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 20, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em' }}>{title}</h1>
     </div>
   )
 
@@ -608,15 +608,15 @@ export function InvoicePage() {
     { id: 'overdue', label: 'Overdue', n: stats.overdue },
     { id: 'draft',   label: 'Drafts',  n: invoices.filter(i => i.status === 'draft').length },
   ]
-  const pageBg = C.isDark ? C.bg : '#EEF2F7'
+  const pageBg = C.isDark ? C.bg : '#F1F4F9'
   const startQuick = () => { openNew(); setNewMode('quick') }
   const startFull = () => { openNew(); setNewMode('full') }
   const action = (Icon: React.ElementType, label: string, sub: string, onClick: () => void) => (
     <button key={label} onClick={onClick} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: 14, background: SURF, ...look, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
       <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 12, background: C.blueDim, color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} /></span>
       <span style={{ minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: TEXT }}>{label}</span>
-        <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2, lineHeight: 1.35 }}>{sub}</span>
+        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: TEXT }}>{label}</span>
+        <span style={{ display: 'block', fontSize: 12, color: T2, marginTop: 2, lineHeight: 1.35 }}>{sub}</span>
       </span>
     </button>
   )
@@ -626,18 +626,18 @@ export function InvoicePage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <RoundBack onClick={goBackFromInvoices} bg="rgba(255,255,255,0.2)" border="none" color="#fff" />
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: '#fff' }}>Invoices &amp; Requests</h1>
-            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Get paid with a link</div>
+            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: '#fff' }}>Invoices &amp; Requests</h1>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Get paid with a link</div>
           </div>
         </div>
         <div style={{ marginTop: 20, textAlign: 'center' }}>
-          <div style={{ fontSize: 16, color: 'rgba(255,255,255,0.82)' }}>Waiting to be paid</div>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.82)' }}>Waiting to be paid</div>
           <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
             <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{fmt0(outstanding)}</span>
-            <span style={{ fontSize: 16, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>USDC</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>USDC</span>
           </div>
           {invoices.length > 0 && (
-            <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap', fontSize: 14, color: 'rgba(255,255,255,0.85)' }}>
+            <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap', fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>
               <span><b style={{ color: '#fff' }}>{stats.unpaid}</b> unpaid</span>
               <span><b style={{ color: '#fff' }}>{stats.overdue}</b> overdue</span>
               <span><b style={{ color: '#fff' }}>{fmt0(stats.revenue)}</b> collected</span>
@@ -660,13 +660,13 @@ export function InvoicePage() {
               const on = filterStatus === c.id
               return (
                 <button key={c.id} role="tab" aria-selected={on} onClick={() => setFilterStatus(c.id)}
-                  style={{ flexShrink: 0, height: 34, padding: '0 14px', borderRadius: 999, border: 'none', background: on ? BLUE : SURF, color: on ? '#fff' : T2, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', boxShadow: on || C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.06)' }}>
-                  {c.label} {c.n > 0 && <span style={{ fontSize: 12, fontWeight: 600, opacity: on ? 0.85 : 0.55 }}>{c.n}</span>}
+                  style={{ flexShrink: 0, height: 34, padding: '0 14px', borderRadius: 999, border: 'none', background: on ? BLUE : SURF, color: on ? '#fff' : T2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', boxShadow: on || C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.06)' }}>
+                  {c.label} {c.n > 0 && <span style={{ fontSize: 11.5, fontWeight: 700, opacity: on ? 0.85 : 0.55 }}>{c.n}</span>}
                 </button>
               )
             })}
           </div>
-          <button onClick={() => showIncomeStatement(invoices)} style={{ margin: '0 0 14px', minHeight: 40, padding: 0, background: 'none', border: 'none', color: BLUE, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Income statement</button>
+          <button onClick={() => showIncomeStatement(invoices)} style={{ margin: '0 0 14px', minHeight: 40, padding: 0, background: 'none', border: 'none', color: BLUE, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Income statement</button>
         </>
       )}
 
@@ -675,8 +675,8 @@ export function InvoicePage() {
           <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, background: C.blueDim, color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <FileText size={24} />
           </div>
-          <div style={{ fontSize: 18, fontWeight: 600, color: TEXT, marginTop: 6 }}>No invoices or requests yet</div>
-          <div style={{ fontSize: 14, color: T2, maxWidth: 300, lineHeight: 1.55 }}>Pick an option above to get started. Share the pay link and anyone can pay by card or crypto.</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginTop: 6 }}>No invoices or requests yet</div>
+          <div style={{ fontSize: 13.5, color: T2, maxWidth: 300, lineHeight: 1.55 }}>Pick an option above to get started. Share the pay link and anyone can pay by card or crypto.</div>
         </div>
       )}
 
@@ -692,7 +692,7 @@ export function InvoicePage() {
           const actionBtn: React.CSSProperties = {
             height: 34, padding: '0 10px', borderRadius: 17,
             border: '1px solid transparent', background: fieldFill(C.isDark, SURF2), color: T2,
-            fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center',
+            fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center',
             gap: 5, cursor: 'pointer', fontFamily: F, whiteSpace: 'nowrap', flexShrink: 0,
           }
           return (
@@ -709,21 +709,21 @@ export function InvoicePage() {
                 style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', padding: '16px 16px 12px', textAlign: 'left', fontFamily: F, display: 'flex', alignItems: 'center', gap: 12 }}
               >
                 {/* Avatar */}
-                <div style={{ position: 'relative', width: 42, height: 42, borderRadius: 21, flexShrink: 0, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 600, color: iconColor }}>
+                <div style={{ position: 'relative', width: 42, height: 42, borderRadius: 21, flexShrink: 0, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700, color: iconColor }}>
                   {who[0]?.toUpperCase() ?? '?'}
                 </div>
                 {/* Name + ref + type pill */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: isQuick ? 'rgba(16,185,129,0.10)' : 'rgba(22,119,255,0.08)', color: isQuick ? 'var(--nan-green)' : BLUE, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                    <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: isQuick ? 'rgba(16,185,129,0.10)' : 'rgba(22,119,255,0.08)', color: isQuick ? 'var(--nan-green)' : BLUE, whiteSpace: 'nowrap', flexShrink: 0 }}>
                       {isQuick ? 'REQUEST' : 'INVOICE'}
                     </span>
                   </div>
-                  <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.customerName}</div>
-                  <div style={{ fontSize: 12, color: T3, marginTop: 1 }}>{inv.number}</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.customerName}</div>
+                  <div style={{ fontSize: 11, color: T3, marginTop: 1 }}>{inv.number}</div>
                 </div>
                 {/* Status dot */}
-                <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px', borderRadius: 13, background: meta.bg, fontSize: 13, fontWeight: 600, color: meta.color }}>
+                <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px', borderRadius: 13, background: meta.bg, fontSize: 12, fontWeight: 600, color: meta.color }}>
                   <span style={{ width: 6, height: 6, borderRadius: '50%', background: meta.color, flexShrink: 0 }} />
                   {meta.label}
                 </span>
@@ -731,10 +731,10 @@ export function InvoicePage() {
 
               {/* ── Amount + due row ── */}
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, padding: '0 16px 12px', flexWrap: 'wrap' }}>
-                <div style={{ fontSize: 18, fontWeight: 600, color: inv.status === 'paid' ? GREEN : TEXT, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
-                  {amountStr} <span style={{ fontSize: 12, fontWeight: 500, color: T3 }}>{inv.currency}</span>
+                <div style={{ fontSize: 17, fontWeight: 700, color: inv.status === 'paid' ? GREEN : TEXT, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
+                  {amountStr} <span style={{ fontSize: 11, fontWeight: 500, color: T3 }}>{inv.currency}</span>
                 </div>
-                <div style={{ fontSize: 12, color: inv.status === 'overdue' ? RED : T3 }}>
+                <div style={{ fontSize: 11, color: inv.status === 'overdue' ? RED : T3 }}>
                   {inv.amountDue > 0 && inv.amountDue < inv.total ? `${fmtAmt(inv.amountDue, inv.currency)} left · ` : ''}Due {fmtDate(inv.dueDate)}
                 </div>
               </div>
@@ -764,7 +764,7 @@ export function InvoicePage() {
         })}
       </div>
       {filtered.length === 0 && invoices.length > 0 && (
-        <div style={{ textAlign: 'center', padding: '32px 0', color: T3, fontSize: 14 }}>No items match this filter.</div>
+        <div style={{ textAlign: 'center', padding: '32px 0', color: T3, fontSize: 13 }}>No items match this filter.</div>
       )}
       </div>
     </div>
@@ -788,51 +788,51 @@ export function InvoicePage() {
           return (
             <div style={{ background: SURF, ...look, borderRadius: 20, padding: '16px 16px 14px', marginBottom: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: BLUE, fontSize: 18, fontWeight: 600 }}>{who[0]?.toUpperCase() ?? '?'}</div>
+                <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: BLUE, fontSize: 16, fontWeight: 700 }}>{who[0]?.toUpperCase() ?? '?'}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{isQuick ? 'Requesting from' : 'Bill to'}</div>
-                  <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, overflowWrap: 'anywhere' }}>{selected.customerName}</div>
-                  {selected.customerEmail && <div style={{ fontSize: 13, color: T3, overflowWrap: 'anywhere' }}>{selected.customerEmail}</div>}
+                  <div style={{ fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{isQuick ? 'Requesting from' : 'Bill to'}</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, overflowWrap: 'anywhere' }}>{selected.customerName}</div>
+                  {selected.customerEmail && <div style={{ fontSize: 12, color: T3, overflowWrap: 'anywhere' }}>{selected.customerEmail}</div>}
                 </div>
-                <span style={{ flexShrink: 0, alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: SURF2, border: `1px solid ${BDR}`, color: T2, fontSize: 13, fontWeight: 600 }}>
+                <span style={{ flexShrink: 0, alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: SURF2, border: `1px solid ${BDR}`, color: T2, fontSize: 12, fontWeight: 600 }}>
                   <span style={{ width: 7, height: 7, borderRadius: '50%', background: selected.status === 'paid' ? GREEN : selected.status === 'overdue' ? RED : BLUE }} />{meta.label}
                 </span>
               </div>
               <div style={{ marginTop: 16, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 'clamp(28px, 9vw, 36px)', fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{amountStr}</span>
-                <span style={{ fontSize: 16, fontWeight: 600, color: T3 }}>{selected.currency}</span>
+                <span style={{ fontSize: 'clamp(28px, 9vw, 36px)', fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{amountStr}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: T3 }}>{selected.currency}</span>
               </div>
               {(selected.currency === 'USDC' || selected.currency === 'USD') && localCcy.approx(selected.total) && (
-                <div style={{ fontSize: 14, color: T3, marginTop: 2 }}>{localCcy.approx(selected.total)}</div>
+                <div style={{ fontSize: 13, color: T3, marginTop: 2 }}>{localCcy.approx(selected.total)}</div>
               )}
               {selected.amountDue > 0 && selected.amountDue < selected.total && (
-                <div style={{ fontSize: 14, color: '#F59E0B', marginTop: 4 }}>{fmtAmt(selected.amountDue, selected.currency)} remaining</div>
+                <div style={{ fontSize: 13, color: '#F59E0B', marginTop: 4 }}>{fmtAmt(selected.amountDue, selected.currency)} remaining</div>
               )}
               <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, display: 'flex', gap: 28 }}>
-                <div><div style={{ fontSize: 13, color: T3 }}>Issued</div><div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginTop: 2 }}>{fmtDate(selected.issueDate)}</div></div>
-                <div><div style={{ fontSize: 13, color: T3 }}>Due</div><div style={{ fontSize: 16, fontWeight: 600, color: selected.status === 'overdue' ? RED : TEXT, marginTop: 2 }}>{fmtDate(selected.dueDate)}</div></div>
+                <div><div style={{ fontSize: 12, color: T3 }}>Issued</div><div style={{ fontSize: 14, fontWeight: 600, color: TEXT, marginTop: 2 }}>{fmtDate(selected.issueDate)}</div></div>
+                <div><div style={{ fontSize: 12, color: T3 }}>Due</div><div style={{ fontSize: 14, fontWeight: 600, color: selected.status === 'overdue' ? RED : TEXT, marginTop: 2 }}>{fmtDate(selected.dueDate)}</div></div>
               </div>
             </div>
           )
         })()}
 
         <div style={{ background: 'rgba(22,119,255,0.06)', border: `1px solid rgba(22,119,255,0.12)`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginBottom: 8 }}>Payment link</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 8 }}>Payment link</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ flex: 1, fontSize: 13, color: T2, fontFamily: 'var(--nan-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{payLink}</div>
-            <button onClick={() => copyLink(selected)} style={{ flexShrink: 0, height: 30, padding: '0 12px', background: BLUE, color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 5 }}>
+            <div style={{ flex: 1, fontSize: 12, color: T2, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{payLink}</div>
+            <button onClick={() => copyLink(selected)} style={{ flexShrink: 0, height: 30, padding: '0 12px', background: BLUE, color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 5 }}>
               <Copy size={11} /> Copy
             </button>
           </div>
           {((selected as Invoice & { payToNanHandle?: string }).payToNanHandle || selected.payToAddress) && (
             <div style={{ marginTop: 8, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               {(selected as Invoice & { payToNanHandle?: string }).payToNanHandle && (
-                <span style={{ fontSize: 12, color: BLUE, fontWeight: 600 }}>
+                <span style={{ fontSize: 11, color: BLUE, fontWeight: 700 }}>
                   @{(selected as Invoice & { payToNanHandle?: string }).payToNanHandle}
                 </span>
               )}
               {selected.payToAddress && (
-                <span style={{ fontSize: 12, color: T3, fontFamily: 'var(--nan-mono)' }}>
+                <span style={{ fontSize: 11, color: T3, fontFamily: 'monospace' }}>
                   {selected.payToAddress.slice(0, 10)}…{selected.payToAddress.slice(-6)}
                 </span>
               )}
@@ -842,8 +842,8 @@ export function InvoicePage() {
 
         {selected.notes && (
           <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
-            <div style={{ fontSize: 14, fontWeight: 600, color: T2, marginBottom: 4 }}>Note</div>
-            <div style={{ fontSize: 14, color: T2, lineHeight: 1.5 }}>{selected.notes}</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: T2, marginBottom: 4 }}>Note</div>
+            <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>{selected.notes}</div>
           </div>
         )}
 
@@ -861,30 +861,30 @@ export function InvoicePage() {
         {!isQuick && selected.items.length > 0 && (
           <div style={{ background: SURF, ...look, borderRadius: 20, overflow: 'hidden', marginBottom: 14 }}>
             <div style={{ padding: '12px 14px', borderBottom: `1px solid ${BDR}` }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Line Items</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Line Items</div>
             </div>
             {selected.items.map((item, i) => (
               <div key={item.id} style={{ padding: '12px 14px', borderBottom: i < selected.items.length - 1 ? `1px solid ${BDR}` : 'none' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: TEXT }}>{item.name}</div>
-                    <div style={{ fontSize: 12, color: T2, marginTop: 2 }}>{item.quantity} × {fmtAmt(item.unitPrice, selected.currency)}</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{item.name}</div>
+                    <div style={{ fontSize: 11, color: T2, marginTop: 2 }}>{item.quantity} × {fmtAmt(item.unitPrice, selected.currency)}</div>
                   </div>
-                  <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>{fmtAmt(lineTotal(item), selected.currency)}</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>{fmtAmt(lineTotal(item), selected.currency)}</div>
                 </div>
               </div>
             ))}
             <div style={{ padding: '12px 14px', background: SURF2 }}>
               {(selected.discountTotal > 0 || selected.taxTotal > 0) && (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 13, color: T2 }}>Subtotal</span><span style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{fmtAmt(selected.subtotal, selected.currency)}</span></div>
-                  {selected.discountTotal > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 13, color: AMBER }}>Discount</span><span style={{ fontSize: 13, fontWeight: 600, color: AMBER }}>−{fmtAmt(selected.discountTotal, selected.currency)}</span></div>}
-                  {selected.taxTotal > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 13, color: T2 }}>Tax</span><span style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{fmtAmt(selected.taxTotal, selected.currency)}</span></div>}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 12, color: T2 }}>Subtotal</span><span style={{ fontSize: 12, fontWeight: 600, color: TEXT }}>{fmtAmt(selected.subtotal, selected.currency)}</span></div>
+                  {selected.discountTotal > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 12, color: AMBER }}>Discount</span><span style={{ fontSize: 12, fontWeight: 600, color: AMBER }}>−{fmtAmt(selected.discountTotal, selected.currency)}</span></div>}
+                  {selected.taxTotal > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 12, color: T2 }}>Tax</span><span style={{ fontSize: 12, fontWeight: 600, color: TEXT }}>{fmtAmt(selected.taxTotal, selected.currency)}</span></div>}
                 </>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, borderTop: `1px solid ${BDR}` }}>
-                <span style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Total</span>
-                <span style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>{fmtAmt(selected.total, selected.currency)}</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Total</span>
+                <span style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>{fmtAmt(selected.total, selected.currency)}</span>
               </div>
             </div>
           </div>
@@ -893,15 +893,15 @@ export function InvoicePage() {
         {selected.payments.length > 0 && (
           <div style={{ background: SURF, ...look, borderRadius: 20, overflow: 'hidden', marginBottom: 14 }}>
             <div style={{ padding: '12px 14px', borderBottom: `1px solid ${BDR}` }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Payments Received</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Payments Received</div>
             </div>
             {selected.payments.map(p => (
               <div key={p.id} style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${BDR}` }}>
                 <div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: GREEN }}>{fmtAmt(p.amount, selected.currency)}</div>
-                  <div style={{ fontSize: 12, color: T3 }}>{fmtDate(p.date)}{p.note ? ` · ${p.note}` : ''}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: GREEN }}>{fmtAmt(p.amount, selected.currency)}</div>
+                  <div style={{ fontSize: 11, color: T3 }}>{fmtDate(p.date)}{p.note ? ` · ${p.note}` : ''}</div>
                 </div>
-                {p.txHash && <a href={`https://explorer.arc.io/tx/${p.txHash}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: BLUE, textDecoration: 'none', fontWeight: 600 }}>Tx <ExternalLink size={10} /></a>}
+                {p.txHash && <a href={`https://explorer.arc.io/tx/${p.txHash}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: BLUE, textDecoration: 'none', fontWeight: 600 }}>Tx <ExternalLink size={10} /></a>}
               </div>
             ))}
           </div>
@@ -927,7 +927,7 @@ export function InvoicePage() {
 
         {selected.status !== 'paid' && selected.status !== 'cancelled' && (
           <button onClick={() => shareOnWhatsApp(invoiceChaseText(selected, payLink))}
-            style={{ width: '100%', height: 48, marginBottom: 10, background: '#128C7E', color: '#fff', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            style={{ width: '100%', height: 48, marginBottom: 10, background: '#128C7E', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <MessageCircle size={16} /> {isInvoiceOverdue(selected) ? 'Send reminder on WhatsApp' : 'Send on WhatsApp'}
           </button>
         )}
@@ -939,7 +939,7 @@ export function InvoicePage() {
             { icon: <Printer size={14} />, label: 'Print', action: () => printInvoice(selected) },
             { icon: <FileText size={14} />, label: 'Edit', action: () => openEdit(selected) },
           ].map(btn => (
-            <button key={btn.label} onClick={btn.action} style={{ height: 44, background: SURF, border: `1px solid ${BDR}`, borderRadius: 11, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: T2, cursor: 'pointer', fontFamily: F }}>
+            <button key={btn.label} onClick={btn.action} style={{ height: 44, background: SURF, border: `1px solid ${BDR}`, borderRadius: 11, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 11, fontWeight: 600, color: T2, cursor: 'pointer', fontFamily: F }}>
               {btn.icon} {btn.label}
             </button>
           ))}
@@ -960,11 +960,11 @@ export function InvoicePage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <style>{`.nan-amt::placeholder{color:var(--nan-text3, rgba(255,255,255,0.4))} input.nan-amt{font-size:clamp(40px,13vw,56px) !important}`}</style>
           <div style={{ background: SURF, ...look, borderRadius: 20, padding: '20px 16px 18px', textAlign: 'center' }}>
-            <div style={{ fontSize: 14, color: T2 }}>How much are you requesting?</div>
+            <div style={{ fontSize: 13, color: T2 }}>How much are you requesting?</div>
             <input className="nan-amt" type="number" inputMode="decimal" min="0" step="0.01" value={form.quickAmount}
               onChange={e => setForm(f => ({ ...f, quickAmount: e.target.value }))} placeholder="0.00" aria-label="Amount"
-              style={{ width: '100%', boxSizing: 'border-box', background: 'transparent', border: 'none', outline: 'none', textAlign: 'center', color: TEXT, fontSize: 'clamp(40px, 13vw, 56px)', fontWeight: 600, letterSpacing: '-0.04em', fontFamily: F, margin: '8px 0 12px', fontVariantNumeric: 'tabular-nums' }} />
-            {errors.quickAmount && <div style={{ fontSize: 14, color: RED, marginBottom: 10 }}>{errors.quickAmount}</div>}
+              style={{ width: '100%', boxSizing: 'border-box', background: 'transparent', border: 'none', outline: 'none', textAlign: 'center', color: TEXT, fontSize: 'clamp(40px, 13vw, 56px)', fontWeight: 700, letterSpacing: '-0.04em', fontFamily: F, margin: '8px 0 12px', fontVariantNumeric: 'tabular-nums' }} />
+            {errors.quickAmount && <div style={{ fontSize: 13, color: RED, marginBottom: 10 }}>{errors.quickAmount}</div>}
             <div style={{ maxWidth: 200, margin: '0 auto', textAlign: 'left' }}>
               <CurrencyPicker value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} />
             </div>
@@ -983,8 +983,8 @@ export function InvoicePage() {
 
           <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Where should the money go?</div>
-              <div style={{ fontSize: 14, color: T2, marginTop: 3, lineHeight: 1.5 }}>Add your NAN handle, a wallet address, or both so payers can send crypto.</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Where should the money go?</div>
+              <div style={{ fontSize: 13, color: T2, marginTop: 3, lineHeight: 1.5 }}>Add your NAN handle, a wallet address, or both so payers can send crypto.</div>
             </div>
             <Field t2={T2} red={RED} label="Your NAN handle">
               <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))}
@@ -992,7 +992,7 @@ export function InvoicePage() {
             </Field>
             <Field t2={T2} red={RED} label="Your wallet address">
               <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))}
-                placeholder="0x…" style={{ ...inputBase, fontFamily: 'var(--nan-mono)', fontSize: 14 }} />
+                placeholder="0x…" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 13 }} />
             </Field>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -1016,7 +1016,7 @@ export function InvoicePage() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Your Business</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Your Business</div>
           <Field t2={T2} red={RED} label="Business name *" error={errors.businessName}>
             <input value={form.businessName} onChange={e => setForm(f => ({ ...f, businessName: e.target.value }))} placeholder="Your name or company" style={{ ...inputBase, borderColor: errors.businessName ? 'rgba(239,68,68,0.5)' : BDR }} />
           </Field>
@@ -1028,14 +1028,14 @@ export function InvoicePage() {
               <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))} placeholder="@yourname" style={inputBase} />
             </Field>
             <Field t2={T2} red={RED} label="Wallet address (optional)">
-              <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))} placeholder="0x…" style={{ ...inputBase, fontFamily: 'var(--nan-mono)', fontSize: 13 }} />
+              <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))} placeholder="0x…" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 12 }} />
             </Field>
           </div>
-          <div style={{ fontSize: 12, color: T3 }}>Payers can use either your NAN handle or wallet address.</div>
+          <div style={{ fontSize: 11, color: T3 }}>Payers can use either your NAN handle or wallet address.</div>
         </div>
 
         <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Bill To</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Bill To</div>
           <Field t2={T2} red={RED} label="Client name *" error={errors.customerName}>
             <input value={form.customerName} onChange={e => setForm(f => ({ ...f, customerName: e.target.value }))} placeholder="Client name or company" style={{ ...inputBase, borderColor: errors.customerName ? 'rgba(239,68,68,0.5)' : BDR }} />
           </Field>
@@ -1058,7 +1058,7 @@ export function InvoicePage() {
           </Field>
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
             {[7, 14, 30, 60].map(d => (
-              <button key={d} onClick={() => setForm(f => ({ ...f, dueDate: inDays(d) }))} style={{ height: 26, padding: '0 10px', background: SURF2, border: `1px solid ${BDR}`, borderRadius: 7, fontSize: 12, fontWeight: 600, color: T2, cursor: 'pointer', fontFamily: F, whiteSpace: 'nowrap' }}>
+              <button key={d} onClick={() => setForm(f => ({ ...f, dueDate: inDays(d) }))} style={{ height: 26, padding: '0 10px', background: SURF2, border: `1px solid ${BDR}`, borderRadius: 7, fontSize: 11, fontWeight: 600, color: T2, cursor: 'pointer', fontFamily: F, whiteSpace: 'nowrap' }}>
                 Net {d}
               </button>
             ))}
@@ -1067,12 +1067,12 @@ export function InvoicePage() {
 
         <div style={{ background: SURF, ...look, borderRadius: 20, overflow: 'hidden' }}>
           <div style={{ padding: '12px 16px', borderBottom: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Line Items</div>
-            <button onClick={addItem} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 600, color: BLUE, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Line Items</div>
+            <button onClick={addItem} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: BLUE, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F }}>
               <Plus size={13} /> Add item
             </button>
           </div>
-          {errors.items && <div style={{ padding: '8px 16px', fontSize: 13, color: RED, display: 'flex', alignItems: 'center', gap: 5 }}><AlertCircle size={12} />{errors.items}</div>}
+          {errors.items && <div style={{ padding: '8px 16px', fontSize: 12, color: RED, display: 'flex', alignItems: 'center', gap: 5 }}><AlertCircle size={12} />{errors.items}</div>}
           {form.items.map((item, idx) => (
             <div key={item.id} style={{ padding: 14, borderBottom: idx < form.items.length - 1 ? `1px solid ${BDR}` : 'none' }}>
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 8 }}>
@@ -1092,7 +1092,7 @@ export function InvoicePage() {
                 <Field t2={T2} red={RED} label="Tax %"><input type="number" min="0" max="100" value={item.tax ?? ''} onChange={e => updateItem(item.id, { tax: parseFloat(e.target.value) || 0 })} placeholder="0" style={inputBase} /></Field>
               </div>
               {item.name && item.unitPrice > 0 && (
-                <div style={{ marginTop: 6, fontSize: 13, color: T2, textAlign: 'right' }}>
+                <div style={{ marginTop: 6, fontSize: 12, color: T2, textAlign: 'right' }}>
                   Line total: <strong style={{ color: TEXT }}>{fmtAmt(lineTotal(item), form.currency)}</strong>
                 </div>
               )}
@@ -1100,14 +1100,14 @@ export function InvoicePage() {
           ))}
           <div style={{ padding: '12px 16px', background: SURF2, borderTop: `1px solid ${BDR}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Total</span>
-              <span style={{ fontSize: 18, fontWeight: 600, color: BLUE }}>{fmtAmt(totals.total, form.currency)}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Total</span>
+              <span style={{ fontSize: 18, fontWeight: 800, color: BLUE }}>{fmtAmt(totals.total, form.currency)}</span>
             </div>
           </div>
         </div>
 
         <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Notes & Instructions</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Notes & Instructions</div>
           <Field t2={T2} red={RED} label="Notes (optional)">
             <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Thank you for your business!" rows={3} style={{ ...inputBase, resize: 'vertical', lineHeight: 1.5 }} />
           </Field>

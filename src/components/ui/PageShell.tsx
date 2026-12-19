@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
-const F = "var(--nan-font)"
+const F = "'Inter', -apple-system, sans-serif"
 const HERO_BG = 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)'
 
 interface PageShellProps {
@@ -23,7 +23,7 @@ interface PageShellProps {
 
 export function PageShell({ title, subtitle, onBack, action, hero, children }: PageShellProps) {
   const C = useNanTheme()
-  const pageBg = C.isDark ? C.bg : '#EEF2F7'
+  const pageBg = C.isDark ? C.bg : '#F1F4F9'
   return (
     <div style={{ fontFamily: F, margin: '-6px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg }}>
       <div style={{ padding: '10px 16px clamp(40px, 5.5dvh, 52px)', color: '#fff', background: HERO_BG }}>
@@ -33,8 +33,8 @@ export function PageShell({ title, subtitle, onBack, action, hero, children }: P
               <ArrowLeft size={18} />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>{title}</h1>
-              {subtitle && <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>{subtitle}</div>}
+              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>{title}</h1>
+              {subtitle && <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>{subtitle}</div>}
             </div>
             {action}
           </div>
@@ -51,7 +51,7 @@ export function PageShell({ title, subtitle, onBack, action, hero, children }: P
 /** A translucent pill button that sits on the blue header. */
 export function HeroButton({ onClick, children, label }: { onClick: () => void; children: ReactNode; label?: string }) {
   return (
-    <button onClick={onClick} aria-label={label} style={{ minHeight: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
+    <button onClick={onClick} aria-label={label} style={{ minHeight: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
       {children}
     </button>
   )
@@ -71,6 +71,6 @@ export function fieldStyle(C: ReturnType<typeof useNanTheme>): CSSProperties {
   return {
     width: '100%', boxSizing: 'border-box', minHeight: 50, padding: '0 14px', borderRadius: 14,
     border: '1px solid transparent', background: C.isDark ? C.surf2 : 'rgba(22,119,255,0.06)',
-    color: C.text, fontFamily: F, fontSize: 16, outline: 'none',
+    color: C.text, fontFamily: F, fontSize: 15, outline: 'none',
   }
 }

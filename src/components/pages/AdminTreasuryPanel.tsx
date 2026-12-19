@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 import { buildTxExplorerUrl, buildAddressExplorerUrl } from '../../onchain-facts'
 import { adminFetch } from '../../lib/admin-api'
 
-const SANS = "var(--nan-font)"
+const SANS = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
@@ -103,39 +103,39 @@ function ContractCard({ kind, address, label }: { kind: Kind; address: `0x${stri
 
   return (
     <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px', marginBottom: 12 }}>
-      <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 2 }}>{label}</div>
-      <a href={buildAddressExplorerUrl(ARC_CHAIN_ID, address) ?? '#'} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--nan-text2)', fontFamily: MONO, wordBreak: 'break-all' }}>{address}</a>
+      <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 2 }}>{label}</div>
+      <a href={buildAddressExplorerUrl(ARC_CHAIN_ID, address) ?? '#'} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: 'var(--nan-text2)', fontFamily: MONO, wordBreak: 'break-all' }}>{address}</a>
 
       <div style={{ display: 'flex', gap: 10, margin: '12px 0' }}>
         <div style={{ flex: 1, background: 'var(--nan-bg)', border: `1px solid ${B}`, borderRadius: 10, padding: '10px 12px' }}>
-          <div style={{ fontSize: 12, color: 'var(--nan-text2)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Withdrawable</div>
-          <div style={{ fontSize: 18, fontWeight: 600, fontFamily: MONO }}>{bal.isLoading ? '…' : formatUnits(withdrawable, 6)} <span style={{ fontSize: 12, color: 'var(--nan-text2)' }}>USDC</span></div>
-          {kind === 'escrow' && <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{formatUnits(lockedAmt, 6)} USDC locked in open orders</div>}
+          <div style={{ fontSize: 10, color: 'var(--nan-text2)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Withdrawable</div>
+          <div style={{ fontSize: 18, fontWeight: 800, fontFamily: MONO }}>{bal.isLoading ? '…' : formatUnits(withdrawable, 6)} <span style={{ fontSize: 11, color: 'var(--nan-text2)' }}>USDC</span></div>
+          {kind === 'escrow' && <div style={{ fontSize: 10, color: 'var(--nan-text2)', marginTop: 2 }}>{formatUnits(lockedAmt, 6)} USDC locked in open orders</div>}
         </div>
         <div style={{ flex: 1, background: 'var(--nan-bg)', border: `1px solid ${B}`, borderRadius: 10, padding: '10px 12px', minWidth: 0 }}>
-          <div style={{ fontSize: 12, color: 'var(--nan-text2)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Owner</div>
-          <div style={{ fontSize: 13, fontFamily: MONO, marginTop: 4, wordBreak: 'break-all' }}>{ownerAddr ? `${ownerAddr.slice(0, 8)}…${ownerAddr.slice(-6)}` : '…'}</div>
+          <div style={{ fontSize: 10, color: 'var(--nan-text2)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Owner</div>
+          <div style={{ fontSize: 12, fontFamily: MONO, marginTop: 4, wordBreak: 'break-all' }}>{ownerAddr ? `${ownerAddr.slice(0, 8)}…${ownerAddr.slice(-6)}` : '…'}</div>
         </div>
       </div>
 
-      <label style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Send to (defaults to the connected wallet)</label>
-      <input value={to} onChange={e => setTo(e.target.value)} placeholder={me ?? '0x…'} style={{ width: '100%', boxSizing: 'border-box', margin: '4px 0 10px', padding: '10px 12px', borderRadius: 10, border: `1px solid ${B}`, background: 'var(--nan-bg)', color: 'var(--nan-text)', fontFamily: MONO, fontSize: 13 }} />
-      <label style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Amount (USDC)</label>
+      <label style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Send to (defaults to the connected wallet)</label>
+      <input value={to} onChange={e => setTo(e.target.value)} placeholder={me ?? '0x…'} style={{ width: '100%', boxSizing: 'border-box', margin: '4px 0 10px', padding: '10px 12px', borderRadius: 10, border: `1px solid ${B}`, background: 'var(--nan-bg)', color: 'var(--nan-text)', fontFamily: MONO, fontSize: 12 }} />
+      <label style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Amount (USDC)</label>
       <div style={{ display: 'flex', gap: 8, margin: '4px 0 12px' }}>
-        <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0.00" style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: `1px solid ${B}`, background: 'var(--nan-bg)', color: 'var(--nan-text)', fontFamily: MONO, fontSize: 16 }} />
-        <button onClick={() => setAmount(formatUnits(withdrawable, 6))} style={{ padding: '0 14px', borderRadius: 10, border: `1px solid ${B}`, background: 'transparent', color: 'var(--nan-text)', fontSize: 13, fontWeight: 600, fontFamily: SANS, cursor: 'pointer' }}>Max</button>
+        <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0.00" style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: `1px solid ${B}`, background: 'var(--nan-bg)', color: 'var(--nan-text)', fontFamily: MONO, fontSize: 14 }} />
+        <button onClick={() => setAmount(formatUnits(withdrawable, 6))} style={{ padding: '0 14px', borderRadius: 10, border: `1px solid ${B}`, background: 'transparent', color: 'var(--nan-text)', fontSize: 12, fontWeight: 700, fontFamily: SANS, cursor: 'pointer' }}>Max</button>
       </div>
 
       {!me ? (
         <ConnectKitButton />
       ) : (
-        <button onClick={() => { void withdraw() }} disabled={!!problem || busy} style={{ width: '100%', padding: '13px', borderRadius: 12, border: 'none', background: problem ? 'var(--nan-surface-2, #2a2f3a)' : 'var(--nan-blue)', color: problem ? 'var(--nan-text2)' : '#fff', fontSize: 16, fontWeight: 600, fontFamily: SANS, cursor: problem ? 'not-allowed' : 'pointer' }}>
+        <button onClick={() => { void withdraw() }} disabled={!!problem || busy} style={{ width: '100%', padding: '13px', borderRadius: 12, border: 'none', background: problem ? 'var(--nan-surface-2, #2a2f3a)' : 'var(--nan-blue)', color: problem ? 'var(--nan-text2)' : '#fff', fontSize: 14, fontWeight: 700, fontFamily: SANS, cursor: problem ? 'not-allowed' : 'pointer' }}>
           {busy ? 'Waiting for wallet / confirmation…' : problem || `Withdraw ${amount} USDC`}
         </button>
       )}
-      {me && problem && !busy && <div style={{ fontSize: 12, color: '#F59E0B', marginTop: 8 }}>{problem}</div>}
+      {me && problem && !busy && <div style={{ fontSize: 11, color: '#F59E0B', marginTop: 8 }}>{problem}</div>}
       {lastTx && (
-        <a href={buildTxExplorerUrl(ARC_CHAIN_ID, lastTx) ?? '#'} target="_blank" rel="noreferrer" style={{ display: 'block', fontSize: 13, color: '#1677FF', marginTop: 10 }}>View last withdrawal ↗</a>
+        <a href={buildTxExplorerUrl(ARC_CHAIN_ID, lastTx) ?? '#'} target="_blank" rel="noreferrer" style={{ display: 'block', fontSize: 12, color: '#1677FF', marginTop: 10 }}>View last withdrawal ↗</a>
       )}
     </div>
   )
@@ -144,8 +144,8 @@ function ContractCard({ kind, address, label }: { kind: Kind; address: `0x${stri
 export function AdminTreasuryPanel() {
   return (
     <div>
-      <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Treasury</div>
-      <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 14 }}>
+      <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Treasury</div>
+      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 14 }}>
         Withdraw USDC held by the platform contracts. Only the contract&apos;s owner wallet can do this. Connect it below and approve in your wallet.
       </div>
       <ContractCard kind="registry" address={REGISTRY as `0x${string}`} label="NAN Name Registry" />

@@ -18,7 +18,7 @@ export function RateNote({ amount, symbol }: { amount: number; symbol: string })
   const local = perUsd && usd > 0 ? formatLocal(usd, code, perUsd) : null
   const fmt = amount.toLocaleString('en', { maximumFractionDigits: 6 })
 
-  const row = { display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14, lineHeight: 1.5 } as const
+  const row = { display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, lineHeight: 1.5 } as const
   return (
     <div aria-label="Transfer summary" style={{ marginBottom: 14, padding: '12px 14px', borderRadius: 12, background: 'var(--nan-surface2)', border: '1px solid var(--nan-bdr)' }}>
       <div style={row}><span style={{ color: 'var(--nan-text3)' }}>Recipient gets</span><strong style={{ color: 'var(--nan-text)' }}>{fmt} {symbol}</strong></div>
@@ -30,7 +30,7 @@ export function RateNote({ amount, symbol }: { amount: number; symbol: string })
         </div>
       )}
       {local && perUsd && (
-        <div style={{ marginTop: 4, fontSize: 12, color: 'var(--nan-text3)', lineHeight: 1.45 }}>
+        <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--nan-text3)', lineHeight: 1.45 }}>
           At the live rate of {currencySymbol(code) || ''}{perUsd.toLocaleString('en', { maximumFractionDigits: 2 })} per $1. A small network fee is paid separately.
         </div>
       )}

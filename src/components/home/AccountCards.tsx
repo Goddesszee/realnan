@@ -33,8 +33,8 @@ function Row({ C, label, icon, name, sub, right, onClick, divider }: {
     <>
       {icon}
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 16, fontWeight: 600, lineHeight: 1.3, ...ellipsis }}>{name}</span>
-        <span style={{ display: 'block', fontSize: 14, color: C.t2, lineHeight: 1.3, ...ellipsis }}>{sub}</span>
+        <span style={{ display: 'block', fontSize: 15, fontWeight: 600, lineHeight: 1.3, ...ellipsis }}>{name}</span>
+        <span style={{ display: 'block', fontSize: 13, color: C.t2, lineHeight: 1.3, ...ellipsis }}>{sub}</span>
       </span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, maxWidth: '55%' }}>{right}</span>
       {onClick && <ChevronRight size={16} color={C.t3} style={{ flexShrink: 0, marginLeft: -2 }} />}
@@ -47,7 +47,7 @@ function Row({ C, label, icon, name, sub, right, onClick, divider }: {
 
 function Amount({ C, loading, hidden, children }: { C: NanTheme; loading: boolean; hidden: boolean; children: ReactNode }) {
   if (loading) return <span style={{ display: 'block', height: 20, width: 72, borderRadius: 6, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
-  return <span style={{ fontSize: 16, fontWeight: 600, color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : children}</span>
+  return <span style={{ fontSize: 15, fontWeight: 600, color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : children}</span>
 }
 
 function Disc({ C, Icon }: { C: NanTheme; Icon: ElementType }) {
@@ -69,7 +69,7 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
             boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04)',
           }}
     >
-      {!bare && <h2 style={{ margin: 0, padding: '14px 16px 6px', fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.01em' }}>Accounts</h2>}
+      {!bare && <h2 style={{ margin: 0, padding: '14px 16px 6px', fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em' }}>Accounts</h2>}
 
       <Row
         C={C} divider={false} label="USDC balance on Arc"
@@ -88,7 +88,7 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
           C={C} divider onClick={onLocal}
           label={onLocal ? `Portfolio value in ${local.code}. Open cash out` : `Portfolio value in ${local.code}`}
           icon={
-            <span style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr2}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 600 }}>
+            <span style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr2}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>
               {local.code.slice(0, 3)}
             </span>
           }
@@ -106,7 +106,7 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
       <Row
         C={C} divider onClick={onRewards} label="Rewards"
         icon={<Disc C={C} Icon={Gift} />} name="Rewards" sub="USDC"
-        right={<span style={{ fontSize: 16, fontWeight: 600, color: C.blue }}>View</span>}
+        right={<span style={{ fontSize: 14, fontWeight: 600, color: C.blue }}>View</span>}
       />
     </section>
   )

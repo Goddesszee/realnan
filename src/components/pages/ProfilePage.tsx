@@ -13,7 +13,7 @@ import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 
-const F = "var(--nan-font)"
+const F = "'Inter', -apple-system, sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
 
 type RowOpts = { key: string; icon: React.ReactElement<{ size?: number; color?: string }>; label: string; sub?: string; onClick: () => void; right?: React.ReactNode; chevron?: boolean; danger?: boolean; accent?: boolean }
@@ -101,7 +101,7 @@ export function ProfilePage() {
   )
 
   const sectionLabel = (text: string) => (
-    <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', padding: '20px 0 8px' }}>{text}</div>
+    <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', padding: '20px 0 8px' }}>{text}</div>
   )
 
   const listRow = (opts: RowOpts, last = false) => (
@@ -110,8 +110,8 @@ export function ProfilePage() {
       style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', cursor: 'pointer', borderBottom: last ? 'none' : `1px solid ${C.bdr}` }}>
       {iconCircle(opts.icon, opts.danger, opts.accent)}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 16, fontWeight: 600, color: opts.danger ? '#EF4444' : opts.accent ? C.blue : C.text }}>{opts.label}</div>
-        {opts.sub && <div style={{ fontSize: 13, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{opts.sub}</div>}
+        <div style={{ fontSize: 14, fontWeight: 600, color: opts.danger ? '#EF4444' : opts.accent ? C.blue : C.text }}>{opts.label}</div>
+        {opts.sub && <div style={{ fontSize: 12, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{opts.sub}</div>}
       </div>
       {opts.right ?? (opts.chevron === false ? null : <ChevronRight size={14} color={C.t3} />)}
     </div>
@@ -125,7 +125,7 @@ export function ProfilePage() {
 
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 80 }}>
-      <div style={{ fontSize: 18, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
+      <div style={{ fontSize: 18, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
 
       {/* Who you are */}
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: 16, display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -145,19 +145,19 @@ export function ProfilePage() {
           </button>
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {shownName ? `Hi ${shownName}` : 'Hi'}
           </div>
           {nanHandle ? (
-            <button onClick={() => setActiveView('nan-name')} style={{ background: 'none', border: 'none', padding: 0, marginTop: 2, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 4, color: C.blue, fontSize: 14, fontWeight: 600 }}>
+            <button onClick={() => setActiveView('nan-name')} style={{ background: 'none', border: 'none', padding: 0, marginTop: 2, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 4, color: C.blue, fontSize: 13, fontWeight: 600 }}>
               <AtSign size={13} strokeWidth={2.5} />{nanHandle.replace(/^@/, '')}
             </button>
           ) : (
-            <button onClick={() => setActiveView('nan-name')} style={{ background: 'none', border: 'none', padding: 0, marginTop: 2, cursor: 'pointer', fontFamily: F, color: '#F59E0B', fontSize: 14, fontWeight: 600 }}>
+            <button onClick={() => setActiveView('nan-name')} style={{ background: 'none', border: 'none', padding: 0, marginTop: 2, cursor: 'pointer', fontFamily: F, color: '#F59E0B', fontSize: 13, fontWeight: 600 }}>
               Get your NAN name
             </button>
           )}
-          {photoError && <div style={{ fontSize: 13, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
+          {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
         </div>
       </div>
 

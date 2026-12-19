@@ -45,14 +45,14 @@ export function PageLoader() {
         width: 40, height: 40, borderRadius: 11,
         background: 'var(--nan-blue)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 22, fontWeight: 700, color: '#fff',
+        fontSize: 20, fontWeight: 800, color: '#fff',
         boxShadow: '0 8px 24px rgba(22,119,255,0.30)',
         marginBottom: 4,
       }}>N</div>
       <Spinner size={22} />
       <p style={{
-        fontSize: 13, color: 'var(--nan-text-3)',
-        fontFamily: "var(--nan-font)",
+        fontSize: 12, color: 'var(--nan-text-3)',
+        fontFamily: "'Inter', sans-serif",
         letterSpacing: '0.06em', textTransform: 'uppercase',
       }}>
         loading

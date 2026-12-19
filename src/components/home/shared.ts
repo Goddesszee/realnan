@@ -2,11 +2,8 @@ import type { CSSProperties } from 'react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 
 /** Typography shared by every home dashboard section. Inter is loaded in index.html. */
-export const F = "var(--nan-font)"
+export const F = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 export const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
-
-/** The app's type scale (px). Every inline fontSize in the app uses one of these. Same values as the --nan-fs-* tokens. */
-export const FS = { micro: 12, label: 13, caption: 14, body: 16, lead: 18, title: 22, h2: 26, h1: 30, big: 34, display: 44 } as const
 
 /** Financial figures always use tabular numerals so digits line up. */
 export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
@@ -24,7 +21,7 @@ export const GAP = 'clamp(12px, 2dvh, 18px)'
 export const PAD = 'clamp(14px, 4.2vw, 20px)'
 
 /** Section title typography (medium weight, consistent everywhere). */
-export const sectionTitle: CSSProperties = { margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 }
+export const sectionTitle: CSSProperties = { margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 }
 
 /** Narrow currency symbol for an ISO code ("£" for GBP), or "" when the runtime has none. */
 export function currencySymbol(code: string): string {
@@ -35,14 +32,10 @@ export function currencySymbol(code: string): string {
   } catch { return '' }
 }
 
-/** Light mode Home: a calm grey page with softly tinted (not stark white) cards. */
-export const HOME_BG_LIGHT = '#EFEDEA'
-export const HOME_CARD_LIGHT = '#F8F7F5'
-
-/** The standard dashboard card. */
+/** The standard white dashboard card. */
 export const cardBox = (C: NanTheme): CSSProperties => ({
-  background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 16, marginBottom: 12,
-  boxShadow: 'none', fontFamily: F, boxSizing: 'border-box',
+  background: C.surf, border: C.isDark ? `1px solid ${C.bdr}` : 'none', borderRadius: R.card, padding: 16, marginBottom: 12,
+  boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)', fontFamily: F, boxSizing: 'border-box',
 })
 
 /** Mainnet explorers, same set the activity page uses. */

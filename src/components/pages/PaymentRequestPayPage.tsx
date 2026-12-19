@@ -19,12 +19,12 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
 
-const F    = "var(--nan-font)"
+const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
 const BLUE_L = 'rgba(22,119,255,0.08)'
 const BLUE_M = 'rgba(22,119,255,0.18)'
-const BG    = '#EEF2F7'
+const BG    = '#F3F4F6'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
 const BDR   = '#E5E7EB'
@@ -42,12 +42,12 @@ function StatusBanner({ req }: { req: PaymentRequest }) {
     <div style={{ background: '#e8f8ef', border: '1px solid #b6e8cb', borderRadius: 12, padding: '14px 18px', display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 24 }}>
       <CheckCircle2 size={18} color="#1a7a42" style={{ flexShrink: 0, marginTop: 1 }} />
       <div>
-        <div style={{ fontSize: 16, fontWeight: 600, color: '#1a7a42', marginBottom: 2 }}>Payment received</div>
-        <div style={{ fontSize: 13, color: '#2d6a4f' }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#1a7a42', marginBottom: 2 }}>Payment received</div>
+        <div style={{ fontSize: 12, color: '#2d6a4f' }}>
           Paid on {req.paidAt ? new Date(req.paidAt).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' }) : '-'}.
         </div>
         {req.paidTxHash && (
-          <div style={{ fontSize: 12, color: '#2d6a4f', fontFamily: MONO, marginTop: 3 }}>
+          <div style={{ fontSize: 11, color: '#2d6a4f', fontFamily: MONO, marginTop: 3 }}>
             Tx: {req.paidTxHash.slice(0, 12)}…{req.paidTxHash.slice(-8)}
           </div>
         )}
@@ -58,8 +58,8 @@ function StatusBanner({ req }: { req: PaymentRequest }) {
     <div style={{ background: '#fee8e8', border: '1px solid #f5c6c6', borderRadius: 12, padding: '14px 18px', display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 24 }}>
       <XCircle size={18} color='#c0392b' style={{ flexShrink: 0, marginTop: 1 }} />
       <div>
-        <div style={{ fontSize: 16, fontWeight: 600, color: '#c0392b' }}>Request cancelled</div>
-        <div style={{ fontSize: 13, color: '#922b21' }}>This payment request has been cancelled.</div>
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#c0392b' }}>Request cancelled</div>
+        <div style={{ fontSize: 12, color: '#922b21' }}>This payment request has been cancelled.</div>
       </div>
     </div>
   )
@@ -67,8 +67,8 @@ function StatusBanner({ req }: { req: PaymentRequest }) {
     <div style={{ background: '#f5f5f5', border: '1px solid #ddd', borderRadius: 12, padding: '14px 18px', display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 24 }}>
       <AlertCircle size={18} color='#888' style={{ flexShrink: 0, marginTop: 1 }} />
       <div>
-        <div style={{ fontSize: 16, fontWeight: 600, color: '#555' }}>Request expired</div>
-        <div style={{ fontSize: 13, color: '#777' }}>The due date for this request has passed.</div>
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#555' }}>Request expired</div>
+        <div style={{ fontSize: 12, color: '#777' }}>The due date for this request has passed.</div>
       </div>
     </div>
   )
@@ -94,7 +94,7 @@ function MethodTab({
       }}
     >
       <div style={{ color: active ? BLUE : '#aaa', transition: 'color 0.15s' }}>{icon}</div>
-      <span style={{ fontSize: 12, fontWeight: active ? 700 : 500, fontFamily: F, letterSpacing: '0.01em' }}>{label}</span>
+      <span style={{ fontSize: 11, fontWeight: active ? 700 : 500, fontFamily: F, letterSpacing: '0.01em' }}>{label}</span>
     </button>
   )
 }
@@ -164,13 +164,13 @@ function WalletPanel({
   if (!isConnected) {
     return (
       <div style={{ textAlign: 'center', padding: '8px 0 4px' }}>
-        <p style={{ fontSize: 14, color: '#6B7280', marginBottom: 16, lineHeight: 1.5 }}>
+        <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 16, lineHeight: 1.5 }}>
           Connect any EVM wallet to pay instantly with USDC on Arc.
         </p>
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <ConnectKitButton />
         </div>
-        <p style={{ fontSize: 12, color: '#9CA3AF', marginTop: 14 }}>
+        <p style={{ fontSize: 11, color: '#9CA3AF', marginTop: 14 }}>
           MetaMask, Coinbase Wallet, WalletConnect, and more
         </p>
       </div>
@@ -179,7 +179,7 @@ function WalletPanel({
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, color: '#666', marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#666', marginBottom: 14 }}>
         <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10B981', display: 'inline-block', flexShrink: 0 }} />
         Connected: {address!.slice(0, 10)}…{address!.slice(-6)}
       </div>
@@ -187,7 +187,7 @@ function WalletPanel({
       {onWrongChain && (
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: '#fff8e1', border: '1px solid #ffe082', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
           <AlertCircle size={14} color='#b45309' style={{ flexShrink: 0, marginTop: 1 }} />
-          <span style={{ fontSize: 13, color: '#b45309' }}>
+          <span style={{ fontSize: 12, color: '#b45309' }}>
             Wrong network. Click Pay to switch to Arc automatically.
           </span>
         </div>
@@ -196,7 +196,7 @@ function WalletPanel({
       {writeError && (
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: '#fee8e8', border: '1px solid #f5c6c6', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
           <AlertCircle size={14} color='#c0392b' style={{ flexShrink: 0, marginTop: 1 }} />
-          <span style={{ fontSize: 13, color: '#c0392b' }}>
+          <span style={{ fontSize: 12, color: '#c0392b' }}>
             {writeError.message?.includes('rejected') ? 'Rejected in wallet.' : 'Transaction failed. Please try again.'}
           </span>
         </div>
@@ -208,7 +208,7 @@ function WalletPanel({
         style={{
           width: '100%', height: 52, borderRadius: 14,
           background: isDisabled ? '#d0d0d0' : BLUE,
-          border: 'none', color: '#fff', fontSize: 18, fontWeight: 600,
+          border: 'none', color: '#fff', fontSize: 16, fontWeight: 700,
           cursor: isDisabled ? 'not-allowed' : 'pointer', fontFamily: F,
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           boxShadow: isDisabled ? 'none' : '0 4px 20px rgba(22,119,255,0.28)',
@@ -230,7 +230,7 @@ function WalletPanel({
       </button>
 
       {writeError && (
-        <button onClick={() => { reset(); setPaying(false) }} style={{ marginTop: 8, width: '100%', height: 40, borderRadius: 12, background: 'none', border: '1px solid #ddd', color: '#555', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+        <button onClick={() => { reset(); setPaying(false) }} style={{ marginTop: 8, width: '100%', height: 40, borderRadius: 12, background: 'none', border: '1px solid #ddd', color: '#555', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
           Try again
         </button>
       )}
@@ -251,7 +251,7 @@ function QrPanel({ req }: { req: PaymentRequest }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, padding: '8px 0' }}>
       {addr ? (
         <>
-          <div style={{ background: '#EEF2F7', border: '1px solid #e8e8e8', borderRadius: 16, padding: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
+          <div style={{ background: '#fff', border: '1px solid #e8e8e8', borderRadius: 16, padding: 16, boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
             <QRCodeSVG
               value={qrValue}
               size={188}
@@ -261,23 +261,23 @@ function QrPanel({ req }: { req: PaymentRequest }) {
             />
           </div>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 14, fontWeight: 600, color: '#111', marginBottom: 4 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#111', marginBottom: 4 }}>
               Scan with your wallet app
             </div>
-            <div style={{ fontSize: 13, color: '#888', lineHeight: 1.5 }}>
+            <div style={{ fontSize: 12, color: '#888', lineHeight: 1.5 }}>
               Open MetaMask, Trust Wallet, or any EVM wallet.<br />
               Tap <strong>Scan</strong> and point at this code.
             </div>
           </div>
           <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 10, padding: '8px 14px', width: '100%', textAlign: 'center' }}>
-            <div style={{ fontSize: 12, color: '#1677FF', marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Pre-fills amount</div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-blue)', fontFamily: MONO }}>
+            <div style={{ fontSize: 10, color: '#1677FF', marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Pre-fills amount</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--nan-blue)', fontFamily: MONO }}>
               {fmt(req.amount)} {req.currency}
             </div>
           </div>
         </>
       ) : (
-        <div style={{ textAlign: 'center', padding: '24px 0', color: '#aaa', fontSize: 14 }}>
+        <div style={{ textAlign: 'center', padding: '24px 0', color: '#aaa', fontSize: 13 }}>
           <AlertCircle size={32} color='#ddd' style={{ marginBottom: 10 }} />
           <div>No wallet address on this request.</div>
         </div>
@@ -312,17 +312,17 @@ function CopyPanel({ req }: { req: PaymentRequest }) {
       <div style={{ background: SURF2, borderRadius: 12, padding: '14px 16px', border: `1px solid ${BDR}`, boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
         {steps.map(s => (
           <div key={s.n} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: s.n !== '3' ? 10 : 0 }}>
-            <span style={{ width: 20, height: 20, borderRadius: '50%', background: BLUE, color: '#fff', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>{s.n}</span>
-            <span style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.4 }}>{s.text}</span>
+            <span style={{ width: 20, height: 20, borderRadius: '50%', background: BLUE, color: '#fff', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>{s.n}</span>
+            <span style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.4 }}>{s.text}</span>
           </div>
         ))}
       </div>
 
       {/* Amount row */}
       <div>
-        <div style={{ fontSize: 12, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Amount</div>
+        <div style={{ fontSize: 11, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Amount</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ flex: 1, background: SURF2, border: `1px solid ${BDR}`, borderRadius: 10, padding: '10px 14px', fontFamily: MONO, fontSize: 16, fontWeight: 600, color: '#111827' }}>
+          <div style={{ flex: 1, background: SURF2, border: `1px solid ${BDR}`, borderRadius: 10, padding: '10px 14px', fontFamily: MONO, fontSize: 15, fontWeight: 700, color: '#111827' }}>
             {fmt(req.amount)} {req.currency}
           </div>
           <button onClick={() => copy(`${req.amount}`, 'amt')}
@@ -337,10 +337,10 @@ function CopyPanel({ req }: { req: PaymentRequest }) {
 
       {/* Address row */}
       <div>
-        <div style={{ fontSize: 12, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Recipient address (USDC · Arc)</div>
+        <div style={{ fontSize: 11, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Recipient address (USDC · Arc)</div>
         {addr ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ flex: 1, background: SURF2, border: `1px solid ${BDR}`, borderRadius: 10, padding: '10px 14px', fontFamily: MONO, fontSize: 13, color: '#111827', wordBreak: 'break-all', lineHeight: 1.5 }}>
+            <div style={{ flex: 1, background: SURF2, border: `1px solid ${BDR}`, borderRadius: 10, padding: '10px 14px', fontFamily: MONO, fontSize: 12, color: '#111827', wordBreak: 'break-all', lineHeight: 1.5 }}>
               {addr}
             </div>
             <button onClick={() => copy(addr, 'addr')}
@@ -352,11 +352,11 @@ function CopyPanel({ req }: { req: PaymentRequest }) {
             </button>
           </div>
         ) : (
-          <div style={{ fontSize: 14, color: '#6B7280', padding: '10px 0' }}>No address provided on this request.</div>
+          <div style={{ fontSize: 13, color: '#6B7280', padding: '10px 0' }}>No address provided on this request.</div>
         )}
       </div>
 
-      <div style={{ fontSize: 12, color: '#9CA3AF', textAlign: 'center', paddingTop: 4 }}>
+      <div style={{ fontSize: 11, color: '#9CA3AF', textAlign: 'center', paddingTop: 4 }}>
         After sending, share the transaction hash with the requester to confirm payment.
       </div>
     </div>
@@ -368,7 +368,7 @@ function CardPanel({ req }: { req: PaymentRequest }) {
   const addr = req.creatorAddress ?? ''
   const label = req.creatorName || req.title || 'recipient'
   if (!addr) return (
-    <div style={{ textAlign: 'center', fontSize: 14, color: '#6B7280', padding: '10px 0' }}>
+    <div style={{ textAlign: 'center', fontSize: 13, color: '#6B7280', padding: '10px 0' }}>
       No recipient address on this request.
     </div>
   )
@@ -399,8 +399,8 @@ function NanPanel({ req }: { req: PaymentRequest }) {
         justifyContent: 'center', margin: '0 auto 14px' }}>
         <CheckCircle2 size={26} color='#10B981' />
       </div>
-      <div style={{ fontSize: 18, fontWeight: 600, color: '#111827', marginBottom: 6 }}>Thanks!</div>
-      <div style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.5 }}>
+      <div style={{ fontSize: 16, fontWeight: 700, color: '#111827', marginBottom: 6 }}>Thanks!</div>
+      <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.5 }}>
         Your payment is on its way to {req.creatorName || 'the recipient'}.
       </div>
     </div>
@@ -419,23 +419,23 @@ function NanPanel({ req }: { req: PaymentRequest }) {
           </svg>
         </div>
         <div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: '#111827', marginBottom: 2 }}>Pay with your NAN wallet</div>
-          <div style={{ fontSize: 13, color: '#6B7280' }}>Send directly from your NAN account</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', marginBottom: 2 }}>Pay with your NAN wallet</div>
+          <div style={{ fontSize: 12, color: '#6B7280' }}>Send directly from your NAN account</div>
         </div>
       </div>
 
       {/* Summary */}
       <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 12, padding: '14px 16px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 13, color: '#6B7280' }}>To</span>
-          <span style={{ fontSize: 14, fontWeight: 600, color: '#111827', overflow: 'hidden',
+          <span style={{ fontSize: 12, color: '#6B7280' }}>To</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: '#111827', overflow: 'hidden',
             textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '60%', textAlign: 'right' }}>
             {handle ? `@${handle}` : req.creatorName || (req.creatorAddress ? `${req.creatorAddress.slice(0,10)}…${req.creatorAddress.slice(-6)}` : 'Recipient')}
           </span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, borderTop: `1px solid ${BDR}` }}>
-          <span style={{ fontSize: 13, color: '#6B7280' }}>Amount</span>
-          <span style={{ fontSize: 18, fontWeight: 600, color: BLUE }}>{fmt(req.amount)} {req.currency}</span>
+          <span style={{ fontSize: 12, color: '#6B7280' }}>Amount</span>
+          <span style={{ fontSize: 16, fontWeight: 800, color: BLUE }}>{fmt(req.amount)} {req.currency}</span>
         </div>
       </div>
 
@@ -449,9 +449,9 @@ function NanPanel({ req }: { req: PaymentRequest }) {
         ].map((step, i) => (
           <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <div style={{ width: 20, height: 20, borderRadius: '50%', background: BLUE, color: '#fff',
-              fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center',
+              fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center',
               justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>{i + 1}</div>
-            <div style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.4 }}>{step}</div>
+            <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.4 }}>{step}</div>
           </div>
         ))}
       </div>
@@ -461,19 +461,19 @@ function NanPanel({ req }: { req: PaymentRequest }) {
         <a href={nanUrl} target="_blank" rel="noopener noreferrer"
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             height: 54, borderRadius: 14, background: BLUE, color: '#fff',
-            fontSize: 16, fontWeight: 600, textDecoration: 'none',
+            fontSize: 15, fontWeight: 700, textDecoration: 'none',
             boxShadow: '0 4px 24px rgba(0,102,255,0.35)' }}>
           Open NAN to pay <ChevronRight size={17} />
         </a>
       ) : (
-        <div style={{ fontSize: 14, color: '#DC2626', textAlign: 'center' }}>No wallet address on this request.</div>
+        <div style={{ fontSize: 13, color: '#DC2626', textAlign: 'center' }}>No wallet address on this request.</div>
       )}
 
       {/* Already paid */}
       <button onClick={() => setPaid(true)}
         style={{ width: '100%', height: 44, background: 'rgba(16,185,129,0.08)',
           border: '1px solid rgba(16,185,129,0.20)', borderRadius: 12,
-          color: '#16A34A', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+          color: '#16A34A', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F,
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
         <CheckCircle2 size={15} /> I've paid
       </button>
@@ -618,8 +618,8 @@ export function PaymentRequestPayPage({
             <AlertCircle size={24} color='#EF4444' />
           </div>
           <div style={{ marginBottom: 16 }}><NanLogo height={20} /></div>
-          <h2 style={{ fontSize: 22, fontWeight: 700, color: '#111827', marginBottom: 8 }}>Request not found</h2>
-          <p style={{ fontSize: 16, color: '#6B7280', lineHeight: 1.6 }}>
+          <h2 style={{ fontSize: 20, fontWeight: 800, color: '#111827', marginBottom: 8 }}>Request not found</h2>
+          <p style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.6 }}>
             This payment link is invalid or has expired. Contact the person who sent it.
           </p>
         </div>
@@ -638,20 +638,20 @@ export function PaymentRequestPayPage({
           <div style={{ width: 76, height: 76, borderRadius: '50%', background: '#DCFCE7', border: '2px solid #86EFAC', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
             <CheckCircle2 size={34} color='#10B981' />
           </div>
-          <h2 style={{ fontSize: 26, fontWeight: 700, color: '#111827', letterSpacing: '-0.03em', marginBottom: 8 }}>Payment sent!</h2>
-          <p style={{ fontSize: 16, color: '#6B7280', lineHeight: 1.6, marginBottom: 24 }}>
+          <h2 style={{ fontSize: 26, fontWeight: 800, color: '#111827', letterSpacing: '-0.03em', marginBottom: 8 }}>Payment sent!</h2>
+          <p style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.6, marginBottom: 24 }}>
             You successfully paid <strong style={{ color: '#111827' }}>{fmt(req.amount)} {req.currency}</strong><br />for "{req.title}".
           </p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
             <a href={`https://explorer.arc.io/tx/${successHash}`} target="_blank" rel="noreferrer"
               style={{ flex: 1, height: 46, borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                fontSize: 14, color: BLUE, fontWeight: 600, textDecoration: 'none' }}>
+                fontSize: 13, color: BLUE, fontWeight: 600, textDecoration: 'none' }}>
               <ExternalLink size={13} /> View tx
             </a>
             <button onClick={() => shareReceipt(successHash)}
               style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none',
-                color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+                color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                 boxShadow: '0 4px 16px rgba(0,102,255,0.30)' }}>
               <Share2 size={13} /> Share receipt
@@ -660,7 +660,7 @@ export function PaymentRequestPayPage({
         </div>
         <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 6, opacity: 0.35 }}>
           <NanLogo height={13} />
-          <span style={{ fontSize: 12, color: '#6B7280', fontFamily: F }}>Powered by NAN</span>
+          <span style={{ fontSize: 11, color: '#6B7280', fontFamily: F }}>Powered by NAN</span>
         </div>
       </div>
     )
@@ -677,11 +677,11 @@ export function PaymentRequestPayPage({
         <div style={{ background: BLUE, padding: '18px 24px', borderRadius: '24px 24px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <NanLogo height={22} />
-            <span style={{ fontSize: 14, fontWeight: 600, color: '#fff', letterSpacing: '-0.01em' }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: '#fff', letterSpacing: '-0.01em' }}>
               {isQuickInvoice ? 'Payment Request' : 'Payment Request'}
             </span>
           </div>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.90)', fontFamily: MONO, letterSpacing: '0.04em' }}>Arc</span>
+          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.90)', fontFamily: MONO, letterSpacing: '0.04em' }}>Arc</span>
         </div>
 
         {/* Request info */}
@@ -689,33 +689,33 @@ export function PaymentRequestPayPage({
 
           {/* From */}
           <div style={{ marginBottom: 20 }}>
-            <div style={{ fontSize: 12, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
+            <div style={{ fontSize: 11, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
               Payment request from
             </div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#111827', letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ fontSize: 20, fontWeight: 800, color: '#111827', letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {req.creatorName || req.title || (req.creatorAddress ? `${req.creatorAddress.slice(0, 10)}…${req.creatorAddress.slice(-6)}` : 'NAN User')}
             </div>
             {(req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle && (
-              <div style={{ fontSize: 14, color: 'var(--nan-blue)', fontWeight: 600, marginTop: 2 }}>@{(req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle}</div>
+              <div style={{ fontSize: 13, color: 'var(--nan-blue)', fontWeight: 700, marginTop: 2 }}>@{(req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle}</div>
             )}
             {req.recipientName && req.recipientName !== req.creatorName && (
-              <div style={{ fontSize: 14, color: '#6B7280', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{req.recipientName}</div>
+              <div style={{ fontSize: 13, color: '#6B7280', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{req.recipientName}</div>
             )}
           </div>
 
           {/* Amount hero */}
           <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 14, padding: '20px 22px', marginBottom: 20, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
             <div>
-              <div style={{ fontSize: 12, color: '#1677FF', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 600 }}>Amount due</div>
-              <div style={{ fontSize: 44, fontWeight: 700, color: '#111827', letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
+              <div style={{ fontSize: 11, color: '#1677FF', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 600 }}>Amount due</div>
+              <div style={{ fontSize: 40, fontWeight: 800, color: '#111827', letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
                 {fmt(req.amount)}
               </div>
-              <div style={{ fontSize: 16, color: BLUE, fontWeight: 600, marginTop: 4 }}>{req.currency}</div>
+              <div style={{ fontSize: 15, color: BLUE, fontWeight: 700, marginTop: 4 }}>{req.currency}</div>
             </div>
             {req.dueDate && isActive && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, padding: '6px 10px' }}>
                 <Clock size={12} color='#F59E0B' />
-                <span style={{ fontSize: 12, color: '#F59E0B', fontWeight: 600 }}>
+                <span style={{ fontSize: 11, color: '#F59E0B', fontWeight: 600 }}>
                   Due {new Date(req.dueDate).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
                 </span>
               </div>
@@ -729,8 +729,8 @@ export function PaymentRequestPayPage({
             ...(req.reference  ? [{ label: 'Reference', value: req.reference }] : []),
           ] as { label: string; value: string }[]).map(({ label, value }, i, arr) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '9px 0', borderBottom: i < arr.length - 1 ? `1px solid ${BDR}` : 'none', gap: 12 }}>
-              <span style={{ fontSize: 14, color: '#6B7280', whiteSpace: 'nowrap', flexShrink: 0 }}>{label}</span>
-              <span style={{ fontSize: 14, fontWeight: 600, color: '#111827', textAlign: 'right' }}>{value}</span>
+              <span style={{ fontSize: 13, color: '#6B7280', whiteSpace: 'nowrap', flexShrink: 0 }}>{label}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: '#111827', textAlign: 'right' }}>{value}</span>
             </div>
           ))}
 
@@ -747,7 +747,7 @@ export function PaymentRequestPayPage({
             {/* Divider */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 20px' }}>
               <div style={{ flex: 1, height: 1, background: BDR }} />
-              <span style={{ fontSize: 12, color: '#9CA3AF', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.07em' }}>No account needed</span>
+              <span style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.07em' }}>No account needed</span>
               <div style={{ flex: 1, height: 1, background: BDR }} />
             </div>
 
@@ -756,7 +756,7 @@ export function PaymentRequestPayPage({
               <MethodTab icon={<CreditCard size={18} />} label="Card"       active={method === 'card'}      onClick={() => setMethod('card')} />
               <MethodTab icon={<Wallet size={18} />}     label="Wallet"     active={method === 'wallet'}   onClick={() => setMethod('wallet')} />
               <MethodTab icon={<Globe size={18} />}      label="Any chain"  active={method === 'universal'} onClick={() => setMethod('universal')} />
-              <MethodTab icon={<span style={{ fontSize: 16, fontWeight: 600, lineHeight: 1 }}>N</span>} label="NAN" active={method === 'nan'} onClick={() => setMethod('nan')} />
+              <MethodTab icon={<span style={{ fontSize: 14, fontWeight: 800, lineHeight: 1 }}>N</span>} label="NAN" active={method === 'nan'} onClick={() => setMethod('nan')} />
             </div>
 
             {/* Secondary: QR + Copy */}
@@ -765,7 +765,7 @@ export function PaymentRequestPayPage({
                 style={{ flex: '1 1 auto', minWidth: 0, padding: '0 8px', whiteSpace: 'nowrap', height: 36, borderRadius: 10, cursor: 'pointer', fontFamily: F,
                   background: method === 'qr' ? BLUE_L : SURF2,
                   border: `1px solid ${method === 'qr' ? 'rgba(0,102,255,0.35)' : BDR}`,
-                  color: method === 'qr' ? BLUE : '#8A8F9E', fontSize: 13, fontWeight: 600,
+                  color: method === 'qr' ? BLUE : '#8A8F9E', fontSize: 12, fontWeight: 600,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
                 <Smartphone size={13} /> Scan QR
               </button>
@@ -773,7 +773,7 @@ export function PaymentRequestPayPage({
                 style={{ flex: '1 1 auto', minWidth: 0, padding: '0 8px', whiteSpace: 'nowrap', height: 36, borderRadius: 10, cursor: 'pointer', fontFamily: F,
                   background: method === 'copy' ? BLUE_L : SURF2,
                   border: `1px solid ${method === 'copy' ? 'rgba(0,102,255,0.35)' : BDR}`,
-                  color: method === 'copy' ? BLUE : '#8A8F9E', fontSize: 13, fontWeight: 600,
+                  color: method === 'copy' ? BLUE : '#8A8F9E', fontSize: 12, fontWeight: 600,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
                 <Copy size={13} /> Copy address
               </button>
@@ -797,7 +797,7 @@ export function PaymentRequestPayPage({
       {/* Powered by NAN footer */}
       <div style={{ marginTop: 24, display: 'flex', alignItems: 'center', gap: 7, opacity: 0.35 }}>
         <NanLogo height={14} />
-        <span style={{ fontSize: 12, color: '#6B7280', fontFamily: F }}>Powered by NAN · Circle · Arc</span>
+        <span style={{ fontSize: 11, color: '#6B7280', fontFamily: F }}>Powered by NAN · Circle · Arc</span>
       </div>
 
       {/* Spinner animation */}

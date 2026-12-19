@@ -9,7 +9,7 @@ import { useAccount } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useReferral } from '../../hooks/useReferral'
 
-const F    = "var(--nan-font)"
+const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 // ── Balloon confetti ───────────────────────────────────────────────────────────
@@ -178,7 +178,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
 
   const claimable = parseFloat(data?.claimable ?? '0')
   const hasReward  = claimable > 0
-  const pageBg = C.isDark ? C.bg : '#EEF2F7'
+  const pageBg = C.isDark ? C.bg : '#F1F4F9'
   const cardLook = { border: C.isDark ? `1px solid ${C.bdr}` : 'none', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)', borderRadius: 20 } as const
 
   return (
@@ -201,16 +201,16 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
               <ArrowLeft size={18} />
             </button>
             <div style={{ minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>Rewards</h1>
-              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Earn USDC by referring friends</div>
+              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>Rewards</h1>
+              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Earn USDC by referring friends</div>
             </div>
           </div>
           {!loading && !claimed && (
             <div style={{ marginTop: 20, textAlign: 'center' }}>
-              <div style={{ fontSize: 16, color: 'rgba(255,255,255,0.82)' }}>Available to claim</div>
+              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.82)' }}>Available to claim</div>
               <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
                 <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>${data?.claimable ?? '0.00'}</span>
-                <span style={{ fontSize: 16, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>USDC</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>USDC</span>
               </div>
             </div>
           )}
@@ -218,21 +218,21 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
 
         <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) max(16px, calc((100vw - 560px) / 2)) max(40px, env(safe-area-inset-bottom))', background: pageBg, borderRadius: '28px 28px 0 0', minHeight: 'calc(100% - 140px)', boxSizing: 'border-box' }}>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '40px 0', color: C.t3, fontSize: 16 }}>Loading…</div>
+          <div style={{ textAlign: 'center', padding: '40px 0', color: C.t3, fontSize: 14 }}>Loading…</div>
         ) : claimed ? (
           /* ── SUCCESS STATE ── */
           <div style={{ textAlign: 'center', padding: '20px 0 10px' }}>
             <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <CheckCircle2 size={36} color="#10B981" />
             </div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: C.text, marginBottom: 6, letterSpacing: '-0.03em' }}>
+            <div style={{ fontSize: 22, fontWeight: 800, color: C.text, marginBottom: 6, letterSpacing: '-0.03em' }}>
               ${claimed.amount} USDC requested
             </div>
-            <div style={{ fontSize: 16, color: C.t2, marginBottom: 8, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 14, color: C.t2, marginBottom: 8, lineHeight: 1.5 }}>
               Your payout is waiting for admin approval.<br />Approved payouts are paid monthly{data?.nextPayout ? `. Next on ${new Date(data.nextPayout).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.
             </div>
             <div style={{ marginTop: 28 }}>
-              <button onClick={onClose} style={{ width: '100%', padding: '13px', borderRadius: 12, background: C.blue, border: 'none', color: '#fff', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+              <button onClick={onClose} style={{ width: '100%', padding: '13px', borderRadius: 12, background: C.blue, border: 'none', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
                 Done
               </button>
             </div>
@@ -251,21 +251,21 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                     { label: 'Paid out',       val: `$${data.claimed}` },
                   ].map(({ label, val }) => (
                     <div key={label} style={{ background: C.surf, ...cardLook, padding: '14px 16px' }}>
-                      <div style={{ fontSize: 14, color: C.t2 }}>{label}</div>
+                      <div style={{ fontSize: 13, color: C.t2 }}>{label}</div>
                       <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{val}</div>
                     </div>
                   ))}
                 </div>
-                <div style={{ fontSize: 14, color: C.t2, lineHeight: 1.55, marginBottom: 14, textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.55, marginBottom: 14, textAlign: 'center' }}>
                   {(data.pendingFriends ?? 0) > 0 && <>{data.pendingFriends} friend{data.pendingFriends === 1 ? '' : 's'} joined. You earn ${data.rewardUsd ?? 1} when they make a ${data.minTxUsd ?? 100} transfer.<br /></>}
                   Payouts are approved by an admin and paid monthly{data.nextPayout ? ` (next: ${new Date(data.nextPayout).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })})` : ''}.
                 </div>
                 {(data.claims ?? []).length > 0 && (
                   <div style={{ background: C.surf, ...cardLook, padding: '6px 16px', marginBottom: 14 }}>
                     {(data.claims ?? []).slice(0, 3).map(c => (
-                      <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', fontSize: 13, color: C.t2 }}>
-                        <span style={{ fontFamily: MONO, color: C.text, fontWeight: 600 }}>${c.amount}</span>
-                        <span style={{ fontWeight: 600, color: c.status === 'paid' ? '#10B981' : c.status === 'rejected' ? '#EF4444' : c.status === 'approved' ? C.blue : C.t3, textTransform: 'capitalize' }}>{c.status === 'pending' ? 'Awaiting approval' : c.status}</span>
+                      <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', fontSize: 12, color: C.t2 }}>
+                        <span style={{ fontFamily: MONO, color: C.text, fontWeight: 700 }}>${c.amount}</span>
+                        <span style={{ fontWeight: 700, color: c.status === 'paid' ? '#10B981' : c.status === 'rejected' ? '#EF4444' : c.status === 'approved' ? C.blue : C.t3, textTransform: 'capitalize' }}>{c.status === 'pending' ? 'Awaiting approval' : c.status}</span>
                       </div>
                     ))}
                   </div>
@@ -274,7 +274,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
             )}
 
             {error && (
-              <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.20)', borderRadius: 10, padding: '9px 12px', fontSize: 14, color: '#EF4444', marginBottom: 12 }}>
+              <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.20)', borderRadius: 10, padding: '9px 12px', fontSize: 13, color: '#EF4444', marginBottom: 12 }}>
                 {error}
               </div>
             )}
@@ -287,7 +287,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                   width: '100%', height: 52, borderRadius: 26,
                   background: claiming ? C.surf2 : C.blue,
                   border: 'none', color: claiming ? C.t2 : '#fff',
-                  fontSize: 16, fontWeight: 600, cursor: claiming ? 'not-allowed' : 'pointer',
+                  fontSize: 15, fontWeight: 600, cursor: claiming ? 'not-allowed' : 'pointer',
                   fontFamily: F, letterSpacing: '-0.01em',
                   boxShadow: claiming ? 'none' : '0 8px 20px rgba(22,119,255,0.28)',
                   transition: 'all 0.15s',
@@ -297,8 +297,8 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
               </button>
             ) : (
               <div style={{ textAlign: 'center', padding: '0 0 2px' }}>
-                <div style={{ fontSize: 18, fontWeight: 600, color: C.text, marginBottom: 4 }}>No rewards yet</div>
-                <div style={{ fontSize: 14, color: C.t3, lineHeight: 1.5, marginBottom: 14 }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 4 }}>No rewards yet</div>
+                <div style={{ fontSize: 13, color: C.t3, lineHeight: 1.5, marginBottom: 14 }}>
                   Share your referral link with friends.<br />
                   You earn <strong style={{ color: C.blue }}>$1 USDC</strong> when a friend joins through your link and makes a $100 transfer.
                 </div>
@@ -318,10 +318,10 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                     }}>
                       <AtSign size={22} color={C.blue} />
                     </div>
-                    <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>
                       Claim your NAN name first
                     </div>
-                    <div style={{ fontSize: 13, color: C.t3, lineHeight: 1.55, marginBottom: 16 }}>
+                    <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.55, marginBottom: 16 }}>
                       Your NAN name becomes your unique referral link. Easy to share and instantly recognisable.
                     </div>
                     <button
@@ -329,7 +329,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                       style={{
                         width: '100%', padding: '13px', borderRadius: 12,
                         background: C.blue, border: 'none', color: '#fff',
-                        fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+                        fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F,
                         letterSpacing: '-0.01em',
                       }}
                     >
@@ -345,8 +345,8 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
                     }}>
                       <div style={{ textAlign: 'left', minWidth: 0 }}>
-                        <div style={{ fontSize: 12, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Your code</div>
-                        <div style={{ fontSize: 22, fontWeight: 700, color: C.blue, letterSpacing: '0.04em' }}>{nanCode}</div>
+                        <div style={{ fontSize: 10, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Your code</div>
+                        <div style={{ fontSize: 20, fontWeight: 700, color: C.blue, letterSpacing: '0.04em' }}>{nanCode}</div>
                       </div>
                       <button
                         onClick={() => {
@@ -367,7 +367,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                       style={{
                         width: '100%', height: 52, borderRadius: 26,
                         background: C.blue, border: 'none', color: '#fff',
-                        fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+                        fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F,
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                         boxShadow: '0 8px 20px rgba(22,119,255,0.28)',
                       }}
