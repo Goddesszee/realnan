@@ -1,12 +1,13 @@
-import type { ElementType, ReactNode } from 'react'
+import { useState, type ElementType, type ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, CalendarSync, HandCoins, Plus, ReceiptText, Send, ShieldCheck } from 'lucide-react'
+import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, CalendarSync, Ellipsis, HandCoins, Plus, ReceiptText, Send, ShieldCheck } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, GAP, HOME_BG_LIGHT, HOME_CARD_LIGHT, NUM, PAD, cardBox } from './shared'
 import { HomeHeader } from './HomeHeader'
 import { AgentRobot } from '../pages/AgentRobot'
 import { InsightCards, type Insight, type Period } from './InsightCards'
+import { AccountsSheet } from './AccountsSheet'
 import { PayLinkCard } from './PayLinkCard'
 import { TransactionsPreview } from './TransactionsPreview'
 
@@ -81,6 +82,7 @@ function Tile({ C, Icon, label, color, onClick, avatar }: { C: NanTheme; Icon?: 
  */
 export function HomeCalm(p: Props) {
   const { C } = p
+  const [moreOpen, setMoreOpen] = useState(false)
   const card = { ...cardBox(C), background: cardBg(C), marginBottom: GAP, padding: PAD }
   const HERO = 'rgba(255,255,255,'
   return (
@@ -126,7 +128,6 @@ export function HomeCalm(p: Props) {
         <Round C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={p.emptyBalance} />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
-        <Round C={C} Icon={ShieldCheck} label="Sell safely" onClick={() => p.go('safe-sale')} />
       </div>
 
       {p.emptyBalance && (
@@ -155,8 +156,8 @@ export function HomeCalm(p: Props) {
       <div role="group" aria-label="Shortcuts" style={{ display: 'flex', gap: 6, padding: `8px 4px ${GAP}` }}>
         <Tile C={C} Icon={ReceiptText} label="Invoices" color={C.text} onClick={() => p.go('invoices')} />
         <Tile C={C} Icon={CalendarSync} label="Recurring" color={C.text} onClick={() => p.go('recurring')} />
-        <Tile C={C} Icon={HandCoins} label="Payroll" color={C.text} onClick={() => p.go('payroll')} />
         <Tile C={C} label="NAN AI" color={C.text} onClick={() => p.go('agent')} avatar={<AgentRobot size={40} label="NAN AI" />} />
+        <Tile C={C} Icon={Ellipsis} label="More" color={C.text} onClick={() => setMoreOpen(true)} />
       </div>
 
       {/* History */}
@@ -167,6 +168,26 @@ export function HomeCalm(p: Props) {
       {/* Insights keep their original design */}
       <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} />
       </div>
+
+      {moreOpen && (
+        <AccountsSheet C={C} title="More" onClose={() => setMoreOpen(false)}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {([
+              { Icon: ShieldCheck, label: 'Sell safely', sub: 'Get paid with payment protection', view: 'safe-sale' },
+              { Icon: HandCoins, label: 'Payroll', sub: 'Pay several people at once', view: 'payroll' },
+            ] as const).map(({ Icon, label, sub, view }) => (
+              <button key={view} onClick={() => { setMoreOpen(false); p.go(view) }} className="nan-home-hit" style={{ ...card, marginBottom: 0, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 14px' }}>
+                <span style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, background: C.surf2, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.75} /></span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>{label}</span>
+                  <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>{sub}</span>
+                </span>
+                <ChevronRight size={16} color={C.t3} />
+              </button>
+            ))}
+          </div>
+        </AccountsSheet>
+      )}
     </div>
   )
 }
