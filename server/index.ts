@@ -961,48 +961,6 @@ async function circleTransfer(opts: {
   return { txId: response.data?.id ?? genToken(8) }
 }
 
-async function openaiChat(apiKey: string, message: string, usdcBal: string, walletAddress: string): Promise<string> {
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'gpt-4o-mini',
-      messages: [
-        {
-          role: 'system',
-          content: `You are the NAN AI assistant — a helpful financial and shopping agent. The user's wallet address is ${walletAddress} and they have ${usdcBal} USDC available. Help them find products, answer questions about payments, and manage their wallet. Be concise and friendly. Never ask for private keys or seed phrases.`,
-        },
-        { role: 'user', content: message },
-      ],
-      max_tokens: 300,
-    }),
-  })
-  const data = await res.json() as { choices?: Array<{ message: { content: string } }>; error?: { message: string } }
-  if (data.error) throw new Error(data.error.message)
-  return data.choices?.[0]?.message?.content ?? 'Sorry, I could not process that.'
-}
-
-async function groqChat(apiKey: string, message: string, usdcBal: string, walletAddress: string): Promise<string> {
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'llama-3.1-8b-instant',
-      messages: [
-        {
-          role: 'system',
-          content: `You are the NAN AI assistant. The user's wallet address is ${walletAddress} and they have ${usdcBal} USDC available. Help them find products, answer questions about payments, and help with payments and finances. Be concise and helpful. Never ask for private keys or seed phrases.`,
-        },
-        { role: 'user', content: message },
-      ],
-      max_tokens: 300,
-    }),
-  })
-  const data = await res.json() as { choices?: Array<{ message: { content: string } }>; error?: { message: string } }
-  if (data.error) throw new Error(data.error.message)
-  return data.choices?.[0]?.message?.content ?? 'Sorry, I could not process that.'
-}
-
 async function sendTransactionalEmail(to: string, subject: string, html: string) {
   const resendKey = process.env.RESEND_API_KEY
   if (resendKey) {

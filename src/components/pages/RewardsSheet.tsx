@@ -3,7 +3,7 @@
  * Shows claimable balance, a Claim button, and balloon confetti on success.
  */
 import { useState, useEffect } from 'react'
-import { ArrowLeft, Gift, CheckCircle2, Share2, Copy, Check as CheckIcon, AtSign } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Share2, Copy, Check as CheckIcon, AtSign } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAccount } from 'wagmi'
 import { useAppStore } from '../../store/appStore'

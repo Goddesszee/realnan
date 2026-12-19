@@ -85,15 +85,6 @@ function Field({ label, error, t2, red, children }: { label: string; error?: str
   )
 }
 
-function StatusBadge({ status, isQuick, statusMeta }: { status: InvoiceStatus; isQuick?: boolean; statusMeta: ReturnType<typeof makeStatusMeta> }) {
-  const m = statusMeta[status] ?? statusMeta.draft
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 20, color: m.color, background: m.bg, border: `1px solid ${m.color}22`, whiteSpace: 'nowrap' }}>
-      {isQuick && <Zap size={9} />}{m.label}
-    </span>
-  )
-}
-
 function emptyItem(): InvoiceLineItem {
   return { id: uid(), name: '', quantity: 1, unitPrice: 0 }
 }
@@ -252,14 +243,14 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
       })),
     })
     setCreated(g)
-    syncGprCreate(walletAddress, g)
+    void syncGprCreate(walletAddress, g)
     toast.success('Split bill created!')
   }
 
   const copyAll = () => {
     if (!created) return
     const text = created.splits.map(s => `${s.name}: ${buildPayLink({ id: s.id, amount: String(s.amount) }, s.uniqueToken)}`).join('\n')
-    navigator.clipboard.writeText(text).then(() => toast.success('All links copied'))
+    void navigator.clipboard.writeText(text).then(() => toast.success('All links copied')).catch(() => toast.error('Could not copy the links'))
   }
 
   if (created) return (
@@ -281,7 +272,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
             <div style={{ fontSize: 14, fontWeight: 600, color: C.TEXT }}>{s.name}</div>
             <div style={{ fontSize: 12, color: C.T3, marginTop: 2 }}>{s.amount.toFixed(2)} {currency}</div>
           </div>
-          <button onClick={() => navigator.clipboard.writeText(buildPayLink({ id: s.id, amount: String(s.amount) }, s.uniqueToken)).then(() => toast.success(`${s.name}'s link copied`))}
+          <button onClick={() => { navigator.clipboard.writeText(buildPayLink({ id: s.id, amount: String(s.amount) }, s.uniqueToken)).then(() => toast.success(`${s.name}'s link copied`)).catch(() => toast.error('Could not copy the link')) }}
             style={{ padding: '6px 12px', borderRadius: 8, background: C.SURF2, border: `1px solid ${C.BDR}`, fontSize: 12, fontWeight: 600, color: C.TEXT, cursor: 'pointer' }}>
             Copy link
           </button>
@@ -768,7 +759,6 @@ export function InvoicePage() {
         {(() => {
           const meta = STATUS_META[selected.status] ?? STATUS_META.draft
           const who = (selected.customerName || 'Customer').trim()
-          const hue = [...who].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 360
           const amountStr = selected.total.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
           return (
             <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 14, padding: '16px 16px 14px', marginBottom: 14 }}>

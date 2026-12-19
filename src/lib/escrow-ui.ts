@@ -49,9 +49,9 @@ export function orderStatus(o: ChainOrder, role: Role, now = Math.floor(Date.now
 }
 
 /** True when the person has something to do right now on this order. */
-export function needsAction(o: ChainOrder, me?: string): boolean {
+export function needsAction(o: ChainOrder, me?: string, now = Math.floor(Date.now() / 1000)): boolean {
   if (!me) return false
-  const a = orderActions(o, me)
+  const a = orderActions(o, me, now)
   return a.confirm || a.release || a.refund
 }
 

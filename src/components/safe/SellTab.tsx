@@ -90,7 +90,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
   const startOver = () => { setLink(''); setItem(''); setDesc(''); setDelivery(''); setAmount(''); setTouched(false) }
 
   const label = { display: 'block', fontSize: 13, fontWeight: 500, color: C.t2, marginBottom: 8 } as const
-  const field = (invalid = false) => ({ width: '100%', boxSizing: 'border-box', minHeight: 50, padding: '0 16px', borderRadius: 14, border: `1px solid ${invalid ? C.red : 'transparent'}`, background: C.surf2, color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }) as const
+  const field = (invalid = false) => ({ width: '100%', boxSizing: 'border-box', minHeight: 50, padding: '0 16px', borderRadius: 14, border: `1px solid ${invalid ? C.red : 'transparent'}`, background: C.isDark ? C.surf2 : 'rgba(22,119,255,0.06)', color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }) as const
   const help = (text: string, tone: 'err' | 'hint' = 'hint') => text ? <div role={tone === 'err' ? 'alert' : undefined} style={{ marginTop: 6, fontSize: 12.5, color: tone === 'err' ? C.red : C.t3, lineHeight: 1.45 }}>{text}</div> : null
   const pill = (c: Cur, text: string) => (
     <button type="button" onClick={() => { setCur(c); reset() }} aria-pressed={cur === c} style={{ height: 28, minHeight: 0, padding: '0 12px', borderRadius: 14, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 600, background: cur === c ? C.surf : 'transparent', color: cur === c ? C.blue : C.t2, boxShadow: cur === c ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{text}</button>

@@ -12,6 +12,7 @@ import { SellTab } from '../safe/SellTab'
 import { PurchasesTab } from '../safe/PurchasesTab'
 import { DisputesTab } from '../safe/DisputesTab'
 import { useEscrowOrders, useIsEscrowOwner } from '../../hooks/useEscrowOrders'
+import { needsAction } from '../../lib/escrow-ui'
 import '../home/home.css'
 
 type Tab = 'sell' | 'buy' | 'disputes'
@@ -37,10 +38,18 @@ export function SafeSalePage() {
   useEffect(() => { try { localStorage.removeItem(PENDING_KEY) } catch { /* ignore */ } }, [])
   const { orders, loading, error, reload } = useEscrowOrders()
   const isOwner = useIsEscrowOwner(address)
-  const disputeCount = orders.filter(o => o.state === 'disputed').length
+  const me = address?.toLowerCase() ?? ''
+  const isMine = (o: { buyer: string; merchant: string }) => o.buyer.toLowerCase() === me || o.merchant.toLowerCase() === me
+  // Badges only count things the person can act on, read from the chain.
+  const disputeCount = orders.filter(o => o.state === 'disputed' && (isOwner || isMine(o))).length
+  const purchaseCount = orders.filter(o => o.buyer.toLowerCase() === me && needsAction(o, address)).length
+  const saleCount = orders.filter(o => o.merchant.toLowerCase() === me && o.buyer.toLowerCase() !== me && needsAction(o, address)).length
 
-  const tabBtn = (t: Tab, label: string) => (
-    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, minWidth: 0, height: 38, minHeight: 0, padding: '0 6px', borderRadius: 12, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', background: tab === t ? C.blue : 'transparent', color: tab === t ? '#fff' : C.t2, transition: 'background .15s, color .15s' }}>{label}</button>
+  const tabBtn = (t: Tab, label: string, count = 0) => (
+    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, minWidth: 0, height: 42, minHeight: 0, padding: '0 6px', borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: tab === t ? C.blue : 'transparent', color: tab === t ? '#fff' : C.t2, boxShadow: tab === t ? '0 4px 12px rgba(22,119,255,0.28)' : 'none', transition: 'background .15s, color .15s' }}>
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+      {count > 0 && <span aria-label={`${count} need attention`} style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9, background: tab === t ? '#fff' : C.red, color: tab === t ? C.blue : '#fff', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontVariantNumeric: 'tabular-nums' }}>{count > 9 ? '9+' : count}</span>}
+    </button>
   )
   const pageBg = C.isDark ? C.bg : '#F1F4F9'
 
@@ -51,8 +60,8 @@ export function SafeSalePage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, minHeight: 0, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: '#fff' }}>Sell safely</h1>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Payments held until the buyer is happy</div>
+            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: '#fff' }}>Sell Safely</h1>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Secure payments for buyers and sellers</div>
           </div>
         </div>
       </div>
@@ -79,14 +88,14 @@ export function SafeSalePage() {
       )}
 
       <div role="tablist" aria-label="Sell safely" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 16, background: C.surf, boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)', border: C.isDark ? `1px solid ${C.bdr}` : 'none', marginBottom: 16 }}>
-        {tabBtn('sell', 'Sell')}
-        {tabBtn('buy', 'My purchases')}
-        {isOwner && tabBtn('disputes', disputeCount > 0 ? `Disputes (${disputeCount})` : 'Disputes')}
+        {tabBtn('sell', 'Sell', saleCount)}
+        {tabBtn('buy', 'My Purchases', purchaseCount)}
+        {tabBtn('disputes', 'Disputes', disputeCount)}
       </div>
 
       {tab === 'sell' && <SellTab C={C} address={address} orders={orders} loading={loading} error={error} reload={reload} />}
       {tab === 'buy' && <PurchasesTab C={C} address={address} version={version} orders={orders} loading={loading} error={error} reload={reload} />}
-      {tab === 'disputes' && isOwner && <DisputesTab C={C} orders={orders} loading={loading} error={error} reload={reload} />}
+      {tab === 'disputes' && <DisputesTab C={C} address={address} isOwner={isOwner} orders={orders} loading={loading} error={error} reload={reload} />}
       </div>
     </div>
   )

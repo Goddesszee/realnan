@@ -36,6 +36,8 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
       <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>{naira || `$${usdText}`}</div>
       {naira && <div style={{ marginTop: 2, fontSize: 13, color: C.t3 }}>About ${usdText} (USDC, a digital dollar)</div>}
       <div style={{ marginTop: 6, fontSize: 14, color: C.t2 }}>{sale.d || 'Item'} · from {shortName(sale.m)}</div>
+      {sale.x && <div style={{ marginTop: 8, fontSize: 13.5, color: C.text, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{sale.x}</div>}
+      {sale.v && <div style={{ marginTop: 6, fontSize: 13, color: C.t2, lineHeight: 1.5, overflowWrap: 'anywhere' }}><strong style={{ color: C.text, fontWeight: 600 }}>Delivery:</strong> {sale.v}</div>}
 
       <ol style={{ margin: '14px 0', padding: '12px 14px 12px 30px', borderRadius: 12, background: C.surf2, fontSize: 13, lineHeight: 1.6, color: C.t2 }}>
         <li>You pay. The money is held safely and the seller can't touch it yet.</li>

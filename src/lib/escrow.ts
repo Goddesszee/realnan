@@ -100,21 +100,45 @@ export async function readOrders(from: bigint, to: bigint): Promise<ChainOrder[]
   return rows.filter((o): o is ChainOrder => o !== null)
 }
 
-/** The newest orders, read straight from the chain, so a list is the same on every device. */
-export async function readRecentOrders(limit = RECENT_ORDER_WINDOW): Promise<ChainOrder[]> {
+/** The newest orders and the number the next order will get, read straight from the chain. */
+export async function readRecentOrdersWithNext(limit = RECENT_ORDER_WINDOW): Promise<{ orders: ChainOrder[]; next: bigint }> {
   let lastError: unknown
   // The public network endpoint can drop a request now and then, so try a few times before giving up.
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const next = await readNextOrderId()
       const from = next > BigInt(limit) ? next - BigInt(limit) : 0n
-      return await readOrders(from, next)
+      return { orders: await readOrders(from, next), next }
     } catch (e) {
       lastError = e
       await new Promise(r => setTimeout(r, 800 * (attempt + 1)))
     }
   }
   throw lastError
+}
+
+/** The newest orders, read straight from the chain, so a list is the same on every device. */
+export async function readRecentOrders(limit = RECENT_ORDER_WINDOW): Promise<ChainOrder[]> {
+  return (await readRecentOrdersWithNext(limit)).orders
+}
+
+/** Combines a list with newer reads of its orders. Newest first, at most `limit` orders. */
+export function mergeOrders(previous: ChainOrder[], updates: ChainOrder[], limit = RECENT_ORDER_WINDOW): ChainOrder[] {
+  const byId = new Map(previous.map(o => [o.id.toString(), o]))
+  for (const o of updates) byId.set(o.id.toString(), o)
+  return [...byId.values()].sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0)).slice(0, limit)
+}
+
+/**
+ * Brings a loaded list up to date reading far less than a full reload: only orders created since `lastNext`,
+ * and orders that can still change (held or disputed). Released and refunded orders are final, so they are kept as they are.
+ */
+export async function refreshOrders(previous: ChainOrder[], lastNext: bigint, limit = RECENT_ORDER_WINDOW): Promise<{ orders: ChainOrder[]; next: bigint }> {
+  const next = await readNextOrderId()
+  const created = await readOrders(lastNext, next)
+  const open = previous.filter(o => o.state === 'held' || o.state === 'disputed')
+  const reread = (await Promise.all(open.map(o => readOrder(o.id)))).filter((o): o is ChainOrder => o !== null)
+  return { orders: mergeOrders(previous, [...created, ...reread], limit), next }
 }
 
 /** A short, readable reason for a failed network read. */

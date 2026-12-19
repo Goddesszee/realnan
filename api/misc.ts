@@ -127,23 +127,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const m = Math.floor(a.length / 2)
       return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2
     }
-    const post = async (url: string, body: unknown) => {
+    const post = async <T,>(url: string, body: unknown): Promise<T> => {
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000)
       try {
         const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body), signal: ctl.signal })
         if (!r.ok) throw new Error(String(r.status))
-        return await r.json() as any
+        return await r.json() as T
       } finally { clearTimeout(t) }
     }
     const binance = async (side: 'BUY' | 'SELL') => {
-      const j = await post('https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search', {
+      const j = await post<{ data?: { adv?: { price?: string } }[] }>('https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search', {
         fiat, page: 1, rows: 10, tradeType: side, asset: 'USDT', countries: [], proMerchantAds: false, shieldMerchantAds: false, publisherType: null, payTypes: [], classifies: ['mass', 'profession'],
       })
-      return median((j?.data ?? []).map((d: any) => parseFloat(d?.adv?.price)))
+      return median((j?.data ?? []).map(d => parseFloat(d?.adv?.price ?? '')))
     }
     const bybit = async (side: '0' | '1') => {
-      const j = await post('https://api2.bybit.com/fiat/otc/item/online', { userId: '', tokenId: 'USDT', currencyId: fiat, payment: [], side, size: '10', page: '1', amount: '' })
-      return median((j?.result?.items ?? []).map((d: any) => parseFloat(d?.price)))
+      const j = await post<{ result?: { items?: { price?: string }[] } }>('https://api2.bybit.com/fiat/otc/item/online', { userId: '', tokenId: 'USDT', currencyId: fiat, payment: [], side, size: '10', page: '1', amount: '' })
+      return median((j?.result?.items ?? []).map(d => parseFloat(d?.price ?? '')))
     }
     const attempts: Array<[string, () => Promise<[number | null, number | null]>]> = [
       ['Binance P2P', async () => Promise.all([binance('BUY'), binance('SELL')])],

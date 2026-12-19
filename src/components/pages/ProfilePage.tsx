@@ -20,7 +20,7 @@ export function ProfilePage() {
   const { address, isConnected } = useAccount()
   const [refEarned, setRefEarned] = useState<string | null>(null)
   const { disconnect } = useDisconnect()
-  const { auth, profile, setProfile, setActiveView, theme, setTheme, nanHandle, setNanHandle, logout, previousView } = useAppStore()
+  const { auth, profile, setProfile, setActiveView, theme, setTheme, nanHandle, setNanHandle, logout } = useAppStore()
   const { resolveName, registrySet } = useNanName()
   const ccy = useDisplayCurrency()
   const [view, setView] = useState<'main' | 'account'>('main')

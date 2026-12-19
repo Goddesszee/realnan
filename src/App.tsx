@@ -6,12 +6,8 @@ import { PaymentRequestPayPage } from './components/pages/PaymentRequestPayPage'
 import { PayByNamePage } from './components/pages/PayByNamePage'
 import { LanguageFab } from './components/LanguageFab'
 import { NairaRampPage } from './components/pages/NairaRampPage'
-import { CurrencyConverterPage } from './components/pages/CurrencyConverterPage'
 import { nairaRampVisible } from './lib/naira-ramp'
 import { PayByInvoicePage } from './components/pages/PayByInvoicePage'
-import { InvoicePage } from './components/pages/InvoicePage'
-import { BatchPayrollPage } from './components/pages/BatchPayrollPage'
-import { SafeSalePage } from './components/pages/SafeSalePage'
 import { SafeCheckoutPage } from './components/pages/SafeCheckoutPage'
 import { ShopPage } from './components/pages/ShopPage'
 import { SplashScreen } from './components/SplashScreen'
@@ -22,33 +18,10 @@ import { LoginPage } from './components/pages/LoginPage'
 import { OnboardingPage } from './components/pages/OnboardingPage'
 import { HomePage } from './components/pages/HomePage'
 import { WalletPage } from './components/pages/WalletPage'
-import { AgentPage } from './components/pages/AgentPage'
-import { ActivityPage } from './components/pages/ActivityPage'
-import { SettingsPage } from './components/pages/SettingsPage'
-import { OnrampPage } from './components/pages/OnrampPage'
-import { FaucetPage } from './components/pages/FaucetPage'
-import { AdminDashboard } from './components/pages/AdminDashboard'
-import { GatewayPage } from './components/pages/GatewayPage'
-import { RecurringPage } from './components/pages/RecurringPage'
-import { NotificationsPage } from './components/pages/NotificationsPage'
-import { SupportPage } from './components/pages/SupportPage'
-import { FAQPage } from './components/pages/FAQPage'
-import { AboutPage } from './components/pages/AboutPage'
-import { FeedbackPage } from './components/pages/FeedbackPage'
-import { SuggestionsPage } from './components/pages/SuggestionsPage'
-import { ProfilePage } from './components/pages/ProfilePage'
-import { SearchPage } from './components/pages/SearchPage'
-import { FavoritesPage } from './components/pages/FavoritesPage'
 import { NamePage } from './components/pages/NamePage'
-import { DashboardPage } from './components/pages/DashboardPage'
-import { ExportsPage } from './components/pages/ExportsPage'
 
-import { ContactsPage } from './components/pages/ContactsPage'
 import { TermsPage, PrivacyPage } from './components/pages/LegalPage'
-import { NanNamePage } from './components/pages/NanNamePage'
-import { ReferralPage } from './components/pages/ReferralPage'
 import { MainnetSetupPage } from './components/pages/MainnetSetupPage'
-import { MorePage } from './components/pages/MorePage'
 import { WelcomeBalloon } from './components/WelcomeBalloon'
 import { useActivityStream } from './hooks/useActivityStream'
 import { usePresence } from './hooks/usePresence'
@@ -83,6 +56,35 @@ function lazyWithReload<T extends ComponentType<Record<string, unknown>>>(chunkN
 
 // TradePage wraps both Swap and Bridge in a unified card with tab switching
 const TradePage  = lazyWithReload('trade', () => import('./components/pages/TradePage').then(m => ({ default: m.TradePage })))
+
+// Pages people open less often load on demand, so the first screen opens faster.
+const InvoicePage = lazyWithReload('invoicePage', () => import('./components/pages/InvoicePage').then(m => ({ default: m.InvoicePage })))
+const BatchPayrollPage = lazyWithReload('batchPayrollPage', () => import('./components/pages/BatchPayrollPage').then(m => ({ default: m.BatchPayrollPage })))
+const SafeSalePage = lazyWithReload('safeSalePage', () => import('./components/pages/SafeSalePage').then(m => ({ default: m.SafeSalePage })))
+const AgentPage = lazyWithReload('agentPage', () => import('./components/pages/AgentPage').then(m => ({ default: m.AgentPage })))
+const ActivityPage = lazyWithReload('activityPage', () => import('./components/pages/ActivityPage').then(m => ({ default: m.ActivityPage })))
+const SettingsPage = lazyWithReload('settingsPage', () => import('./components/pages/SettingsPage').then(m => ({ default: m.SettingsPage })))
+const OnrampPage = lazyWithReload('onrampPage', () => import('./components/pages/OnrampPage').then(m => ({ default: m.OnrampPage })))
+const FaucetPage = lazyWithReload('faucetPage', () => import('./components/pages/FaucetPage').then(m => ({ default: m.FaucetPage })))
+const AdminDashboard = lazyWithReload('adminDashboard', () => import('./components/pages/AdminDashboard').then(m => ({ default: m.AdminDashboard })))
+const GatewayPage = lazyWithReload('gatewayPage', () => import('./components/pages/GatewayPage').then(m => ({ default: m.GatewayPage })))
+const RecurringPage = lazyWithReload('recurringPage', () => import('./components/pages/RecurringPage').then(m => ({ default: m.RecurringPage })))
+const NotificationsPage = lazyWithReload('notificationsPage', () => import('./components/pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })))
+const SupportPage = lazyWithReload('supportPage', () => import('./components/pages/SupportPage').then(m => ({ default: m.SupportPage })))
+const FAQPage = lazyWithReload('fAQPage', () => import('./components/pages/FAQPage').then(m => ({ default: m.FAQPage })))
+const AboutPage = lazyWithReload('aboutPage', () => import('./components/pages/AboutPage').then(m => ({ default: m.AboutPage })))
+const FeedbackPage = lazyWithReload('feedbackPage', () => import('./components/pages/FeedbackPage').then(m => ({ default: m.FeedbackPage })))
+const SuggestionsPage = lazyWithReload('suggestionsPage', () => import('./components/pages/SuggestionsPage').then(m => ({ default: m.SuggestionsPage })))
+const ProfilePage = lazyWithReload('profilePage', () => import('./components/pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
+const SearchPage = lazyWithReload('searchPage', () => import('./components/pages/SearchPage').then(m => ({ default: m.SearchPage })))
+const FavoritesPage = lazyWithReload('favoritesPage', () => import('./components/pages/FavoritesPage').then(m => ({ default: m.FavoritesPage })))
+const DashboardPage = lazyWithReload('dashboardPage', () => import('./components/pages/DashboardPage').then(m => ({ default: m.DashboardPage })))
+const ExportsPage = lazyWithReload('exportsPage', () => import('./components/pages/ExportsPage').then(m => ({ default: m.ExportsPage })))
+const ContactsPage = lazyWithReload('contactsPage', () => import('./components/pages/ContactsPage').then(m => ({ default: m.ContactsPage })))
+const NanNamePage = lazyWithReload('nanNamePage', () => import('./components/pages/NanNamePage').then(m => ({ default: m.NanNamePage })))
+const ReferralPage = lazyWithReload('referralPage', () => import('./components/pages/ReferralPage').then(m => ({ default: m.ReferralPage })))
+const MorePage = lazyWithReload('morePage', () => import('./components/pages/MorePage').then(m => ({ default: m.MorePage })))
+const CurrencyConverterPage = lazyWithReload('currencyConverterPage', () => import('./components/pages/CurrencyConverterPage').then(m => ({ default: m.CurrencyConverterPage })))
 
 function PageLoading() {
   return (
@@ -334,7 +336,7 @@ export default function App() {
   if (activeView === 'login') return <><LanguageFab /><LoginPage /></>
   if (activeView === 'onboarding') return <><LanguageFab /><OnboardingPage /></>
   if (activeView === 'name') return <><WelcomeBalloon /><NamePage /></>
-  if (activeView === 'admin') return <AdminDashboard />
+  if (activeView === 'admin') return <Suspense fallback={<PageLoading />}><AdminDashboard /></Suspense>
   if (activeView === 'setup') return <MainnetSetupPage />
 
   // App pages — inside the shell
@@ -343,6 +345,7 @@ export default function App() {
     <WelcomeBalloon />
     <AppShell>
       <ErrorBoundary key={activeView}>
+      <Suspense fallback={<PageLoading />}>
         {activeView === 'home' && <HomePage />}
         {activeView === 'dashboard' && <DashboardPage />}
         {activeView === 'wallet' && <WalletPage />}
@@ -384,6 +387,7 @@ export default function App() {
         {activeView === 'more' && <MorePage />}
         {activeView === 'terms' && <TermsPage />}
         {activeView === 'privacy' && <PrivacyPage />}
+      </Suspense>
       </ErrorBoundary>
     </AppShell>
     </>

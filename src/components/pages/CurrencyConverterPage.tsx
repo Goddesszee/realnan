@@ -21,8 +21,8 @@ const QUICK = ['NGN', 'GHS', 'KES', 'ZAR', 'GBP', 'EUR', 'CAD', 'INR']
 
 function loadPair(): [string, string] {
   try {
-    const v = JSON.parse(localStorage.getItem(SAVED) || 'null')
-    if (Array.isArray(v) && /^[A-Z]{3}$/.test(v[0]) && /^[A-Z]{3}$/.test(v[1])) return [v[0], v[1]]
+    const v: unknown = JSON.parse(localStorage.getItem(SAVED) || 'null')
+    if (Array.isArray(v) && typeof v[0] === 'string' && typeof v[1] === 'string' && /^[A-Z]{3}$/.test(v[0]) && /^[A-Z]{3}$/.test(v[1])) return [v[0], v[1]]
   } catch { /* ignore */ }
   return ['USD', 'NGN']
 }
@@ -35,19 +35,20 @@ function money(n: number): string {
 }
 
 interface P2P { buy: number; sell: number; source: string; at: number }
+interface P2PFor extends P2P { fiat: string }
 
 /** Live USDT peer-to-peer price for a currency, refreshed every minute. Null when unavailable. */
 function useP2P(fiat: string | null): P2P | null {
-  const [data, setData] = useState<P2P | null>(null)
+  // The rate is stored with the currency it belongs to, so a stale rate is never shown for another currency.
+  const [data, setData] = useState<P2PFor | null>(null)
   useEffect(() => {
-    setData(null)
     if (!fiat) return
     let live = true
     const load = async () => {
       try {
         const r = await fetch(`/api/p2p-rate?fiat=${fiat}`)
         const j = await r.json() as { success?: boolean } & Partial<P2P>
-        if (live && j.success && j.buy && j.sell) setData({ buy: j.buy, sell: j.sell, source: j.source ?? 'P2P', at: j.at ?? Date.now() })
+        if (live && j.success && j.buy && j.sell) setData({ fiat, buy: j.buy, sell: j.sell, source: j.source ?? 'P2P', at: j.at ?? Date.now() })
         else if (live) setData(null)
       } catch { if (live) setData(null) }
     }
@@ -55,7 +56,7 @@ function useP2P(fiat: string | null): P2P | null {
     const t = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 60000)
     return () => { live = false; clearInterval(t) }
   }, [fiat])
-  return data
+  return fiat && data?.fiat === fiat ? data : null
 }
 
 export function CurrencyConverterPage() {

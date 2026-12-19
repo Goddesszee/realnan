@@ -538,7 +538,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const C = useNanTheme()
   const { activeView, setActiveView } = useAppStore()
   const { address } = useAccount()
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [rewardsOpen, setRewardsOpen] = useState(false)
   // Full pages (Rewards, Add money, History...) stop above the bottom bar so it stays reachable.
@@ -597,7 +596,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     tapCount.current += 1
     if (tapTimer.current) clearTimeout(tapTimer.current)
     if (tapCount.current >= 5) {
-      tapCount.current = 0; setActiveView('admin'); setDrawerOpen(false)
+      tapCount.current = 0; setActiveView('admin')
       setAdminToast(true); setTimeout(() => setAdminToast(false), 2000); return
     }
     tapTimer.current = setTimeout(() => { tapCount.current = 0 }, 1500)
@@ -606,7 +605,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navActive = (id: string) => activeView === id
 
   const go = (id: string) => {
-    setActiveView(id); setDrawerOpen(false); setRewardsOpen(false)
+    setActiveView(id); setRewardsOpen(false)
   }
 
   // Alert a seller from any page when a buyer pays them into escrow.

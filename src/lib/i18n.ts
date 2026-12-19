@@ -72,7 +72,7 @@ export function initTranslator() {
     if (!flushTimer) flushTimer = setTimeout(flush, 250)
   }
 
-  async function flush() {
+  function flush() {
     flushTimer = null
     if (stopped) return
     while (pending.size > 0 && inflight < 2) {
