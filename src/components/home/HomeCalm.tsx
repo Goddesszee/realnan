@@ -46,7 +46,7 @@ interface Props {
 }
 
 /** Page background that fills the shell's side padding so the white cards stand out. */
-const pageBg = (C: NanTheme) => C.bg
+const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F4F5F7')
 
 /** Cards, circles and tiles stay white on the blue-tinted page in light mode. */
 const cardBg = (C: NanTheme) => (C.isDark ? C.surf : '#FFFFFF')
