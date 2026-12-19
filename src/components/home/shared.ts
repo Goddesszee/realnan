@@ -36,8 +36,8 @@ export function currencySymbol(code: string): string {
 }
 
 /** Light mode Home: a calm grey page with softly tinted (not stark white) cards. */
-export const HOME_BG_LIGHT = '#EDEEF1'
-export const HOME_CARD_LIGHT = '#F7F8F9'
+export const HOME_BG_LIGHT = '#EFEDEA'
+export const HOME_CARD_LIGHT = '#F8F7F5'
 
 /** The standard dashboard card. */
 export const cardBox = (C: NanTheme): CSSProperties => ({
