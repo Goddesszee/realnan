@@ -98,6 +98,7 @@ export function SendToBank() {
   const [history, setHistory] = useState<RampOrder[]>([])
   const [kyc, setKyc] = useState<PublicKyc>({ status: 'none' })
   const [kycAsked, setKycAsked] = useState(false)
+  const [kycOpen, setKycOpen] = useState(false)
   const payingRef = useRef(false)
 
   // Without a payout partner the whole flow still runs, as a demo. No wallet is touched and no money moves.
@@ -357,6 +358,8 @@ export function SendToBank() {
           <b style={{ color: TEXT }}>Demo mode.</b> Everything works so you can try it, but no money moves. Real payouts switch on automatically once our payout partner is connected.
         </div>
       )}
+      <KycCard address={payerAddressSafe(env)} status={kyc} freeUsdc={limits.kycFreeUsdc} onChange={setKyc} collapsed={!kycWanted && !kycOpen} onExpand={() => setKycOpen(true)} />
+
       <Card>
         <div style={label}>Pay from</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -443,8 +446,6 @@ export function SendToBank() {
         )}
         <input value={memo} onChange={e => setMemo(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note" style={{ ...field, marginTop: 10 }} />
       </Card>
-
-      {kycWanted && limits.configured && <KycCard address={payerAddressSafe(env)} status={kyc} freeUsdc={limits.kycFreeUsdc} onChange={setKyc} />}
 
       {error && !(kycBlocked && /identity check/i.test(error)) && <Err text={error} />}
       {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}

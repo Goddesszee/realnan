@@ -18,9 +18,12 @@ interface Props {
   status: PublicKyc
   freeUsdc: number
   onChange: (k: PublicKyc) => void
+  /** Show a one-line summary instead of the form until the person chooses to start. */
+  collapsed?: boolean
+  onExpand?: () => void
 }
 
-export function KycCard({ address, status, freeUsdc, onChange }: Props) {
+export function KycCard({ address, status, freeUsdc, onChange, collapsed, onExpand }: Props) {
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [dob, setDob] = useState('')
@@ -58,6 +61,21 @@ export function KycCard({ address, status, freeUsdc, onChange }: Props) {
           <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>We are checking your details</div>
           <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, marginTop: 4 }}>This usually takes a short while. We may call or message the number you gave. You can send payouts up to {freeUsdc.toLocaleString('en')} USDC a day in the meantime.</div>
         </div>
+      </div>,
+    )
+  }
+
+  if (collapsed && status.status === 'none' && onExpand) {
+    return shell(
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          <ShieldCheck size={18} color={T3} style={{ flexShrink: 0 }} />
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Identity check: not done</div>
+            <div style={{ fontSize: 12, color: T3, lineHeight: 1.4 }}>Needed for payouts above {freeUsdc.toLocaleString('en')} USDC a day</div>
+          </div>
+        </div>
+        <button onClick={onExpand} style={{ flexShrink: 0, height: 36, padding: '0 14px', borderRadius: 10, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Verify now</button>
       </div>,
     )
   }
