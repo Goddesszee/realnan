@@ -1186,7 +1186,8 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       }}>
         {/* Clear button */}
         <button
-          onClick={clearAgentMessages}
+          onClick={() => { if (window.confirm('Clear this chat? Your messages with NAN AI will be removed.')) clearAgentMessages() }}
+          aria-label="Clear chat"
           style={{
             width: 40, height: 40, borderRadius: '50%',
             background: SURF2, border: `1px solid ${BORDER}`,

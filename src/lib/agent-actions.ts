@@ -1691,8 +1691,14 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
     }
 
     case 'agent_service_search': {
-      const { discoverServices, discoverNetworkAgents } = await import('./agent-registry')
+      const { discoverServices, discoverNetworkAgents, getEnabledServices } = await import('./agent-registry')
       const query = action.params.query
+      if (query.trim().toLowerCase() === 'all') {
+        const all = getEnabledServices()
+        if (all.length === 0) return 'No services are available right now.'
+        const lines = all.slice(0, 12).map(sv => `- **${sv.name}**: ${sv.description}. ${sv.price_usdc > 0 ? `${sv.price_usdc} USDC per request` : 'Free'}`)
+        return ['**Services your agent can pay for:**', ...lines, '', 'Open Agent Wallet, then Services, to browse them all. Ask me to use one, for example "Use Perplexity Research to look up the latest USDC news".'].join('\n')
+      }
       const agents = discoverNetworkAgents(query).slice(0, 3)
       const services = discoverServices(query, 3)
       const lines: string[] = []

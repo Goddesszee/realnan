@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { saveFile, shareFile } from './files'
 
 /**
  * Shared NAN receipt builder (HTML for chat, PNG for download and share).
@@ -325,24 +326,12 @@ function fileName(data: ReceiptData): string {
   return `nan-receipt-${ts}-${id}.png`
 }
 
-function saveBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.rel = 'noopener'
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
-
 /** Saves the receipt to the phone as a PNG. */
 export async function downloadReceipt(data: ReceiptData) {
   try {
     const blob = await buildReceiptImage(data)
-    saveBlob(blob, fileName(data))
-    toast.success('Receipt saved')
+    saveFile(blob, fileName(data), 'Your receipt')
+    if (!/Android/i.test(navigator.userAgent)) toast.success('Receipt saved')
   } catch {
     toast.error('Could not create the receipt. Please try again.')
   }
@@ -357,15 +346,5 @@ export async function shareReceipt(data: ReceiptData) {
     toast.error('Could not create the receipt. Please try again.')
     return
   }
-  const file = new File([blob], fileName(data), { type: 'image/png' })
-  try {
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ title: 'NAN receipt', text: 'Payment receipt from NAN', files: [file] })
-      return
-    }
-  } catch (e) {
-    if ((e as Error)?.name === 'AbortError') return
-  }
-  saveBlob(blob, file.name)
-  toast.success('Sharing is not available here, so the receipt was saved instead')
+  await shareFile(blob, fileName(data), 'NAN receipt')
 }

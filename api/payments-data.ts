@@ -116,13 +116,59 @@ interface StoredTask {
 
 function rand() { return `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }
 
+// ── NAN AI chat history (private to the signed-in user) ─────────────────────
+// Only for people with a NAN session token. The token is checked against the session record
+// the login step wrote, so nobody can read or write a chat by guessing an address.
+interface ChatSession { email?: string; walletAddress?: string }
+const CHAT_MAX_MESSAGES = 60
+const CHAT_MAX_BYTES = 150_000
+
+async function handleAgentChat(req: VercelRequest, res: VercelResponse) {
+  const auth = req.headers.authorization
+  const token = typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
+  if (!token || token.length > 200) return res.status(401).json({ success: false, error: 'Sign in to sync your chat' })
+  const kv = getRedis()
+  if (!kv) return res.json({ success: true, messages: [], warning: 'storage_not_configured' })
+
+  let session: ChatSession | null = null
+  try { session = await kv.get<ChatSession>(`session:${token}`) } catch { /* treated as signed out */ }
+  const identity = (session?.email || session?.walletAddress || '').toLowerCase()
+  if (!identity) return res.status(401).json({ success: false, error: 'Session expired. Sign in again.' })
+  const key = `chat:${identity}`
+
+  if (req.method === 'GET') {
+    const stored = await kv.get<{ messages: unknown[]; updatedAt: number }>(key)
+    return res.json({ success: true, messages: stored?.messages ?? [], updatedAt: stored?.updatedAt ?? 0 })
+  }
+
+  if (req.method === 'POST' || req.method === 'PUT') {
+    const body = req.body as { messages?: unknown }
+    if (!Array.isArray(body?.messages)) return res.status(400).json({ success: false, error: 'messages must be a list' })
+    const clean = (body.messages as Record<string, unknown>[])
+      .filter(m => m && typeof m.id === 'string' && (m.role === 'user' || m.role === 'agent') && typeof m.content === 'string')
+      .slice(-CHAT_MAX_MESSAGES)
+      .map(m => ({ ...m, id: String(m.id).slice(0, 80), content: String(m.content).slice(0, 4000) }))
+    if (JSON.stringify(clean).length > CHAT_MAX_BYTES) return res.status(413).json({ success: false, error: 'Chat is too large to sync' })
+    const updatedAt = Date.now()
+    await kv.set(key, { messages: clean, updatedAt }, { ex: 60 * 60 * 24 * 90 })
+    return res.json({ success: true, updatedAt })
+  }
+
+  if (req.method === 'DELETE') {
+    await kv.del(key)
+    return res.json({ success: true })
+  }
+  return res.status(405).json({ success: false, error: 'Method not allowed' })
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-wallet-address, authorization')
   if (req.method === 'OPTIONS') return res.status(200).end()
 
   const type = (req.query.type ?? '') as string
+  if (type === 'agent-chat') return handleAgentChat(req, res)
   const wallet = walletKey(req)
 
   // Public routes — no wallet header required:

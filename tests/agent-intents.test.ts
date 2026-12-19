@@ -33,3 +33,11 @@ describe('NAN AI recognises common tasks', () => {
     expect(detectDirectAction('how do I request 20 usdc from John')).toBeNull()
   })
 })
+
+describe('services question', () => {
+  test('lists the services instead of a generic reply', () => {
+    expect(name('What services are available on nan')).toBe('agent_service_search')
+    expect(name('show me the services')).toBe('agent_service_search')
+    expect(detectDirectAction('customer service hours')).toBeNull()
+  })
+})

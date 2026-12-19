@@ -46,6 +46,12 @@ export function detectDirectAction(message: string): { reply: string; action: Re
     }
   }
 
+  // "What services are available on NAN?": answer straight away with the real list.
+  if (/\b(what|which|list|show|see|browse)\b.*\bservices\b|\bavailable services\b|\bservices\b.*\b(available|can you pay|can i pay|can the agent)\b/.test(lower)
+      && !/\b(customer|support|fee|charge|account)\b/.test(lower)) {
+    return { reply: 'Here are the services your agent can pay for…', action: { action: 'agent_service_search', params: { query: 'all' } } }
+  }
+
   // Ask for money: "request 20 usdc from John", "invoice Ada 20 usdc"
   if (!isQuestion) {
     const ask = text.match(/^(?:please\s+)?(?:request|bill|charge)\s+\$?(\d[\d,]*(?:\.\d+)?)\s*(?:usdc|usd|dollars?)?\s+(?:from|to)\s+([A-Za-z][A-Za-z'’.-]*(?:\s+[A-Za-z][A-Za-z'’.-]*){0,2})[.!?]*$/i)

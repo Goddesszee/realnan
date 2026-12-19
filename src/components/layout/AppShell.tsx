@@ -18,7 +18,7 @@ import { RewardsSheet } from '../pages/RewardsSheet'
 import { NanLogo } from '../NanLogo'
 import { usePaymentWatcher } from '../../hooks/usePaymentWatcher'
 import { usePushNotifications } from '../../hooks/usePushNotifications'
-import { useBackendSync } from '../../hooks/useBackendSync'
+import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 
 const F = "'Inter',-apple-system,sans-serif"
@@ -557,6 +557,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Fires notifications + adds to the activity store on new incoming USDC transfers.
   usePaymentWatcher()
   useBackendSync()
+  useChatSync()
   // Web Push subscription — registers this device with the server chain watcher
   // so notifications arrive even when the tab is closed.
   usePushNotifications()

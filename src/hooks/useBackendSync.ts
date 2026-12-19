@@ -15,6 +15,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { useAccount } from 'wagmi'
+import { pullChat, pushChat, mergeChat, getLastSync, setLastSync } from '../lib/chat-sync'
 import { useAppStore, type PaymentRequest, type RecurringTask, type GroupPaymentRequest, type AgentWalletState } from '../store/appStore'
 
 function walletHeader(address: string) {
@@ -269,4 +270,44 @@ export function useBackendSync() {
   }, [address])
 
   return null
+}
+
+// ── NAN AI chat history ──────────────────────────────────────────────────────
+// Signed-in users keep their chat across phones and browsers. Pull once after sign-in, then
+// save a moment after every change. Nothing is sent without a NAN session token.
+export function useChatSync() {
+  const token = useAppStore(s => s.auth?.sessionToken)
+
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let ready = false
+
+    const save = async () => {
+      const msgs = useAppStore.getState().agentMessages
+      const at = await pushChat(token, msgs)
+      if (at) setLastSync(at)
+    }
+
+    void (async () => {
+      const remote = await pullChat(token)
+      if (cancelled) return
+      if (remote && remote.messages.length > 0) {
+        const local = useAppStore.getState().agentMessages
+        useAppStore.setState({ agentMessages: mergeChat(local, remote.messages, getLastSync()) })
+        setLastSync(remote.updatedAt)
+      }
+      ready = true
+      timer = setTimeout(() => { void save() }, 1500)
+    })()
+
+    const unsub = useAppStore.subscribe((state, prev) => {
+      if (!ready || state.agentMessages === prev.agentMessages) return
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => { void save() }, 1500)
+    })
+
+    return () => { cancelled = true; unsub(); if (timer) clearTimeout(timer) }
+  }, [token])
 }
