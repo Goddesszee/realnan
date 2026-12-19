@@ -195,7 +195,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
         boxSizing: 'border-box',
       }}>
         {/* Blue header, the same family as Home */}
-        <div style={{ padding: '10px max(16px, calc((100vw - 560px) / 2)) clamp(44px, 6dvh, 56px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1A1A1D 0%, #060607 100%)' }}>
+        <div style={{ padding: '10px max(16px, calc((100vw - 560px) / 2)) clamp(44px, 6dvh, 56px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
               <ArrowLeft size={18} />

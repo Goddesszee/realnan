@@ -37,7 +37,7 @@ const cardLook = (dark: boolean, bdr: string): React.CSSProperties => ({
   borderRadius: 20,
 })
 const fieldFill = (dark: boolean, surf2: string) => (dark ? surf2 : 'rgba(22,119,255,0.06)')
-const HERO_BG = 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1A1A1D 0%, #060607 100%)'
+const HERO_BG = 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)'
 
 function RoundBack({ onClick, bg, border, color }: { onClick: () => void; bg: string; border: string; color: string }) {
   return (
