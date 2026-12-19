@@ -51,14 +51,20 @@ const pageBg = (C: NanTheme) => (C.isDark ? C.bg : HOME_BG_LIGHT)
 /** Cards, circles and tiles stay white on the blue-tinted page in light mode. */
 const cardBg = (C: NanTheme) => (C.isDark ? C.surf : HOME_CARD_LIGHT)
 
-function Round({ C, Icon, label, onClick, primary, avatar }: { C: NanTheme; Icon?: ElementType; label: string; onClick: () => void; primary?: boolean; avatar?: ReactNode }) {
-  const size = 'clamp(46px, 12.5vw, 52px)'
+/** Pill-shaped action: icon and label on one line, like the quick actions in modern banking apps. */
+function Pill({ C, Icon, label, onClick, primary, avatar }: { C: NanTheme; Icon?: ElementType; label: string; onClick: () => void; primary?: boolean; avatar?: ReactNode }) {
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? C.text : cardBg(C), color: primary ? C.bg : C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? C.text : C.bdr}`, boxShadow: 'none' }}>
-        {avatar ?? (Icon ? <Icon size={22} strokeWidth={1.75} /> : null)}
-      </span>
-      <span style={{ fontSize: 13, fontWeight: primary ? 700 : 500, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
+    <button
+      onClick={onClick}
+      className="nan-home-hit"
+      style={{
+        flexShrink: 0, minHeight: 0, height: 44, padding: avatar ? '0 16px 0 8px' : '0 16px', borderRadius: 22, display: 'inline-flex', alignItems: 'center', gap: 8,
+        background: primary ? C.text : cardBg(C), color: primary ? C.bg : C.text, border: `1px solid ${primary ? C.text : C.bdr}`,
+        fontFamily: F, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap',
+      }}
+    >
+      {avatar ?? (Icon ? <Icon size={18} strokeWidth={2} /> : null)}
+      {label}
     </button>
   )
 }
@@ -110,11 +116,11 @@ export function HomeCalm(p: Props) {
       {/* Content sheet slides up over the hero */}
       <div style={{ position: 'relative', marginTop: -24, padding: `clamp(14px, 2.2dvh, 20px) 16px 24px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* Main actions */}
-      <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px ${GAP}` }}>
-        <Round C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={p.emptyBalance} />
-        <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
-        <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
-        <Round C={C} label="NAN AI" onClick={() => p.go('agent')} avatar={<AgentRobot size={36} label="NAN AI" />} />
+      <div role="group" aria-label="Quick actions" className="nan-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: `2px 2px ${GAP}` }}>
+        <Pill C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={p.emptyBalance} />
+        <Pill C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
+        <Pill C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
+        <Pill C={C} label="NAN AI" onClick={() => p.go('agent')} avatar={<AgentRobot size={28} label="NAN AI" />} />
       </div>
 
       {p.emptyBalance && (
