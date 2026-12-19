@@ -85,7 +85,7 @@ export function LoginPage() {
             cursor: 'pointer', color: TEXT2, fontSize: 16, marginBottom: 28, padding: 0, fontFamily: F }}>
           <ArrowLeft size={14} /> Back
         </button>
-        <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+        <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
           Connect your wallet
         </h2>
         <p style={{ fontSize: 16, color: TEXT2, marginBottom: 22 }}>
@@ -108,7 +108,7 @@ export function LoginPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* Heading */}
       <div style={{ marginBottom: 16, textAlign: 'center' }}>
-        <div style={{ fontSize: 30, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>NAN</div>
+        <div style={{ fontSize: 30, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>NAN</div>
         <div style={{ fontSize: 14, color: TEXT2, marginTop: 6 }}>Pay with USDC on Arc</div>
       </div>
 

@@ -192,7 +192,7 @@ export function AgentPage() {
             flexShrink: 0,
           }}
         >
-          <span style={{ fontSize: 22, color: TEXT2, lineHeight: 1, letterSpacing: 2, fontWeight: 600 }}>⋮</span>
+          <span style={{ fontSize: 22, color: TEXT2, lineHeight: 1, letterSpacing: 2, fontWeight: 700 }}>⋮</span>
         </button>
 
         {/* Dropdown */}

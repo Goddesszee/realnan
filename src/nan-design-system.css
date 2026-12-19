@@ -34,20 +34,20 @@
   --nan-gold-dim:  rgba(245,158,11,0.10);
 
   /* Font */
-  --nan-font: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --nan-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --nan-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
 
   /* Type scale: every screen snaps to these sizes */
-  --nan-fs-micro:   12px;  /* badges, tab labels */
+  --nan-fs-micro:   12px;  /* labels, metadata, tab labels */
   --nan-fs-label:   13px;  /* small labels */
-  --nan-fs-caption: 14px;  /* dates, secondary text */
+  --nan-fs-caption: 14px;  /* secondary text */
   --nan-fs-body:    16px;  /* row titles, body text */
   --nan-fs-lead:    18px;  /* emphasised body, card titles */
   --nan-fs-title:   22px;  /* page and section titles */
   --nan-fs-h2:      26px;
   --nan-fs-h1:      30px;
   --nan-fs-big:     34px;
-  --nan-fs-display: 40px;  /* balances */
+  --nan-fs-display: 44px;  /* balances */
 
   /* Radius */
   --nan-r-sm:  8px;
@@ -262,16 +262,27 @@ input, select, textarea {
   }
 }
 
+/* ── Typography system ──
+   Font: Inter 400 body, 500 secondary emphasis, 600 buttons and labels, 700 headings and balances, 800 rare display.
+   Sizes: balance 44, page heading 26-30, section 22, card heading 18, body 16, secondary 14/13, labels 12. */
+html, body, #root {
+  font-variant-numeric: tabular-nums;   /* amounts, balances and stats line up everywhere */
+}
+h1, h2, h3, h4 { line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
+p, li { line-height: 1.5; text-wrap: pretty; }
+button { font-weight: 600; letter-spacing: 0; }
+.nan-upper, .nan-label-caps { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+
 /* ── Typography scale ── */
-.nan-display  { font-size: clamp(32px, 8vw, 48px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
-.nan-h1       { font-size: 26px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; }
-.nan-h2       { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
-.nan-h3       { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
-.nan-body     { font-size: 16px; font-weight: 400; line-height: 1.6; }
-.nan-label    { font-size: 14px; font-weight: 600; }
-.nan-caption  { font-size: 12px; font-weight: 500; }
+.nan-display  { font-size: clamp(36px, 11vw, 48px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+.nan-h1       { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.2; }
+.nan-h2       { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; }
+.nan-h3       { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.015em; }
+.nan-body     { font-size: 1rem; font-weight: 400; line-height: 1.6; }
+.nan-label    { font-size: 0.875rem; font-weight: 600; }
+.nan-caption  { font-size: 0.75rem; font-weight: 500; letter-spacing: 0.01em; }
 .nan-mono     { font-family: var(--nan-mono); font-feature-settings: 'tnum'; }
-.nan-balance  { font-size: clamp(36px, 10vw, 52px); font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-family: var(--nan-mono); }
+.nan-balance  { font-size: clamp(38px, 11vw, 48px); font-weight: 700; letter-spacing: -0.03em; line-height: 1; font-family: var(--nan-mono); }
 
 /* ── Surface / Card ── */
 .nan-card {
@@ -292,7 +303,7 @@ input, select, textarea {
 /* ── Buttons ── */
 .nan-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  font-family: var(--nan-font); font-size: 16px; font-weight: 600;
+  font-family: var(--nan-font); font-size: 1rem; font-weight: 600;
   border: none; border-radius: var(--nan-r); cursor: pointer;
   transition: all 0.15s; -webkit-tap-highlight-color: transparent;
   white-space: nowrap; padding: 0 20px; height: 50px;
@@ -306,34 +317,34 @@ input, select, textarea {
 .nan-btn-ghost { background: transparent; color: var(--nan-text2); border: 1px solid var(--nan-bdr); }
 .nan-btn-ghost:hover { border-color: var(--nan-bdr2); color: var(--nan-text); background: var(--nan-surface); }
 .nan-btn-danger { background: rgba(239,68,68,0.10); color: var(--nan-red); border: 1px solid rgba(239,68,68,0.22); }
-.nan-btn-sm { height: 36px; font-size: 14px; padding: 0 14px; border-radius: var(--nan-r-sm); }
-.nan-btn-lg { height: 56px; font-size: 18px; border-radius: var(--nan-r-lg); }
+.nan-btn-sm { height: 36px; font-size: 0.875rem; padding: 0 14px; border-radius: var(--nan-r-sm); }
+.nan-btn-lg { height: 56px; font-size: 1.125rem; border-radius: var(--nan-r-lg); }
 .nan-btn-full { width: 100%; }
 .nan-btn-icon { width: 40px; height: 40px; padding: 0; border-radius: var(--nan-r-sm); }
 
 /* ── Inputs ── */
 .nan-input-wrap { display: flex; flex-direction: column; gap: 6px; }
-.nan-input-label { font-size: 13px; font-weight: 600; color: var(--nan-text3); text-transform: uppercase; letter-spacing: 0.06em; }
+.nan-input-label { font-size: 0.8125rem; font-weight: 600; color: var(--nan-text3); text-transform: uppercase; letter-spacing: 0.06em; }
 .nan-input {
   width: 100%; padding: 12px 14px;
   background: var(--nan-surface2); border: 1px solid var(--nan-bdr);
   border-radius: var(--nan-r); color: var(--nan-text);
-  font-family: var(--nan-font); font-size: 16px;
+  font-family: var(--nan-font); font-size: 1rem;
   outline: none; transition: border-color 0.15s, box-shadow 0.15s;
   -webkit-appearance: none;
 }
 .nan-input:focus { border-color: var(--nan-blue); box-shadow: 0 0 0 3px rgba(22,119,255,0.12); }
 .nan-input::placeholder { color: var(--nan-text3); }
-.nan-input-big { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; padding: 14px; font-family: var(--nan-mono); }
+.nan-input-big { font-size: 1.875rem; font-weight: 600; letter-spacing: -0.02em; padding: 14px; font-family: var(--nan-mono); }
 .nan-input-error { border-color: var(--nan-red) !important; }
-.nan-error-msg { font-size: 13px; color: var(--nan-red); margin-top: 4px; }
+.nan-error-msg { font-size: 0.8125rem; color: var(--nan-red); margin-top: 4px; }
 
 /* ── Token selector ── */
 .nan-token-pill {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 12px; border-radius: 100px;
   background: var(--nan-surface2); border: 1px solid var(--nan-bdr2);
-  font-size: 16px; font-weight: 600; color: var(--nan-text);
+  font-size: 1rem; font-weight: 600; color: var(--nan-text);
   cursor: pointer; transition: all 0.15s; white-space: nowrap;
 }
 .nan-token-pill:hover { border-color: var(--nan-blue); background: var(--nan-surface3); }
@@ -343,7 +354,7 @@ input, select, textarea {
 .nan-filters::-webkit-scrollbar { display: none; }
 .nan-filter-pill {
   flex-shrink: 0; padding: 6px 14px; border-radius: 100px;
-  font-size: 14px; font-weight: 600; cursor: pointer;
+  font-size: 0.875rem; font-weight: 600; cursor: pointer;
   background: var(--nan-surface); color: var(--nan-text2);
   border: 1px solid var(--nan-bdr); transition: all 0.15s;
   font-family: var(--nan-font);
@@ -356,7 +367,7 @@ input, select, textarea {
 .nan-tabs { display: flex; background: var(--nan-surface); border-radius: var(--nan-r); padding: 3px; gap: 2px; }
 .nan-tab {
   flex: 1; padding: 8px 6px; border: none; border-radius: 9px; cursor: pointer;
-  font-family: var(--nan-font); font-size: 14px; font-weight: 500;
+  font-family: var(--nan-font); font-size: 0.875rem; font-weight: 500;
   background: transparent; color: var(--nan-text2); transition: all 0.15s;
 }
 .nan-tab.active {
@@ -378,9 +389,9 @@ input, select, textarea {
 .nan-tx-icon.bot { background: var(--nan-blue-dim);  border: 1px solid var(--nan-blue-bd); }
 .nan-tx-icon.swap { background: rgba(240,165,0,0.10); border: 1px solid rgba(240,165,0,0.18); }
 .nan-tx-info { flex: 1; min-width: 0; }
-.nan-tx-title { font-size: 16px; font-weight: 600; color: var(--nan-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nan-tx-sub   { font-size: 12px; color: var(--nan-text3); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
-.nan-tx-amount { font-size: 16px; font-weight: 600; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; }
+.nan-tx-title { font-size: 1rem; font-weight: 600; color: var(--nan-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nan-tx-sub   { font-size: 0.75rem; color: var(--nan-text3); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+.nan-tx-amount { font-size: 1rem; font-weight: 600; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; }
 .nan-tx-amount.in  { color: var(--nan-green); }
 .nan-tx-amount.out { color: var(--nan-red); }
 
@@ -388,7 +399,7 @@ input, select, textarea {
 .nan-badge {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 3px 9px; border-radius: 100px;
-  font-size: 12px; font-weight: 600; white-space: nowrap;
+  font-size: 0.75rem; font-weight: 600; white-space: nowrap;
 }
 .nan-badge-blue    { background: var(--nan-blue-dim);    color: var(--nan-blue); border: 1px solid var(--nan-blue-bd); }
 .nan-badge-green   { background: var(--nan-green-dim);   color: var(--nan-green); border: 1px solid rgba(0,200,83,0.20); }
@@ -406,7 +417,7 @@ input, select, textarea {
 
 /* ── Separator / divider row ── */
 .nan-section-label {
-  font-size: 12px; font-weight: 600; color: var(--nan-text3);
+  font-size: 0.75rem; font-weight: 600; color: var(--nan-text3);
   text-transform: uppercase; letter-spacing: 0.07em;
   padding: 14px 0 6px;
 }
@@ -422,8 +433,8 @@ input, select, textarea {
   display: flex; align-items: center; justify-content: center;
   margin-bottom: 4px;
 }
-.nan-empty-title { font-size: 16px; font-weight: 600; color: var(--nan-text); }
-.nan-empty-sub   { font-size: 14px; color: var(--nan-text3); }
+.nan-empty-title { font-size: 1rem; font-weight: 600; color: var(--nan-text); }
+.nan-empty-sub   { font-size: 0.875rem; color: var(--nan-text3); }
 
 /* ── Loading skeleton ── */
 .nan-skel {
@@ -442,7 +453,7 @@ input, select, textarea {
 }
 .nan-swap-half { padding: 16px 16px 14px; }
 .nan-swap-half + .nan-swap-half { border-top: 1px solid var(--nan-bdr); background: var(--nan-surface2); }
-.nan-swap-label { font-size: 12px; font-weight: 600; color: var(--nan-text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+.nan-swap-label { font-size: 0.75rem; font-weight: 600; color: var(--nan-text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
 
 /* ── Page wrapper ── */
 .nan-page { max-width: 480px; margin: 0 auto; padding: 0 0 100px; }
@@ -465,7 +476,7 @@ input, select, textarea {
   transition: all 0.15s;
 }
 .nan-quick-btn.primary .icon-wrap { background: var(--nan-blue); border-color: var(--nan-blue); }
-.nan-quick-btn span { font-size: 12px; font-weight: 600; color: var(--nan-text2); letter-spacing: 0.01em; }
+.nan-quick-btn span { font-size: 0.75rem; font-weight: 600; color: var(--nan-text2); letter-spacing: 0.01em; }
 .nan-quick-btn.primary span { color: var(--nan-blue); }
 
 /* ── Balance card ── */
@@ -491,12 +502,12 @@ input, select, textarea {
 .nan-info-box {
   background: var(--nan-blue-dim); border: 1px solid var(--nan-blue-bd);
   border-radius: var(--nan-r); padding: 12px 14px;
-  font-size: 14px; color: var(--nan-text2); line-height: 1.55;
+  font-size: 0.875rem; color: var(--nan-text2); line-height: 1.55;
 }
 .nan-warn-box {
   background: var(--nan-gold-dim); border: 1px solid rgba(240,165,0,0.20);
   border-radius: var(--nan-r); padding: 12px 14px;
-  font-size: 14px; color: var(--nan-gold); line-height: 1.55;
+  font-size: 0.875rem; color: var(--nan-gold); line-height: 1.55;
 }
 .nan-success-box {
   background: var(--nan-green-dim); border: 1px solid rgba(0,200,83,0.20);
@@ -505,7 +516,7 @@ input, select, textarea {
 .nan-error-box {
   background: var(--nan-red-dim); border: 1px solid rgba(255,68,68,0.20);
   border-radius: var(--nan-r); padding: 12px 14px;
-  font-size: 14px; color: var(--nan-red);
+  font-size: 0.875rem; color: var(--nan-red);
 }
 
 /* ── Progress bar ── */
@@ -518,12 +529,12 @@ input, select, textarea {
 .nan-step-dot {
   width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 600; transition: all 0.2s;
+  font-size: 0.8125rem; font-weight: 600; transition: all 0.2s;
 }
 .nan-step-dot.done   { background: var(--nan-blue-dim); color: var(--nan-blue); border: 1.5px solid var(--nan-blue-bd); }
 .nan-step-dot.active { background: var(--nan-blue);     color: #fff; }
 .nan-step-dot.idle   { background: var(--nan-surface2); color: var(--nan-text3); border: 1.5px solid var(--nan-bdr); }
-.nan-step-label { font-size: 14px; font-weight: 600; color: var(--nan-text); }
+.nan-step-label { font-size: 0.875rem; font-weight: 600; color: var(--nan-text); }
 .nan-step-label.idle { color: var(--nan-text3); }
 
 /* ── Spinner ── */

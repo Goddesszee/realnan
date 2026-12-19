@@ -134,7 +134,7 @@ export function ProfilePage() {
             <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
               style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${C.bdr}` }} />
           ) : (
-            <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 600, color: C.blue }}>
+            <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 700, color: C.blue }}>
               {avatarLetter}
             </div>
           )}
@@ -145,7 +145,7 @@ export function ProfilePage() {
           </button>
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {shownName ? `Hi ${shownName}` : 'Hi'}
           </div>
           {nanHandle ? (

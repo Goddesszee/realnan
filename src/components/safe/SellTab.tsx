@@ -107,7 +107,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
           <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={22} /></span>
           <div>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', color: C.text }}>Create a secure sale</h2>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Create a secure sale</h2>
             <p style={{ margin: '4px 0 0', fontSize: 14, color: C.t2, lineHeight: 1.5 }}>Create a payment link, receive payment securely and get paid after buyer confirmation.</p>
           </div>
         </div>
@@ -189,7 +189,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
       {escrowEnabled && address && (
         <section aria-label="Incoming orders" style={{ marginTop: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 4px 12px' }}>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Incoming orders</h2>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>Incoming orders</h2>
             {incoming.length > 0 && <span style={{ fontSize: 14, color: C.t2 }}>{incoming.length} {incoming.length === 1 ? 'order' : 'orders'}</span>}
           </div>
           {error && <div role="alert" style={{ ...cardBox(C), fontSize: 14, color: C.red }}>{error} <button onClick={reload} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600, padding: 0, minHeight: 0 }}>Retry</button></div>}

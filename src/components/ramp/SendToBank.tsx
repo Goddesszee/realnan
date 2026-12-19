@@ -300,7 +300,7 @@ export function SendToBank() {
             <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: done ? 'rgba(16,185,129,0.12)' : bad ? 'rgba(239,68,68,0.10)' : 'rgba(22,119,255,0.10)' }}>
               {done ? <Check size={28} color={GREEN} /> : bad ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
             </div>
-            <div style={{ fontSize: 22, fontWeight: 600, color: TEXT }}>₦{fmt(parseFloat(order.naira), 0)}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: TEXT }}>₦{fmt(parseFloat(order.naira), 0)}</div>
             <div style={{ fontSize: 16, color: T2, marginTop: 4 }}>{isDemoOrder(order) ? (done ? 'Demo complete. No money moved' : 'Demo in progress. No money moves') : phaseLabel(order.phase)}</div>
           </div>
           {!bad && steps.map(s => (
@@ -382,7 +382,7 @@ export function SendToBank() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
-            style={{ flex: 1, minWidth: 0, fontSize: 30, fontWeight: 600, color: TEXT, border: 'none', outline: 'none', background: 'transparent', fontFamily: MONO, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }} />
+            style={{ flex: 1, minWidth: 0, fontSize: 30, fontWeight: 700, color: TEXT, border: 'none', outline: 'none', background: 'transparent', fontFamily: MONO, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }} />
           <button onClick={() => { setMode(mode === 'ngn' ? 'usdc' : 'ngn'); setAmount('') }} aria-label={mode === 'ngn' ? 'Naira. Tap to enter USDC instead' : 'USDC. Tap to enter naira instead'}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: SURF, border: `1px solid ${BDR}`, borderRadius: 100, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
             <span style={{ fontSize: 14, fontWeight: 600, color: TEXT }}>{mode === 'ngn' ? '₦ NGN' : '$ USDC'}</span>

@@ -610,7 +610,7 @@ NAN integrates deeply with the Circle stack: Circle Agent Stack for agent paymen
       else { fallbackOtpStore.set(email, { code: otp, expires }) }
       if (process.env.SMTP_HOST) {
         const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: parseInt(process.env.SMTP_PORT ?? '465'), secure: true, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } })
-        await t.sendMail({ from: process.env.SMTP_USER, to: email, subject: 'Your NAN code', html: `<div style="font-family:'Outfit',Arial,sans-serif;max-width:400px;margin:0 auto"><h2 style="font-size:24px;font-weight:700;color:#0D0D0D">Your code</h2><div style="font-size:42px;font-weight:800;letter-spacing:8px;color:#0D0D0D;margin:24px 0">${otp}</div><p style="color:#5C5C6B;font-size:14px">Valid for 10 minutes. Never share this code.</p></div>` })
+        await t.sendMail({ from: process.env.SMTP_USER, to: email, subject: 'Your NAN code', html: `<div style="font-family:'Inter',Arial,sans-serif;max-width:400px;margin:0 auto"><h2 style="font-size:24px;font-weight:700;color:#0D0D0D">Your code</h2><div style="font-size:42px;font-weight:800;letter-spacing:8px;color:#0D0D0D;margin:24px 0">${otp}</div><p style="color:#5C5C6B;font-size:14px">Valid for 10 minutes. Never share this code.</p></div>` })
       } else { console.log(`[NAN OTP] ${email} → ${otp}`) }
       return res.status(200).json({ ok: true, ...(process.env.SMTP_HOST || isProd ? {} : { code: otp }) })
     }

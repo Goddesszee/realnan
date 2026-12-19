@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 
-/** Typography shared by every home dashboard section. Outfit is loaded in index.html. */
+/** Typography shared by every home dashboard section. Inter is loaded in index.html. */
 export const F = "var(--nan-font)"
 export const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 /** The app's type scale (px). Every inline fontSize in the app uses one of these. Same values as the --nan-fs-* tokens. */
-export const FS = { micro: 12, label: 13, caption: 14, body: 16, lead: 18, title: 22, h2: 26, h1: 30, big: 34, display: 40 } as const
+export const FS = { micro: 12, label: 13, caption: 14, body: 16, lead: 18, title: 22, h2: 26, h1: 30, big: 34, display: 44 } as const
 
 /** Financial figures always use tabular numerals so digits line up. */
 export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' }

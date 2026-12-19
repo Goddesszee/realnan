@@ -317,7 +317,7 @@ export function GatewayPage() {
               <ArrowLeft size={18} />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, color: '#fff', letterSpacing: '-0.02em' }}>Networks</h1>
+              <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>Networks</h1>
               <div style={{ fontSize: 14, color: white(0.8), marginTop: 2 }}>One dollar balance across every network</div>
             </div>
             <button onClick={refetchAll} aria-label="Refresh balance" style={{ width: 40, height: 40, borderRadius: 20, background: white(0.2), border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
@@ -518,7 +518,7 @@ function DepositTab({ address, walletBalance, usdcFact, onSuccess }: {
         <div style={{ position:'relative' }}>
           <input type="number" min="0" step="0.01" placeholder="0.00" value={amount}
             onChange={e => setAmount(e.target.value)} disabled={phase !== 'idle'}
-            style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:600, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
+            style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:700, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
           <span style={{ position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', fontSize:14, fontWeight:600, color:T2 }}>USDC</span>
         </div>
         <div style={{ display:'flex', justifyContent:'space-between', marginTop:7 }}>
@@ -731,7 +731,7 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
         <div style={{ position:'relative' }}>
           <input type="number" min="0" step="0.01" placeholder="0.00" value={amount}
             onChange={e => setAmount(e.target.value)} disabled={busy}
-            style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:600, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
+            style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:700, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
           <span style={{ position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', fontSize:14, fontWeight:600, color:T2 }}>USDC</span>
         </div>
         <div style={{ fontSize:13, color:T2, marginTop:7 }}>Available: <strong style={{ color:TEXT, fontVariantNumeric:'tabular-nums' }}>{walletBalance ? parseFloat(walletBalance).toFixed(2) : '-'} USDC</strong></div>
@@ -825,7 +825,7 @@ function W3SDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
         <div style={{ position:'relative' }}>
           <input type="number" min="0" step="0.01" placeholder="0.00" value={amount}
             onChange={e => setAmount(e.target.value)} disabled={busy}
-            style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:600, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
+            style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:700, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
           <span style={{ position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', fontSize:14, fontWeight:600, color:T2 }}>USDC</span>
         </div>
         <div style={{ fontSize:13, color:T2, marginTop:7 }}>Available: <strong style={{ color:TEXT, fontVariantNumeric:'tabular-nums' }}>{walletBalance ? parseFloat(walletBalance).toFixed(2) : '-'} USDC</strong></div>
@@ -1118,7 +1118,7 @@ function TransferTab({ address, gatewayBalance, onSuccess }: {
         <div style={{ position:'relative' }}>
           <input type="number" min="0" step="0.01" placeholder="0.00" value={amount}
             onChange={e => setAmount(e.target.value)} disabled={phase !== 'idle'}
-            style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:600, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
+            style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:700, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
           <span style={{ position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', fontSize:14, fontWeight:600, color:T2 }}>USDC</span>
         </div>
         <div style={{ display:'flex', justifyContent:'space-between', marginTop:7 }}>
@@ -1417,7 +1417,7 @@ function CircleTransferTab({ address, gatewayBalance, onSuccess }: {
         <div style={{ position:'relative' }}>
           <input type="number" min="0" step="0.01" placeholder="0.00" value={amount}
             onChange={e => setAmount(e.target.value)} disabled={phase !== 'idle'}
-            style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:600, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
+            style={{ width:'100%', padding:'13px 58px 13px 14px', border:`1px solid ${amount ? BLUE_BD : BDR}`, borderRadius:12, background:SURF2, color:TEXT, fontSize:22, fontWeight:700, fontFamily:F, boxSizing:'border-box', outline:'none', fontVariantNumeric:'tabular-nums', transition:'border-color 0.15s' }} />
           <span style={{ position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', fontSize:14, fontWeight:600, color:T2 }}>USDC</span>
         </div>
         <div style={{ display:'flex', justifyContent:'space-between', marginTop:7 }}>

@@ -404,7 +404,7 @@ function AdminFeedbackPanel() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
         <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Customer Feedback</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 26, fontWeight: 600 }}>{avg}</span>
+          <span style={{ fontSize: 26, fontWeight: 700 }}>{avg}</span>
           <StarRow rating={Math.round(avg)} />
         </div>
       </div>
@@ -745,7 +745,7 @@ function MetricCard({ label, value, sub, icon, trend }: Metric) {
           </span>
         )}
       </div>
-      <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', marginBottom: 2 }}>{value}</div>
+      <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', marginBottom: 2 }}>{value}</div>
       <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>{label}</div>
       <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{sub}</div>
     </div>
@@ -855,7 +855,7 @@ function AdminTxPanel() {
         ].map(card => (
           <div key={card.label} style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px' }}>
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{card.label}</div>
-            <div style={{ fontSize: 22, fontWeight: 600, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
             <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{card.sub}</div>
           </div>
         ))}
@@ -972,7 +972,7 @@ function AdminFeesPanel() {
         ].map(card => (
           <div key={card.label} style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px' }}>
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{card.label}</div>
-            <div style={{ fontSize: 22, fontWeight: 600, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
             <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{card.sub}</div>
           </div>
         ))}

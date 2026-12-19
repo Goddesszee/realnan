@@ -151,7 +151,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
 
         {/* Amount hero */}
         <div style={{ textAlign: 'center', padding: '8px 20px 16px', borderBottom: `1px solid ${C.bdr}`, flexShrink: 0 }}>
-          <div style={{ fontSize: 34, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', Menlo, monospace", letterSpacing: '-0.03em' }}>
+          <div style={{ fontSize: 34, fontWeight: 700, color: isIn ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', Menlo, monospace", letterSpacing: '-0.03em' }}>
             {item.sign}{item.amount} USDC
           </div>
           <div style={{ fontSize: 14, color: C.t3, marginTop: 4 }}>{item.description}</div>
@@ -278,7 +278,7 @@ export function ActivityPage() {
       {receiptItem && <ReceiptModal item={receiptItem} onClose={() => setReceiptItem(null)} ownAddress={address} />}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', color: C.text, margin: 0 }}>Activity</h1>
+        <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: C.text, margin: 0 }}>Activity</h1>
         <button
           onClick={handleRefresh}
           disabled={refreshing}

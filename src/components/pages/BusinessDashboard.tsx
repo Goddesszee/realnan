@@ -28,7 +28,7 @@ function StatCard({ label, value, sub, color = BLUE, C }: StatCardProps) {
   return (
     <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px', flex: 1 }}>
       <div style={{ fontSize: 12, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 600, color, letterSpacing: '-0.02em', marginBottom: 2 }}>{value}</div>
+      <div style={{ fontSize: 22, fontWeight: 700, color, letterSpacing: '-0.02em', marginBottom: 2 }}>{value}</div>
       {sub && <div style={{ fontSize: 12, color: C.t3 }}>{sub}</div>}
     </div>
   )
@@ -76,7 +76,7 @@ export function BusinessDashboard() {
           <ArrowLeft size={15} color={C.t2} />
         </button>
         <div>
-          <div style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Business</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Business</div>
           <div style={{ fontSize: 13, color: C.t3 }}>Revenue, invoices & payment links</div>
         </div>
       </div>

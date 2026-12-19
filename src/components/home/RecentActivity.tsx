@@ -184,7 +184,7 @@ export function RecentActivity({ C, activity, onViewAll }: Props) {
   return (
     <section aria-label="History" style={{ fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-        <h2 style={{ ...sectionTitle, fontSize: 16, color: C.text }}>History</h2>
+        <h2 style={{ ...sectionTitle, fontSize: 18, color: C.text }}>History</h2>
         <button
           onClick={onViewAll}
           className="nan-home-hit"

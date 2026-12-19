@@ -184,7 +184,7 @@ export function SupportPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
             <MessageSquare size={18} color="var(--nan-blue)" />
-            <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Support</span>
+            <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Support</span>
           </div>
           <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Get help and track your requests</div>
         </div>
@@ -247,7 +247,7 @@ export function SupportPage() {
       <button onClick={() => { setView('list'); setError('') }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 0', background: 'none', border: 'none', color: 'var(--nan-text2)', fontSize: 14, cursor: 'pointer', marginBottom: 18, fontFamily: SANS }}>
         <ArrowLeft size={14} /> Back
       </button>
-      <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', marginBottom: 4 }}>New support request</div>
+      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', marginBottom: 4 }}>New support request</div>
       <div style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 22 }}>Describe your issue and we'll get back to you.</div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

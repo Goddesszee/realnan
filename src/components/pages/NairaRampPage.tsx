@@ -70,7 +70,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
       <Card>
         <div style={label}>{mode === 'in' ? 'Amount in naira' : 'Amount in USDC'}</div>
         <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
-          style={{ ...input, fontSize: 26, fontWeight: 600, minHeight: 56 }} />
+          style={{ ...input, fontSize: 26, fontWeight: 700, minHeight: 56 }} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
           {presets.map(p => (
             <button key={p} onClick={() => setAmount(String(p))}

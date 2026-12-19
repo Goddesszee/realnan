@@ -540,9 +540,9 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
 
       {/* Big visual rate */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-        <div style={{ fontSize: 22, fontWeight: 600, color: TEXT, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.fromAmount} {fromToken}</div>
+        <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.fromAmount} {fromToken}</div>
         <div style={{ fontSize: 14, color: TEXT3 }}>↓</div>
-        <div style={{ fontSize: 22, fontWeight: 600, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.toAmount} {toToken}</div>
+        <div style={{ fontSize: 22, fontWeight: 700, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.toAmount} {toToken}</div>
       </div>
 
       {/* Details */}

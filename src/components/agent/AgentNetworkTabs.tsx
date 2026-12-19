@@ -797,7 +797,7 @@ function ProviderDashboard() {
         ].map(s => (
           <div key={s.label} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
             <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:6 }}>{s.icon}<span style={{ fontSize:12, color:TEXT3 }}>{s.label}</span></div>
-            <div style={{ fontSize:22, fontWeight:600, color:TEXT }}>{s.value}</div>
+            <div style={{ fontSize:22, fontWeight:700, color:TEXT }}>{s.value}</div>
             <div style={{ fontSize:12, color:TEXT3, marginTop:1 }}>{s.sub}</div>
           </div>
         ))}

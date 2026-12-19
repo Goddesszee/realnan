@@ -278,7 +278,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
   const header = (text: string) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
       <RoundBack onClick={onBack} bg={C.SURF} border={`1px solid ${C.BDR}`} color={C.TEXT} />
-      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, color: C.TEXT, letterSpacing: '-0.02em' }}>{text}</h1>
+      <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: C.TEXT, letterSpacing: '-0.02em' }}>{text}</h1>
     </div>
   )
 
@@ -335,7 +335,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 4px 10px' }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: C.TEXT }}>People <span style={{ color: C.T3, fontWeight: 500 }}>{splits.length}</span></h2>
+        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.TEXT }}>People <span style={{ color: C.T3, fontWeight: 500 }}>{splits.length}</span></h2>
         <button onClick={addSplit} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(22,119,255,0.10)', border: 'none', fontSize: 14, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
           <Plus size={14} /> Add person
         </button>
@@ -355,7 +355,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
 
       <div style={{ background: C.SURF, ...look, padding: '14px 18px', margin: '4px 0 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <span style={{ fontSize: 16, color: C.T2 }}>Total</span>
-        <span style={{ fontSize: 22, fontWeight: 600, color: C.TEXT, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{total.toFixed(2)} <span style={{ fontSize: 14, fontWeight: 600, color: C.T2 }}>{currency}</span></span>
+        <span style={{ fontSize: 22, fontWeight: 700, color: C.TEXT, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{total.toFixed(2)} <span style={{ fontSize: 14, fontWeight: 700, color: C.T2 }}>{currency}</span></span>
       </div>
 
       <button onClick={handleCreate} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 16, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(22,119,255,0.28)' }}>
@@ -580,7 +580,7 @@ export function InvoicePage() {
   const renderHeader = (title: string, onBack?: () => void) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
       {onBack && <RoundBack onClick={onBack} bg={SURF} border={`1px solid ${BDR}`} color={TEXT} />}
-      <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 22, fontWeight: 600, color: TEXT, letterSpacing: '-0.02em' }}>{title}</h1>
+      <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 26, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em' }}>{title}</h1>
     </div>
   )
 
@@ -626,7 +626,7 @@ export function InvoicePage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <RoundBack onClick={goBackFromInvoices} bg="rgba(255,255,255,0.2)" border="none" color="#fff" />
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: '#fff' }}>Invoices &amp; Requests</h1>
+            <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: '#fff' }}>Invoices &amp; Requests</h1>
             <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Get paid with a link</div>
           </div>
         </div>

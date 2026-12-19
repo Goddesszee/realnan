@@ -69,7 +69,7 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
             boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04)',
           }}
     >
-      {!bare && <h2 style={{ margin: 0, padding: '14px 16px 6px', fontSize: 16, fontWeight: 600, color: C.text, letterSpacing: '-0.01em' }}>Accounts</h2>}
+      {!bare && <h2 style={{ margin: 0, padding: '14px 16px 6px', fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.01em' }}>Accounts</h2>}
 
       <Row
         C={C} divider={false} label="USDC balance on Arc"

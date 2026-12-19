@@ -33,7 +33,7 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
         <span style={{ width: 36, height: 36, borderRadius: 12, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={19} /></span>
         <div style={{ fontSize: 18, fontWeight: 600, color: C.text }}>Pay safely</div>
       </div>
-      <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.02em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>{naira || `$${usdText}`}</div>
+      <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>{naira || `$${usdText}`}</div>
       {naira && <div style={{ marginTop: 2, fontSize: 14, color: C.t3 }}>About ${usdText} (USDC, a digital dollar)</div>}
       <div style={{ marginTop: 6, fontSize: 16, color: C.t2 }}>{sale.d || 'Item'} · from {shortName(sale.m)}</div>
       {sale.x && <div style={{ marginTop: 8, fontSize: 14, color: C.text, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{sale.x}</div>}

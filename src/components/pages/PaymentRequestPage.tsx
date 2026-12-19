@@ -154,7 +154,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
           <div style={{ width: 64, height: 64, borderRadius: '50%', background: SURFACE, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <Check size={28} color={BLACK} />
           </div>
-          <h1 style={{ fontSize: 22, fontWeight: 600, color: BLACK, fontFamily: FONT, marginBottom: 8 }}>Payment sent</h1>
+          <h1 style={{ fontSize: 26, fontWeight: 700, color: BLACK, fontFamily: FONT, marginBottom: 8 }}>Payment sent</h1>
           <p style={{ fontSize: 16, color: TEXT2, marginBottom: 24 }}>
             {formatUSDC(parseFloat(amount))} USDC sent to {formatAddress(params.to)}
           </p>
@@ -190,7 +190,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
           <div style={{ width: 56, height: 56, borderRadius: '50%', background: SURFACE, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <div style={{ width: 26, height: 26, border: `2px solid ${BLACK}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
           </div>
-          <h2 style={{ fontSize: 18, fontWeight: 600, color: BLACK, fontFamily: FONT }}>
+          <h2 style={{ fontSize: 18, fontWeight: 700, color: BLACK, fontFamily: FONT }}>
             {isPending ? 'Confirm in wallet…' : 'Confirming…'}
           </h2>
           <p style={{ fontSize: 14, color: TEXT2, marginTop: 8 }}>
@@ -247,7 +247,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
         </div>
 
         {/* Amount */}
-        <div style={{ fontSize: 34, fontWeight: 600, color: '#fff', fontFamily: FONT, letterSpacing: '-1px', marginBottom: 4 }}>
+        <div style={{ fontSize: 34, fontWeight: 700, color: '#fff', fontFamily: FONT, letterSpacing: '-1px', marginBottom: 4 }}>
           {amount ? `${formatUSDC(parseFloat(amount))} USDC` : 'Any amount'}
         </div>
         {(storedReq?.title || params.note) && (
@@ -343,7 +343,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
                   </button>
                 )}
               </div>
-              <div style={{ fontSize: 30, fontWeight: 600, color: BLACK, fontFamily: FONT, letterSpacing: '-0.5px' }}>
+              <div style={{ fontSize: 30, fontWeight: 700, color: BLACK, fontFamily: FONT, letterSpacing: '-0.5px' }}>
                 {amount ? `${formatUSDC(parseFloat(amount))} USDC` : '-'}
               </div>
               <div style={{ fontSize: 13, color: TEXT3, marginTop: 4 }}>

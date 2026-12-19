@@ -205,7 +205,7 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
       {/* ── idle / ready to start ────────────────────────────────────────────── */}
       {(step === 'idle') && (
         <>
-          <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Continue with Google
           </h2>
           <p style={{ fontSize: 16, color: TEXT2, marginBottom: 22 }}>

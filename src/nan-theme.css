@@ -44,7 +44,7 @@
   --nan-r-xl:  20px;
 
   /* ── Typography ── */
-  --nan-font: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --nan-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --nan-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
 
   /* ── v3 no-dash aliases (used by legacy CSS classes + UI atom inline styles) ── */
@@ -161,16 +161,16 @@ html, body, #root {
 }
 
 /* ── Typography scale ── */
-.nan-display   { font-size: 40px; font-weight: 600; line-height: 1.05; letter-spacing: -0.035em; font-family: var(--nan-font); }
-.nan-h1        { font-size: 30px; font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; color: var(--nan-text); }
-.nan-h2        { font-size: 22px; font-weight: 600; line-height: 1.2;  letter-spacing: -0.02em; color: var(--nan-text); }
-.nan-h3        { font-size: 18px; font-weight: 600; line-height: 1.3;  letter-spacing: -0.015em; color: var(--nan-text); }
-.nan-body      { font-size: 16px; font-weight: 400; line-height: 1.6; color: var(--nan-text); }
-.nan-body-sm   { font-size: 14px; font-weight: 400; line-height: 1.55; color: var(--nan-text-2); }
-.nan-label     { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--nan-text-3); }
-.nan-caption   { font-size: 12px; font-weight: 400; color: var(--nan-text-3); line-height: 1.5; }
-.nan-balance   { font-size: 40px; font-weight: 600; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; line-height: 1; font-family: var(--nan-font); }
-.nan-amount    { font-size: 22px; font-weight: 600; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.nan-display   { font-size: 2.5rem; font-weight: 600; line-height: 1.05; letter-spacing: -0.035em; font-family: var(--nan-font); }
+.nan-h1        { font-size: 1.875rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; color: var(--nan-text); }
+.nan-h2        { font-size: 1.375rem; font-weight: 600; line-height: 1.2;  letter-spacing: -0.02em; color: var(--nan-text); }
+.nan-h3        { font-size: 1.125rem; font-weight: 600; line-height: 1.3;  letter-spacing: -0.015em; color: var(--nan-text); }
+.nan-body      { font-size: 1rem; font-weight: 400; line-height: 1.6; color: var(--nan-text); }
+.nan-body-sm   { font-size: 0.875rem; font-weight: 400; line-height: 1.55; color: var(--nan-text-2); }
+.nan-label     { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--nan-text-3); }
+.nan-caption   { font-size: 0.75rem; font-weight: 400; color: var(--nan-text-3); line-height: 1.5; }
+.nan-balance   { font-size: 2.5rem; font-weight: 600; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; line-height: 1; font-family: var(--nan-font); }
+.nan-amount    { font-size: 1.375rem; font-weight: 600; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
 .nan-mono      { font-family: var(--nan-mono); font-variant-numeric: tabular-nums; }
 
 /* Color utilities */
@@ -216,7 +216,7 @@ html, body, #root {
 /* ── Buttons ── */
 .nan-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  font-family: var(--nan-font); font-size: 16px; font-weight: 600;
+  font-family: var(--nan-font); font-size: 1rem; font-weight: 600;
   letter-spacing: -0.01em; border: none; cursor: pointer;
   transition: background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
   white-space: nowrap; border-radius: var(--nan-r-md); padding: 11px 20px;
@@ -258,9 +258,9 @@ html, body, #root {
 }
 .nan-btn-danger:hover:not(:disabled) { background: rgba(239,68,68,0.16); }
 
-.nan-btn-sm  { font-size: 13px; padding: 7px 13px; border-radius: var(--nan-r-sm); }
-.nan-btn-lg  { font-size: 16px; padding: 14px 28px; border-radius: var(--nan-r-lg); }
-.nan-btn-xl  { font-size: 16px; padding: 16px 28px; border-radius: var(--nan-r-lg); width: 100%; font-weight: 600; }
+.nan-btn-sm  { font-size: 0.8125rem; padding: 7px 13px; border-radius: var(--nan-r-sm); }
+.nan-btn-lg  { font-size: 1rem; padding: 14px 28px; border-radius: var(--nan-r-lg); }
+.nan-btn-xl  { font-size: 1rem; padding: 16px 28px; border-radius: var(--nan-r-lg); width: 100%; font-weight: 600; }
 .nan-btn-icon {
   width: 36px; height: 36px; padding: 0; border-radius: var(--nan-r-sm);
   background: var(--nan-surface-2); color: var(--nan-text-2);
@@ -275,7 +275,7 @@ html, body, #root {
   border: 1px solid var(--nan-border-2);
   border-radius: var(--nan-r-md);
   color: var(--nan-text);
-  font-family: var(--nan-font); font-size: 16px; font-weight: 400;
+  font-family: var(--nan-font); font-size: 1rem; font-weight: 400;
   outline: none; transition: border-color 0.15s, box-shadow 0.15s;
   -webkit-appearance: none;
 }
@@ -285,9 +285,9 @@ html, body, #root {
   box-shadow: 0 0 0 3px var(--nan-blue-dim);
 }
 .nan-input:disabled { opacity: 0.45; cursor: not-allowed; }
-.nan-input-lg { font-size: 16px; padding: 13px 16px; border-radius: var(--nan-r-lg); }
+.nan-input-lg { font-size: 1rem; padding: 13px 16px; border-radius: var(--nan-r-lg); }
 .nan-label-field {
-  display: block; font-size: 12px; font-weight: 600; color: var(--nan-text-3);
+  display: block; font-size: 0.75rem; font-weight: 600; color: var(--nan-text-3);
   letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px;
 }
 
@@ -314,7 +314,7 @@ html, body, #root {
 }
 .nan-tab {
   flex: 1; padding: 8px 6px; border: none; cursor: pointer;
-  font-family: var(--nan-font); font-size: 13px; font-weight: 500;
+  font-family: var(--nan-font); font-size: 0.8125rem; font-weight: 500;
   background: transparent; color: var(--nan-text-2);
   border-radius: var(--nan-r-sm); transition: all 0.15s;
 }
@@ -329,7 +329,7 @@ html, body, #root {
 /* ── Status badges ── */
 .nan-badge {
   display: inline-flex; align-items: center; gap: 4px;
-  font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 20px;
+  font-size: 0.75rem; font-weight: 600; padding: 3px 8px; border-radius: 20px;
 }
 .nan-badge-blue    { background: var(--nan-blue-dim);  color: var(--nan-blue);  border: 1px solid var(--nan-blue-glow); }
 .nan-badge-green   { background: var(--nan-green-dim); color: var(--nan-green); border: 1px solid rgba(16,185,129,0.22); }
@@ -357,9 +357,9 @@ html, body, #root {
 .nan-tx-icon-out  { background: var(--nan-red-dim);    border: 1px solid rgba(239,68,68,0.18); }
 .nan-tx-icon-swap { background: var(--nan-blue-dim);   border: 1px solid var(--nan-blue-glow); }
 .nan-tx-icon-bot  { background: var(--nan-blue-dim);   border: 1px solid var(--nan-blue-glow); }
-.nan-tx-title    { font-size: 16px; font-weight: 600; color: var(--nan-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nan-tx-sub      { font-size: 12px; color: var(--nan-text-3); margin-top: 2px; }
-.nan-tx-amount   { font-size: 14px; font-weight: 600; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.nan-tx-title    { font-size: 1rem; font-weight: 600; color: var(--nan-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nan-tx-sub      { font-size: 0.75rem; color: var(--nan-text-3); margin-top: 2px; }
+.nan-tx-amount   { font-size: 0.875rem; font-weight: 600; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .nan-tx-amount.in  { color: var(--nan-green); }
 .nan-tx-amount.out { color: var(--nan-red); }
 
@@ -381,7 +381,7 @@ html, body, #root {
 .nan-nav-item {
   display: flex; align-items: center; gap: 10px;
   padding: 9px 12px; border-radius: var(--nan-r-md);
-  color: var(--nan-text-2); font-size: 14px; font-weight: 500;
+  color: var(--nan-text-2); font-size: 0.875rem; font-weight: 500;
   cursor: pointer; transition: all 0.12s; border: none; background: none;
   width: 100%; text-align: left; font-family: var(--nan-font);
 }
@@ -407,7 +407,7 @@ html, body, #root {
   background: var(--nan-surface-2); border: 1px solid var(--nan-border);
 }
 .nan-action-btn.primary-action .nan-action-icon { background: var(--nan-blue); border-color: transparent; }
-.nan-action-label { font-size: 12px; font-weight: 600; color: var(--nan-text-2); letter-spacing: 0.02em; }
+.nan-action-label { font-size: 0.75rem; font-weight: 600; color: var(--nan-text-2); letter-spacing: 0.02em; }
 .nan-action-btn.primary-action .nan-action-label { color: var(--nan-blue); }
 
 /* ── Empty states ── */
@@ -421,8 +421,8 @@ html, body, #root {
   display: flex; align-items: center; justify-content: center;
   color: var(--nan-text-3); margin-bottom: 4px;
 }
-.nan-empty-title { font-size: 16px; font-weight: 600; color: var(--nan-text); }
-.nan-empty-sub   { font-size: 13px; color: var(--nan-text-3); }
+.nan-empty-title { font-size: 1rem; font-weight: 600; color: var(--nan-text); }
+.nan-empty-sub   { font-size: 0.8125rem; color: var(--nan-text-3); }
 
 /* ── Loading ── */
 .nan-spinner {
@@ -454,7 +454,7 @@ html, body, #root {
   background: var(--nan-surface-2); border: 1px solid var(--nan-border-2);
   border-radius: var(--nan-r-lg); padding: 13px 16px;
   box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-  color: var(--nan-text); font-family: var(--nan-font); font-size: 14px;
+  color: var(--nan-text); font-family: var(--nan-font); font-size: 0.875rem;
 }
 
 /* ── Modal ── */
@@ -470,14 +470,14 @@ html, body, #root {
 }
 
 /* ── Info / status boxes ── */
-.nan-info-box    { background: var(--nan-blue-dim);  border: 1px solid var(--nan-blue-glow);      border-radius: var(--nan-r-md); padding: 12px 14px; font-size: 14px; color: var(--nan-text-2); line-height: 1.55; }
-.nan-warn-box    { background: var(--nan-gold-dim);  border: 1px solid rgba(245,158,11,0.22);     border-radius: var(--nan-r-md); padding: 12px 14px; font-size: 14px; color: var(--nan-gold);   line-height: 1.55; }
+.nan-info-box    { background: var(--nan-blue-dim);  border: 1px solid var(--nan-blue-glow);      border-radius: var(--nan-r-md); padding: 12px 14px; font-size: 0.875rem; color: var(--nan-text-2); line-height: 1.55; }
+.nan-warn-box    { background: var(--nan-gold-dim);  border: 1px solid rgba(245,158,11,0.22);     border-radius: var(--nan-r-md); padding: 12px 14px; font-size: 0.875rem; color: var(--nan-gold);   line-height: 1.55; }
 .nan-success-box { background: var(--nan-green-dim); border: 1px solid rgba(16,185,129,0.22);    border-radius: var(--nan-r-md); padding: 16px 18px; }
-.nan-error-box   { background: var(--nan-red-dim);   border: 1px solid rgba(239,68,68,0.22);     border-radius: var(--nan-r-md); padding: 12px 14px; font-size: 14px; color: var(--nan-red); }
+.nan-error-box   { background: var(--nan-red-dim);   border: 1px solid rgba(239,68,68,0.22);     border-radius: var(--nan-r-md); padding: 12px 14px; font-size: 0.875rem; color: var(--nan-red); }
 
 /* ── Section header ── */
 .nan-section-head  { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.nan-section-title { font-size: 12px; font-weight: 600; color: var(--nan-text-3); letter-spacing: 0.08em; text-transform: uppercase; }
+.nan-section-title { font-size: 0.75rem; font-weight: 600; color: var(--nan-text-3); letter-spacing: 0.08em; text-transform: uppercase; }
 
 /* ── Progress bar ── */
 .nan-progress-track { height: 3px; background: var(--nan-surface-2); border-radius: 2px; overflow: hidden; }
@@ -489,12 +489,12 @@ html, body, #root {
 .nan-step-dot {
   width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 600; transition: all 0.2s;
+  font-size: 0.8125rem; font-weight: 600; transition: all 0.2s;
 }
 .nan-step-dot.done   { background: var(--nan-blue-dim); color: var(--nan-blue); border: 1.5px solid var(--nan-blue-glow); }
 .nan-step-dot.active { background: var(--nan-blue); color: #fff; box-shadow: 0 2px 8px var(--nan-blue-dim); }
 .nan-step-dot.idle   { background: var(--nan-surface-2); color: var(--nan-text-3); border: 1.5px solid var(--nan-border); }
-.nan-step-label      { font-size: 14px; font-weight: 600; color: var(--nan-text); }
+.nan-step-label      { font-size: 0.875rem; font-weight: 600; color: var(--nan-text); }
 .nan-step-label.idle { color: var(--nan-text-3); }
 
 /* ── Toggle switch ── */
@@ -548,14 +548,14 @@ html, body, #root {
   border: 1px solid var(--nan-border-2) !important;
   color: var(--nan-text) !important;
   font-family: var(--nan-font) !important;
-  font-size: 14px !important;
+  font-size: 0.875rem !important;
   box-shadow: 0 8px 32px rgba(0,0,0,0.5) !important;
 }
 
 /* ── Responsive ── */
 @media (max-width: 480px) {
-  .nan-display  { font-size: 34px; }
-  .nan-h1       { font-size: 22px; }
-  .nan-balance  { font-size: 34px; }
+  .nan-display  { font-size: 2.125rem; }
+  .nan-h1       { font-size: 1.375rem; }
+  .nan-balance  { font-size: 2.125rem; }
   .nan-btn-xl   { padding: 14px 20px; }
 }

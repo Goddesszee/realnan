@@ -47,7 +47,7 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', color: C.text }}>Order details</h1>
+            <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Order details</h1>
             <div style={{ fontSize: 13, color: C.t3, marginTop: 1 }}>{orderRef(id)}</div>
           </div>
         </div>
@@ -57,7 +57,7 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
             <StatusPill C={C} label={status.label} tone={status.tone} />
             <span style={{ fontSize: 13, color: C.t3 }}>{fmtDate(order.createdAt)}</span>
           </div>
-          <div style={{ marginTop: 14, fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(order.amount)}</div>
+          <div style={{ marginTop: 14, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(order.amount)}</div>
           <div style={{ fontSize: 16, color: C.t2, marginTop: 2 }}>{note || 'USDC payment into escrow'}</div>
           {status.next && <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 14, background: C.surf2, fontSize: 14, color: C.text, lineHeight: 1.5 }}>{status.next}</div>}
           {notices}
@@ -65,12 +65,12 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
         </section>
 
         <section style={{ ...cardBox(C), padding: '18px 20px' }}>
-          <h2 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 600, color: C.text }}>Escrow timeline</h2>
+          <h2 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 700, color: C.text }}>Escrow timeline</h2>
           <Timeline C={C} steps={orderTimeline(order)} />
         </section>
 
         <section style={{ ...cardBox(C), padding: '14px 20px 6px' }}>
-          <h2 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 600, color: C.text }}>Payment</h2>
+          <h2 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 700, color: C.text }}>Payment</h2>
           {kv('Amount paid', `$${money(order.amount)}`)}
           {kv(`Platform fee`, `$${money(order.fee)}`)}
           {kv(role === 'buyer' ? 'Seller receives' : 'Seller payout', `$${money(payout)}`)}
@@ -82,7 +82,7 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
         </section>
 
         <section style={{ ...cardBox(C), padding: '18px 20px' }}>
-          <h2 style={{ margin: '0 0 10px', fontSize: 18, fontWeight: 600, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><Info size={17} color={C.blue} /> How payment is released</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: 18, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><Info size={17} color={C.blue} /> How payment is released</h2>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, color: C.t2, lineHeight: 1.65 }}>
             <li>The buyer pays into escrow. The seller cannot spend the money yet.</li>
             <li>The buyer can cancel for a full refund within {Math.round(CANCEL_WINDOW_S / 3600)} hour of paying.</li>

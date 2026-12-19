@@ -344,7 +344,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       {/* ── email entry ──────────────────────────────────────────────────── */}
       {step === 'email' && (
         <>
-          <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Enter your email
           </h2>
           <p style={{ fontSize: 16, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
@@ -392,7 +392,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       {/* ── OTP sent ─────────────────────────────────────────────────────── */}
       {step === 'otp_sent' && (
         <>
-          <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Check your inbox
           </h2>
           <p style={{ fontSize: 16, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>

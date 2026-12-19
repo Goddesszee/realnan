@@ -291,7 +291,7 @@ export function BatchPayrollPage() {
               { label: 'Total USDC', value: totalAmount.toFixed(2) },
             ].map(s => (
               <div key={s.label} style={{ ...card, padding: '14px 14px' }}>
-                <div style={{ fontSize: 22, fontWeight: 600, color: s.highlight ?? TEXT, fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
+                <div style={{ fontSize: 22, fontWeight: 700, color: s.highlight ?? TEXT, fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
                 <div style={{ fontSize: 13, color: T2, marginTop: 2 }}>{s.label}</div>
               </div>
             ))}

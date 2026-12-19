@@ -21,7 +21,7 @@ export function AboutPage() {
       <div style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <Info size={18} color="var(--nan-blue)" />
-          <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>About NAN</span>
+          <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>About NAN</span>
         </div>
         <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Your AI-powered money app on Arc</div>
       </div>
@@ -35,7 +35,7 @@ export function AboutPage() {
             <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
           </svg>
         </div>
-        <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.04em', color: 'var(--nan-text)', marginBottom: 8, lineHeight: 1.2 }}>{about.headline}</div>
+        <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--nan-text)', marginBottom: 8, lineHeight: 1.2 }}>{about.headline}</div>
         <div style={{ fontSize: 16, color: 'var(--nan-blue)', fontWeight: 600, marginBottom: 0 }}>{about.tagline}</div>
       </div>
 

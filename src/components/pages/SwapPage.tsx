@@ -598,7 +598,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             aria-label="Amount to swap"
             onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); if (v === '' || /^\d*\.?\d*$/.test(v)) { setAmountIn(v); setReviewed(null); setPhase('idle') } }}
             disabled={phase === 'swapping'}
-            style={{ flex: 1, fontSize: 30, fontWeight: 600, color: c.text, border: 'none', outline: 'none', background: 'transparent', fontFamily: MONO, minWidth: 0, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}
+            style={{ flex: 1, fontSize: 30, fontWeight: 700, color: c.text, border: 'none', outline: 'none', background: 'transparent', fontFamily: MONO, minWidth: 0, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}
           />
           <TokenPill token={tokenIn} onClick={() => setShowSellModal(true)} c={c} />
         </div>
@@ -657,7 +657,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ flex: 1, fontSize: 30, fontWeight: 600, color: estimatedOut ? c.green : c.t3, fontFamily: MONO, minWidth: 0, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+          <div style={{ flex: 1, fontSize: 30, fontWeight: 700, color: estimatedOut ? c.green : c.t3, fontFamily: MONO, minWidth: 0, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
             {phase === 'estimating'
               ? <span style={{ display: 'inline-block', width: 90, height: 28, borderRadius: 7, background: c.surf3, animation: 'nan-pulse 1.2s ease-in-out infinite' }} />
               : estimatedOut ? estimatedOut.amount : '0.00'}

@@ -484,7 +484,7 @@ function AmountPicker({ value, onChange, fixed }: { value: number; onChange: (n:
   if (fixed) return (
     <div style={{ textAlign: 'center', padding: '16px 0 8px' }}>
       <div style={{ fontSize: 12, color: TEXT3, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Amount</div>
-      <div style={{ fontSize: 40, fontWeight: 900, color: TEXT, fontFamily: MONO, letterSpacing: '-0.04em', lineHeight: 1 }}>{fmt(value)}</div>
+      <div style={{ fontSize: 44, fontWeight: 900, color: TEXT, fontFamily: MONO, letterSpacing: '-0.04em', lineHeight: 1 }}>{fmt(value)}</div>
       <div style={{ fontSize: 16, color: BLUE, fontWeight: 600, marginTop: 4 }}>USDC</div>
     </div>
   )
@@ -493,10 +493,10 @@ function AmountPicker({ value, onChange, fixed }: { value: number; onChange: (n:
       <div style={{ fontSize: 12, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Enter amount</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px',
         background: SURF, border: `1.5px solid ${BDR}`, borderRadius: 12, marginBottom: 10, boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
-        <span style={{ fontSize: 26, fontWeight: 600, color: TEXT3 }}>$</span>
+        <span style={{ fontSize: 26, fontWeight: 700, color: TEXT3 }}>$</span>
         <input type="number" min={0} value={raw} placeholder="0.00"
           onChange={e => { setRaw(e.target.value); const n = parseFloat(e.target.value); if (!isNaN(n) && n > 0) onChange(n) }}
-          style={{ flex: 1, border: 'none', outline: 'none', fontSize: 34, fontWeight: 600,
+          style={{ flex: 1, border: 'none', outline: 'none', fontSize: 34, fontWeight: 700,
             color: TEXT, background: 'transparent', fontFamily: MONO, minWidth: 0, letterSpacing: '-0.02em' }} />
         <span style={{ fontSize: 14, fontWeight: 600, color: BLUE, flexShrink: 0 }}>USDC</span>
       </div>
@@ -563,7 +563,7 @@ function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; 
           display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
           <CheckCircle2 size={38} color={GREEN} />
         </div>
-        <h2 style={{ fontSize: 26, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', marginBottom: 8 }}>
+        <h2 style={{ fontSize: 26, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', marginBottom: 8 }}>
           Payment sent!
         </h2>
         <p style={{ fontSize: 16, color: TEXT2, lineHeight: 1.6, marginBottom: 6 }}>
@@ -645,7 +645,7 @@ function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: Paymen
         <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', border: '2px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
           <CheckCircle2 size={34} color={GREEN} />
         </div>
-        <h2 style={{ fontSize: 26, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', marginBottom: 6 }}>Payment verified</h2>
+        <h2 style={{ fontSize: 26, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', marginBottom: 6 }}>Payment verified</h2>
         <p style={{ fontSize: 16, color: TEXT2, lineHeight: 1.6, marginBottom: 18 }}>
           <strong style={{ color: TEXT }}>{fmt(proof.amount)} USDC</strong> was delivered to <strong style={{ color: BLUE }}>@{handle}</strong>. We checked it on Arc.
         </p>
@@ -689,7 +689,7 @@ function ProofFailedScreen({ handle, message }: { handle: string; message: strin
         <div style={{ width: 60, height: 60, borderRadius: '50%', background: 'rgba(239,68,68,0.10)', border: '1px solid rgba(239,68,68,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
           <AlertCircle size={26} color="#EF4444" />
         </div>
-        <h2 style={{ fontSize: 22, fontWeight: 600, color: TEXT, marginBottom: 8 }}>Payment not verified</h2>
+        <h2 style={{ fontSize: 22, fontWeight: 700, color: TEXT, marginBottom: 8 }}>Payment not verified</h2>
         <p style={{ fontSize: 16, color: TEXT2, lineHeight: 1.6 }}>{message}</p>
         <a href={`/@${handle}`} style={{ display: 'inline-block', marginTop: 18, padding: '11px 24px', borderRadius: 12, background: BLUE, color: '#fff', fontSize: 16, fontWeight: 600, textDecoration: 'none', fontFamily: F }}>
           Pay @{handle}
@@ -780,7 +780,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
           justifyContent: 'center', margin: '0 auto 16px' }}>
           <AlertCircle size={26} color="#EF4444" />
         </div>
-        <h2 style={{ fontSize: 22, fontWeight: 600, color: TEXT, marginBottom: 8 }}>@{cleanHandle} not found</h2>
+        <h2 style={{ fontSize: 22, fontWeight: 700, color: TEXT, marginBottom: 8 }}>@{cleanHandle} not found</h2>
         <p style={{ fontSize: 16, color: TEXT2, lineHeight: 1.6 }}>
           {resolveState === 'noregistry'
             ? 'The NAN Name Registry is not configured on this deployment.'
@@ -819,7 +819,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
         paddingBottom: 18, borderBottom: `1px solid ${BDR}` }}>
         <Avatar handle={cleanHandle} size={54} />
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 22, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+          <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
             @{cleanHandle}
           </div>
           <div style={{ fontSize: 13, color: TEXT3, marginTop: 3, display: 'flex', alignItems: 'center', gap: 5 }}>

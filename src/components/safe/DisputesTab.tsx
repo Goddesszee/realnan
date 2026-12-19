@@ -118,12 +118,12 @@ export function DisputesTab({ C, address, isOwner, orders, loading, error, reloa
         </div>
       )}
 
-      {mine.length > 0 && <h2 style={{ margin: '20px 4px 12px', fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Your disputes</h2>}
+      {mine.length > 0 && <h2 style={{ margin: '20px 4px 12px', fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>Your disputes</h2>}
       {mine.map(o => <DisputeCard key={o.id.toString()} C={C} order={o} me={address} reload={reload} />)}
 
       {toRule.length > 0 && (
         <>
-          <h2 style={{ margin: '20px 4px 6px', fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>For your review</h2>
+          <h2 style={{ margin: '20px 4px 6px', fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>For your review</h2>
           <p style={{ margin: '0 4px 12px', fontSize: 14, color: C.t2, lineHeight: 1.5 }}>You are the escrow owner. Read the messages in the admin dashboard, then pay the seller or refund the buyer. Rulings cannot be undone.</p>
           {toRule.map(o => (
             <article key={o.id.toString()} style={{ ...cardBox(C), padding: 16, marginBottom: 12 }}>

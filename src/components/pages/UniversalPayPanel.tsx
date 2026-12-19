@@ -501,7 +501,7 @@ export function UniversalPayPanel({
         justifyContent: 'center', margin: '0 auto 16px' }}>
         <CheckCircle2 size={30} color={GREEN} />
       </div>
-      <p style={{ fontSize: 22, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Payment sent!</p>
+      <p style={{ fontSize: 22, fontWeight: 700, color: TEXT, marginBottom: 6 }}>Payment sent!</p>
       <p style={{ fontSize: 16, color: TEXT2, marginBottom: 16, lineHeight: 1.5 }}>
         <strong style={{ color: TEXT }}>{fmt(execState.amountOut)} USDC</strong> arriving on Arc for{' '}
         <strong style={{ color: BLUE }}>@{handle}</strong>

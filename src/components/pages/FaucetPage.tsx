@@ -47,7 +47,7 @@ export function FaucetPage() {
           </div>
         </div>
 
-        <h2 style={{ textAlign: 'center', fontSize: 22, fontWeight: 600, color: PW_TEXT, marginBottom: 10 }}>
+        <h2 style={{ textAlign: 'center', fontSize: 22, fontWeight: 700, color: PW_TEXT, marginBottom: 10 }}>
           Buy USDC
         </h2>
         <p style={{ textAlign: 'center', fontSize: 16, color: PW_TEXT_2, marginBottom: 32, lineHeight: 1.6 }}>

@@ -35,7 +35,7 @@ function Stat({ title, value, sub, accent }: { title: string; value: string; sub
   return (
     <div style={card}>
       <div style={label}>{title}</div>
-      <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', marginTop: 6, color: accent ?? 'var(--nan-text)' }}>{value}</div>
+      <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', marginTop: 6, color: accent ?? 'var(--nan-text)' }}>{value}</div>
       {sub && <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 2 }}>{sub}</div>}
     </div>
   )

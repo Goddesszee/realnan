@@ -58,7 +58,7 @@ export function TxReceiptCard(p: TxReceiptProps) {
             <Check size={26} color="#10B981" />
           </div>
           <div style={{ fontSize: 16, color: 'var(--nan-text2)' }}>Payment sent</div>
-          <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)', fontVariantNumeric: 'tabular-nums' }}>
             {p.amount} <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text2)' }}>{token}</span>
           </div>
         </div>

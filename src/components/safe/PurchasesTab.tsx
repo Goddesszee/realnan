@@ -44,7 +44,7 @@ export function PurchasesTab({ C, address, version, orders, loading, error, relo
       <div style={{ ...cardBox(C), padding: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
           <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 12, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={19} /></span>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: C.text }}>Buyer protection</h2>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.text }}>Buyer protection</h2>
         </div>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, color: C.t2, lineHeight: 1.65 }}>{PROTECTION.map(t => <li key={t}>{t}</li>)}</ul>
       </div>
@@ -56,7 +56,7 @@ export function PurchasesTab({ C, address, version, orders, loading, error, relo
           <EmptyState C={C} icon={<ShoppingBag size={24} />} title="No protected purchases yet" body="When you pay a seller through a protected link, the order shows up here until you confirm it." />
         </div>
       )}
-      {!empty && <h2 style={{ margin: '20px 4px 12px', fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Your purchases</h2>}
+      {!empty && <h2 style={{ margin: '20px 4px 12px', fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>Your purchases</h2>}
       {mine.map(o => <OrderCard key={o.id.toString()} C={C} id={o.id} note={notes.get(o.id.toString())} me={address} initial={o} onChanged={reload} />)}
       {older.map(b => <OrderCard key={b.id} C={C} id={BigInt(b.id)} note={b.note} me={address} onChanged={reload} />)}
       <OrderLookup C={C} address={address} />

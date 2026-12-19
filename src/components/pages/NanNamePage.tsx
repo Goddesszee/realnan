@@ -555,7 +555,7 @@ export function NanNamePage() {
           <ArrowLeft size={16} color={C.t2} />
         </button>
         <div>
-          <div style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>NAN Name</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>NAN Name</div>
           <div style={{ fontSize: 13, color: C.t3 }}>Your onchain identity handle</div>
         </div>
       </div>

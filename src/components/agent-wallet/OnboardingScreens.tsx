@@ -171,7 +171,7 @@ export function EmailScreen({ onBack, onSend, C }: {
 
       {/* Heading */}
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
-        <h2 style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', margin: '0 0 8px', color: C.text }}>
+        <h2 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', margin: '0 0 8px', color: C.text }}>
           Set up your Agent Wallet
         </h2>
         <p style={{ fontSize: 16, color: C.t2, lineHeight: 1.6, margin: 0 }}>
@@ -261,7 +261,7 @@ export function OtpSentScreen({ email, onVerify, onResend, onChangeEmail, C }: {
 
   return (
     <div style={{ fontFamily: F }}>
-      <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: C.text }}>
+      <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: C.text }}>
         Check your inbox
       </h2>
       <p style={{ fontSize: 16, color: C.t2, marginBottom: 22, lineHeight: 1.55 }}>
@@ -318,7 +318,7 @@ export function EduScreen({ onSetup, C }: { onSetup: () => void; C: ReturnType<t
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
           <WalletIllustration size={88} />
         </div>
-        <h1 style={{ fontSize: 26, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', margin: '0 0 10px', fontFamily: F }}>
+        <h1 style={{ fontSize: 26, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', margin: '0 0 10px', fontFamily: F }}>
           Your Agent Wallet
         </h1>
         <p style={{ fontSize: 16, color: C.t2, lineHeight: 1.6, margin: '0 auto', maxWidth: 320 }}>
@@ -359,7 +359,7 @@ export function SetupScreen({ onCreate, C }: { onCreate: () => void; C: ReturnTy
   return (
     <div style={{ fontFamily: F }}>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', marginBottom: 8, margin: '0 0 8px' }}>
+        <h1 style={{ fontSize: 26, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', marginBottom: 8, margin: '0 0 8px' }}>
           Create your Agent Wallet
         </h1>
         <p style={{ fontSize: 14, color: C.t2, lineHeight: 1.6, margin: 0 }}>
@@ -418,7 +418,7 @@ export function CreatingScreen({ C, statusMsg }: { C: ReturnType<typeof useNanTh
       <div style={{ width: 88, height: 88, borderRadius: 28, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 28, animation: 'aw-pulse 1.6s ease-in-out infinite' }}>
         <Wallet size={38} color={BLUE} strokeWidth={1.5} />
       </div>
-      <h2 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', marginBottom: 6, textAlign: 'center' }}>
+      <h2 style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', marginBottom: 6, textAlign: 'center' }}>
         Creating your Agent Wallet…
       </h2>
       <p style={{ fontSize: 14, color: C.t2, marginBottom: 32, textAlign: 'center', margin: '0 0 32px' }}>
@@ -474,7 +474,7 @@ export function SuccessScreen({ address, walletId, onDashboard, C }: {
         <div style={{ width: 68, height: 68, borderRadius: 22, margin: '0 auto 16px', background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(16,185,129,0.3)' }}>
           <CheckCircle size={32} color={GREEN} strokeWidth={1.8} />
         </div>
-        <h1 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', margin: '0 0 8px' }}>
+        <h1 style={{ fontSize: 26, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', margin: '0 0 8px' }}>
           Your Agent Wallet is ready
         </h1>
         <p style={{ fontSize: 14, color: C.t2, margin: 0 }}>Your NAN Agent now has a dedicated wallet.</p>
@@ -485,7 +485,7 @@ export function SuccessScreen({ address, walletId, onDashboard, C }: {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>Agent Wallet</div>
-            <div style={{ fontSize: 30, fontWeight: 600, color: '#fff', fontFamily: MONO, letterSpacing: '-0.02em', lineHeight: 1 }}>0.00</div>
+            <div style={{ fontSize: 30, fontWeight: 700, color: '#fff', fontFamily: MONO, letterSpacing: '-0.02em', lineHeight: 1 }}>0.00</div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', marginTop: 3 }}>USDC · Available balance</div>
           </div>
           <div style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -544,7 +544,7 @@ export function ErrorScreen({ message, onRetry, C }: { message: string; onRetry:
       <div style={{ width: 68, height: 68, borderRadius: 22, margin: '0 auto 18px', background: 'rgba(239,68,68,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(239,68,68,0.2)' }}>
         <AlertTriangle size={32} color={RED} strokeWidth={1.8} />
       </div>
-      <h2 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', marginBottom: 8 }}>
+      <h2 style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', marginBottom: 8 }}>
         Something went wrong
       </h2>
       <p style={{ fontSize: 14, color: C.t2, lineHeight: 1.6, marginBottom: 32, maxWidth: 300, margin: '0 auto 32px' }}>

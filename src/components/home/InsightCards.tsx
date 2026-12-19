@@ -54,7 +54,7 @@ function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidde
 
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: 14, fontWeight: 500, lineHeight: 1.3, color: t.soft }}>{insight.label}</div>
-        <div style={{ marginTop: 4, fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.2, overflowWrap: 'anywhere', ...NUM }}>
+        <div style={{ marginTop: 4, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, overflowWrap: 'anywhere', ...NUM }}>
           {hidden ? '••••' : insight.value}
         </div>
         {insight.sub && <div style={{ marginTop: 3, fontSize: 13, color: t.soft, ...ellipsis }}>{hidden ? '••••' : insight.sub}</div>}
@@ -69,7 +69,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
   return (
     <section aria-label="Insights" style={{ marginBottom: 12, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 14, fontWeight: 500, color: C.t2 }}>
+        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 18, fontWeight: 500, color: C.t2 }}>
           {period === 'week' ? 'Weekly insights' : 'Monthly insights'}
         </h2>
         <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: C.surf2, flexShrink: 0 }}>

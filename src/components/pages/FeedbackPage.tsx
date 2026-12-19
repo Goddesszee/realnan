@@ -53,7 +53,7 @@ export function FeedbackPage() {
       <div style={{ width: 64, height: 64, borderRadius: 20, background: 'rgba(16,185,129,0.10)', border: '1px solid rgba(16,185,129,0.20)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
         <CheckCircle size={28} color="#10B981" />
       </div>
-      <div style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', marginBottom: 8 }}>Thank you!</div>
+      <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', marginBottom: 8 }}>Thank you!</div>
       <div style={{ fontSize: 16, color: C.t2, textAlign: 'center', maxWidth: 280, lineHeight: 1.6, marginBottom: 32 }}>
         Your feedback helps us make NAN better for everyone.
       </div>
@@ -72,7 +72,7 @@ export function FeedbackPage() {
           <ArrowLeft size={15} color={C.t2} />
         </button>
         <div>
-          <div style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>Rate your experience</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>Rate your experience</div>
           <div style={{ fontSize: 14, color: C.t3, marginTop: 2 }}>Your feedback matters to us</div>
         </div>
       </div>

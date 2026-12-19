@@ -151,7 +151,7 @@ export function WelcomeBalloon() {
           Welcome to
         </div>
         <div style={{
-          fontSize: 40, fontWeight: 900, lineHeight: 1,
+          fontSize: 44, fontWeight: 900, lineHeight: 1,
           letterSpacing: '-0.05em', marginBottom: 6,
           fontFamily: MONO,
           background: 'linear-gradient(135deg, #ffffff 0%, rgba(255,255,255,0.7) 100%)',

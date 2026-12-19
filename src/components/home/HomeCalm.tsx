@@ -96,7 +96,7 @@ export function HomeCalm(p: Props) {
               {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
-          <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#fff', ...NUM }}>
+          <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(36px, 11vw, 46px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#fff', ...NUM }}>
             {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
           </div>
           {!p.isLoading && !p.hidden && (

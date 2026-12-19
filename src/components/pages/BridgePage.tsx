@@ -1439,7 +1439,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
               disabled={status === 'bridging'}
               style={{
                 flex: 1, border: 'none', background: 'transparent',
-                color: c.text, fontSize: 26, fontWeight: 600,
+                color: c.text, fontSize: 26, fontWeight: 700,
                 fontFamily: MONO, outline: 'none',
                 letterSpacing: '-0.02em', minWidth: 0,
                 fontVariantNumeric: 'tabular-nums',

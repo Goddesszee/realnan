@@ -430,7 +430,7 @@ export function RecurringPage() {
             { label: 'All-time runs',   value: totalRuns },
           ].map(s => (
             <div key={s.label} style={{ ...card, padding: '12px 12px 10px' }}>
-              <div style={{ fontSize: 22, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em' }}>{s.value}</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em' }}>{s.value}</div>
               <div style={{ fontSize: 12, color: T3, marginTop: 2, lineHeight: 1.3 }}>{s.label}</div>
             </div>
           ))}
@@ -532,7 +532,7 @@ export function RecurringPage() {
 
           {/* Amount */}
           <div style={{ textAlign: 'center', marginBottom: 20 }}>
-            <div style={{ fontSize: 40, fontWeight: 600, color: TEXT, letterSpacing: '-0.04em', lineHeight: 1 }}>{newAmount}</div>
+            <div style={{ fontSize: 44, fontWeight: 700, color: TEXT, letterSpacing: '-0.04em', lineHeight: 1 }}>{newAmount}</div>
             <div style={{ fontSize: 18, color: T2, fontWeight: 600, marginTop: 4 }}>USDC</div>
           </div>
 
@@ -631,7 +631,7 @@ export function RecurringPage() {
                           </span>
                         </div>
                         {/* Amount */}
-                        <div style={{ fontSize: 22, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1 }}>{task.amount} <span style={{ fontSize: 14, fontWeight: 600, color: T2 }}>USDC</span></div>
+                        <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1 }}>{task.amount} <span style={{ fontSize: 14, fontWeight: 700, color: T2 }}>USDC</span></div>
                       </div>
                     </div>
                   </div>
@@ -817,7 +817,7 @@ export function RecurringPage() {
 
             {/* Amount */}
             <div style={{ textAlign: 'center', padding: '16px 0', borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}`, marginBottom: 16 }}>
-              <div style={{ fontSize: 34, fontWeight: 600, color: TEXT, letterSpacing: '-0.04em' }}>{receiptTask.amount}</div>
+              <div style={{ fontSize: 34, fontWeight: 700, color: TEXT, letterSpacing: '-0.04em' }}>{receiptTask.amount}</div>
               <div style={{ fontSize: 16, fontWeight: 600, color: T2, marginTop: 2 }}>USDC</div>
             </div>
 

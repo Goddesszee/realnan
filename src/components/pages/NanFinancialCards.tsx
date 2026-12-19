@@ -168,7 +168,7 @@ export function SpendingCard({ data }: { data: SpendingCardData }) {
       </div>
       <div style={{ display:'flex', alignItems:'flex-end', justifyContent:'space-between', marginBottom:8 }}>
         <div>
-          <div style={{ fontSize:22, fontWeight:600, color:low?DANGER:TEXT, fontVariantNumeric:'tabular-nums', lineHeight:1 }}>
+          <div style={{ fontSize:22, fontWeight:700, color:low?DANGER:TEXT, fontVariantNumeric:'tabular-nums', lineHeight:1 }}>
             {fmt2(remaining)} <span style={{ fontSize:14, fontWeight:500, color:TEXT3 }}>USDC remaining</span>
           </div>
           <div style={{ fontSize:12, color:TEXT3, marginTop:3 }}>

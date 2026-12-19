@@ -70,8 +70,8 @@ export function MerchantQRPage() {
         <title>${businessName || 'NAN Payment'}. Pay</title>
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <style>
-          @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
-          body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; font-family: 'Outfit', -apple-system, sans-serif; }
+          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+          body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; font-family: 'Inter', -apple-system, sans-serif; }
           .card { border: 2px solid #e5e7eb; border-radius: 20px; padding: 40px; max-width: 340px; text-align: center; }
           .logo { font-size: 28px; font-weight: 900; letter-spacing: -0.04em; color: #1677FF; margin-bottom: 6px; }
           .biz { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
@@ -96,7 +96,7 @@ export function MerchantQRPage() {
           <button onClick={() => setActiveView('home')} style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <ArrowLeft size={15} color={C.t2} />
           </button>
-          <div style={{ fontSize: 22, fontWeight: 600, color: C.text }}>Merchant QR</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: C.text }}>Merchant QR</div>
         </div>
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '32px 20px', textAlign: 'center' }}>
           <QrCode size={40} color={C.t3} style={{ marginBottom: 12 }} />
@@ -115,7 +115,7 @@ export function MerchantQRPage() {
           <ArrowLeft size={15} color={C.t2} />
         </button>
         <div>
-          <div style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Merchant QR</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Merchant QR</div>
           <div style={{ fontSize: 13, color: C.t3 }}>Customers pay without an account</div>
         </div>
       </div>
@@ -156,7 +156,7 @@ export function MerchantQRPage() {
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
           <QRCanvas value={payUrl} size={200} dark={C.isDark ? '#FFFFFF' : '#000000'} light={C.isDark ? '#1A1D24' : '#FFFFFF'} />
         </div>
-        {amount && <div style={{ fontSize: 22, fontWeight: 600, color: BLUE, marginBottom: 4 }}>{amount} USDC</div>}
+        {amount && <div style={{ fontSize: 22, fontWeight: 700, color: BLUE, marginBottom: 4 }}>{amount} USDC</div>}
         {note && <div style={{ fontSize: 13, color: C.t3, marginBottom: 8 }}>{note}</div>}
         <div style={{ fontSize: 12, color: C.t3, wordBreak: 'break-all' }}>{payUrl}</div>
       </div>

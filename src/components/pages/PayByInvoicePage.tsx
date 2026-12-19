@@ -179,7 +179,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             <div style={{ width: 64, height: 64, borderRadius: '50%', background: isConfirmed ? GREEN_L : AMBER_L, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <CheckCircle2 size={32} color={isConfirmed ? GREEN : AMBER} />
             </div>
-            <div style={{ fontSize: 22, fontWeight: 600, color: '#111827', marginBottom: 6, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#111827', marginBottom: 6, letterSpacing: '-0.02em' }}>
               {isConfirmed ? 'Payment confirmed!' : 'Payment claimed!'}
             </div>
             <div style={{ fontSize: 16, color: GREY, lineHeight: 1.5 }}>

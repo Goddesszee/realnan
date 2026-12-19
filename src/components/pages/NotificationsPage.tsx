@@ -57,7 +57,7 @@ export function NotificationsPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
             <Bell size={18} color="var(--nan-blue)" />
-            <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Notifications</span>
+            <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Notifications</span>
             {unreadCount > 0 && (
               <span style={{ background: 'var(--nan-blue)', color: '#fff', fontSize: 12, fontWeight: 600, padding: '1px 7px', borderRadius: 20, marginLeft: 4 }}>
                 {unreadCount}

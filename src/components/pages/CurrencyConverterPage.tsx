@@ -116,7 +116,7 @@ export function CurrencyConverterPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {chip(from, 'from')}
           <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="decimal" aria-label="Amount"
-            style={{ flex: 1, minWidth: 0, textAlign: 'right', background: 'transparent', border: 'none', outline: 'none', color: TEXT, fontFamily: F, fontSize: 26, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} />
+            style={{ flex: 1, minWidth: 0, textAlign: 'right', background: 'transparent', border: 'none', outline: 'none', color: TEXT, fontFamily: F, fontSize: 26, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }} />
         </div>
         <div style={{ fontSize: 13, color: T3, marginTop: 6 }}>{nameOf(from)}</div>
 
@@ -132,7 +132,7 @@ export function CurrencyConverterPage() {
         <div style={{ fontSize: 14, fontWeight: 500, color: T2, marginBottom: 10 }}>They get</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {chip(to, 'to')}
-          <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 26, fontWeight: 600, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }} aria-live="polite">
+          <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 26, fontWeight: 700, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }} aria-live="polite">
             {result !== null ? money(result) : (rates ? '-' : 'Loading…')}
           </div>
         </div>

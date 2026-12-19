@@ -201,7 +201,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
               <ArrowLeft size={18} />
             </button>
             <div style={{ minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, color: '#fff', letterSpacing: '-0.02em' }}>Rewards</h1>
+              <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>Rewards</h1>
               <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Earn USDC by referring friends</div>
             </div>
           </div>
@@ -225,7 +225,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
             <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <CheckCircle2 size={36} color="#10B981" />
             </div>
-            <div style={{ fontSize: 22, fontWeight: 600, color: C.text, marginBottom: 6, letterSpacing: '-0.03em' }}>
+            <div style={{ fontSize: 22, fontWeight: 700, color: C.text, marginBottom: 6, letterSpacing: '-0.03em' }}>
               ${claimed.amount} USDC requested
             </div>
             <div style={{ fontSize: 16, color: C.t2, marginBottom: 8, lineHeight: 1.5 }}>
@@ -252,7 +252,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                   ].map(({ label, val }) => (
                     <div key={label} style={{ background: C.surf, ...cardLook, padding: '14px 16px' }}>
                       <div style={{ fontSize: 14, color: C.t2 }}>{label}</div>
-                      <div style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{val}</div>
+                      <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{val}</div>
                     </div>
                   ))}
                 </div>
@@ -346,7 +346,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                     }}>
                       <div style={{ textAlign: 'left', minWidth: 0 }}>
                         <div style={{ fontSize: 12, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Your code</div>
-                        <div style={{ fontSize: 22, fontWeight: 600, color: C.blue, letterSpacing: '0.04em' }}>{nanCode}</div>
+                        <div style={{ fontSize: 22, fontWeight: 700, color: C.blue, letterSpacing: '0.04em' }}>{nanCode}</div>
                       </div>
                       <button
                         onClick={() => {
