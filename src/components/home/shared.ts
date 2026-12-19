@@ -35,7 +35,11 @@ export function currencySymbol(code: string): string {
   } catch { return '' }
 }
 
-/** The standard white dashboard card. */
+/** Light mode Home: a calm grey page with softly tinted (not stark white) cards. */
+export const HOME_BG_LIGHT = '#EDEEF1'
+export const HOME_CARD_LIGHT = '#F7F8F9'
+
+/** The standard dashboard card. */
 export const cardBox = (C: NanTheme): CSSProperties => ({
   background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 16, marginBottom: 12,
   boxShadow: 'none', fontFamily: F, boxSizing: 'border-box',

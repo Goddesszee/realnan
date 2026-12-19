@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { AtSign, Check, ChevronRight, Copy, Link2, Share2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { shareLink } from '../../lib/share-sheet'
-import { F, GAP, PAD, R, ellipsis } from './shared'
+import { F, GAP, HOME_CARD_LIGHT, PAD, R, ellipsis } from './shared'
 
 const TITLE = 'Get paid with NAN'
 const SUBTITLE = 'Receive payments from anywhere.'
@@ -26,7 +26,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
   const payLink = handle ? `https://nanarc.xyz/@${handle}` : ''
 
   const card = {
-    background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: PAD,
+    background: C.isDark ? C.surf : HOME_CARD_LIGHT, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: PAD,
     marginBottom: GAP, fontFamily: F, boxSizing: 'border-box',
   } as const
   const disc = {
@@ -136,7 +136,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
           onClick={doShare}
           className="nan-home-hit"
           aria-label="Share pay link"
-          style={{ ...iconBtn, border: `1px solid ${C.bdr2}`, background: C.isDark ? C.surf : '#FFFFFF', color: C.text }}
+          style={{ ...iconBtn, border: `1px solid ${C.bdr2}`, background: C.isDark ? C.surf : HOME_CARD_LIGHT, color: C.text }}
         >
           <Share2 size={18} />
         </button>

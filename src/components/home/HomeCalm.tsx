@@ -3,7 +3,7 @@ import { ConnectKitButton } from 'connectkit'
 import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, CalendarSync, HandCoins, Plus, ReceiptText, Send, ShieldCheck } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
-import { F, GAP, NUM, PAD, cardBox } from './shared'
+import { F, GAP, HOME_BG_LIGHT, HOME_CARD_LIGHT, NUM, PAD, cardBox } from './shared'
 import { HomeHeader } from './HomeHeader'
 import { AgentRobot } from '../pages/AgentRobot'
 import { InsightCards, type Insight, type Period } from './InsightCards'
@@ -46,10 +46,10 @@ interface Props {
 }
 
 /** Page background that fills the shell's side padding so the white cards stand out. */
-const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F4F5F7')
+const pageBg = (C: NanTheme) => (C.isDark ? C.bg : HOME_BG_LIGHT)
 
 /** Cards, circles and tiles stay white on the blue-tinted page in light mode. */
-const cardBg = (C: NanTheme) => (C.isDark ? C.surf : '#FFFFFF')
+const cardBg = (C: NanTheme) => (C.isDark ? C.surf : HOME_CARD_LIGHT)
 
 function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
   const size = 'clamp(46px, 12.5vw, 52px)'
