@@ -254,7 +254,7 @@ export function HomePage() {
         period={period}
         onPeriod={setPeriod}
         rangeLabel={current.label}
-        lowBalance={!portfolio.isLoading && hasWallet && totalUsdNum < 5 ? (totalUsdNum > 0 ? 'low' : 'empty') : null}
+        emptyBalance={!portfolio.isLoading && hasWallet && totalUsdNum === 0}
         go={setActiveView}
         onAddMoney={addMoney}
         onAddName={() => setNameOpen(true)}

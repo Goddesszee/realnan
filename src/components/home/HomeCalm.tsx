@@ -30,8 +30,8 @@ interface Props {
   onToggleCurrency: () => void
   nanHandle: string
   recent: ActivityItem[]
-  /** 'empty' when the balance is zero, 'low' when under $5, otherwise null. Makes Add money stand out. */
-  lowBalance: 'empty' | 'low' | null
+  /** True when the balance is zero: makes Add money stand out. */
+  emptyBalance: boolean
   insights: Insight[]
   period: Period
   onPeriod: (p: Period) => void
@@ -120,15 +120,15 @@ export function HomeCalm(p: Props) {
       <div style={{ position: 'relative', marginTop: -24, padding: `clamp(14px, 2.2dvh, 20px) 16px 24px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* Main actions */}
       <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px ${GAP}` }}>
-        <Round C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={!!p.lowBalance} />
+        <Round C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={p.emptyBalance} />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
         <Round C={C} Icon={ShieldCheck} label="Sell safely" onClick={() => p.go('safe-sale')} />
       </div>
 
-      {p.lowBalance && (
+      {p.emptyBalance && (
         <button onClick={p.onAddMoney} className="nan-home-hit" style={{ display: 'block', margin: `-4px auto ${GAP}`, padding: '4px 12px', minHeight: 0, border: 'none', background: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.blue }}>
-          {p.lowBalance === 'empty' ? 'Add your first dollars' : 'Running low? Add money in seconds'}
+          Add your first dollars
         </button>
       )}
 
