@@ -6,6 +6,9 @@ import {
 } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
+import { toast } from 'sonner'
+import { saveFile, shareFile } from '../../lib/files'
+import { buildStatementPdf } from '../../lib/statement-pdf'
 
 const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
@@ -332,324 +335,101 @@ export function ExportsPage() {
     return `nan-export-${label}-${source}.${ext}`
   }
 
-  // Upload content to backend and open the real URL — works in sandboxed iframes
-  async function triggerDownload(content: string, filename: string, type: 'text/html' | 'text/csv' | 'application/json' = 'text/html') {
-    if (type === 'text/html') {
-      // Route HTML through backend so the browser gets a real same-origin URL
-      try {
-        const res = await fetch('/api/download', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ html: content, filename }),
-        })
-        if (res.ok) {
-          const { url } = await res.json() as { url: string }
-          window.open(url, '_blank')
-          return
-        }
-      } catch { /* fall through */ }
-    }
-    // CSV / JSON: use a blob download (these are plain text, not blocked as blobs)
-    const blob = new Blob([content], { type })
-    const url  = URL.createObjectURL(blob)
-    const a    = document.createElement('a')
-    a.href = url; a.download = filename; a.style.display = 'none'
-    document.body.appendChild(a); a.click(); document.body.removeChild(a)
-    setTimeout(() => URL.revokeObjectURL(url), 10000)
+  // CSV and JSON are plain text, so a normal browser download works everywhere.
+  function triggerDownload(content: string, filename: string, type: 'text/csv' | 'application/json') {
+    saveFile(new Blob([content], { type }), filename)
   }
 
   function downloadCsv() {
     const header = CSV_HEADERS.join(',')
     const rows   = filtered.map(r => CSV_HEADERS.map(k => escCsv(r[k])).join(','))
     const csv    = [header, ...rows].join('\n')
-    void triggerDownload(csv, getFilename('csv'), 'text/csv')
+    triggerDownload(csv, getFilename('csv'), 'text/csv')
     setDownloaded('csv')
     setTimeout(() => setDownloaded(null), 2500)
   }
 
   function downloadJson() {
     const json = JSON.stringify({ exportedAt: new Date().toISOString(), period, source, from: from.toISOString(), to: to.toISOString(), count: filtered.length, records: filtered }, null, 2)
-    void triggerDownload(json, getFilename('json'), 'application/json')
+    triggerDownload(json, getFilename('json'), 'application/json')
     setDownloaded('json')
     setTimeout(() => setDownloaded(null), 2500)
   }
 
   async function shareExport() {
-    const label    = period === 'custom' ? `${customFrom}_to_${customTo}` : period
-    const filename = `nan-statement-${label}-${source}.html`
-    const html     = buildStatementHtml()
-    const blob     = new Blob([html], { type: 'text/html' })
-
-    // Try native file share (OS share sheet — stays in app on mobile)
-    if (navigator.share && navigator.canShare?.({ files: [new File([blob], filename, { type: 'text/html' })] })) {
-      try { await navigator.share({ title: 'NAN Statement', files: [new File([blob], filename, { type: 'text/html' })] }); return } catch { /* fall through */ }
+    try {
+      await shareFile(buildStatementBlob(), statementFilename(), 'NAN statement')
+    } catch {
+      toast.error('Could not share the statement. Please try again.')
     }
-    // Fallback: real URL from backend
-    await triggerDownload(html, filename, 'text/html')
   }
 
-  // ── HTML Statement builder ───────────────────────────────────────────────────
-  function buildStatementHtml(): string {
+  // ── PDF statement ───────────────────────────────────────────────────────────
+  function buildStatementBlob(): Blob {
     const periodStr   = periodLabel(period) ?? period
-    const sourceStr   = SOURCE_OPTIONS.find(o => o.value === source)?.label ?? source
     const printedDate = new Date().toLocaleDateString('en', { year: 'numeric', month: '2-digit', day: '2-digit' })
-
-    // ── Account holder ─────────────────────────────────────────────────────────
-    const displayName  = profile?.displayName?.trim() || null
-    const email        = auth?.email || null
-    const walletAddr   = mainWalletAddress || auth?.walletAddress || auth?.circleWalletAddress || null
-    const shortAddr    = walletAddr ? `${walletAddr.slice(0,8)}…${walletAddr.slice(-6)}` : null
-    const accountLabel = (displayName ?? shortAddr ?? 'NAN ACCOUNT HOLDER').toUpperCase()
-    const acctLine2    = displayName && email ? email.toUpperCase() : displayName ? (shortAddr ?? '') : ''
-    const acctLine3    = walletAddr ?? ''
-
-    // ── Balances ───────────────────────────────────────────────────────────────
-    const mainBal    = parseFloat(mainWalletBalance || '0')
-    const agentBal   = parseFloat(agentWallet.balance_usdc || '0')
-    const openingBal = Math.max(0, mainBal - net)
-    const closingBal = mainBal
-    const gatewayBal = parseFloat(crossChainBalances['Gateway'] ?? crossChainBalances['gateway'] ?? '0')
+    const displayName = profile?.displayName?.trim() || null
+    const email       = auth?.email || null
+    const walletAddr  = mainWalletAddress || auth?.walletAddress || auth?.circleWalletAddress || null
+    const shortAddr   = walletAddr ? `${walletAddr.slice(0, 8)}…${walletAddr.slice(-6)}` : null
+    const mainBal     = parseFloat(mainWalletBalance || '0')
+    const agentBal    = parseFloat(agentWallet.balance_usdc || '0')
+    const openingBal  = Math.max(0, mainBal - net)
+    const gatewayBal  = parseFloat(crossChainBalances['Gateway'] ?? crossChainBalances['gateway'] ?? '0')
     const otherChains = Object.entries(crossChainBalances)
       .filter(([name]) => !name.toLowerCase().includes('arc') && !name.toLowerCase().includes('gateway'))
       .filter(([, v]) => parseFloat(v) > 0)
-    const statementId = `NAN-${new Date().getTime().toString(36).toUpperCase()}`
+    const fmt  = (d: Date) => d.toISOString().slice(0, 10)
+    const short = (v: string) => v.startsWith('0x') && v.length > 18 ? `${v.slice(0, 8)}…${v.slice(-6)}` : v
+    const fmtD = (d: string) => new Date(d).toLocaleDateString('en', { year: 'numeric', month: '2-digit', day: '2-digit' })
 
-    // ── Date range string ──────────────────────────────────────────────────────
-    const fmt = (d: Date) => d.toISOString().slice(0, 10)
-    const dateRange = `${fmt(from)} to ${fmt(to)}`
+    // Oldest first so the running balance adds up correctly
+    const chronological = [...filtered].sort((x, y) => new Date(x.date).getTime() - new Date(y.date).getTime())
+    let run = openingBal
+    const rows = chronological.map(r => {
+      const deposit = r.sign === '+' ? parseFloat(r.amount) || 0 : 0
+      const withdrawal = r.sign === '-' ? parseFloat(r.amount) || 0 : 0
+      run += deposit - withdrawal
+      return {
+        date: fmtD(r.date),
+        narration: r.description || r.type.replace(/_/g, ' '),
+        ref: r.counterparty ? short(r.counterparty) : (r.txHash ? short(r.txHash) : '-'),
+        deposit, withdrawal, balance: run,
+      }
+    })
+    return buildStatementPdf({
+      accountName: displayName ?? shortAddr ?? 'NAN account holder',
+      accountLine2: displayName && email ? email : undefined,
+      address: walletAddr ?? undefined,
+      periodLabel: periodStr,
+      dateRange: `${fmt(from)} to ${fmt(to)}`,
+      statementId: `NAN-${new Date().getTime().toString(36).toUpperCase()}`,
+      printedDate,
+      opening: openingBal,
+      closing: mainBal,
+      rows,
+      balances: [
+        { label: 'Main Wallet', detail: walletAddr ? `${shortAddr} · Arc` : 'Arc', value: `${mainBal.toFixed(2)} USDC` },
+        { label: 'Agent Wallet', detail: agentWallet.provisioned ? (agentWallet.address ? short(agentWallet.address) : 'Live') : 'Not provisioned', value: `${agentBal.toFixed(2)} USDC` },
+        { label: 'Gateway (Unified)', detail: 'Circle Gateway', value: `${gatewayBal.toFixed(2)} USDC` },
+        ...otherChains.map(([name, bal]) => ({ label: name, detail: 'Cross-chain USDC', value: `${parseFloat(bal).toFixed(2)} USDC` })),
+      ],
+    })
+  }
 
-    // ── Transaction rows with running balance ──────────────────────────────────
-    const short = (v: string) => v.startsWith('0x') && v.length > 18 ? `${v.slice(0,8)}…${v.slice(-6)}` : v
-    const fmtD  = (d: string) => new Date(d).toLocaleDateString('en', { year: 'numeric', month: '2-digit', day: '2-digit' })
-
-    // Sort oldest-first so running balance accumulates correctly
-    const chronological = [...filtered].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    let runBal = openingBal
-    const txRows = chronological.map((r, i) => {
-      const deposit    = r.sign === '+' ? parseFloat(r.amount) : 0
-      const withdrawal = r.sign === '-' ? parseFloat(r.amount) : 0
-      runBal += deposit - withdrawal
-      const bg = i % 2 === 0 ? '#ffffff' : '#fafbfc'
-      const typeLabel = r.type.replace(/_/g, ' ')
-      const narration = r.description || typeLabel
-      const ref = r.counterparty ? short(r.counterparty) : (r.txHash ? short(r.txHash) : '-')
-      return `<tr style="background:${bg};">
-        <td class="tc">${fmtD(r.date)}</td>
-        <td class="tc">${fmtD(r.date)}</td>
-        <td class="tl tnarr">${narration}</td>
-        <td class="tl tref">${ref}</td>
-        <td class="tr tmono">${deposit > 0 ? deposit.toFixed(2) : ''}</td>
-        <td class="tr tmono">${withdrawal > 0 ? withdrawal.toFixed(2) : ''}</td>
-        <td class="tr tmono tbold">${runBal.toFixed(2)}</td>
-      </tr>`
-    }).join('')
-
-    // ── Balance account rows ────────────────────────────────────────────────────
-    const balRows = [
-      ['Main Wallet', mainBal.toFixed(2) + ' USDC', walletAddr ? shortAddr + ' · Arc' : 'Arc'],
-      ['Agent Wallet', agentBal.toFixed(2) + ' USDC', agentWallet.provisioned ? (agentWallet.address ? short(agentWallet.address) : 'LIVE') : 'Not provisioned'],
-      ['Gateway (Unified)', gatewayBal.toFixed(2) + ' USDC', 'Circle Gateway'],
-      ...otherChains.map(([name, bal]) => [name, parseFloat(bal).toFixed(2) + ' USDC', 'Cross-chain USDC']),
-    ].map(([label, bal, sub], i) => `
-      <tr style="background:${i % 2 === 0 ? '#ffffff' : '#fafbfc'};">
-        <td class="tl" style="padding:9px 12px;font-size:11.5px;color:#333;">${label}</td>
-        <td class="tl" style="padding:9px 12px;font-size:11px;color:#666;">${sub}</td>
-        <td class="tr tmono tbold" style="padding:9px 12px;font-size:12px;">${bal}</td>
-      </tr>`).join('')
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>NAN Statement · ${periodStr} · ${dateRange}</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    *{box-sizing:border-box;margin:0;padding:0}
-    html{-webkit-text-size-adjust:100%}
-    body{
-      background:#fff;
-      font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
-      color:#111;
-      font-size:13px;
-      padding:28px 20px 40px;
-      max-width:900px;
-      margin:0 auto;
-    }
-    /* ── Top header ── */
-    .page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;gap:12px;flex-wrap:wrap;}
-    .logo-block{display:flex;align-items:center;gap:10px;}
-    .logo-icon{width:44px;height:44px;border-radius:10px;background:#1677FF;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-    .logo-text{font-size:22px;font-weight:700;color:#1677FF;letter-spacing:-0.02em;}
-    .page-title{font-size:11px;color:#888;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;margin-top:2px;}
-    .stmt-range{font-size:11px;color:#555;font-weight:600;text-align:right;padding-top:6px;}
-    /* ── Account + printed block ── */
-    .acct-block{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:20px;}
-    .acct-name{font-size:13px;font-weight:700;color:#111;line-height:1.5;}
-    .acct-sub{font-size:11px;color:#555;line-height:1.6;}
-    .printed-line{font-size:11.5px;font-weight:600;color:#111;text-align:right;}
-    /* ── Divider ── */
-    hr{border:none;border-top:1px solid #ddd;margin:0 0 16px;}
-    /* ── Section title ── */
-    .sec-title{font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.09em;margin:20px 0 8px;}
-    /* ── Table shared ── */
-    table{width:100%;border-collapse:collapse;border:1px solid #ddd;font-size:11.5px;}
-    thead tr{background:#f0f2f5;}
-    th{padding:8px 10px;font-size:10px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:0.06em;border:1px solid #ddd;}
-    td{padding:8px 10px;border:1px solid #e4e4e4;vertical-align:top;color:#222;}
-    .tc{text-align:center;white-space:nowrap;}
-    .tl{text-align:left;}
-    .tr{text-align:right;white-space:nowrap;}
-    .tmono{font-family:'Courier New',Courier,monospace;font-size:11.5px;}
-    .tbold{font-weight:700;}
-    .tnarr{max-width:180px;word-break:break-word;}
-    .tref{max-width:130px;word-break:break-all;font-size:10.5px;color:#555;}
-    /* ── Special rows ── */
-    .row-open td,.row-close td{background:#f5f7ff!important;font-weight:700;}
-    /* ── Balance table ── */
-    .bal-table td:last-child{text-align:right;}
-    /* ── Footer ── */
-    .footer{margin-top:32px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;border-top:1px solid #ddd;padding-top:14px;}
-    .footer-brand{display:flex;align-items:center;gap:8px;}
-    .footer-icon{width:26px;height:26px;border-radius:6px;background:#1677FF;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-    .footer-name{font-size:12px;font-weight:700;color:#111;}
-    .footer-sub{font-size:10px;color:#888;}
-    .footer-right{text-align:right;font-size:10px;color:#888;line-height:1.7;}
-    /* ── Print ── */
-    @media print{
-      body{padding:0;font-size:11px;}
-      .no-print{display:none!important;}
-      @page{margin:12mm;size:A4}
-    }
-  </style>
-</head>
-<body>
-
-  <!-- TOP HEADER: logo left, statement range right -->
-  <div class="page-header">
-    <div class="logo-block">
-      <div class="logo-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="20" height="28">
-          <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-          <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-        </svg>
-      </div>
-      <div>
-        <div class="logo-text">NAN</div>
-        <div class="page-title">The Intelligent Payment Layer</div>
-      </div>
-    </div>
-    <div class="stmt-range">
-      ACCOUNT STATEMENT<br>
-      ${dateRange}<br>
-      <span style="color:#aaa;font-weight:400;">${sourceStr}</span>
-    </div>
-  </div>
-
-  <hr>
-
-  <!-- ACCOUNT HOLDER + PRINTED DATE -->
-  <div class="acct-block">
-    <div>
-      <div class="acct-name">${accountLabel}</div>
-      ${acctLine2 ? `<div class="acct-sub">${acctLine2}</div>` : ''}
-      ${acctLine3 ? `<div class="acct-sub" style="font-family:'Courier New',monospace;font-size:10.5px;">${acctLine3}</div>` : ''}
-    </div>
-    <div class="printed-line">
-      Printed: ${printedDate}<br>
-      <span style="font-size:10px;color:#888;font-weight:400;">Statement ID: ${statementId}</span>
-    </div>
-  </div>
-
-  <!-- OPENING BALANCE ROW (single-row table matching Abbey style) -->
-  <table style="margin-bottom:20px;">
-    <thead>
-      <tr>
-        <th class="tl" style="width:20%;">Label</th>
-        <th class="tc" style="width:18%;">Date</th>
-        <th></th><th></th><th class="tr" style="width:12%;">Deposit</th>
-        <th class="tr" style="width:12%;">Withdrawal</th>
-        <th class="tr" style="width:14%;">Balance (USDC)</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr class="row-open">
-        <td class="tl">Opening Balance</td>
-        <td class="tc">${fmt(from)}</td>
-        <td></td><td></td><td></td><td></td>
-        <td class="tr tmono tbold">${openingBal.toFixed(2)}</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <!-- TRANSACTION TABLE -->
-  <table>
-    <thead>
-      <tr>
-        <th class="tc" style="width:10%;">Trans. Date</th>
-        <th class="tc" style="width:10%;">Value Date</th>
-        <th class="tl" style="width:26%;">Narration</th>
-        <th class="tl" style="width:20%;">Reference</th>
-        <th class="tr" style="width:10%;">Deposit</th>
-        <th class="tr" style="width:10%;">Withdrawal</th>
-        <th class="tr" style="width:14%;">Balance (USDC)</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${txRows || `<tr><td colspan="7" style="padding:24px;text-align:center;color:#888;">No transactions in this period</td></tr>`}
-      <!-- Closing balance row -->
-      <tr class="row-close">
-        <td class="tl" colspan="6">Closing Balance</td>
-        <td class="tr tmono tbold">${closingBal.toFixed(2)}</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <!-- ACCOUNT BALANCES SUMMARY -->
-  <div class="sec-title">Account Balances</div>
-  <table class="bal-table">
-    <thead>
-      <tr>
-        <th class="tl">Account</th>
-        <th class="tl">Details</th>
-        <th class="tr">Balance</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${balRows}
-    </tbody>
-  </table>
-
-  <!-- FOOTER -->
-  <div class="footer">
-    <div class="footer-brand">
-      <div class="footer-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="11" height="15">
-          <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-          <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-        </svg>
-      </div>
-      <div>
-        <div class="footer-name">NAN · Powered by Circle &amp; Arc</div>
-        <div class="footer-sub">nanarc.xyz</div>
-      </div>
-    </div>
-    <div class="footer-right">
-      This statement is for informational purposes only.<br>
-      All amounts in USDC. Generated ${printedDate}.
-    </div>
-  </div>
-
-</body>
-</html>`
+  function statementFilename() {
+    const label = period === 'custom' ? `${customFrom}_to_${customTo}` : period
+    return `nan-statement-${label}-${source}.pdf`
   }
 
   function downloadStatement() {
-    const html  = buildStatementHtml()
-    const label = period === 'custom' ? `${customFrom}_to_${customTo}` : period
-    void triggerDownload(html, `nan-statement-${label}-${source}.html`, 'text/html')
-    setDownloaded('statement')
-    setTimeout(() => setDownloaded(null), 2500)
+    try {
+      saveFile(buildStatementBlob(), statementFilename())
+      setDownloaded('statement')
+      setTimeout(() => setDownloaded(null), 2500)
+    } catch {
+      toast.error('Could not create the statement. Please try again.')
+    }
   }
 
   const PERIOD_OPTIONS: { value: Period; label: string }[] = [

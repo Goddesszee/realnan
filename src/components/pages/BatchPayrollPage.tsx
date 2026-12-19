@@ -5,7 +5,7 @@
  */
 import { useState, useRef, useMemo } from 'react'
 import {
-  Users, Upload, X, Check, AlertCircle, ArrowRight,
+  Upload, X, Check, AlertCircle, ArrowRight,
   Download, Play, CheckCircle2, XCircle, Clock,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -18,6 +18,9 @@ import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { LocalWorth } from '../ui/LocalWorth'
 import { getClientKey } from '../../lib/circle-session'
+import { useNanTheme } from '../../hooks/useNanTheme'
+import { useGoBack } from '../../hooks/useGoBack'
+import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
 
 // ── Design tokens ────────────────────────────────────────────────────────────
 const F     = "'Inter', -apple-system, sans-serif"
@@ -78,6 +81,9 @@ function Spin({ size = 14, color = BLUE }: { size?: number; color?: string }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 export function BatchPayrollPage() {
+  const theme = useNanTheme()
+  const goBack = useGoBack('payroll')
+  const card = cardStyle(theme)
   const { address: wagmiAddress, chainId } = useAccount()
   const { switchChain } = useSwitchChain()
   const { auth, addActivity } = useAppStore()
@@ -211,28 +217,15 @@ export function BatchPayrollPage() {
     else toast.error(`${sent} sent, ${toSend.length - sent} failed. Nobody is paid twice if you retry.`)
   }
 
-  const inputBase: React.CSSProperties = {
-    flex: 1, boxSizing: 'border-box', padding: '9px 12px',
-    border: `1px solid ${BDR}`, borderRadius: 9, fontFamily: F,
-    fontSize: 13, outline: 'none', color: TEXT, background: SURF2,
-  }
+  const inputBase: React.CSSProperties = { ...fieldStyle(theme), flex: 1 }
 
   return (
-    <div style={{ fontFamily: F, width: '100%', paddingBottom: 96 }}>
-
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '20px 0 18px', borderBottom: `1px solid ${BDR}`, marginBottom: 18 }}>
-        <div style={{ width: 38, height: 38, borderRadius: 11, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <Users size={18} color="#fff" />
-        </div>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 17, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em' }}>Batch Payroll</div>
-          <div style={{ fontSize: 12, color: T2, marginTop: 1 }}>Send USDC to multiple addresses at once</div>
-        </div>
-        <button onClick={downloadTemplate} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '0 12px', height: 34, background: SURF, border: `1px solid ${BDR}`, borderRadius: 9, fontSize: 12, fontWeight: 600, color: T2, cursor: 'pointer', fontFamily: F }}>
-          <Download size={13} /> Template
-        </button>
-      </div>
+    <PageShell
+      title="Batch Payroll"
+      subtitle="Send USDC to multiple addresses at once"
+      onBack={goBack}
+      action={<HeroButton onClick={downloadTemplate}><Download size={15} /> Template</HeroButton>}
+    >
 
       {/* Wrong chain */}
       {isWrongChain && (
@@ -245,7 +238,7 @@ export function BatchPayrollPage() {
 
       {/* Not connected */}
       {!address && (
-        <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 12, padding: '10px 14px', display: 'flex', gap: 8, marginBottom: 14 }}>
+        <div style={{ ...card, padding: '10px 14px', display: 'flex', gap: 8, marginBottom: 14 }}>
           <AlertCircle size={14} color={T2} style={{ flexShrink: 0, marginTop: 1 }} />
           <span style={{ fontSize: 12, color: T2 }}>Connect your wallet to send payments.</span>
         </div>
@@ -259,29 +252,31 @@ export function BatchPayrollPage() {
           onDragLeave={() => setDragOver(false)}
           onClick={() => fileRef.current?.click()}
           style={{
-            border: `2px dashed ${dragOver ? BLUE : BDR}`,
-            borderRadius: 16, padding: '40px 24px', textAlign: 'center',
-            background: dragOver ? 'rgba(22,119,255,0.06)' : SURF,
+            border: `1.5px dashed ${dragOver ? BLUE : 'rgba(22,119,255,0.35)'}`,
+            borderRadius: 20, padding: '32px 24px', textAlign: 'center',
+            background: dragOver ? 'rgba(22,119,255,0.08)' : SURF,
             cursor: 'pointer', marginBottom: 16, transition: 'all 0.15s',
           }}
         >
-          <Upload size={32} color={dragOver ? BLUE : T3} style={{ marginBottom: 12 }} />
-          <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 6 }}>Drop a CSV file here</div>
-          <div style={{ fontSize: 12, color: T2 }}>or click to browse · columns: name, address, amount</div>
+          <div style={{ width: 56, height: 56, borderRadius: 28, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}><Upload size={24} color={BLUE} /></div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Upload a CSV file</div>
+          <div style={{ fontSize: 13, color: T2 }}>Tap to choose a file · columns: name, address, amount</div>
           <input ref={fileRef} type="file" accept=".csv,.txt" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f) }} />
         </div>
       )}
 
       {/* Manual add row */}
-      <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 14, padding: 14, marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: T3, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10 }}>Add recipient manually</div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input value={manualName} onChange={e => setManualName(e.target.value)} placeholder="Name" style={{ ...inputBase, minWidth: 100 }} />
-          <input value={manualAddress} onChange={e => setManualAddress(e.target.value)} placeholder="0x address" style={{ ...inputBase, minWidth: 140, fontFamily: 'monospace', fontSize: 12 }} />
-          <input type="number" value={manualAmount} onChange={e => setManualAmount(e.target.value)} placeholder="Amount USDC" style={{ ...inputBase, minWidth: 110 }} />
-          <button onClick={addManual} style={{ height: 38, padding: '0 14px', background: BLUE, color: '#fff', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-            <Check size={14} /> Add
-          </button>
+      <div style={{ ...card, padding: 18, marginBottom: 16 }}>
+        <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 12 }}>Add a recipient</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <input value={manualName} onChange={e => setManualName(e.target.value)} placeholder="Name" aria-label="Recipient name" style={inputBase} />
+          <input value={manualAddress} onChange={e => setManualAddress(e.target.value)} placeholder="0x wallet address" aria-label="Wallet address" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 13 }} />
+          <div style={{ display: 'flex', gap: 10 }}>
+            <input type="number" inputMode="decimal" value={manualAmount} onChange={e => setManualAmount(e.target.value)} placeholder="Amount in USDC" aria-label="Amount in USDC" style={inputBase} />
+            <button onClick={addManual} style={{ minHeight: 50, padding: '0 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 25, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 8px 20px rgba(22,119,255,0.28)' }}>
+              <Check size={16} /> Add
+            </button>
+          </div>
         </div>
       </div>
 
@@ -295,9 +290,9 @@ export function BatchPayrollPage() {
               { label: 'Invalid rows', value: invalidRows.length, highlight: invalidRows.length > 0 ? AMBER : undefined },
               { label: 'Total USDC', value: totalAmount.toFixed(2) },
             ].map(s => (
-              <div key={s.label} style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 12, padding: '10px 12px' }}>
-                <div style={{ fontSize: 18, fontWeight: 700, color: s.highlight ?? TEXT }}>{s.value}</div>
-                <div style={{ fontSize: 10, color: T3, marginTop: 2 }}>{s.label}</div>
+              <div key={s.label} style={{ ...card, padding: '14px 14px' }}>
+                <div style={{ fontSize: 20, fontWeight: 700, color: s.highlight ?? TEXT, fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
+                <div style={{ fontSize: 12, color: T2, marginTop: 2 }}>{s.label}</div>
               </div>
             ))}
           </div>
@@ -312,7 +307,7 @@ export function BatchPayrollPage() {
             {rows.map(row => {
               const valid = isAddress(row.address) && parseFloat(row.amount) > 0
               return (
-                <div key={row.id} style={{ background: SURF, border: `1px solid ${valid ? BDR : 'rgba(245,158,11,0.3)'}`, borderRadius: 12, padding: '11px 13px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div key={row.id} style={{ ...card, border: valid ? card.border : '1px solid rgba(245,158,11,0.45)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
                   {/* Status icon */}
                   <div style={{ width: 22, height: 22, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {row.status === 'pending'  && <Clock size={14} color={T3} />}
@@ -321,7 +316,7 @@ export function BatchPayrollPage() {
                     {row.status === 'failed'   && <XCircle size={14} color={RED} />}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{row.name}</div>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>{row.name}</div>
                     <div style={{ fontSize: 11, color: T3, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {row.address || <span style={{ color: RED }}>missing address</span>}
                     </div>
@@ -333,8 +328,8 @@ export function BatchPayrollPage() {
                     )}
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: valid ? TEXT : AMBER }}>{row.amount || '-'}</div>
-                    <div style={{ fontSize: 10, color: T3 }}>USDC</div>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: valid ? TEXT : AMBER, fontVariantNumeric: 'tabular-nums' }}>{row.amount || '-'}</div>
+                    <div style={{ fontSize: 12, color: T2 }}>USDC</div>
                   </div>
                   {!running && (
                     <button onClick={() => removeRow(row.id)} style={{ width: 28, height: 28, background: SURF2, border: `1px solid ${BDR}`, borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
@@ -362,19 +357,19 @@ export function BatchPayrollPage() {
           {/* Action row */}
           <div style={{ display: 'flex', gap: 8 }}>
             {!running && (
-              <button onClick={() => { setRows([]); setDone(false) }} style={{ flex: 1, height: 44, background: 'transparent', color: T2, border: `1px solid ${BDR}`, borderRadius: 11, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+              <button onClick={() => { setRows([]); setDone(false) }} style={{ flex: 1, height: 50, background: SURF, color: TEXT, border: 'none', boxShadow: '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)', borderRadius: 25, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
                 {done ? 'New batch' : 'Clear all'}
               </button>
             )}
             {done && failedCount > 0 && (
-              <button onClick={() => { setRows(r => r.map(x => x.status === 'failed' ? { ...x, status: 'pending', error: undefined } : x)); setDone(false) }} style={{ flex: 1, height: 44, background: SURF, border: `1px solid ${BDR}`, borderRadius: 11, fontSize: 14, fontWeight: 600, color: T2, cursor: 'pointer', fontFamily: F }}>
+              <button onClick={() => { setRows(r => r.map(x => x.status === 'failed' ? { ...x, status: 'pending', error: undefined } : x)); setDone(false) }} style={{ flex: 1, height: 50, background: SURF, border: `1px solid ${BDR}`, borderRadius: 26, fontSize: 15, fontWeight: 600, color: T2, cursor: 'pointer', fontFamily: F }}>
                 Retry failed
               </button>
             )}
             <button
               onClick={() => { void runPayroll() }}
               disabled={running || remainingRows.length === 0 || !address}
-              style={{ flex: 2, height: 44, background: running ? SURF2 : BLUE, color: running ? T2 : '#fff', border: `1px solid ${running ? BDR : BLUE}`, borderRadius: 11, fontSize: 14, fontWeight: 600, cursor: running || !address ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: !address ? 0.5 : 1 }}
+              style={{ flex: 2, height: 52, background: running ? SURF2 : BLUE, color: running ? T2 : '#fff', border: `1px solid ${running ? BDR : BLUE}`, borderRadius: 26, fontSize: 15, fontWeight: 600, cursor: running || !address ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: !address ? 0.5 : 1 }}
             >
               {running
                 ? <><Spin size={15} /> Sending {doneCount + failedCount}/{validRows.length}…</>
@@ -388,6 +383,6 @@ export function BatchPayrollPage() {
           </div>
         </>
       )}
-    </div>
+    </PageShell>
   )
 }

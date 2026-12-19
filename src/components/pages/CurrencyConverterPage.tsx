@@ -6,10 +6,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowUpDown, ChevronDown } from 'lucide-react'
 import { useFxRates, currencyList, currencyFlag, type DisplayCurrency } from '../../lib/display-currency'
 import { openCurrencyPicker } from '../../lib/currency-picker'
+import { useNanTheme } from '../../hooks/useNanTheme'
+import { useGoBack } from '../../hooks/useGoBack'
+import { PageShell, cardStyle } from '../ui/PageShell'
 
 const F     = "'Inter', -apple-system, sans-serif"
-const SURF  = 'var(--nan-surface)'
-const SURF2 = 'var(--nan-surface2)'
 const BDR   = 'var(--nan-bdr)'
 const TEXT  = 'var(--nan-text)'
 const T2    = 'var(--nan-text2)'
@@ -60,6 +61,10 @@ function useP2P(fiat: string | null): P2P | null {
 }
 
 export function CurrencyConverterPage() {
+  const theme = useNanTheme()
+  const goBack = useGoBack('converter')
+  const card = cardStyle(theme)
+  const fill = theme.isDark ? theme.surf2 : 'rgba(22,119,255,0.06)'
   const { rates, updatedAt, sourceAt } = useFxRates()
   const [[from, to], setPair] = useState<[string, string]>(loadPair)
   const [amount, setAmount] = useState('100')
@@ -95,40 +100,39 @@ export function CurrencyConverterPage() {
 
   const chip = (code: string, which: 'from' | 'to') => (
     <button onClick={() => pick(which)} aria-label={which === 'from' ? 'Choose currency to convert from' : 'Choose currency to convert to'}
-      style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 12, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
+      style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '0 14px', borderRadius: 24, border: 'none', background: fill, color: TEXT, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
       <span aria-hidden style={{ fontSize: 20, lineHeight: 1 }}>{currencyFlag(code)}</span>
-      <span style={{ fontSize: 15, fontWeight: 800 }}>{code}</span>
+      <span style={{ fontSize: 15, fontWeight: 700 }}>{code}</span>
       <ChevronDown size={14} color={T3} />
     </button>
   )
 
   return (
-    <div style={{ maxWidth: 480, margin: '0 auto', fontFamily: F, color: TEXT, padding: '4px 0 24px' }}>
-      <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 4 }}>Currency converter</div>
-      <div style={{ fontSize: 13, color: T2, marginBottom: 16 }}>Live rates for every currency. Estimate only; your balance and payments are not affected.</div>
+    <PageShell title="Currency converter" subtitle="Live rates for every currency" onBack={goBack}>
+      <div style={{ fontSize: 13, color: T2, margin: '0 4px 14px', lineHeight: 1.5 }}>Estimate only. Your balance and payments are not affected.</div>
 
-      <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: 16, marginBottom: 14 }}>
-        <div style={{ fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>You have</div>
+      <div style={{ ...card, padding: 16, marginBottom: 14 }}>
+        <div style={{ fontSize: 13, fontWeight: 500, color: T2, marginBottom: 10 }}>You have</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {chip(from, 'from')}
           <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="decimal" aria-label="Amount"
-            style={{ flex: 1, minWidth: 0, textAlign: 'right', background: 'transparent', border: 'none', outline: 'none', color: TEXT, fontFamily: F, fontSize: 24, fontWeight: 700 }} />
+            style={{ flex: 1, minWidth: 0, textAlign: 'right', background: 'transparent', border: 'none', outline: 'none', color: TEXT, fontFamily: F, fontSize: 26, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} />
         </div>
         <div style={{ fontSize: 12, color: T3, marginTop: 6 }}>{nameOf(from)}</div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0' }}>
           <div style={{ flex: 1, height: 1, background: BDR }} />
           <button onClick={() => save(to, from)} aria-label="Swap currencies"
-            style={{ width: 36, height: 36, borderRadius: 18, border: `1px solid ${BDR}`, background: SURF2, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 40, height: 40, borderRadius: 20, border: 'none', background: fill, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ArrowUpDown size={16} color={BLUE} />
           </button>
           <div style={{ flex: 1, height: 1, background: BDR }} />
         </div>
 
-        <div style={{ fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>They get</div>
+        <div style={{ fontSize: 13, fontWeight: 500, color: T2, marginBottom: 10 }}>They get</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {chip(to, 'to')}
-          <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 24, fontWeight: 800, overflowWrap: 'anywhere' }} aria-live="polite">
+          <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 26, fontWeight: 600, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }} aria-live="polite">
             {result !== null ? money(result) : (rates ? '-' : 'Loading…')}
           </div>
         </div>
@@ -149,8 +153,8 @@ export function CurrencyConverterPage() {
       </div>
 
       {p2p && p2pFiat && (
-        <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: 16, marginBottom: 14 }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>P2P market rate (USDT)</div>
+        <div style={{ ...card, padding: 16, marginBottom: 14 }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 10 }}>P2P market rate (USDT)</div>
           {([
             { label: 'Selling dollars', rate: p2p.sell, note: 'what you get' },
             { label: 'Buying dollars', rate: p2p.buy, note: 'what you pay' },
@@ -170,8 +174,8 @@ export function CurrencyConverterPage() {
       )}
 
       {ready && Number.isFinite(value) && (
-        <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: '6px 16px' }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', padding: '10px 0 4px' }}>{money(value)} {from} in other currencies</div>
+        <div style={{ ...card, padding: '6px 16px' }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, padding: '12px 0 6px' }}>{money(value)} {from} in other currencies</div>
           {QUICK.filter(c => c !== from && rateOf(c)).map(c => (
             <button key={c} onClick={() => save(from, c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', background: 'none', border: 'none', borderTop: `1px solid ${BDR}`, color: TEXT, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
               <span aria-hidden style={{ fontSize: 20 }}>{currencyFlag(c)}</span>
@@ -181,6 +185,6 @@ export function CurrencyConverterPage() {
           ))}
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }

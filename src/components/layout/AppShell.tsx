@@ -340,8 +340,8 @@ const SIDEBAR_SECTIONS = [
 //   Suggestions and About now live on the Profile page).
 // Pages that don't draw their own back arrow get one from the shell.
 const NEEDS_BACK = new Set([
-  'dashboard', 'trade', 'bridge', 'swap', 'converter', 'settings', 'help',
-  'recurring', 'notifications', 'favorites', 'payroll', 'activity', 'search', 'exports',
+  'dashboard', 'trade', 'bridge', 'swap', 'settings', 'help',
+  'notifications', 'favorites', 'activity', 'search', 'exports',
 ])
 
 function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTheme> }) {

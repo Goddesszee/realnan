@@ -16,6 +16,9 @@ import { formatAddress } from '../../utils/format'
 import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { getClientKey } from '../../lib/circle-session'
+import { useNanTheme } from '../../hooks/useNanTheme'
+import { useGoBack } from '../../hooks/useGoBack'
+import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
 
 const F     = "'Inter', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
@@ -112,7 +115,7 @@ function Spin({ size = 14, color = BLUE }: { size?: number; color?: string }) {
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
     <div>
-      <div style={{ fontSize: 11, fontWeight: 600, color: T2, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 5 }}>{label}</div>
+      <div style={{ fontSize: 13, fontWeight: 500, color: T2, marginBottom: 7 }}>{label}</div>
       {children}
       {error && <div style={{ fontSize: 11, color: RED, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}><AlertCircle size={10} />{error}</div>}
     </div>
@@ -120,6 +123,9 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 }
 
 export function RecurringPage() {
+  const theme = useNanTheme()
+  const goBack = useGoBack('recurring')
+  const card = cardStyle(theme)
   const { address: wagmiAddress, chainId } = useAccount()
   const { switchChain }      = useSwitchChain()
   const {
@@ -376,64 +382,28 @@ export function RecurringPage() {
   const previewNextDate = fmtDate(nextRunDate(newFreq))
 
   // ── Base input style ─────────────────────────────────────────────────────
-  const inputBase: React.CSSProperties = {
-    width: '100%', boxSizing: 'border-box',
-    padding: '11px 14px',
-    border: `1px solid ${BDR}`, borderRadius: 10,
-    fontFamily: F, fontSize: 14, outline: 'none',
-    color: TEXT, background: SURF2,
-  }
+  const inputBase: React.CSSProperties = { ...fieldStyle(theme) }
 
   // ── Button base ──────────────────────────────────────────────────────────
   const btnPrimary: React.CSSProperties = {
-    flex: 1, height: 44, background: BLUE, color: '#fff',
-    border: 'none', borderRadius: 11, fontSize: 14, fontWeight: 600,
+    flex: 1, height: 50, background: BLUE, color: '#fff',
+    border: 'none', borderRadius: 25, fontSize: 15, fontWeight: 600, boxShadow: '0 8px 20px rgba(22,119,255,0.28)',
     cursor: 'pointer', fontFamily: F, display: 'flex',
     alignItems: 'center', justifyContent: 'center', gap: 6,
   }
   const btnGhost: React.CSSProperties = {
-    flex: 1, height: 44, background: 'transparent', color: T2,
-    border: `1px solid ${BDR}`, borderRadius: 11, fontSize: 14, fontWeight: 600,
+    flex: 1, height: 50, background: 'transparent', color: T2,
+    border: `1px solid ${BDR}`, borderRadius: 25, fontSize: 15, fontWeight: 600,
     cursor: 'pointer', fontFamily: F,
   }
 
   return (
-    <div style={{ fontFamily: F, width: '100%', minHeight: '100%', paddingBottom: 96 }}>
-
-      {/* ── Header ──────────────────────────────────────────────────────── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 10,
-        padding: '20px 0 18px',
-        borderBottom: `1px solid ${BDR}`, marginBottom: 18,
-      }}>
-        <div style={{
-          width: 38, height: 38, borderRadius: 11,
-          background: BLUE, display: 'flex', alignItems: 'center',
-          justifyContent: 'center', flexShrink: 0,
-        }}>
-          <Repeat size={18} color="#fff" />
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 17, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em' }}>Recurring Payments</div>
-          <div style={{ fontSize: 12, color: T2, marginTop: 1 }}>Scheduled USDC transfers</div>
-        </div>
-        {(step === 'form' || step === 'review') && (
-          <button onClick={() => step === 'review' ? setStep('form') : setStep('list')} style={{ width: 32, height: 32, borderRadius: 8, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-            <ArrowRight size={14} color={T2} style={{ transform: 'rotate(180deg)' }} />
-          </button>
-        )}
-        {step === 'list' && (
-          <button onClick={openForm} style={{
-            display: 'flex', alignItems: 'center', gap: 6,
-            padding: '0 14px', height: 36,
-            background: BLUE, color: '#fff', border: 'none',
-            borderRadius: 10, fontSize: 13, fontWeight: 600,
-            cursor: 'pointer', fontFamily: F, flexShrink: 0,
-          }}>
-            <Plus size={15} /> New
-          </button>
-        )}
-      </div>
+    <PageShell
+      title="Recurring Payments"
+      subtitle="Scheduled USDC transfers"
+      onBack={() => (step === 'review' ? setStep('form') : step === 'form' ? setStep('list') : goBack())}
+      action={step === 'list' ? <HeroButton onClick={openForm}><Plus size={16} /> New</HeroButton> : undefined}
+    >
 
       {/* ── Wrong chain banner ──────────────────────────────────────────── */}
       {isWrongChain && (
@@ -445,7 +415,7 @@ export function RecurringPage() {
       )}
 
       {!address && step === 'list' && (
-        <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 12, padding: '10px 14px', display: 'flex', gap: 8, marginBottom: 14 }}>
+        <div style={{ ...card, padding: '10px 14px', display: 'flex', gap: 8, marginBottom: 14 }}>
           <AlertCircle size={14} color={T2} style={{ flexShrink: 0, marginTop: 1 }} />
           <span style={{ fontSize: 12, color: T2 }}>Sign in or connect your wallet to run payments.</span>
         </div>
@@ -459,7 +429,7 @@ export function RecurringPage() {
             { label: 'Active',          value: activeCount },
             { label: 'All-time runs',   value: totalRuns },
           ].map(s => (
-            <div key={s.label} style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 12, padding: '12px 12px 10px' }}>
+            <div key={s.label} style={{ ...card, padding: '12px 12px 10px' }}>
               <div style={{ fontSize: 20, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em' }}>{s.value}</div>
               <div style={{ fontSize: 10, color: T3, marginTop: 2, lineHeight: 1.3 }}>{s.label}</div>
             </div>
@@ -471,7 +441,7 @@ export function RecurringPage() {
           STEP: FORM
       ══════════════════════════════════════════════════════════════════ */}
       {step === 'form' && (
-        <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ ...card, padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>New recurring payment</div>
             <button onClick={() => setStep('list')} style={{ width: 30, height: 30, borderRadius: 8, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
@@ -483,7 +453,7 @@ export function RecurringPage() {
             <input
               placeholder="e.g. Weekly allowance"
               value={newName} onChange={e => setNewName(e.target.value)}
-              style={{ ...inputBase, borderColor: errors.name ? 'rgba(239,68,68,0.5)' : BDR }}
+              style={{ ...inputBase, borderColor: errors.name ? 'rgba(239,68,68,0.5)' : 'transparent' }}
             />
           </Field>
 
@@ -492,7 +462,7 @@ export function RecurringPage() {
               <input
                 placeholder="0x… or zara (NAN name)"
                 value={newRecipient} onChange={e => setNewRecipient(e.target.value)}
-                style={{ ...inputBase, fontFamily: isAddress(newRecipient) ? 'monospace' : F, fontSize: 13, paddingRight: 36, borderColor: errors.recipient ? 'rgba(239,68,68,0.5)' : resolvedAddr ? 'rgba(34,197,94,0.5)' : BDR }}
+                style={{ ...inputBase, fontFamily: isAddress(newRecipient) ? 'monospace' : F, fontSize: 13, paddingRight: 36, borderColor: errors.recipient ? 'rgba(239,68,68,0.5)' : resolvedAddr ? 'rgba(34,197,94,0.5)' : 'transparent' }}
               />
               {resolving && (
                 <div style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)' }}>
@@ -522,7 +492,7 @@ export function RecurringPage() {
               <input
                 placeholder="0.00" type="number" min="0" step="0.01"
                 value={newAmount} onChange={e => setNewAmount(e.target.value)}
-                style={{ ...inputBase, paddingRight: 58, fontSize: 16, fontWeight: 700, borderColor: errors.amount ? 'rgba(239,68,68,0.5)' : BDR }}
+                style={{ ...inputBase, paddingRight: 58, fontSize: 16, fontWeight: 700, borderColor: errors.amount ? 'rgba(239,68,68,0.5)' : 'transparent' }}
               />
               <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 12, fontWeight: 700, color: T2 }}>USDC</span>
             </div>
@@ -557,7 +527,7 @@ export function RecurringPage() {
           STEP: REVIEW
       ══════════════════════════════════════════════════════════════════ */}
       {step === 'review' && (
-        <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 0 }}>
+        <div style={{ ...card, padding: 20, display: 'flex', flexDirection: 'column', gap: 0 }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 16 }}>Review payment</div>
 
           {/* Amount */}
@@ -640,8 +610,7 @@ export function RecurringPage() {
 
               return (
                 <div key={task.id} style={{
-                  background: SURF, border: `1px solid ${BDR}`,
-                  borderRadius: 14, overflow: 'hidden',
+                  ...card, overflow: 'hidden',
                   opacity: isDeleting ? 0.4 : 1,
                   transition: 'opacity 0.3s',
                 }}>
@@ -887,6 +856,6 @@ export function RecurringPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }

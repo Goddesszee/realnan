@@ -2,14 +2,16 @@
  * Income statement: a clean, printable summary of payments recorded in NAN.
  * Useful as proof of income. It lists what NAN has on record, nothing more.
  */
+import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { toast } from 'sonner'
 import type { Invoice } from '../store/appStore'
-import { printHtml } from './invoice-pdf'
+import { Pdf, PAGE_W, PAGE_H, fit, type Rgb } from './pdf-lite'
+import { saveFile, shareFile } from './files'
 
 export type StatementPeriod = 'month' | 'last-month' | 'year' | 'all'
 
 const F = "'Inter', -apple-system, sans-serif"
-const esc = (v: string) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const money = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const day = (d: Date) => d.toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' })
 
@@ -44,32 +46,61 @@ export function collectPayments(invoices: Invoice[], from: Date, to: Date): Row[
   return rows.sort((a, b) => a.date.getTime() - b.date.getTime())
 }
 
-export function buildStatementHtml(invoices: Invoice[], period: StatementPeriod): { html: string; count: number } {
+export function buildIncomeStatementPdf(invoices: Invoice[], period: StatementPeriod): { blob: Blob; count: number } {
   const { from, to, label } = periodRange(period)
   const rows = collectPayments(invoices, from, to)
   const latest = [...invoices].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))[0]
-  const business = esc(latest?.businessName || 'NAN user')
+  const business = latest?.businessName || 'NAN user'
   const totals = new Map<string, number>()
   rows.forEach(r => totals.set(r.currency, (totals.get(r.currency) ?? 0) + r.amount))
-  const totalHtml = [...totals.entries()].map(([c, v]) => `<div style="font-size:26px;font-weight:800;letter-spacing:-0.03em">${money(v)} <span style="font-size:14px;color:#6B7280;font-weight:700">${esc(c)}</span></div>`).join('') || '<div style="font-size:18px;color:#6B7280">No payments recorded</div>'
-  const body = rows.map(r => `<tr>
-      <td>${esc(day(r.date))}</td><td>${esc(r.number)}</td><td>${esc(r.customer || '-')}</td>
-      <td style="text-align:right;font-weight:700">${money(r.amount)} ${esc(r.currency)}</td>
-      <td style="font-family:monospace;font-size:11px;color:#6B7280">${r.tx && /^0x[0-9a-fA-F]{8,}$/.test(r.tx) ? esc(r.tx.slice(0, 10)) + '…' + esc(r.tx.slice(-6)) : '-'}</td></tr>`).join('')
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Income statement ${esc(label)}</title>
-<style>*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#111827;margin:0;padding:32px;max-width:820px;margin:0 auto}
-h1{font-size:22px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:18px;font-size:13px}
-th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6B7280;border-bottom:1px solid #E5E7EB;padding:8px 6px}
-td{padding:9px 6px;border-bottom:1px solid #F3F4F6}.box{margin-top:18px;padding:16px 18px;background:#F3F6FF;border-radius:12px}
-.note{margin-top:26px;font-size:11px;color:#6B7280;line-height:1.6}@media print{body{padding:0}}</style></head><body>
-<div style="font-size:12px;font-weight:800;color:#1677FF;letter-spacing:.08em">NAN · INCOME STATEMENT</div>
-<h1>${business}</h1><div style="font-size:13px;color:#6B7280">Period: ${esc(label)} · Generated ${esc(day(new Date()))}</div>
-<div class="box"><div style="font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Total received</div>${totalHtml}
-<div style="font-size:12px;color:#6B7280;margin-top:6px">${rows.length} payment${rows.length === 1 ? '' : 's'}</div></div>
-<table><thead><tr><th>Date</th><th>Invoice</th><th>From</th><th style="text-align:right">Amount</th><th>Transaction</th></tr></thead><tbody>${body || '<tr><td colspan="5" style="color:#6B7280;padding:18px 6px">No payments recorded in this period.</td></tr>'}</tbody></table>
-<div class="note">This statement lists payments recorded in NAN for this account. Payments with a transaction reference were made on Arc with Circle USDC or EURC and can be checked on the Arc explorer. Payments marked paid by hand have no transaction reference. NAN is not a bank and this is not a tax document.</div>
-</body></html>`
-  return { html, count: rows.length }
+
+  const BLUE: Rgb = [22, 119, 255], GREY: Rgb = [107, 114, 128], TINT: Rgb = [243, 246, 255]
+  const MX = 40, RIGHT = PAGE_W - MX
+  const pdf = new Pdf()
+  pdf.rect(0, 0, PAGE_W, 74, BLUE)
+  pdf.text(MX, 40, 'NAN', { size: 22, bold: true, color: [255, 255, 255] })
+  pdf.text(RIGHT, 40, 'Income statement', { size: 14, bold: true, color: [255, 255, 255], align: 'right' })
+  pdf.text(RIGHT, 58, label, { size: 9, color: [219, 234, 254], align: 'right' })
+  pdf.text(MX, 106, fit(business, 14, 330, true), { size: 14, bold: true })
+  pdf.text(MX, 122, `Period: ${label}   Generated ${day(new Date())}`, { size: 9, color: GREY })
+
+  let y = 146
+  pdf.rect(MX, y, RIGHT - MX, 24 + Math.max(1, totals.size) * 22, TINT)
+  pdf.text(MX + 12, y + 18, 'TOTAL RECEIVED', { size: 7.5, bold: true, color: GREY })
+  let ty = y + 40
+  if (totals.size === 0) { pdf.text(MX + 12, ty, '0.00', { size: 15, bold: true }); ty += 22 }
+  totals.forEach((v, c) => { pdf.text(MX + 12, ty, `${money(v)} ${c}`, { size: 15, bold: true }); ty += 22 })
+  y = ty + 4
+  pdf.text(MX + 12, y - 2, `${rows.length} payment${rows.length === 1 ? '' : 's'}`, { size: 8.5, color: GREY })
+  y += 28
+
+  const head = () => {
+    pdf.rect(MX, y - 11, RIGHT - MX, 20, TINT)
+    const o = { size: 8, bold: true, color: GREY } as const
+    pdf.text(MX + 4, y + 2, 'DATE', o); pdf.text(MX + 76, y + 2, 'INVOICE', o)
+    pdf.text(MX + 160, y + 2, 'FROM', o); pdf.text(RIGHT - 120, y + 2, 'AMOUNT', { ...o, align: 'right' })
+    pdf.text(RIGHT - 4, y + 2, 'TRANSACTION', { ...o, align: 'right' })
+    y += 24
+  }
+  head()
+  if (rows.length === 0) { pdf.text(PAGE_W / 2, y + 10, 'No payments recorded in this period', { size: 10, color: GREY, align: 'center' }) }
+  for (const r of rows) {
+    if (y > PAGE_H - 70) { pdf.addPage(); y = 56; head() }
+    pdf.text(MX + 4, y, day(r.date), { size: 8.5 })
+    pdf.text(MX + 76, y, fit(r.number, 8.5, 78), { size: 8.5 })
+    pdf.text(MX + 160, y, fit(r.customer || '-', 8.5, 140), { size: 8.5 })
+    pdf.text(RIGHT - 120, y, `${money(r.amount)} ${r.currency}`, { size: 8.5, bold: true, align: 'right' })
+    const tx = r.tx && /^0x[0-9a-fA-F]{8,}$/.test(r.tx) ? `${r.tx.slice(0, 8)}...${r.tx.slice(-6)}` : '-'
+    pdf.text(RIGHT - 4, y, tx, { size: 8, color: GREY, align: 'right' })
+    pdf.line(MX, y + 7, RIGHT, y + 7, [243, 244, 246], 0.4)
+    y += 19
+  }
+  const total = pdf.pageCount
+  for (let p = 0; p < total; p++) {
+    pdf.text(MX, PAGE_H - 40, 'Lists payments recorded in NAN for this account. Payments with a transaction reference can be checked on the Arc explorer.', { size: 7.5, color: GREY, page: p })
+    pdf.text(RIGHT, PAGE_H - 26, `Page ${p + 1} of ${total}`, { size: 7.5, color: GREY, align: 'right', page: p })
+  }
+  return { blob: pdf.toBlob(), count: rows.length }
 }
 
 function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void }) {
@@ -77,24 +108,44 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
     { id: 'month', label: 'This month' }, { id: 'last-month', label: 'Last month' },
     { id: 'year', label: 'This year' }, { id: 'all', label: 'All time' },
   ]
+  const [period, setPeriod] = useState<StatementPeriod>('month')
+  const filename = `nan-income-statement-${period}.pdf`
+  const make = () => buildIncomeStatementPdf(invoices, period)
+  const save = () => {
+    try { saveFile(make().blob, filename); toast.success('Statement saved'); onClose() } catch { toast.error('Could not create the statement') }
+  }
+  const share = async () => {
+    try { await shareFile(make().blob, filename, 'NAN income statement'); onClose() } catch { toast.error('Could not share the statement') }
+  }
+  const btn = (primary: boolean): React.CSSProperties => ({
+    flex: 1, minHeight: 50, borderRadius: 25, border: primary ? 'none' : '1px solid var(--nan-bdr, rgba(0,0,0,0.12))',
+    background: primary ? '#1677FF' : 'transparent', color: primary ? '#fff' : 'inherit', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+  })
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: F }}>
       <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Income statement"
-        style={{ width: '100%', maxWidth: 480, background: 'var(--nan-surface, #151B2D)', color: 'var(--nan-text, #fff)', borderTopLeftRadius: 20, borderTopRightRadius: 20, border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', padding: '16px 16px calc(20px + env(safe-area-inset-bottom))' }}>
+        style={{ width: '100%', maxWidth: 480, background: 'var(--nan-surface, #fff)', color: 'var(--nan-text, #111827)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: '20px 20px calc(20px + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ fontSize: 16, fontWeight: 700 }}>Income statement</div>
-          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, rgba(255,255,255,0.5))', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
+          <div style={{ fontSize: 17, fontWeight: 700 }}>Income statement</div>
+          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, #9CA3AF)', fontSize: 24, cursor: 'pointer', lineHeight: 1, minWidth: 40, minHeight: 40 }}>×</button>
         </div>
-        <div style={{ fontSize: 13, color: 'var(--nan-text2, rgba(255,255,255,0.65))', margin: '4px 0 14px', lineHeight: 1.5 }}>
-          A printable summary of the payments you received, handy as proof of income. Choose a period.
+        <div style={{ fontSize: 14, color: 'var(--nan-text2, #6B7280)', margin: '4px 0 16px', lineHeight: 1.5 }}>
+          A PDF summary of the payments you received, handy as proof of income. Choose a period.
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          {opts.map(o => (
-            <button key={o.id} onClick={() => { printHtml(buildStatementHtml(invoices, o.id).html); onClose() }}
-              style={{ padding: '14px 8px', background: 'var(--nan-surface2, #1C2340)', border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', borderRadius: 12, color: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
-              {o.label}
-            </button>
-          ))}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 18 }}>
+          {opts.map(o => {
+            const on = o.id === period
+            return (
+              <button key={o.id} onClick={() => setPeriod(o.id)} aria-pressed={on}
+                style={{ minHeight: 48, borderRadius: 14, border: on ? '1.5px solid #1677FF' : '1.5px solid transparent', background: on ? 'rgba(22,119,255,0.08)' : 'var(--nan-surface2, #F1F4F9)', color: on ? '#1677FF' : 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                {o.label}
+              </button>
+            )
+          })}
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={() => { void share() }} style={btn(false)}>Share</button>
+          <button onClick={save} style={btn(true)}>Save PDF</button>
         </div>
       </div>
     </div>
