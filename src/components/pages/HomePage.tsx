@@ -18,6 +18,7 @@ import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
 import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
+import { BankAccountDetail } from '../home/BankAccountDetail'
 import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
@@ -145,6 +146,8 @@ export function HomePage() {
   const [addMoneyOpen, setAddMoneyOpen] = useState(false)
   /** Inside Add money: true while the bank transfer currency list is showing. */
   const [addBank, setAddBank] = useState(false)
+  /** The currency whose account page is open (from the Accounts list). */
+  const [acctDetail, setAcctDetail] = useState<string | null>(null)
   const [scanOpen, setScanOpen] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
   const [myCodeOpen, setMyCodeOpen] = useState(false)
@@ -326,7 +329,7 @@ export function HomePage() {
         <AccountsSheet C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
           {/* One list: bank accounts first, then the wallet, in a single card */}
           <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
-          <BankAccountsList C={C} byCode={prox.byCode} open={onBank ? bank : undefined} onChanged={prox.reload} verified={prox.verified} />
+          <BankAccountsList C={C} byCode={prox.byCode} onOpen={setAcctDetail} onChanged={prox.reload} verified={prox.verified} />
           <div style={{ borderTop: `1px solid ${C.bdr}` }}>
           <AccountCards
             C={C}
@@ -343,6 +346,12 @@ export function HomePage() {
           />
           </div>
           </div>
+        </AccountsSheet>
+      )}
+
+      {acctDetail && (
+        <AccountsSheet C={C} title={`${acctDetail} account`} onClose={() => setAcctDetail(null)}>
+          <BankAccountDetail C={C} code={acctDetail} acct={prox.byCode[acctDetail]} unavailable={!prox.byCode[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} />
         </AccountsSheet>
       )}
 
