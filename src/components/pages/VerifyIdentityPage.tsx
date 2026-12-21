@@ -1,16 +1,18 @@
 /** Identity check for global accounts, payouts and cards: one short step at a time, with a clear Next button. */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BadgeCheck, Camera, Check, Loader2 } from 'lucide-react'
 import { callCustomer } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
 import { BDR, BLUE, Err, F, GREEN, SURF, SURF2, T2, T3, TEXT, errText, field } from '../cards/ui'
 import { Setup } from '../cards/Setup'
 import { useCustomer } from '../cards/useCustomer'
+import { CountrySelect } from '../cards/CountrySelect'
+import { DobSelect } from '../cards/DobSelect'
+import { dialCode, fullPhone } from '../../lib/countries'
 
 const MAX_BYTES = 3 * 1024 * 1024
 const ID_TYPES = [['passport', 'Passport'], ['national_id', 'National ID'], ['drivers_license', "Driver's licence"]] as const
 const PROOF_TYPES = ['Utility bill', 'Bank statement', 'Tenancy agreement', 'Government letter'] as const
-const COUNTRIES = ['NG', 'US', 'GB', 'CA', 'AE', 'GH', 'KE', 'ZA', 'EG', 'TZ', 'UG', 'RW', 'SN', 'CI', 'CM', 'ET', 'MA', 'FR', 'DE', 'ES', 'IT', 'NL', 'IE', 'PT', 'BE', 'CH', 'SE', 'NO', 'DK', 'PL', 'TR', 'IN', 'PK', 'BD', 'CN', 'HK', 'SG', 'MY', 'ID', 'PH', 'TH', 'VN', 'JP', 'KR', 'AU', 'NZ', 'BR', 'MX', 'AR', 'CO', 'CL', 'PE', 'SA', 'QA', 'KW']
 const STEPS = ['About you', 'Address', 'ID document', 'Proof of address'] as const
 
 interface Status { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } } }
@@ -23,7 +25,7 @@ const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
 })
 
 /** A shorter field than the shared one, so each step fits on one screen. */
-const fcStyle = { ...field, minHeight: 42, padding: '9px 12px', fontSize: 14.5 }
+const fcStyle = { ...field, minHeight: 46, padding: '10px 14px', borderRadius: 14, fontSize: 15 }
 
 const Block = ({ title, required, children }: { title: string; required?: boolean; children: ReactNode }) => (
   <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: '12px 14px', marginBottom: 10 }}>
@@ -46,7 +48,7 @@ function Upload({ file, onFile, cta }: { file: File | null; onFile: (f: File | n
       <button type="button" onClick={() => ref.current?.click()} style={{ padding: '10px 20px', borderRadius: 22, border: 'none', background: 'rgba(22,119,255,0.12)', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
         {file ? 'Change file' : cta}
       </button>
-      <input ref={ref} type="file" accept="image/jpeg,image/png,application/pdf" aria-label={cta} onChange={e => onFile(e.target.files?.[0] ?? null)} style={{ display: 'none' }} />
+      <input className="nan-fld" ref={ref} type="file" accept="image/jpeg,image/png,application/pdf" aria-label={cta} onChange={e => onFile(e.target.files?.[0] ?? null)} style={{ display: 'none' }} />
     </div>
   )
 }
@@ -63,7 +65,6 @@ export function VerifyIdentityPage() {
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [extra, setExtra] = useState<Record<string, File | null>>({})
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF(p => ({ ...p, [k]: e.target.value }))
-  const names = useMemo(() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }) } catch { return null } }, [])
 
   const load = useCallback(async () => {
     try { setSt(await callCustomer<Status>(address, 'global-status')); setError('') } catch (e) { setSt({}); setError(errText(e)) }
@@ -78,7 +79,7 @@ export function VerifyIdentityPage() {
   const since = new Date(); since.setMonth(since.getMonth() - 3)
 
   const valid = [
-    !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && f.phoneNumber.replace(/\D/g, '').length >= 7 && !!f.dateOfBirth,
+    !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && fullPhone(f.countryCode, f.phoneNumber).replace(/\D/g, '').length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(f.dateOfBirth),
     f.countryCode.length === 2 && !!f.line1.trim() && !!f.city.trim() && !!f.state.trim(),
     !!f.idNumber.trim() && !!idFile,
     !!proofFile,
@@ -90,7 +91,7 @@ export function VerifyIdentityPage() {
     try {
       if (idFile.size > MAX_BYTES || proofFile.size > MAX_BYTES) throw new Error('A file is too large. Use files under 3 MB.')
       await callCustomer(address, 'global-kyc-submit', {
-        countryCode: f.countryCode, firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), phoneNumber: f.phoneNumber.trim(), dateOfBirth: f.dateOfBirth,
+        countryCode: f.countryCode, firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), phoneNumber: fullPhone(f.countryCode, f.phoneNumber), dateOfBirth: f.dateOfBirth,
         address2: { line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim(), postalCode: f.postalCode.trim() }, idDocument: { type: f.idType, number: f.idNumber.trim() },
       })
       await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: proofFile.type, fileBase64: await toBase64(proofFile), submit: false })
@@ -151,39 +152,38 @@ export function VerifyIdentityPage() {
         <Banner>Enter your details <Hi>EXACTLY</Hi> as they appear on your ID.</Banner>
         <Block title="Full name" required>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          <input value={f.firstName} onChange={set('firstName')} placeholder="First name" aria-label="First name" autoComplete="given-name" style={{ ...fcStyle, marginBottom: 0 }} />
-          <input value={f.lastName} onChange={set('lastName')} placeholder="Last name" aria-label="Last name" autoComplete="family-name" style={{ ...fcStyle, marginBottom: 0 }} />
+          <input className="nan-fld" value={f.firstName} onChange={set('firstName')} placeholder="First name" aria-label="First name" autoComplete="given-name" style={{ ...fcStyle, marginBottom: 0 }} />
+          <input className="nan-fld" value={f.lastName} onChange={set('lastName')} placeholder="Last name" aria-label="Last name" autoComplete="family-name" style={{ ...fcStyle, marginBottom: 0 }} />
           </div>
         </Block>
         <Block title="Contact" required>
-          <input value={f.email} onChange={set('email')} type="email" placeholder="Email" aria-label="Email" autoComplete="email" style={{ ...fcStyle, marginBottom: 8 }} />
-          <input value={f.phoneNumber} onChange={set('phoneNumber')} inputMode="tel" placeholder="Phone with country code, e.g. +2348012345678" aria-label="Phone number" autoComplete="tel" style={{ ...fcStyle, marginBottom: 0 }} />
+          <input className="nan-fld" value={f.email} onChange={set('email')} type="email" placeholder="Email" aria-label="Email" autoComplete="email" style={{ ...fcStyle, marginBottom: 8 }} />
+          <div style={{ marginBottom: 8 }}><CountrySelect value={f.countryCode} onChange={c => setF(p => ({ ...p, countryCode: c }))} label="Country" /></div>
+          <div style={{ display: 'flex', alignItems: 'stretch', gap: 8 }}>
+            <span aria-hidden style={{ display: 'flex', alignItems: 'center', padding: '0 12px', borderRadius: 14, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontSize: 15, fontWeight: 600, minHeight: 46 }}>+{dialCode(f.countryCode)}</span>
+            <input className="nan-fld" value={f.phoneNumber} onChange={set('phoneNumber')} inputMode="tel" placeholder="Phone number" aria-label="Phone number" autoComplete="tel-national" style={{ ...fcStyle, marginBottom: 0, flex: 1, minWidth: 0 }} />
+          </div>
         </Block>
-        <Block title="Date of birth" required><input value={f.dateOfBirth} onChange={set('dateOfBirth')} type="date" aria-label="Date of birth" autoComplete="bday" style={{ ...fcStyle, marginBottom: 0 }} /></Block>
+        <Block title="Date of birth" required><DobSelect value={f.dateOfBirth} onChange={v => setF(p => ({ ...p, dateOfBirth: v }))} /></Block>
       </>)}
 
       {step === 1 && (<>
         <Banner>Use your <Hi>CURRENT RESIDENTIAL ADDRESS</Hi>.</Banner>
-        <Block title="Country" required>
-          <select value={f.countryCode} onChange={set('countryCode')} aria-label="Country" style={{ ...fcStyle, marginBottom: 0 }}>
-            {COUNTRIES.map(c => <option key={c} value={c}>{names?.of(c) ?? c}</option>)}
-          </select>
-        </Block>
         <Block title="Address" required>
-          <input value={f.line1} onChange={set('line1')} placeholder="Street address" aria-label="Address" autoComplete="address-line1" style={{ ...fcStyle, marginBottom: 8 }} />
+          <input className="nan-fld" value={f.line1} onChange={set('line1')} placeholder="Street address" aria-label="Address" autoComplete="address-line1" style={{ ...fcStyle, marginBottom: 8 }} />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
-          <input value={f.city} onChange={set('city')} placeholder="City" aria-label="City" autoComplete="address-level2" style={{ ...fcStyle, marginBottom: 0 }} />
-          <input value={f.state} onChange={set('state')} placeholder="State or region" aria-label="State" autoComplete="address-level1" style={{ ...fcStyle, marginBottom: 0 }} />
+          <input className="nan-fld" value={f.city} onChange={set('city')} placeholder="City" aria-label="City" autoComplete="address-level2" style={{ ...fcStyle, marginBottom: 0 }} />
+          <input className="nan-fld" value={f.state} onChange={set('state')} placeholder="State or region" aria-label="State" autoComplete="address-level1" style={{ ...fcStyle, marginBottom: 0 }} />
           </div>
-          <input value={f.postalCode} onChange={set('postalCode')} placeholder="Postal code (optional)" aria-label="Postal code" autoComplete="postal-code" style={{ ...fcStyle, marginBottom: 0 }} />
+          <input className="nan-fld" value={f.postalCode} onChange={set('postalCode')} placeholder="Postal code (optional)" aria-label="Postal code" autoComplete="postal-code" style={{ ...fcStyle, marginBottom: 0 }} />
         </Block>
       </>)}
 
       {step === 2 && (<>
         <Banner>Upload a clear photo of a <Hi>VALID GOVERNMENT ID</Hi>.</Banner>
         <Block title="Document type" required>
-          <select value={f.idType} onChange={set('idType')} aria-label="ID type" style={{ ...fcStyle, marginBottom: 8 }}>{ID_TYPES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
-          <input value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
+          <select className="nan-fld" value={f.idType} onChange={set('idType')} aria-label="ID type" style={{ ...fcStyle, marginBottom: 8 }}>{ID_TYPES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+          <input className="nan-fld" value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
         </Block>
         <Block title="Upload ID" required>
           <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>Should be <b>clear</b> and not expired. JPG, PNG or PDF, under 3 MB.</div>
@@ -194,7 +194,7 @@ export function VerifyIdentityPage() {
       {step === 3 && (<>
         <Banner>Please upload a <Hi>PROOF OF ADDRESS</Hi> which has your <Hi>CURRENT RESIDENTIAL ADDRESS</Hi>.</Banner>
         <Block title="Proof of address" required>
-          <select value={f.proofType} onChange={set('proofType')} aria-label="Document type" style={{ ...fcStyle, marginBottom: 0 }}>{PROOF_TYPES.map(t => <option key={t}>{t}</option>)}</select>
+          <select className="nan-fld" value={f.proofType} onChange={set('proofType')} aria-label="Document type" style={{ ...fcStyle, marginBottom: 0 }}>{PROOF_TYPES.map(t => <option key={t}>{t}</option>)}</select>
         </Block>
         <Block title="Upload proof of address" required>
           <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>Should be <b>clear</b> and dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>

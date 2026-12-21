@@ -2003,3 +2003,7 @@ input[style*="fontSize:2"] {
 .nan-hide-h1 .nan-page-title { display: none !important; }
 
 @keyframes nan-caret { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
+
+/* Form boxes: a soft blue ring when focused, so each box feels alive and clear. */
+.nan-fld { transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; outline: none; }
+.nan-fld:focus, .nan-fld:focus-visible { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 4px rgba(22,119,255,0.14); }
