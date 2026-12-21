@@ -207,17 +207,10 @@ export function HomePage() {
       : `$${usd.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   }
   const current = totals[period]
-  const net = current.income - current.expenditure
-  const who = (name: string) => (/^0x[0-9a-fA-F]{40}$/.test(name) ? `${name.slice(0, 6)}…${name.slice(-4)}` : name)
-  const times = (n: number) => `${n} payment${n === 1 ? '' : 's'}`
-  // Income, expenditure and net are always shown (a real $0.00 is still true). Counterparty cards only appear
-  // when the activity actually names someone, so nothing is invented.
+  // Only what came in and what went out. A real zero is still shown.
   const insights: Insight[] = [
     { id: 'income', tone: 'income', label: 'You received', value: money(current.income) },
     { id: 'spend', tone: 'spend', label: 'You spent', value: money(current.expenditure) },
-    ...(current.topTo ? [{ id: 'to', tone: 'to' as const, label: 'You sent the most to', value: who(current.topTo.name), sub: `${money(current.topTo.total)} · ${times(current.topTo.count)}` }] : []),
-    ...(current.topFrom ? [{ id: 'from', tone: 'from' as const, label: 'You received the most from', value: who(current.topFrom.name), sub: `${money(current.topFrom.total)} · ${times(current.topFrom.count)}` }] : []),
-    { id: 'net', tone: 'net', label: 'Your balance changed by', value: `${net >= 0 ? '+' : '−'}${money(Math.abs(net))}` },
   ]
   const recent = useMemo(
     () => [...activity].sort((x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime()),
@@ -230,14 +223,10 @@ export function HomePage() {
 
   const onBank = bank !== 'wallet'
   const bankAcct = onBank ? prox.byCode[bank] : undefined
-  // A bank tab shows only the number to pay into. With no account yet it says how to get one.
-  const rowOf = (k: string) => bankAcct?.rows.find(r => r[0] === k)?.[1]
-  const bankNumber = rowOf('Account number') ?? rowOf('IBAN') ?? ''
-  const unavailable = !bankAcct && prox.verified && bank !== 'NGN'
-  const bankText = bankAcct ? (bankNumber || 'Account ready') : unavailable ? 'Not available yet' : 'No account yet'
-  const bankSub = bankAcct
-    ? [rowOf('Bank'), rowOf('Account name') ?? rowOf('Name')].filter(Boolean).join(' · ') || 'Use this to receive money'
-    : unavailable ? 'This currency is not open for you yet' : bank === 'NGN' ? 'Tap Set up and verify your BVN or NIN to get your account number' : 'Tap Set up, confirm your identity and we will open your account'
+  const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  // A bank tab shows that currency's balance, or zero when there is nothing yet. Account numbers live under Add money, Bank transfer.
+  const bankSymbol = currencySymbol(bank) || `${bank} `
+  const bankText = fmt2(bankAcct?.balance ?? 0)
   // The big balance below shows the selected currency, so the strip only needs the codes.
   const strip = [
     { id: 'wallet', label: 'Unified' },
@@ -255,18 +244,16 @@ export function HomePage() {
         onOpenAccounts={() => setAccountsOpen(true)}
         isLoading={portfolio.isLoading}
         headline={onBank ? bankText : (totalLocalNumber ?? displayTotal)}
-        symbol={onBank ? '' : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
-        currencyCode={onBank ? 'Accounts' : shownCode}
-        subline={onBank ? bankSub : totalLocalNumber ? `≈ $${displayTotal} USD` : null}
-        compactHeadline={onBank}
-        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} account number` : undefined}
+        symbol={onBank ? bankSymbol : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
+        currencyCode={onBank ? bank : shownCode}
+        subline={onBank ? null : totalLocalNumber ? `≈ $${displayTotal} USD` : null}
+        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} balance` : undefined}
         hasWallet={hasWallet}
         hydrated={hydrated}
         strip={strip}
         stripSel={bank}
         onStrip={setBank}
         hideActions={onBank}
-        bankAction={onBank && !bankAcct && !unavailable ? { label: 'Set up account', onClick: () => setAccountsOpen(true) } : undefined}
         nanHandle={nanHandle}
         recent={recent}
         insights={insights}
@@ -315,7 +302,7 @@ export function HomePage() {
           {addBank ? (
             <>
               <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
-                <BankAccountsList C={C} byCode={prox.byCode} onChanged={prox.reload} verified={prox.verified} />
+                <BankAccountsList C={C} compact byCode={prox.byCode} onChanged={prox.reload} verified={prox.verified} />
               </div>
               {nairaRampVisible() && (
                 <button onClick={() => { setAddBank(false); setAddMoneyOpen(false); setActiveView('naira-in') }} className="nan-home-hit" style={{ width: '100%', marginTop: 12, minHeight: 48, borderRadius: 16, border: `1px solid ${C.bdr}`, background: C.surf, color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600 }}>

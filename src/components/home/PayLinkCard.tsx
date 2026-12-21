@@ -5,7 +5,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import { shareLink } from '../../lib/share-sheet'
 import { F, GAP, R, ellipsis } from './shared'
 
-const TITLE = 'Get paid with NAN'
+const TITLE = 'Get paid with NAN name'
 
 interface Props {
   C: NanTheme
