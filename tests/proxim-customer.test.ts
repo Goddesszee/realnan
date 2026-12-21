@@ -165,3 +165,24 @@ test('a wallet made in another mode is treated as not set up, and a card list re
   const refused = await call({ action: 'cards', address: ME, token })
   expect(refused.code).toBe(403); expect(refused.body?.code).toBe('kyc_required')
 })
+
+test('setup accepts a wallet reply with a string id, a nested wallet, or addresses fetched separately', async () => {
+  const withReply = (body: unknown, addresses?: unknown) => {
+    globalThis.fetch = (async (url: string) => {
+      const u = String(url)
+      const payload = u.includes('/addresses') ? addresses ?? {} : body
+      return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } })
+    }) as unknown as typeof fetch
+  }
+  withReply({ success: true, userId: '-104281', addresses: { arc: ARC } })
+  expect((await call({ action: 'activate', address: ME, pin: '4821' })).code).toBe(200)
+  store.clear()
+  withReply({ success: true, wallet: { userId: -104282, addresses: { arc: ARC } } })
+  expect((await call({ action: 'activate', address: ME, pin: '4821' })).code).toBe(200)
+  store.clear()
+  withReply({ success: true, userId: -104283 }, { success: true, addresses: { arc: ARC } })
+  expect((await call({ action: 'activate', address: ME, pin: '4821' })).code).toBe(200)
+  store.clear()
+  withReply({ success: true, nothing: 1 })
+  expect((await call({ action: 'activate', address: ME, pin: '4821' })).code).toBe(502)
+})

@@ -83,6 +83,22 @@ const ip = (req: VercelRequest) => String(req.headers['x-forwarded-for'] ?? 'unk
 const get = async <T>(path: string) => (await proximRequest<T>(path)).data
 const post = async <T>(path: string, body: unknown, idempotencyKey?: string) => (await proximRequest<T>(path, { method: 'POST', body, idempotencyKey })).data
 
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+/** The Arc address, wherever the reply keeps it. */
+function readArc(r: Record<string, unknown>): string | null {
+  const root = isObj(r.wallet) ? r.wallet : isObj(r.data) ? r.data : r
+  const a = isObj(root.addresses) ? root.addresses : isObj(r.addresses) ? r.addresses : {}
+  const v = a.arc ?? a.Arc ?? root.arcAddress ?? root.arc ?? root.address
+  return typeof v === 'string' && ADDR.test(v) ? v : null
+}
+/** The wallet id and Arc address from a wallet reply. The id may arrive as a number or a numeric string. */
+function readWallet(r: Record<string, unknown>): { userId: number | null; arc: string | null } {
+  const root = isObj(r.wallet) ? r.wallet : isObj(r.data) ? r.data : r
+  const raw = root.userId ?? root.id ?? r.userId
+  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && /^-?\d+$/.test(raw) ? Number(raw) : NaN
+  return { userId: Number.isSafeInteger(n) ? n : null, arc: readArc(r) }
+}
+
 /** Fields every action needs the person to prove before it touches their Proxim account. */
 async function authenticate(address: string, token: string): Promise<Customer | null> {
   if (!ADDR.test(address) || !TOKEN.test(token)) return null
@@ -113,8 +129,15 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     if (!(await allow(`activate:${address.toLowerCase()}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
     if (await load(address)) return fail(res, 409, 'already_activated', 'This wallet is already set up on another device. Open this page there, or contact support to move it.')
     try {
-      const r = await post<{ userId?: number; addresses?: { arc?: string } }>('/wallets', { externalId: `nan_${sha(address.toLowerCase()).slice(0, 24)}`, pin })
-      if (typeof r.userId !== 'number' || !ADDR.test(String(r.addresses?.arc ?? ''))) return fail(res, 502, 'bad_partner_reply', 'The payment partner sent an unexpected answer. Please try again.')
+      const raw = await post<Record<string, unknown>>('/wallets', { externalId: `nan_${sha(address.toLowerCase()).slice(0, 24)}`, pin })
+      let w = readWallet(raw)
+      // A wallet that already exists for this account comes back without its addresses on some replies: ask for them.
+      if (w.userId !== null && !w.arc) w = { userId: w.userId, arc: readArc(await get<Record<string, unknown>>(`/wallets/${w.userId}/addresses`).catch(() => ({}))) }
+      if (w.userId === null || !w.arc) {
+        console.warn(`[proxim-customer] wallet reply not understood, fields: ${Object.keys(raw ?? {}).join(',')}`)
+        return fail(res, 502, 'bad_partner_reply', 'The payment partner sent an unexpected answer. Please try again.')
+      }
+      const r = { userId: w.userId, addresses: { arc: w.arc } }
       const token = crypto.randomBytes(32).toString('hex')
       const c: Customer = { userId: r.userId, arc: String(r.addresses?.arc), tokenHash: sha(token), createdAt: Date.now() }
       // NX: two tabs activating at once cannot both win.
