@@ -50,14 +50,14 @@ function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidde
   return (
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}${insight.sub ? `, ${insight.sub}` : ''}`}
-      style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: 'clamp(10px, 1.9dvh, 16px) 14px', borderRadius: 18, background: t.bg, color: t.fg, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}
+      style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: 'clamp(14px, 2.8dvh, 22px) 14px', borderRadius: 18, background: t.bg, color: t.fg, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}
     >
-      <span style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, background: '#fff', color: t.icon, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.10)' }}>
-        <t.Icon size={17} strokeWidth={2.2} />
+      <span style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: '#fff', color: t.icon, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.10)' }}>
+        <t.Icon size={19} strokeWidth={2.2} />
       </span>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.2, color: t.soft, ...ellipsis }}>{insight.label}</div>
-        <div style={{ marginTop: 2, fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
+        <div style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.2, color: t.soft, ...ellipsis }}>{insight.label}</div>
+        <div style={{ marginTop: 2, fontSize: 21, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
       </div>
     </article>
   )

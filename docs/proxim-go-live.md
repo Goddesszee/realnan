@@ -7,6 +7,7 @@ What NAN uses from Proxim, and what must be set before real money moves.
 - Send to bank: Proxim bank payout, paid with a USDC transfer on Arc (`/api/naira-ramp`).
 - Cards and accounts: card wallet, virtual USD cards, naira account, USD/GBP/EUR/CAD/AED accounts (`/api/proxim-customer`).
 - Send abroad: bank and mobile-money payouts in every currency Proxim supports (`global/corridors`, quote, PIN-confirmed payout, status), paid from the person's Proxim wallet (`payout-*` actions in `/api/proxim-customer`).
+- Other networks: deposit addresses for Base, Arbitrum, Ethereum, Optimism, Polygon, Avalanche and Solana, and withdrawals to those networks (`net-*` actions in `/api/proxim-customer`). Money lands in, and leaves from, the person's Proxim wallet.
 - Webhook receiver with signature check (`/api/proxim/webhook`) and the admin Proxim tab (`/api/admin/proxim`).
 - All of it runs inside the existing 12 Vercel functions (`api/misc.ts`, `api/community.ts`). Adding a new file under `api/` that does not start with `_` would break the Hobby plan limit.
 
@@ -31,6 +32,7 @@ What NAN uses from Proxim, and what must be set before real money moves.
 - Cards: set a PIN, create a $1 to $5 card, show details, freeze, top up, close.
 - Accounts: naira BVN/NIN check and account number; global identity check and which currencies Proxim actually issues.
 - Send abroad: send the smallest amount Proxim allows to your own account in one currency (for example GBP), after the identity check is approved and the payout wallet is topped up. Check the quote total matches what is debited, and that the status reaches Delivered.
+- Other networks: deposit about 1 USDC to the EVM address from another chain and press "I sent it, check now"; withdraw 1 USDC to your own address on one CCTP chain. The first Arc-to-Arc withdrawal also confirms Proxim's transfer request shape.
 - Webhook: send the test ping from the admin Proxim tab. It must show 200.
 
 ## Known limits
