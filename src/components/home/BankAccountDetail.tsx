@@ -57,15 +57,7 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Pro
       )}
 
       {!acct && !unavailable && (<>
-        {/* Same look as the Cards page: a quiet header, round icon discs, light text */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-          <span style={{ width: 46, height: 46, borderRadius: 23, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 25 }}>{currencyFlag(code)}</span>
-          <span>
-            <span style={{ display: 'block', fontSize: 17, fontWeight: 700, color: C.text }}>{code} · {BANK_TITLES[code]}</span>
-            <span style={{ display: 'block', fontSize: 13, color: C.t2 }}>Not set up yet</span>
-          </span>
-        </div>
-
+        {/* The page title above already names the account, so the steps start straight away */}
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '6px 16px', marginBottom: 14 }}>
           {(code === 'NGN'
             ? [[KeyRound, 'Create your payments PIN', 'Six digits only you know'], [ShieldCheck, 'Verify with your BVN or NIN', 'A code is sent to your WhatsApp'], [Landmark, 'Get your account number', 'Ready to receive naira']]

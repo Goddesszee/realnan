@@ -251,3 +251,24 @@ test('a wallet with a text id is switched to the numeric id Proxim names in a ba
   const rec = JSON.parse(String(store.get(`proxim:cust:live:${ME.toLowerCase()}`) ?? store.get(`proxim:cust:test:${ME.toLowerCase()}`))) as { userId: unknown }
   expect(rec.userId).toBe(-104281)
 })
+
+test('a wallet with a text id is resolved to its numeric id by asking Proxim for the wallet by name', async () => {
+  store.clear()
+  let creates = 0
+  const statusUrls: string[] = []
+  globalThis.fetch = (async (url: string) => {
+    const u = String(url)
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (u.endsWith('/wallets')) {
+      creates++
+      // The first call makes the wallet (text id). A later call with the same name returns the existing wallet with its numeric id.
+      return creates === 1 ? json({ success: true, userId: 'wal_8f3A92kxq', addresses: { arc: ARC } }, 201) : json({ success: true, userId: -104281, addresses: { arc: ARC } })
+    }
+    if (u.includes('/naira/kyc/status/')) { statusUrls.push(u); return u.endsWith('/-104281') ? json({ success: true, verified: false }) : json({ success: false, code: 'not_found', error: 'wallet not found' }, 404) }
+    return json({ success: true })
+  }) as unknown as typeof fetch
+  const a = await call({ action: 'activate', address: ME, pin: '482910' })
+  const r = await call({ action: 'naira-status', address: ME, token: String(a.body?.token) })
+  expect(r.code).toBe(200)
+  expect(statusUrls.at(-1)?.endsWith('/naira/kyc/status/-104281')).toBe(true)
+})

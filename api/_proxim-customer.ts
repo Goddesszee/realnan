@@ -20,7 +20,7 @@ const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
 /** The partner's wallet id. It is a number on some replies and text on others, so both are kept as they came. */
-interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** The name the wallet was created under. */ externalId?: string; /** Set once we have tried to find the partner's numeric id for this wallet. */ idTried?: boolean }
+interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** The name the wallet was created under. */ externalId?: string; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
 // A wallet made with a sandbox key does not exist for the live key (Proxim isolates them), so each mode keeps its own records.
@@ -104,22 +104,48 @@ function readWallet(r: Record<string, unknown>): { userId: number | string | nul
   return { userId, arc: readArc(r) }
 }
 
+/** How long to wait before looking for a wallet's numeric id again after a miss. */
+const ID_RETRY_MS = 60_000
+
 /**
- * Proxim's money endpoints want the wallet's numeric id. When a wallet came back with a text id, ask Proxim for the numeric one
- * (a balance read names it), trying the text id and then the name the wallet was created under. Done once per wallet.
+ * Proxim's endpoints want the wallet's numeric id (for example -104281). When a wallet came back with a text id, find the numeric one:
+ * 1. Ask Proxim to resolve the wallet by the name it was created under. Proxim's create call returns the existing wallet for a name it
+ *    already holds, with its numeric `userId`. This is the documented way to look a wallet up.
+ * 2. Fall back to a balance read, which names the numeric id in its reply.
+ * A miss is retried after a short wait, never on every request.
  */
 async function upgradeId(kv: NonNullable<ReturnType<typeof getRedis>>, address: string, c: Customer): Promise<Customer> {
-  if (typeof c.userId === 'number' || c.idTried) return c
-  c.idTried = true
+  if (typeof c.userId === 'number') return c
+  if (c.idTriedAt && Date.now() - c.idTriedAt < ID_RETRY_MS) return c
+  c.idTriedAt = Date.now()
   const base = `nan_${sha(address.toLowerCase()).slice(0, 24)}`
-  for (const key of [...new Set([String(c.userId), c.externalId ?? '', base, `${base}_2`, `${base}_3`, `${base}_4`])]) {
-    if (!key) continue
+  const names = [...new Set([c.externalId ?? '', base].filter(Boolean))]
+  let found: number | null = null
+
+  for (const name of names) {
     try {
-      const r = await get<{ userId?: unknown }>(`/wallets/${encodeURIComponent(key)}/balance`)
-      const n = typeof r.userId === 'number' ? r.userId : typeof r.userId === 'string' && /^-?\d+$/.test(r.userId) ? Number(r.userId) : NaN
-      if (Number.isSafeInteger(n)) { c.userId = n; break }
-    } catch { /* try the next name */ }
+      const raw = (await proximRequest<Record<string, unknown>>('/wallets', { method: 'POST', body: { externalId: name } })).data
+      const w = readWallet(isObj(raw) ? raw : {})
+      if (typeof w.userId === 'number') {
+        found = w.userId
+        if (!c.arc && w.arc) c.arc = w.arc
+        if (!c.externalId) c.externalId = name
+        break
+      }
+    } catch (e) { console.warn(`[proxim-customer] wallet lookup by name failed: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
   }
+
+  if (found === null) {
+    for (const key of [...new Set([String(c.userId), ...names, `${base}_2`, `${base}_3`, `${base}_4`])]) {
+      try {
+        const r = await get<{ userId?: unknown }>(`/wallets/${encodeURIComponent(key)}/balance`)
+        const n = typeof r.userId === 'number' ? r.userId : typeof r.userId === 'string' && /^-?\d+$/.test(r.userId) ? Number(r.userId) : NaN
+        if (Number.isSafeInteger(n)) { found = n; break }
+      } catch { /* try the next name */ }
+    }
+  }
+
+  if (found !== null) c.userId = found
   await kv.set(ckey(address), JSON.stringify(c))
   return c
 }

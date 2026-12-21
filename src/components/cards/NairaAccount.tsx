@@ -35,7 +35,7 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
   const va = st?.virtualAccount
   return (
     <Card>
-      <div style={label}>Naira account</div>
+      {va?.accountNumber && <div style={label}>Naira account</div>}
       {error && <Err text={error} />}
       {st === null && <div style={{ fontSize: 13, color: T3 }}>Loading…</div>}
 
