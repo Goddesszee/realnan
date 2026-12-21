@@ -184,7 +184,7 @@ export function SupportPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
             <MessageSquare size={18} color="var(--nan-blue)" />
-            <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Support</span>
+            <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Support</span>
           </div>
           <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Get help and track your requests</div>
         </div>

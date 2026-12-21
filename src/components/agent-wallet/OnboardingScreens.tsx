@@ -13,6 +13,7 @@ import {
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { InHeaderFrame } from '../ui/header-context'
+import { AgentGreeting } from './AgentGreeting'
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
@@ -155,33 +156,10 @@ export function EmailScreen({ onBack, onSend, C }: {
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
 
-      {/* Back */}
-      <button onClick={onBack} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', marginBottom: 28, WebkitTapHighlightColor: 'transparent' }}>
-        <ArrowLeft size={17} color={C.t2} strokeWidth={2} />
-        <span style={{ fontSize: 13, color: C.t2, fontWeight: 500 }}>Back</span>
-      </button>
+      {/* The blue header already has the back arrow; this only shows outside it */}
+      <BackButton onBack={onBack} C={C} />
 
-      {/* Hero icon */}
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 28 }}>
-        <div style={{ position: 'relative' }}>
-          <div style={{ width: 80, height: 80, borderRadius: 24, background: 'linear-gradient(135deg, rgba(22,119,255,0.15) 0%, rgba(22,119,255,0.08) 100%)', border: '1px solid rgba(22,119,255,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Mail size={34} color={BLUE} strokeWidth={1.5} />
-          </div>
-          {/* Glow ring */}
-          <div style={{ position: 'absolute', inset: -8, borderRadius: 32, background: 'radial-gradient(circle, rgba(22,119,255,0.12) 0%, transparent 70%)', pointerEvents: 'none' }} />
-        </div>
-      </div>
-
-      {/* Heading */}
-      <div style={{ textAlign: 'center', marginBottom: 32 }}>
-        <h2 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', margin: '0 0 8px', color: C.text }}>
-          Set up your Agent Wallet
-        </h2>
-        <p style={{ fontSize: 14, color: C.t2, lineHeight: 1.6, margin: 0 }}>
-          Enter your email to receive a verification code.<br />
-          Your agent will have a dedicated USDC wallet on Arc.
-        </p>
-      </div>
+      <AgentGreeting body="Enter your email and I will send a verification code. Your agent gets its own USDC wallet on Arc." />
 
       {/* Input */}
       <div style={{ position: 'relative', marginBottom: error ? 8 : 16 }}>
@@ -317,17 +295,7 @@ export function VerifyingScreen({ msg, C }: { msg: string; C: ReturnType<typeof 
 export function EduScreen({ onSetup, C }: { onSetup: () => void; C: ReturnType<typeof useNanTheme> }) {
   return (
     <div style={{ fontFamily: F }}>
-      <div style={{ textAlign: 'center', marginBottom: 28, paddingTop: 8 }}>
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
-          <WalletIllustration size={88} />
-        </div>
-        <h1 style={{ fontSize: 26, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', margin: '0 0 10px', fontFamily: F }}>
-          Your Agent Wallet
-        </h1>
-        <p style={{ fontSize: 14, color: C.t2, lineHeight: 1.6, margin: '0 auto', maxWidth: 320 }}>
-          A dedicated wallet your NAN Agent can use to make payments on your behalf.
-        </p>
-      </div>
+      <AgentGreeting body="I can make payments for you from a dedicated wallet, always within the limits you set." />
 
       <div style={{ marginBottom: 20 }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 12 }}>
@@ -362,9 +330,9 @@ export function SetupScreen({ onCreate, C }: { onCreate: () => void; C: ReturnTy
   return (
     <div style={{ fontFamily: F }}>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 8, margin: '0 0 8px' }}>
-          Create your Agent Wallet
-        </h1>
+        <h2 style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', margin: '0 0 8px' }}>
+          Create your wallet
+        </h2>
         <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.6, margin: 0 }}>
           NAN will create a dedicated wallet for your AI agent. You can fund it later and control its spending permissions.
         </p>
@@ -477,9 +445,9 @@ export function SuccessScreen({ address, walletId, onDashboard, C }: {
         <div style={{ width: 68, height: 68, borderRadius: 22, margin: '0 auto 16px', background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(16,185,129,0.3)' }}>
           <CheckCircle size={32} color={GREEN} strokeWidth={1.8} />
         </div>
-        <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', margin: '0 0 8px' }}>
-          Your Agent Wallet is ready
-        </h1>
+        <h2 style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', margin: '0 0 8px' }}>
+          Your wallet is ready
+        </h2>
         <p style={{ fontSize: 13, color: C.t2, margin: 0 }}>Your NAN Agent now has a dedicated wallet.</p>
       </div>
 

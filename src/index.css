@@ -1999,3 +1999,5 @@ input[style*="fontSize:2"] {
 
 /* Pages inside the blue header frame: the header already carries the title */
 .nan-hide-h1 h1 { display: none; }
+/* Inside the blue page header the shell already shows the title: hide a page's own copy of it. */
+.nan-hide-h1 .nan-page-title { display: none !important; }

@@ -23,7 +23,7 @@ export function FaucetPage() {
   return (
     <div style={{ minHeight: '100dvh', background: PW_BG, fontFamily: SANS }}>
       {/* Header */}
-      <div style={{
+      <div className="nan-page-title" style={{
         position: 'sticky', top: 0, zIndex: 10,
         background: PW_BG, borderBottom: `1px solid ${PW_BORDER}`,
         display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px', height: 56,

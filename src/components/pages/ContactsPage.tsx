@@ -74,7 +74,7 @@ export function ContactsPage() {
         </button>
         </HideInFrame>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Contacts</div>
+          <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Contacts</div>
           <div style={{ fontSize: 12, color: C.t3 }}>{contacts.length} saved</div>
         </div>
         <button onClick={() => setShowAdd(v => !v)} style={{ height: 34, padding: '0 14px', borderRadius: 10, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 6 }}>

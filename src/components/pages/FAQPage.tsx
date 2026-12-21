@@ -36,7 +36,7 @@ export function FAQPage() {
       <div style={{ marginBottom: 22 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <HelpCircle size={18} color="var(--nan-blue)" />
-          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>FAQ</span>
+          <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>FAQ</span>
         </div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Answers to common questions about NAN</div>
       </div>

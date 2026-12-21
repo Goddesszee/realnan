@@ -247,7 +247,7 @@ export function OnrampPage() {
             <ShoppingCart size={18} color="#fff" strokeWidth={2} />
           </div>
           <div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Buy USDC</div>
+            <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Buy USDC</div>
             <div style={{ fontSize: 12, color: T2, marginTop: 1 }}>Powered by Circle · Arc</div>
           </div>
 

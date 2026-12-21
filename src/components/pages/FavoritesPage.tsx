@@ -11,7 +11,7 @@ export function FavoritesPage() {
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 80 }}>
       <div style={{ marginBottom: 24 }}>
-        <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.025em' }}>Saved Items</div>
+        <div className="nan-page-title" style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.025em' }}>Saved Items</div>
         <div style={{ fontSize: 13, color: C.t3, marginTop: 2 }}>{favorites.length} item{favorites.length !== 1 ? 's' : ''} saved</div>
       </div>
 
