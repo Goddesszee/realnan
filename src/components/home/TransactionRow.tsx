@@ -57,6 +57,9 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
   // "To …" and "From …" already say what happened, so the line under them is just the date and time (no cut-off text).
   const sub = person && !swapLike ? when : [label(item), when].join(' · ')
   const amountText = (fmt ?? formatAmount)(item)
+  const inc = item.sign === '+'
+  const good = C.isDark ? '#3DD68C' : '#159B59', bad = C.isDark ? '#FF7A85' : '#DC4652'
+  const goodBg = C.isDark ? 'rgba(34,197,94,0.14)' : '#E5F7ED', badBg = C.isDark ? 'rgba(239,68,68,0.14)' : '#FCEAEC'
   const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Done'
   return (
     <button
@@ -69,7 +72,7 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
       }}
     >
       {/* Same colours as the financial overview: received is green, sent is red */}
-      <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: swapLike ? C.surf2 : item.sign === '+' ? '#E5F7ED' : '#FCEAEC', color: swapLike ? C.t2 : item.sign === '+' ? '#159B59' : '#DC4652', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: swapLike ? C.surf2 : inc ? goodBg : badBg, color: swapLike ? C.t2 : inc ? good : bad, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {swapLike ? <ArrowLeftRight size={17} strokeWidth={2} /> : item.sign === '+' ? <ArrowDownLeft size={17} strokeWidth={2} /> : <ArrowUpRight size={17} strokeWidth={2} />}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
@@ -78,7 +81,7 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
       </span>
       {/* Amount in green or red; the status shows only when it is not done */}
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
-        <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: '19px', whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? '#159B59' : '#DC4652', textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
+        <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: '19px', whiteSpace: 'nowrap', color: swapLike ? C.text : inc ? good : bad, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
           {amountText}
         </span>
         {st !== 'done' && <span style={{ fontSize: 12, lineHeight: '17px', color: C.t2 }}>{statusText}</span>}

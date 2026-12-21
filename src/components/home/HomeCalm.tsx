@@ -83,7 +83,7 @@ export function HomeCalm(p: Props) {
   const card = { ...cardBox(C), marginBottom: 'clamp(8px, 1.4dvh, 14px)', padding: 'clamp(12px, 1.8dvh, 16px)' }
   const HERO = 'rgba(255,255,255,'
   return (
-    <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
+    <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box', transition: 'background-color .25s ease' }}>
       {/* Blue hero: greeting and total balance */}
       <div style={{ padding: '10px 16px clamp(38px, 5.4dvh, 48px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
         <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} center={
@@ -144,18 +144,18 @@ export function HomeCalm(p: Props) {
       </div>
 
       {/* Content sheet slides up over the hero */}
-      <div style={{ position: 'relative', marginTop: -24, padding: `clamp(12px, 1.8dvh, 18px) 16px 16px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
+      <div style={{ position: 'relative', marginTop: -24, padding: `clamp(12px, 1.8dvh, 18px) 16px 16px`, background: pageBg(C), borderRadius: '28px 28px 0 0', boxShadow: C.isDark ? '0 -10px 30px rgba(0,0,0,0.35)' : '0 -8px 24px rgba(11,91,224,0.10)', transition: 'background-color .25s ease' }}>
       {/* NAN name: a quiet row until claimed, then the pay link */}
       {p.nanHandle ? (
         <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
       ) : (
-        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: 'clamp(8px, 1.2dvh, 12px) 10px clamp(8px, 1.2dvh, 12px) 14px', marginTop: 0, background: C.isDark ? C.blueDim : '#EAF2FF', border: `1px solid ${C.blue}33`, boxShadow: 'none' }}>
+        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: 'clamp(8px, 1.2dvh, 12px) 10px clamp(8px, 1.2dvh, 12px) 14px', marginTop: 0, background: 'linear-gradient(120deg, #1677FF 0%, #4C9AFF 100%)', border: 'none', boxShadow: '0 6px 18px rgba(22,119,255,0.28)' }}>
           <span style={{ width: 32, height: 32, borderRadius: 10, flexShrink: 0, background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text }}>Claim your NAN name</span>
-            <span style={{ display: 'block', fontSize: 12.5, color: C.t2, marginTop: 1 }}>Your own pay link, like @you</span>
+            <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, color: '#fff' }}>Claim your NAN name</span>
+            <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(255,255,255,0.85)', marginTop: 1 }}>Your own pay link, like @you</span>
           </span>
-          <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2, height: 30, padding: '0 8px 0 12px', borderRadius: 15, background: C.blue, color: '#fff', fontSize: 13, fontWeight: 600 }}>
+          <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2, height: 30, padding: '0 8px 0 12px', borderRadius: 15, background: '#0B0F1A', color: '#fff', fontSize: 13, fontWeight: 700 }}>
             Claim <ChevronRight size={14} />
           </span>
         </button>

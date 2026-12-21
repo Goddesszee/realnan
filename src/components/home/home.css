@@ -44,3 +44,11 @@
 @media (prefers-reduced-motion: reduce) {
   .nan-view-in > *, .nan-fade-in { animation: none; }
 }
+
+/* Smooth feel everywhere: colours ease when the theme changes, pages and cards glide in, taps give a soft press. */
+html, body { transition: background-color .25s ease, color .25s ease; }
+.nan-home article, .nan-home section { transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.nan-view-in > * { animation: nan-fade-in .24s cubic-bezier(.22,.8,.3,1) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  html, body, .nan-home article, .nan-home section { transition: none; }
+}

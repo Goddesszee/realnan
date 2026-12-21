@@ -30,7 +30,7 @@ export function PageShell({ title, subtitle, onBack, action, hero, noBack, hideI
   const C = useNanTheme()
   const pageBg = C.isDark ? C.bg : '#F1F4F9'
   return (
-    <div style={{ fontFamily: F, margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg }}>
+    <div style={{ fontFamily: F, margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg, transition: 'background-color .25s ease' }}>
       <div style={{ padding: '10px 16px clamp(30px, 4dvh, 36px)', color: '#fff', background: HERO_BG }}>
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -48,7 +48,7 @@ export function PageShell({ title, subtitle, onBack, action, hero, noBack, hideI
           {hero}
         </div>
       </div>
-      <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 96px', background: pageBg, borderRadius: '28px 28px 0 0', minHeight: 'calc(100dvh - 190px)' }}>
+      <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 96px', background: pageBg, borderRadius: '28px 28px 0 0', boxShadow: C.isDark ? '0 -10px 30px rgba(0,0,0,0.35)' : '0 -8px 24px rgba(11,91,224,0.10)', transition: 'background-color .25s ease', minHeight: 'calc(100dvh - 190px)' }}>
         <InHeaderFrame.Provider value><div className={hideInnerTitle ? 'nan-hide-h1' : undefined} style={{ maxWidth: 640, margin: '0 auto' }}>{children}</div></InHeaderFrame.Provider>
       </div>
     </div>
