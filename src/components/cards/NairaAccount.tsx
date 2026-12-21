@@ -33,6 +33,7 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
   const makeAccount = () => run(async () => { await callCustomer(address, 'naira-account'); await load(); onChanged?.() })
 
   const va = st?.virtualAccount
+  const verified = !!st?.verified || /^(verified|approved|completed)$/i.test(st?.kycStatus ?? '')
   return (
     <Card>
       {va?.accountNumber && <div style={label}>Naira account</div>}
@@ -47,11 +48,11 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
         </>
       )}
 
-      {st !== null && !va?.accountNumber && st.verified && (
+      {st !== null && !va?.accountNumber && verified && (
         <Btn onClick={() => void makeAccount()} disabled={busy}>{busy ? 'Getting your account…' : 'Get my account number'}</Btn>
       )}
 
-      {st !== null && !va?.accountNumber && !st.verified && !sessionId && (
+      {st !== null && !va?.accountNumber && !verified && !sessionId && (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             {(['BVN', 'NIN'] as const).map(t => (

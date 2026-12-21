@@ -84,6 +84,13 @@ async function allow(bucket: string, max: number, seconds: number): Promise<bool
   return n <= max
 }
 
+/** Give an attempt back when the failure was ours or the partner's (not the person's wrong input), so outages never lock anyone out. */
+async function refund(bucket: string, e: unknown): Promise<void> {
+  const kv = getRedis() as unknown as { decr?: (k: string) => Promise<number> } | null
+  if (!kv?.decr || !(e instanceof ProximError) || !(e.status === 0 || e.status === 404 || e.status >= 500)) return
+  await kv.decr(`proxim:cust:rl:${bucket}`).catch(() => 0)
+}
+
 const ip = (req: VercelRequest) => String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
 const get = async <T>(path: string) => (await proximRequest<T>(path)).data
 const post = async <T>(path: string, body: unknown, idempotencyKey?: string) => (await proximRequest<T>(path, { method: 'POST', body, idempotencyKey })).data
@@ -243,8 +250,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'naira-kyc-start': {
         const idType = str(b.idType, 3).toUpperCase(), idNumber = str(b.idNumber, 11)
         if (!['BVN', 'NIN'].includes(idType) || !/^\d{11}$/.test(idNumber)) return fail(res, 400, 'bad_request', 'Enter your 11-digit BVN or NIN.')
-        if (!(await allow(`nk:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
-        return res.status(200).json(await post('/naira/kyc/start', { userId: uid, idType, idNumber }))
+        // A fresh bucket name (nk2): attempts that failed because of a wallet problem on our side no longer count against the person.
+        if (!(await allow(`nk2:${uid}`, 30, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again in a few minutes.')
+        try { return res.status(200).json(await post('/naira/kyc/start', { userId: uid, idType, idNumber })) } catch (e) { await refund(`nk2:${uid}`, e); throw e }
       }
       case 'naira-kyc-otp': {
         const otp = str(b.otp, 8), sessionId = str(b.sessionId, 128)
