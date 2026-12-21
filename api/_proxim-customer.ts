@@ -181,6 +181,11 @@ export async function linkOwnerWallet(kv: { set: (k: string, v: string) => Promi
   return { token }
 }
 
+/** Remove a wallet's saved Proxim account so the person can set up a normal customer wallet again (admin only). */
+export async function unlinkWallet(kv: { del: (k: string) => Promise<unknown> }, address: string): Promise<void> {
+  await kv.del(ckey(address))
+}
+
 /** The Proxim user id a wallet is linked to (admin diagnostics only). */
 export async function linkedUserId(address: string): Promise<number | string | null> {
   return (await load(address))?.userId ?? null

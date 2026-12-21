@@ -111,6 +111,15 @@ export function AdminProxim() {
             setToken(address, r.token)
             setMsg({ ok: true, text: 'Linked. Open Home, then Cards or your NGN account: your Proxim account is used.' })
           })}>Link this wallet</button>
+          <button style={btn} disabled={busy === 'unlink'} onClick={() => void run('unlink', async () => {
+            let address = ''
+            try { address = payerAddress({ address: wagmiAddress }) } catch { return setMsg({ ok: false, text: 'Sign in with your own wallet first.' }) }
+            const r = await call('unlink-owner', { address })
+            if (!r.success) return fail(r)
+            setToken(address, '')
+            setOwnerInfo('')
+            setMsg({ ok: true, text: 'Unlinked. Open the NGN account page: you will set a new PIN and verify as a normal customer.' })
+          })}>Unlink this wallet</button>
           <button style={btn} disabled={busy === 'ownercheck'} onClick={() => void run('ownercheck', async () => {
             setOwnerInfo('')
             let address = ''

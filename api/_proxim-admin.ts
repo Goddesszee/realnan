@@ -7,7 +7,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import type { Redis } from '@upstash/redis'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
-import { linkOwnerWallet, linkedUserId } from './_proxim-customer.js'
+import { linkOwnerWallet, linkedUserId, unlinkWallet } from './_proxim-customer.js'
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
@@ -51,6 +51,12 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       }
       const { token } = await linkOwnerWallet(kv, address, userId)
       return res.status(200).json({ success: true, token, userId })
+    }
+    if (action === 'unlink-owner') {
+      const address = str(b.address, 42)
+      if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return res.status(400).json({ success: false, code: 'bad_address', error: 'Sign in with your own wallet first.' })
+      await unlinkWallet(kv, address)
+      return res.status(200).json({ success: true })
     }
     if (action === 'owner-check') {
       // What Proxim says about the account a wallet is linked to: field names and short values only, never documents or secrets.
