@@ -1,5 +1,5 @@
 /** A virtual card drawn like a real one: name, last four digits, balance and a frozen overlay. */
-import { Snowflake, Wifi } from 'lucide-react'
+import { Snowflake } from 'lucide-react'
 import { money } from '../../lib/proxim-customer'
 
 export function CardVisual({ name, last4, balance, frozen, single, muted }: { name?: string; last4?: string; balance?: number; frozen?: boolean; single?: boolean; muted?: boolean }) {
@@ -12,10 +12,16 @@ export function CardVisual({ name, last4, balance, frozen, single, muted }: { na
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <div style={{ fontSize: 12, opacity: 0.85, letterSpacing: '0.04em' }}>{single ? 'Single use' : 'Virtual USD card'}</div>
+          <div style={{ fontSize: 12, opacity: 0.85, letterSpacing: '0.04em' }}>{single ? 'Single use card' : 'Virtual USD card'}</div>
           <div style={{ fontSize: 15, fontWeight: 700, marginTop: 2, maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name || 'NAN card'}</div>
         </div>
-        <Wifi size={22} style={{ transform: 'rotate(90deg)', opacity: 0.9 }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width={15} height={22} aria-hidden="true">
+            <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff" />
+            <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff" />
+          </svg>
+          <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: '0.04em' }}>NAN</span>
+        </div>
       </div>
       <div>
         <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: '0.18em', fontFamily: "'JetBrains Mono', 'SF Mono', Menlo, monospace" }}>•••• •••• •••• {last4 ?? '••••'}</div>
