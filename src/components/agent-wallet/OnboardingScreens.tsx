@@ -159,7 +159,7 @@ export function EmailScreen({ onBack, onSend, C }: {
       {/* The blue header already has the back arrow; this only shows outside it */}
       <BackButton onBack={onBack} C={C} />
 
-      <AgentGreeting body="Enter your email and I will send a verification code. Your agent gets its own USDC wallet on Arc." />
+      <AgentGreeting size={Math.min(220, Math.round(window.innerWidth * 0.56))} body="Enter your email below and I will send you a verification code. Your agent gets its own USDC wallet on Arc." />
 
       {/* Input */}
       <div style={{ position: 'relative', marginBottom: error ? 8 : 16 }}>

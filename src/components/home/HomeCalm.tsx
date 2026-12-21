@@ -43,6 +43,8 @@ interface Props {
   strip?: Array<{ id: string; label: string; dim?: boolean; flag?: string }>
   stripSel?: string
   onStrip?: (id: string) => void
+  /** A bank tab shows an account number, which needs a smaller headline than a money amount. */
+  compactHeadline?: boolean
   /** Label of the first round action ("Add money", or "Fund" on a bank account). */
   addLabel?: string
 }
@@ -103,12 +105,12 @@ export function HomeCalm(p: Props) {
             </button>
           </div>
           <div style={{ position: 'relative' }}>
-            <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 4, fontSize: 'clamp(36px, 11vw, 44px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, color: '#fff', ...NUM }}>
+            <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 4, fontSize: p.compactHeadline ? 'clamp(26px, 8vw, 34px)' : 'clamp(36px, 11vw, 44px)', fontWeight: 700, letterSpacing: p.compactHeadline ? '0.02em' : '-0.035em', lineHeight: 1.1, color: '#fff', overflowWrap: 'anywhere', paddingRight: 36, paddingLeft: 36, ...NUM }}>
               {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
             </div>
             <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-label="Open all accounts" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', minHeight: 0, width: 36, height: 36, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronRight size={28} /></button>
           </div>
-          {!p.isLoading && !p.hidden && p.subline && <div style={{ marginTop: 8, fontSize: 14, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</div>}
+          {!p.isLoading && p.subline && (p.compactHeadline || !p.hidden) && <div style={{ margin: '8px auto 0', maxWidth: 300, fontSize: 14, lineHeight: 1.4, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</div>}
           {p.hydrated && !p.hasWallet && (
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <div style={{ fontSize: 13, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>

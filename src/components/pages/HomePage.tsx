@@ -228,8 +228,14 @@ export function HomePage() {
 
   const onBank = bank !== 'wallet'
   const bankAcct = onBank ? prox.byCode[bank] : undefined
-  const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const bankText = bankAcct?.balance !== undefined ? fmt2(bankAcct.balance) : bankAcct ? 'Account ready' : prox.verified && bank !== 'NGN' ? 'Not available yet' : 'Not set up'
+  // A bank tab shows only the number to pay into. With no account yet it says how to get one.
+  const rowOf = (k: string) => bankAcct?.rows.find(r => r[0] === k)?.[1]
+  const bankNumber = rowOf('Account number') ?? rowOf('IBAN') ?? ''
+  const unavailable = !bankAcct && prox.verified && bank !== 'NGN'
+  const bankText = bankAcct ? (bankNumber || 'Account ready') : unavailable ? 'Not available yet' : 'No account yet'
+  const bankSub = bankAcct
+    ? [rowOf('Bank'), rowOf('Account name') ?? rowOf('Name')].filter(Boolean).join(' · ') || 'Use this to receive money'
+    : unavailable ? 'This currency is not open for you yet' : bank === 'NGN' ? 'Tap Set up and verify your BVN or NIN to get your account number' : 'Tap Set up, confirm your identity and we will open your account'
   // The big balance below shows the selected currency, so the strip only needs the codes.
   const strip = [
     { id: 'wallet', label: 'Unified' },
@@ -248,14 +254,15 @@ export function HomePage() {
         headline={onBank ? bankText : (totalLocalNumber ?? displayTotal)}
         symbol={onBank ? '' : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
         currencyCode={onBank ? 'Accounts' : shownCode}
-        subline={onBank ? null : totalLocalNumber ? `≈ $${displayTotal} USD` : null}
-        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} account` : undefined}
+        subline={onBank ? bankSub : totalLocalNumber ? `≈ $${displayTotal} USD` : null}
+        compactHeadline={onBank}
+        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} account number` : undefined}
         hasWallet={hasWallet}
         hydrated={hydrated}
         strip={strip}
         stripSel={bank}
         onStrip={setBank}
-        addLabel={onBank ? 'Fund' : undefined}
+        addLabel={onBank ? (bankAcct ? 'Deposit' : 'Set up') : undefined}
         nanHandle={nanHandle}
         recent={recent}
         insights={insights}
@@ -263,7 +270,7 @@ export function HomePage() {
         onPeriod={setPeriod}
         rangeLabel={current.label}
         go={setActiveView}
-        onAddMoney={onBank ? () => setAccountsOpen(true) : addMoney}
+        onAddMoney={onBank ? () => (unavailable ? undefined : setAccountsOpen(true)) : addMoney}
         onAddName={() => setNameOpen(true)}
         onScan={() => setScanOpen(true)}
         onMyCode={() => setMyCodeOpen(true)}

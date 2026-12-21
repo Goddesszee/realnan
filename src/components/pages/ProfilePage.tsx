@@ -125,7 +125,7 @@ export function ProfilePage() {
 
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 80 }}>
-      <div style={{ fontSize: 18, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
+      <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
 
       {/* Who you are */}
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: 16, display: 'flex', alignItems: 'center', gap: 14 }}>
