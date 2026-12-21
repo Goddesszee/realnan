@@ -13,9 +13,9 @@ const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', t
 
 function Action({ Icon, label, onClick, disabled }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button onClick={onClick} disabled={disabled} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '6px 2px', border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.4 : 1, fontFamily: F }}>
-      <span style={{ width: 54, height: 54, borderRadius: 27, background: 'var(--nan-surface2)', color: 'var(--nan-blue)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={22} strokeWidth={1.9} /></span>
-      <span style={{ fontSize: 13, color: T2, textAlign: 'center', lineHeight: 1.25 }}>{label}</span>
+    <button onClick={onClick} disabled={disabled} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: '4px 2px', border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.4 : 1, fontFamily: F }}>
+      <span style={{ width: 46, height: 46, borderRadius: 23, background: 'var(--nan-surface2)', color: 'var(--nan-blue)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.9} /></span>
+      <span style={{ fontSize: 12.5, color: T2, textAlign: 'center', lineHeight: 1.2 }}>{label}</span>
     </button>
   )
 }
@@ -56,16 +56,16 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
       {/* The card */}
       {list.length > 0 ? (
-        <div ref={scroller} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', gap: 12, margin: '0 -2px', padding: '4px 2px 10px' }}>
+        <div ref={scroller} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', gap: 12, margin: '0 -2px', padding: '2px 2px 8px' }}>
           {list.map(c => (
-            <div key={c.cardId} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}><CardVisual single={c.cardType === 'disposable'} frozen={frozen(c)} /></div>
+            <div key={c.cardId} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}><div style={{ maxWidth: 320, margin: '0 auto' }}><CardVisual single={c.cardType === 'disposable'} frozen={frozen(c)} /></div></div>
           ))}
         </div>
       ) : (
-        <div style={{ padding: '4px 0 10px' }}><CardVisual muted /></div>
+        <div style={{ padding: '2px 0 8px' }}><div style={{ maxWidth: 320, margin: '0 auto' }}><CardVisual muted /></div></div>
       )}
       {list.length > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
           {list.map((c, i) => <span key={c.cardId} style={{ width: 6, height: 6, borderRadius: 3, background: i === index ? 'var(--nan-blue)' : 'var(--nan-bdr)' }} />)}
         </div>
       )}
@@ -73,21 +73,21 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       {/* Number pill: tap to see the full details */}
       {card ? (
         <>
-          <button onClick={() => setOpen('details')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '6px auto 0', padding: '12px 22px', borderRadius: 16, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: TEXT, fontFamily: MONO, fontSize: 17, letterSpacing: '0.06em', cursor: 'pointer' }}>
+          <button onClick={() => setOpen('details')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '4px auto 0', padding: '9px 20px', borderRadius: 14, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: TEXT, fontFamily: MONO, fontSize: 16, letterSpacing: '0.06em', cursor: 'pointer' }}>
             •••• •••• •••• {card.last4 ?? '••••'} <ChevronRight size={16} color={T3} />
           </button>
-          <div style={{ textAlign: 'center', fontSize: 13, color: T2, margin: '10px 0 18px', fontFamily: F }}>{money(card.availableUsd)} available{card.cardName ? ` · ${card.cardName}` : ''}</div>
+          <div style={{ textAlign: 'center', fontSize: 12.5, color: T2, margin: '8px 0 12px', fontFamily: F }}>{money(card.availableUsd)} available{card.cardName ? ` · ${card.cardName}` : ''}</div>
         </>
       ) : (
         cards !== null && (
-          <div style={{ textAlign: 'center', margin: '8px 0 18px' }}>
+          <div style={{ textAlign: 'center', margin: '8px 0 12px' }}>
             <button onClick={() => setOpen('new')} style={{ padding: '12px 24px', borderRadius: 16, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Create your first card</button>
           </div>
         )
       )}
 
       {/* Actions */}
-      <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: '14px 8px 10px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 10, marginBottom: 16 }}>
+      <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: '10px 8px 8px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 6, marginBottom: 12 }}>
         <Action Icon={CreditCard} label="Details" onClick={() => setOpen('details')} disabled={!card} />
         <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
         <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} />
@@ -97,11 +97,11 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       </div>
 
       {/* Card wallet */}
-      <button onClick={() => setOpen('fund')} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '16px 18px', borderRadius: 20, border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: F, color: '#fff', background: 'linear-gradient(120deg, #0B5FFF 0%, #1677FF 55%, #5AA2FF 100%)' }}>
-        <span style={{ width: 44, height: 44, borderRadius: 22, background: 'rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><CircleDollarSign size={24} /></span>
+      <button onClick={() => setOpen('fund')} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 20, border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: F, color: '#fff', background: 'linear-gradient(120deg, #0B5FFF 0%, #1677FF 55%, #5AA2FF 100%)' }}>
+        <span style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><CircleDollarSign size={21} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 13, opacity: 0.85 }}>Card wallet</span>
-          <span style={{ display: 'block', fontSize: 22, fontWeight: 800 }}>{balance === null ? '-' : money(balance)}</span>
+          <span style={{ display: 'block', fontSize: 20, fontWeight: 800 }}>{balance === null ? '-' : money(balance)}</span>
         </span>
         <span style={{ fontSize: 13, fontWeight: 700, background: '#000', borderRadius: 999, padding: '8px 14px' }}>Add money</span>
       </button>

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { NanLogo } from '../ui/Logo'
 import { CardsTab } from './CardsTab'
 import { LockedCards } from './Locked'
 import { Setup } from './Setup'
@@ -14,17 +15,16 @@ export function CardsPage() {
   const C = useNanTheme()
 
   return (
-    <div style={{ fontFamily: F, color: C.text, background: C.isDark ? C.bg : '#F1F4F9', margin: '-12px calc(-1 * max(16px, env(safe-area-inset-left))) -20px', padding: '14px 16px 110px', minHeight: 'calc(100% + 32px)', boxSizing: 'border-box' }}>
-      <div style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em' }}>Cards</div>
+    <div style={{ fontFamily: F, color: C.text, background: C.isDark ? C.bg : '#F1F4F9', margin: '-6px -16px -20px', minHeight: '100%', boxSizing: 'border-box' }}>
+      {/* NAN header, like the other pages */}
+      <div style={{ padding: '12px 16px 40px', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 36 }}>
+          <NanLogo size={30} color="rgba(255,255,255,0.22)" textColor="#fff" />
+          <span aria-hidden style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.35)' }} />
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, color: '#fff' }}>Cards</h1>
+        </div>
       </div>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
-        <span style={{ padding: '6px 2px 8px', fontSize: 18, fontWeight: 600, color: C.text, position: 'relative' }}>
-          Virtual Card
-          <span style={{ position: 'absolute', left: '50%', bottom: 0, width: 26, height: 3, marginLeft: -13, borderRadius: 2, background: C.text }} />
-        </span>
-      </div>
-
+      <div style={{ position: 'relative', marginTop: -24, padding: '14px 16px 24px', background: C.isDark ? C.bg : '#F1F4F9', borderRadius: '28px 28px 0 0' }}>
       {state === 'loading' && <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
       {state === 'ready' && <CardsTab address={address} arc={arc} />}
       {(state === 'off' || state === 'locked' || state === 'setup') && !setupOpen && (
@@ -36,6 +36,7 @@ export function CardsPage() {
         </>
       )}
       {state === 'setup' && setupOpen && address && <Setup address={address} onDone={a => { setSetupOpen(false); ready(a) }} />}
+      </div>
     </div>
   )
 }
