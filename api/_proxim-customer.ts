@@ -179,6 +179,11 @@ export async function linkOwnerWallet(kv: { set: (k: string, v: string) => Promi
   return { token }
 }
 
+/** The Proxim user id a wallet is linked to (admin diagnostics only). */
+export async function linkedUserId(address: string): Promise<number | string | null> {
+  return (await load(address))?.userId ?? null
+}
+
 export async function handleProximCustomer(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return fail(res, 405, 'method_not_allowed', 'POST only')

@@ -7,7 +7,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import type { Redis } from '@upstash/redis'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
-import { linkOwnerWallet } from './_proxim-customer.js'
+import { linkOwnerWallet, linkedUserId } from './_proxim-customer.js'
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
@@ -49,6 +49,24 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       }
       const { token } = await linkOwnerWallet(kv, address, userId)
       return res.status(200).json({ success: true, token, userId })
+    }
+    if (action === 'owner-check') {
+      // What Proxim says about the account a wallet is linked to: field names and short values only, never documents or secrets.
+      const address = str(b.address, 42)
+      if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return res.status(400).json({ success: false, code: 'bad_address', error: 'Sign in with your own wallet first.' })
+      const uid = await linkedUserId(address)
+      if (uid === null) return res.status(200).json({ success: true, linked: false })
+      const slim = (v: unknown, depth = 0): unknown => {
+        if (Array.isArray(v)) return v.slice(0, 5).map(x => slim(x, depth + 1))
+        if (v && typeof v === 'object') {
+          if (depth > 2) return '{...}'
+          return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([k]) => !/token|secret|key|email|phone|name|address|number|bvn|nin/i.test(k)).map(([k, x]) => [k, slim(x, depth + 1)]))
+        }
+        return typeof v === 'string' ? v.slice(0, 60) : v
+      }
+      const probe = async (path: string) => { try { return slim((await proximRequest(path)).data) } catch (e) { return e instanceof ProximError ? { error: `${e.status} ${e.code}: ${e.message.slice(0, 120)}` } : { error: 'failed' } } }
+      const [naira, global, account] = await Promise.all([probe(`/naira/kyc/status/${uid}`), probe(`/global/kyc/${uid}`), probe(`/naira/virtual-account/${uid}`)])
+      return res.status(200).json({ success: true, linked: true, userId: uid, naira, global, account })
     }
     if (action === 'rates') {
       return res.status(200).json((await proximRequest('/offramp/rates')).data)

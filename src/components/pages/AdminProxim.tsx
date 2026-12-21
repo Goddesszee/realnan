@@ -40,6 +40,7 @@ export function AdminProxim() {
   const [session, setSession] = useState<{ sessionId?: string; checkoutUrl?: string; status?: string } | null>(null)
   const [events, setEvents] = useState<Evt[]>([])
   const [ownerId, setOwnerId] = useState('')
+  const [ownerInfo, setOwnerInfo] = useState('')
   const { address: wagmiAddress } = useAccount()
 
   const run = async (name: string, fn: () => Promise<void>) => { setBusy(name); setMsg(null); await fn(); setBusy('') }
@@ -110,7 +111,16 @@ export function AdminProxim() {
             setToken(address, r.token)
             setMsg({ ok: true, text: 'Linked. Open Home, then Cards or your NGN account: your Proxim account is used.' })
           })}>Link this wallet</button>
+          <button style={btn} disabled={busy === 'ownercheck'} onClick={() => void run('ownercheck', async () => {
+            setOwnerInfo('')
+            let address = ''
+            try { address = payerAddress({ address: wagmiAddress }) } catch { return setMsg({ ok: false, text: 'Sign in with your own wallet first.' }) }
+            const r = await call('owner-check', { address })
+            if (!r.success) return fail(r)
+            setOwnerInfo(r.linked === false ? 'This wallet is not linked yet. Tap "Link this wallet" first.' : JSON.stringify({ userId: r.userId, naira: r.naira, global: r.global, account: r.account }, null, 1))
+          })}>What does Proxim say?</button>
         </div>
+        {ownerInfo && <pre style={{ ...muted, marginTop: 10, whiteSpace: 'pre-wrap', wordBreak: 'break-word', userSelect: 'text' }}>{ownerInfo}</pre>}
       </div>
 
       <div style={card}>
