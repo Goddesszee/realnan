@@ -22,22 +22,25 @@ const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
   r.readAsDataURL(file)
 })
 
+/** A shorter field than the shared one, so each step fits on one screen. */
+const fcStyle = { ...field, minHeight: 42, padding: '9px 12px', fontSize: 14.5 }
+
 const Block = ({ title, required, children }: { title: string; required?: boolean; children: ReactNode }) => (
-  <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 18, padding: 16, marginBottom: 12 }}>
-    <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 12 }}>{required && <span style={{ color: '#EF4444', marginRight: 4 }}>*</span>}{title}</div>
+  <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: '12px 14px', marginBottom: 10 }}>
+    <div style={{ fontSize: 14, fontWeight: 600, color: TEXT, marginBottom: 8 }}>{required && <span style={{ color: '#EF4444', marginRight: 4 }}>*</span>}{title}</div>
     {children}
   </div>
 )
 
 const Banner = ({ children }: { children: ReactNode }) => (
-  <div style={{ background: 'rgba(22,119,255,0.10)', borderRadius: 16, padding: '14px 16px', marginBottom: 12, fontSize: 14.5, lineHeight: 1.45, color: T2 }}>{children}</div>
+  <div style={{ background: 'rgba(22,119,255,0.10)', borderRadius: 14, padding: '9px 14px', marginBottom: 10, fontSize: 13.5, lineHeight: 1.4, color: T2 }}>{children}</div>
 )
 const Hi = ({ children }: { children: ReactNode }) => <span style={{ color: BLUE, fontWeight: 700 }}>{children}</span>
 
 function Upload({ file, onFile, cta }: { file: File | null; onFile: (f: File | null) => void; cta: string }) {
   const ref = useRef<HTMLInputElement>(null)
   return (
-    <div style={{ background: SURF2, borderRadius: 14, minHeight: 150, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 16 }}>
+    <div style={{ background: SURF2, borderRadius: 14, minHeight: 120, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 12 }}>
       {file ? <Check size={30} color={GREEN} /> : <Camera size={30} color={TEXT} />}
       {file && <div style={{ fontSize: 13.5, color: T2, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</div>}
       <button type="button" onClick={() => ref.current?.click()} style={{ padding: '10px 20px', borderRadius: 22, border: 'none', background: 'rgba(22,119,255,0.12)', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
@@ -147,36 +150,40 @@ export function VerifyIdentityPage() {
       {step === 0 && (<>
         <Banner>Enter your details <Hi>EXACTLY</Hi> as they appear on your ID.</Banner>
         <Block title="Full name" required>
-          <input value={f.firstName} onChange={set('firstName')} placeholder="First name" aria-label="First name" autoComplete="given-name" style={{ ...field, marginBottom: 10 }} />
-          <input value={f.lastName} onChange={set('lastName')} placeholder="Last name" aria-label="Last name" autoComplete="family-name" style={{ ...field, marginBottom: 0 }} />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <input value={f.firstName} onChange={set('firstName')} placeholder="First name" aria-label="First name" autoComplete="given-name" style={{ ...fcStyle, marginBottom: 0 }} />
+          <input value={f.lastName} onChange={set('lastName')} placeholder="Last name" aria-label="Last name" autoComplete="family-name" style={{ ...fcStyle, marginBottom: 0 }} />
+          </div>
         </Block>
         <Block title="Contact" required>
-          <input value={f.email} onChange={set('email')} type="email" placeholder="Email" aria-label="Email" autoComplete="email" style={{ ...field, marginBottom: 10 }} />
-          <input value={f.phoneNumber} onChange={set('phoneNumber')} inputMode="tel" placeholder="Phone with country code, e.g. +2348012345678" aria-label="Phone number" autoComplete="tel" style={{ ...field, marginBottom: 0 }} />
+          <input value={f.email} onChange={set('email')} type="email" placeholder="Email" aria-label="Email" autoComplete="email" style={{ ...fcStyle, marginBottom: 8 }} />
+          <input value={f.phoneNumber} onChange={set('phoneNumber')} inputMode="tel" placeholder="Phone with country code, e.g. +2348012345678" aria-label="Phone number" autoComplete="tel" style={{ ...fcStyle, marginBottom: 0 }} />
         </Block>
-        <Block title="Date of birth" required><input value={f.dateOfBirth} onChange={set('dateOfBirth')} type="date" aria-label="Date of birth" autoComplete="bday" style={{ ...field, marginBottom: 0 }} /></Block>
+        <Block title="Date of birth" required><input value={f.dateOfBirth} onChange={set('dateOfBirth')} type="date" aria-label="Date of birth" autoComplete="bday" style={{ ...fcStyle, marginBottom: 0 }} /></Block>
       </>)}
 
       {step === 1 && (<>
         <Banner>Use your <Hi>CURRENT RESIDENTIAL ADDRESS</Hi>.</Banner>
         <Block title="Country" required>
-          <select value={f.countryCode} onChange={set('countryCode')} aria-label="Country" style={{ ...field, marginBottom: 0 }}>
+          <select value={f.countryCode} onChange={set('countryCode')} aria-label="Country" style={{ ...fcStyle, marginBottom: 0 }}>
             {COUNTRIES.map(c => <option key={c} value={c}>{names?.of(c) ?? c}</option>)}
           </select>
         </Block>
         <Block title="Address" required>
-          <input value={f.line1} onChange={set('line1')} placeholder="Street address" aria-label="Address" autoComplete="address-line1" style={{ ...field, marginBottom: 10 }} />
-          <input value={f.city} onChange={set('city')} placeholder="City" aria-label="City" autoComplete="address-level2" style={{ ...field, marginBottom: 10 }} />
-          <input value={f.state} onChange={set('state')} placeholder="State or region" aria-label="State" autoComplete="address-level1" style={{ ...field, marginBottom: 10 }} />
-          <input value={f.postalCode} onChange={set('postalCode')} placeholder="Postal code (optional)" aria-label="Postal code" autoComplete="postal-code" style={{ ...field, marginBottom: 0 }} />
+          <input value={f.line1} onChange={set('line1')} placeholder="Street address" aria-label="Address" autoComplete="address-line1" style={{ ...fcStyle, marginBottom: 8 }} />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+          <input value={f.city} onChange={set('city')} placeholder="City" aria-label="City" autoComplete="address-level2" style={{ ...fcStyle, marginBottom: 0 }} />
+          <input value={f.state} onChange={set('state')} placeholder="State or region" aria-label="State" autoComplete="address-level1" style={{ ...fcStyle, marginBottom: 0 }} />
+          </div>
+          <input value={f.postalCode} onChange={set('postalCode')} placeholder="Postal code (optional)" aria-label="Postal code" autoComplete="postal-code" style={{ ...fcStyle, marginBottom: 0 }} />
         </Block>
       </>)}
 
       {step === 2 && (<>
         <Banner>Upload a clear photo of a <Hi>VALID GOVERNMENT ID</Hi>.</Banner>
         <Block title="Document type" required>
-          <select value={f.idType} onChange={set('idType')} aria-label="ID type" style={{ ...field, marginBottom: 10 }}>{ID_TYPES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
-          <input value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...field, marginBottom: 0 }} />
+          <select value={f.idType} onChange={set('idType')} aria-label="ID type" style={{ ...fcStyle, marginBottom: 8 }}>{ID_TYPES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+          <input value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
         </Block>
         <Block title="Upload ID" required>
           <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>Should be <b>clear</b> and not expired. JPG, PNG or PDF, under 3 MB.</div>
@@ -187,7 +194,7 @@ export function VerifyIdentityPage() {
       {step === 3 && (<>
         <Banner>Please upload a <Hi>PROOF OF ADDRESS</Hi> which has your <Hi>CURRENT RESIDENTIAL ADDRESS</Hi>.</Banner>
         <Block title="Proof of address" required>
-          <select value={f.proofType} onChange={set('proofType')} aria-label="Document type" style={{ ...field, marginBottom: 0 }}>{PROOF_TYPES.map(t => <option key={t}>{t}</option>)}</select>
+          <select value={f.proofType} onChange={set('proofType')} aria-label="Document type" style={{ ...fcStyle, marginBottom: 0 }}>{PROOF_TYPES.map(t => <option key={t}>{t}</option>)}</select>
         </Block>
         <Block title="Upload proof of address" required>
           <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>Should be <b>clear</b> and dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>
@@ -195,8 +202,8 @@ export function VerifyIdentityPage() {
         </Block>
       </>)}
 
-      <div style={{ position: 'sticky', bottom: 0, paddingTop: 10, paddingBottom: 4, background: 'linear-gradient(to top, var(--nan-bg) 70%, transparent)' }}>
-        <button onClick={next} disabled={!valid || busy} style={{ width: '100%', height: 54, borderRadius: 27, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer', opacity: !valid || busy ? 0.45 : 1, transition: 'opacity 0.2s' }}>
+      <div style={{ paddingTop: 4, paddingBottom: 4 }}>
+        <button onClick={next} disabled={!valid || busy} style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer', opacity: !valid || busy ? 0.45 : 1, transition: 'opacity 0.2s' }}>
           {busy ? 'Sending…' : step === STEPS.length - 1 ? 'Submit' : 'Next'}
         </button>
         {step > 0 && <button onClick={() => { setStep(step - 1); setError('') }} style={{ width: '100%', marginTop: 4, height: 38, border: 'none', background: 'transparent', color: T2, fontFamily: F, fontSize: 14, cursor: 'pointer' }}>Previous step</button>}
