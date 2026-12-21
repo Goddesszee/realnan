@@ -12,6 +12,7 @@ import { RecipientModeTabs, type RecipientMode } from '../ui/RecipientModeTabs'
 import { SendAbroadPage } from './SendAbroadPage'
 import { NetworksPage } from './NetworksPage'
 import { SendNetworkPicker } from './SendNetworkPicker'
+import { setBackOverride } from '../../lib/back-override'
 import { toast } from 'sonner'
 import { Card } from '../ui/Card'
 import { BackButton } from '../ui/BackButton'
@@ -632,6 +633,18 @@ function SendFlow({
   }, [circleStatus])
   const displayStep: SendStep = (isPending || isConfirming || isCirclePending) ? 'submitting' : step
 
+  // The page header's back arrow steps back through the send steps, so there is only one back button.
+  useEffect(() => {
+    const nested = displayStep === 'recipient' ? picked : (displayStep === 'amount' || displayStep === 'note' || displayStep === 'review')
+    if (!nested) return
+    setBackOverride(() => {
+      if (displayStep === 'recipient') setPicked(false)
+      else setStep(displayStep === 'review' ? 'note' : displayStep === 'note' ? 'amount' : 'recipient')
+      return true
+    })
+    return () => setBackOverride(null)
+  }, [displayStep, picked])
+
   const [autoAdvance, setAutoAdvance] = useState(false)
   useEffect(() => {
     if (!autoAdvance) return
@@ -1077,18 +1090,10 @@ function SendFlow({
 
   // ── MOBILE layout ─────────────────────────────────────────────────────────
   return (
-    <div style={{ width: '100%', padding: '16px 16px 100px', fontFamily: SANS }}>
+    <div style={{ width: '100%', padding: '0 16px 100px', fontFamily: SANS }}>
 
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-        {(displayStep !== 'recipient' || picked) && <button
-          onClick={displayStep === 'recipient' ? (picked ? () => setPicked(false) : onBack) : () => setStep(
-            displayStep === 'review' ? 'note' : displayStep === 'note' ? 'amount' : 'recipient'
-          )}
-          style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
-        >
-          <X size={16} color="var(--nan-text)" />
-        </button>}
+      {/* Header: the page header above already has the title and the back arrow */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
           <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 800, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
             Send {selectedToken.symbol}
@@ -1107,7 +1112,7 @@ function SendFlow({
             onClick={() => setShowQRScan(true)}
             title="Scan QR code"
             style={{
-              width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+              width: 36, height: 36, borderRadius: 10, flexShrink: 0,
               background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
@@ -1163,15 +1168,15 @@ function SendFlow({
 
       {/* ── Step: recipient ── */}
       {displayStep === 'recipient' && picked && (
-        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '20px' }}>
+        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '14px 16px' }}>
           {/* Token selector */}
-          <div style={{ marginBottom: 16 }}>
+          <div style={{ marginBottom: 12 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Token</div>
             <div style={{ display: 'flex', gap: 8 }}>
               {SEND_TOKENS.map(tok => (
                 <button key={tok.symbol} onClick={() => setSelectedToken(tok)} style={{
                   flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                  padding: '10px 12px', borderRadius: 12,
+                  padding: '8px 12px', borderRadius: 12,
                   background: selectedToken.symbol === tok.symbol ? 'rgba(22,119,255,0.10)' : 'var(--nan-surface2)',
                   border: `1.5px solid ${selectedToken.symbol === tok.symbol ? 'rgba(22,119,255,0.35)' : 'var(--nan-bdr)'}`,
                   cursor: 'pointer', fontFamily: SANS,
@@ -1247,7 +1252,7 @@ function SendFlow({
 
       {/* ── Step: amount ── */}
       {displayStep === 'amount' && (
-        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '20px' }}>
+        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '14px 16px' }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Amount</div>
           <div style={{ position: 'relative' }}>
             <input
@@ -1310,7 +1315,7 @@ function SendFlow({
 
       {/* ── Step: note ── */}
       {displayStep === 'note' && (
-        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '20px' }}>
+        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '14px 16px' }}>
           <Textarea label="Add a note (optional)" placeholder="What's this payment for?" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
           <button onClick={() => setStep('review')} style={{
             width: '100%', height: 50, borderRadius: 12, marginTop: 16,
@@ -1323,7 +1328,7 @@ function SendFlow({
 
       {/* ── Step: review ── */}
       {displayStep === 'review' && (
-        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '20px' }}>
+        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '14px 16px' }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--nan-text)', marginBottom: 16 }}>Review transaction</div>
           {[
             { label: 'Token', value: selectedToken.symbol },
