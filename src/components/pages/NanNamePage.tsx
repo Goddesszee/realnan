@@ -23,6 +23,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { buildAddressExplorerUrl } from '../../onchain-facts'
 import { getClientKey } from '../../lib/circle-session'
+import { HideInFrame } from '../ui/HideInFrame'
 
 const NAME_REGISTRY = ((import.meta.env.VITE_NAME_REGISTRY as string | undefined) ?? '').trim()
   || '0x7b839c3bE9394b2a6baC286776f37042609f83b2'
@@ -550,10 +551,12 @@ export function NanNamePage() {
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+        <HideInFrame>
         <button onClick={() => setActiveView('home')}
           style={{ width: 36, height: 36, borderRadius: 10, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
           <ArrowLeft size={16} color={C.t2} />
         </button>
+        </HideInFrame>
         <div>
           <div style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>NAN Name</div>
           <div style={{ fontSize: 12, color: C.t3 }}>Your onchain identity handle</div>

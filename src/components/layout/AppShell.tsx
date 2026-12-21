@@ -343,7 +343,8 @@ const NEEDS_BACK = new Set([
 
 function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTheme> }) {
   const goBack = useGoBack(view)
-  if (!NEEDS_BACK.has(view)) return null
+  // Pages in the blue header frame already have their own back arrow in the header.
+  if (!NEEDS_BACK.has(view) || FRAMED_VIEWS[view]) return null
   return (
     <div style={{ display: 'flex', alignItems: 'center', minHeight: 52, marginBottom: 4 }}>
       <button

@@ -11,6 +11,7 @@ import { useAppStore, type Contact } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { formatAddress } from '../../utils/format'
 import { toast } from 'sonner'
+import { HideInFrame } from '../ui/HideInFrame'
 
 const F = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
@@ -67,9 +68,11 @@ export function ContactsPage() {
     <div style={{ fontFamily: F, paddingBottom: 80 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+        <HideInFrame>
         <button onClick={() => setActiveView('home')} style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
           <ArrowLeft size={15} color={C.t2} />
         </button>
+        </HideInFrame>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Contacts</div>
           <div style={{ fontSize: 12, color: C.t3 }}>{contacts.length} saved</div>

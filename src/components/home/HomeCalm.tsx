@@ -1,9 +1,9 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, AtSign, ChevronRight, Eye, EyeOff, Briefcase, Plus, Send, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeftRight, AtSign, ChevronRight, Eye, EyeOff, Plus, Send, SlidersHorizontal } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
-import { F, GAP, NUM, PAD, cardBox } from './shared'
+import { F, NUM, PAD, cardBox } from './shared'
 import { HomeHeader } from './HomeHeader'
 import { InsightCards, type Insight, type Period } from './InsightCards'
 import { PayLinkCard } from './PayLinkCard'
@@ -50,14 +50,15 @@ interface Props {
 /** Page background that fills the shell's side padding so the white cards stand out. */
 const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F1F4F9')
 
-function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
-  const size = 'clamp(52px, 14vw, 58px)'
+/** A round action that sits on the blue header: translucent white, with the main one solid white. */
+function Round({ Icon, label, onClick, primary }: { Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
+  const size = 'clamp(48px, 13vw, 54px)'
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? C.blue : C.surf, color: primary ? '#fff' : C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? C.blue : C.bdr}`, boxShadow: primary ? `0 4px 12px ${C.blue}55` : C.isDark ? 'none' : '0 2px 6px rgba(16,24,40,0.06)' }}>
-        <Icon size={24} strokeWidth={1.8} />
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
+      <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? '#fff' : 'rgba(255,255,255,0.2)', color: primary ? '#0B5BE0' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? '#fff' : 'rgba(255,255,255,0.28)'}`, boxShadow: primary ? '0 6px 16px rgba(4,30,90,0.28)' : 'none' }}>
+        <Icon size={22} strokeWidth={1.9} />
       </span>
-      <span style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.005em', color: '#fff', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -68,12 +69,12 @@ function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: Elemen
  */
 export function HomeCalm(p: Props) {
   const { C } = p
-  const card = { ...cardBox(C), marginBottom: GAP, padding: PAD }
+  const card = { ...cardBox(C), marginBottom: 8, padding: PAD }
   const HERO = 'rgba(255,255,255,'
   return (
     <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue hero: greeting and total balance */}
-      <div style={{ padding: '12px 16px clamp(36px, 5dvh, 46px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
+      <div style={{ padding: '12px 16px clamp(44px, 6dvh, 54px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
         <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} center={
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Supported currencies" style={{ flexShrink: 0, minHeight: 0, width: 36, height: 36, padding: 0, borderRadius: 18, border: 'none', background: `${HERO}0.18)`, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -115,17 +116,17 @@ export function HomeCalm(p: Props) {
             </div>
           )}
         </section>
+
+        {/* Main actions live in the blue header */}
+        <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: '0 8px', marginTop: 'clamp(14px, 2dvh, 18px)', maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>
+          <Round Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} primary />
+          <Round Icon={Send} label="Send" onClick={() => p.go('send')} />
+          <Round Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
+        </div>
       </div>
 
       {/* Content sheet slides up over the hero */}
-      <div style={{ position: 'relative', marginTop: -26, padding: `clamp(12px, 1.8dvh, 16px) 16px 20px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
-      {/* Main actions */}
-      <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px 12px` }}>
-        <Round C={C} Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} primary />
-        <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
-        <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
-      </div>
-
+      <div style={{ position: 'relative', marginTop: -26, padding: `clamp(14px, 2dvh, 18px) 16px 16px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* NAN name: a quiet row until claimed, then the pay link */}
       {p.nanHandle ? (
         <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
@@ -142,23 +143,16 @@ export function HomeCalm(p: Props) {
         </button>
       )}
 
-      {/* One quiet row for business tools and things that are not needed every day */}
-      <button onClick={() => p.go('more')} className="nan-home-hit" aria-label="Business" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 14px' }}>
-        <span style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Briefcase size={20} strokeWidth={1.9} /></span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>Business</span>
-          <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Rewards · Invoices · Payroll</span>
-        </span>
-        <ChevronRight size={16} color={C.t3} />
-      </button>
+      {/* Insights sit right under the NAN name */}
+      <div style={{ marginTop: 'clamp(10px, 1.4dvh, 12px)' }}>
+        <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} />
+      </div>
 
       {/* History */}
       <div style={card}>
         <TransactionsPreview C={C} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
       </div>
 
-      {/* Insights keep their original design */}
-      <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} />
       </div>
     </div>
   )

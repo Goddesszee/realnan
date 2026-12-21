@@ -235,7 +235,6 @@ export function HomePage() {
     { id: 'wallet', label: 'Unified' },
     ...BANK_CURRENCIES.map(code => ({ id: code, label: code, flag: currencyFlag(code), dim: !prox.byCode[code] })),
   ]
-  const goBankSetup = () => { setAccountsOpen(false); setActiveView('accounts') }
 
   return (
     <div className="nan-home" style={{ fontFamily: F }}>
@@ -264,7 +263,7 @@ export function HomePage() {
         onPeriod={setPeriod}
         rangeLabel={current.label}
         go={setActiveView}
-        onAddMoney={onBank ? () => (bankAcct ? setAccountsOpen(true) : setActiveView('accounts')) : addMoney}
+        onAddMoney={onBank ? () => setAccountsOpen(true) : addMoney}
         onAddName={() => setNameOpen(true)}
         onScan={() => setScanOpen(true)}
         onMyCode={() => setMyCodeOpen(true)}
@@ -310,7 +309,7 @@ export function HomePage() {
         <AccountsSheet C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
           {/* One list: bank accounts first, then the wallet, in a single card */}
           <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
-          <BankAccountsList C={C} byCode={prox.byCode} open={onBank ? bank : undefined} onSetup={goBankSetup} verified={prox.verified} />
+          <BankAccountsList C={C} byCode={prox.byCode} open={onBank ? bank : undefined} onChanged={prox.reload} verified={prox.verified} />
           <div style={{ borderTop: `1px solid ${C.bdr}` }}>
           <AccountCards
             C={C}

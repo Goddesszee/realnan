@@ -78,7 +78,15 @@ const num = (v: string | null) => (v !== null && v !== '' && Number.isFinite(Num
 function toError(status: number, body: unknown, retryAfter: number | undefined): ProximError {
   const b = (body && typeof body === 'object' ? body : {}) as { code?: unknown; error?: unknown; message?: unknown }
   const upstreamCode = typeof b.code === 'string' && b.code ? b.code : ''
-  const upstreamMsg = typeof b.error === 'string' && b.error ? b.error : typeof b.message === 'string' ? b.message : ''
+  const baseMsg = typeof b.error === 'string' && b.error ? b.error : typeof b.message === 'string' ? b.message : ''
+  // A rejected request body names the bad fields in `details` / `issues` / `errors`: keep them so the screen can say which one.
+  const extra = (body && typeof body === 'object' ? (body as Record<string, unknown>) : {})
+  const fieldInfo = extra.details ?? extra.issues ?? extra.errors ?? extra.fields
+  let hint = ''
+  if (fieldInfo && status >= 400 && status < 500 && status !== 401 && status !== 403 && status !== 429) {
+    try { hint = (typeof fieldInfo === 'string' ? fieldInfo : JSON.stringify(fieldInfo)).slice(0, 240) } catch { /* ignore */ }
+  }
+  const upstreamMsg = baseMsg && hint ? `${baseMsg} (${hint})` : baseMsg
   if (status === 401) {
     return new ProximError(401, upstreamCode || 'invalid_api_key', upstreamMsg || 'Proxim rejected the API key (invalid or revoked), or a wallet PIN was missing or wrong.')
   }

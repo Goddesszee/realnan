@@ -1,6 +1,7 @@
 import React from 'react'
 import { ArrowLeft, Zap } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
+import { HideInFrame } from '../ui/HideInFrame'
 
 const PW_BG      = 'var(--nan-bg)'
 const PW_SURFACE = 'var(--nan-surface)'
@@ -27,12 +28,14 @@ export function FaucetPage() {
         background: PW_BG, borderBottom: `1px solid ${PW_BORDER}`,
         display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px', height: 56,
       }}>
+        <HideInFrame>
         <button
           onClick={() => setActiveView('home')}
           style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 8 }}
         >
           <ArrowLeft size={20} color={PW_TEXT} />
         </button>
+        </HideInFrame>
         <span style={{ fontWeight: 700, fontSize: 17, color: PW_TEXT }}>Add Funds</span>
       </div>
 

@@ -12,6 +12,8 @@ export function useProximAccounts(address: string) {
   const [live, setLive] = useState(false)
   /** True once the person's identity check for the global accounts is approved. */
   const [verified, setVerified] = useState(false)
+  /** Bumped by reload() so a freshly created account shows up without leaving the page. */
+  const [tick, setTick] = useState(0)
 
   useEffect(() => {
     if (!address) return
@@ -31,7 +33,7 @@ export function useProximAccounts(address: string) {
     }
     const t = setTimeout(() => { void run() }, 0)
     return () => { on = false; clearTimeout(t) }
-  }, [address])
+  }, [address, tick])
 
-  return { byCode, live, verified }
+  return { byCode, live, verified, reload: () => setTick(t => t + 1) }
 }

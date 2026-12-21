@@ -15,7 +15,7 @@ const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
   r.readAsDataURL(file)
 })
 
-export function GlobalAccounts({ address }: { address: string }) {
+export function GlobalAccounts({ address, onChanged }: { address: string; onChanged?: () => void }) {
   const [st, setSt] = useState<GlobalStatus | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -32,7 +32,7 @@ export function GlobalAccounts({ address }: { address: string }) {
   const approved = /approved|verified|active/.test(status)
   const waiting = /pending|review|submitted|progress/.test(status)
   const missing = st?.kyc?.onboardingProgress?.missingDocuments ?? []
-  const ready = !!file && !!f.countryCode && !!f.firstName && !!f.lastName && !!f.email && !!f.phoneNumber && !!f.dateOfBirth && !!f.line1 && !!f.city && !!f.idNumber
+  const ready = !!file && !!f.countryCode && !!f.firstName && !!f.lastName && !!f.email && !!f.phoneNumber && !!f.dateOfBirth && !!f.line1 && !!f.city && !!f.state && !!f.idNumber
 
   const submit = async () => {
     if (!file) return
@@ -44,7 +44,7 @@ export function GlobalAccounts({ address }: { address: string }) {
         address2: { line1: f.line1, city: f.city, state: f.state, postalCode: f.postalCode }, idDocument: { type: f.idType, number: f.idNumber },
       })
       await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: file.type, fileBase64: await toBase64(file), submit: true })
-      await load()
+      await load(); onChanged?.()
     } catch (e) { setError(errText(e)) }
     setBusy(false)
   }
@@ -85,7 +85,7 @@ export function GlobalAccounts({ address }: { address: string }) {
           <input value={f.line1} onChange={set('line1')} placeholder="Address" aria-label="Address" autoComplete="address-line1" style={field} />
           <input value={f.city} onChange={set('city')} placeholder="City" aria-label="City" autoComplete="address-level2" style={field} />
           <input value={f.state} onChange={set('state')} placeholder="State" aria-label="State" autoComplete="address-level1" style={field} />
-          <input value={f.postalCode} onChange={set('postalCode')} placeholder="Postal code" aria-label="Postal code" autoComplete="postal-code" style={field} />
+          <input value={f.postalCode} onChange={set('postalCode')} placeholder="Postal code (optional)" aria-label="Postal code" autoComplete="postal-code" style={field} />
           <select value={f.idType} onChange={e => setF(p => ({ ...p, idType: e.target.value }))} aria-label="ID type" style={field}>
             {ID_TYPES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
           </select>

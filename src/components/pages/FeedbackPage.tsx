@@ -3,6 +3,7 @@ import { Star, Send, CheckCircle, MessageSquare, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { HideInFrame } from '../ui/HideInFrame'
 
 const F = "'Inter', -apple-system, sans-serif"
 const API = (import.meta.env.VITE_RAILWAY_URL as string | undefined) ?? (import.meta.env.VITE_API_URL as string | undefined) ?? ''
@@ -68,9 +69,11 @@ export function FeedbackPage() {
     <div style={{ width: '100%', minHeight: '100%', fontFamily: F, paddingBottom: 80 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
+        <HideInFrame>
         <button onClick={goBack} aria-label="Back" style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
           <ArrowLeft size={15} color={C.t2} />
         </button>
+        </HideInFrame>
         <div>
           <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>Rate your experience</div>
           <div style={{ fontSize: 13, color: C.t3, marginTop: 2 }}>Your feedback matters to us</div>

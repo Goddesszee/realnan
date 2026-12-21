@@ -1,0 +1,26 @@
+/** Sets up one bank account from the Accounts list: a PIN the first time, then the identity steps, then the deposit details. */
+import { Loader2 } from 'lucide-react'
+import { Err, T2 } from './ui'
+import { GlobalAccounts } from './GlobalAccounts'
+import { NairaAccount } from './NairaAccount'
+import { Setup } from './Setup'
+import { useCustomer } from './useCustomer'
+
+export function BankSetup({ code, onChanged }: { code: string; onChanged: () => void }) {
+  const { address, state, error, ready } = useCustomer()
+
+  if (!address && state !== 'loading') return <Err text="Sign in to set up your accounts." />
+  if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 20 }}><Loader2 size={20} color="var(--nan-text3)" style={{ animation: 'spin 1s linear infinite' }} /></div>
+  if (state === 'off') return <div style={{ fontSize: 14, color: T2, padding: '4px 0 8px' }}>Bank accounts are launching soon.</div>
+  if (state === 'locked') return <Err text="This wallet was set up on another device. Open this page there." />
+
+  return (
+    <>
+      {error && <Err text={error} />}
+      {state === 'setup' && <Setup address={address} onDone={a => ready(a)} />}
+      {state === 'ready' && (code === 'NGN'
+        ? <NairaAccount address={address} onChanged={onChanged} />
+        : <GlobalAccounts address={address} onChanged={onChanged} />)}
+    </>
+  )
+}

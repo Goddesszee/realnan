@@ -43,7 +43,7 @@ function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidde
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}${insight.sub ? `, ${insight.sub}` : ''}`}
       style={{
-        flexShrink: 0, width: 156, minHeight: 156, boxSizing: 'border-box', padding: 14, borderRadius: 18,
+        flexShrink: 0, width: 148, minHeight: 124, boxSizing: 'border-box', padding: 12, borderRadius: 18,
         background: t.bg, color: t.fg, fontFamily: F,
         display: 'flex', flexDirection: 'column', justifyContent: 'space-between', scrollSnapAlign: 'start',
       }}
@@ -54,7 +54,7 @@ function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidde
 
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.3, color: t.soft }}>{insight.label}</div>
-        <div style={{ marginTop: 4, fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.2, overflowWrap: 'anywhere', ...NUM }}>
+        <div style={{ marginTop: 4, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.2, overflowWrap: 'anywhere', ...NUM }}>
           {hidden ? '••••' : insight.value}
         </div>
         {insight.sub && <div style={{ marginTop: 3, fontSize: 12, color: t.soft, ...ellipsis }}>{hidden ? '••••' : insight.sub}</div>}
@@ -67,8 +67,8 @@ function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidde
 export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, emptyText }: Props) {
   const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
   return (
-    <section aria-label="Insights" style={{ marginBottom: 10, fontFamily: F }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+    <section aria-label="Insights" style={{ marginBottom: 8, fontFamily: F }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
         <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>
           {period === 'week' ? 'Weekly insights' : 'Monthly insights'}
         </h2>

@@ -154,11 +154,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const body = {
           userId: uid, countryCode: str(b.countryCode, 2).toUpperCase(), firstName: str(b.firstName, 60), lastName: str(b.lastName, 60),
           email: str(b.email, 120), phoneNumber: str(b.phoneNumber, 20), dateOfBirth: str(b.dateOfBirth, 10),
-          address: { line1: str(a.line1, 120), city: str(a.city, 60), state: str(a.state, 60), postalCode: str(a.postalCode, 20) },
+          // Empty optional fields are left out: Proxim rejects blank strings as an invalid request body.
+          address: { line1: str(a.line1, 120), city: str(a.city, 60), state: str(a.state, 60), ...(str(a.postalCode, 20) ? { postalCode: str(a.postalCode, 20) } : {}) },
           idDocument: { type: str(d.type, 30), number: str(d.number, 40) },
         }
         if (!/^[A-Z]{2}$/.test(body.countryCode) || !body.firstName || !body.lastName || !/^\S+@\S+\.\S+$/.test(body.email) || !body.phoneNumber
-          || !/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth) || !body.address.line1 || !body.address.city || !body.idDocument.type || !body.idDocument.number) {
+          || !/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth) || !body.address.line1 || !body.address.city || !body.address.state || !body.idDocument.type || !body.idDocument.number) {
           return fail(res, 400, 'bad_request', 'Please fill in every field.')
         }
         if (!(await allow(`gk:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')

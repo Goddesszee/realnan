@@ -10,6 +10,7 @@ import { useState, useCallback } from 'react'
 import { ArrowLeft, Copy, Check, Users, Link2, Gift, AtSign } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { HideInFrame } from '../ui/HideInFrame'
 
 const F    = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
@@ -81,6 +82,7 @@ export function ReferralPage() {
   if (!code) {
     return (
       <div style={{ width: '100%', fontFamily: F, paddingBottom: 24 }}>
+        <HideInFrame>
         <button onClick={back} aria-label="Back" style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           width: 36, height: 36, borderRadius: 10,
@@ -90,6 +92,7 @@ export function ReferralPage() {
         }}>
           <ArrowLeft size={18} color={T2} />
         </button>
+        </HideInFrame>
 
         <div style={{
           background: SURF, border: `1px solid ${BDR}`,
@@ -134,6 +137,7 @@ export function ReferralPage() {
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 24 }}>
 
       {/* Back */}
+      <HideInFrame>
       <button onClick={back} aria-label="Back" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         width: 36, height: 36, borderRadius: 10,
@@ -143,6 +147,7 @@ export function ReferralPage() {
       }}>
         <ArrowLeft size={18} color={T2} />
       </button>
+      </HideInFrame>
 
       {/* Hero card */}
       <div style={{
