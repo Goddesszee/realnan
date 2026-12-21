@@ -14,11 +14,11 @@ export interface CardDetails {
 export interface CardTx { id: string; merchant?: string; amountUsd?: number; status?: string; createdAt?: string }
 export interface GlobalAccount {
   id: string; currency: string; bankName?: string; beneficiaryName?: string; accountNumber?: string
-  routingNumber?: string; sortCode?: string; iban?: string; swiftCode?: string; status?: string
+  routingNumber?: string; sortCode?: string; iban?: string; swiftCode?: string; status?: string; balance?: number
 }
 export interface NairaStatus {
   kycStatus?: string; verified?: boolean; hasVirtualAccount?: boolean
-  virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; status?: string }
+  virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; status?: string; balanceNgn?: number }
 }
 
 const TOKEN_KEY = 'nan_proxim_token'

@@ -597,11 +597,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const navActive = (id: string) => activeView === id
   // The Cards page is dark, so the bar under it is dark too.
-  const darkNav = activeView === 'cards' || activeView === 'accounts'
+  const darkNav = activeView === 'cards'
 
   // Colour the phone's status bar to match the page: blue behind the Home header, plain elsewhere
   useEffect(() => {
-    const color = activeView === 'home' ? '#1677FF' : activeView === 'cards' || activeView === 'accounts' ? '#0E0E10' : C.bg
+    const color = activeView === 'home' ? '#1677FF' : activeView === 'cards' ? '#0E0E10' : activeView === 'accounts' ? '#0A2E9E' : C.bg
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(m => { m.content = color })
   }, [activeView, C.bg])
 
@@ -794,7 +794,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div style={{ display: 'flex', maxWidth: 480, margin: '0 auto' }}>
           {[
             { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
-            { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards') || navActive('accounts'), onClick: () => go('cards') },
+            { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'), onClick: () => go('cards') },
             { id: 'gateway',      label: 'Networks',     Icon: Layers,   active: navActive('gateway'),      onClick: () => go('gateway') },
             { id: 'agent-wallet', label: 'AI Wallet',    Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
             { id: 'me',           label: 'Me',           Icon: User,     active: navActive('profile'),      onClick: () => go('profile') },

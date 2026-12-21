@@ -1,5 +1,5 @@
 import { useState, type ElementType } from 'react'
-import { CalendarSync, ChevronRight, Gift, HandCoins, ReceiptText, ShieldCheck } from 'lucide-react'
+import { CalendarSync, ChevronRight, Gift, Landmark, HandCoins, ReceiptText, ShieldCheck } from 'lucide-react'
 import { RewardsSheet } from './RewardsSheet'
 import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -20,6 +20,7 @@ const SECTIONS: Array<{ title: string; items: Item[] }> = [
   {
     title: 'Payments',
     items: [
+      { view: 'accounts', label: 'Accounts', sub: 'Naira and global bank accounts', Icon: Landmark },
       { view: 'rewards', label: 'Rewards', sub: 'Earn and claim rewards', Icon: Gift },
       { view: 'recurring', label: 'Recurring payments', sub: 'Pay on a schedule', Icon: CalendarSync },
     ],

@@ -4,7 +4,7 @@ import { Check } from 'lucide-react'
 import { callCustomer, type NairaStatus } from '../../lib/proxim-customer'
 import { BDR, BLUE, Btn, Card, Err, F, GREEN, Line, T2, T3, errText, field, label } from './ui'
 
-export function NairaAccount({ address }: { address: string }) {
+export function NairaAccount({ address, onChanged }: { address: string; onChanged?: () => void }) {
   const [st, setSt] = useState<NairaStatus | null>(null)
   const [idType, setIdType] = useState<'BVN' | 'NIN'>('BVN')
   const [idNumber, setIdNumber] = useState('')
@@ -28,9 +28,9 @@ export function NairaAccount({ address }: { address: string }) {
     await callCustomer(address, 'naira-kyc-otp', { otp, sessionId })
     setSessionId(''); setOtp('')
     await callCustomer(address, 'naira-account')
-    await load()
+    await load(); onChanged?.()
   })
-  const makeAccount = () => run(async () => { await callCustomer(address, 'naira-account'); await load() })
+  const makeAccount = () => run(async () => { await callCustomer(address, 'naira-account'); await load(); onChanged?.() })
 
   const va = st?.virtualAccount
   return (
