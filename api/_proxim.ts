@@ -1,0 +1,158 @@
+/**
+ * api/_proxim.ts - server-side client for the Proxim Developer API (https://proximfi.xyz/developer).
+ * The key comes from PROXIM_API_KEY and never reaches the browser.
+ *
+ * Docs: https://proximfi.xyz/llms.txt
+ *   - base URL  https://proximfi.xyz/api/v1  (same paths for prx_test_ sandbox and prx_live_ keys)
+ *   - auth      Authorization: Bearer <key>
+ *   - money-moving POSTs need a unique Idempotency-Key (^[A-Za-z0-9._:-]{8,128}$)
+ *   - errors    { success:false, code, error } with 401 / 403 / 429 (+ Retry-After)
+ *   - webhooks  X-Proxim-Signature = hex HMAC-SHA256(rawBody, key = sha256hex(apiKey.trim()))
+ */
+import crypto from 'crypto'
+
+const clean = (v: string | undefined) => (v ?? '').trim().replace(/^["']|["']$/g, '').trim()
+
+export const PROXIM_BASE_URL = () => clean(process.env.PROXIM_BASE_URL) || 'https://proximfi.xyz/api/v1'
+export const proximKey = () => clean(process.env.PROXIM_API_KEY)
+export const proximConfigured = () => proximKey().length > 0
+export const proximEnvironment = (): 'test' | 'live' | 'none' => {
+  const k = proximKey()
+  return k.startsWith('prx_live_') ? 'live' : k.startsWith('prx_test_') ? 'test' : 'none'
+}
+
+/** POST paths (relative to the base URL) that move money and so must carry an Idempotency-Key. */
+const MONEY_MOVING: RegExp[] = [
+  /^\/transfers$/,
+  /^\/offramp\/bank-transfer$/,
+  /^\/global\/payouts$/,
+  /^\/global\/cards\/issue$/,
+  /^\/global\/cards\/[^/]+\/topup$/,
+  /^\/savings\/deposit$/,
+  /^\/savings\/withdraw$/,
+  /^\/bridge\/transfer$/,
+  /^\/checkout\/sessions$/,
+  /^\/invoices$/,
+  /^\/naira\/virtual-account$/,
+]
+export const isMoneyMoving = (method: string, path: string) =>
+  method.toUpperCase() === 'POST' && MONEY_MOVING.some(re => re.test(path.split('?')[0]))
+
+export const IDEMPOTENCY_RE = /^[A-Za-z0-9._:-]{8,128}$/
+export const newIdempotencyKey = () => `idem_${crypto.randomUUID()}`
+
+/** A normalised Proxim failure. `status` is what Proxim answered (0 = network / timeout). */
+export class ProximError extends Error {
+  status: number
+  code: string
+  retryAfterSeconds?: number
+  constructor(status: number, code: string, message: string, retryAfterSeconds?: number) {
+    super(message)
+    this.name = 'ProximError'
+    this.status = status
+    this.code = code
+    this.retryAfterSeconds = retryAfterSeconds
+  }
+}
+
+export interface ProximOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  body?: unknown
+  /** Caller-supplied key so a retry of the same operation replays instead of paying twice. Generated when omitted. */
+  idempotencyKey?: string
+  timeoutMs?: number
+}
+
+export interface ProximResponse<T = unknown> {
+  status: number
+  data: T
+  /** Raw bytes for non-JSON answers such as a PNG receipt. */
+  binary?: { contentType: string; body: Buffer }
+  replayed: boolean
+  rateLimit: { limit?: number; remaining?: number; reset?: number }
+}
+
+const num = (v: string | null) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined)
+
+/** Turns a 401 / 403 / 429 / other failure into a ProximError using the JSON `code` and `error` fields. */
+function toError(status: number, body: unknown, retryAfter: number | undefined): ProximError {
+  const b = (body && typeof body === 'object' ? body : {}) as { code?: unknown; error?: unknown; message?: unknown }
+  const upstreamCode = typeof b.code === 'string' && b.code ? b.code : ''
+  const upstreamMsg = typeof b.error === 'string' && b.error ? b.error : typeof b.message === 'string' ? b.message : ''
+  if (status === 401) {
+    return new ProximError(401, upstreamCode || 'invalid_api_key', upstreamMsg || 'Proxim rejected the API key (invalid or revoked), or a wallet PIN was missing or wrong.')
+  }
+  if (status === 403) {
+    return new ProximError(403, upstreamCode || 'forbidden', upstreamMsg || 'Proxim refused this request: missing key scope, frozen account, or verification (KYC/KYB) still required.')
+  }
+  if (status === 429) {
+    const wait = retryAfter ?? 1
+    return new ProximError(429, upstreamCode || 'rate_limited', upstreamMsg || `Proxim rate limit reached. Try again in ${wait}s.`, wait)
+  }
+  return new ProximError(status, upstreamCode || `http_${status}`, upstreamMsg || `Proxim answered with HTTP ${status}.`, retryAfter)
+}
+
+export async function proximRequest<T = unknown>(path: string, opts: ProximOptions = {}): Promise<ProximResponse<T>> {
+  const key = proximKey()
+  if (!key) {
+    throw new ProximError(503, 'proxim_not_configured', 'PROXIM_API_KEY is not set. Create a prx_test_ sandbox key at https://proximfi.xyz/developer#keys and add it to the server environment.')
+  }
+  const method = opts.method ?? 'GET'
+  if (!path.startsWith('/')) path = `/${path}`
+
+  const headers: Record<string, string> = { Authorization: `Bearer ${key}`, Accept: 'application/json' }
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
+  if (isMoneyMoving(method, path)) {
+    const idem = opts.idempotencyKey ?? newIdempotencyKey()
+    if (!IDEMPOTENCY_RE.test(idem)) {
+      throw new ProximError(400, 'invalid_idempotency_key', 'Idempotency-Key must be 8-128 characters of letters, digits, ".", "_", ":" or "-".')
+    }
+    headers['Idempotency-Key'] = idem
+  }
+
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 20_000)
+  let r: Response
+  try {
+    r = await fetch(`${PROXIM_BASE_URL()}${path}`, {
+      method,
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: ctrl.signal,
+    })
+  } catch (e) {
+    const timedOut = e instanceof Error && e.name === 'AbortError'
+    throw new ProximError(0, timedOut ? 'proxim_timeout' : 'proxim_unreachable', timedOut ? 'Proxim took too long to answer.' : 'Could not reach Proxim.')
+  } finally {
+    clearTimeout(timer)
+  }
+
+  const rateLimit = { limit: num(r.headers.get('x-ratelimit-limit')), remaining: num(r.headers.get('x-ratelimit-remaining')), reset: num(r.headers.get('x-ratelimit-reset')) }
+  const contentType = r.headers.get('content-type') ?? ''
+  const replayed = r.headers.get('idempotency-replayed') === 'true'
+
+  if (r.ok && !contentType.includes('json')) {
+    return { status: r.status, data: undefined as T, binary: { contentType: contentType || 'application/octet-stream', body: Buffer.from(await r.arrayBuffer()) }, replayed, rateLimit }
+  }
+  const text = await r.text().catch(() => '')
+  let parsed: unknown = {}
+  try { parsed = text ? JSON.parse(text) : {} } catch { /* non-JSON body */ }
+
+  if (!r.ok) throw toError(r.status, parsed, num(r.headers.get('retry-after')))
+  return { status: r.status, data: parsed as T, replayed, rateLimit }
+}
+
+// ── webhooks ─────────────────────────────────────────────────────────────────
+
+/**
+ * True only when `signatureHeader` is the HMAC-SHA256 of the exact raw body, keyed by
+ * SHA-256(apiKey.trim()) as a hex string. Compared in constant time.
+ */
+export function verifyProximWebhook(rawBody: Buffer | string, signatureHeader: string | undefined, apiKey: string = proximKey()): boolean {
+  if (!signatureHeader || !apiKey) return false
+  const keyHash = crypto.createHash('sha256').update(apiKey.trim()).digest('hex')
+  const expected = crypto.createHmac('sha256', keyHash).update(rawBody).digest('hex')
+  const actual = String(signatureHeader).replace(/^sha256=/i, '').trim().toLowerCase()
+  if (!/^[0-9a-f]+$/.test(actual) || actual.length !== expected.length) return false
+  return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(actual, 'hex'))
+}

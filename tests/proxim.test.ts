@@ -1,0 +1,94 @@
+import { test, expect, beforeEach, afterEach } from 'bun:test'
+import crypto from 'crypto'
+import { proximRequest, verifyProximWebhook, ProximError, isMoneyMoving } from '../api/_proxim'
+
+const KEY = 'prx_test_abc123'
+const realFetch = globalThis.fetch
+let calls: Array<{ url: string; init: RequestInit }> = []
+
+function mockFetch(status: number, body: unknown, headers: Record<string, string> = {}) {
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init })
+    return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } })
+  }) as unknown as typeof fetch
+}
+
+beforeEach(() => { calls = []; process.env.PROXIM_API_KEY = KEY })
+afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY })
+
+const sign = (raw: string, key = KEY) =>
+  crypto.createHmac('sha256', crypto.createHash('sha256').update(key.trim()).digest('hex')).update(raw).digest('hex')
+
+test('webhook signature: valid, tampered, missing, wrong key, sha256= prefix', () => {
+  const raw = '{"event":"developer.ping"}'
+  expect(verifyProximWebhook(Buffer.from(raw), sign(raw))).toBe(true)
+  expect(verifyProximWebhook(Buffer.from(raw), `sha256=${sign(raw).toUpperCase()}`)).toBe(true)
+  expect(verifyProximWebhook(Buffer.from(raw + ' '), sign(raw))).toBe(false)
+  expect(verifyProximWebhook(Buffer.from(raw), undefined)).toBe(false)
+  expect(verifyProximWebhook(Buffer.from(raw), 'zz')).toBe(false)
+  expect(verifyProximWebhook(Buffer.from(raw), sign(raw, 'prx_test_other'))).toBe(false)
+})
+
+test('sends bearer auth against the v1 base URL', async () => {
+  mockFetch(200, { ok: true })
+  await proximRequest('/auth/me')
+  expect(calls[0].url).toBe('https://proximfi.xyz/api/v1/auth/me')
+  expect((calls[0].init.headers as Record<string, string>).Authorization).toBe(`Bearer ${KEY}`)
+})
+
+test('money-moving POSTs get a unique Idempotency-Key, caller key is honoured', async () => {
+  mockFetch(200, {})
+  await proximRequest('/offramp/bank-transfer', { method: 'POST', body: {} })
+  await proximRequest('/offramp/bank-transfer', { method: 'POST', body: {} })
+  const k = calls.map(c => (c.init.headers as Record<string, string>)['Idempotency-Key'])
+  expect(k[0]).toMatch(/^idem_/); expect(k[0]).not.toBe(k[1])
+  await proximRequest('/checkout/sessions', { method: 'POST', body: {}, idempotencyKey: 'order_web_5510' })
+  expect((calls[2].init.headers as Record<string, string>)['Idempotency-Key']).toBe('order_web_5510')
+  await proximRequest('/naira/kyc/start', { method: 'POST', body: {} })
+  expect((calls[3].init.headers as Record<string, string>)['Idempotency-Key']).toBeUndefined()
+  expect(isMoneyMoving('POST', '/global/cards/abc/topup')).toBe(true)
+  expect(isMoneyMoving('GET', '/invoices')).toBe(false)
+})
+
+test('401 / 403 / 429 surface the JSON code and error', async () => {
+  mockFetch(401, { success: false, code: 'invalid_api_key', error: 'Key revoked' })
+  await expect(proximRequest('/auth/me')).rejects.toMatchObject({ status: 401, code: 'invalid_api_key', message: 'Key revoked' })
+  mockFetch(403, { success: false, code: 'developer_kyb_required', error: 'KYB needed' })
+  await expect(proximRequest('/auth/me')).rejects.toMatchObject({ status: 403, code: 'developer_kyb_required' })
+  mockFetch(429, { success: false, code: 'rate_limited', error: 'Slow down' }, { 'retry-after': '7' })
+  const e = await proximRequest('/auth/me').catch(x => x) as ProximError
+  expect(e.status).toBe(429); expect(e.retryAfterSeconds).toBe(7)
+})
+
+test('missing key fails cleanly without calling out', async () => {
+  delete process.env.PROXIM_API_KEY
+  mockFetch(200, {})
+  await expect(proximRequest('/auth/me')).rejects.toMatchObject({ status: 503, code: 'proxim_not_configured' })
+  expect(calls.length).toBe(0)
+})
+
+// ── Vercel webhook handler ───────────────────────────────────────────────────
+import { Readable } from 'stream'
+import { handleProximWebhook } from '../api/_proxim-webhook'
+
+function fakeReq(raw: string, headers: Record<string, string>, parsed: boolean) {
+  if (parsed) return { method: 'POST', headers, body: JSON.parse(raw), readableEnded: true, destroyed: false } as never
+  return Object.assign(Readable.from([Buffer.from(raw)]), { method: 'POST', headers }) as never
+}
+function fakeRes() {
+  const o = { code: 0, body: undefined as unknown, status(c: number) { o.code = c; return o }, json(b: unknown) { o.body = b; return o } }
+  return o
+}
+
+test('vercel webhook: raw stream, pre-parsed body, and bad signature', async () => {
+  const raw = '{"event":"checkout.session.completed","data":{"id":"cs_1","amount":25000}}'
+  const h = { 'x-proxim-signature': sign(raw), 'x-proxim-event': 'checkout.session.completed' }
+  let res = fakeRes(); await handleProximWebhook(fakeReq(raw, h, false), res as never)
+  expect(res.code).toBe(200)
+  res = fakeRes(); await handleProximWebhook(fakeReq(raw, h, true), res as never)
+  expect(res.code).toBe(200)
+  res = fakeRes(); await handleProximWebhook(fakeReq(raw.replace('25000', '1'), h, false), res as never)
+  expect(res.code).toBe(401)
+  res = fakeRes(); await handleProximWebhook(fakeReq(raw, {}, false), res as never)
+  expect(res.code).toBe(401)
+})

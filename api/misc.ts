@@ -18,6 +18,7 @@ import { getAllServices } from '../src/lib/agent-registry.js'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { scanAndPush } from './_pushscan.js'
 import { handleRamp } from './_ramp.js'
+import { handleProximWebhook } from './_proxim-webhook.js'
 
 const OTP_TTL_SECONDS = 10 * 60
 const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
@@ -26,8 +27,11 @@ const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Paycrest-Signature')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Paycrest-Signature, X-Proxim-Signature')
   if (req.method === 'OPTIONS') return res.status(200).end()
+
+  // Proxim webhooks are signed over the raw bytes, so this must run before anything touches req.body.
+  if (req.query?.route === 'proxim-webhook' || (req.url ?? '').includes('/api/proxim/webhook')) return handleProximWebhook(req, res)
 
   const route = (req.query.route ?? req.body?.route) as string | undefined
 

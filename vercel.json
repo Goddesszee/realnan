@@ -124,6 +124,7 @@
     { "source": "/api/invoice-claim",                             "destination": "/api/payments-data?type=invoice-claim" },
     { "source": "/api/translate",                                   "destination": "/api/misc?route=translate" },
     { "source": "/api/p2p-rate",                                     "destination": "/api/misc?route=p2p-rate" },
+    { "source": "/api/proxim/webhook",                               "destination": "/api/misc?route=proxim-webhook" },
     { "source": "/api/naira-ramp",                                  "destination": "/api/misc?route=naira-ramp" },
     { "source": "/api/about",                                     "destination": "/api/misc?route=about" },
     { "source": "/api/faqs",                                     "destination": "/api/misc?route=faqs" },

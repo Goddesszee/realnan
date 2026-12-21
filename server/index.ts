@@ -11,6 +11,7 @@ import path from 'path'
 import fs from 'fs'
 import { createGatewayMiddleware } from '@circle-fin/x402-batching/server'
 import { verifyArcTx, TX_HASH_RE } from '../api/_txverify.js'
+import { createProximRouter, proximWebhook } from './proxim.js'
 
 // ── Persistence helpers ───────────────────────────────────────────────────────
 // Stores are persisted to DATA_DIR as JSON files so they survive Railway restarts.
@@ -47,6 +48,8 @@ const PORT = Number(process.env.PORT ?? 3001)
 
 const allowedOrigin = process.env.ALLOWED_ORIGIN ?? '*'
 app.use(cors({ origin: allowedOrigin, credentials: true }))
+// Proxim webhooks are signed over the exact raw bytes, so this route must see the body before express.json().
+app.post('/api/proxim/webhook', express.raw({ type: '*/*', limit: '1mb' }), proximWebhook)
 app.use(express.json({ limit: '5mb' }))
 
 // ── x402 Circle Gateway Nanopayments ──────────────────────────────────────────
@@ -182,6 +185,8 @@ function requireAdmin(req: express.Request, res: express.Response, next: express
   }
   next()
 }
+
+app.use('/api/proxim', createProximRouter(requireAdmin))
 
 // ── health ────────────────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => {
