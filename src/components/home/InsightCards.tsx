@@ -47,7 +47,7 @@ function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidde
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}${insight.sub ? `, ${insight.sub}` : ''}`}
       style={{
-        flexShrink: 0, width: 148, minHeight: 124, boxSizing: 'border-box', padding: 12, borderRadius: 18,
+        flexShrink: 0, width: '100%', minWidth: 0, minHeight: 124, boxSizing: 'border-box', padding: 12, borderRadius: 18,
         background: t.bg, color: t.fg, fontFamily: F,
         display: 'flex', flexDirection: 'column', justifyContent: 'space-between', scrollSnapAlign: 'start',
       }}
@@ -103,11 +103,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
       {insights.length === 0 ? (
         <div style={{ padding: '14px 16px', borderRadius: 14, background: C.surf2, fontSize: 13, color: C.t2 }}>{emptyText ?? 'No activity in this period yet.'}</div>
       ) : (
-      <div
-        style={{
-          display: 'flex', flexWrap: 'nowrap', gap: 10, overflowX: 'auto', scrollSnapType: 'x proximity',
-          scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', paddingBottom: 4,
-        }}
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, insights.length)}, minmax(0, 1fr))`, gap: 10 }}
       >
         {insights.map(i => <InsightCard key={i.id} C={C} insight={i} hidden={hidden} />)}
       </div>
