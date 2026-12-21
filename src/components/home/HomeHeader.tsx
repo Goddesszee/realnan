@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { QrCode, ScanLine, UserRound } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
@@ -16,6 +17,8 @@ interface Props {
   onMyCode: () => void
   /** Sits on the blue hero: white text and icons. */
   onBlue?: boolean
+  /** Replaces the greeting (avatar and name) with other content, such as the currency strip. */
+  center?: ReactNode
 }
 
 /** "Hi Name". An email falls back to the part before the @. */
@@ -26,14 +29,14 @@ function greetingFor(name: string): string {
 }
 
 /** One compact row: the greeting on the left, scan, your code and notifications on the right. */
-export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, onBlue }: Props) {
+export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, onBlue, center }: Props) {
   const greeting = greetingFor(name)
   const avatarUrl = useAppStore(s => s.profile.avatarUrl)
   const initial = (name.replace(/^@/, '').trim()[0] ?? '').toUpperCase()
-  const icon = { width: 38, height: 38, minHeight: 0, borderRadius: 19, border: 'none', background: 'transparent', color: onBlue ? '#fff' : C.t2, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
+  const icon = { width: center ? 34 : 38, height: 38, minHeight: 0, borderRadius: 19, border: 'none', background: 'transparent', color: onBlue ? '#fff' : C.t2, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
   return (
     <div style={{ marginBottom: 'clamp(6px, 1.2dvh, 12px)', background: 'transparent', border: 'none', boxShadow: 'none', padding: 0, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}>
-      <button
+      {center ? <div style={{ flex: 1, minWidth: 0 }}>{center}</div> : <button
         onClick={onProfile}
         className="nan-home-hit"
         aria-label="Open Me"
@@ -43,8 +46,8 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
           {avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (initial || <UserRound size={18} />)}
         </span>
         <h1 style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3, color: onBlue ? '#fff' : C.text, ...ellipsis }}>{greeting}</h1>
-      </button>
-      {!name.trim() && (
+      </button>}
+      {!center && !name.trim() && (
         <button onClick={onAddName} className="nan-home-hit" style={{ minHeight: 0, height: 28, padding: '0 12px', borderRadius: 14, border: 'none', background: onBlue ? '#fff' : C.blueDim, color: C.blue, fontFamily: F, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
           Add your name
         </button>

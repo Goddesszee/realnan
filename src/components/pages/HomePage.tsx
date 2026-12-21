@@ -9,7 +9,7 @@ import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { localAvatar, pullProfile, pushProfile } from '../../lib/profile-sync'
-import { useDisplayCurrency, useFxRate, formatLocalNumber } from '../../lib/display-currency'
+import { useDisplayCurrency, useFxRate, formatLocalNumber, currencyFlag } from '../../lib/display-currency'
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeCalm } from '../home/HomeCalm'
@@ -247,7 +247,7 @@ export function HomePage() {
   // Only the selected currency shows its balance; the others show just their code.
   const strip = [
     { id: 'wallet', label: bank === 'wallet' ? `Wallet ${selText}` : 'Wallet' },
-    ...BANK_CURRENCIES.map(code => ({ id: code, label: bank === code ? `${code} ${selText}` : code, dim: !prox.byCode[code] })),
+    ...BANK_CURRENCIES.map(code => ({ id: code, label: bank === code ? `${code} ${selText}` : code, flag: currencyFlag(code), dim: !prox.byCode[code] })),
   ]
   const goBankSetup = () => { setAccountsOpen(false); setActiveView('accounts') }
 

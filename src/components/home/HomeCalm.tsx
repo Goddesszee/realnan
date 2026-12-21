@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, AtSign, ChevronRight, Eye, EyeOff, Briefcase, Plus, Send } from 'lucide-react'
+import { ArrowLeftRight, AtSign, ChevronRight, Eye, EyeOff, Briefcase, Plus, Send, SlidersHorizontal } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, GAP, NUM, PAD, cardBox } from './shared'
@@ -36,7 +36,7 @@ interface Props {
   onSeeAll: () => void
   onSelectTx: (i: ActivityItem) => void
   /** Currency strip above the balance: the wallet first, then every bank account currency. */
-  strip?: Array<{ id: string; label: string; dim?: boolean }>
+  strip?: Array<{ id: string; label: string; dim?: boolean; flag?: string }>
   stripSel?: string
   onStrip?: (id: string) => void
   /** Label of the first round action ("Add money", or "Fund" on a bank account). */
@@ -70,26 +70,30 @@ export function HomeCalm(p: Props) {
     <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue hero: greeting and total balance */}
       <div style={{ padding: '10px 16px clamp(34px, 4.5dvh, 44px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
-        <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
-
-        {/* Currency strip: only the selected currency shows its balance */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 0 0' }}>
-          <div role="tablist" aria-label="Currencies" style={{ flex: 1, minWidth: 0, display: 'flex', gap: 20, overflowX: 'auto', scrollbarWidth: 'none', whiteSpace: 'nowrap' }}>
-            {(p.strip ?? []).map(it => {
-              const on = it.id === p.stripSel
-              return (
-                <button key={it.id} role="tab" aria-selected={on} onClick={() => p.onStrip?.(it.id)} className="nan-home-hit"
-                  style={{ flexShrink: 0, minHeight: 0, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', fontFamily: F, fontSize: on ? 20 : 15, fontWeight: on ? 700 : 500, letterSpacing: on ? '-0.02em' : 0, opacity: on ? 1 : it.dim ? 0.4 : 0.7, borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, ...NUM }}>
-                  {it.label}
-                </button>
-              )
-            })}
+        <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} center={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Supported currencies" style={{ flexShrink: 0, minHeight: 0, width: 36, height: 36, padding: 0, borderRadius: 18, border: 'none', background: `${HERO}0.18)`, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <SlidersHorizontal size={18} />
+            </button>
+            <div role="tablist" aria-label="Currencies" style={{ flex: 1, minWidth: 0, display: 'flex', gap: 16, overflowX: 'auto', scrollbarWidth: 'none', whiteSpace: 'nowrap', padding: '0 8px' }}>
+              {(p.strip ?? []).map(it => {
+                const on = it.id === p.stripSel
+                return (
+                  <button key={it.id} role="tab" aria-selected={on} onClick={() => p.onStrip?.(it.id)} className="nan-home-hit"
+                    style={{ flexShrink: 0, minHeight: 0, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: on ? 17 : 14, fontWeight: on ? 700 : 500, letterSpacing: on ? '-0.02em' : 0, opacity: on ? 1 : it.dim ? 0.45 : 0.75, borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, ...NUM }}>
+                    {it.flag && <span aria-hidden style={{ fontSize: on ? 18 : 15, lineHeight: 1 }}>{it.flag}</span>}
+                    {it.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
-          <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ flexShrink: 0, minHeight: 0, width: 34, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        } />
+
+        <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 }}>
+          <span style={{ fontSize: 13, color: `${HERO}0.8)` }}>{p.hidden ? 'Balance hidden' : ''}</span>
+          <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 34, height: 30, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {p.hidden ? <EyeOff size={19} /> : <Eye size={19} />}
-          </button>
-          <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open all accounts" style={{ flexShrink: 0, minHeight: 0, width: 34, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <ChevronRight size={22} />
           </button>
         </div>
         {p.toggleLabel && !p.hidden && (
@@ -141,7 +145,7 @@ export function HomeCalm(p: Props) {
         <span style={{ width: 46, height: 46, borderRadius: 23, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Briefcase size={20} strokeWidth={1.9} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>Business</span>
-          <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Rewards · Invoices · Payroll · Recurring</span>
+          <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Rewards · Invoices · Payroll</span>
         </span>
         <ChevronRight size={16} color={C.t3} />
       </button>

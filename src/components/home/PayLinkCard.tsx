@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { AtSign, Check, ChevronRight, Copy, Link2, Share2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { shareLink } from '../../lib/share-sheet'
-import { F, GAP, PAD, R, ellipsis } from './shared'
+import { F, GAP, R, ellipsis } from './shared'
 
 const TITLE = 'Get paid with NAN'
 const SUBTITLE = 'Receive payments from anywhere.'
@@ -26,17 +26,17 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
   const payLink = handle ? `https://nanarc.xyz/@${handle}` : ''
 
   const card = {
-    background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: PAD,
+    background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 14,
     marginBottom: GAP, fontFamily: F, boxSizing: 'border-box',
   } as const
   const disc = {
-    width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.blueDim, color: C.blue,
+    width: 32, height: 32, borderRadius: 16, flexShrink: 0, background: C.blueDim, color: C.blue,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   } as const
   const copy = (
     <>
-      <span style={{ display: 'block', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text, lineHeight: 1.3 }}>{TITLE}</span>
-      <span style={{ display: 'block', fontSize: 14, color: C.t2, lineHeight: 1.45, marginTop: 2 }}>{SUBTITLE}</span>
+      <span style={{ display: 'block', fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', color: C.text, lineHeight: 1.3 }}>{TITLE}</span>
+      <span style={{ display: 'block', fontSize: 12.5, color: C.t2, lineHeight: 1.4, marginTop: 1 }}>{SUBTITLE}</span>
     </>
   )
 
@@ -109,7 +109,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
     )
   }
 
-  const iconBtn = { width: 42, height: 42, borderRadius: R.control, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
+  const iconBtn = { width: 38, height: 38, borderRadius: R.control, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
 
   return (
     <section aria-label={TITLE} style={card}>
@@ -117,9 +117,9 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
         <span style={disc}><Link2 size={17} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>{copy}</div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
         <div style={{
-          flex: 1, minWidth: 0, height: 42, display: 'flex', alignItems: 'center', padding: '0 14px',
+          flex: 1, minWidth: 0, height: 38, display: 'flex', alignItems: 'center', padding: '0 12px',
           background: C.surf2, borderRadius: R.control, fontSize: 14, fontWeight: 600, color: C.t2, ...ellipsis,
         }}>
           <span style={ellipsis}>nanarc.xyz/<span style={{ color: C.blue }}>@{handle}</span></span>
