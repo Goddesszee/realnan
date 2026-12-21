@@ -50,22 +50,14 @@ function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidde
   return (
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}${insight.sub ? `, ${insight.sub}` : ''}`}
-      style={{
-        flexShrink: 0, width: '100%', minWidth: 0, minHeight: 124, boxSizing: 'border-box', padding: 12, borderRadius: 18,
-        background: t.bg, color: t.fg, fontFamily: F,
-        display: 'flex', flexDirection: 'column', justifyContent: 'space-between', scrollSnapAlign: 'start',
-      }}
+      style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 16, background: t.bg, color: t.fg, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}
     >
-      <span style={{ width: 34, height: 34, borderRadius: 17, background: '#fff', color: t.icon, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.12)' }}>
-        <t.Icon size={17} strokeWidth={2.2} />
+      <span style={{ width: 30, height: 30, borderRadius: 15, flexShrink: 0, background: '#fff', color: t.icon, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.10)' }}>
+        <t.Icon size={15} strokeWidth={2.2} />
       </span>
-
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.3, color: t.soft }}>{insight.label}</div>
-        <div style={{ marginTop: 4, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.2, overflowWrap: 'anywhere', ...NUM }}>
-          {hidden ? '••••' : insight.value}
-        </div>
-        {insight.sub && <div style={{ marginTop: 3, fontSize: 12, color: t.soft, ...ellipsis }}>{hidden ? '••••' : insight.sub}</div>}
+        <div style={{ fontSize: 12, fontWeight: 500, lineHeight: 1.2, color: t.soft, ...ellipsis }}>{insight.label}</div>
+        <div style={{ marginTop: 1, fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
       </div>
     </article>
   )
@@ -77,9 +69,9 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
   const netUp = received >= spent
   const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
   return (
-    <section aria-label="Insights" style={{ marginBottom: 8, fontFamily: F }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
-        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>
+    <section aria-label="Insights" style={{ marginBottom: 6, fontFamily: F }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 6 }}>
+        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 16, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>
           Financial overview
         </h2>
         <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: C.surf2, flexShrink: 0 }}>
@@ -93,7 +85,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
                 onClick={() => onPeriod(key)}
                 className="nan-home-hit"
                 style={{
-                  height: 30, minHeight: 30, padding: '0 12px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 13,
+                  height: 28, minHeight: 28, padding: '0 12px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 13,
                   fontWeight: active ? 600 : 500, color: active ? C.blue : C.t2,
                   background: active ? (C.isDark ? C.surf3 : C.surf) : 'transparent',
                   boxShadow: active && !C.isDark ? '0 1px 2px rgba(16,24,40,0.10)' : 'none',
@@ -115,12 +107,12 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
       </div>
       )}
       {total > 0 && !hidden && (
-        <div style={{ marginTop: 12 }}>
-          <div aria-hidden style={{ display: 'flex', height: 8, borderRadius: 4, overflow: 'hidden', background: C.surf2 }}>
+        <div style={{ marginTop: 8 }}>
+          <div aria-hidden style={{ display: 'flex', height: 6, borderRadius: 4, overflow: 'hidden', background: C.surf2 }}>
             <span style={{ width: `${(received / total) * 100}%`, background: '#159B59' }} />
             <span style={{ flex: 1, background: '#DC4652' }} />
           </div>
-          <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', fontSize: 13, color: C.t2, ...NUM }}>
+          <div style={{ marginTop: 5, display: 'flex', justifyContent: 'space-between', fontSize: 12, color: C.t2, ...NUM }}>
             <span>{period === 'week' ? 'This week' : 'This month'}</span>
             <span style={{ fontWeight: 600, color: netUp ? '#159B59' : '#DC4652' }}>{netUp ? 'Saved' : 'Overspent'} {netText}</span>
           </div>
