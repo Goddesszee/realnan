@@ -37,40 +37,23 @@ export function RecipientModeTabs({ mode, onChange }: { mode: RecipientMode; onC
   )
 }
 
-/** Shown instead of the recipient field when "Bank account" is chosen. */
-export function BankTransferPanel({ available, onContinue, onOtherCurrency }: { available: boolean; onContinue: () => void; /** Opens the send-abroad page for every other currency. */ onOtherCurrency?: () => void }) {
+/** Shown instead of the recipient field when "Bank account" is chosen. Every currency starts from the same place. */
+export function BankTransferPanel({ onContinue }: { onContinue: () => void }) {
   return (
     <div style={{ padding: '4px 2px 2px' }}>
-      <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Send to a Nigerian bank account</div>
+      <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Send to a bank account</div>
       <p style={{ fontSize: 13, color: 'var(--nan-text3)', lineHeight: 1.5, margin: '6px 0 14px' }}>
-        {available
-          ? 'Your USDC is converted to naira and paid out to the bank account you choose.'
-          : 'Bank payouts are launching soon. Until then, send to a NAN name or a wallet address.'}
+        Pay a bank account in any supported currency. Your USDC is converted and paid out for you.
       </p>
       <button
         onClick={onContinue}
-        disabled={!available}
         style={{
           width: '100%', height: 48, borderRadius: 12, border: 'none', fontSize: 15, fontWeight: 700,
-          fontFamily: "'Inter', -apple-system, sans-serif",
-          background: available ? 'var(--nan-blue)' : 'var(--nan-surface2)',
-          color: available ? '#fff' : 'var(--nan-text3)', cursor: available ? 'pointer' : 'not-allowed',
+          fontFamily: "'Inter', -apple-system, sans-serif", background: 'var(--nan-blue)', color: '#fff', cursor: 'pointer',
         }}
       >
-        {available ? 'Continue to bank transfer' : 'Coming soon'}
+        Choose currency
       </button>
-      {onOtherCurrency && (
-        <button
-          onClick={onOtherCurrency}
-          style={{
-            width: '100%', height: 48, marginTop: 10, borderRadius: 12, fontSize: 15, fontWeight: 700,
-            fontFamily: "'Inter', -apple-system, sans-serif", background: 'transparent', color: 'var(--nan-blue)',
-            border: '1px solid var(--nan-bdr)', cursor: 'pointer',
-          }}
-        >
-          Send in another currency
-        </button>
-      )}
     </div>
   )
 }

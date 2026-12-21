@@ -9,7 +9,6 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain, useAccount, useReadContract } from 'wagmi'
 import { erc20Abi, isAddress } from 'viem'
 import { RecipientModeTabs, BankTransferPanel, type RecipientMode } from '../ui/RecipientModeTabs'
-import { nairaRampVisible } from '../../lib/naira-ramp'
 import { toast } from 'sonner'
 import { Card } from '../ui/Card'
 import { BackButton } from '../ui/BackButton'
@@ -933,7 +932,7 @@ function SendFlow({
                 Recipient
               </label>
               <RecipientModeTabs mode={mode} onChange={changeMode} />
-              {mode === 'bank' && <BankTransferPanel available={nairaRampVisible()} onContinue={() => goToView('cashout')} onOtherCurrency={() => goToView('send-abroad')} />}
+              {mode === 'bank' && <BankTransferPanel onContinue={() => goToView('send-abroad')} />}
               {showQRScan && (
                 <QRScanModal
                   onScan={addr => { scanned(addr); setRecipient(addr); setResolvedName(null); setRecipientError(''); setShowQRScan(false); setAutoAdvance(true) }}
@@ -1179,7 +1178,7 @@ function SendFlow({
 
           {/* Recipient */}
           {mode === 'bank' ? (
-            <BankTransferPanel available={nairaRampVisible()} onContinue={() => goToView('cashout')} onOtherCurrency={() => goToView('send-abroad')} />
+            <BankTransferPanel onContinue={() => goToView('send-abroad')} />
           ) : (<>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Recipient</div>
           <div style={{ position: 'relative' }}>

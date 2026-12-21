@@ -4,7 +4,7 @@ import { callCustomer, fetchCustomerStatus, getToken, type GlobalAccount, type N
 import { buildAccounts, type Acct } from '../components/cards/accounts-model'
 
 /** Every currency the bank accounts support, in the order the strip shows them. */
-export const BANK_CURRENCIES = ['NGN', 'USD', 'EUR', 'GBP', 'CAD', 'AED'] as const
+export const BANK_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN'] as const
 export const BANK_TITLES: Record<string, string> = { NGN: 'Naira', USD: 'US dollar', EUR: 'Euro', GBP: 'Pound', CAD: 'Canadian dollar', AED: 'Dirham' }
 
 export function useProximAccounts(address: string) {

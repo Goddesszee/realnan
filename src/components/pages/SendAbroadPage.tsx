@@ -12,6 +12,8 @@ import {
   type PayoutCurrency, type PayoutPhase, type PayoutQuote, type PayoutRail,
 } from '../../lib/proxim-payouts'
 import { currencyFlag } from '../../lib/display-currency'
+import { nairaRampVisible } from '../../lib/naira-ramp'
+import { useAppStore } from '../../store/appStore'
 import { Btn, Card, Err, F, GREEN, Line, RED, T2, T3, TEXT, BLUE, BDR, errText, field, label } from '../cards/ui'
 import { FundSheet } from '../cards/WalletSheets'
 import { Setup } from '../cards/Setup'
@@ -25,6 +27,7 @@ const POPULAR = ['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'GHS', 'KES', 'AED']
 
 export function SendAbroadPage() {
   const { address, state, arc, error: setupError, ready } = useCustomer()
+  const setActiveView = useAppStore(s => s.setActiveView)
   const [list, setList] = useState<PayoutCurrency[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [test, setTest] = useState(false)
@@ -87,6 +90,8 @@ export function SendAbroadPage() {
   }, [list, search])
 
   const choose = (c: PayoutCurrency) => {
+    // Naira has its own bank picker (type the account number and the name is found), so it opens there.
+    if (c.code === 'NGN' && nairaRampVisible()) { setActiveView('cashout'); return }
     setCur(c); setRailKey(c.rails[0]?.railKey ?? ''); setValues({}); setQuote(null); setError(''); setStage('form')
   }
   const amountOk = /^\d{1,9}(\.\d{1,2})?$/.test(amount) && Number(amount) > 0
