@@ -7,6 +7,7 @@ import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { callCustomer, money } from '../../lib/proxim-customer'
 import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
+import { PinInput } from './PinInput'
 
 export function FundSheet({ arc, test, onDone }: { arc: string; test: boolean; onDone: () => void }) {
   const { address, chainId, connector } = useAccount()
@@ -80,7 +81,7 @@ export function NewCardSheet({ address, onDone }: { address: string; onDone: () 
       </div>
       <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />
       <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder="Amount to load in USD" aria-label="Amount" style={field} />
-      <input value={form.pin} onChange={e => setForm(f => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 12) }))} type="password" inputMode="numeric" autoComplete="off" placeholder="Your PIN" aria-label="PIN" style={field} />
+      <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label="Your PIN" />
       {fee && <div style={{ marginBottom: 12 }}><Line k="Fee" v={money(fee.feeUsd)} /><Line k="Total" v={money(fee.totalDebitUsd)} /></div>}
       <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= 1) || form.pin.length < 4}>{busy ? 'Creating…' : 'Create card'}</Btn>
     </div>

@@ -15,6 +15,7 @@ import { currencyFlag } from '../../lib/display-currency'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { useAppStore } from '../../store/appStore'
 import { Btn, Card, Err, F, GREEN, Line, RED, T2, T3, TEXT, BLUE, BDR, errText, field, label } from '../cards/ui'
+import { PinInput } from '../cards/PinInput'
 import { FundSheet } from '../cards/WalletSheets'
 import { Setup } from '../cards/Setup'
 import { Sheet } from '../cards/Sheet'
@@ -254,7 +255,7 @@ export function SendAbroadPage() {
             </Card>
           )}
 
-          <input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 12))} type="password" inputMode="numeric" autoComplete="off" placeholder="Wallet PIN" aria-label="Wallet PIN" style={field} />
+          <PinInput value={pin} onChange={setPin} label="Wallet PIN" />
           {error && <Err text={error} />}
           <Btn onClick={() => void send()} disabled={busy || short || !/^\d{4,12}$/.test(pin)}>{busy ? 'Sending…' : `Send ${cur.code} ${fmt(Number(amount))}`}</Btn>
           <div style={{ textAlign: 'center' }}>{link('Edit details', () => { setStage('form'); setError('') })}</div>

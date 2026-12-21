@@ -3,11 +3,10 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { callCustomer, money, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { Btn, Err, F, Line, MONO, T2, T3, TEXT, errText, field } from './ui'
+import { PinInput } from './PinInput'
 
 interface P { address: string; card: VirtualCard }
-const pinInput = (value: string, set: (v: string) => void) => (
-  <input value={value} onChange={e => set(e.target.value.replace(/\D/g, '').slice(0, 12))} type="password" inputMode="numeric" autoComplete="off" placeholder="Your PIN" aria-label="PIN" style={field} />
-)
+const pinInput = (value: string, set: (v: string) => void) => <PinInput value={value} onChange={set} label="Your PIN" />
 const useRun = () => {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

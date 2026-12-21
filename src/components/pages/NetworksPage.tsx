@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import { bridgeFee, chainNames, EVM_DEPOSIT_CHAINS, parseDepositInfo, validAddress, withdrawRef, WITHDRAW_CHAINS_FALLBACK, type DepositInfo } from '../../lib/proxim-networks'
 import { Btn, Card, Err, F, Line, MONO, T2, T3, TEXT, BLUE, BDR, GREEN, errText, field, label } from '../cards/ui'
+import { PinInput } from '../cards/PinInput'
 import { Setup } from '../cards/Setup'
 import { Sheet } from '../cards/Sheet'
 import { useCustomer } from '../cards/useCustomer'
@@ -211,7 +212,7 @@ export function NetworksPage({ mode }: { mode: 'deposit' | 'withdraw' }) {
             )}
             {amount && !amountOk && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>The smallest withdrawal is 0.50 USDC.</div>}
             {short && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>Your payout wallet has ${fmt(bal?.arc ?? 0)}.</div>}
-            <input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 12))} type="password" inputMode="numeric" autoComplete="off" placeholder="Wallet PIN" aria-label="Wallet PIN" style={field} />
+            <PinInput value={pin} onChange={setPin} label="Wallet PIN" />
             {error && <Err text={error} />}
             <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || short || !/^\d{4,12}$/.test(pin)}>{busy ? 'Sending…' : `Withdraw to ${chain}`}</Btn>
           </Card>
