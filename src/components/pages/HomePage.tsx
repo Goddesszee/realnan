@@ -27,8 +27,7 @@ import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
 import { TransactionsPage } from '../home/TransactionsPage'
 import { TxDetailSheet } from '../home/TxDetailSheet'
-import { toast } from 'sonner'
-import { F, currencyName, currencySymbol } from '../home/shared'
+import { F, currencySymbol } from '../home/shared'
 import '../home/home.css'
 
 const ARC = 5042
@@ -38,7 +37,6 @@ const ARC = 5042
  * and navigation; every visual section lives in src/components/home/.
  */
 /** The local currency the quick switch flips to. Naira is the default for NAN users. */
-const LOCAL_CODE = 'NGN'
 
 export function HomePage() {
   const C = useNanTheme()
@@ -224,18 +222,6 @@ export function HomePage() {
   )
   const shownCode = totalLocalNumber ? localCcy.code : 'USD'
 
-  // One tap to flip between dollars and the last local currency (naira by default), with a short confirmation
-  const toggleCurrency = () => {
-    if (localCcy.code !== 'USD') {
-      localCcy.setCode('USD')
-      toast.success('Showing your balance in US dollars')
-    } else {
-      const next = LOCAL_CODE
-      localCcy.setCode(next)
-      toast.success(`Showing your balance in ${currencyName(next)}`)
-    }
-  }
-
   const positionsFor = (sym: 'USDC' | 'EURC' | 'USDT') =>
     portfolio.networks.flatMap(n => n.positions.filter(p => p.symbol === sym))
 
@@ -245,7 +231,7 @@ export function HomePage() {
   const bankText = bankAcct?.balance !== undefined ? fmt2(bankAcct.balance) : bankAcct ? 'Account ready' : prox.verified && bank !== 'NGN' ? 'Not available yet' : 'Not set up'
   // The big balance below shows the selected currency, so the strip only needs the codes.
   const strip = [
-    { id: 'wallet', label: 'Wallet' },
+    { id: 'wallet', label: 'Unified' },
     ...BANK_CURRENCIES.map(code => ({ id: code, label: code, flag: currencyFlag(code), dim: !prox.byCode[code] })),
   ]
   const goBankSetup = () => { setAccountsOpen(false); setActiveView('accounts') }
@@ -266,19 +252,16 @@ export function HomePage() {
         balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} account` : undefined}
         hasWallet={hasWallet}
         hydrated={hydrated}
-        toggleLabel={onBank ? '' : shownCode !== 'USD' ? 'Show in USD' : `Show in ${LOCAL_CODE}`}
         strip={strip}
         stripSel={bank}
         onStrip={setBank}
         addLabel={onBank ? 'Fund' : undefined}
-        onToggleCurrency={toggleCurrency}
         nanHandle={nanHandle}
         recent={recent}
         insights={insights}
         period={period}
         onPeriod={setPeriod}
         rangeLabel={current.label}
-        lowBalance={!onBank && !portfolio.isLoading && hasWallet && totalUsdNum < 5 ? (totalUsdNum > 0 ? 'low' : 'empty') : null}
         go={setActiveView}
         onAddMoney={onBank ? () => (bankAcct ? setAccountsOpen(true) : setActiveView('accounts')) : addMoney}
         onAddName={() => setNameOpen(true)}
