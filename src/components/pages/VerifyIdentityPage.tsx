@@ -8,6 +8,7 @@ import { Setup } from '../cards/Setup'
 import { useCustomer } from '../cards/useCustomer'
 import { CountrySelect } from '../cards/CountrySelect'
 import { DobSelect } from '../cards/DobSelect'
+import { PickerField } from '../cards/PickerField'
 import { dialCode, fullPhone } from '../../lib/countries'
 
 const MAX_BYTES = 3 * 1024 * 1024
@@ -28,14 +29,14 @@ const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
 const fcStyle = { ...field, minHeight: 46, padding: '10px 14px', borderRadius: 14, fontSize: 15 }
 
 const Block = ({ title, required, children }: { title: string; required?: boolean; children: ReactNode }) => (
-  <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: '12px 14px', marginBottom: 10 }}>
-    <div style={{ fontSize: 14, fontWeight: 600, color: TEXT, marginBottom: 8 }}>{required && <span style={{ color: '#EF4444', marginRight: 4 }}>*</span>}{title}</div>
+  <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 22, padding: '14px 16px', marginBottom: 12 }}>
+    <div style={{ fontSize: 14, fontWeight: 600, color: T2, marginBottom: 10 }}>{required && <span style={{ color: '#EF4444', marginRight: 4 }}>*</span>}{title}</div>
     {children}
   </div>
 )
 
 const Banner = ({ children }: { children: ReactNode }) => (
-  <div style={{ background: 'rgba(22,119,255,0.10)', borderRadius: 14, padding: '9px 14px', marginBottom: 10, fontSize: 13.5, lineHeight: 1.4, color: T2 }}>{children}</div>
+  <div style={{ background: 'transparent', border: `1px dashed ${BDR}`, borderRadius: 16, padding: '9px 14px', marginBottom: 12, fontSize: 13.5, lineHeight: 1.4, color: T2 }}>{children}</div>
 )
 const Hi = ({ children }: { children: ReactNode }) => <span style={{ color: BLUE, fontWeight: 700 }}>{children}</span>
 
@@ -182,7 +183,7 @@ export function VerifyIdentityPage() {
       {step === 2 && (<>
         <Banner>Upload a clear photo of a <Hi>VALID GOVERNMENT ID</Hi>.</Banner>
         <Block title="Document type" required>
-          <select className="nan-fld" value={f.idType} onChange={set('idType')} aria-label="ID type" style={{ ...fcStyle, marginBottom: 8 }}>{ID_TYPES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+          <div style={{ marginBottom: 8 }}><PickerField title="Document type" placeholder="Document type" value={f.idType} onChange={v => setF(p => ({ ...p, idType: v }))} options={ID_TYPES.map(([v, n]) => ({ value: v, label: n }))} /></div>
           <input className="nan-fld" value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
         </Block>
         <Block title="Upload ID" required>
@@ -194,7 +195,7 @@ export function VerifyIdentityPage() {
       {step === 3 && (<>
         <Banner>Please upload a <Hi>PROOF OF ADDRESS</Hi> which has your <Hi>CURRENT RESIDENTIAL ADDRESS</Hi>.</Banner>
         <Block title="Proof of address" required>
-          <select className="nan-fld" value={f.proofType} onChange={set('proofType')} aria-label="Document type" style={{ ...fcStyle, marginBottom: 0 }}>{PROOF_TYPES.map(t => <option key={t}>{t}</option>)}</select>
+          <PickerField title="Document type" placeholder="Document type" value={f.proofType} onChange={v => setF(p => ({ ...p, proofType: v }))} options={PROOF_TYPES.map(t => ({ value: t, label: t }))} />
         </Block>
         <Block title="Upload proof of address" required>
           <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>Should be <b>clear</b> and dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>

@@ -10,10 +10,10 @@ export const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-
 export const RED = '#EF4444', GREEN = '#10B981'
 
 export const label: CSSProperties = { fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }
-export const field: CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '12px 14px', minHeight: 46, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 15, outline: 'none', marginBottom: 10 }
+export const field: CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '12px 14px', minHeight: 46, borderRadius: 14, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 15, outline: 'none', marginBottom: 10 }
 
 export function Card({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 14, padding: 16, marginBottom: 14, fontFamily: F, ...style }}>{children}</div>
+  return <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 22, padding: 16, marginBottom: 14, fontFamily: F, ...style }}>{children}</div>
 }
 
 export function Btn({ children, onClick, disabled, ghost, small }: { children: ReactNode; onClick: () => void; disabled?: boolean; ghost?: boolean; small?: boolean }) {

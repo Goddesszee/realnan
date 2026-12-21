@@ -16,6 +16,7 @@ import { nairaRampVisible } from '../../lib/naira-ramp'
 import { useAppStore } from '../../store/appStore'
 import { Btn, Card, Err, F, GREEN, Line, RED, T2, T3, TEXT, BLUE, BDR, errText, field, label } from '../cards/ui'
 import { PinInput } from '../cards/PinInput'
+import { PickerField } from '../cards/PickerField'
 import { FundSheet } from '../cards/WalletSheets'
 import { Setup } from '../cards/Setup'
 import { Sheet } from '../cards/Sheet'
@@ -218,10 +219,7 @@ export function SendAbroadPage() {
             <div style={label}>Recipient details</div>
             {rail.fields.length === 0 && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>The partner needs no extra details for this currency.</div>}
             {rail.fields.map(f => f.options ? (
-              <select key={f.key} value={values[f.key] ?? ''} onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value }))} aria-label={f.label} style={field}>
-                <option value="">{f.label}</option>
-                {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+              <div key={f.key} style={{ marginBottom: 10 }}><PickerField title={f.label} placeholder={f.label} value={values[f.key] ?? ''} onChange={v => setValues(p => ({ ...p, [f.key]: v }))} options={(f.options ?? []).map(o => ({ value: o.value, label: o.label }))} /></div>
             ) : (
               <input key={f.key} value={values[f.key] ?? ''} onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value.slice(0, 140) }))} placeholder={f.required ? f.label : `${f.label} (optional)`} aria-label={f.label} autoComplete="off" style={field} />
             ))}
