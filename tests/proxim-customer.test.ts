@@ -8,7 +8,7 @@ const fakeKv = {
   expire: async () => 1,
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
-const { handleProximCustomer } = await import('../api/_proxim-customer')
+const { handleProximCustomer, linkOwnerWallet } = await import('../api/_proxim-customer')
 
 const realFetch = globalThis.fetch
 const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
@@ -282,4 +282,12 @@ test('Global KYC sends the BVN, NIN and gender, calls a Nigerian passport intern
   expect((await call({ ...base, bvn: '22212345678', nin: '12345678901' })).code).toBe(200)
   const sent = calls.filter(c => c.url.endsWith('/global/kyc')).at(-1)
   expect(sent?.body).toMatchObject({ userId: -777, gender: 'f', bvn: '22212345678', nin: '12345678901', idDocument: { type: 'international_passport', number: 'A12345678' } })
+})
+
+test('an owner-linked wallet uses the owner Proxim account and needs the device token', async () => {
+  const { token } = await linkOwnerWallet(fakeKv, ME, 4242)
+  expect((await call({ action: 'naira-status', address: ME, token })).code).toBe(200)
+  expect(calls.at(-1)?.url.endsWith('/naira/kyc/status/4242')).toBe(true)
+  expect((await call({ action: 'naira-status', address: ME, token: 'a'.repeat(64) })).code).toBe(401)
+  expect((await call({ action: 'naira-status', address: OTHER, token })).code).toBe(401)
 })

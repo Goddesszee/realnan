@@ -168,6 +168,17 @@ async function authenticate(address: string, token: string): Promise<Customer | 
   return a.length === b.length && crypto.timingSafeEqual(a, b) ? c : null
 }
 
+/**
+ * Owner link: point one NAN wallet at the business owner's own Proxim account instead of making a second record for the same person.
+ * Only the admin dashboard calls this (the admin session is checked before it gets here). Returns the device token once.
+ */
+export async function linkOwnerWallet(kv: { set: (k: string, v: string) => Promise<unknown> }, address: string, userId: number): Promise<{ token: string }> {
+  const token = crypto.randomBytes(32).toString('hex')
+  const c: Customer = { userId, arc: '', tokenHash: sha(token), createdAt: Date.now(), externalId: 'owner' }
+  await kv.set(ckey(address), JSON.stringify(c))
+  return { token }
+}
+
 export async function handleProximCustomer(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return fail(res, 405, 'method_not_allowed', 'POST only')

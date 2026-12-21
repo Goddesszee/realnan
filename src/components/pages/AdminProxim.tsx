@@ -3,7 +3,10 @@
  * session, a webhook test ping and the webhook events the site has received. Nothing here sends a payout.
  */
 import { useCallback, useEffect, useState } from 'react'
+import { useAccount } from 'wagmi'
 import { adminJson } from '../../lib/admin-api'
+import { payerAddress } from '../../lib/ramp-fund'
+import { setToken } from '../../lib/proxim-customer'
 
 const SANS = "'Inter', -apple-system, sans-serif"
 const S = 'var(--nan-surface)', B = 'var(--nan-bdr)'
@@ -36,6 +39,8 @@ export function AdminProxim() {
   const [amount, setAmount] = useState('25000')
   const [session, setSession] = useState<{ sessionId?: string; checkoutUrl?: string; status?: string } | null>(null)
   const [events, setEvents] = useState<Evt[]>([])
+  const [ownerId, setOwnerId] = useState('')
+  const { address: wagmiAddress } = useAccount()
 
   const run = async (name: string, fn: () => Promise<void>) => { setBusy(name); setMsg(null); await fn(); setBusy('') }
   const fail = (r: Reply) => setMsg({ ok: false, text: problem(r) })
@@ -79,6 +84,24 @@ export function AdminProxim() {
       </div>
 
       {msg && <div role="alert" style={{ ...card, fontSize: 13, color: msg.ok ? '#10B981' : '#EF4444' }}>{msg.text}</div>}
+
+      <div style={card}>
+        <div style={h}>Use my own Proxim account in NAN</div>
+        <div style={{ ...muted, marginBottom: 10, lineHeight: 1.5 }}>
+          You are already verified on Proxim, and Proxim will not verify the same person twice. This connects the wallet you are signed in with to your own Proxim account, so you use NAN without a second check. It replaces any customer account already set up for this wallet. Sending money out still needs your Proxim PIN.
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <input style={{ ...input, width: 190 }} inputMode="numeric" value={ownerId} onChange={e => setOwnerId(e.target.value.replace(/[^\d-]/g, ''))} placeholder="Proxim user id (optional)" />
+          <button style={btn} disabled={busy === 'owner'} onClick={() => void run('owner', async () => {
+            let address = ''
+            try { address = payerAddress({ address: wagmiAddress }) } catch { return setMsg({ ok: false, text: 'Sign in with your own wallet first.' }) }
+            const r = await call('link-owner', { address, userId: ownerId })
+            if (!r.success || typeof r.token !== 'string') return fail(r)
+            setToken(address, r.token)
+            setMsg({ ok: true, text: 'Linked. Open Home, then Cards or your NGN account: your Proxim account is used.' })
+          })}>Link this wallet</button>
+        </div>
+      </div>
 
       <div style={card}>
         <div style={h}>Bank lookup</div>
