@@ -933,7 +933,7 @@ function SendFlow({
                 Recipient
               </label>
               <RecipientModeTabs mode={mode} onChange={changeMode} />
-              {mode === 'bank' && <BankTransferPanel available={nairaRampVisible()} onContinue={() => goToView('cashout')} />}
+              {mode === 'bank' && <BankTransferPanel available={nairaRampVisible()} onContinue={() => goToView('cashout')} onOtherCurrency={() => goToView('send-abroad')} />}
               {showQRScan && (
                 <QRScanModal
                   onScan={addr => { scanned(addr); setRecipient(addr); setResolvedName(null); setRecipientError(''); setShowQRScan(false); setAutoAdvance(true) }}
@@ -1179,7 +1179,7 @@ function SendFlow({
 
           {/* Recipient */}
           {mode === 'bank' ? (
-            <BankTransferPanel available={nairaRampVisible()} onContinue={() => goToView('cashout')} />
+            <BankTransferPanel available={nairaRampVisible()} onContinue={() => goToView('cashout')} onOtherCurrency={() => goToView('send-abroad')} />
           ) : (<>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Recipient</div>
           <div style={{ position: 'relative' }}>

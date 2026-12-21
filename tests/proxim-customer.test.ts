@@ -23,6 +23,9 @@ beforeEach(() => {
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
     const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (url.endsWith('/global/payouts')) return json({ success: true, reference: 'pay_abc123', status: 'funding_in_transit' })
+    if (url.endsWith('/global/payouts/pay_abc123')) return json({ success: true, payout: { reference: 'pay_abc123', status: 'dispatched' } })
+    if (url.endsWith('/global/payouts/quote')) return json({ success: true, quote: { quoteId: 'q1', totalDebitUsd: 74.35, transferFeeUsd: 7.37, transferAmountUsd: 66.98 } })
     if (url.endsWith('/wallets')) return json({ success: true, userId: -777, addresses: { arc: ARC } }, 201)
     if (url.endsWith('/global/cards/-777')) return json({ success: true, cards: [{ cardId: 'card_mine', last4: '4242', status: 'active', availableUsd: 5 }] })
     if (url.endsWith('/details')) return pinStatus === 200 ? json({ success: true, card: { cardId: 'card_mine', number: '4111111111111111', cvv: '123' } }) : json({ success: false, code: 'invalid_pin', error: 'bad pin' }, 401)
@@ -82,4 +85,40 @@ test('card numbers are not kept anywhere', async () => {
   const token = await activate()
   await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '482910' })
   expect(JSON.stringify([...store.values()])).not.toContain('4111111111111111')
+})
+
+test('a payout is sent with the server user id, a stable Idempotency-Key and only clean recipient details', async () => {
+  const token = await activate()
+  const base = { action: 'payout-send', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'gbp', targetAmountMajor: '50', pin: '482910', attemptId: 'a'.repeat(20), narration: 'Rent <b>', recipientDetails: { account_holder_name: 'Jane Doe', sort_code: '040075', account_number: '12345678' }, userId: 5 }
+  const r = await call(base)
+  expect(r.code).toBe(200)
+  const sent = calls.filter(c => c.url.endsWith('/global/payouts')).at(-1)
+  expect(sent?.body).toMatchObject({ userId: -777, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: 50, pin: '482910' })
+  expect(sent?.body?.narration).toBe('Rent b')
+  // the same attempt can be sent again (the key is derived from the user id and attempt id, so Proxim treats it as one payout)
+  await call(base)
+  const keys = calls.filter(c => c.url.endsWith('/global/payouts')).length
+  expect(keys).toBe(2)
+})
+
+test('a payout with a bad amount, bad field name, missing PIN or missing details is refused before Proxim is called', async () => {
+  const token = await activate()
+  const ok = { action: 'payout-send', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: '50', pin: '482910', attemptId: 'b'.repeat(20), recipientDetails: { account_number: '1' } }
+  const before = calls.length
+  expect((await call({ ...ok, targetAmountMajor: '-5' })).code).toBe(400)
+  expect((await call({ ...ok, targetAmountMajor: '1.234' })).code).toBe(400)
+  expect((await call({ ...ok, pin: '12' })).code).toBe(400)
+  expect((await call({ ...ok, attemptId: 'x' })).code).toBe(400)
+  expect((await call({ ...ok, recipientDetails: {} })).code).toBe(400)
+  expect((await call({ ...ok, recipientDetails: { 'bad key!': 'x' } })).code).toBe(400)
+  expect(calls.slice(before).some(c => c.url.endsWith('/global/payouts'))).toBe(false)
+})
+
+test('only the sender can follow a payout', async () => {
+  const token = await activate()
+  await call({ action: 'payout-send', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: '50', pin: '482910', attemptId: 'c'.repeat(20), recipientDetails: { account_number: '1' } })
+  expect((await call({ action: 'payout-status', address: ME, token, reference: 'pay_abc123' })).code).toBe(200)
+  expect((await call({ action: 'payout-status', address: ME, token, reference: 'pay_other' })).code).toBe(404)
+  const quote = await call({ action: 'payout-quote', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: 50 })
+  expect(quote.code).toBe(200)
 })

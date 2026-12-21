@@ -50,6 +50,15 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false) {
   return fail(res, 502, err.code, 'The payment partner had a problem. Please try again.')
 }
 
+/** The fields a payout quote and a payout share: rail, currency and the amount the recipient gets. Returns a message when something is wrong. */
+function payoutBase(b: Record<string, unknown>): { railKey: string; targetCurrency: string; targetAmountMajor: number } | string {
+  const railKey = str(b.railKey, 60), targetCurrency = str(b.targetCurrency, 3).toUpperCase()
+  const raw = typeof b.targetAmountMajor === 'number' ? String(b.targetAmountMajor) : str(b.targetAmountMajor, 20)
+  if (!/^[A-Za-z0-9_]{2,60}$/.test(railKey) || !/^[A-Z]{3}$/.test(targetCurrency)) return 'Choose a currency.'
+  if (!/^\d{1,9}(\.\d{1,2})?$/.test(raw) || !(Number(raw) > 0)) return 'Enter an amount.'
+  return { railKey, targetCurrency, targetAmountMajor: Number(raw) }
+}
+
 async function load(address: string): Promise<Customer | null> {
   const kv = getRedis(); if (!kv) return null
   const raw = await kv.get<unknown>(ckey(address))
@@ -172,6 +181,43 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(await post('/global/kyc/documents', { userId: uid, key, fileType, fileBase64, submit: b.submit === true }))
       }
 
+      // international payouts in every currency Proxim supports (paid from the person's Proxim wallet)
+      case 'payout-corridors': return res.status(200).json(await get('/global/corridors'))
+      case 'payout-quote': {
+        const p = payoutBase(b)
+        if (typeof p === 'string') return fail(res, 400, 'bad_request', p)
+        return res.status(200).json(await post('/global/payouts/quote', { userId: uid, ...p }))
+      }
+      case 'payout-send': {
+        const p = payoutBase(b)
+        if (typeof p === 'string') return fail(res, 400, 'bad_request', p)
+        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        const rd = b.recipientDetails && typeof b.recipientDetails === 'object' ? (b.recipientDetails as Record<string, unknown>) : {}
+        const recipientDetails: Record<string, string> = {}
+        for (const [k, v] of Object.entries(rd).slice(0, 25)) {
+          if (!/^[A-Za-z0-9_]{1,40}$/.test(k)) return fail(res, 400, 'bad_request', 'Check the recipient details.')
+          const val = str(v, 140)
+          if (val) recipientDetails[k] = val
+        }
+        if (Object.keys(recipientDetails).length === 0) return fail(res, 400, 'bad_request', 'Enter the recipient details.')
+        const narration = str(b.narration, 80).replace(/[^\w .,'#-]/g, '')
+        if (!(await allow(`ps:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
+        // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
+        const r = await post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', { userId: uid, pin, ...p, recipientDetails, ...(narration ? { narration } : {}) }, `payout_nan_${uid}_${attempt}`)
+        const reference = String(r.reference ?? r.payout?.reference ?? '')
+        if (ID.test(reference)) await kv.set(`proxim:payout:${reference}`, String(uid), { ex: 60 * 60 * 24 * 90 })
+        return res.status(200).json(r)
+      }
+      case 'payout-status': {
+        const reference = str(b.reference, 128)
+        if (!ID.test(reference)) return fail(res, 400, 'bad_request', 'Unknown payout.')
+        // Only the person who sent a payout can read it.
+        if (String(await kv.get(`proxim:payout:${reference}`)) !== String(uid)) return fail(res, 404, 'not_found', 'We could not find that payout.')
+        return res.status(200).json(await get(`/global/payouts/${reference}`))
+      }
+
       // virtual USD cards
       case 'cards': return res.status(200).json(await get(`/global/cards/${uid}`))
       case 'card-quote': {
@@ -218,5 +264,5 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'card-close': return res.status(200).json((await proximRequest(`/global/cards/${cardId}?userId=${uid}`, { method: 'DELETE' })).data)
     }
     return fail(res, 400, 'unknown_action', 'Unknown action.')
-  } catch (e) { return proximFail(res, e, ['card-issue', 'card-topup', 'card-details'].includes(action)) }
+  } catch (e) { return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send'].includes(action)) }
 }

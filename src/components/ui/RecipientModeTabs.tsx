@@ -38,7 +38,7 @@ export function RecipientModeTabs({ mode, onChange }: { mode: RecipientMode; onC
 }
 
 /** Shown instead of the recipient field when "Bank account" is chosen. */
-export function BankTransferPanel({ available, onContinue }: { available: boolean; onContinue: () => void }) {
+export function BankTransferPanel({ available, onContinue, onOtherCurrency }: { available: boolean; onContinue: () => void; /** Opens the send-abroad page for every other currency. */ onOtherCurrency?: () => void }) {
   return (
     <div style={{ padding: '4px 2px 2px' }}>
       <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Send to a Nigerian bank account</div>
@@ -59,6 +59,18 @@ export function BankTransferPanel({ available, onContinue }: { available: boolea
       >
         {available ? 'Continue to bank transfer' : 'Coming soon'}
       </button>
+      {onOtherCurrency && (
+        <button
+          onClick={onOtherCurrency}
+          style={{
+            width: '100%', height: 48, marginTop: 10, borderRadius: 12, fontSize: 15, fontWeight: 700,
+            fontFamily: "'Inter', -apple-system, sans-serif", background: 'transparent', color: 'var(--nan-blue)',
+            border: '1px solid var(--nan-bdr)', cursor: 'pointer',
+          }}
+        >
+          Send in another currency
+        </button>
+      )}
     </div>
   )
 }

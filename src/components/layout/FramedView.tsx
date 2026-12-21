@@ -7,6 +7,7 @@ export const FRAMED_VIEWS: Record<string, { title: string; noBack?: boolean }> =
   profile: { title: 'Me', noBack: true },
   wallet: { title: 'Wallet' },
   send: { title: 'Send money' },
+  'send-abroad': { title: 'Send abroad' },
   receive: { title: 'Receive' },
   trade: { title: 'Trade' },
   bridge: { title: 'Bridge' },
