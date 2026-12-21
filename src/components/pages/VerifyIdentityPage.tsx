@@ -61,7 +61,7 @@ export function VerifyIdentityPage() {
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [f, setF] = useState({ firstName: '', lastName: '', email: '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', proofType: 'Utility bill' })
+  const [f, setF] = useState({ firstName: '', lastName: '', email: '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', bvn: '', nin: '', gender: '', proofType: 'Utility bill' })
   const [idFile, setIdFile] = useState<File | null>(null)
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [extra, setExtra] = useState<Record<string, File | null>>({})
@@ -78,11 +78,13 @@ export function VerifyIdentityPage() {
   const missing = (st?.kyc?.onboardingProgress?.missingDocuments ?? []).map(m => ({ name: m, key: m.toLowerCase().replace(/[\s-]+/g, '_') }))
   const uploadable = missing.filter(m => m.key === 'identity' || m.key === 'proof_of_address')
   const since = new Date(); since.setMonth(since.getMonth() - 3)
+  const isNg = f.countryCode === 'NG'
+  const digits = (k: 'bvn' | 'nin') => (e: React.ChangeEvent<HTMLInputElement>) => { const v = e.target.value.replace(/\D/g, '').slice(0, 11); setF(p => ({ ...p, [k]: v })) }
 
   const valid = [
-    !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && fullPhone(f.countryCode, f.phoneNumber).replace(/\D/g, '').length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(f.dateOfBirth),
+    !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && fullPhone(f.countryCode, f.phoneNumber).replace(/\D/g, '').length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(f.dateOfBirth) && !!f.gender,
     f.countryCode.length === 2 && !!f.line1.trim() && !!f.city.trim() && !!f.state.trim(),
-    !!f.idNumber.trim() && !!idFile,
+    !!f.idNumber.trim() && !!idFile && (!isNg || f.bvn.length === 11) && (f.nin === '' || f.nin.length === 11),
     !!proofFile,
   ][step]
 
@@ -94,6 +96,7 @@ export function VerifyIdentityPage() {
       await callCustomer(address, 'global-kyc-submit', {
         countryCode: f.countryCode, firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), phoneNumber: fullPhone(f.countryCode, f.phoneNumber), dateOfBirth: f.dateOfBirth,
         address2: { line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim(), postalCode: f.postalCode.trim() }, idDocument: { type: f.idType, number: f.idNumber.trim() },
+        gender: f.gender, ...(isNg ? { bvn: f.bvn } : {}), ...(f.nin ? { nin: f.nin } : {}),
       })
       await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: proofFile.type, fileBase64: await toBase64(proofFile), submit: false })
       await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: idFile.type, fileBase64: await toBase64(idFile), submit: true })
@@ -166,6 +169,9 @@ export function VerifyIdentityPage() {
           </div>
         </Block>
         <Block title="Date of birth" required><DobSelect value={f.dateOfBirth} onChange={v => setF(p => ({ ...p, dateOfBirth: v }))} /></Block>
+        <Block title="Gender" required>
+          <PickerField title="Gender" placeholder="Gender" value={f.gender} onChange={v => setF(p => ({ ...p, gender: v }))} options={[{ value: 'f', label: 'Female' }, { value: 'm', label: 'Male' }]} />
+        </Block>
       </>)}
 
       {step === 1 && (<>
@@ -186,6 +192,12 @@ export function VerifyIdentityPage() {
           <div style={{ marginBottom: 8 }}><PickerField title="Document type" placeholder="Document type" value={f.idType} onChange={v => setF(p => ({ ...p, idType: v }))} options={ID_TYPES.map(([v, n]) => ({ value: v, label: n }))} /></div>
           <input className="nan-fld" value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
         </Block>
+        {isNg && (
+          <Block title="Nigerian ID numbers" required>
+            <input className="nan-fld" value={f.bvn} onChange={digits('bvn')} inputMode="numeric" placeholder="BVN (11 digits)" aria-label="BVN" autoComplete="off" style={{ ...fcStyle, marginBottom: 8 }} />
+            <input className="nan-fld" value={f.nin} onChange={digits('nin')} inputMode="numeric" placeholder="NIN (11 digits, optional)" aria-label="NIN" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
+          </Block>
+        )}
         <Block title="Upload ID" required>
           <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>Should be <b>clear</b> and not expired. JPG, PNG or PDF, under 3 MB.</div>
           <Upload file={idFile} onFile={setIdFile} cta="Upload ID" />

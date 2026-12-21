@@ -272,3 +272,14 @@ test('a wallet with a text id is resolved to its numeric id by asking Proxim for
   expect(r.code).toBe(200)
   expect(statusUrls.at(-1)?.endsWith('/naira/kyc/status/-104281')).toBe(true)
 })
+
+test('Global KYC sends the BVN, NIN and gender, calls a Nigerian passport international_passport, and needs a BVN for Nigeria', async () => {
+  const token = await activate()
+  const base = { action: 'global-kyc-submit', address: ME, token, countryCode: 'NG', firstName: 'Ada', lastName: 'Okafor', email: 'ada@example.com', phoneNumber: '+2348012345678', dateOfBirth: '1992-04-12', gender: 'f', address2: { line1: '12 Marina Rd', city: 'Lagos', state: 'Lagos' }, idDocument: { type: 'passport', number: 'A12345678' } }
+  expect((await call({ ...base })).code).toBe(400)
+  expect((await call({ ...base, bvn: '123' })).code).toBe(400)
+  expect((await call({ ...base, bvn: '22212345678', nin: '12' })).code).toBe(400)
+  expect((await call({ ...base, bvn: '22212345678', nin: '12345678901' })).code).toBe(200)
+  const sent = calls.filter(c => c.url.endsWith('/global/kyc')).at(-1)
+  expect(sent?.body).toMatchObject({ userId: -777, gender: 'f', bvn: '22212345678', nin: '12345678901', idDocument: { type: 'international_passport', number: 'A12345678' } })
+})

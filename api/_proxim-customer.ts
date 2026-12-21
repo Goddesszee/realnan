@@ -46,6 +46,8 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false) {
   }
   if (err.status === 403) {
     console.warn(`[proxim-customer] 403 ${err.code}: ${err.message}`)
+    // developer_kyc_required / developer_kyb_required mean OUR Proxim account is not approved yet, not that this person must verify.
+    if (/^developer_/i.test(err.code)) return fail(res, 503, err.code, `This feature is not switched on yet (${err.code}). Please try again later.`)
     if (/user_naira_kyc_required|naira_kyc/i.test(err.code)) return fail(res, 403, err.code, 'Please verify your identity with your BVN or NIN first.')
     if (/kyc|kyb|compliance|verification/i.test(err.code)) return fail(res, 403, err.code, 'Identity verification is needed first.')
     // The partner's own code is added so the owner can see what to fix (a missing scope or an unapproved tier).
@@ -264,17 +266,28 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'global-kyc-submit': {
         const a = (b.address2 && typeof b.address2 === 'object' ? b.address2 : {}) as Record<string, unknown>
         const d = (b.idDocument && typeof b.idDocument === 'object' ? b.idDocument : {}) as Record<string, unknown>
+        const countryCode = str(b.countryCode, 2).toUpperCase()
+        const bvn = str(b.bvn, 11), nin = str(b.nin, 11), gender = str(b.gender, 1).toLowerCase()
+        // Proxim calls a passport "international_passport" for Nigerians.
+        const docType = countryCode === 'NG' && str(d.type, 30) === 'passport' ? 'international_passport' : str(d.type, 30)
         const body = {
-          userId: uid, countryCode: str(b.countryCode, 2).toUpperCase(), firstName: str(b.firstName, 60), lastName: str(b.lastName, 60),
+          userId: uid, countryCode, firstName: str(b.firstName, 60), lastName: str(b.lastName, 60),
           email: str(b.email, 120), phoneNumber: str(b.phoneNumber, 20), dateOfBirth: str(b.dateOfBirth, 10),
           // Empty optional fields are left out: Proxim rejects blank strings as an invalid request body.
+          ...(gender === 'm' || gender === 'f' ? { gender } : {}),
+          ...(bvn ? { bvn } : {}),
+          ...(nin ? { nin } : {}),
           address: { line1: str(a.line1, 120), city: str(a.city, 60), state: str(a.state, 60), ...(str(a.postalCode, 20) ? { postalCode: str(a.postalCode, 20) } : {}) },
-          idDocument: { type: str(d.type, 30), number: str(d.number, 40) },
+          idDocument: { type: docType, number: str(d.number, 40) },
         }
         if (!/^[A-Z]{2}$/.test(body.countryCode) || !body.firstName || !body.lastName || !/^\S+@\S+\.\S+$/.test(body.email) || !body.phoneNumber
           || !/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth) || !body.address.line1 || !body.address.city || !body.address.state || !body.idDocument.type || !body.idDocument.number) {
           return fail(res, 400, 'bad_request', 'Please fill in every field.')
         }
+        // Nigerian residents must give their BVN (and may give their NIN). Both are 11 digits.
+        if (body.countryCode === 'NG' && !/^\d{11}$/.test(bvn)) return fail(res, 400, 'bad_bvn', 'Enter your 11-digit BVN.')
+        if (bvn && !/^\d{11}$/.test(bvn)) return fail(res, 400, 'bad_bvn', 'Your BVN must be 11 digits.')
+        if (nin && !/^\d{11}$/.test(nin)) return fail(res, 400, 'bad_nin', 'Your NIN must be 11 digits.')
         if (!(await allow(`gk:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         return res.status(200).json(await post('/global/kyc', body))
       }
