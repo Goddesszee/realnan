@@ -81,7 +81,7 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
         )}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.3, ...ellipsis }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text, lineHeight: 1.3, ...ellipsis }}>{title}</span>
         {/* The date never truncates: when space runs out the whole date moves to the next line. */}
         <span style={{ display: 'flex', flexWrap: 'wrap', columnGap: 6, fontSize: 13, lineHeight: 1.35, color: C.t2, minWidth: 0 }}>
           <span style={{ whiteSpace: 'nowrap' }}>{label(item)} ·</span>
@@ -89,7 +89,7 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
         </span>
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0, gap: 2 }}>
-        <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
+        <span style={{ fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
           {formatAmount(item)}
         </span>
         {/* Status pill sits right under the amount on every row, so it lines up in one column. */}

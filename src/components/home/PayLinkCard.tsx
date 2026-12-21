@@ -35,8 +35,8 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
   } as const
   const copy = (
     <>
-      <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{TITLE}</span>
-      <span style={{ display: 'block', fontSize: 12, color: C.t2, lineHeight: 1.45, marginTop: 2 }}>{SUBTITLE}</span>
+      <span style={{ display: 'block', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text, lineHeight: 1.3 }}>{TITLE}</span>
+      <span style={{ display: 'block', fontSize: 14, color: C.t2, lineHeight: 1.45, marginTop: 2 }}>{SUBTITLE}</span>
     </>
   )
 

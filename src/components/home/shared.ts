@@ -12,7 +12,7 @@ export const ellipsis: CSSProperties = { overflow: 'hidden', textOverflow: 'elli
 
 /** Spacing scale (px) and corner radii used across the dashboard. */
 export const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const
-export const R = { card: 20, control: 12, pill: 999 } as const
+export const R = { card: 22, control: 12, pill: 999 } as const
 
 /** Vertical rhythm between top-level dashboard sections. */
 export const SECTION_GAP = 24
@@ -21,7 +21,7 @@ export const GAP = 'clamp(12px, 2dvh, 18px)'
 export const PAD = 'clamp(14px, 4.2vw, 20px)'
 
 /** Section title typography (medium weight, consistent everywhere). */
-export const sectionTitle: CSSProperties = { margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 }
+export const sectionTitle: CSSProperties = { margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.3 }
 
 /** Narrow currency symbol for an ISO code ("£" for GBP), or "" when the runtime has none. */
 export function currencySymbol(code: string): string {
@@ -34,8 +34,8 @@ export function currencySymbol(code: string): string {
 
 /** The standard white dashboard card. */
 export const cardBox = (C: NanTheme): CSSProperties => ({
-  background: C.surf, border: C.isDark ? `1px solid ${C.bdr}` : 'none', borderRadius: R.card, padding: 16, marginBottom: 12,
-  boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)', fontFamily: F, boxSizing: 'border-box',
+  background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 18, marginBottom: 12,
+  boxShadow: 'none', fontFamily: F, boxSizing: 'border-box',
 })
 
 /** Mainnet explorers, same set the activity page uses. */

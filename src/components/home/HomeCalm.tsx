@@ -56,13 +56,13 @@ interface Props {
 const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F1F4F9')
 
 function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
-  const size = 'clamp(46px, 12.5vw, 52px)'
+  const size = 'clamp(52px, 14vw, 58px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
       <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? C.blue : C.surf, color: primary ? '#fff' : C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? C.blue : C.bdr}`, boxShadow: primary ? `0 4px 12px ${C.blue}55` : C.isDark ? 'none' : '0 2px 6px rgba(16,24,40,0.06)' }}>
-        <Icon size={22} strokeWidth={1.75} />
+        <Icon size={24} strokeWidth={1.8} />
       </span>
-      <span style={{ fontSize: 12.5, fontWeight: primary ? 700 : 500, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 13.5, fontWeight: primary ? 700 : 500, letterSpacing: '-0.005em', color: primary ? C.text : C.t2, whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -106,7 +106,7 @@ export function HomeCalm(p: Props) {
             </button>
           </div>
           <div style={{ position: 'relative' }}>
-          <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#fff', ...NUM }}>
+          <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(36px, 11vw, 46px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, color: '#fff', ...NUM }}>
             {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
           </div>
             <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-label="Open all accounts" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', minHeight: 0, width: 36, height: 36, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronRight size={28} /></button>
@@ -160,10 +160,10 @@ export function HomeCalm(p: Props) {
       )}
 
       {/* One quiet row for business tools and things that are not needed every day */}
-      <button onClick={() => p.go('more')} className="nan-home-hit" aria-label="Business" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 14px' }}>
-        <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Briefcase size={18} strokeWidth={2} /></span>
+      <button onClick={() => p.go('more')} className="nan-home-hit" aria-label="Business" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px 16px' }}>
+        <span style={{ width: 46, height: 46, borderRadius: 23, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Briefcase size={20} strokeWidth={1.9} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>Business</span>
+          <span style={{ display: 'block', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>Business</span>
           <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Rewards · Invoices · Payroll · Recurring</span>
         </span>
         <ChevronRight size={16} color={C.t3} />
