@@ -23,8 +23,14 @@ export function PinInput({ value, onChange, label, kind = 'current', autoFocus, 
   // A wallet PIN is always exactly six digits.
   const slots = PIN_LENGTH
   return (
-    <div style={{ marginBottom: 14, fontFamily: F }}>
-      <label htmlFor={id} style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: T3, marginBottom: 8 }}>{label}</label>
+    <div style={{ marginBottom: 12, fontFamily: F }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+        <label htmlFor={id} style={{ fontSize: 12.5, fontWeight: 600, color: T3 }}>{label}</label>
+        <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? 'Hide PIN' : 'Show PIN'}
+          style={{ display: 'flex', alignItems: 'center', gap: 5, border: 'none', background: 'none', color: T3, fontFamily: F, fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: 2 }}>
+          {show ? <EyeOff size={13} /> : <Eye size={13} />}{show ? 'Hide' : 'Show'}
+        </button>
+      </div>
       <div style={{ position: 'relative' }} onClick={() => ref.current?.focus()}>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
           {Array.from({ length: slots }, (_, i) => {
@@ -32,8 +38,8 @@ export function PinInput({ value, onChange, label, kind = 'current', autoFocus, 
             const active = focus && i === Math.min(value.length, slots - 1)
             return (
               <div key={i} style={{
-                flex: 1, maxWidth: 52, height: 56, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box',
-                background: SURF2, color: TEXT, fontSize: show ? 20 : 26, fontWeight: 700, lineHeight: 1,
+                flex: 1, maxWidth: 48, height: 46, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box',
+                background: SURF2, color: TEXT, fontSize: show ? 18 : 22, fontWeight: 700, lineHeight: 1,
                 border: `1.5px solid ${active ? BLUE : ok && filled ? '#10B981' : BDR}`,
                 boxShadow: active ? '0 0 0 4px rgba(22,119,255,0.16)' : 'none',
                 transition: 'border-color .15s, box-shadow .15s, transform .15s',
@@ -53,10 +59,6 @@ export function PinInput({ value, onChange, label, kind = 'current', autoFocus, 
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, fontSize: 16, cursor: 'text' }}
         />
       </div>
-      <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? 'Hide PIN' : 'Show PIN'}
-        style={{ margin: '8px auto 0', display: 'flex', alignItems: 'center', gap: 6, border: 'none', background: 'none', color: T3, fontFamily: F, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', padding: 4 }}>
-        {show ? <EyeOff size={14} /> : <Eye size={14} />}{show ? 'Hide' : 'Show'}
-      </button>
     </div>
   )
 }

@@ -19,7 +19,8 @@ const NEW_PIN = /^\d{6}$/
 const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
-interface Customer { userId: number; arc: string; tokenHash: string; createdAt: number }
+/** The partner's wallet id. It is a number on some replies and text on others, so both are kept as they came. */
+interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
 // A wallet made with a sandbox key does not exist for the live key (Proxim isolates them), so each mode keeps its own records.
@@ -94,11 +95,13 @@ function readArc(r: Record<string, unknown>): string | null {
   return typeof v === 'string' && ADDR.test(v) ? v : null
 }
 /** The wallet id and Arc address from a wallet reply. The id may arrive as a number or a numeric string. */
-function readWallet(r: Record<string, unknown>): { userId: number | null; arc: string | null } {
+function readWallet(r: Record<string, unknown>): { userId: number | string | null; arc: string | null } {
   const root = isObj(r.wallet) ? r.wallet : isObj(r.data) ? r.data : r
   const raw = root.userId ?? root.id ?? r.userId
   const n = typeof raw === 'number' ? raw : typeof raw === 'string' && /^-?\d+$/.test(raw) ? Number(raw) : NaN
-  return { userId: Number.isSafeInteger(n) ? n : null, arc: readArc(r) }
+  // A whole number stays a number. Anything else the partner uses as an id (text) is kept as text if it is plainly an id.
+  const userId = Number.isSafeInteger(n) ? n : typeof raw === 'string' && /^[A-Za-z0-9_.:-]{1,80}$/.test(raw) ? raw : null
+  return { userId, arc: readArc(r) }
 }
 
 /** Fields every action needs the person to prove before it touches their Proxim account. */

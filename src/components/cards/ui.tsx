@@ -28,7 +28,7 @@ export function Btn({ children, onClick, disabled, ghost, small }: { children: R
 export function Err({ text }: { text: string }) {
   return (
     <div role="alert" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 12, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', color: RED, fontSize: 13, lineHeight: 1.5, marginBottom: 14, fontFamily: F }}>
-      <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} /> <span>{text}</span>
+      <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} /> <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{text}</span>
     </div>
   )
 }

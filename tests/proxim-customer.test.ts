@@ -221,3 +221,14 @@ test('a PIN must be six digits, and a wallet name taken by another key is retrie
   expect(names.length).toBe(2)
   expect(names[1]).toBe(names[0] + '_2')
 })
+
+test('setup keeps a text wallet id exactly as Proxim sent it', async () => {
+  store.clear()
+  globalThis.fetch = (async (url: string) => {
+    if (String(url).endsWith('/wallets')) return new Response(JSON.stringify({ success: true, userId: 'wal_8f3A92', username: 'nan_x', addresses: { arc: ARC, solana: 'S', near: 'N', robinhood: ARC } }), { status: 201, headers: { 'content-type': 'application/json' } })
+    return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } })
+  }) as unknown as typeof fetch
+  const r = await call({ action: 'activate', address: ME, pin: '482910' })
+  expect(r.code).toBe(200)
+  expect(r.body?.arcAddress).toBe(ARC)
+})

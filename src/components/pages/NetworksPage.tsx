@@ -12,6 +12,7 @@ import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import { bridgeFee, chainNames, EVM_DEPOSIT_CHAINS, parseDepositInfo, validAddress, withdrawRef, WITHDRAW_CHAINS_FALLBACK, type DepositInfo } from '../../lib/proxim-networks'
 import { Btn, Card, Err, F, Line, MONO, T2, T3, TEXT, BLUE, BDR, GREEN, errText, field, label } from '../cards/ui'
 import { PinInput } from '../cards/PinInput'
+import { NetworkLogo } from '../ui/NetworkLogo'
 import { Setup } from '../cards/Setup'
 import { Sheet } from '../cards/Sheet'
 import { useCustomer } from '../cards/useCustomer'
@@ -116,11 +117,13 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   // ── Deposit crypto ────────────────────────────────────────────────────────
   if (tab === 'deposit') {
     const needsProxim = !!depositNet && !isArc
+    // Only the networks that go through the payments account need it set up. Arc is the person's own wallet.
+    const gate = needsProxim ? proximGate : null
     return (
       <div style={{ fontFamily: F, color: TEXT }}>
         <button onClick={() => setChooseOpen(true)} className="nan-home-hit" aria-haspopup="dialog"
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '10px 16px', marginBottom: 14, border: `1px solid ${BDR}`, borderRadius: 18, background: 'var(--nan-surface)', fontFamily: F, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
-          {picked ? disc(picked.id, picked.color) : disc('?', '#8A94A6')}
+          {picked ? <NetworkLogo name={picked.id} size={40} /> : disc('?', '#8A94A6')}
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 12, color: T2 }}>Network</span>
             <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{picked ? picked.id : 'Choose the network'}</span>
@@ -130,12 +133,12 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
 
         {!depositNet && <div style={{ fontSize: 14, color: T2, textAlign: 'center', padding: '8px 0' }}>Choose the network you are sending USDC on to get your deposit address.</div>}
 
-        {needsProxim && proximGate}
-        {needsProxim && !proximGate && loadError && <Err text={loadError} />}
-        {needsProxim && !proximGate && info === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
-        {depositNet && !proximGate && (isArc || info !== null) && !depositAddr && <Card><div style={{ fontSize: 14, color: T2 }}>We could not get a deposit address for this network yet. Please try again shortly.</div></Card>}
+        {gate}
+        {needsProxim && !gate && loadError && <Err text={loadError} />}
+        {needsProxim && !gate && info === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
+        {depositNet && !gate && (isArc || info !== null) && !depositAddr && <Card><div style={{ fontSize: 14, color: T2 }}>We could not get a deposit address for this network yet. Please try again shortly.</div></Card>}
 
-        {depositNet && !proximGate && depositAddr && (
+        {depositNet && !gate && depositAddr && (
           <Card>
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
               <div style={{ background: '#fff', padding: 12, borderRadius: 16, lineHeight: 0 }}><QRCodeSVG value={depositAddr} size={160} level="M" role="img" aria-label="Deposit address QR code" /></div>
@@ -166,7 +169,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
             {NETWORKS.map((n, i) => (
               <button key={n.id} onClick={() => { setDepositNet(n.id); setChooseOpen(false); setError('') }}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '8px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
-                {disc(n.id, n.color)}
+                <NetworkLogo name={n.id} size={40} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700 }}>{n.id}{n.isNew && <span style={{ fontSize: 10.5, fontWeight: 700, color: BLUE, border: `1px solid ${BLUE}`, borderRadius: 8, padding: '1px 7px' }}>NEW</span>}</span>
                   <span style={{ display: 'block', fontSize: 13, color: T2 }}>{n.note}</span>
