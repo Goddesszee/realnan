@@ -139,7 +139,7 @@ export function HomeCalm(p: Props) {
         <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Briefcase size={18} strokeWidth={2} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text }}>Business</span>
-          <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Invoices · Payroll · Recurring · Sell safely</span>
+          <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1 }}>Rewards · Invoices · Payroll · Recurring</span>
         </span>
         <ChevronRight size={16} color={C.t3} />
       </button>

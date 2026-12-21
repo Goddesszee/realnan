@@ -1,5 +1,6 @@
-import type { ElementType } from 'react'
-import { CalendarSync, ChevronRight, CreditCard, HandCoins, ReceiptText, ShieldCheck } from 'lucide-react'
+import { useState, type ElementType } from 'react'
+import { CalendarSync, ChevronRight, Gift, HandCoins, ReceiptText, ShieldCheck } from 'lucide-react'
+import { RewardsSheet } from './RewardsSheet'
 import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -19,7 +20,7 @@ const SECTIONS: Array<{ title: string; items: Item[] }> = [
   {
     title: 'Payments',
     items: [
-      { view: 'cards', label: 'Cards and accounts', sub: 'Virtual USD cards and bank accounts', Icon: CreditCard },
+      { view: 'rewards', label: 'Rewards', sub: 'Earn and claim rewards', Icon: Gift },
       { view: 'recurring', label: 'Recurring payments', sub: 'Pay on a schedule', Icon: CalendarSync },
     ],
   },
@@ -30,6 +31,7 @@ export function MorePage() {
   const C = useNanTheme()
   const goBack = useGoBack('more')
   const setActiveView = useAppStore(s => s.setActiveView)
+  const [rewardsOpen, setRewardsOpen] = useState(false)
   return (
     <PageShell title="Business" subtitle="Tools for selling and getting paid" onBack={goBack}>
       {SECTIONS.map(section => (
@@ -39,7 +41,7 @@ export function MorePage() {
             {section.items.map(({ view, label, sub, Icon }) => (
               <button
                 key={view}
-                onClick={() => setActiveView(view)}
+                onClick={() => (view === 'rewards' ? setRewardsOpen(true) : setActiveView(view))}
                 className="nan-home-hit"
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px 16px', borderRadius: 16, border: 'none', background: C.surf, fontFamily: 'var(--nan-font)', cursor: 'pointer', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05)' }}
               >
@@ -54,6 +56,7 @@ export function MorePage() {
           </div>
         </section>
       ))}
+      {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
     </PageShell>
   )
 }

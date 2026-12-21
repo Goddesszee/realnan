@@ -5,7 +5,7 @@ import {
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle, Gift, ShieldCheck, ArrowLeft,
+  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft,
 } from 'lucide-react'
 import '../home/home.css'
 import { useAppStore } from '../../store/appStore'
@@ -14,7 +14,6 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
-import { RewardsSheet } from '../pages/RewardsSheet'
 import { NanLogo } from '../NanLogo'
 import { usePaymentWatcher } from '../../hooks/usePaymentWatcher'
 import { usePushNotifications } from '../../hooks/usePushNotifications'
@@ -533,8 +532,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { activeView, setActiveView } = useAppStore()
   const { address } = useAccount()
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [rewardsOpen, setRewardsOpen] = useState(false)
-  // Full pages (Rewards, Add money, History...) stop above the bottom bar so it stays reachable.
+  // Full pages (Add money, History...) stop above the bottom bar so it stays reachable.
   const navRef = useRef<HTMLElement>(null)
   useEffect(() => {
     const root = document.documentElement
@@ -597,8 +595,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     tapTimer.current = setTimeout(() => { tapCount.current = 0 }, 1500)
   }
 
-  // While a full page like Rewards is open on top, only its own tab is highlighted.
-  const navActive = (id: string) => !rewardsOpen && activeView === id
+  const navActive = (id: string) => activeView === id
 
   // Colour the phone's status bar to match the page: blue behind the Home header, plain elsewhere
   useEffect(() => {
@@ -607,7 +604,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [activeView, C.bg])
 
   const go = (id: string) => {
-    setActiveView(id); setRewardsOpen(false)
+    setActiveView(id)
   }
 
   // Alert a seller from any page when a buyer pays them into escrow.
@@ -788,24 +785,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {activeView === 'agent' ? children : <div key={activeView} className="nan-view-in" style={{ display: 'contents' }}>{children}</div>}
       </main>
 
-      {/* Mobile bottom nav: compact, four items. Rewards opens the same sheet as on Home, from any page. */}
+      {/* Mobile bottom nav: compact, five items. */}
       <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{
         flexShrink: 0, zIndex: 100, background: C.surf, borderTop: `1px solid ${C.bdr}`,
       }}>
         <div style={{ display: 'flex', maxWidth: 480, margin: '0 auto' }}>
           {[
             { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
-            { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true), dialog: true },
+            { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards') || navActive('accounts'), onClick: () => go('cards') },
             { id: 'gateway',      label: 'Networks',     Icon: Layers,   active: navActive('gateway'),      onClick: () => go('gateway') },
             { id: 'agent-wallet', label: 'AI Wallet',    Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
             { id: 'me',           label: 'Me',           Icon: User,     active: navActive('profile'),      onClick: () => go('profile') },
-          ].map(({ id, label, Icon, active, onClick, dialog }) => (
+          ].map(({ id, label, Icon, active, onClick }) => (
             <button
               key={id}
               onClick={onClick}
               aria-label={label}
-              aria-current={active && !dialog ? 'page' : undefined}
-              aria-haspopup={dialog ? 'dialog' : undefined}
+              aria-current={active ? 'page' : undefined}
               className="nan-home-hit"
               style={{
                 flex: 1, minWidth: 0, height: 54, minHeight: 0, padding: 0,
@@ -824,7 +820,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
-      {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
     </div>
   )
 }
