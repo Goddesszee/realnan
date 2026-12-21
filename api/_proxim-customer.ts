@@ -43,7 +43,8 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false) {
     console.warn(`[proxim-customer] 403 ${err.code}: ${err.message}`)
     if (/user_naira_kyc_required|naira_kyc/i.test(err.code)) return fail(res, 403, err.code, 'Please verify your identity with your BVN or NIN first.')
     if (/kyc|kyb|compliance|verification/i.test(err.code)) return fail(res, 403, err.code, 'Identity verification is needed first.')
-    return fail(res, 503, err.code, 'This feature is not switched on yet. Please try again later.')
+    // The partner's own code is added so the owner can see what to fix (a missing scope or an unapproved tier).
+    return fail(res, 503, err.code, `This feature is not switched on yet (${err.code}). Please try again later.`)
   }
   if (err.status === 0) return fail(res, 504, err.code, 'The payment partner took too long to answer. Please try again.')
   if (err.status >= 400 && err.status < 500) return fail(res, err.status, err.code, err.message)

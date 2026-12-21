@@ -35,6 +35,24 @@ if (proximConfigured()) {
     const scopes: unknown = d.scopes ?? (d.key as Record<string, unknown> | undefined)?.scopes 
     return Array.isArray(scopes) ? `scopes: ${scopes.join(', ')}` : ''
   })
+  // What the key and your Proxim account are allowed to do, with no secrets printed.
+  await check('Account details (auth/me)', async () => {
+    const d = (await proximRequest<Record<string, unknown>>('/auth/me')).data
+    const flat = Object.entries(d).filter(([k, v]) => ['string', 'number', 'boolean'].includes(typeof v) && !/key|secret|token|email|name|id$/i.test(k))
+    const nested = Object.entries(d).filter(([, v]) => v && typeof v === 'object').flatMap(([k, v]) => Object.entries(v as Record<string, unknown>).filter(([kk, vv]) => ['string', 'number', 'boolean'].includes(typeof vv) && !/key|secret|token|email|name|id$/i.test(kk)).map(([kk, vv]) => [`${k}.${kk}`, vv] as const))
+    return [...flat, ...nested].slice(0, 10).map(([k, v]) => `${k}=${String(v)}`).join(', ')
+  })
+  // A 403 here means the key lacks the scope, or your Proxim account has not reached the tier that product needs.
+  const probe = async (name: string, path: string) => {
+    try { await proximRequest(path); add(name, true) } catch (e) {
+      if (e instanceof ProximError && (e.status === 401 || e.status === 403)) add(name, false, `${e.status} ${e.code}: ${e.message}`)
+      else add(name, true, 'reachable')
+    }
+  }
+  await probe('Scope: virtual cards (needs virtual_cards and an approved business tier)', '/global/cards/0')
+  await probe('Scope: wallets', '/wallets/0/balance')
+  await probe('Scope: naira on/off-ramp', '/offramp/rates')
+  await probe('Scope: global payouts', '/global/corridors')
   await check('Off-ramp: live USDC to NGN rate', async () => { await proximRequest('/offramp/rates'); return '' })
   await check('Naira banks list (bank picker)', async () => {
     const d = (await proximRequest<{ banks?: unknown[] }>('/naira/banks?search=gt')).data
