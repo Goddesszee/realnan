@@ -25,7 +25,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   )
 }
 
-export function NetworksPage({ mode }: { mode: 'deposit' | 'withdraw' }) {
+export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw'; fixedChain?: string }) {
   const { address, state, error: setupError, ready } = useCustomer()
   const tab = mode
   const [chooseOpen, setChooseOpen] = useState(mode === 'deposit')
@@ -37,7 +37,7 @@ export function NetworksPage({ mode }: { mode: 'deposit' | 'withdraw' }) {
   const [copied, setCopied] = useState(false)
   const [checking, setChecking] = useState(false)
   const [chains, setChains] = useState<string[]>(WITHDRAW_CHAINS_FALLBACK)
-  const [chain, setChain] = useState('Base')
+  const [chain, setChain] = useState(fixedChain ?? 'Base')
   const [to, setTo] = useState('')
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
@@ -193,10 +193,10 @@ export function NetworksPage({ mode }: { mode: 'deposit' | 'withdraw' }) {
       {!done && (
         <>
           <Card>
-            <div style={label}>Send to network</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div style={label}>{fixedChain ? `Send to ${chain}` : 'Send to network'}</div>
+            {!fixedChain && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
               {chains.map(c => <Chip key={c} on={chain === c} onClick={() => { setChain(c); setError('') }}>{c}</Chip>)}
-            </div>
+            </div>}
             <input value={to} onChange={e => setTo(e.target.value.trim().slice(0, 100))} placeholder={`${chain} address`} aria-label="Destination address" autoComplete="off" style={{ ...field, fontFamily: MONO, fontSize: 13 }} />
             {to && !addrOk && <div style={{ fontSize: 12, color: '#EF4444', margin: '-4px 0 10px' }}>That is not a valid {chain} address.</div>}
             <div style={{ display: 'flex', gap: 8 }}>

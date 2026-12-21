@@ -2,13 +2,16 @@ import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
   Copy, ArrowUpRight, ArrowDownLeft, Check, ExternalLink,
   AlertCircle, X, ChevronRight, Wallet, Share2, Activity, Download,
-  AtSign, CheckCircle2, ScanLine, Landmark, Network,
+  AtSign, CheckCircle2, ScanLine, Landmark,
 } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { QRCodeSVG } from 'qrcode.react'
 import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain, useAccount, useReadContract } from 'wagmi'
 import { erc20Abi, isAddress } from 'viem'
-import { RecipientModeTabs, BankTransferPanel, CryptoTransferPanel, type RecipientMode } from '../ui/RecipientModeTabs'
+import { RecipientModeTabs, type RecipientMode } from '../ui/RecipientModeTabs'
+import { SendAbroadPage } from './SendAbroadPage'
+import { NetworksPage } from './NetworksPage'
+import { SendNetworkPicker } from './SendNetworkPicker'
 import { toast } from 'sonner'
 import { Card } from '../ui/Card'
 import { BackButton } from '../ui/BackButton'
@@ -43,8 +46,7 @@ type SendToken = typeof SEND_TOKENS[number]
 const SEND_TO_OPTIONS: { id: RecipientMode; title: string; subtitle: string; Icon: typeof AtSign }[] = [
   { id: 'bank', title: 'Bank account', subtitle: 'Pay a bank account in any currency', Icon: Landmark },
   { id: 'name', title: 'NAN name', subtitle: 'Send to anyone by their @name', Icon: AtSign },
-  { id: 'address', title: 'Wallet address', subtitle: 'Send to any wallet on Arc', Icon: Wallet },
-  { id: 'crypto', title: 'Other network', subtitle: 'Send USDC to Base, Solana and more', Icon: Network },
+  { id: 'address', title: 'Crypto address', subtitle: 'Send to a wallet on Arc, Base, Solana and more', Icon: Wallet },
 ]
 
 // ── QR Scanner Modal ──────────────────────────────────────────────────────────
@@ -542,8 +544,10 @@ function SendFlow({
   const [amountError, setAmountError] = useState('')
   const [resolvedName, setResolvedName] = useState<string | null>(null)
   const [showQRScan, setShowQRScan] = useState(false)
+  /** Which network a crypto address is on. Arc is sent from the main wallet; any other goes through the payments account. */
+  const [net, setNet] = useState('Arc')
   const [mode, setMode] = useState<RecipientMode>(() => (initPrefill?.to?.startsWith('0x') ? 'address' : 'name'))
-  const goToView = useAppStore(st => st.setActiveView)
+  const viaOther = mode === 'address' && net !== 'Arc'
   const { resolveHandle, resolving: nameResolving } = useNanName()
 
   const onRecipientInput = (raw: string) => {
@@ -933,15 +937,16 @@ function SendFlow({
                 Recipient
               </label>
               <RecipientModeTabs mode={mode} onChange={changeMode} />
-              {mode === 'bank' && <BankTransferPanel onContinue={() => goToView('send-abroad')} />}
-              {mode === 'crypto' && <CryptoTransferPanel onContinue={() => goToView('withdraw-crypto')} />}
+              {mode === 'bank' && <SendAbroadPage />}
+              {mode === 'address' && <div style={{ marginTop: 14 }}><SendNetworkPicker value={net} onChange={setNet} /></div>}
+              {viaOther && <NetworksPage mode="withdraw" fixedChain={net} key={net} />}
               {showQRScan && (
                 <QRScanModal
                   onScan={addr => { scanned(addr); setRecipient(addr); setResolvedName(null); setRecipientError(''); setShowQRScan(false); setAutoAdvance(true) }}
                   onClose={() => setShowQRScan(false)}
                 />
               )}
-              {mode !== 'bank' && mode !== 'crypto' && (<>
+              {mode !== 'bank' && !viaOther && (<>
               <div style={{ position: 'relative' }}>
                 <input
                   type="text"
@@ -1076,16 +1081,16 @@ function SendFlow({
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-        <button
+        {(displayStep !== 'recipient' || picked) && <button
           onClick={displayStep === 'recipient' ? (picked ? () => setPicked(false) : onBack) : () => setStep(
             displayStep === 'review' ? 'note' : displayStep === 'note' ? 'amount' : 'recipient'
           )}
           style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
         >
           <X size={16} color="var(--nan-text)" />
-        </button>
+        </button>}
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
+          <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 800, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
             Send {selectedToken.symbol}
           </div>
           <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 1 }}>
@@ -1179,10 +1184,11 @@ function SendFlow({
           </div>
 
           {/* Recipient */}
+          {mode === 'address' && <SendNetworkPicker value={net} onChange={setNet} />}
           {mode === 'bank' ? (
-            <BankTransferPanel onContinue={() => goToView('send-abroad')} />
-          ) : mode === 'crypto' ? (
-            <CryptoTransferPanel onContinue={() => goToView('withdraw-crypto')} />
+            <SendAbroadPage />
+          ) : viaOther ? (
+            <NetworksPage mode="withdraw" fixedChain={net} key={net} />
           ) : (<>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Recipient</div>
           <div style={{ position: 'relative' }}>

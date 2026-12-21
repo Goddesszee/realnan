@@ -1,4 +1,4 @@
-import { AtSign, Landmark, Network, Wallet } from 'lucide-react'
+import { AtSign, Landmark, Wallet } from 'lucide-react'
 
 export type RecipientMode = 'name' | 'address' | 'bank' | 'crypto'
 
@@ -6,7 +6,6 @@ const MODES: { id: RecipientMode; label: string; Icon: typeof AtSign }[] = [
   { id: 'name', label: 'Nan name', Icon: AtSign },
   { id: 'address', label: 'Address', Icon: Wallet },
   { id: 'bank', label: 'Bank', Icon: Landmark },
-  { id: 'crypto', label: 'Crypto', Icon: Network },
 ]
 
 /** Chooses how the recipient is entered on the Send screen. Uses the shared --nan-* theme variables. */
