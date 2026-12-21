@@ -54,8 +54,8 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
   const person = cp ? (contacts.find(c => c.address.toLowerCase() === cp.toLowerCase())?.name ?? (nanName || shortName(cp))) : ''
   const title = person && !swapLike ? `${item.sign === '+' ? 'From' : 'To'} ${person}` : person || label(item)
   const when = whenLabel(item.timestamp)
-  // "To …" and "From …" already say what happened, so the line under them is just the date and time (no cut-off text).
-  const sub = person && !swapLike ? when : [label(item), when].join(' · ')
+  // Under the name: what it was (Payment sent, Payment received, Token swap). The date and time sit on the right so nothing is cut off.
+  const sub = label(item)
   const amountText = (fmt ?? formatAmount)(item)
   const inc = item.sign === '+'
   const good = C.isDark ? '#3DD68C' : '#159B59', bad = C.isDark ? '#FF7A85' : '#DC4652'
@@ -65,7 +65,7 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
     <button
       onClick={onClick}
       className="nan-home-hit"
-      aria-label={`${title}, ${amountText}, ${statusText}, ${sub}. Open details`}
+      aria-label={`${title}, ${amountText}, ${statusText}, ${sub}, ${when}. Open details`}
       style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 10, minHeight: compact ? 'clamp(46px, 6.4dvh, 56px)' : 54, padding: compact ? '4px 0' : '7px 0', textAlign: 'left',
         background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', fontFamily: F, cursor: 'pointer',
@@ -79,12 +79,12 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
         <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, lineHeight: '19px', ...ellipsis }}>{title}</span>
         <span style={{ display: 'block', fontSize: 12.5, color: C.t2, lineHeight: '17px', ...NUM, ...ellipsis }}>{sub}</span>
       </span>
-      {/* Amount in green or red; the status shows only when it is not done */}
+      {/* Amount in green or red, with the date and time under it (and the status when it is not done) */}
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
         <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: '19px', whiteSpace: 'nowrap', color: swapLike ? C.text : inc ? good : bad, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
           {amountText}
         </span>
-        {st !== 'done' && <span style={{ fontSize: 12, lineHeight: '17px', color: C.t2 }}>{statusText}</span>}
+        <span style={{ fontSize: 12, lineHeight: '17px', color: C.t2, whiteSpace: 'nowrap', ...NUM }}>{st === 'done' ? when : `${statusText} · ${when}`}</span>
       </span>
     </button>
   )
