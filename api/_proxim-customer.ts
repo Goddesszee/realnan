@@ -359,5 +359,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'card-close': return res.status(200).json((await proximRequest(`/global/cards/${cardId}?userId=${uid}`, { method: 'DELETE' })).data)
     }
     return fail(res, 400, 'unknown_action', 'Unknown action.')
-  } catch (e) { return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'net-withdraw'].includes(action)) }
+  } catch (e) {
+    // The partner could not find the wallet we hold for this person: say so, with the kind of id we hold (never its value), so it can be traced.
+    if (e instanceof ProximError && /wallet.*not found|not found.*wallet/i.test(e.message)) {
+      console.warn(`[proxim-customer] wallet not found for ${action}; id is ${typeof uid}, ${String(uid).length} chars`)
+      return fail(res, 404, 'wallet_not_found', `We could not find your payments account (id: ${typeof uid}, ${String(uid).length} characters). Please try again, or contact support.`)
+    }
+    return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'net-withdraw'].includes(action))
+  }
 }

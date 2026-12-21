@@ -25,10 +25,10 @@ export function BankAccountsList({ C, byCode, open, onChanged, verified, compact
         const a = byCode[code]
         // A global account Proxim has not issued, even though the person is verified, is not something they can set up.
         const unavailable = !a && code !== 'NGN' && !!verified
-        const isOpen = !onOpen && expanded === code && (!!a || !unavailable)
+        const isOpen = (!onOpen || (!!compact && !!a)) && expanded === code && (!!a || !unavailable)
         return (
           <div key={code} style={{ borderTop: i ? `1px solid ${C.bdr}` : 'none' }}>
-            <button onClick={() => (unavailable ? undefined : onOpen ? onOpen(code) : setExpanded(isOpen ? '' : code))} className="nan-home-hit"
+            <button onClick={() => (unavailable ? undefined : onOpen && (!compact || !a) ? onOpen(code) : setExpanded(isOpen ? '' : code))} className="nan-home-hit"
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', minHeight: 68, boxSizing: 'border-box', border: 'none', background: 'none', textAlign: 'left', fontFamily: F, color: C.text }}>
               <span style={{ width: 40, height: 40, borderRadius: 20, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>{currencyFlag(code)}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
