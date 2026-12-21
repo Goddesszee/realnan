@@ -212,7 +212,7 @@ export function NetworksPage({ mode }: { mode: 'deposit' | 'withdraw' }) {
             )}
             {amount && !amountOk && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>The smallest withdrawal is 0.50 USDC.</div>}
             {short && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>Your payout wallet has ${fmt(bal?.arc ?? 0)}.</div>}
-            <PinInput value={pin} onChange={setPin} label="Wallet PIN" />
+            <PinInput value={pin} onChange={setPin} label="Payments PIN" />
             {error && <Err text={error} />}
             <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || short || !/^\d{6}$/.test(pin)}>{busy ? 'Sending…' : `Withdraw to ${chain}`}</Btn>
           </Card>
