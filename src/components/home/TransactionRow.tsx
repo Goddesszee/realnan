@@ -2,9 +2,8 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM, ellipsis, shortName } from './shared'
 import { label } from './RecentActivity'
-import { TokenLogo } from '../ui/TokenLogo'
 import { activityToken } from '../../lib/activity-token'
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useCounterpartyName } from '../../hooks/useCounterpartyName'
 
@@ -46,7 +45,6 @@ export function whenLabel(ts: Date | string | number): string {
 
 /** One transaction line. Used in the balance card and on the full Transactions page. */
 export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean; /** Tighter row for the Home preview: status pill only, no local-currency line. */ compact?: boolean }) {
-  const token = tokenOf(item)
   const swapLike = item.type === 'swap' || item.type === 'bridge'
   const st = txStatus(item)
   const contacts = useAppStore(s => s.contacts)
@@ -58,7 +56,6 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
   const when = whenLabel(item.timestamp)
   const sub = [label(item), when].join(' · ')
   const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Done'
-  const statusColor = st === 'pending' ? C.gold : st === 'failed' ? C.red : C.green
   return (
     <button
       onClick={onClick}
@@ -69,27 +66,20 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
         background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', fontFamily: F, cursor: 'pointer',
       }}
     >
-      <span style={{ position: 'relative', width: 34, height: 34, flexShrink: 0 }}>
-        <TokenLogo symbol={token} size={34} radius={17} />
-        {!swapLike && (
-          <span aria-hidden style={{ position: 'absolute', right: -3, bottom: -3, width: 16, height: 16, borderRadius: 8, border: `2px solid ${C.surf}`, boxSizing: 'border-box', background: st === 'failed' || item.sign !== '+' ? C.red : C.green, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {item.sign === '+' ? <ArrowDownLeft size={10} strokeWidth={3} /> : <ArrowUpRight size={10} strokeWidth={3} />}
-          </span>
-        )}
+      {/* One neutral icon for every row: the arrow says which way the money went */}
+      <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.surf2, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {swapLike ? <ArrowLeftRight size={17} strokeWidth={2} /> : item.sign === '+' ? <ArrowDownLeft size={17} strokeWidth={2} /> : <ArrowUpRight size={17} strokeWidth={2} />}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, lineHeight: '19px', ...ellipsis }}>{title}</span>
         <span style={{ display: 'block', fontSize: 12, color: C.t2, lineHeight: '17px', ...NUM, ...ellipsis }}>{sub}</span>
       </span>
-      {/* Right column mirrors the left: amount lines up with the name, status with the date. */}
+      {/* One colour for the amount; the status shows only when it is not done */}
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
-        <span style={{ fontSize: 14.5, fontWeight: 700, lineHeight: '19px', whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
+        <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: '19px', whiteSpace: 'nowrap', color: C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
           {formatAmount(item)}
         </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, lineHeight: '17px', color: statusColor }}>
-          <span aria-hidden style={{ width: 6, height: 6, borderRadius: 3, background: statusColor }} />
-          {statusText}
-        </span>
+        {st !== 'done' && <span style={{ fontSize: 12, lineHeight: '17px', color: C.t2 }}>{statusText}</span>}
       </span>
     </button>
   )

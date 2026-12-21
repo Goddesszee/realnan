@@ -27,13 +27,14 @@ interface Props {
   emptyText?: string
 }
 
-// Mixed tones like the reference: a light card, a charcoal card, a teal card, and a brand-blue card.
-// Soft diagonal shading stands in for the photo depth. No purple.
+// Money in is green, money out is red, the net change is brand blue. Nothing else.
+const GREEN_BG = 'linear-gradient(155deg, #22B45A 0%, #12853F 100%)'
+const RED_BG = 'linear-gradient(155deg, #EF5350 0%, #C62828 100%)'
 const TONES: Record<InsightTone, { Icon: ElementType; icon: string; bg: string; fg: string; soft: string }> = {
-  income: { Icon: ArrowDownLeft, icon: '#047857', bg: 'linear-gradient(155deg, #EDE7DB 0%, #D9CFBD 100%)', fg: '#1D1A14', soft: 'rgba(29,26,20,0.68)' },
-  spend:  { Icon: ArrowUpRight,  icon: '#C2410C', bg: 'linear-gradient(155deg, #2B2B31 0%, #131316 100%)', fg: '#FFFFFF', soft: 'rgba(255,255,255,0.72)' },
-  to:     { Icon: Send,          icon: '#0E6F77', bg: 'linear-gradient(155deg, #17808A 0%, #0B4F57 100%)', fg: '#FFFFFF', soft: 'rgba(255,255,255,0.78)' },
-  from:   { Icon: User,          icon: '#1E4E79', bg: 'linear-gradient(155deg, #D4E1EE 0%, #B7CBDF 100%)', fg: '#0F2236', soft: 'rgba(15,34,54,0.68)' },
+  income: { Icon: ArrowDownLeft, icon: '#12853F', bg: GREEN_BG, fg: '#FFFFFF', soft: 'rgba(255,255,255,0.85)' },
+  from:   { Icon: User,          icon: '#12853F', bg: GREEN_BG, fg: '#FFFFFF', soft: 'rgba(255,255,255,0.85)' },
+  spend:  { Icon: ArrowUpRight,  icon: '#C62828', bg: RED_BG,   fg: '#FFFFFF', soft: 'rgba(255,255,255,0.85)' },
+  to:     { Icon: Send,          icon: '#C62828', bg: RED_BG,   fg: '#FFFFFF', soft: 'rgba(255,255,255,0.85)' },
   net:    { Icon: TrendingUp,    icon: '#1677FF', bg: 'linear-gradient(155deg, #2A86FF 0%, #0F5FD6 100%)', fg: '#FFFFFF', soft: 'rgba(255,255,255,0.8)' },
 }
 
