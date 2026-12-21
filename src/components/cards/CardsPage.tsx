@@ -5,13 +5,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAccount } from 'wagmi'
 import { Loader2 } from 'lucide-react'
-import { BackButton } from '../ui/BackButton'
 import { payerAddress } from '../../lib/ramp-fund'
 import { activateCustomer, callCustomer, CustomerError, fetchCustomerStatus, getToken } from '../../lib/proxim-customer'
 import { AccountsTab } from './AccountsTab'
 import { CardsTab } from './CardsTab'
 import { LockedAccounts, LockedCards } from './Locked'
-import { BLUE, BDR, Btn, Card, Err, F, SURF, T2, T3, TEXT, errText, field } from './ui'
+import { BLUE, Btn, Card, Err, F, T2, T3, TEXT, errText, field } from './ui'
 
 type Tab = 'cards' | 'accounts'
 
@@ -65,14 +64,21 @@ export function CardsPage({ initialTab = 'cards' }: { initialTab?: Tab }) {
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
 
   return (
-    <div style={{ width: '100%', fontFamily: F, paddingBottom: 96 }}>
-      <BackButton from="home" />
-      <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', marginBottom: 16 }}>Cards and accounts</div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-        {([['cards', 'Cards'], ['accounts', 'Accounts']] as const).map(([id, name]) => (
-          <button key={id} onClick={() => setTab(id)} aria-pressed={tab === id}
-            style={{ height: 44, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${tab === id ? BLUE : BDR}`, background: tab === id ? 'rgba(22,119,255,0.10)' : SURF, color: tab === id ? BLUE : T2 }}>{name}</button>
+    <div style={{
+      fontFamily: F, color: '#F5F5F5', background: '#0E0E10', margin: '-12px calc(-1 * max(16px, env(safe-area-inset-left))) -20px', padding: '14px 16px 110px', minHeight: 'calc(100% + 32px)', boxSizing: 'border-box',
+      ['--nan-surface' as string]: '#1C1C1F', ['--nan-surface2' as string]: '#26262A', ['--nan-bdr' as string]: '#2E2E33',
+      ['--nan-text' as string]: '#F5F5F5', ['--nan-text2' as string]: '#B4B4BC', ['--nan-text3' as string]: '#85858E',
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
+        <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em' }}>Cards</div>
+        <button onClick={() => setTab(tab === 'cards' ? 'accounts' : 'cards')} style={{ border: 'none', background: 'transparent', color: BLUE, fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>{tab === 'cards' ? 'Accounts' : 'Card'}</button>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 44, marginBottom: 18 }}>
+        {([['cards', 'Virtual Card'], ['accounts', 'Accounts']] as const).map(([id, name]) => (
+          <button key={id} onClick={() => setTab(id)} aria-pressed={tab === id} style={{ border: 'none', background: 'transparent', padding: '6px 2px 8px', cursor: 'pointer', fontFamily: F, fontSize: 18, fontWeight: 600, color: tab === id ? '#fff' : '#8A8A92', position: 'relative' }}>
+            {name}
+            {tab === id && <span style={{ position: 'absolute', left: '50%', bottom: 0, width: 26, height: 3, marginLeft: -13, borderRadius: 2, background: '#fff' }} />}
+          </button>
         ))}
       </div>
 

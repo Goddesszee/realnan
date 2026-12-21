@@ -1,13 +1,13 @@
-/** A virtual card drawn like a real one: black, with the NAN mark in NAN blue, balance, last four digits and the card network. */
+/** The virtual card: black with NAN blue, the NAN logo as it appears in the app header, and the card network. */
 import { Snowflake } from 'lucide-react'
-import { money } from '../../lib/proxim-customer'
+import NanLogo from '../ui/Logo'
 
 const NAN_BLUE = '#1677FF'
 
 /** Mastercard mark: two overlapping circles. The network shown on the card; change here if the issuer is different. */
-function Mastercard() {
+export function Mastercard({ width = 54 }: { width?: number }) {
   return (
-    <svg viewBox="0 0 48 30" width={46} height={29} role="img" aria-label="Mastercard">
+    <svg viewBox="0 0 48 30" width={width} height={width * 0.625} role="img" aria-label="Mastercard">
       <circle cx="17" cy="15" r="14" fill="#EB001B" />
       <circle cx="31" cy="15" r="14" fill="#F79E1B" />
       <path d="M24 3.7a14 14 0 0 1 0 22.6 14 14 0 0 1 0-22.6Z" fill="#FF5F00" />
@@ -15,35 +15,35 @@ function Mastercard() {
   )
 }
 
-export function CardVisual({ name, last4, balance, frozen, muted }: { name?: string; last4?: string; balance?: number; frozen?: boolean; single?: boolean; muted?: boolean }) {
+export function CardVisual({ single, frozen, muted }: { single?: boolean; frozen?: boolean; muted?: boolean }) {
   return (
     <div style={{
-      position: 'relative', overflow: 'hidden', borderRadius: 20, padding: '18px 20px', minHeight: 176, boxSizing: 'border-box', color: '#fff',
-      background: muted ? 'linear-gradient(135deg, #1F2937 0%, #374151 100%)' : 'linear-gradient(135deg, #000000 0%, #0B0B0F 55%, #15171C 100%)',
-      border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 10px 24px rgba(0,0,0,0.30)', fontFamily: "'Inter', -apple-system, sans-serif",
-      display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+      position: 'relative', overflow: 'hidden', width: '100%', aspectRatio: '1.586', borderRadius: 22, boxSizing: 'border-box', color: '#fff',
+      background: muted ? 'linear-gradient(135deg, #1B1B1F 0%, #2A2A30 100%)' : 'linear-gradient(140deg, #000000 0%, #07070A 50%, #101218 100%)',
+      border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 14px 30px rgba(0,0,0,0.45)', fontFamily: "'Inter', -apple-system, sans-serif",
     }}>
-      <div aria-hidden="true" style={{ position: 'absolute', right: -50, top: -50, width: 170, height: 170, borderRadius: '50%', background: `radial-gradient(circle, ${NAN_BLUE}40 0%, transparent 70%)` }} />
-      <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: NAN_BLUE }}>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width={15} height={22} aria-hidden="true">
-            <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill={NAN_BLUE} />
-            <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill={NAN_BLUE} />
-          </svg>
-          <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '0.05em' }}>NAN</span>
-        </div>
-        {name && <span style={{ fontSize: 12, opacity: 0.65, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>}
+      {/* NAN blue light sweeping across the card */}
+      <svg aria-hidden="true" viewBox="0 0 320 202" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+        <defs>
+          <linearGradient id="nan-sweep" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor={NAN_BLUE} stopOpacity="0" />
+            <stop offset="0.55" stopColor={NAN_BLUE} stopOpacity="0.55" />
+            <stop offset="1" stopColor="#5AA2FF" stopOpacity="0.9" />
+          </linearGradient>
+        </defs>
+        <path d="M0 202 C90 190 190 120 320 20 L320 110 C230 170 120 205 0 202 Z" fill="url(#nan-sweep)" opacity="0.5" />
+        <path d="M120 202 C200 185 270 130 320 70 L320 140 C275 175 215 200 150 202 Z" fill={NAN_BLUE} opacity="0.5" />
+      </svg>
+      <div style={{ position: 'absolute', left: 22, top: 20 }}>
+        <NanLogo size={30} color={NAN_BLUE} textColor="#FFFFFF" />
       </div>
-      <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <div>
-          <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em' }}>{balance === undefined ? '$0.00' : money(balance)}</div>
-          <div style={{ fontSize: 13, opacity: 0.65, marginTop: 2, letterSpacing: '0.08em' }}>•••• {last4 ?? '••••'}</div>
-        </div>
-        <Mastercard />
+      <div style={{ position: 'absolute', left: 22, bottom: 20, fontSize: 15, fontStyle: 'italic', fontWeight: 600, letterSpacing: '0.01em', color: 'rgba(255,255,255,0.9)' }}>
+        {single ? 'Single use card' : 'Virtual Card'}
       </div>
+      <div style={{ position: 'absolute', right: 20, bottom: 16 }}><Mastercard /></div>
       {frozen && (
-        <div style={{ position: 'absolute', inset: 0, background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontWeight: 700, fontSize: 15 }}>
-          <Snowflake size={18} color={NAN_BLUE} /> Frozen
+        <div style={{ position: 'absolute', inset: 0, background: 'rgba(8,10,16,0.68)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontWeight: 700, fontSize: 16 }}>
+          <Snowflake size={20} color={NAN_BLUE} /> Frozen
         </div>
       )}
     </div>

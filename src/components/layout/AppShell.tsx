@@ -596,10 +596,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const navActive = (id: string) => activeView === id
+  // The Cards page is dark, so the bar under it is dark too.
+  const darkNav = activeView === 'cards' || activeView === 'accounts'
 
   // Colour the phone's status bar to match the page: blue behind the Home header, plain elsewhere
   useEffect(() => {
-    const color = activeView === 'home' ? '#1677FF' : C.bg
+    const color = activeView === 'home' ? '#1677FF' : activeView === 'cards' || activeView === 'accounts' ? '#0E0E10' : C.bg
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(m => { m.content = color })
   }, [activeView, C.bg])
 
@@ -787,7 +789,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile bottom nav: compact, five items. */}
       <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{
-        flexShrink: 0, zIndex: 100, background: C.surf, borderTop: `1px solid ${C.bdr}`,
+        flexShrink: 0, zIndex: 100, background: darkNav ? '#141416' : C.surf, borderTop: `1px solid ${darkNav ? '#26262A' : C.bdr}`,
       }}>
         <div style={{ display: 'flex', maxWidth: 480, margin: '0 auto' }}>
           {[
@@ -807,11 +809,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 flex: 1, minWidth: 0, height: 54, minHeight: 0, padding: 0,
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
                 border: 'none', background: 'transparent', fontFamily: F,
-                color: active ? C.blue : C.t2,
+                color: darkNav ? (active ? '#FFFFFF' : '#8A8A92') : active ? C.blue : C.t2,
               }}
             >
               {/* Every tab uses the same selected look: the current one gets a soft pill behind its icon. */}
-              <span aria-hidden="true" style={{ width: 46, height: 28, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? C.blueDim : 'transparent', transition: 'background .15s' }}>
+              <span aria-hidden="true" style={{ width: 46, height: 28, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? (darkNav ? 'rgba(255,255,255,0.10)' : C.blueDim) : 'transparent', transition: 'background .15s' }}>
                 <Icon size={21} strokeWidth={active ? 2.3 : 1.8} />
               </span>
               <span style={{ fontSize: 10.5, fontWeight: active ? 700 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>

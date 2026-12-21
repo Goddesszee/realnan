@@ -1,0 +1,88 @@
+/** Sheets for the card wallet: add money to it and make a new card. */
+import { useEffect, useMemo, useState } from 'react'
+import { useAccount, useSwitchChain } from 'wagmi'
+import { toast } from 'sonner'
+import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
+import { useCircleTransaction } from '../../hooks/useCircleTransaction'
+import type { WagmiEnv } from '../../lib/agent-exec'
+import { callCustomer, money } from '../../lib/proxim-customer'
+import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
+
+export function FundSheet({ arc, test, onDone }: { arc: string; test: boolean; onDone: () => void }) {
+  const { address, chainId, connector } = useAccount()
+  const { switchChainAsync } = useSwitchChain()
+  const env: WagmiEnv = useMemo(() => ({ address, chainId, connector, switchChainAsync }), [address, chainId, connector, switchChainAsync])
+  const circleTx = useCircleTransaction()
+  const [amount, setAmount] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState('')
+  const [error, setError] = useState('')
+  if (test) return <div style={{ fontSize: 14, color: T2 }}>Test mode: adding money is switched off.</div>
+  const go = async () => {
+    setBusy(true); setError('')
+    try {
+      await sendUsdcOnArc({
+        to: arc, amount: formatUsdc(Number(amount)), env, notify: setProgress,
+        sendFromPinWallet: async (to, amt) => {
+          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC' })
+          if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
+          return hash
+        },
+      })
+      toast.success('Sent. Your card wallet updates shortly.')
+      onDone()
+    } catch (e) { setError(errText(e)) }
+    setBusy(false); setProgress('')
+  }
+  return (
+    <div>
+      {error && <Err text={error} />}
+      <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USDC" aria-label="Amount to add" style={field} />
+      {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
+      <Btn onClick={() => void go()} disabled={busy || !(Number(amount) > 0)}>{busy ? 'Sending…' : 'Add to card wallet'}</Btn>
+    </div>
+  )
+}
+
+export function NewCardSheet({ address, onDone }: { address: string; onDone: () => void }) {
+  const [form, setForm] = useState({ amount: '', name: '', pin: '', type: 'virtual' as 'virtual' | 'disposable' })
+  const [fee, setFee] = useState<{ feeUsd?: number; totalDebitUsd?: number } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const amt = Number(form.amount)
+    const t = setTimeout(() => {
+      if (!(amt >= 1)) { setFee(null); return }
+      callCustomer<{ quote?: { feeUsd?: number; totalDebitUsd?: number } }>(address, 'card-quote', { amountUsd: amt, kind: 'issue', cardType: form.type })
+        .then(r => setFee(r.quote ?? null)).catch(() => setFee(null))
+    }, 400)
+    return () => clearTimeout(t)
+  }, [address, form.amount, form.type])
+
+  const go = async () => {
+    setBusy(true); setError('')
+    try {
+      await callCustomer(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin })
+      toast.success('Card created')
+      onDone()
+    } catch (e) { setError(errText(e)) }
+    setBusy(false)
+  }
+  return (
+    <div>
+      {error && <Err text={error} />}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+        {([['virtual', 'Reusable'], ['disposable', 'Single use']] as const).map(([id, name]) => (
+          <button key={id} onClick={() => setForm(f => ({ ...f, type: id }))} aria-pressed={form.type === id}
+            style={{ height: 42, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${form.type === id ? BLUE : BDR}`, background: form.type === id ? 'rgba(22,119,255,0.14)' : 'transparent', color: form.type === id ? BLUE : T2 }}>{name}</button>
+        ))}
+      </div>
+      <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />
+      <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder="Amount to load in USD" aria-label="Amount" style={field} />
+      <input value={form.pin} onChange={e => setForm(f => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 12) }))} type="password" inputMode="numeric" autoComplete="off" placeholder="Your PIN" aria-label="PIN" style={field} />
+      {fee && <div style={{ marginBottom: 12 }}><Line k="Fee" v={money(fee.feeUsd)} /><Line k="Total" v={money(fee.totalDebitUsd)} /></div>}
+      <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= 1) || form.pin.length < 4}>{busy ? 'Creating…' : 'Create card'}</Btn>
+    </div>
+  )
+}

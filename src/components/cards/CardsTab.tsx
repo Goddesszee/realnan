@@ -1,29 +1,34 @@
-/** Cards tab: card wallet balance and funding, your cards, and a form to make a new one. */
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useAccount, useSwitchChain } from 'wagmi'
-import { toast } from 'sonner'
-import { formatUsdc, ARC_USDC, sendUsdcOnArc } from '../../lib/ramp-fund'
-import { useCircleTransaction } from '../../hooks/useCircleTransaction'
-import type { WagmiEnv } from '../../lib/agent-exec'
+/** Virtual card tab: the card, its number, the action buttons, and the card wallet. */
+import { useCallback, useEffect, useRef, useState, type ElementType } from 'react'
+import { ChevronRight, CircleDollarSign, CirclePlus, CreditCard, Plus, ReceiptText, Snowflake, Trash2 } from 'lucide-react'
 import { callCustomer, money, type VirtualCard } from '../../lib/proxim-customer'
-import { CardItem } from './CardItem'
-import { BLUE, BDR, Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
+import { CardVisual } from './CardVisual'
+import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet } from './CardSheets'
+import { Sheet } from './Sheet'
+import { FundSheet, NewCardSheet } from './WalletSheets'
+import { Err, F, MONO, T2, T3, TEXT, errText } from './ui'
+
+type Open = null | 'details' | 'topup' | 'history' | 'close' | 'new' | 'fund'
+const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money' }
+
+function Action({ Icon, label, onClick, disabled }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button onClick={onClick} disabled={disabled} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '6px 2px', border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.4 : 1, fontFamily: F }}>
+      <span style={{ width: 54, height: 54, borderRadius: 27, background: '#0F0F11', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={22} strokeWidth={1.9} /></span>
+      <span style={{ fontSize: 13, color: T2, textAlign: 'center', lineHeight: 1.25 }}>{label}</span>
+    </button>
+  )
+}
 
 export function CardsTab({ address, arc }: { address: string; arc: string }) {
-  const { address: wagmiAddress, chainId, connector } = useAccount()
-  const { switchChainAsync } = useSwitchChain()
-  const env: WagmiEnv = useMemo(() => ({ address: wagmiAddress, chainId, connector, switchChainAsync }), [wagmiAddress, chainId, connector, switchChainAsync])
-  const circleTx = useCircleTransaction()
-
   const [test, setTest] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
   const [cards, setCards] = useState<VirtualCard[] | null>(null)
+  const [index, setIndex] = useState(0)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState('')
-  const [fund, setFund] = useState('')
-  const [progress, setProgress] = useState('')
-  const [form, setForm] = useState({ amount: '', name: '', pin: '', type: 'virtual' as 'virtual' | 'disposable' })
-  const [fee, setFee] = useState<{ feeUsd?: number; totalDebitUsd?: number } | null>(null)
+  const [open, setOpen] = useState<Open>(null)
+  const [busy, setBusy] = useState(false)
+  const scroller = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
     try { const me = await callCustomer<{ environment?: string }>(address, 'me'); setTest(me.environment === 'test') } catch { /* shown below */ }
@@ -32,82 +37,85 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   }, [address])
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
 
-  // Show the fee for the amount typed
-  useEffect(() => {
-    const amt = Number(form.amount)
-    const t = setTimeout(() => {
-      if (!(amt >= 1)) { setFee(null); return }
-      callCustomer<{ quote?: { feeUsd?: number; totalDebitUsd?: number } }>(address, 'card-quote', { amountUsd: amt, kind: 'issue', cardType: form.type })
-        .then(r => setFee(r.quote ?? null)).catch(() => setFee(null))
-    }, 400)
-    return () => clearTimeout(t)
-  }, [address, form.amount, form.type])
+  const list = cards ?? []
+  const card = list[Math.min(index, Math.max(0, list.length - 1))]
+  const frozen = (c?: VirtualCard) => /block|freez|frozen/i.test(c?.status ?? '')
+  const done = () => { setOpen(null); void load() }
 
-  const addFunds = async () => {
-    setBusy('fund'); setError('')
-    try {
-      const tx = await sendUsdcOnArc({
-        to: arc, amount: formatUsdc(Number(fund)), env, notify: setProgress,
-        sendFromPinWallet: async (to, amount) => {
-          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount, tokenAddress: ARC_USDC, blockchain: 'ARC' })
-          if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
-          return hash
-        },
-      })
-      toast.success(tx ? 'Sent. Your card wallet updates shortly.' : 'Sent')
-      setFund('')
-      setTimeout(() => { void load() }, 8000)
-    } catch (e) { setError(errText(e)) }
-    setBusy(''); setProgress('')
+  const toggleFreeze = async () => {
+    if (!card) return
+    setBusy(true); setError('')
+    try { await callCustomer(address, frozen(card) ? 'card-unfreeze' : 'card-freeze', { cardId: card.cardId }); await load() } catch (e) { setError(errText(e)) }
+    setBusy(false)
   }
-
-  const issue = async () => {
-    setBusy('issue'); setError('')
-    try {
-      await callCustomer(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin })
-      toast.success('Card created')
-      setForm({ amount: '', name: '', pin: '', type: 'virtual' })
-      await load()
-    } catch (e) { setError(errText(e)) }
-    setBusy('')
-  }
+  const onScroll = () => { const el = scroller.current; if (el && el.clientWidth) setIndex(Math.round(el.scrollLeft / el.clientWidth)) }
 
   return (
     <div>
       {error && <Err text={error} />}
 
-      <Card>
-        <div style={label}>Card wallet</div>
-        <div style={{ fontSize: 26, fontWeight: 800, color: TEXT, marginBottom: 4 }}>{balance === null ? '-' : money(balance)}</div>
-        <div style={{ fontSize: 12, color: T3, marginBottom: 12 }}>USDC on Arc. Cards are paid from here.</div>
-        {test ? <div style={{ fontSize: 13, color: T2 }}>Test mode: adding money is switched off.</div> : (
-          <>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input value={fund} onChange={e => setFund(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USDC" aria-label="Amount to add" style={{ ...field, marginBottom: 0, flex: 1 }} />
-              <Btn small onClick={() => void addFunds()} disabled={busy === 'fund' || !(Number(fund) > 0)}>{busy === 'fund' ? 'Sending…' : 'Add'}</Btn>
-            </div>
-            {progress && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>{progress}</div>}
-          </>
-        )}
-      </Card>
-
-      {(cards ?? []).map(c => <CardItem key={c.cardId} address={address} card={c} test={test} onChanged={() => void load()} />)}
-      {cards !== null && cards.length === 0 && !error && <div style={{ fontSize: 14, color: T3, textAlign: 'center', margin: '8px 0 16px', fontFamily: F }}>No cards yet</div>}
-
-      <Card>
-        <div style={label}>New card</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
-          {([['virtual', 'Reusable'], ['disposable', 'Single use']] as const).map(([id, name]) => (
-            <button key={id} onClick={() => setForm(f => ({ ...f, type: id }))} aria-pressed={form.type === id}
-              style={{ height: 40, borderRadius: 10, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, border: `1px solid ${form.type === id ? BLUE : BDR}`, background: form.type === id ? 'rgba(22,119,255,0.10)' : 'transparent', color: form.type === id ? BLUE : T2 }}>{name}</button>
+      {/* The card */}
+      {list.length > 0 ? (
+        <div ref={scroller} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', gap: 12, margin: '0 -2px', padding: '4px 2px 10px' }}>
+          {list.map(c => (
+            <div key={c.cardId} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}><CardVisual single={c.cardType === 'disposable'} frozen={frozen(c)} /></div>
           ))}
         </div>
-        <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />
-        <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder="Amount to load in USD" aria-label="Amount" style={field} />
-        <input value={form.pin} onChange={e => setForm(f => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 12) }))} type="password" inputMode="numeric" autoComplete="off" placeholder="Your PIN" aria-label="PIN" style={field} />
-        {fee && <div style={{ marginBottom: 12 }}><Line k="Fee" v={money(fee.feeUsd)} /><Line k="Total" v={money(fee.totalDebitUsd)} /></div>}
-        <Btn onClick={() => void issue()} disabled={busy === 'issue' || !(Number(form.amount) >= 1) || form.pin.length < 4}>{busy === 'issue' ? 'Creating…' : 'Create card'}</Btn>
-      </Card>
+      ) : (
+        <div style={{ padding: '4px 0 10px' }}><CardVisual muted /></div>
+      )}
+      {list.length > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 12 }}>
+          {list.map((c, i) => <span key={c.cardId} style={{ width: 6, height: 6, borderRadius: 3, background: i === index ? 'var(--nan-blue)' : '#3A3A41' }} />)}
+        </div>
+      )}
+
+      {/* Number pill: tap to see the full details */}
+      {card ? (
+        <>
+          <button onClick={() => setOpen('details')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '6px auto 0', padding: '12px 22px', borderRadius: 16, border: 'none', background: '#232327', color: TEXT, fontFamily: MONO, fontSize: 17, letterSpacing: '0.06em', cursor: 'pointer' }}>
+            •••• •••• •••• {card.last4 ?? '••••'} <ChevronRight size={16} color={T3} />
+          </button>
+          <div style={{ textAlign: 'center', fontSize: 13, color: T2, margin: '10px 0 18px', fontFamily: F }}>{money(card.availableUsd)} available{card.cardName ? ` · ${card.cardName}` : ''}</div>
+        </>
+      ) : (
+        cards !== null && (
+          <div style={{ textAlign: 'center', margin: '8px 0 18px' }}>
+            <button onClick={() => setOpen('new')} style={{ padding: '12px 24px', borderRadius: 16, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Create your first card</button>
+          </div>
+        )
+      )}
+
+      {/* Actions */}
+      <div style={{ background: '#1C1C1F', borderRadius: 22, padding: '14px 8px 10px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 10, marginBottom: 16 }}>
+        <Action Icon={CreditCard} label="Details" onClick={() => setOpen('details')} disabled={!card} />
+        <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
+        <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} />
+        <Action Icon={ReceiptText} label="Transactions" onClick={() => setOpen('history')} disabled={!card} />
+        <Action Icon={Trash2} label="Close card" onClick={() => setOpen('close')} disabled={!card} />
+        <Action Icon={CirclePlus} label="New card" onClick={() => setOpen('new')} />
+      </div>
+
+      {/* Card wallet */}
+      <button onClick={() => setOpen('fund')} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '16px 18px', borderRadius: 20, border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: F, color: '#fff', background: 'linear-gradient(120deg, #0B5FFF 0%, #1677FF 55%, #5AA2FF 100%)' }}>
+        <span style={{ width: 44, height: 44, borderRadius: 22, background: 'rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><CircleDollarSign size={24} /></span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: 'block', fontSize: 13, opacity: 0.85 }}>Card wallet</span>
+          <span style={{ display: 'block', fontSize: 22, fontWeight: 800 }}>{balance === null ? '-' : money(balance)}</span>
+        </span>
+        <span style={{ fontSize: 13, fontWeight: 700, background: '#000', borderRadius: 999, padding: '8px 14px' }}>Add money</span>
+      </button>
+
+      {open && (
+        <Sheet title={TITLES[open]} onClose={() => setOpen(null)}>
+          {open === 'details' && card && <DetailsSheet address={address} card={card} />}
+          {open === 'topup' && card && <TopUpSheet address={address} card={card} onDone={done} />}
+          {open === 'history' && card && <HistorySheet address={address} card={card} />}
+          {open === 'close' && card && <CloseSheet address={address} card={card} onDone={() => { setIndex(0); done() }} />}
+          {open === 'new' && <NewCardSheet address={address} onDone={done} />}
+          {open === 'fund' && <FundSheet arc={arc} test={test} onDone={() => { setOpen(null); setTimeout(() => { void load() }, 8000) }} />}
+        </Sheet>
+      )}
     </div>
   )
 }

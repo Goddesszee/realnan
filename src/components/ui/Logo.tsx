@@ -6,9 +6,11 @@ interface LogoProps {
   size?: number
   showText?: boolean
   color?: string
+  /** Wordmark colour. Defaults to the page text colour; use white on dark surfaces such as the card. */
+  textColor?: string
 }
 
-export function NanLogo({ size = 30, showText = true, color = 'var(--nan-blue)' }: LogoProps) {
+export function NanLogo({ size = 30, showText = true, color = 'var(--nan-blue)', textColor = 'var(--nan-text)' }: LogoProps) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <div style={{
@@ -22,7 +24,7 @@ export function NanLogo({ size = 30, showText = true, color = 'var(--nan-blue)' 
         </svg>
       </div>
       {showText && (
-        <span style={{ fontWeight: 800, fontSize: size * 0.57, letterSpacing: '-0.04em', color: 'var(--nan-text)', fontFamily: FONT }}>
+        <span style={{ fontWeight: 800, fontSize: size * 0.57, letterSpacing: '-0.04em', color: textColor, fontFamily: FONT }}>
           nan
         </span>
       )}

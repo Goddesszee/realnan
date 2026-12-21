@@ -1,17 +1,13 @@
 /** What each tab looks like before the wallet is set up: the real layout with a single button to begin. */
 import { Landmark, Globe } from 'lucide-react'
 import { CardVisual } from './CardVisual'
-import { Btn, Card, F, T2, T3, TEXT } from './ui'
+import { Btn, F, T3, TEXT } from './ui'
 
 export function LockedCards({ onStart, label, disabled }: { onStart: () => void; label: string; disabled?: boolean }) {
   return (
     <div>
-      <div style={{ marginBottom: 14 }}><CardVisual name="Your NAN card" muted={disabled} /></div>
-      <Card>
-        <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, marginBottom: 4, fontFamily: F }}>Spend USDC anywhere online</div>
-        <div style={{ fontSize: 13, color: T2, marginBottom: 14 }}>Make a virtual USD card in seconds, add money, freeze it any time.</div>
-        <Btn onClick={onStart} disabled={disabled}>{label}</Btn>
-      </Card>
+      <div style={{ marginBottom: 14 }}><CardVisual muted={disabled} /></div>
+      <Btn onClick={onStart} disabled={disabled}>{label}</Btn>
     </div>
   )
 }
