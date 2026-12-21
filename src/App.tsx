@@ -69,6 +69,7 @@ const ActivityPage = lazyWithReload('activityPage', () => import('./components/p
 const SettingsPage = lazyWithReload('settingsPage', () => import('./components/pages/SettingsPage').then(m => ({ default: m.SettingsPage })))
 const OnrampPage = lazyWithReload('onrampPage', () => import('./components/pages/OnrampPage').then(m => ({ default: m.OnrampPage })))
 const SendAbroadPage = lazyWithReload('sendAbroadPage', () => import('./components/pages/SendAbroadPage').then(m => ({ default: m.SendAbroadPage })))
+const NetworksPage = lazyWithReload('networksPage', () => import('./components/pages/NetworksPage').then(m => ({ default: m.NetworksPage })))
 const FaucetPage = lazyWithReload('faucetPage', () => import('./components/pages/FaucetPage').then(m => ({ default: m.FaucetPage })))
 const AdminDashboard = lazyWithReload('adminDashboard', () => import('./components/pages/AdminDashboard').then(m => ({ default: m.AdminDashboard })))
 const GatewayPage = lazyWithReload('gatewayPage', () => import('./components/pages/GatewayPage').then(m => ({ default: m.GatewayPage })))
@@ -356,6 +357,7 @@ export default function App() {
         {activeView === 'wallet' && <WalletPage />}
         {activeView === 'send' && <WalletPage initialSubView="send" />}
         {activeView === 'send-abroad' && <SendAbroadPage />}
+        {activeView === 'networks' && <NetworksPage />}
         {activeView === 'receive' && <WalletPage initialSubView="receive" />}
         {activeView === 'agent' && <AgentPage />}
         {activeView === 'agent-wallet' && <AgentWalletExperience />}

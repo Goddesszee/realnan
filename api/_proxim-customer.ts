@@ -128,8 +128,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     switch (action) {
       case 'me': return res.status(200).json({ success: true, arcAddress: c.arc, environment: proximEnvironment() })
       case 'balance': {
-        const r = await get<{ totalUsdc?: number; arcUsdc?: number }>(`/wallets/${uid}/balance`)
-        return res.status(200).json({ success: true, arcUsdc: Number(r.arcUsdc ?? r.totalUsdc ?? 0) })
+        const r = await get<{ totalUsdc?: number; arcUsdc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number }>(`/wallets/${uid}/balance`)
+        return res.status(200).json({ success: true, arcUsdc: Number(r.arcUsdc ?? r.totalUsdc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0) })
       }
 
       // naira: identity (BVN / NIN) and the dedicated account
@@ -179,6 +179,38 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!['identity', 'proof_of_address'].includes(key) || !/^(image\/(jpeg|png)|application\/pdf)$/.test(fileType)) return fail(res, 400, 'bad_request', 'Upload a JPG, PNG or PDF.')
         if (!fileBase64 || fileBase64.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(fileBase64)) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
         return res.status(200).json(await post('/global/kyc/documents', { userId: uid, key, fileType, fileBase64, submit: b.submit === true }))
+      }
+
+      // deposits from, and withdrawals to, other networks
+      case 'net-deposit-info': {
+        const [addresses, evm, chains] = await Promise.all([
+          get(`/wallets/${uid}/addresses`).catch(() => null),
+          get(`/deposits/crypto/address/${uid}`).catch(() => null),
+          get('/deposits/crypto/chains').catch(() => null),
+        ])
+        return res.status(200).json({ success: true, addresses, evm, chains, arc: c.arc })
+      }
+      case 'net-sweep': {
+        if (!(await allow(`sw:${uid}`, 12, 3600))) return fail(res, 429, 'rate_limited', 'Please wait a little before checking again.')
+        return res.status(200).json(await post('/deposits/crypto/sweep', { userId: uid }))
+      }
+      case 'net-supported': return res.status(200).json(await get('/bridge/supported').catch(() => ({})))
+      case 'net-withdraw': {
+        const chain = str(b.chain, 24), to = str(b.destinationAddress, 100), pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
+        const rawAmt = typeof b.amountUsdc === 'number' ? String(b.amountUsdc) : str(b.amountUsdc, 20)
+        if (!/^[A-Za-z][A-Za-z ]{1,23}$/.test(chain)) return fail(res, 400, 'bad_request', 'Choose a network.')
+        const isSolana = /^solana$/i.test(chain)
+        if (isSolana ? !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(to) : !ADDR.test(to)) return fail(res, 400, 'bad_address', isSolana ? 'That is not a valid Solana address.' : 'That is not a valid address for this network.')
+        if (!/^\d{1,7}(\.\d{1,6})?$/.test(rawAmt) || Number(rawAmt) < 0.5 || Number(rawAmt) > 100_000) return fail(res, 400, 'bad_request', 'The smallest amount is 0.50 USDC.')
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        if (!(await allow(`nw:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many withdrawals. Please try again later.')
+        const amountUsdc = Number(rawAmt)
+        // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
+        if (/^arc$/i.test(chain)) {
+          return res.status(200).json(await post('/transfers', { fromUserId: uid, toAddress: to, amountUsdc, pin }, `xfer_nan_${uid}_${attempt}`))
+        }
+        return res.status(200).json(await post('/bridge/transfer', { userId: uid, pin, destinationChain: chain, destinationAddress: to, amountUsdc }, `bridge_nan_${uid}_${attempt}`))
       }
 
       // international payouts in every currency Proxim supports (paid from the person's Proxim wallet)
@@ -264,5 +296,5 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'card-close': return res.status(200).json((await proximRequest(`/global/cards/${cardId}?userId=${uid}`, { method: 'DELETE' })).data)
     }
     return fail(res, 400, 'unknown_action', 'Unknown action.')
-  } catch (e) { return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send'].includes(action)) }
+  } catch (e) { return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'net-withdraw'].includes(action)) }
 }

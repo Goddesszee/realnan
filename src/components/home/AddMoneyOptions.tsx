@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ElementType } from 'react'
 import { toast } from 'sonner'
 import { QRCodeSVG } from 'qrcode.react'
-import { Check, ChevronDown, ChevronRight, Copy, CreditCard, Landmark, QrCode } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Copy, CreditCard, Landmark, Network, QrCode } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, MONO, ellipsis } from './shared'
 
@@ -75,6 +75,7 @@ export function AddMoneyOptions({ C, address, bankAvailable, onGo, onBank, agent
         onClick={() => (onBank ? onBank() : onGo('naira-in'))}
       />}
       <Row C={C} Icon={CreditCard} title="Buy with card" sub="Debit or credit card, powered by Circle" onClick={() => onGo('onramp')} />
+      {!agent && <Row C={C} Icon={Network} title="From another network" sub="Base, Arbitrum, Ethereum, Solana and more" onClick={() => onGo('networks')} />}
       <Row
         C={C} Icon={QrCode} title="Receive crypto" sub={agent ? 'Your Agent Wallet address and QR code' : 'Your wallet address and QR code'}
         expanded={receiveOpen} onClick={() => setReceiveOpen(o => !o)}

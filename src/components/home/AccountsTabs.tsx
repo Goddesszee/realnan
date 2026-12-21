@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Banknote, ChevronRight, Coins, Gift, Layers } from 'lucide-react'
+import { Banknote, ChevronRight, Coins, Gift, Layers, Network } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { BANK_CURRENCIES, BANK_TITLES } from '../../hooks/useProximAccounts'
@@ -24,6 +24,8 @@ interface Props {
   other: { networks: number; totalUsd: string }
   onOtherChains: () => void
   onRewards: () => void
+  /** Deposit from or withdraw to other networks. */
+  onNetworks?: () => void
 }
 
 const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -52,7 +54,7 @@ const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
 )
 
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
-export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, local, onLocal, other, onOtherChains, onRewards }: Props) {
+export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, local, onLocal, other, onOtherChains, onRewards, onNetworks }: Props) {
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
   const held = BANK_CURRENCIES.filter(c => byCode[c])
   const rest = BANK_CURRENCIES.filter(c => !byCode[c])
@@ -125,6 +127,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
             ))}
             <Row C={C} icon={disc(Layers)} title="Other chains" sub={`${other.networks} ${other.networks === 1 ? 'network' : 'networks'}`} onClick={onOtherChains}
               right={isLoading ? '…' : mask(`$${other.totalUsd}`)} />
+            {onNetworks && <Row C={C} icon={disc(Network)} title="Other networks" sub="Deposit or withdraw on Base, Solana and more" onClick={onNetworks} />}
             <Row C={C} icon={disc(Gift)} title="Rewards" sub="USDC" onClick={onRewards} right={<span style={{ fontSize: 14, color: C.blue }}>View</span>} />
           </div>
         </>

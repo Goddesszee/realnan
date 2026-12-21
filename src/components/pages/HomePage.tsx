@@ -356,6 +356,7 @@ export function HomePage() {
             other={{ networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
             onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
             onRewards={() => { setAccountsOpen(false); setRewardsOpen(true) }}
+            onNetworks={() => { setAccountsOpen(false); setActiveView('networks') }}
           />
         </AccountsSheet>
       )}

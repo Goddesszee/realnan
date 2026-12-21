@@ -122,3 +122,33 @@ test('only the sender can follow a payout', async () => {
   const quote = await call({ action: 'payout-quote', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: 50 })
   expect(quote.code).toBe(200)
 })
+
+test('a withdrawal to another network is bridged with the server user id, and Arc goes by transfer', async () => {
+  const token = await activate()
+  const base = { action: 'net-withdraw', address: ME, token, destinationAddress: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e', amountUsdc: '12.5', pin: '482910', attemptId: 'd'.repeat(20), userId: 5 }
+  expect((await call({ ...base, chain: 'Base' })).code).toBe(200)
+  const bridge = calls.filter(c => c.url.endsWith('/bridge/transfer')).at(-1)
+  expect(bridge?.body).toMatchObject({ userId: -777, destinationChain: 'Base', amountUsdc: 12.5, pin: '482910' })
+  expect((await call({ ...base, chain: 'Arc', attemptId: 'e'.repeat(20) })).code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/transfers')).at(-1)?.body).toMatchObject({ fromUserId: -777, amountUsdc: 12.5 })
+})
+
+test('a withdrawal with a wrong address, a tiny amount, no PIN or an odd chain is refused before Proxim is called', async () => {
+  const token = await activate()
+  const ok = { action: 'net-withdraw', address: ME, token, chain: 'Base', destinationAddress: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e', amountUsdc: '5', pin: '482910', attemptId: 'f'.repeat(20) }
+  const before = calls.length
+  expect((await call({ ...ok, destinationAddress: 'not-an-address' })).code).toBe(400)
+  expect((await call({ ...ok, chain: 'Solana' })).code).toBe(400)
+  expect((await call({ ...ok, amountUsdc: '0.1' })).code).toBe(400)
+  expect((await call({ ...ok, pin: '1' })).code).toBe(400)
+  expect((await call({ ...ok, chain: '../x' })).code).toBe(400)
+  expect(calls.slice(before).some(c => c.url.endsWith('/bridge/transfer') || c.url.endsWith('/transfers'))).toBe(false)
+})
+
+test('deposit info and the sweep use the server user id', async () => {
+  const token = await activate()
+  expect((await call({ action: 'net-deposit-info', address: ME, token })).code).toBe(200)
+  expect(calls.some(c => c.url.endsWith('/deposits/crypto/address/-777'))).toBe(true)
+  expect((await call({ action: 'net-sweep', address: ME, token })).code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/deposits/crypto/sweep')).at(-1)?.body).toMatchObject({ userId: -777 })
+})
