@@ -10,6 +10,7 @@
     "start": "bun run server/index.ts",
     "server": "bun run server/index.ts",
     "deploy:self": "bun run ./scripts/self-deploy.ts",
+    "proxim:check": "bun run ./scripts/proxim-check.ts",
     "compass:deploy": "bun run ./scripts/compass-deploy.ts",
     "fetch:abi": "bun run ./scripts/fetch-abi.ts",
     "lint": "oxlint --type-aware src scripts --fix; s=$?; oxlint --fix .; exit $((s>0?s:$?))",

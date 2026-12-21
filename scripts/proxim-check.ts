@@ -1,0 +1,56 @@
+/**
+ * proxim-check: tells you whether the Proxim connection is ready, in test or live mode.
+ *
+ *   bun run proxim:check            read-only checks
+ *   bun run proxim:check --ping     also asks Proxim to send a test webhook to the URL set on the key
+ *
+ * It never moves money and never prints the key. The mode comes from the key itself:
+ * a prx_test_ key is the sandbox, a prx_live_ key is live. Nothing else changes when you go live.
+ */
+import { normalizeCorridors } from '../src/lib/proxim-payouts'
+import { ProximError, proximConfigured, proximEnvironment, proximRequest } from '../api/_proxim'
+
+type Row = { name: string; ok: boolean; note: string }
+const rows: Row[] = []
+const add = (name: string, ok: boolean, note = '') => { rows.push({ name, ok, note }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${note ? `  ${note}` : ''}`) }
+const has = (...names: string[]) => names.some(n => !!process.env[n])
+
+async function check(name: string, fn: () => Promise<string>) {
+  try { add(name, true, await fn()) } catch (e) {
+    add(name, false, e instanceof ProximError ? `${e.status} ${e.code}: ${e.message}` : e instanceof Error ? e.message : 'failed')
+  }
+}
+
+const env = proximEnvironment()
+console.log(`\nProxim readiness (${env === 'none' ? 'no key' : env === 'live' ? 'LIVE key' : 'sandbox key'})\n`)
+
+add('PROXIM_API_KEY is set', proximConfigured(), proximConfigured() ? '' : 'add it to the server environment (never to the repo)')
+add('Key is a prx_test_ or prx_live_ key', env !== 'none')
+add('Redis is configured (orders, card access, webhook events)', has('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL', 'REDIS_KV_REST_API_URL', 'KV_REDIS_URL') && has('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'REDIS_KV_REST_API_TOKEN'), 'needed for on/off-ramp orders')
+add('Naira screens are on', process.env.VITE_NAIRA_RAMP !== 'off', process.env.VITE_NAIRA_RAMP === 'off' ? 'VITE_NAIRA_RAMP=off hides them' : '')
+
+if (proximConfigured()) {
+  await check('Key accepted (auth/me)', async () => {
+    const d = (await proximRequest<Record<string, unknown>>('/auth/me')).data
+    const scopes: unknown = d.scopes ?? (d.key as Record<string, unknown> | undefined)?.scopes 
+    return Array.isArray(scopes) ? `scopes: ${scopes.join(', ')}` : ''
+  })
+  await check('Off-ramp: live USDC to NGN rate', async () => { await proximRequest('/offramp/rates'); return '' })
+  await check('Naira banks list (bank picker)', async () => {
+    const d = (await proximRequest<{ banks?: unknown[] }>('/naira/banks?search=gt')).data
+    return `${Array.isArray(d.banks) ? d.banks.length : '?'} match(es) for "gt"`
+  })
+  await check('Send abroad: currencies and rails (global/corridors)', async () => {
+    const list = normalizeCorridors((await proximRequest('/global/corridors')).data)
+    if (!list.length) throw new Error('0 currencies understood: send the raw answer to the developer')
+    return `${list.length} currencies, e.g. ${list.slice(0, 6).map(c => c.code).join(', ')}`
+  })
+  await check('Webhook delivery log reachable', async () => { await proximRequest('/webhooks/deliveries?limit=1'); return '' })
+  if (process.argv.includes('--ping')) await check('Webhook test ping sent', async () => { await proximRequest('/webhooks/test', { method: 'POST', body: {} }); return 'check the admin Proxim tab for a 200' })
+}
+
+const failed = rows.filter(r => !r.ok)
+console.log(`\n${failed.length ? `${failed.length} check(s) need attention.` : 'All checks passed.'}`)
+if (env === 'test') console.log('Sandbox key: orders and payouts are simulated. Swap in a prx_live_ key in Production when you go live.')
+if (env === 'live') console.log('Live key: run the small live tests in docs/proxim-go-live.md before announcing.')
+process.exit(failed.length ? 1 : 0)

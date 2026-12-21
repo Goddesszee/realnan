@@ -6,8 +6,12 @@ What NAN uses from Proxim, and what must be set before real money moves.
 - Add money with naira: one-time bank account, USDC arrives in the wallet (`/api/proxim-onramp`).
 - Send to bank: Proxim bank payout, paid with a USDC transfer on Arc (`/api/naira-ramp`).
 - Cards and accounts: card wallet, virtual USD cards, naira account, USD/GBP/EUR/CAD/AED accounts (`/api/proxim-customer`).
+- Send abroad: bank and mobile-money payouts in every currency Proxim supports (`global/corridors`, quote, PIN-confirmed payout, status), paid from the person's Proxim wallet (`payout-*` actions in `/api/proxim-customer`).
 - Webhook receiver with signature check (`/api/proxim/webhook`) and the admin Proxim tab (`/api/admin/proxim`).
 - All of it runs inside the existing 12 Vercel functions (`api/misc.ts`, `api/community.ts`). Adding a new file under `api/` that does not start with `_` would break the Hobby plan limit.
+
+## Check the connection any time
+`bun run proxim:check` is read-only. It reports whether the key is set and whether it is a test or live key, that Redis is configured, and that Proxim answers for rates, banks, currencies and webhooks. Add `--ping` to send a test webhook. Run it once with the sandbox key now, and again with the live key before you announce. Going live is only a key swap: test or live mode is read from the `prx_test_` or `prx_live_` prefix, so no code or flag changes.
 
 ## Before going live
 1. Proxim portal, live key (`prx_live_`): scopes `onramp`, `offramp`, `wallets`, `virtual_cards`, `global_payouts` (add `checkout`, `invoices` only if you use them).
@@ -26,6 +30,7 @@ What NAN uses from Proxim, and what must be set before real money moves.
 - Send to bank: about 5 USDC to your own account, once per login type (browser wallet, passkey, email/Google, Agent Wallet). Check the funding address is on Arc, the order reaches Paid and the bank credit matches the quote after fees.
 - Cards: set a PIN, create a $1 to $5 card, show details, freeze, top up, close.
 - Accounts: naira BVN/NIN check and account number; global identity check and which currencies Proxim actually issues.
+- Send abroad: send the smallest amount Proxim allows to your own account in one currency (for example GBP), after the identity check is approved and the payout wallet is topped up. Check the quote total matches what is debited, and that the status reaches Delivered.
 - Webhook: send the test ping from the admin Proxim tab. It must show 200.
 
 ## Known limits

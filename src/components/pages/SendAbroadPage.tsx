@@ -92,7 +92,8 @@ export function SendAbroadPage() {
   const amountOk = /^\d{1,9}(\.\d{1,2})?$/.test(amount) && Number(amount) > 0
   const missing = (rail?.fields ?? []).some(f => f.required && !values[f.key]?.trim())
   const total = quote?.totalDebitUsd ?? 0
-  const short = balance !== null && quote !== null && balance < total
+  // In test mode nothing real moves, so an empty test wallet must not block a trial payment.
+  const short = !test && balance !== null && quote !== null && balance < total
 
   const getQuote = async () => {
     if (!cur || !rail) return
@@ -136,6 +137,11 @@ export function SendAbroadPage() {
 
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
+      {test && (
+        <div role="status" style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 12, background: 'rgba(245,158,11,0.12)', color: T2, fontSize: 13, lineHeight: 1.45 }}>
+          Test mode: payments here are simulated. No real money moves.
+        </div>
+      )}
       {stage === 'pick' && (
         <>
           <div style={{ fontSize: 14, color: T2, marginBottom: 12 }}>Choose the currency your recipient should get.</div>
