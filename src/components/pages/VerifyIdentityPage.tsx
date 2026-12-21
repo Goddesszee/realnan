@@ -13,8 +13,7 @@ import { dialCode, fullPhone } from '../../lib/countries'
 
 const MAX_BYTES = 3 * 1024 * 1024
 const ID_TYPES = [['passport', 'Passport'], ['national_id', 'National ID'], ['drivers_license', "Driver's licence"]] as const
-const PROOF_TYPES = ['Utility bill', 'Bank statement', 'Tenancy agreement', 'Government letter'] as const
-const STEPS = ['About you', 'Address', 'ID document', 'Proof of address'] as const
+const STEPS = ['About you', 'Address and BVN', 'Documents'] as const
 
 interface Status { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } } }
 
@@ -61,7 +60,7 @@ export function VerifyIdentityPage() {
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [f, setF] = useState({ firstName: '', lastName: '', email: '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', bvn: '', nin: '', gender: '', proofType: 'Utility bill' })
+  const [f, setF] = useState({ firstName: '', lastName: '', email: useAppStore.getState().auth?.email ?? '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', idType: 'passport', idNumber: '', bvn: '', gender: '' })
   const [idFile, setIdFile] = useState<File | null>(null)
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [extra, setExtra] = useState<Record<string, File | null>>({})
@@ -79,13 +78,12 @@ export function VerifyIdentityPage() {
   const uploadable = missing.filter(m => m.key === 'identity' || m.key === 'proof_of_address')
   const since = new Date(); since.setMonth(since.getMonth() - 3)
   const isNg = f.countryCode === 'NG'
-  const digits = (k: 'bvn' | 'nin') => (e: React.ChangeEvent<HTMLInputElement>) => { const v = e.target.value.replace(/\D/g, '').slice(0, 11); setF(p => ({ ...p, [k]: v })) }
+
 
   const valid = [
     !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && fullPhone(f.countryCode, f.phoneNumber).replace(/\D/g, '').length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(f.dateOfBirth) && !!f.gender,
-    f.countryCode.length === 2 && !!f.line1.trim() && !!f.city.trim() && !!f.state.trim(),
-    !!f.idNumber.trim() && !!idFile && (!isNg || f.bvn.length === 11) && (f.nin === '' || f.nin.length === 11),
-    !!proofFile,
+    f.countryCode.length === 2 && !!f.line1.trim() && !!f.city.trim() && !!f.state.trim() && (!isNg || f.bvn.length === 11),
+    !!f.idNumber.trim() && !!idFile && !!proofFile,
   ][step]
 
   const submit = async () => {
@@ -93,11 +91,21 @@ export function VerifyIdentityPage() {
     setBusy(true); setError('')
     try {
       if (idFile.size > MAX_BYTES || proofFile.size > MAX_BYTES) throw new Error('A file is too large. Use files under 3 MB.')
-      await callCustomer(address, 'global-kyc-submit', {
-        countryCode: f.countryCode, firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), phoneNumber: fullPhone(f.countryCode, f.phoneNumber), dateOfBirth: f.dateOfBirth,
-        address2: { line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim(), postalCode: f.postalCode.trim() }, idDocument: { type: f.idType, number: f.idNumber.trim() },
-        gender: f.gender, ...(isNg ? { bvn: f.bvn } : {}), ...(f.nin ? { nin: f.nin } : {}),
-      })
+      // A record may already exist from an earlier try: then go straight to the documents instead of registering the person twice.
+      const current = await callCustomer<Status>(address, 'global-status').catch(() => null)
+      const hasRecord = !!current && !/^(none|not_started|)$/.test(String(current.kyc?.status ?? 'none').toLowerCase())
+      if (!hasRecord) {
+        try {
+          await callCustomer(address, 'global-kyc-submit', {
+            countryCode: f.countryCode, firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), phoneNumber: fullPhone(f.countryCode, f.phoneNumber), dateOfBirth: f.dateOfBirth,
+            address2: { line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim() }, idDocument: { type: f.idType, number: f.idNumber.trim() },
+            gender: f.gender, ...(isNg ? { bvn: f.bvn } : {}),
+          })
+        } catch (e) {
+          if (/already exists/i.test(errText(e))) throw new Error('This BVN or ID is already registered with our banking partner under another account. Please contact support so we can link it.')
+          throw e
+        }
+      }
       await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: proofFile.type, fileBase64: await toBase64(proofFile), submit: false })
       await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: idFile.type, fileBase64: await toBase64(idFile), submit: true })
       await load()
@@ -175,43 +183,31 @@ export function VerifyIdentityPage() {
       </>)}
 
       {step === 1 && (<>
-        <Banner>Use your <Hi>CURRENT RESIDENTIAL ADDRESS</Hi>.</Banner>
+        <Banner>Use your <Hi>CURRENT HOME ADDRESS</Hi>.</Banner>
         <Block title="Address" required>
           <input className="nan-fld" value={f.line1} onChange={set('line1')} placeholder="Street address" aria-label="Address" autoComplete="address-line1" style={{ ...fcStyle, marginBottom: 8 }} />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
-          <input className="nan-fld" value={f.city} onChange={set('city')} placeholder="City" aria-label="City" autoComplete="address-level2" style={{ ...fcStyle, marginBottom: 0 }} />
-          <input className="nan-fld" value={f.state} onChange={set('state')} placeholder="State or region" aria-label="State" autoComplete="address-level1" style={{ ...fcStyle, marginBottom: 0 }} />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <input className="nan-fld" value={f.city} onChange={set('city')} placeholder="City" aria-label="City" autoComplete="address-level2" style={{ ...fcStyle, marginBottom: 0 }} />
+            <input className="nan-fld" value={f.state} onChange={set('state')} placeholder="State" aria-label="State" autoComplete="address-level1" style={{ ...fcStyle, marginBottom: 0 }} />
           </div>
-          <input className="nan-fld" value={f.postalCode} onChange={set('postalCode')} placeholder="Postal code (optional)" aria-label="Postal code" autoComplete="postal-code" style={{ ...fcStyle, marginBottom: 0 }} />
         </Block>
+        {isNg && (
+          <Block title="BVN" required>
+            <input className="nan-fld" value={f.bvn} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 11); setF(p => ({ ...p, bvn: v })) }} inputMode="numeric" placeholder="11-digit BVN" aria-label="BVN" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
+          </Block>
+        )}
       </>)}
 
       {step === 2 && (<>
-        <Banner>Upload a clear photo of a <Hi>VALID GOVERNMENT ID</Hi>.</Banner>
-        <Block title="Document type" required>
+        <Banner>Add a photo of your <Hi>ID</Hi> and a photo of a <Hi>BILL OR STATEMENT</Hi> with your home address.</Banner>
+        <Block title="Your ID" required>
           <div style={{ marginBottom: 8 }}><PickerField title="Document type" placeholder="Document type" value={f.idType} onChange={v => setF(p => ({ ...p, idType: v }))} options={ID_TYPES.map(([v, n]) => ({ value: v, label: n }))} /></div>
-          <input className="nan-fld" value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
+          <input className="nan-fld" value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 12 }} />
+          <Upload file={idFile} onFile={setIdFile} cta="Add photo of ID" />
         </Block>
-        {isNg && (
-          <Block title="Nigerian ID numbers" required>
-            <input className="nan-fld" value={f.bvn} onChange={digits('bvn')} inputMode="numeric" placeholder="BVN (11 digits)" aria-label="BVN" autoComplete="off" style={{ ...fcStyle, marginBottom: 8 }} />
-            <input className="nan-fld" value={f.nin} onChange={digits('nin')} inputMode="numeric" placeholder="NIN (11 digits, optional)" aria-label="NIN" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
-          </Block>
-        )}
-        <Block title="Upload ID" required>
-          <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>Should be <b>clear</b> and not expired. JPG, PNG or PDF, under 3 MB.</div>
-          <Upload file={idFile} onFile={setIdFile} cta="Upload ID" />
-        </Block>
-      </>)}
-
-      {step === 3 && (<>
-        <Banner>Please upload a <Hi>PROOF OF ADDRESS</Hi> which has your <Hi>CURRENT RESIDENTIAL ADDRESS</Hi>.</Banner>
         <Block title="Proof of address" required>
-          <PickerField title="Document type" placeholder="Document type" value={f.proofType} onChange={v => setF(p => ({ ...p, proofType: v }))} options={PROOF_TYPES.map(t => ({ value: t, label: t }))} />
-        </Block>
-        <Block title="Upload proof of address" required>
-          <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>Should be <b>clear</b> and dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>
-          <Upload file={proofFile} onFile={setProofFile} cta="Upload proof of residence" />
+          <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>A utility bill or bank statement dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>
+          <Upload file={proofFile} onFile={setProofFile} cta="Add proof of address" />
         </Block>
       </>)}
 

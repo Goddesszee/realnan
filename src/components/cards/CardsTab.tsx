@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ElementType } from 'react'
 import { ChevronRight, CircleDollarSign, CirclePlus, CreditCard, Plus, ReceiptText, Snowflake, Trash2 } from 'lucide-react'
 import { callCustomer, CustomerError, money, type VirtualCard } from '../../lib/proxim-customer'
+import { useAppStore } from '../../store/appStore'
 import { GlobalAccounts } from './GlobalAccounts'
 import { CardVisual } from './CardVisual'
 import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet } from './CardSheets'
@@ -47,6 +48,8 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const card = list[Math.min(index, Math.max(0, list.length - 1))]
   const frozen = (c?: VirtualCard) => /block|freez|frozen/i.test(c?.status ?? '')
   const done = () => { setOpen(null); void load() }
+  /** A new card needs the identity check first: send the person there instead of showing a form that cannot work. */
+  const newCard = () => { if (needsVerify) useAppStore.getState().setActiveView('verify'); else setOpen('new') }
 
   const toggleFreeze = async () => {
     if (!card) return
@@ -94,19 +97,20 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       ) : (
         cards !== null && (
           <div style={{ textAlign: 'center', margin: '8px 0 12px' }}>
-            <button onClick={() => setOpen('new')} style={{ padding: '12px 24px', borderRadius: 16, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Create your first card</button>
+            <button onClick={newCard} style={{ padding: '12px 24px', borderRadius: 16, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{needsVerify ? 'Verify to get your card' : 'Create your first card'}</button>
           </div>
         )
       )}
 
       {/* Actions */}
       <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: '10px 8px 8px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 6, marginBottom: 12 }}>
-        <Action Icon={CreditCard} label="Details" onClick={() => setOpen(card ? 'details' : 'new')} />
-        <Action Icon={Plus} label="Top up" onClick={() => setOpen(card ? 'topup' : 'new')} />
-        <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => (card ? void toggleFreeze() : setOpen('new'))} disabled={busy} />
-        <Action Icon={ReceiptText} label="Transactions" onClick={() => setOpen(card ? 'history' : 'new')} />
-        <Action Icon={Trash2} label="Close card" onClick={() => setOpen(card ? 'close' : 'new')} />
-        <Action Icon={CirclePlus} label="New card" onClick={() => setOpen('new')} />
+        {/* Each button does its own job. Without a card, only "New card" is available. */}
+        <Action Icon={CreditCard} label="Details" onClick={() => setOpen('details')} disabled={!card} />
+        <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
+        <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} />
+        <Action Icon={ReceiptText} label="Transactions" onClick={() => setOpen('history')} disabled={!card} />
+        <Action Icon={Trash2} label="Close card" onClick={() => setOpen('close')} disabled={!card} />
+        <Action Icon={CirclePlus} label="New card" onClick={newCard} />
       </div>
 
       {/* Card wallet */}
