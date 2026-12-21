@@ -13,6 +13,8 @@ interface Props {
   bankAvailable: boolean
   /** Navigate to another screen (the page closes first). */
   onGo: (view: string) => void
+  /** Opens the bank transfer currency list. Without it the row goes straight to the Naira page. */
+  onBank?: () => void
   /** Funding the Agent Wallet: no bank-transfer row, and the address belongs to the agent. */
   agent?: boolean
 }
@@ -50,7 +52,7 @@ function Row({ C, Icon, title, sub, onClick, disabled, tag, expanded }: {
 }
 
 /** Every way to put money in, in one place: Nigerian bank transfer, card (Circle), or receive to your wallet address and QR. */
-export function AddMoneyOptions({ C, address, bankAvailable, onGo, agent }: Props) {
+export function AddMoneyOptions({ C, address, bankAvailable, onGo, onBank, agent }: Props) {
   const [receiveOpen, setReceiveOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>()
@@ -69,8 +71,8 @@ export function AddMoneyOptions({ C, address, bankAvailable, onGo, agent }: Prop
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', gap: 10 }}>
       {!agent && <Row
         C={C} Icon={Landmark} disabled={!bankAvailable} tag={bankAvailable ? undefined : 'Soon'}
-        title="Bank transfer" sub={bankAvailable ? 'Send naira from any Nigerian bank or OPay' : 'Nigerian bank transfer is launching soon'}
-        onClick={() => onGo('naira-in')}
+        title="Bank transfer" sub={onBank ? 'Pay in NGN, USD, EUR, GBP, CAD or AED' : bankAvailable ? 'Send naira from any Nigerian bank or OPay' : 'Nigerian bank transfer is launching soon'}
+        onClick={() => (onBank ? onBank() : onGo('naira-in'))}
       />}
       <Row C={C} Icon={CreditCard} title="Buy with card" sub="Debit or credit card, powered by Circle" onClick={() => onGo('onramp')} />
       <Row

@@ -143,6 +143,8 @@ export function HomePage() {
   try { proxAddress = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
   const prox = useProximAccounts(proxAddress)
   const [addMoneyOpen, setAddMoneyOpen] = useState(false)
+  /** Inside Add money: true while the bank transfer currency list is showing. */
+  const [addBank, setAddBank] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
   const [myCodeOpen, setMyCodeOpen] = useState(false)
@@ -262,7 +264,8 @@ export function HomePage() {
         strip={strip}
         stripSel={bank}
         onStrip={setBank}
-        addLabel={onBank ? (bankAcct ? 'Deposit' : 'Set up') : undefined}
+        hideActions={onBank}
+        bankAction={onBank && !bankAcct && !unavailable ? { label: 'Set up account', onClick: () => setAccountsOpen(true) } : undefined}
         nanHandle={nanHandle}
         recent={recent}
         insights={insights}
@@ -270,7 +273,7 @@ export function HomePage() {
         onPeriod={setPeriod}
         rangeLabel={current.label}
         go={setActiveView}
-        onAddMoney={onBank ? () => (unavailable ? undefined : setAccountsOpen(true)) : addMoney}
+        onAddMoney={addMoney}
         onAddName={() => setNameOpen(true)}
         onScan={() => setScanOpen(true)}
         onMyCode={() => setMyCodeOpen(true)}
@@ -302,13 +305,32 @@ export function HomePage() {
       )}
 
       {addMoneyOpen && (
-        <AddMoneyPage C={C} onClose={() => setAddMoneyOpen(false)}>
-          <AddMoneyOptions
-            C={C}
-            address={address}
-            bankAvailable={nairaRampVisible()}
-            onGo={view => { setAddMoneyOpen(false); setActiveView(view) }}
-          />
+        <AddMoneyPage
+          C={C}
+          title={addBank ? 'Bank transfer' : 'Add money'}
+          subtitle={addBank ? 'Choose the currency you will send' : 'Choose how to add funds'}
+          onClose={() => (addBank ? setAddBank(false) : setAddMoneyOpen(false))}
+        >
+          {addBank ? (
+            <>
+              <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
+                <BankAccountsList C={C} byCode={prox.byCode} onChanged={prox.reload} verified={prox.verified} />
+              </div>
+              {nairaRampVisible() && (
+                <button onClick={() => { setAddBank(false); setAddMoneyOpen(false); setActiveView('naira-in') }} className="nan-home-hit" style={{ width: '100%', marginTop: 12, minHeight: 48, borderRadius: 16, border: `1px solid ${C.bdr}`, background: C.surf, color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600 }}>
+                  Or pay naira from any Nigerian bank or OPay
+                </button>
+              )}
+            </>
+          ) : (
+            <AddMoneyOptions
+              C={C}
+              address={address}
+              bankAvailable
+              onBank={() => setAddBank(true)}
+              onGo={view => { setAddMoneyOpen(false); setActiveView(view) }}
+            />
+          )}
         </AddMoneyPage>
       )}
 

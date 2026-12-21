@@ -45,6 +45,10 @@ interface Props {
   onStrip?: (id: string) => void
   /** A bank tab shows an account number, which needs a smaller headline than a money amount. */
   compactHeadline?: boolean
+  /** Bank tabs have no Add money, Send or Trade: those belong to the unified balance. */
+  hideActions?: boolean
+  /** One button on a bank tab that has no account yet: how to create it. */
+  bankAction?: { label: string; onClick: () => void }
   /** Label of the first round action ("Add money", or "Fund" on a bank account). */
   addLabel?: string
 }
@@ -120,11 +124,18 @@ export function HomeCalm(p: Props) {
         </section>
 
         {/* Main actions live in the blue header */}
-        <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: '0 8px', marginTop: 'clamp(14px, 2dvh, 18px)', maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>
-          <Round Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} primary />
-          <Round Icon={Send} label="Send" onClick={() => p.go('send')} />
-          <Round Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
-        </div>
+        {!p.hideActions && (
+          <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: '0 8px', marginTop: 'clamp(14px, 2dvh, 18px)', maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>
+            <Round Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} primary />
+            <Round Icon={Send} label="Send" onClick={() => p.go('send')} />
+            <Round Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
+          </div>
+        )}
+        {p.hideActions && p.bankAction && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'clamp(14px, 2dvh, 18px)' }}>
+            <button onClick={p.bankAction.onClick} className="nan-home-hit" style={{ minHeight: 44, padding: '0 22px', borderRadius: 22, border: 'none', background: '#fff', color: '#0B5BE0', fontFamily: F, fontSize: 15, fontWeight: 700, boxShadow: '0 6px 16px rgba(4,30,90,0.28)' }}>{p.bankAction.label}</button>
+          </div>
+        )}
       </div>
 
       {/* Content sheet slides up over the hero */}
