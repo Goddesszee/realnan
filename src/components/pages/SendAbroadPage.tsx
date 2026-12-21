@@ -18,6 +18,7 @@ import { Btn, Card, Err, F, GREEN, Line, RED, T2, T3, TEXT, BLUE, BDR, errText, 
 import { FundSheet } from '../cards/WalletSheets'
 import { Setup } from '../cards/Setup'
 import { Sheet } from '../cards/Sheet'
+import { GlobalAccounts } from '../cards/GlobalAccounts'
 import { useCustomer } from '../cards/useCustomer'
 
 type Stage = 'pick' | 'form' | 'review' | 'status'
@@ -44,6 +45,9 @@ export function SendAbroadPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [fundOpen, setFundOpen] = useState(false)
+  /** Identity check for global accounts and payouts: null until known. */
+  const [verified, setVerified] = useState<boolean | null>(null)
+  const [verifyOpen, setVerifyOpen] = useState(false)
   const [reference, setReference] = useState('')
   const [phase, setPhase] = useState<PayoutPhase>('sending')
   const attempt = useRef(newAttempt())
@@ -61,6 +65,9 @@ export function SendAbroadPage() {
     callCustomer(address, 'payout-corridors')
       .then(r => { if (!on) return; const l = normalizeCorridors(r); setList(l); if (!l.length) setLoadError('We could not load the list of currencies. Please try again later.') })
       .catch(e => { if (on) { setList([]); setLoadError(errText(e)) } })
+    callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
+      .then(g => { if (on) setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0) })
+      .catch(() => undefined)
     callCustomer<{ environment?: string }>(address, 'me').then(me => { if (on) setTest(me.environment === 'test') }).catch(() => undefined)
     const t = setTimeout(refreshBalance, 0)
     return () => { on = false; clearTimeout(t) }
@@ -108,7 +115,7 @@ export function SendAbroadPage() {
       const q = parseQuote(r)
       if (!q) throw new Error('We could not price that payment. Check the amount and try again.')
       setQuote(q); setPin(''); attempt.current = newAttempt(); refreshBalance(); setStage('review')
-    } catch (e) { setError(errText(e)) }
+    } catch (e) { fail(e) }
     setBusy(false)
   }
 
@@ -123,12 +130,15 @@ export function SendAbroadPage() {
     } catch (e) {
       // A wrong PIN never moves money, so a fresh attempt is safe. Any other failure keeps the same attempt so a retry cannot pay twice.
       if (e instanceof CustomerError && e.code === 'wrong_pin') attempt.current = newAttempt()
-      setError(errText(e))
+      fail(e)
     }
     setBusy(false)
   }
 
   const reset = () => { setStage('pick'); setCur(null); setAmount(''); setValues({}); setNarration(''); setQuote(null); setReference(''); setPhase('sending'); setError(''); attempt.current = newAttempt() }
+
+  const needsVerify = (e: unknown) => /kyc|verif|compliance/i.test(`${e instanceof CustomerError ? e.code ?? '' : ''} ${e instanceof Error ? e.message : ''}`)
+  const fail = (e: unknown) => { setError(errText(e)); if (needsVerify(e)) { setVerified(false); setVerifyOpen(true) } }
 
   const link = (text: string, onClick: () => void) => (
     <button onClick={onClick} style={{ border: 'none', background: 'none', padding: '8px 0', fontFamily: F, fontSize: 14, fontWeight: 600, color: BLUE, cursor: 'pointer' }}>{text}</button>
@@ -145,6 +155,12 @@ export function SendAbroadPage() {
       {test && (
         <div role="status" style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 12, background: 'rgba(245,158,11,0.12)', color: T2, fontSize: 13, lineHeight: 1.45 }}>
           Test mode: payments here are simulated. No real money moves.
+        </div>
+      )}
+      {verified === false && stage !== 'status' && (
+        <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: 'rgba(22,119,255,0.08)', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ flex: 1, fontSize: 13.5, lineHeight: 1.4, color: T2 }}>Verify your identity once to send money abroad.</span>
+          <button onClick={() => setVerifyOpen(true)} style={{ height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>Verify now</button>
         </div>
       )}
       {stage === 'pick' && (
@@ -257,6 +273,17 @@ export function SendAbroadPage() {
           {reference && <Line k="Reference" v={reference} mono copy />}
           <div style={{ marginTop: 12 }}><Btn onClick={reset}>{isFinalPayout(phase) ? 'Send another' : 'Send another payment'}</Btn></div>
         </Card>
+      )}
+
+      {verifyOpen && (
+        <Sheet title="Verify your identity" onClose={() => { setVerifyOpen(false); setError('') }}>
+          <GlobalAccounts address={address} onChanged={() => {
+            // Only an approved check clears the banner; a check that is still under review keeps it.
+            callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
+              .then(g => setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0))
+              .catch(() => undefined)
+          }} />
+        </Sheet>
       )}
 
       {fundOpen && (

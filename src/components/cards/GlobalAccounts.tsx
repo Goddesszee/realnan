@@ -21,6 +21,8 @@ export function GlobalAccounts({ address, onChanged }: { address: string; onChan
   const [busy, setBusy] = useState(false)
   const [f, setF] = useState({ countryCode: '', firstName: '', lastName: '', email: '', phoneNumber: '', dateOfBirth: '', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '' })
   const [file, setFile] = useState<File | null>(null)
+  const [proof, setProof] = useState<File | null>(null)
+  const [extra, setExtra] = useState<Record<string, File | undefined>>({})
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF(p => ({ ...p, [k]: e.target.value }))
 
   const load = useCallback(async () => {
@@ -34,6 +36,23 @@ export function GlobalAccounts({ address, onChanged }: { address: string; onChan
   const missing = st?.kyc?.onboardingProgress?.missingDocuments ?? []
   const ready = !!file && !!f.countryCode && !!f.firstName && !!f.lastName && !!f.email && !!f.phoneNumber && !!f.dateOfBirth && !!f.line1 && !!f.city && !!f.state && !!f.idNumber
 
+  // Documents Proxim still asks for after the first submit, such as a proof of address.
+  const wanted = missing.map(m => ({ name: m, key: m.toLowerCase().replace(/[\s-]+/g, '_') }))
+  const uploadable = wanted.filter(m => m.key === 'identity' || m.key === 'proof_of_address')
+  const unsupported = wanted.filter(m => !uploadable.includes(m))
+  const sendDoc = async (key: string) => {
+    const f = extra[key]
+    if (!f) return
+    setBusy(true); setError('')
+    try {
+      if (f.size > MAX_BYTES) throw new Error('That file is too large. Use one under 3 MB.')
+      await callCustomer(address, 'global-kyc-doc', { key, fileType: f.type, fileBase64: await toBase64(f), submit: true })
+      setExtra(p => ({ ...p, [key]: undefined }))
+      await load(); onChanged?.()
+    } catch (e) { setError(errText(e)) }
+    setBusy(false)
+  }
+
   const submit = async () => {
     if (!file) return
     setBusy(true); setError('')
@@ -43,6 +62,11 @@ export function GlobalAccounts({ address, onChanged }: { address: string; onChan
         countryCode: f.countryCode, firstName: f.firstName, lastName: f.lastName, email: f.email, phoneNumber: f.phoneNumber, dateOfBirth: f.dateOfBirth,
         address2: { line1: f.line1, city: f.city, state: f.state, postalCode: f.postalCode }, idDocument: { type: f.idType, number: f.idNumber },
       })
+      // A proof of address is optional here; when given it goes first so the final upload can submit everything.
+      if (proof) {
+        if (proof.size > MAX_BYTES) throw new Error('The proof of address is too large. Use a file under 3 MB.')
+        await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: proof.type, fileBase64: await toBase64(proof), submit: false })
+      }
       await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: file.type, fileBase64: await toBase64(file), submit: true })
       await load(); onChanged?.()
     } catch (e) { setError(errText(e)) }
@@ -70,7 +94,17 @@ export function GlobalAccounts({ address, onChanged }: { address: string; onChan
       ))}
 
       {st !== null && waiting && !approved && (
-        <div style={{ fontSize: 14, color: T2 }}>We are checking your details.{missing.length > 0 ? ` Still needed: ${missing.join(', ').replace(/_/g, ' ')}.` : ''}</div>
+        <div>
+          <div style={{ fontSize: 14, color: T2, marginBottom: uploadable.length ? 12 : 0 }}>We are checking your details.{missing.length > 0 ? ` Still needed: ${missing.join(', ').replace(/_/g, ' ')}.` : ''}</div>
+          {uploadable.map(m => (
+            <div key={m.key} style={{ marginBottom: 10 }}>
+              <label style={{ display: 'block', fontSize: 12, color: T3, marginBottom: 4 }}>{m.key === 'proof_of_address' ? 'Proof of address (utility bill or bank statement, JPG, PNG or PDF, under 3 MB)' : 'Photo of your ID (JPG, PNG or PDF, under 3 MB)'}</label>
+              <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={e => setExtra(p => ({ ...p, [m.key]: e.target.files?.[0] }))} aria-label={m.name} style={{ ...field, padding: 10 }} />
+              <Btn onClick={() => void sendDoc(m.key)} disabled={busy || !extra[m.key]}>{busy ? 'Sending…' : 'Upload'}</Btn>
+            </div>
+          ))}
+          {unsupported.length > 0 && <div style={{ fontSize: 13, color: T3 }}>Also needed: {unsupported.map(m => m.name.replace(/_/g, ' ')).join(', ')}. Contact support to send these.</div>}
+        </div>
       )}
 
       {st !== null && !approved && !waiting && (
@@ -92,6 +126,8 @@ export function GlobalAccounts({ address, onChanged }: { address: string; onChan
           <input value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={field} />
           <label style={{ display: 'block', fontSize: 12, color: T3, marginBottom: 4 }}>Photo of your ID (JPG, PNG or PDF, under 3 MB)</label>
           <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={e => setFile(e.target.files?.[0] ?? null)} aria-label="ID photo" style={{ ...field, padding: 10 }} />
+          <label style={{ display: 'block', fontSize: 12, color: T3, marginBottom: 4 }}>Proof of address, optional but speeds things up (JPG, PNG or PDF, under 3 MB)</label>
+          <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={e => setProof(e.target.files?.[0] ?? null)} aria-label="Proof of address" style={{ ...field, padding: 10 }} />
           <Btn onClick={() => void submit()} disabled={busy || !ready}>{busy ? 'Sending…' : 'Send for checking'}</Btn>
         </>
       )}
