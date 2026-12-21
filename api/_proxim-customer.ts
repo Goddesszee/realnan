@@ -131,15 +131,19 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     try {
       const raw = await post<Record<string, unknown>>('/wallets', { externalId: `nan_${sha(address.toLowerCase()).slice(0, 24)}`, pin })
       let w = readWallet(raw)
-      // A wallet that already exists for this account comes back without its addresses on some replies: ask for them.
+      // The create reply may not list deposit addresses (the wallet is a Proxim ledger account first), so ask for them. They are optional.
       if (w.userId !== null && !w.arc) w = { userId: w.userId, arc: readArc(await get<Record<string, unknown>>(`/wallets/${w.userId}/addresses`).catch(() => ({}))) }
-      if (w.userId === null || !w.arc) {
-        console.warn(`[proxim-customer] wallet reply not understood, fields: ${Object.keys(raw ?? {}).join(',')}`)
-        return fail(res, 502, 'bad_partner_reply', 'The payment partner sent an unexpected answer. Please try again.')
+      if (w.userId === null) {
+        // Only field names and types are reported, never values, so the owner can see what the partner actually sent.
+        const shape = (v: unknown, depth = 0): string => isObj(v) && depth < 2
+          ? '{' + Object.entries(v).map(([k, x]) => `${k}:${shape(x, depth + 1)}`).join(',') + '}'
+          : Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v
+        const seen = shape(raw)
+        console.warn(`[proxim-customer] wallet reply not understood: ${seen}`)
+        return fail(res, 502, 'bad_partner_reply', `The payment partner sent an unexpected answer. Please try again. (reply: ${seen.slice(0, 220)})`)
       }
-      const r = { userId: w.userId, addresses: { arc: w.arc } }
       const token = crypto.randomBytes(32).toString('hex')
-      const c: Customer = { userId: r.userId, arc: String(r.addresses?.arc), tokenHash: sha(token), createdAt: Date.now() }
+      const c: Customer = { userId: w.userId, arc: w.arc ?? '', tokenHash: sha(token), createdAt: Date.now() }
       // NX: two tabs activating at once cannot both win.
       const won = await kv.set(ckey(address), JSON.stringify(c), { nx: true })
       if (!won) return fail(res, 409, 'already_activated', 'This wallet is already set up on another device.')
@@ -158,7 +162,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
 
   try {
     switch (action) {
-      case 'me': return res.status(200).json({ success: true, arcAddress: c.arc, environment: proximEnvironment() })
+      case 'me': {
+        // A wallet made without a listed deposit address gets it the first time it is needed.
+        if (!c.arc) {
+          const found = readArc(await get<Record<string, unknown>>(`/wallets/${uid}/addresses`).catch(() => ({})))
+          if (found) { c.arc = found; await kv.set(ckey(address), JSON.stringify(c)) }
+        }
+        return res.status(200).json({ success: true, arcAddress: c.arc, environment: proximEnvironment() })
+      }
       case 'balance': {
         const r = await get<{ totalUsdc?: number; arcUsdc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number }>(`/wallets/${uid}/balance`)
         return res.status(200).json({ success: true, arcUsdc: Number(r.arcUsdc ?? r.totalUsdc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0) })

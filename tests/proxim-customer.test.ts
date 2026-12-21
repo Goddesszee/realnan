@@ -186,3 +186,18 @@ test('setup accepts a wallet reply with a string id, a nested wallet, or address
   withReply({ success: true, nothing: 1 })
   expect((await call({ action: 'activate', address: ME, pin: '4821' })).code).toBe(502)
 })
+
+test('setup works when Proxim creates the wallet without any deposit address', async () => {
+  store.clear()
+  globalThis.fetch = (async (url: string) => {
+    const u = String(url)
+    if (u.includes('/addresses')) return new Response(JSON.stringify({ success: false, error: 'not available' }), { status: 404, headers: { 'content-type': 'application/json' } })
+    return new Response(JSON.stringify({ success: true, userId: -5001, username: 'nan_x', pin: undefined }), { status: 201, headers: { 'content-type': 'application/json' } })
+  }) as unknown as typeof fetch
+  const r = await call({ action: 'activate', address: ME, pin: '4821' })
+  expect(r.code).toBe(200)
+  expect(r.body?.arcAddress).toBe('')
+  const token = String(r.body?.token)
+  const me = await call({ action: 'me', address: ME, token })
+  expect(me.code).toBe(200)
+})

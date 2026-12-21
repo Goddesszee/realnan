@@ -19,6 +19,7 @@ export function FundSheet({ arc, test, onDone }: { arc: string; test: boolean; o
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
   if (test) return <div style={{ fontSize: 14, color: T2 }}>Test mode: adding money is switched off.</div>
+  if (!arc) return <div style={{ fontSize: 14, color: T2 }}>Your funding address is not ready yet. Close this and try again in a moment.</div>
   const go = async () => {
     setBusy(true); setError('')
     try {
