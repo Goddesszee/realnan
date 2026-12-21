@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react'
 import { Landmark, Smartphone, Info } from 'lucide-react'
 import { useFxRate, currencyFlag } from '../../lib/display-currency'
 import { fetchRampStatus } from '../../lib/naira-ramp'
+import { fetchOnrampStatus, type ProximOnrampStatus } from '../../lib/proxim-onramp'
+import { ProximAddMoney } from '../ramp/ProximAddMoney'
 import { SendToBank } from '../ramp/SendToBank'
 import { BackButton } from '../ui/BackButton'
 
@@ -33,9 +35,11 @@ const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', pad
 export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | 'out'; initialMethod?: 'bank' | 'opay' }) {
   const rate = useFxRate('NGN') // naira per 1 USD (display estimate)
   const [configured, setConfigured] = useState<boolean | null>(null)
+  const [onramp, setOnramp] = useState<ProximOnrampStatus | null>(null)
   const [method, setMethod] = useState<'bank' | 'opay'>(initialMethod)
   const [amount, setAmount] = useState('')
 
+  useEffect(() => { if (mode !== 'in') return; let live = true; void fetchOnrampStatus().then(s => { if (live) setOnramp(s) }); return () => { live = false } }, [mode])
   useEffect(() => { let live = true; void fetchRampStatus().then(s => { if (live) setConfigured(s.configured) }); return () => { live = false } }, [])
 
   const n = parseFloat(amount) || 0
@@ -100,16 +104,22 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '12px 14px', borderRadius: 12, background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.18)', marginBottom: 16 }}>
         <Info size={16} color={BLUE} style={{ flexShrink: 0, marginTop: 2 }} />
         <div style={{ fontSize: 13, color: T2, lineHeight: 1.55 }}>
-          {configured === false
+          {mode === 'in' && onramp?.configured
+            ? 'The exact amount of USDC is confirmed by our licensed partner when your payment arrives.'
+            : configured === false
             ? 'Naira payments are being set up with a licensed partner and are launching soon. This screen shows an estimate only.'
             : 'The exact rate and any fees are shown by our licensed partner before you confirm.'}
         </div>
       </div>
 
-      <button disabled
-        style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: BLUE, color: '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, opacity: 0.45, cursor: 'not-allowed' }}>
-        {configured === null ? 'Checking…' : 'Launching soon'}
-      </button>
+      {mode === 'in' && onramp?.configured
+        ? <ProximAddMoney amountNgn={n} limits={onramp} />
+        : (
+        <button disabled
+          style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: BLUE, color: '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, opacity: 0.45, cursor: 'not-allowed' }}>
+          {configured === null ? 'Checking…' : 'Launching soon'}
+        </button>
+      )}
       </>)}
     </div>
   )

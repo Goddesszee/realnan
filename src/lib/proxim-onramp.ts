@@ -1,0 +1,65 @@
+/** Client for "Add money with naira" through Proxim (server: api/_proxim-onramp.ts). */
+
+export type OnrampPhase = 'awaiting_payment' | 'paid' | 'expired' | 'failed'
+
+export interface ProximOnrampStatus { configured: boolean; minNgn: number; maxNgn: number; rate: number | null }
+
+export interface ProximOnrampOrder {
+  id: string
+  phase: OnrampPhase
+  amountNgn: number
+  estimatedUsdc: number
+  amountUsdc?: number
+  rate: number
+  bankName: string
+  accountNumber: string
+  accountName: string
+  expiresAt: string
+  sandbox: boolean
+  createdAt: number
+}
+
+export class OnrampError extends Error {
+  code?: string
+  retryAfterSeconds?: number
+}
+
+async function call<T>(url: string, body?: unknown): Promise<T> {
+  const r = await fetch(url, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number }
+  if (!r.ok || j.success === false) {
+    const e = new OnrampError(j.error ?? `Request failed (${r.status})`)
+    e.code = j.code
+    e.retryAfterSeconds = j.retryAfterSeconds
+    throw e
+  }
+  return j
+}
+
+/** Failure means "not connected": the screen stays in its preview mode. */
+export async function fetchOnrampStatus(): Promise<ProximOnrampStatus> {
+  try {
+    const j = await call<{ configured?: boolean; minNgn?: number; maxNgn?: number; rate?: number | null }>('/api/proxim-onramp?action=status')
+    return { configured: j.configured === true, minNgn: j.minNgn ?? 1000, maxNgn: j.maxNgn ?? 500_000, rate: j.rate ?? null }
+  } catch { return { configured: false, minNgn: 1000, maxNgn: 500_000, rate: null } }
+}
+
+export const createOnrampOrder = async (address: string, amountNgn: number): Promise<ProximOnrampOrder> =>
+  (await call<{ order: ProximOnrampOrder }>('/api/proxim-onramp?action=create', { address, amountNgn })).order
+
+export const fetchOnrampOrder = async (id: string, address: string): Promise<ProximOnrampOrder> =>
+  (await call<{ order: ProximOnrampOrder }>(`/api/proxim-onramp?action=order&id=${encodeURIComponent(id)}&address=${encodeURIComponent(address)}`)).order
+
+export const isFinalOnramp = (p: OnrampPhase): boolean => p !== 'awaiting_payment'
+
+const KEY = 'nan_proxim_onramp'
+/** The order the person is paying right now, kept so a refresh does not lose the bank details. */
+export const rememberOnramp = (address: string, id: string | null) => {
+  try { if (id) localStorage.setItem(KEY, JSON.stringify({ address: address.toLowerCase(), id })); else localStorage.removeItem(KEY) } catch { /* private mode */ }
+}
+export const recallOnramp = (address: string): string | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { address?: string; id?: string } | null
+    return v?.id && v.address === address.toLowerCase() ? v.id : null
+  } catch { return null }
+}

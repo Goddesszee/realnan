@@ -19,6 +19,7 @@ import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { scanAndPush } from './_pushscan.js'
 import { handleRamp } from './_ramp.js'
 import { handleProximWebhook } from './_proxim-webhook.js'
+import { handleProximOnramp } from './_proxim-onramp.js'
 
 const OTP_TTL_SECONDS = 10 * 60
 const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
@@ -171,6 +172,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Paycrest pays the bank. Until PAYCREST_API_KEY is set the status answer is "not configured" and
   // the app keeps the screens in "launching soon" mode. Logic lives in api/_ramp.ts.
   if (route === 'naira-ramp') return handleRamp(req, res)
+
+  // ── proxim-onramp: add money with naira through Proxim (api/_proxim-onramp.ts) ──
+  if (route === 'proxim-onramp') return handleProximOnramp(req, res)
 
   // ── GET activity-feed ──────────────────────────────────────────────────────
   // Returns the last 200 stored activity records for a wallet address.
