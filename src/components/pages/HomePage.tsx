@@ -243,7 +243,7 @@ export function HomePage() {
   const bankAcct = onBank ? prox.byCode[bank] : undefined
   const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const strip = [
-    { id: 'wallet', label: hidden ? shownCode : `${shownCode} ${totalLocalNumber ?? displayTotal}` },
+    { id: 'wallet', label: hidden ? 'Wallet' : `Wallet ${totalLocalNumber ? currencySymbol(localCcy.code) : '$'}${totalLocalNumber ?? displayTotal}` },
     ...BANK_CURRENCIES.map(code => {
       const a = prox.byCode[code]
       return { id: code, label: a && a.balance !== undefined && !hidden ? `${code} ${fmt2(a.balance)}` : code, dim: !a }
@@ -262,9 +262,9 @@ export function HomePage() {
         isLoading={portfolio.isLoading}
         hasWallet={hasWallet}
         hydrated={hydrated}
-        headline={onBank ? (bankAcct?.balance !== undefined ? fmt2(bankAcct.balance) : bankAcct ? '0.00' : 'Not set up') : (totalLocalNumber ?? displayTotal)}
+        headline={onBank ? (bankAcct?.balance !== undefined ? fmt2(bankAcct.balance) : bankAcct ? 'Account ready' : prox.verified && bank !== 'NGN' ? 'Not available yet' : 'Not set up') : (totalLocalNumber ?? displayTotal)}
         symbol={onBank ? '' : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
-        currencyCode={onBank ? bank : shownCode}
+        currencyCode={onBank ? 'Accounts' : shownCode}
         subline={onBank ? null : totalLocalNumber ? `≈ $${displayTotal} USD` : null}
         toggleLabel={onBank ? '' : shownCode !== 'USD' ? 'Show in USD' : `Show in ${LOCAL_CODE}`}
         strip={strip}
@@ -325,7 +325,7 @@ export function HomePage() {
 
       {accountsOpen && (
         <AccountsSheet C={C} flush title="Accounts" onClose={() => setAccountsOpen(false)}>
-          <BankAccountsList C={C} byCode={prox.byCode} open={onBank ? bank : undefined} onSetup={goBankSetup} />
+          <BankAccountsList C={C} byCode={prox.byCode} open={onBank ? bank : undefined} onSetup={goBankSetup} verified={prox.verified} />
           <AccountCards
             C={C}
             bare

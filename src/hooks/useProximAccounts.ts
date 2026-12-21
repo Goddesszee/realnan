@@ -10,6 +10,8 @@ export const BANK_TITLES: Record<string, string> = { NGN: 'Naira', USD: 'US doll
 export function useProximAccounts(address: string) {
   const [byCode, setByCode] = useState<Record<string, Acct>>({})
   const [live, setLive] = useState(false)
+  /** True once the person's identity check for the global accounts is approved. */
+  const [verified, setVerified] = useState(false)
 
   useEffect(() => {
     if (!address) return
@@ -19,16 +21,17 @@ export function useProximAccounts(address: string) {
       if (!on || !s.configured || !getToken(address)) return
       const [n, g] = await Promise.all([
         callCustomer<NairaStatus>(address, 'naira-status').catch(() => null),
-        callCustomer<{ accounts?: GlobalAccount[] }>(address, 'global-status').then(r => r.accounts ?? []).catch(() => [] as GlobalAccount[]),
+        callCustomer<{ accounts?: GlobalAccount[]; kyc?: { status?: string } }>(address, 'global-status').catch(() => ({ accounts: [] as GlobalAccount[], kyc: undefined })),
       ])
       if (!on) return
       const map: Record<string, Acct> = {}
-      for (const a of buildAccounts(n, g)) map[a.code] = a
+      for (const a of buildAccounts(n, g.accounts ?? [])) map[a.code] = a
       setByCode(map); setLive(true)
+      setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0)
     }
     const t = setTimeout(() => { void run() }, 0)
     return () => { on = false; clearTimeout(t) }
   }, [address])
 
-  return { byCode, live }
+  return { byCode, live, verified }
 }

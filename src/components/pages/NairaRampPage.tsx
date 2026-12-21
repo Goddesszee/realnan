@@ -48,6 +48,8 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
   const title = mode === 'in' ? 'Add money with naira' : live ? 'Send to a bank account' : 'Cash out to naira'
   const presets = mode === 'in' ? NGN_PRESETS : USDC_PRESETS
 
+  if (mode === 'out') return <div style={{ width: '100%', fontFamily: F, paddingBottom: 96 }}><SendToBank /></div>
+
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 96 }}>
       <BackButton from="home" />
@@ -55,7 +57,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
         <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em' }}>{title}</div>
       </div>
 
-      {mode === 'out' ? <SendToBank /> : (<>
+      {(<>
       {mode === 'in' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
           {([['bank', 'Bank transfer', Landmark], ['opay', 'OPay', Smartphone]] as const).map(([id, name, Icon]) => {

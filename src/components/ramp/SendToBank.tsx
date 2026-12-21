@@ -5,13 +5,17 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
-import { AlertTriangle, Check, CircleDot, Loader2 } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, CircleDot, Loader2 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import {
   createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
   phaseLabel, verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
 import { ARC_USDC, formatUsdc, payerAddress, refreshAgentBalance, sendUsdcOnArc } from '../../lib/ramp-fund'
+import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
+import { useGoBack } from '../../hooks/useGoBack'
+import { HistoryPage } from './HistoryPage'
+import { RecipientStep } from './RecipientStep'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { useFxRate } from '../../lib/display-currency'
@@ -51,7 +55,7 @@ const Err = ({ text }: { text: string }) => (
 const isDemoOrder = (o: RampOrder | null) => !!o && (o.id.startsWith('demo_') || o.sandbox === true)
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
-type Stage = 'form' | 'review' | 'paying' | 'tracking'
+type Stage = 'recipient' | 'amount' | 'history' | 'review' | 'paying' | 'tracking'
 type Mode = 'usdc' | 'ngn'
 
 export function SendToBank() {
@@ -64,15 +68,17 @@ export function SendToBank() {
   const agentReady = !!agent?.provisioned && !!agent?.userToken
   const [source, setSource] = useState<'main' | 'agent'>('main')
   const balance = source === 'agent' ? agentBalance : mainBalance
-  const [bankQuery, setBankQuery] = useState('')
   const fxRate = useFxRate('NGN')
   const [refRate, setRefRate] = useState<{ rate: number; source: 'partner' | 'market'; at: number } | null>(null)
   const [tick, setTick] = useState(0)
   const circleTx = useCircleTransaction()
+  const goBack = useGoBack('cashout')
+  const [recents, setRecents] = useState<BankRecent[]>(loadRecents)
+  const [pickedName, setPickedName] = useState('')
 
   const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 500, maxUsdc: 50_000 })
   const [banks, setBanks] = useState<Bank[]>([])
-  const [stage, setStage] = useState<Stage>('form')
+  const [stage, setStage] = useState<Stage>('recipient')
   const [mode, setMode] = useState<Mode>('ngn')
   const [amount, setAmount] = useState('')
   const [bankCode, setBankCode] = useState('')
@@ -96,10 +102,6 @@ export function SendToBank() {
   // Without a payout partner the whole flow still runs, as a demo. No wallet is touched and no money moves.
   const demo = !limits.configured
   const bank = banks.find(b => b.code === bankCode)
-  const bankMatches = useMemo(() => {
-    const q = bankQuery.trim().toLowerCase()
-    return q ? banks.filter(b => b.name.toLowerCase().includes(q)).slice(0, 6) : []
-  }, [banks, bankQuery])
   const n = parseFloat(amount) || 0
 
   // Banks and limits
@@ -218,6 +220,7 @@ export function SendToBank() {
       })
       // What the wallet sends is exactly what the order asks for: no bridge, no extra fee.
       setGross(parseFloat(o.amountToTransfer))
+      setRecents(saveRecent({ name: o.accountName, bankCode, bankName: bank?.name ?? '', account: acct }))
       setOrder(o); setStage('review')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not prepare the payment.')
@@ -263,7 +266,7 @@ export function SendToBank() {
 
   const reset = () => {
     try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
-    setStage('form'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setGross(0); setBankCode(''); setBankQuery('')
+    setStage('recipient'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setGross(0); setBankCode(''); setPickedName('')
   }
 
   // ── tracking ───────────────────────────────────────────────────────────────
@@ -331,9 +334,45 @@ export function SendToBank() {
     )
   }
 
-  // ── form ───────────────────────────────────────────────────────────────────
+  // ── history ────────────────────────────────────────────────────────────────
+  if (stage === 'history') {
+    return <HistoryPage orders={history} onBack={() => setStage('recipient')} onOpen={o => { setOrder(o); setStage('tracking') }} />
+  }
+
+  // ── recipient and amount ───────────────────────────────────────────────────
+  const nameShown = holder ?? (typedName.trim() || pickedName)
+  const canNext = !!bank && /^\d{10}$/.test(acct) && nameOk
   return (
     <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          <button onClick={() => (stage === 'amount' ? setStage('recipient') : goBack())} aria-label="Back"
+            style={{ width: 36, height: 36, borderRadius: 10, border: `1px solid ${BDR}`, background: SURF, color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><ArrowLeft size={17} /></button>
+          <div style={{ fontSize: 18, fontWeight: 700, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Transfer to Bank Account</div>
+        </div>
+        <button onClick={() => { loadHistory(); setStage('history') }} style={{ border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>History</button>
+      </div>
+
+      {stage === 'recipient' ? (
+        <RecipientStep
+          banks={banks} acct={acct} setAcct={v => { setAcct(v); setPickedName('') }} bankCode={bankCode} setBankCode={setBankCode}
+          holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}
+          canNext={canNext} onNext={() => setStage('amount')}
+          recents={recents} onPickRecent={r => { setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); setStage('amount') }}
+        />
+      ) : (
+        <>
+          <Card>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameShown || 'Recipient'}</span>
+                <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2 }}>{spaced(acct)} | {bank?.name ?? ''}</span>
+              </span>
+              <button onClick={() => setStage('recipient')} style={{ border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>Change</button>
+            </div>
+          </Card>
+          {holderState === 'manual' && <input value={typedName} onChange={e => setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={{ ...field, marginBottom: 14 }} />}
+
       <Card>
         <div style={label}>Pay from</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -377,58 +416,12 @@ export function SendToBank() {
         {outOfRange && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{outOfRange}</div>}
       </div>
 
-      <Card>
-        <div style={label}>Pay out to</div>
-        {bank ? (
-          <div style={{ ...field, display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <span style={{ fontWeight: 600 }}>{bank.name}</span>
-            <button onClick={() => { setBankCode(''); setBankQuery('') }} style={{ border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Change</button>
-          </div>
-        ) : (
-          <div style={{ marginBottom: 10 }}>
-            <input value={bankQuery} onChange={e => setBankQuery(e.target.value)} placeholder={banks.length ? 'Type the bank name' : 'Loading banks…'} aria-label="Bank name" autoComplete="off" style={field} />
-            {bankQuery.trim().length > 0 && (
-              <div style={{ marginTop: 6, border: `1px solid ${BDR}`, borderRadius: 12, overflow: 'hidden', background: SURF }}>
-                {bankMatches.length === 0
-                  ? <div style={{ padding: '12px 14px', fontSize: 13, color: T3 }}>No bank matches that name.</div>
-                  : bankMatches.map(b => (
-                    <button key={b.code} onClick={() => { setBankCode(b.code); setBankQuery('') }}
-                      style={{ display: 'block', width: '100%', textAlign: 'left', padding: '12px 14px', border: 'none', borderBottom: `1px solid ${BDR}`, background: 'none', color: TEXT, fontFamily: F, fontSize: 14, cursor: 'pointer' }}>{b.name}</button>
-                  ))}
-              </div>
-            )}
-          </div>
-        )}
-        <input value={acct} onChange={e => setAcct(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder="Account number (10 digits)" aria-label="Account number" style={field} />
-        <div style={{ fontSize: 13, marginTop: 8, minHeight: 20, color: holderState === 'bad' ? RED : holderState === 'ok' ? GREEN : T3 }}>
-          {holderState === 'checking' && 'Checking account…'}
-          {holderState === 'ok' && <><Check size={13} style={{ verticalAlign: -2 }} /> {holder}</>}
-          {holderState === 'bad' && holderError}
-        </div>
-        {holderState === 'manual' && (
-          <input value={typedName} onChange={e => setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={{ ...field, marginTop: 6 }} />
-        )}
-        <input value={memo} onChange={e => setMemo(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note" style={{ ...field, marginTop: 10 }} />
-      </Card>
+          <input value={memo} onChange={e => setMemo(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note" style={{ ...field, marginBottom: 14 }} />
 
-      {error && <Err text={error} />}
-      {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
-      <Button onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : 'Review payment'}</Button>
-
-      {history.length > 0 && (
-        <div style={{ marginTop: 24 }}>
-          <div style={label}>Recent bank payments</div>
-          {history.slice(0, 5).map(h => (
-            <button key={h.id} onClick={() => { setOrder(h); setStage('tracking') }}
-              style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, textAlign: 'left', padding: '12px 14px', marginBottom: 8, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF, cursor: 'pointer', fontFamily: F }}>
-              <span style={{ minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.accountName}</span>
-                <span style={{ display: 'block', fontSize: 12, color: T3 }}>{phaseLabel(h.phase)}</span>
-              </span>
-              <span style={{ fontSize: 14, fontWeight: 600, color: TEXT, flexShrink: 0 }}>₦{fmt(parseFloat(h.naira), 0)}</span>
-            </button>
-          ))}
-        </div>
+          {error && <Err text={error} />}
+          {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
+          <Button onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : 'Review payment'}</Button>
+        </>
       )}
     </div>
   )
