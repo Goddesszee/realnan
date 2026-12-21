@@ -6,6 +6,7 @@ import { PaymentRequestPayPage } from './components/pages/PaymentRequestPayPage'
 import { PayByNamePage } from './components/pages/PayByNamePage'
 import { LanguageFab } from './components/LanguageFab'
 import { NairaRampPage } from './components/pages/NairaRampPage'
+import { CardsPage } from './components/cards/CardsPage'
 import { nairaRampVisible } from './lib/naira-ramp'
 import { PayByInvoicePage } from './components/pages/PayByInvoicePage'
 import { SafeCheckoutPage } from './components/pages/SafeCheckoutPage'
@@ -359,6 +360,8 @@ export default function App() {
         {activeView === 'onramp' && <OnrampPage />}
         {activeView === 'naira-in' && nairaRampVisible() && <NairaRampPage mode="in" />}
         {activeView === 'naira-opay' && nairaRampVisible() && <NairaRampPage mode="in" initialMethod="opay" />}
+        {activeView === 'cards' && <CardsPage />}
+        {activeView === 'accounts' && <CardsPage initialTab="accounts" />}
         {activeView === 'converter' && <CurrencyConverterPage />}
         {activeView === 'cashout' && nairaRampVisible() && <NairaRampPage mode="out" />}
         {activeView === 'faucet' && <FaucetPage />}

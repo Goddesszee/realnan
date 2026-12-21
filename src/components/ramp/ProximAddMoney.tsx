@@ -93,9 +93,6 @@ export function ProximAddMoney({ amountNgn, limits }: { amountNgn: number; limit
       <div style={{ fontFamily: F }}>
         <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 14, padding: 16, marginBottom: 14 }}>
           {order.phase === 'awaiting_payment' && (<>
-            <div style={{ fontSize: 14, color: T2, lineHeight: 1.55, marginBottom: 8 }}>
-              Send exactly <b style={{ color: TEXT }}>₦{fmt(order.amountNgn, 0)}</b> to this account from any bank app or OPay. The account works for this one payment only.
-            </div>
             <Line k="Bank" v={order.bankName} />
             <Line k="Account number" v={order.accountNumber} mono copy />
             <Line k="Account name" v={order.accountName} />
@@ -103,15 +100,14 @@ export function ProximAddMoney({ amountNgn, limits }: { amountNgn: number; limit
             <Line k="You get about" v={`${fmt(order.estimatedUsdc)} USDC`} />
             {order.expiresAt && <div style={{ fontSize: 12, color: T3, marginTop: 6 }}>Pay before {new Date(order.expiresAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}.</div>}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 13, color: T2 }}>
-              <Loader2 size={15} className="spin" style={{ animation: 'spin 1s linear infinite' }} /> Waiting for your payment. This page updates by itself.
+              <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Waiting for payment
             </div>
           </>)}
           {order.phase === 'paid' && (
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', color: GREEN }}>
               <Check size={20} style={{ flexShrink: 0, marginTop: 1 }} />
               <div style={{ fontSize: 14, lineHeight: 1.55 }}>
-                <b>Payment received.</b>
-                <div style={{ color: T2 }}>{order.amountUsdc ? `${fmt(order.amountUsdc)} USDC` : 'Your USDC'} is on its way to your NAN wallet. Your balance updates shortly.</div>
+                <b>{order.amountUsdc ? `${fmt(order.amountUsdc)} USDC` : 'Your USDC'} is on its way to your wallet</b>
               </div>
             </div>
           )}
@@ -119,12 +115,11 @@ export function ProximAddMoney({ amountNgn, limits }: { amountNgn: number; limit
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', color: RED }}>
               <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: 1 }} />
               <div style={{ fontSize: 14, lineHeight: 1.55 }}>
-                <b>{order.phase === 'expired' ? 'This account has expired.' : 'This transfer did not go through.'}</b>
-                <div style={{ color: T2 }}>{order.phase === 'expired' ? 'If you already sent the money, contact support with the account number above. Otherwise start again.' : 'If money left your bank, contact support with the account number above.'}</div>
+                <b>{order.phase === 'expired' ? 'This account has expired' : 'This transfer did not go through'}</b>
               </div>
             </div>
           )}
-          {order.sandbox && <div style={{ fontSize: 12, color: T3, marginTop: 10 }}>Test mode: no real money moves.</div>}
+          {order.sandbox && <div style={{ fontSize: 12, color: T3, marginTop: 10 }}>Test mode</div>}
         </div>
         {done && <button onClick={reset} style={primary()}>{order.phase === 'paid' ? 'Add more' : 'Start again'}</button>}
       </div>

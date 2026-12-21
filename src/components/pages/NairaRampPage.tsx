@@ -4,8 +4,8 @@
  * connected on the server. The screens show a live estimate; the partner confirms the final rate.
  */
 import { useEffect, useState } from 'react'
-import { Landmark, Smartphone, Info } from 'lucide-react'
-import { useFxRate, currencyFlag } from '../../lib/display-currency'
+import { Landmark, Smartphone } from 'lucide-react'
+import { useFxRate } from '../../lib/display-currency'
 import { fetchRampStatus } from '../../lib/naira-ramp'
 import { fetchOnrampStatus, type ProximOnrampStatus } from '../../lib/proxim-onramp'
 import { ProximAddMoney } from '../ramp/ProximAddMoney'
@@ -53,7 +53,6 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
       <BackButton from="home" />
       <div style={{ marginBottom: 16 }}>
         <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em' }}>{title}</div>
-        <div style={{ fontSize: 12, color: T3, marginTop: 2 }}>{currencyFlag('NGN')} {live ? 'Spend USDC, they get naira in any Nigerian bank' : 'Nigerian naira · USDC on Arc'}</div>
       </div>
 
       {mode === 'out' ? <SendToBank /> : (<>
@@ -89,28 +88,6 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
           {rate ? <div style={{ fontSize: 12, color: T3, marginTop: 4 }}>At today's rate: $1 ≈ ₦{fmt(rate, 0)}</div> : null}
         </div>
       </Card>
-
-      {mode === 'in' && (
-        <Card>
-          <div style={label}>How it works</div>
-          <div style={{ fontSize: 13, color: T2, lineHeight: 1.6 }}>
-            {method === 'bank'
-              ? 'You get a one-time Nigerian bank account number to send the naira to. Once it arrives, the USDC lands in your NAN wallet.'
-              : 'You pay from your OPay app. Once the payment is confirmed, the USDC lands in your NAN wallet.'}
-          </div>
-        </Card>
-      )}
-
-      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '12px 14px', borderRadius: 12, background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.18)', marginBottom: 16 }}>
-        <Info size={16} color={BLUE} style={{ flexShrink: 0, marginTop: 2 }} />
-        <div style={{ fontSize: 13, color: T2, lineHeight: 1.55 }}>
-          {mode === 'in' && onramp?.configured
-            ? 'The exact amount of USDC is confirmed by our licensed partner when your payment arrives.'
-            : configured === false
-            ? 'Naira payments are being set up with a licensed partner and are launching soon. This screen shows an estimate only.'
-            : 'The exact rate and any fees are shown by our licensed partner before you confirm.'}
-        </div>
-      </div>
 
       {mode === 'in' && onramp?.configured
         ? <ProximAddMoney amountNgn={n} limits={onramp} />

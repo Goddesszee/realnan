@@ -1,0 +1,79 @@
+/** Your own naira bank account number: verify with BVN or NIN (a code is sent by WhatsApp), then get the account. */
+import { useCallback, useEffect, useState } from 'react'
+import { Check } from 'lucide-react'
+import { callCustomer, type NairaStatus } from '../../lib/proxim-customer'
+import { BDR, BLUE, Btn, Card, Err, F, GREEN, Line, T2, T3, errText, field, label } from './ui'
+
+export function NairaAccount({ address }: { address: string }) {
+  const [st, setSt] = useState<NairaStatus | null>(null)
+  const [idType, setIdType] = useState<'BVN' | 'NIN'>('BVN')
+  const [idNumber, setIdNumber] = useState('')
+  const [otp, setOtp] = useState('')
+  const [sessionId, setSessionId] = useState('')
+  const [phone, setPhone] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    try { setSt(await callCustomer<NairaStatus>(address, 'naira-status')); setError('') } catch (e) { setSt({}); setError(errText(e)) }
+  }, [address])
+  useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
+
+  const run = async (fn: () => Promise<void>) => { setBusy(true); setError(''); try { await fn() } catch (e) { setError(errText(e)) } setBusy(false) }
+  const start = () => run(async () => {
+    const r = await callCustomer<{ sessionId?: string; maskedPhone?: string }>(address, 'naira-kyc-start', { idType, idNumber })
+    setSessionId(r.sessionId ?? ''); setPhone(r.maskedPhone ?? 'your phone'); setIdNumber('')
+  })
+  const verify = () => run(async () => {
+    await callCustomer(address, 'naira-kyc-otp', { otp, sessionId })
+    setSessionId(''); setOtp('')
+    await callCustomer(address, 'naira-account')
+    await load()
+  })
+  const makeAccount = () => run(async () => { await callCustomer(address, 'naira-account'); await load() })
+
+  const va = st?.virtualAccount
+  return (
+    <Card>
+      <div style={label}>Naira account</div>
+      {error && <Err text={error} />}
+      {st === null && <div style={{ fontSize: 13, color: T3 }}>Loading…</div>}
+
+      {va?.accountNumber && (
+        <>
+          <Line k="Bank" v={va.bankName} />
+          <Line k="Account number" v={va.accountNumber} mono copy />
+          <Line k="Account name" v={va.accountName} />
+        </>
+      )}
+
+      {st !== null && !va?.accountNumber && st.verified && (
+        <Btn onClick={() => void makeAccount()} disabled={busy}>{busy ? 'Getting your account…' : 'Get my account number'}</Btn>
+      )}
+
+      {st !== null && !va?.accountNumber && !st.verified && !sessionId && (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+            {(['BVN', 'NIN'] as const).map(t => (
+              <button key={t} onClick={() => setIdType(t)} aria-pressed={idType === t}
+                style={{ height: 40, borderRadius: 10, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, border: `1px solid ${idType === t ? BLUE : BDR}`, background: idType === t ? 'rgba(22,119,255,0.10)' : 'transparent', color: idType === t ? BLUE : T2 }}>{t}</button>
+            ))}
+          </div>
+          <input value={idNumber} onChange={e => setIdNumber(e.target.value.replace(/\D/g, '').slice(0, 11))} inputMode="numeric" placeholder={`${idType} (11 digits)`} aria-label={idType} autoComplete="off" style={field} />
+          <Btn onClick={() => void start()} disabled={busy || idNumber.length !== 11}>{busy ? 'Sending code…' : 'Send code'}</Btn>
+        </>
+      )}
+
+      {sessionId && (
+        <>
+          <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>Enter the code sent to {phone} on WhatsApp.</div>
+          <input value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" placeholder="Code" aria-label="Code" autoComplete="one-time-code" style={field} />
+          <Btn onClick={() => void verify()} disabled={busy || otp.length < 4}>{busy ? 'Checking…' : 'Verify'}</Btn>
+          <div style={{ height: 8 }} />
+          <Btn ghost onClick={() => void run(async () => { await callCustomer(address, 'naira-kyc-resend') })} disabled={busy}>Send again</Btn>
+        </>
+      )}
+      {va?.accountNumber && <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: GREEN, marginTop: 6 }}><Check size={13} /> Verified</div>}
+    </Card>
+  )
+}

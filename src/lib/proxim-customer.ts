@@ -1,0 +1,61 @@
+/** Client for the Proxim customer features: wallet, naira account, global accounts, virtual USD cards (server: api/_proxim-customer.ts). */
+
+export class CustomerError extends Error {
+  code?: string
+  retryAfterSeconds?: number
+}
+
+export interface VirtualCard { cardId: string; cardName?: string; cardType?: string; last4?: string; status?: string; availableUsd?: number }
+export interface CardDetails {
+  cardId: string; name?: string; status?: string; number?: string; cvv?: string
+  expirationMonth?: string; expirationYear?: string; cardholderName?: string; availableUsd?: number
+  billing?: { line1?: string; city?: string; state?: string; postalCode?: string; country?: string }
+}
+export interface CardTx { id: string; merchant?: string; amountUsd?: number; status?: string; createdAt?: string }
+export interface GlobalAccount {
+  id: string; currency: string; bankName?: string; beneficiaryName?: string; accountNumber?: string
+  routingNumber?: string; sortCode?: string; iban?: string; swiftCode?: string; status?: string
+}
+export interface NairaStatus {
+  kycStatus?: string; verified?: boolean; hasVirtualAccount?: boolean
+  virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; status?: string }
+}
+
+const TOKEN_KEY = 'nan_proxim_token'
+const keyFor = (address: string) => `${TOKEN_KEY}:${address.toLowerCase()}`
+
+/** The device token that unlocks this wallet's Proxim features. Kept on this device only. */
+export const getToken = (address: string): string => { try { return localStorage.getItem(keyFor(address)) ?? '' } catch { return '' } }
+export const setToken = (address: string, token: string) => { try { if (token) localStorage.setItem(keyFor(address), token); else localStorage.removeItem(keyFor(address)) } catch { /* private mode */ } }
+
+export async function callCustomer<T = Record<string, unknown>>(address: string, action: string, params: Record<string, unknown> = {}): Promise<T> {
+  const r = await fetch('/api/proxim-customer', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, address, token: getToken(address), ...params }),
+  })
+  const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number }
+  if (!r.ok || j.success === false) {
+    const e = new CustomerError(j.error ?? `Request failed (${r.status})`)
+    e.code = j.code
+    e.retryAfterSeconds = j.retryAfterSeconds
+    throw e
+  }
+  return j
+}
+
+export async function fetchCustomerStatus(): Promise<{ configured: boolean; environment: string }> {
+  try {
+    const r = await fetch('/api/proxim-customer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status' }) })
+    const j = await r.json() as { configured?: boolean; environment?: string }
+    return { configured: j.configured === true, environment: j.environment ?? 'none' }
+  } catch { return { configured: false, environment: 'none' } }
+}
+
+/** Creates the Proxim wallet with the person's chosen PIN and keeps the device token. Returns the wallet's Arc address. */
+export async function activateCustomer(address: string, pin: string): Promise<string> {
+  const j = await callCustomer<{ token: string; arcAddress: string }>(address, 'activate', { pin })
+  setToken(address, j.token)
+  return j.arcAddress
+}
+
+export const money = (n: number | undefined) => `$${(Number(n) || 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`

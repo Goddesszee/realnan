@@ -315,9 +315,7 @@ export function SendToBank() {
             <Row k="Bank" v={`${order.bankName || 'Bank'} ••${order.accountLast4}`} />
             {order.paymentReference && <Row k="Bank reference" v={order.paymentReference} />}
           </div>
-          {order.phase === 'expired' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>The payment did not arrive in time, so nothing was paid out. If USDC left your wallet, it is returned automatically.</div>}
-          {order.phase === 'refunded' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>The payout could not be completed and your USDC was refunded to your wallet.</div>}
-          {order.phase === 'failed' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>The payout did not go through. If USDC left your wallet, contact support with the order number {order.id}.</div>}
+          {order.phase === 'failed' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>Order number {order.id}</div>}
         </Card>
         {isFinalPhase(order.phase) && <Button onClick={reset}>Send another payment</Button>}
       </div>
@@ -329,7 +327,6 @@ export function SendToBank() {
     const testOrder = isDemoOrder(order)
     const short = !testOrder && balance < gross
     const expired = secondsLeft <= 0
-    const tight = secondsLeft > 0 && secondsLeft < 60
     return (
       <div>
         <Card>
@@ -340,15 +337,13 @@ export function SendToBank() {
           <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
           <Row k="Paid from" v={source === 'agent' ? 'Agent Wallet' : 'Main wallet'} />
           <Row k="You pay" v={`${fmt(gross, 4)} USDC`} strong />
-          <div style={{ fontSize: 12, color: T3, lineHeight: 1.5 }}>The payout partner's fee is included. Rate: $1 ≈ ₦{fmt(parseFloat(order.rate), 0)}.</div>
         </Card>
-        {testOrder && !demo && <div style={{ fontSize: 12, color: T3, marginBottom: 10 }}>Test mode: no real money moves.</div>}
+        {testOrder && !demo && <div style={{ fontSize: 12, color: T3, marginBottom: 10 }}>Test mode</div>}
         {short && <Err text={`You need about ${fmt(gross, 2)} USDC and have ${fmt(balance, 2)}. Add money first.`} />}
-        {expired && stage === 'review' && <Err text="This quote has expired. Go back and start again for a fresh rate." />}
-        {tight && stage === 'review' && <Err text="This quote is about to expire. Pay now, or go back for a fresh one." />}
+        {expired && stage === 'review' && <Err text="This quote has expired. Go back and start again." />}
         {error && <Err text={error} />}
         {stage === 'paying' && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress}</div>}
-        <div style={{ fontSize: 12, color: T3, textAlign: 'center', marginBottom: 10 }}>{expired ? 'Quote expired' : `Quote valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}</div>
+        <div style={{ fontSize: 12, color: T3, textAlign: 'center', marginBottom: 10 }}>{expired ? 'Quote expired' : `Valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}</div>
         <Button onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying'}>{stage === 'paying' ? 'Paying…' : testOrder ? 'Run the test payment' : `Pay ${fmt(gross, 2)} USDC`}</Button>
         <div style={{ height: 10 }} />
         <Button ghost onClick={reset} disabled={stage === 'paying'}>Back</Button>
@@ -359,11 +354,6 @@ export function SendToBank() {
   // ── form ───────────────────────────────────────────────────────────────────
   return (
     <div>
-      {demo && (
-        <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.18)', marginBottom: 14, fontSize: 13, color: T2, lineHeight: 1.55 }}>
-          <b style={{ color: TEXT }}>Demo mode.</b> Everything works so you can try it, but no money moves. Real payouts switch on automatically once our payout partner is connected.
-        </div>
-      )}
       <KycCard address={payerAddressSafe(env)} status={kyc} freeUsdc={limits.kycFreeUsdc} onChange={setKyc} collapsed={!kycWanted && !kycOpen} onExpand={() => setKycOpen(true)} />
 
       <Card>
@@ -377,7 +367,6 @@ export function SendToBank() {
             </button>
           ))}
         </div>
-        {source === 'agent' && <div style={{ fontSize: 12, color: T3, marginTop: 8, lineHeight: 1.5 }}>You approve with your Agent Wallet PIN. If a payout fails, the refund goes to your main wallet.</div>}
       </Card>
 
       <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 14, padding: '12px 13px 10px', marginBottom: 14 }}>
@@ -408,15 +397,6 @@ export function SendToBank() {
         </div>
         {quoteError && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{quoteError}</div>}
         {outOfRange && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{outOfRange}</div>}
-        {(quote || refRate) && (
-          <div style={{ fontSize: 11, color: T3, marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span aria-hidden style={{ width: 6, height: 6, borderRadius: 3, background: GREEN, display: 'inline-block' }} />
-            Live rate: $1 ≈ ₦{fmt((quote?.rate ?? refRate?.rate) ?? 0, 2)}
-            {((quote?.source ?? refRate?.source) === 'market') ? ' (market rate)' : ''}
-            {' · '}updated {new Date(quote?.at ?? refRate?.at ?? Date.now()).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-          </div>
-        )}
-        <div style={{ fontSize: 11, color: T3, marginTop: 6 }}>Paying from your {source === 'agent' ? 'Agent Wallet' : 'main wallet'}. Max leaves a little USDC for network fees.</div>
       </div>
 
       <Card>

@@ -1,5 +1,5 @@
 import type { ElementType } from 'react'
-import { CalendarSync, ChevronRight, HandCoins, ReceiptText, ShieldCheck } from 'lucide-react'
+import { CalendarSync, ChevronRight, CreditCard, HandCoins, ReceiptText, ShieldCheck } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -19,6 +19,7 @@ const SECTIONS: Array<{ title: string; items: Item[] }> = [
   {
     title: 'Payments',
     items: [
+      { view: 'cards', label: 'Cards and accounts', sub: 'Virtual USD cards and bank accounts', Icon: CreditCard },
       { view: 'recurring', label: 'Recurring payments', sub: 'Pay on a schedule', Icon: CalendarSync },
     ],
   },

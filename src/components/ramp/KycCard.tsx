@@ -93,14 +93,11 @@ export function KycCard({ address, status, freeUsdc, onChange, collapsed, onExpa
 
   return shell(
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <ShieldCheck size={18} color={BLUE} />
         <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Quick identity check</div>
       </div>
-      <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, marginBottom: 12 }}>
-        {freeUsdc > 0 ? `Payouts above ${freeUsdc.toLocaleString('en')} USDC a day need a one-time check.` : 'Everyone who sends naira to a bank account needs a one-time identity check.'} Use your name exactly as it is on your ID. We do not ask for your ID number.
-      </div>
-      <input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Full name" aria-label="Full name" autoComplete="name" style={field} />
+      <input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Full name (as on your ID)" aria-label="Full name" autoComplete="name" style={field} />
       <input value={phone} onChange={e => setPhone(e.target.value)} inputMode="tel" placeholder="Phone number" aria-label="Phone number" autoComplete="tel" style={field} />
       <label style={{ display: 'block', fontSize: 12, color: T3, marginBottom: 4 }}>Date of birth</label>
       <input value={dob} onChange={e => setDob(e.target.value)} type="date" aria-label="Date of birth" autoComplete="bday" style={field} />

@@ -20,6 +20,7 @@ import { scanAndPush } from './_pushscan.js'
 import { handleProximOfframp } from './_proxim-offramp.js'
 import { handleProximWebhook } from './_proxim-webhook.js'
 import { handleProximOnramp } from './_proxim-onramp.js'
+import { handleProximCustomer } from './_proxim-customer.js'
 
 const OTP_TTL_SECONDS = 10 * 60
 const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
@@ -175,6 +176,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // ── proxim-onramp: add money with naira through Proxim (api/_proxim-onramp.ts) ──
   if (route === 'proxim-onramp') return handleProximOnramp(req, res)
+
+  // ── proxim-customer: customer wallet, naira account, global accounts, virtual cards (api/_proxim-customer.ts) ──
+  if (route === 'proxim-customer') return handleProximCustomer(req, res)
 
   // ── GET activity-feed ──────────────────────────────────────────────────────
   // Returns the last 200 stored activity records for a wallet address.

@@ -1,0 +1,221 @@
+/**
+ * api/_proxim-customer.ts - each NAN user's Proxim customer wallet, dedicated naira account, global accounts
+ * and virtual USD cards (reached through POST /api/proxim-customer -> /api/misc?route=proxim-customer).
+ *
+ * Who is who: Proxim keeps a customer wallet (a numeric userId) per NAN wallet address. The person chooses a
+ * PIN once; NAN never stores it and Proxim asks for it when a card is issued, topped up or revealed.
+ * Access: activating returns a random device token once. Only its hash is kept, and every later call must
+ * send address + token. Card numbers are passed straight through and never stored or logged.
+ */
+import crypto from 'crypto'
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { getRedis } from './_redis.js'
+import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
+
+const ADDR = /^0x[0-9a-fA-F]{40}$/
+const PIN = /^\d{4,12}$/
+const ID = /^[A-Za-z0-9_:-]{1,128}$/
+const TOKEN = /^[a-f0-9]{64}$/
+
+interface Customer { userId: number; arc: string; tokenHash: string; createdAt: number }
+
+const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
+const ckey = (address: string) => `proxim:cust:${address.toLowerCase()}`
+const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+
+const fail = (res: VercelResponse, status: number, code: string, error: string, extra: Record<string, unknown> = {}) =>
+  res.status(status).json({ success: false, code, error, ...extra })
+
+/** Customer-safe reply for a Proxim failure. 401 / 403 about OUR key or its scopes are logged, not shown as-is. */
+function proximFail(res: VercelResponse, e: unknown, pinAction = false) {
+  const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', 'Unexpected error.')
+  if (err.status === 429) {
+    res.setHeader('Retry-After', String(err.retryAfterSeconds ?? 1))
+    return fail(res, 429, err.code, 'The payment partner is busy. Please try again in a moment.', { retryAfterSeconds: err.retryAfterSeconds })
+  }
+  if (err.status === 401) {
+    // Proxim answers 401 for a wrong wallet PIN. On any other action it means our own key was refused.
+    if (pinAction) return fail(res, 401, 'wrong_pin', 'That PIN is not right.')
+    console.warn(`[proxim-customer] 401 ${err.code}: ${err.message}`)
+    return fail(res, 503, err.code, 'This feature is temporarily unavailable. Please try again later.')
+  }
+  if (err.status === 403) {
+    console.warn(`[proxim-customer] 403 ${err.code}: ${err.message}`)
+    if (/user_naira_kyc_required|naira_kyc/i.test(err.code)) return fail(res, 403, err.code, 'Please verify your identity with your BVN or NIN first.')
+    if (/kyc|kyb|compliance|verification/i.test(err.code)) return fail(res, 403, err.code, 'Identity verification is needed first.')
+    return fail(res, 503, err.code, 'This feature is not switched on yet. Please try again later.')
+  }
+  if (err.status === 0) return fail(res, 504, err.code, 'The payment partner took too long to answer. Please try again.')
+  if (err.status >= 400 && err.status < 500) return fail(res, err.status, err.code, err.message)
+  return fail(res, 502, err.code, 'The payment partner had a problem. Please try again.')
+}
+
+async function load(address: string): Promise<Customer | null> {
+  const kv = getRedis(); if (!kv) return null
+  const raw = await kv.get<unknown>(ckey(address))
+  if (!raw) return null
+  return (typeof raw === 'string' ? JSON.parse(raw) : raw) as Customer
+}
+
+async function allow(bucket: string, max: number, seconds: number): Promise<boolean> {
+  const kv = getRedis(); if (!kv) return true
+  const k = `proxim:cust:rl:${bucket}`
+  const n = await kv.incr(k)
+  if (n === 1) await kv.expire(k, seconds)
+  return n <= max
+}
+
+const ip = (req: VercelRequest) => String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
+const get = async <T>(path: string) => (await proximRequest<T>(path)).data
+const post = async <T>(path: string, body: unknown, idempotencyKey?: string) => (await proximRequest<T>(path, { method: 'POST', body, idempotencyKey })).data
+
+/** Fields every action needs the person to prove before it touches their Proxim account. */
+async function authenticate(address: string, token: string): Promise<Customer | null> {
+  if (!ADDR.test(address) || !TOKEN.test(token)) return null
+  const c = await load(address)
+  if (!c) return null
+  const a = Buffer.from(sha(token)), b = Buffer.from(c.tokenHash)
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? c : null
+}
+
+export async function handleProximCustomer(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store')
+  if (req.method !== 'POST') return fail(res, 405, 'method_not_allowed', 'POST only')
+  const b = (req.body ?? {}) as Record<string, unknown>
+  const action = str(b.action, 40)
+  const address = str(b.address, 42)
+
+  if (action === 'status') return res.status(200).json({ success: true, configured: proximConfigured(), environment: proximEnvironment() })
+  if (!proximConfigured()) return fail(res, 503, 'not_configured', 'This feature is launching soon.')
+  const kv = getRedis()
+  if (!kv) return fail(res, 503, 'storage_not_configured', 'This feature is temporarily unavailable. Please try again later.')
+  if (!ADDR.test(address)) return fail(res, 400, 'bad_address', 'We could not find your wallet address. Please sign in again.')
+  if (!(await allow(`ip:${ip(req)}`, 240, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
+
+  // ── first-time setup: create the Proxim wallet and hand back the device token once ──
+  if (action === 'activate') {
+    const pin = str(b.pin, 12)
+    if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Choose a PIN of 4 to 12 digits.')
+    if (!(await allow(`activate:${address.toLowerCase()}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+    if (await load(address)) return fail(res, 409, 'already_activated', 'This wallet is already set up on another device. Open this page there, or contact support to move it.')
+    try {
+      const r = await post<{ userId?: number; addresses?: { arc?: string } }>('/wallets', { externalId: `nan_${sha(address.toLowerCase()).slice(0, 24)}`, pin })
+      if (typeof r.userId !== 'number' || !ADDR.test(String(r.addresses?.arc ?? ''))) return fail(res, 502, 'bad_partner_reply', 'The payment partner sent an unexpected answer. Please try again.')
+      const token = crypto.randomBytes(32).toString('hex')
+      const c: Customer = { userId: r.userId, arc: String(r.addresses?.arc), tokenHash: sha(token), createdAt: Date.now() }
+      // NX: two tabs activating at once cannot both win.
+      const won = await kv.set(ckey(address), JSON.stringify(c), { nx: true })
+      if (!won) return fail(res, 409, 'already_activated', 'This wallet is already set up on another device.')
+      return res.status(200).json({ success: true, token, arcAddress: c.arc })
+    } catch (e) { return proximFail(res, e) }
+  }
+
+  // ── everything below needs address + device token ──
+  const c = await authenticate(address, str(b.token, 64))
+  if (!c) return fail(res, 401, 'not_signed_in', 'Please set up or unlock this on the device you first used.')
+  const uid = c.userId
+
+  try {
+    switch (action) {
+      case 'me': return res.status(200).json({ success: true, arcAddress: c.arc, environment: proximEnvironment() })
+      case 'balance': {
+        const r = await get<{ totalUsdc?: number; arcUsdc?: number }>(`/wallets/${uid}/balance`)
+        return res.status(200).json({ success: true, arcUsdc: Number(r.arcUsdc ?? r.totalUsdc ?? 0) })
+      }
+
+      // naira: identity (BVN / NIN) and the dedicated account
+      case 'naira-status': return res.status(200).json(await get(`/naira/kyc/status/${uid}`))
+      case 'naira-kyc-start': {
+        const idType = str(b.idType, 3).toUpperCase(), idNumber = str(b.idNumber, 11)
+        if (!['BVN', 'NIN'].includes(idType) || !/^\d{11}$/.test(idNumber)) return fail(res, 400, 'bad_request', 'Enter your 11-digit BVN or NIN.')
+        if (!(await allow(`nk:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        return res.status(200).json(await post('/naira/kyc/start', { userId: uid, idType, idNumber }))
+      }
+      case 'naira-kyc-otp': {
+        const otp = str(b.otp, 8), sessionId = str(b.sessionId, 128)
+        if (!/^\d{4,8}$/.test(otp)) return fail(res, 400, 'bad_request', 'Enter the code you received.')
+        if (!(await allow(`no:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        return res.status(200).json(await post('/naira/kyc/verify-otp', { userId: uid, otp, ...(ID.test(sessionId) ? { sessionId } : {}) }))
+      }
+      case 'naira-kyc-resend': return res.status(200).json(await post('/naira/kyc/resend-otp', { userId: uid }))
+      case 'naira-account': return res.status(200).json(await post('/naira/virtual-account', { userId: uid }, `va_nan_${uid}`.replace(/[^A-Za-z0-9._:-]/g, '_')))
+
+      // global accounts (USD, GBP, EUR, CAD, AED): need the person's own Global KYC
+      case 'global-status': {
+        const [kyc, accounts] = await Promise.all([
+          get(`/global/kyc/${uid}`).catch((e: unknown) => ({ success: false, status: 'none', error: e instanceof ProximError ? e.code : 'error' })),
+          get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => ({ accounts: [] })),
+        ])
+        return res.status(200).json({ success: true, kyc, accounts: (accounts as { accounts?: unknown[] }).accounts ?? [] })
+      }
+      case 'global-kyc-submit': {
+        const a = (b.address2 && typeof b.address2 === 'object' ? b.address2 : {}) as Record<string, unknown>
+        const d = (b.idDocument && typeof b.idDocument === 'object' ? b.idDocument : {}) as Record<string, unknown>
+        const body = {
+          userId: uid, countryCode: str(b.countryCode, 2).toUpperCase(), firstName: str(b.firstName, 60), lastName: str(b.lastName, 60),
+          email: str(b.email, 120), phoneNumber: str(b.phoneNumber, 20), dateOfBirth: str(b.dateOfBirth, 10),
+          address: { line1: str(a.line1, 120), city: str(a.city, 60), state: str(a.state, 60), postalCode: str(a.postalCode, 20) },
+          idDocument: { type: str(d.type, 30), number: str(d.number, 40) },
+        }
+        if (!/^[A-Z]{2}$/.test(body.countryCode) || !body.firstName || !body.lastName || !/^\S+@\S+\.\S+$/.test(body.email) || !body.phoneNumber
+          || !/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth) || !body.address.line1 || !body.address.city || !body.idDocument.type || !body.idDocument.number) {
+          return fail(res, 400, 'bad_request', 'Please fill in every field.')
+        }
+        if (!(await allow(`gk:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        return res.status(200).json(await post('/global/kyc', body))
+      }
+      case 'global-kyc-doc': {
+        const key = str(b.key, 30), fileType = str(b.fileType, 80), fileBase64 = typeof b.fileBase64 === 'string' ? b.fileBase64 : ''
+        if (!['identity', 'proof_of_address'].includes(key) || !/^(image\/(jpeg|png)|application\/pdf)$/.test(fileType)) return fail(res, 400, 'bad_request', 'Upload a JPG, PNG or PDF.')
+        if (!fileBase64 || fileBase64.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(fileBase64)) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
+        return res.status(200).json(await post('/global/kyc/documents', { userId: uid, key, fileType, fileBase64, submit: b.submit === true }))
+      }
+
+      // virtual USD cards
+      case 'cards': return res.status(200).json(await get(`/global/cards/${uid}`))
+      case 'card-quote': {
+        const act = str(b.kind, 8) === 'topup' ? 'topup' : 'issue'
+        const amount = Number(b.amountUsd)
+        if (!(amount > 0) || amount > 10_000) return fail(res, 400, 'bad_request', 'Enter an amount.')
+        return res.status(200).json(await post('/global/cards/quote', { userId: uid, action: act, cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount }))
+      }
+      case 'card-issue': {
+        const pin = str(b.pin, 12), amount = Number(b.amountUsd)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!(amount >= 1) || amount > 10_000) return fail(res, 400, 'bad_request', 'The smallest amount is $1.')
+        if (!(await allow(`ci:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        const cardName = str(b.cardName, 40).replace(/[^\w .'-]/g, '')
+        // A fresh key per tap is fine: a card is only made once Proxim has debited the wallet, and the screen locks the button while it waits.
+        return res.status(200).json(await post('/global/cards/issue', { userId: uid, pin, cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, `card_nan_${uid}_${crypto.randomUUID()}`))
+      }
+    }
+
+    // Everything past this point acts on one card: make sure it is this person's card first.
+    const cardId = str(b.cardId, 128)
+    if (!ID.test(cardId)) return fail(res, 400, 'bad_request', 'Unknown card.')
+    if (proximEnvironment() === 'live') {
+      const list = await get<{ cards?: Array<{ cardId?: string }> }>(`/global/cards/${uid}`)
+      if (!(list.cards ?? []).some(x => x.cardId === cardId)) return fail(res, 404, 'not_found', 'We could not find that card.')
+    }
+    switch (action) {
+      case 'card-topup': {
+        const pin = str(b.pin, 12), amount = Number(b.amountUsd)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!(amount > 0) || amount > 10_000) return fail(res, 400, 'bad_request', 'Enter an amount.')
+        return res.status(200).json(await post(`/global/cards/${cardId}/topup`, { userId: uid, pin, amountUsd: amount }, `topup_nan_${uid}_${crypto.randomUUID()}`))
+      }
+      case 'card-details': {
+        const pin = str(b.pin, 12)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!(await allow(`cd:${uid}`, 10, 600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        // Straight through to the browser. Never stored, never logged.
+        return res.status(200).json(await post(`/global/cards/${cardId}/details`, { userId: uid, pin }))
+      }
+      case 'card-freeze': return res.status(200).json(await post(`/global/cards/${cardId}/freeze`, { userId: uid }))
+      case 'card-unfreeze': return res.status(200).json(await post(`/global/cards/${cardId}/unfreeze`, { userId: uid }))
+      case 'card-transactions': return res.status(200).json(await get(`/global/cards/${cardId}/transactions?userId=${uid}&limit=20`))
+      case 'card-close': return res.status(200).json((await proximRequest(`/global/cards/${cardId}?userId=${uid}`, { method: 'DELETE' })).data)
+    }
+    return fail(res, 400, 'unknown_action', 'Unknown action.')
+  } catch (e) { return proximFail(res, e, ['card-issue', 'card-topup', 'card-details'].includes(action)) }
+}
