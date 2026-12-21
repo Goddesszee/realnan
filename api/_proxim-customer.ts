@@ -126,7 +126,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   if (action === 'activate') {
     const pin = str(b.pin, 12)
     if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Choose a PIN of 4 to 12 digits.')
-    if (!(await allow(`activate:${address.toLowerCase()}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+    if (!(await allow(`activate:${address.toLowerCase()}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
     if (await load(address)) return fail(res, 409, 'already_activated', 'This wallet is already set up on another device. Open this page there, or contact support to move it.')
     try {
       const raw = await post<Record<string, unknown>>('/wallets', { externalId: `nan_${sha(address.toLowerCase()).slice(0, 24)}`, pin })
