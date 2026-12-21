@@ -3,7 +3,7 @@
  * and help. Anything already on Home or in the bottom bar is left out on purpose.
  */
 import React, { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowLeftRight, AtSign, Briefcase, Camera, ChevronRight, Eye, EyeOff, FileDown, Gift, Globe, Headphones, HelpCircle, Info, Landmark, Lightbulb, LogOut, Moon, Settings, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
+import { Activity, ArrowLeftRight, AtSign, Camera, ChevronRight, Eye, EyeOff, FileDown, Gift, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -12,7 +12,6 @@ import { pushProfile } from '../../lib/profile-sync'
 import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { currencySymbol } from '../home/shared'
-import { BotAvatar } from '../agent/BotAvatar'
 import { RewardsSheet } from './RewardsSheet'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
@@ -29,7 +28,6 @@ export function ProfilePage() {
   const { auth, profile, setProfile, setActiveView, theme, setTheme, nanHandle, setNanHandle, logout } = useAppStore()
   const { resolveName, registrySet } = useNanName()
   const ccy = useDisplayCurrency()
-  const [refEarned, setRefEarned] = useState<string | null>(null)
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [photoError, setPhotoError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -79,18 +77,6 @@ export function ProfilePage() {
     resolveName(addr).then(h => { if (h) setNanHandle(h) }).catch(() => {})
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [address, auth?.circleWalletAddress, registrySet])
-
-  // Referral earnings shown on the "Refer a Friend" row
-  const rewardsWallet = address ?? auth?.circleWalletAddress ?? auth?.walletAddress ?? ''
-  useEffect(() => {
-    if (!rewardsWallet) return
-    let cancelled = false
-    fetch(`/api/rewards/balance?wallet=${encodeURIComponent(rewardsWallet)}&handle=${encodeURIComponent((nanHandle ?? '').replace(/^@/, ''))}`)
-      .then(r => r.json())
-      .then((d: { success?: boolean; totalEarned?: string }) => { if (!cancelled && d?.success && d.totalEarned) setRefEarned(d.totalEarned) })
-      .catch(() => { /* leave the default subtitle */ })
-    return () => { cancelled = true }
-  }, [rewardsWallet, nanHandle])
 
   const isDark = theme === 'dark' || (theme !== 'light' && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches)
 
@@ -201,45 +187,25 @@ export function ProfilePage() {
         {tile(ShieldCheck, 'Security', () => setActiveView('settings'))}
       </div>
 
-      {/* Accounts, business and preferences */}
-      <div style={{ ...panel, overflow: 'hidden', marginBottom: 10 }}>
-        {[
-          { key: 'accounts', icon: <Landmark />, label: 'Bank accounts', onClick: () => setActiveView('accounts') },
-          { key: 'business', icon: <Briefcase />, label: 'My business', onClick: () => setActiveView('more') },
-          { key: 'rewards', icon: <Gift />, label: 'Rewards', sub: 'Earn and claim rewards', onClick: () => setRewardsOpen(true) },
-          { key: 'converter', icon: <ArrowLeftRight />, label: 'Currency converter', onClick: () => setActiveView('converter') },
-          { key: 'currency', icon: <Wallet />, label: 'Show balance in', sub: ccy.code === 'USD' ? 'US dollars only' : `${currencyFlag(ccy.code)} ${ccy.code}`, onClick: () => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode) },
-          { key: 'language', icon: <Globe />, label: 'Language', sub: currentLanguageLabel(), onClick: openLanguagePicker },
-          {
-            key: 'dark', icon: <Moon />, label: 'Dark mode', onClick: () => setTheme(isDark ? 'light' : 'dark'),
-            right: (
-              <div aria-label="Dark mode" style={{ width: 44, height: 26, borderRadius: 13, background: isDark ? C.blue : C.surf2, border: `1px solid ${isDark ? C.blue : C.bdr}`, position: 'relative', flexShrink: 0, transition: 'background 0.2s' }}>
-                <div style={{ position: 'absolute', top: 3, left: isDark ? 21 : 3, width: 18, height: 18, borderRadius: 9, background: '#fff', transition: 'left 0.2s' }} />
-              </div>
-            ),
-          },
-        ].map((r, i, all) => listRow(r, i === all.length - 1))}
-      </div>
+      {sectionLabel('Preferences')}
+      {cardBlock([
+        {
+          key: 'dark', icon: <Moon />, label: 'Dark mode', onClick: () => setTheme(isDark ? 'light' : 'dark'),
+          right: (
+            <div aria-label="Dark mode" style={{ width: 44, height: 26, borderRadius: 13, background: isDark ? C.blue : C.surf2, border: `1px solid ${isDark ? C.blue : C.bdr}`, position: 'relative', flexShrink: 0, transition: 'background 0.2s' }}>
+              <div style={{ position: 'absolute', top: 3, left: isDark ? 21 : 3, width: 18, height: 18, borderRadius: 9, background: '#fff', transition: 'left 0.2s' }} />
+            </div>
+          ),
+        },
+        { key: 'currency', icon: <Wallet />, label: 'Show balance in', sub: ccy.code === 'USD' ? 'US dollars only' : `${currencyFlag(ccy.code)} ${ccy.code}`, onClick: () => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode) },
+        { key: 'language', icon: <Globe />, label: 'Language', sub: currentLanguageLabel(), onClick: openLanguagePicker },
+      ])}
 
-      {/* Assistant */}
-      <div style={{ ...panel, padding: 12, marginBottom: 10, background: C.isDark ? 'rgba(22,119,255,0.10)' : '#EEF4FF', border: `1px solid ${C.blueBd}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <BotAvatar size={30} glow />
-          <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: C.text }}>Nan Smart Assistant</span>
-          <button onClick={() => setActiveView('agent')} aria-label="Open Nan AI" className="nan-home-hit" style={{ width: 32, height: 32, borderRadius: 16, border: 'none', background: C.surf, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ChevronRight size={16} /></button>
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {['Sent but not received', 'Wrong transfer', 'Suspected fraud', 'Account problem'].map(t => (
-            <button key={t} onClick={() => setActiveView('support')} className="nan-home-hit" style={{ minHeight: 0, height: 32, padding: '0 12px', borderRadius: 16, border: 'none', background: C.surf, color: C.t2, fontFamily: F, fontSize: 13, fontWeight: 500 }}>{t}</button>
-          ))}
-        </div>
-      </div>
-
-      {/* Invitation */}
-      <div style={{ ...panel, overflow: 'hidden', marginBottom: 4 }}>
-        {listRow({ key: 'referral', icon: <Gift />, label: 'Invitation', onClick: () => setActiveView('referral'),
-          right: <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: C.t2 }}>{refEarned && Number(refEarned) > 0 ? <>Earned <b style={{ color: C.green }}>${refEarned}</b></> : <>Earn <b style={{ color: C.green }}>$1 USDC</b></>}<ChevronRight size={14} color={C.t3} /></span> }, true)}
-      </div>
+      {sectionLabel('Rewards and tools')}
+      {cardBlock([
+        { key: 'rewards', icon: <Gift />, label: 'Rewards', sub: 'Earn and claim rewards', onClick: () => setRewardsOpen(true) },
+        { key: 'converter', icon: <ArrowLeftRight />, label: 'Currency converter', sub: 'Live rates, every currency', onClick: () => setActiveView('converter') },
+      ])}
 
       {sectionLabel('Help & Info')}
       {cardBlock([
