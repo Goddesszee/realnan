@@ -1,7 +1,8 @@
 /** Virtual card tab: the card, its number, the action buttons, and the card wallet. */
 import { useCallback, useEffect, useRef, useState, type ElementType } from 'react'
 import { ChevronRight, CircleDollarSign, CirclePlus, CreditCard, Plus, ReceiptText, Snowflake, Trash2 } from 'lucide-react'
-import { callCustomer, money, type VirtualCard } from '../../lib/proxim-customer'
+import { callCustomer, CustomerError, money, type VirtualCard } from '../../lib/proxim-customer'
+import { GlobalAccounts } from './GlobalAccounts'
 import { CardVisual } from './CardVisual'
 import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet } from './CardSheets'
 import { Sheet } from './Sheet'
@@ -26,6 +27,8 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const [cards, setCards] = useState<VirtualCard[] | null>(null)
   const [index, setIndex] = useState(0)
   const [error, setError] = useState('')
+  /** Cards need the person's own identity check first. */
+  const [needsVerify, setNeedsVerify] = useState(false)
   const [open, setOpen] = useState<Open>(null)
   const [busy, setBusy] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
@@ -33,7 +36,10 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const load = useCallback(async () => {
     try { const me = await callCustomer<{ environment?: string }>(address, 'me'); setTest(me.environment === 'test') } catch { /* shown below */ }
     callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => setBalance(null))
-    try { setCards((await callCustomer<{ cards?: VirtualCard[] }>(address, 'cards')).cards ?? []); setError('') } catch (e) { setCards([]); setError(errText(e)) }
+    try { setCards((await callCustomer<{ cards?: VirtualCard[] }>(address, 'cards')).cards ?? []); setError(''); setNeedsVerify(false) } catch (e) {
+      setCards([])
+      if (e instanceof CustomerError && e.code === 'kyc_required') { setNeedsVerify(true); setError('') } else setError(errText(e))
+    }
   }, [address])
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
 
@@ -53,6 +59,13 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   return (
     <div>
       {error && <Err text={error} />}
+      {needsVerify && (
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Verify your identity to get a card</div>
+          <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>One quick check. After it is approved you can create your card here.</div>
+          <GlobalAccounts address={address} onChanged={() => void load()} />
+        </div>
+      )}
 
       {/* The card */}
       {list.length > 0 ? (

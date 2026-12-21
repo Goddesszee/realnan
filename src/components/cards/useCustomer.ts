@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAccount } from 'wagmi'
 import { payerAddress } from '../../lib/ramp-fund'
-import { callCustomer, CustomerError, fetchCustomerStatus, getToken } from '../../lib/proxim-customer'
+import { callCustomer, CustomerError, fetchCustomerStatus, getToken, setToken } from '../../lib/proxim-customer'
 import { errText } from './ui'
 
 export type CustomerState = 'loading' | 'off' | 'setup' | 'ready' | 'locked'
@@ -25,7 +25,8 @@ export function useCustomer() {
       const me = await callCustomer<{ arcAddress: string }>(address, 'me')
       setArc(me.arcAddress); setState('ready')
     } catch (e) {
-      if (e instanceof CustomerError && e.code === 'not_signed_in') setState('locked')
+      if (e instanceof CustomerError && e.code === 'not_set_up') { setToken(address, ''); setState('setup') }
+      else if (e instanceof CustomerError && e.code === 'not_signed_in') setState('locked')
       else { setError(errText(e)); setState('setup') }
     }
   }, [address])

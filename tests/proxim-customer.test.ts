@@ -152,3 +152,16 @@ test('deposit info and the sweep use the server user id', async () => {
   expect((await call({ action: 'net-sweep', address: ME, token })).code).toBe(200)
   expect(calls.filter(c => c.url.endsWith('/deposits/crypto/sweep')).at(-1)?.body).toMatchObject({ userId: -777 })
 })
+
+test('a wallet made in another mode is treated as not set up, and a card list refused for identity says so', async () => {
+  // A record saved by the sandbox key (the old key format) must not be used with a live key.
+  store.set(`proxim:cust:${ME.toLowerCase()}`, JSON.stringify({ userId: -111, arc: ARC, tokenHash: 'x', createdAt: 1 }))
+  const none = await call({ action: 'cards', address: ME, token: 'a'.repeat(64) })
+  expect(none.code).toBe(401); expect(none.body?.code).toBe('not_set_up')
+  // after activating in this mode a wrong token is "not signed in", not "not set up"
+  const token = await activate()
+  expect((await call({ action: 'cards', address: ME, token: 'b'.repeat(64) })).body?.code).toBe('not_signed_in')
+  globalThis.fetch = (async (url: string) => (String(url).includes('/global/cards/') ? new Response(JSON.stringify({ success: false, code: 'forbidden', error: 'no' }), { status: 403, headers: { 'content-type': 'application/json' } }) : new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }))) as unknown as typeof fetch
+  const refused = await call({ action: 'cards', address: ME, token })
+  expect(refused.code).toBe(403); expect(refused.body?.code).toBe('kyc_required')
+})

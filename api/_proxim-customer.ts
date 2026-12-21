@@ -20,7 +20,9 @@ const TOKEN = /^[a-f0-9]{64}$/
 interface Customer { userId: number; arc: string; tokenHash: string; createdAt: number }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
-const ckey = (address: string) => `proxim:cust:${address.toLowerCase()}`
+// A wallet made with a sandbox key does not exist for the live key (Proxim isolates them), so each mode keeps its own records.
+const ckey = (address: string) => `proxim:cust:${proximEnvironment()}:${address.toLowerCase()}`
+const legacyKey = (address: string) => `proxim:cust:${address.toLowerCase()}`
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 const fail = (res: VercelResponse, status: number, code: string, error: string, extra: Record<string, unknown> = {}) =>
@@ -62,7 +64,9 @@ function payoutBase(b: Record<string, unknown>): { railKey: string; targetCurren
 
 async function load(address: string): Promise<Customer | null> {
   const kv = getRedis(); if (!kv) return null
-  const raw = await kv.get<unknown>(ckey(address))
+  let raw = await kv.get<unknown>(ckey(address))
+  // Records saved before the two modes were separated belong to the sandbox.
+  if (!raw && proximEnvironment() === 'test') raw = await kv.get<unknown>(legacyKey(address))
   if (!raw) return null
   return (typeof raw === 'string' ? JSON.parse(raw) : raw) as Customer
 }
@@ -122,7 +126,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
 
   // ── everything below needs address + device token ──
   const c = await authenticate(address, str(b.token, 64))
-  if (!c) return fail(res, 401, 'not_signed_in', 'Please set up or unlock this on the device you first used.')
+  if (!c) {
+    // No record in this mode at all (for example only a sandbox wallet exists): the person simply needs to set up.
+    if (!(await load(address))) return fail(res, 401, 'not_set_up', 'Set up your wallet to continue.')
+    return fail(res, 401, 'not_signed_in', 'Please set up or unlock this on the device you first used.')
+  }
   const uid = c.userId
 
   try {
@@ -252,7 +260,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
 
       // virtual USD cards
-      case 'cards': return res.status(200).json(await get(`/global/cards/${uid}`))
+      case 'cards': {
+        try { return res.status(200).json(await get(`/global/cards/${uid}`)) } catch (e) {
+          // Cards need the person's own identity check. Proxim answers 403 until it is approved, so say that instead of "not switched on".
+          if (e instanceof ProximError && e.status === 403) { console.warn(`[proxim-customer] cards 403 ${e.code}: ${e.message}`); return fail(res, 403, 'kyc_required', 'Verify your identity to use cards.') }
+          throw e
+        }
+      }
       case 'card-quote': {
         const act = str(b.kind, 8) === 'topup' ? 'topup' : 'issue'
         const amount = Number(b.amountUsd)
