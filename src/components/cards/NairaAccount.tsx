@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { callCustomer, type NairaStatus } from '../../lib/proxim-customer'
+import { clearCodeSession, loadCodeSession, saveCodeSession } from '../../lib/kyc-draft'
 import { BDR, BLUE, Btn, Card, Err, F, GREEN, Line, T2, T3, errText, field, label } from './ui'
 
 export function NairaAccount({ address, onChanged }: { address: string; onChanged?: () => void }) {
@@ -18,15 +19,21 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
     try { setSt(await callCustomer<NairaStatus>(address, 'naira-status')); setError('') } catch (e) { setSt({}); setError(errText(e)) }
   }, [address])
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
+  // A code was already sent: pick up at the code step instead of asking for the BVN or NIN again.
+  useEffect(() => {
+    const t = setTimeout(() => { const c = loadCodeSession(address); if (c) { setSessionId(c.sessionId); setPhone(c.phone) } }, 0)
+    return () => clearTimeout(t)
+  }, [address])
 
   const run = async (fn: () => Promise<void>) => { setBusy(true); setError(''); try { await fn() } catch (e) { setError(errText(e)) } setBusy(false) }
   const start = () => run(async () => {
     const r = await callCustomer<{ sessionId?: string; maskedPhone?: string }>(address, 'naira-kyc-start', { idType, idNumber })
     setSessionId(r.sessionId ?? ''); setPhone(r.maskedPhone ?? 'your phone'); setIdNumber('')
+    if (r.sessionId) saveCodeSession(address, r.sessionId, r.maskedPhone ?? 'your phone')
   })
   const verify = () => run(async () => {
     await callCustomer(address, 'naira-kyc-otp', { otp, sessionId })
-    setSessionId(''); setOtp('')
+    setSessionId(''); setOtp(''); clearCodeSession(address)
     await callCustomer(address, 'naira-account')
     await load(); onChanged?.()
   })
@@ -72,6 +79,8 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
           <Btn onClick={() => void verify()} disabled={busy || otp.length < 4}>{busy ? 'Checking…' : 'Verify'}</Btn>
           <div style={{ height: 8 }} />
           <Btn ghost onClick={() => void run(async () => { await callCustomer(address, 'naira-kyc-resend') })} disabled={busy}>Send again</Btn>
+          <div style={{ height: 8 }} />
+          <Btn ghost onClick={() => { clearCodeSession(address); setSessionId(''); setOtp(''); setError('') }} disabled={busy}>Use a different BVN or NIN</Btn>
         </>
       )}
       {va?.accountNumber && <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: GREEN, marginTop: 6 }}><Check size={13} /> Verified</div>}

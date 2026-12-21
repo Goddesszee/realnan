@@ -11,6 +11,7 @@ import { DobSelect } from '../cards/DobSelect'
 import { PickerField } from '../cards/PickerField'
 import { dialCode, fullPhone } from '../../lib/countries'
 import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
+import { clearDraft, loadDraft, loadDraftFile, saveDraft, saveDraftFile } from '../../lib/kyc-draft'
 
 const MAX_BYTES = 3 * 1024 * 1024
 const ID_TYPES = [['passport', 'Passport'], ['national_id', 'National ID'], ['drivers_license', "Driver's licence"]] as const
@@ -65,12 +66,31 @@ export function VerifyIdentityPage() {
   const [idFile, setIdFile] = useState<File | null>(null)
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [extra, setExtra] = useState<Record<string, File | null>>({})
+  /** True once any saved answers have been put back, so an empty form never overwrites a saved one. */
+  const [restored, setRestored] = useState(false)
+  const pickId = (file: File | null) => { setIdFile(file); if (address) void saveDraftFile(address, 'id', file) }
+  const pickProof = (file: File | null) => { setProofFile(file); if (address) void saveDraftFile(address, 'proof', file) }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF(p => ({ ...p, [k]: e.target.value }))
 
   const load = useCallback(async () => {
     try { setSt(await callCustomer<Status>(address, 'global-status')); setError('') } catch (e) { setSt({}); setError(errText(e)) }
   }, [address])
   useEffect(() => { if (state === 'ready') { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) } }, [state, load])
+
+  // Put back what the person already typed (and the documents they chose) when they return.
+  useEffect(() => {
+    if (!address || restored) return
+    let live = true
+    const t = setTimeout(() => {
+      const d = loadDraft<typeof f>(address)
+      if (d) { setF(p => ({ ...p, ...d.fields })); setStep(Math.min(Math.max(d.step, 0), STEPS.length - 1)) }
+      void Promise.all([loadDraftFile(address, 'id'), loadDraftFile(address, 'proof')]).then(([a, b]) => { if (live) { if (a) setIdFile(a); if (b) setProofFile(b) } })
+      setRestored(true)
+    }, 0)
+    return () => { live = false; clearTimeout(t) }
+  }, [address, restored])
+  // Save every change as it happens.
+  useEffect(() => { if (address && restored) saveDraft(address, step, f) }, [address, restored, f, step])
 
   const status = String(st?.kyc?.status ?? 'none').toLowerCase()
   const approved = /approved|verified|active/.test(status)
@@ -110,6 +130,7 @@ export function VerifyIdentityPage() {
       }
       await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: docType(proofFile), fileBase64: await toBase64(proofFile), submit: false })
       await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: docType(idFile), fileBase64: await toBase64(idFile), submit: true })
+      await clearDraft(address)
       await load()
     } catch (e) { setError(errText(e)) }
     setBusy(false)
@@ -206,11 +227,11 @@ export function VerifyIdentityPage() {
         <Block title="Your ID" required>
           <div style={{ marginBottom: 8 }}><PickerField title="Document type" placeholder="Document type" value={f.idType} onChange={v => setF(p => ({ ...p, idType: v }))} options={ID_TYPES.map(([v, n]) => ({ value: v, label: n }))} /></div>
           <input className="nan-fld" value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 12 }} />
-          <Upload file={idFile} onFile={setIdFile} cta="Add photo of ID" />
+          <Upload file={idFile} onFile={pickId} cta="Add photo of ID" />
         </Block>
         <Block title="Proof of address" required>
           <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>A utility bill or bank statement dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>
-          <Upload file={proofFile} onFile={setProofFile} cta="Add proof of address" />
+          <Upload file={proofFile} onFile={pickProof} cta="Add proof of address" />
         </Block>
       </>)}
 
