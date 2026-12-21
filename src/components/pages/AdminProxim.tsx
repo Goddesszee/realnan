@@ -1,0 +1,150 @@
+/**
+ * AdminProxim - admin tools for the Proxim Developer API: key status, naira bank lookup, a test checkout
+ * session, a webhook test ping and the webhook events the site has received. Nothing here sends a payout.
+ */
+import { useCallback, useEffect, useState } from 'react'
+import { adminJson } from '../../lib/admin-api'
+
+const SANS = "'Inter', -apple-system, sans-serif"
+const S = 'var(--nan-surface)', B = 'var(--nan-bdr)'
+const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 12, fontFamily: SANS }
+const btn: React.CSSProperties = { padding: '8px 14px', borderRadius: 9, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }
+const input: React.CSSProperties = { padding: '9px 11px', borderRadius: 9, border: `1px solid ${B}`, background: 'transparent', color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, minWidth: 0 }
+const h: React.CSSProperties = { fontSize: 14, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 8 }
+const muted: React.CSSProperties = { fontSize: 12, color: 'var(--nan-text3)' }
+
+type Reply = { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number } & Record<string, unknown>
+interface Bank { code: string; name: string }
+interface Evt { deliveryId?: string; event?: string; receivedAt?: number; payload?: unknown }
+
+async function call(action: string, params: Record<string, unknown> = {}): Promise<Reply> {
+  try {
+    return await adminJson<Reply>('/api/admin/proxim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, ...params }) })
+  } catch { return { success: false, error: 'Could not reach the server.' } }
+}
+/** One readable line for a failed call, using Proxim's own error text. */
+const problem = (r: Reply) => `${r.error ?? 'Something went wrong.'}${r.code ? ` (${r.code})` : ''}${r.retryAfterSeconds ? ` Try again in ${r.retryAfterSeconds}s.` : ''}`
+
+export function AdminProxim() {
+  const [env, setEnv] = useState<{ configured: boolean; environment: string } | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState('')
+  const [search, setSearch] = useState('gtb')
+  const [banks, setBanks] = useState<Bank[]>([])
+  const [acct, setAcct] = useState({ bankCode: '058', accountNumber: '' })
+  const [holder, setHolder] = useState('')
+  const [amount, setAmount] = useState('25000')
+  const [session, setSession] = useState<{ sessionId?: string; checkoutUrl?: string; status?: string } | null>(null)
+  const [events, setEvents] = useState<Evt[]>([])
+
+  const run = async (name: string, fn: () => Promise<void>) => { setBusy(name); setMsg(null); await fn(); setBusy('') }
+  const fail = (r: Reply) => setMsg({ ok: false, text: problem(r) })
+
+  const loadEvents = useCallback(async () => {
+    const r = await call('events')
+    if (r.success) setEvents((r.events as Evt[]) ?? [])
+  }, [])
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void call('status').then(r => { if (r.success) setEnv({ configured: Boolean(r.configured), environment: String(r.environment) }) })
+      void loadEvents()
+    }, 0)
+    return () => clearTimeout(t)
+  }, [loadEvents])
+
+  return (
+    <div style={{ fontFamily: SANS }}>
+      <div style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <div style={h}>Proxim API</div>
+          <div style={muted}>
+            {env === null ? 'Checking...' : !env.configured ? 'PROXIM_API_KEY is not set on the server.' : env.environment === 'test' ? 'Sandbox key: nothing here moves real money.' : env.environment === 'live' ? 'LIVE key: sessions you create are real.' : 'Key found, but it does not start with prx_test_ or prx_live_.'}
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button style={btn} disabled={busy === 'me'} onClick={() => void run('me', async () => {
+            const r = await call('me')
+            if (!r.success) return fail(r)
+            const c = (r.compliance ?? {}) as { tier?: string; nairaKycStatus?: string; businessKybStatus?: string }
+            setMsg({ ok: true, text: `Key OK (${String(r.environment)}). Tier ${c.tier ?? '?'}, naira KYC ${c.nairaKycStatus ?? '?'}, KYB ${c.businessKybStatus ?? '?'}. Scopes: ${((r.allowedFeatures as string[]) ?? []).join(', ') || 'none'}.` })
+          })}>Test key</button>
+          <button style={btn} disabled={busy === 'ping'} onClick={() => void run('ping', async () => {
+            const r = await call('ping')
+            if (!r.success) return fail(r)
+            setMsg({ ok: r.sent === true, text: r.sent === true ? 'Test ping delivered. Refresh the events list below.' : 'Ping was not delivered. Check the webhook URL on your key.' })
+            setTimeout(() => { void loadEvents() }, 1500)
+          })}>Send test ping</button>
+        </div>
+      </div>
+
+      {msg && <div role="alert" style={{ ...card, fontSize: 13, color: msg.ok ? '#10B981' : '#EF4444' }}>{msg.text}</div>}
+
+      <div style={card}>
+        <div style={h}>Bank lookup</div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+          <input style={input} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search banks" />
+          <button style={btn} disabled={busy === 'banks'} onClick={() => void run('banks', async () => {
+            const r = await call('banks', { search })
+            if (!r.success) return fail(r)
+            const list = (r.banks as Bank[]) ?? []
+            setBanks(list)
+            if (!list.length) setMsg({ ok: false, text: 'No banks matched.' })
+          })}>Search</button>
+        </div>
+        {banks.length > 0 && (
+          <div style={{ ...muted, marginBottom: 10 }}>
+            {banks.slice(0, 8).map(b => (
+              <button key={b.code} style={{ ...btn, marginRight: 6, marginBottom: 6, fontSize: 12 }} onClick={() => setAcct(a => ({ ...a, bankCode: b.code }))}>{b.name} ({b.code})</button>
+            ))}
+          </div>
+        )}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <input style={{ ...input, width: 90 }} value={acct.bankCode} onChange={e => setAcct(a => ({ ...a, bankCode: e.target.value }))} placeholder="Bank code" />
+          <input style={input} inputMode="numeric" maxLength={10} value={acct.accountNumber} onChange={e => setAcct(a => ({ ...a, accountNumber: e.target.value.replace(/\D/g, '') }))} placeholder="10-digit account number" />
+          <button style={btn} disabled={busy === 'resolve'} onClick={() => void run('resolve', async () => {
+            setHolder('')
+            const r = await call('resolve', acct)
+            if (!r.success) return fail(r)
+            const name = [r.accountName, r.account_name].find((v): v is string => typeof v === 'string' && v.length > 0)
+            setHolder(name ?? JSON.stringify(r))
+          })}>Check name</button>
+        </div>
+        {holder && <div style={{ marginTop: 10, fontSize: 13, color: 'var(--nan-text)' }}>Account holder: <b>{holder}</b></div>}
+      </div>
+
+      <div style={card}>
+        <div style={h}>Test checkout</div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <input style={{ ...input, width: 120 }} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, ''))} />
+          <span style={muted}>NGN</span>
+          <button style={btn} disabled={busy === 'checkout'} onClick={() => void run('checkout', async () => {
+            setSession(null)
+            const r = await call('checkout-create', { amount: Number(amount), currency: 'NGN', origin: window.location.origin, reference: `nan_admin_${Date.now()}` })
+            if (!r.success) return fail(r)
+            setSession(r.session as typeof session)
+          })}>Create checkout</button>
+        </div>
+        {session?.checkoutUrl && (
+          <div style={{ marginTop: 10, fontSize: 13 }}>
+            <div style={muted}>{session.sessionId} ({session.status})</div>
+            <a href={session.checkoutUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--nan-blue)', wordBreak: 'break-all' }}>{session.checkoutUrl}</a>
+          </div>
+        )}
+      </div>
+
+      <div style={card}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <div style={{ ...h, marginBottom: 0 }}>Webhook events received</div>
+          <button style={btn} onClick={() => void loadEvents()}>Refresh</button>
+        </div>
+        {events.length === 0 && <div style={muted}>None yet. Send a test ping, or pay a test checkout.</div>}
+        {events.map((e, i) => (
+          <div key={e.deliveryId ?? i} style={{ padding: '8px 0', borderTop: i ? `1px solid ${B}` : 'none', fontSize: 13, color: 'var(--nan-text)' }}>
+            <b>{e.event ?? 'event'}</b> <span style={muted}>{e.receivedAt ? new Date(e.receivedAt).toLocaleString() : ''}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

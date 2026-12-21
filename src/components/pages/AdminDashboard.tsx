@@ -5,6 +5,7 @@ import { adminFetch, adminLogin, adminLogout, getAdminToken } from '../../lib/ad
 import { AdminOverviewPanel, AdminUsersPanel } from './AdminInsights'
 import { AdminEscrowPanel } from './AdminEscrowPanel'
 import { AdminKycPanel } from './AdminKycPanel'
+import { AdminProxim } from './AdminProxim'
 import { Zap, ArrowUpRight, ArrowDownLeft, RefreshCw, Shield, Globe, Cpu, CheckCircle, XCircle, ArrowLeft, Send, Save, ChevronRight, ChevronLeft } from 'lucide-react'
 
 // ── Admin Password Gate ────────────────────────────────────────────────────────
@@ -1037,7 +1038,7 @@ function AdminFeesPanel() {
 
 function AdminDashboardInner() {
   const { activity, setActiveView } = useAppStore()
-  const [tab, setTab] = useState<'overview' | 'fees' | 'transactions' | 'support' | 'activity' | 'circle' | 'users' | 'feedback' | 'suggestions' | 'rewards' | 'treasury' | 'audit' | 'disputes' | 'kyc'>('overview')
+  const [tab, setTab] = useState<'overview' | 'fees' | 'transactions' | 'support' | 'activity' | 'circle' | 'users' | 'feedback' | 'suggestions' | 'rewards' | 'treasury' | 'audit' | 'disputes' | 'kyc' | 'proxim'>('overview')
   // 'My Activity' tab shows only this browser's own activity store
   // Env var check (Vite exposes VITE_ vars)
   const hasGroq = Boolean(import.meta.env.VITE_GROQ_API_KEY)
@@ -1063,6 +1064,7 @@ function AdminDashboardInner() {
     { id: 'support',      label: 'Support' },
     { id: 'disputes',     label: 'Disputes' },
     { id: 'kyc',          label: 'Identity checks' },
+    { id: 'proxim',       label: 'Proxim' },
     { id: 'feedback',     label: 'Feedback' },
     { id: 'suggestions',  label: 'Suggestions' },
     { id: 'activity',     label: 'My Activity' },
@@ -1122,6 +1124,7 @@ function AdminDashboardInner() {
         {tab === 'support' && <AdminSupportPanel />}
         {tab === 'disputes' && <AdminEscrowPanel />}
         {tab === 'kyc' && <AdminKycPanel />}
+        {tab === 'proxim' && <AdminProxim />}
 
         {/* ── FEEDBACK ── */}
         {tab === 'feedback' && <AdminFeedbackPanel />}

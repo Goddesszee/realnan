@@ -20,6 +20,7 @@ import { handleSpendingGuardRoute } from './spending-guard.js'
 import { verifyArcTx, verifyPaymentTo, findRecentPaymentTo, TX_HASH_RE } from './_txverify.js'
 import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js'
 import { scanSoon } from './_pushscan.js'
+import { handleProximAdmin } from './_proxim-admin.js'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -345,6 +346,9 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     const denied = adminGate(req)
     if (denied) return res.status(denied.status).json({ success: false, error: denied.error })
   }
+
+  // ── admin: Proxim tools (bank lookup, test checkout, webhook events) ───────────
+  if (route === 'admin/proxim') return handleProximAdmin(req, res, kv)
 
   // ── identify: register / refresh a user + their wallets ──────────────────────
   if (route === 'identify' && req.method === 'POST') {
