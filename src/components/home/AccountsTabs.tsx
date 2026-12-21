@@ -1,0 +1,134 @@
+import { useState, type ReactNode } from 'react'
+import { Banknote, ChevronRight, Coins, Gift, Layers } from 'lucide-react'
+import type { NanTheme } from '../../hooks/useNanTheme'
+import type { Acct } from '../cards/accounts-model'
+import { BANK_CURRENCIES, BANK_TITLES } from '../../hooks/useProximAccounts'
+import { TokenLogo } from '../ui/TokenLogo'
+import { currencyFlag } from '../../lib/display-currency'
+import { F, NUM, currencySymbol, ellipsis } from './shared'
+
+export interface StableRow { symbol: string; name: string; amount: string; prefix: string }
+
+interface Props {
+  C: NanTheme
+  hidden: boolean
+  isLoading: boolean
+  byCode: Record<string, Acct>
+  verified: boolean
+  /** Opens one currency account on its own page. */
+  onOpenAccount: (code: string) => void
+  stables: StableRow[]
+  /** Total portfolio value in the display currency, when there is a rate. */
+  local: { code: string; amount: string } | null
+  onLocal?: () => void
+  other: { networks: number; totalUsd: string }
+  onOtherChains: () => void
+  onRewards: () => void
+}
+
+const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+function Row({ C, icon, title, sub, right, onClick, dim }: { C: NanTheme; icon: ReactNode; title: string; sub: string; right?: ReactNode; onClick?: () => void; dim?: boolean }) {
+  const style = {
+    width: '100%', boxSizing: 'border-box', minHeight: 68, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12,
+    background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, textAlign: 'left', fontFamily: F, color: C.text, opacity: dim ? 0.7 : 1,
+  } as const
+  const body = (
+    <>
+      {icon}
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 16, fontWeight: 700, lineHeight: 1.3, ...ellipsis }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 13, color: C.t2, lineHeight: 1.3, ...ellipsis }}>{sub}</span>
+      </span>
+      {right && <span style={{ flexShrink: 0, maxWidth: '50%', fontSize: 16, fontWeight: 600, ...NUM, ...ellipsis }}>{right}</span>}
+      {onClick && <ChevronRight size={16} color={C.t3} style={{ flexShrink: 0 }} />}
+    </>
+  )
+  return onClick ? <button onClick={onClick} className="nan-home-hit" style={{ ...style, cursor: 'pointer' }}>{body}</button> : <div style={style}>{body}</div>
+}
+
+const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
+  <h2 style={{ margin: '4px 2px 10px', fontSize: 15, fontWeight: 600, color: C.t2 }}>{children}</h2>
+)
+
+/** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
+export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, local, onLocal, other, onOtherChains, onRewards }: Props) {
+  const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
+  const held = BANK_CURRENCIES.filter(c => byCode[c])
+  const rest = BANK_CURRENCIES.filter(c => !byCode[c])
+  const mask = (v: string) => (hidden ? '••••' : v)
+
+  const flag = (code: string) => (
+    <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>{currencyFlag(code)}</span>
+  )
+  const disc = (Icon: typeof Layers) => (
+    <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} strokeWidth={2} /></span>
+  )
+
+  const pill = (id: 'fiat' | 'stable', label: string, Icon: typeof Banknote) => {
+    const on = tab === id
+    return (
+      <button key={id} role="tab" aria-selected={on} onClick={() => setTab(id)} className="nan-home-hit"
+        style={{ flex: 1, minHeight: 46, borderRadius: 23, border: 'none', fontFamily: F, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: on ? C.blue : C.surf2, color: on ? '#fff' : C.t2 }}>
+        <Icon size={18} strokeWidth={2} /> {label}
+      </button>
+    )
+  }
+
+  return (
+    <div style={{ fontFamily: F }}>
+      <div role="tablist" aria-label="Account type" style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
+        {pill('fiat', 'Fiat', Banknote)}
+        {pill('stable', 'Stablecoin', Coins)}
+      </div>
+
+      {tab === 'fiat' && (
+        <>
+          {held.length > 0 && <Heading C={C}>Active accounts</Heading>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
+            {held.map(code => {
+              const a = byCode[code]
+              return (
+                <Row key={code} C={C} icon={flag(code)} title={`${code} · ${BANK_TITLES[code]}`} onClick={() => onOpenAccount(code)}
+                  sub={a.balance === undefined ? 'Account ready' : 'Account balance'}
+                  right={a.balance === undefined ? undefined : mask(`${currencySymbol(code) || `${code} `}${fmt2(a.balance)}`)} />
+              )
+            })}
+            {local && (
+              <Row C={C} icon={flag(local.code)} title={local.code} sub={onLocal ? 'Estimated value · Cash out' : 'Estimated value'} onClick={onLocal}
+                right={isLoading ? '…' : mask(`${currencySymbol(local.code)}${local.amount}`)} />
+            )}
+          </div>
+
+          <Heading C={C}>{held.length ? 'More currencies' : 'Supported currencies'}</Heading>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {rest.map(code => {
+              const unavailable = verified && code !== 'NGN'
+              return (
+                <Row key={code} C={C} icon={flag(code)} title={`${code} · ${BANK_TITLES[code]}`} dim={unavailable}
+                  sub={unavailable ? 'Not available yet' : code === 'NGN' ? 'Verify your BVN or NIN to open it' : 'Verify your identity to open it'}
+                  onClick={unavailable ? undefined : () => onOpenAccount(code)}
+                  right={unavailable ? undefined : <span style={{ fontSize: 14, color: C.blue }}>Set up</span>} />
+              )
+            })}
+          </div>
+        </>
+      )}
+
+      {tab === 'stable' && (
+        <>
+          <Heading C={C}>Active wallets</Heading>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {stables.map(s => (
+              <Row key={s.symbol} C={C} icon={<TokenLogo symbol={s.symbol} size={40} radius={20} />} title={s.symbol} sub={`${s.name} · Arc network`}
+                right={isLoading ? '…' : mask(`${s.prefix}${s.amount}`)} />
+            ))}
+            <Row C={C} icon={disc(Layers)} title="Other chains" sub={`${other.networks} ${other.networks === 1 ? 'network' : 'networks'}`} onClick={onOtherChains}
+              right={isLoading ? '…' : mask(`$${other.totalUsd}`)} />
+            <Row C={C} icon={disc(Gift)} title="Rewards" sub="USDC" onClick={onRewards} right={<span style={{ fontSize: 14, color: C.blue }}>View</span>} />
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

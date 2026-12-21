@@ -16,8 +16,8 @@ import { HomeCalm } from '../home/HomeCalm'
 import { MyCodeSheet } from '../home/MyCodeSheet'
 import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
-import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
+import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
 import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, useProximAccounts } from '../../hooks/useProximAccounts'
@@ -339,25 +339,24 @@ export function HomePage() {
 
       {accountsOpen && (
         <AccountsSheet C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
-          {/* One list: bank accounts first, then the wallet, in a single card */}
-          <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
-          <BankAccountsList C={C} byCode={prox.byCode} onOpen={setAcctDetail} onChanged={prox.reload} verified={prox.verified} />
-          <div style={{ borderTop: `1px solid ${C.bdr}` }}>
-          <AccountCards
+          <AccountsTabs
             C={C}
-            bare
             hidden={hidden}
             isLoading={portfolio.isLoading}
-            usdc={portfolio.byToken.USDC.quantity}
-            eurc={portfolio.byToken.EURC.quantity}
+            byCode={prox.byCode}
+            verified={prox.verified}
+            onOpenAccount={setAcctDetail}
+            stables={[
+              { symbol: 'USDC', name: 'USD Coin', amount: portfolio.byToken.USDC.quantity, prefix: '$' },
+              { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
+              { symbol: 'USDT', name: 'Tether', amount: portfolio.byToken.USDT.quantity, prefix: '$' },
+            ]}
             local={localCard}
             onLocal={nairaRampVisible() ? () => { setAccountsOpen(false); setActiveView('cashout') } : undefined}
             other={{ networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
             onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
             onRewards={() => { setAccountsOpen(false); setRewardsOpen(true) }}
           />
-          </div>
-          </div>
         </AccountsSheet>
       )}
 
