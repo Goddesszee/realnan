@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F } from './shared'
+import { OverlayHeader } from '../ui/PageShell'
 
 interface Props {
   C: NanTheme
@@ -38,20 +38,11 @@ export function AccountsSheet({ C, title, onClose, children, flush }: Props) {
       aria-label={title}
       style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, color: C.text, fontFamily: F, overflowY: 'auto' }}
     >
-      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '12px 16px max(40px, env(safe-area-inset-bottom, 0px))' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 12 }}>
-          <button
-            ref={backRef}
-            onClick={onClose}
-            className="nan-home-hit"
-            aria-label="Back"
-            style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, minWidth: 0 }}>{title}</h1>
-        </div>
+      <OverlayHeader title={title} onBack={onClose} backRef={backRef} />
+      <div style={{ position: 'relative', marginTop: -24, background: C.bg, borderRadius: '28px 28px 0 0', minHeight: 'calc(100% - 80px)' }}>
+      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '18px 16px max(40px, env(safe-area-inset-bottom, 0px))' }}>
         <div style={{ margin: flush ? '0 -16px' : 0, boxSizing: 'border-box', minWidth: 0 }}>{children}</div>
+      </div>
       </div>
     </div>
   )

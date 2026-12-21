@@ -37,7 +37,8 @@ import { SafetyLine } from '../agent-wallet/SafetyLine'
 import { askAgent } from '../agent-wallet/agent-ask'
 import { AgentFundPage } from '../agent-wallet/AgentFundPage'
 import { ServicesPage } from '../agent-wallet/ServicesPage'
-import { BackButton, CreatingScreen, EduScreen, EmailScreen, ErrorScreen, InfoRow, OtpSentScreen, SetupScreen, SuccessScreen, VerifyingScreen, } from '../agent-wallet/OnboardingScreens'
+import { PageShell } from '../ui/PageShell'
+import { CreatingScreen, EduScreen, EmailScreen, ErrorScreen, InfoRow, OtpSentScreen, SetupScreen, SuccessScreen, VerifyingScreen, } from '../agent-wallet/OnboardingScreens'
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
@@ -628,19 +629,19 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
     : null
 
   return (
-    <div style={{ fontFamily: F, width: '100%', maxWidth: '100%', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.bg }}>
+    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.isDark ? C.bg : '#F1F4F9' }}>
 
-      {/* ── Top bar: back, title, settings ───────────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px', minHeight: 60, flexShrink: 0 }}>
-        <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-          <ArrowLeft size={18} color={C.text} />
+      {/* ── Blue header: back, title, settings ───────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px 34px', minHeight: 60, flexShrink: 0, color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+        <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+          <ArrowLeft size={18} color="#fff" />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: C.text, letterSpacing: '-0.03em' }}>AI Wallet</h1>
-          <div style={{ fontSize: 12.5, color: C.t2, marginTop: 1 }}>Let NAN AI pay for things, within your limits</div>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1.15 }}>Agent Wallet</h1>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 3 }}>Let NAN AI pay for things, within your limits</div>
         </div>
-        <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-          <Settings size={18} color={C.text} />
+        <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+          <Settings size={18} color="#fff" />
         </button>
       </div>
 
@@ -673,8 +674,8 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {/* ── Scrollable content ──────────────────────────────────────────────── */}
       <div style={{
-        flex: 1, overflowY: 'auto', overflowX: 'hidden',
-        padding: '4px 16px 0',
+        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', marginTop: -22, borderRadius: '28px 28px 0 0', background: C.isDark ? C.bg : '#F1F4F9',
+        padding: '8px 16px 0',
         paddingBottom: 'max(120px, calc(env(safe-area-inset-bottom) + 100px))',
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',
         boxSizing: 'border-box',
@@ -1309,30 +1310,9 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
     )
   }
 
-  const showBack = !['dashboard', 'creating', 'success', 'email', 'otp_sent', 'verifying', 'wallet_setup'].includes(screen)
-
-  return (
-    <>
-      <style>{`
-        @keyframes aw-spin {
-          from { transform: rotate(0deg); }
-          to   { transform: rotate(360deg); }
-        }
-        @keyframes aw-pulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(22,119,255,0.22); }
-          50%       { box-shadow: 0 0 0 16px rgba(22,119,255,0); }
-        }
-        @keyframes drawer-up {
-          from { transform: translateY(100%); opacity: 0.7; }
-          to   { transform: translateY(0);    opacity: 1; }
-        }
-      `}</style>
-
-      <div style={{ width: '100%', minHeight: '100%', padding: 0, fontFamily: F, boxSizing: 'border-box', overflowX: 'hidden', background: C.bg }}>
+  const inner = (
+      <div style={{ width: '100%', minHeight: '100%', padding: 0, fontFamily: F, boxSizing: 'border-box', overflowX: 'hidden', background: screen === 'dashboard' ? C.bg : 'transparent' }}>
         {/* header */}
-        {showBack && (
-          <BackButton onBack={() => { if (screen === 'setup') setScreen('edu'); else setActiveView(backView) }} C={C} />
-        )}
         {/* Warn when Circle credentials are not configured — agent wallet will fail without them */}
         {!CIRCLE_API_CONFIGURED && screen !== 'dashboard' && (
           <div style={{ display: 'flex', gap: 10, padding: '12px 14px', background: 'rgba(255,149,0,0.08)', border: '1px solid rgba(255,149,0,0.25)', borderRadius: 12, marginBottom: 16 }}>
@@ -1361,6 +1341,30 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
         }} />}
         {screen === 'error'        && <ErrorScreen       message={errorMsg} onRetry={() => { setErrorMsg(''); loginResRef.current = null; try { sessionStorage.removeItem('aw_login_res') } catch { /* ignore */ } setScreen('email') }} C={C} />}
       </div>
+  )
+
+  return (
+    <>
+      <style>{`
+        @keyframes aw-spin {
+          from { transform: rotate(0deg); }
+          to   { transform: rotate(360deg); }
+        }
+        @keyframes aw-pulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(22,119,255,0.22); }
+          50%       { box-shadow: 0 0 0 16px rgba(22,119,255,0); }
+        }
+        @keyframes drawer-up {
+          from { transform: translateY(100%); opacity: 0.7; }
+          to   { transform: translateY(0);    opacity: 1; }
+        }
+      `}</style>
+
+      {screen === 'dashboard' ? inner : (
+        <PageShell title="Agent Wallet" subtitle="Let NAN AI pay for things, within your limits" onBack={() => { if (screen === 'setup') setScreen('edu'); else setActiveView(backView) }} hideInnerTitle>
+          {inner}
+        </PageShell>
+      )}
     </>
   )
 }

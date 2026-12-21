@@ -2,12 +2,16 @@ import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
   Home, Activity, X, LayoutDashboard,
   ArrowLeftRight, Settings, ChevronRight,
-  Layers, Bot, Wallet,
+  Layers, Bot, Wallet, Briefcase,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
   FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft,
 } from 'lucide-react'
 import '../home/home.css'
+import { FRAMED_VIEWS } from './FramedView'
+
+const BUSINESS_VIEWS = ['more', 'invoices', 'payroll', 'safe-sale', 'recurring', 'gateway', 'accounts']
+const BLUE_HEADER_VIEWS = ['home', 'cards', 'more', 'invoices', 'payroll', 'safe-sale', 'recurring', 'gateway', 'accounts', 'converter', 'agent-wallet']
 import { useAppStore } from '../../store/appStore'
 import { useEscrowAlerts } from '../../hooks/useEscrowAlerts'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -599,7 +603,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Colour the phone's status bar to match the page: blue behind the Home header, plain elsewhere
   useEffect(() => {
-    const color = activeView === 'home' ? '#1677FF' : C.bg
+    const color = BLUE_HEADER_VIEWS.includes(activeView) || activeView in FRAMED_VIEWS ? '#1677FF' : C.bg
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(m => { m.content = color })
   }, [activeView, C.bg])
 
@@ -793,8 +797,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {[
             { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
             { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'), onClick: () => go('cards') },
-            { id: 'gateway',      label: 'Networks',     Icon: Layers,   active: navActive('gateway'),      onClick: () => go('gateway') },
-            { id: 'agent-wallet', label: 'AI Wallet',    Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
+            { id: 'more',         label: 'Business',     Icon: Briefcase, active: BUSINESS_VIEWS.includes(activeView), onClick: () => go('more') },
+            { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
             { id: 'me',           label: 'Me',           Icon: User,     active: navActive('profile'),      onClick: () => go('profile') },
           ].map(({ id, label, Icon, active, onClick }) => (
             <button

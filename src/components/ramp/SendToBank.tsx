@@ -3,9 +3,9 @@
  * The payout partner (Proxim) pays the bank; NAN sends the exact USDC on Arc to the partner's deposit
  * address and tracks the order until the bank has been paid.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
-import { AlertTriangle, ArrowLeft, Check, CircleDot, Loader2 } from 'lucide-react'
+import { AlertTriangle, Check, CircleDot, Loader2 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import {
   createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
@@ -15,6 +15,7 @@ import { ARC_USDC, formatUsdc, payerAddress, refreshAgentBalance, sendUsdcOnArc 
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { HistoryPage } from './HistoryPage'
+import { HeroButton, PageShell } from '../ui/PageShell'
 import { RecipientStep } from './RecipientStep'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
@@ -270,6 +271,10 @@ export function SendToBank() {
   }
 
   // ── tracking ───────────────────────────────────────────────────────────────
+  const frame = (title: string, onBack: () => void, node: ReactNode, action?: ReactNode) => (
+    <PageShell title={title} onBack={onBack} action={action} hideInnerTitle>{node}</PageShell>
+  )
+
   if (stage === 'tracking' && order) {
     const done = order.phase === 'paid'
     const bad = order.phase === 'refunded' || order.phase === 'expired' || order.phase === 'refunding' || order.phase === 'failed'
@@ -278,7 +283,7 @@ export function SendToBank() {
       { t: 'Received by our payout partner', on: order.phase !== 'awaiting_deposit' },
       { t: 'Bank account paid', on: done },
     ]
-    return (
+    return frame('Transfer status', reset, (
       <div>
         <Card>
           <div style={{ textAlign: 'center', padding: '8px 0 14px' }}>
@@ -302,7 +307,7 @@ export function SendToBank() {
         </Card>
         {isFinalPhase(order.phase) && <Button onClick={reset}>Send another payment</Button>}
       </div>
-    )
+    ))
   }
 
   // ── review / paying ────────────────────────────────────────────────────────
@@ -310,7 +315,7 @@ export function SendToBank() {
     const testOrder = isDemoOrder(order)
     const short = !testOrder && balance < gross
     const expired = secondsLeft <= 0
-    return (
+    return frame('Review payment', () => { if (stage !== 'paying') reset() }, (
       <div>
         <Card>
           <div style={label}>Review</div>
@@ -331,28 +336,19 @@ export function SendToBank() {
         <div style={{ height: 10 }} />
         <Button ghost onClick={reset} disabled={stage === 'paying'}>Back</Button>
       </div>
-    )
+    ))
   }
 
   // ── history ────────────────────────────────────────────────────────────────
   if (stage === 'history') {
-    return <HistoryPage orders={history} onBack={() => setStage('recipient')} onOpen={o => { setOrder(o); setStage('tracking') }} />
+    return frame('Transfer history', () => setStage('recipient'), <HistoryPage orders={history} onOpen={o => { setOrder(o); setStage('tracking') }} />)
   }
 
   // ── recipient and amount ───────────────────────────────────────────────────
   const nameShown = holder ?? (typedName.trim() || pickedName)
   const canNext = !!bank && /^\d{10}$/.test(acct) && nameOk
-  return (
+  return frame(stage === 'amount' ? 'Amount' : 'Transfer to bank', () => (stage === 'amount' ? setStage('recipient') : goBack()), (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-          <button onClick={() => (stage === 'amount' ? setStage('recipient') : goBack())} aria-label="Back"
-            style={{ width: 36, height: 36, borderRadius: 10, border: `1px solid ${BDR}`, background: SURF, color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><ArrowLeft size={17} /></button>
-          <div style={{ fontSize: 18, fontWeight: 700, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Transfer to Bank Account</div>
-        </div>
-        <button onClick={() => { loadHistory(); setStage('history') }} style={{ border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>History</button>
-      </div>
-
       {stage === 'recipient' ? (
         <RecipientStep
           banks={banks} acct={acct} setAcct={v => { setAcct(v); setPickedName('') }} bankCode={bankCode} setBankCode={setBankCode}
@@ -424,5 +420,5 @@ export function SendToBank() {
         </>
       )}
     </div>
-  )
+  ), stage === 'recipient' ? <HeroButton onClick={() => { loadHistory(); setStage('history') }}>History</HeroButton> : undefined)
 }

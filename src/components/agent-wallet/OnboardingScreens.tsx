@@ -3,7 +3,7 @@
  * Pure presentation. The sign-in logic lives in AgentWalletExperience.
  */
 
-import React, { useState, useEffect, useRef, } from 'react'
+import React, { useState, useEffect, useRef, useContext } from 'react'
 import {
   ArrowLeft, ArrowRight, Wallet, Shield, Zap, BarChart3,
   Copy, Check, ChevronDown, ChevronRight,
@@ -12,6 +12,7 @@ import {
   } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { InHeaderFrame } from '../ui/header-context'
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
@@ -36,6 +37,8 @@ export function shortenAddress(addr: string) {
 // ── sub-components ────────────────────────────────────────────────────────────
 
 export function BackButton({ onBack, C }: { onBack: () => void; C: ReturnType<typeof useNanTheme> }) {
+  // The blue page header already has the back arrow
+  if (useContext(InHeaderFrame)) return null
   return (
     <button
       onClick={onBack}

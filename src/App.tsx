@@ -14,6 +14,7 @@ import { SafeCheckoutPage } from './components/pages/SafeCheckoutPage'
 import { ShopPage } from './components/pages/ShopPage'
 import { SplashScreen } from './components/SplashScreen'
 import { AppShell } from './components/layout/AppShell'
+import { FramedView } from './components/layout/FramedView'
 import { AgentWalletExperience } from './components/pages/AgentWalletExperience'
 import { LandingPage } from './components/pages/LandingPage'
 import { LoginPage } from './components/pages/LoginPage'
@@ -348,6 +349,7 @@ export default function App() {
     <AppShell>
       <ErrorBoundary key={activeView}>
       <Suspense fallback={<PageLoading />}>
+        <FramedView view={activeView}>
         {activeView === 'home' && <HomePage />}
         {activeView === 'dashboard' && <DashboardPage />}
         {activeView === 'wallet' && <WalletPage />}
@@ -391,6 +393,7 @@ export default function App() {
         {activeView === 'more' && <MorePage />}
         {activeView === 'terms' && <TermsPage />}
         {activeView === 'privacy' && <PrivacyPage />}
+        </FramedView>
       </Suspense>
       </ErrorBoundary>
     </AppShell>

@@ -54,7 +54,7 @@ export function SafeSalePage() {
   const pageBg = C.isDark ? C.bg : '#F1F4F9'
 
   return (
-    <div style={{ background: pageBg, margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
+    <div style={{ background: pageBg, margin: '-12px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue header, the same family as Home */}
       <div style={{ padding: '10px 16px clamp(30px, 4dvh, 36px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

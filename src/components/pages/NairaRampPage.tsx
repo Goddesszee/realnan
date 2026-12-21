@@ -10,7 +10,8 @@ import { fetchRampStatus } from '../../lib/naira-ramp'
 import { fetchOnrampStatus, type ProximOnrampStatus } from '../../lib/proxim-onramp'
 import { ProximAddMoney } from '../ramp/ProximAddMoney'
 import { SendToBank } from '../ramp/SendToBank'
-import { BackButton } from '../ui/BackButton'
+import { PageShell } from '../ui/PageShell'
+import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { themeVars } from '../../lib/theme-vars'
 
@@ -36,6 +37,7 @@ const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', pad
 
 export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | 'out'; initialMethod?: 'bank' | 'opay' }) {
   const C = useNanTheme()
+  const goBack = useGoBack(mode === 'in' ? 'naira-in' : 'cashout')
   const rate = useFxRate('NGN') // naira per 1 USD (display estimate)
   const [configured, setConfigured] = useState<boolean | null>(null)
   const [onramp, setOnramp] = useState<ProximOnrampStatus | null>(null)
@@ -54,11 +56,8 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
   if (mode === 'out') return <div style={{ ...themeVars(C), width: '100%', fontFamily: F, paddingBottom: 96, color: C.text }}><SendToBank /></div>
 
   return (
-    <div style={{ ...themeVars(C), width: '100%', fontFamily: F, paddingBottom: 96, color: C.text }}>
-      <BackButton from="home" />
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em' }}>{title}</div>
-      </div>
+    <div style={{ ...themeVars(C), width: '100%', fontFamily: F, color: C.text }}>
+      <PageShell title={title} onBack={goBack} hideInnerTitle>
 
       {(<>
       {mode === 'in' && (
@@ -103,6 +102,7 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
         </button>
       )}
       </>)}
+      </PageShell>
     </div>
   )
 }

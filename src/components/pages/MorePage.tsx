@@ -1,5 +1,5 @@
 import { useState, type ElementType } from 'react'
-import { CalendarSync, ChevronRight, Gift, Landmark, HandCoins, ReceiptText, ShieldCheck } from 'lucide-react'
+import { CalendarSync, ChevronRight, Gift, Landmark, HandCoins, Layers, ReceiptText, ShieldCheck } from 'lucide-react'
 import { RewardsSheet } from './RewardsSheet'
 import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -23,6 +23,7 @@ const SECTIONS: Array<{ title: string; items: Item[] }> = [
       { view: 'accounts', label: 'Accounts', sub: 'Naira and global bank accounts', Icon: Landmark },
       { view: 'rewards', label: 'Rewards', sub: 'Earn and claim rewards', Icon: Gift },
       { view: 'recurring', label: 'Recurring payments', sub: 'Pay on a schedule', Icon: CalendarSync },
+      { view: 'gateway', label: 'Gateway', sub: 'Move money across networks', Icon: Layers },
     ],
   },
 ]
@@ -34,7 +35,7 @@ export function MorePage() {
   const setActiveView = useAppStore(s => s.setActiveView)
   const [rewardsOpen, setRewardsOpen] = useState(false)
   return (
-    <PageShell title="Business" subtitle="Tools for selling and getting paid" onBack={goBack}>
+    <PageShell title="Business" subtitle="Tools for selling and getting paid" onBack={goBack} noBack>
       {SECTIONS.map(section => (
         <section key={section.title} aria-label={section.title} style={{ marginBottom: 20 }}>
           <h2 style={{ margin: '0 0 8px 2px', fontSize: 14, fontWeight: 600, color: C.t2 }}>{section.title}</h2>

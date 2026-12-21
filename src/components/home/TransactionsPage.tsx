@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
+import { OverlayHeader } from '../ui/PageShell'
 import { F, R, cardBox } from './shared'
 import { FILTERS, matches, label, type Filter } from './RecentActivity'
 import { TransactionRow } from './TransactionRow'
@@ -52,13 +53,8 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
   return (
     <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: F }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' }}>
-        <header style={{ padding: '12px 16px 8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, minHeight: 44 }}>
-            <button ref={backRef} onClick={onClose} aria-label="Back" className="nan-home-hit" style={{ width: 40, height: 40, marginLeft: -10, borderRadius: 20, border: 'none', background: 'transparent', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ChevronLeft size={24} />
-            </button>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', color: C.text }}>Transactions</h1>
-          </div>
+        <OverlayHeader title="Transactions" onBack={onClose} backRef={backRef} />
+        <header style={{ padding: '14px 16px 8px', position: 'relative', marginTop: -24, background: C.bg, borderRadius: '28px 28px 0 0' }}>
 
           <label style={{ marginTop: 10, height: 42, borderRadius: R.control, background: C.surf2, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', color: C.t3 }}>
             <Search size={17} aria-hidden />

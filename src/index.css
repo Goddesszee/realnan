@@ -1996,3 +1996,6 @@ input[style*="fontSize:2"] {
 @media (max-width: 400px) {
   .trade-sub { display: none; }
 }
+
+/* Pages inside the blue header frame: the header already carries the title */
+.nan-hide-h1 h1 { display: none; }

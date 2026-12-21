@@ -1,5 +1,4 @@
 /** Past bank transfers, newest first. Tap one to see where it stands. */
-import { ArrowLeft } from 'lucide-react'
 import { phaseLabel, type RampOrder, type RampPhase } from '../../lib/naira-ramp'
 
 const F = "'Inter', -apple-system, sans-serif"
@@ -7,15 +6,11 @@ const SURF = 'var(--nan-surface)', BDR = 'var(--nan-bdr)', TEXT = 'var(--nan-tex
 const tone = (p: RampPhase) => (p === 'paid' ? '#10B981' : p === 'refunded' || p === 'expired' || p === 'failed' || p === 'refunding' ? '#EF4444' : 'var(--nan-blue)')
 const fmt0 = (n: number) => n.toLocaleString('en', { maximumFractionDigits: 0 })
 
-export function HistoryPage({ orders, onBack, onOpen }: { orders: RampOrder[]; onBack: () => void; onOpen: (o: RampOrder) => void }) {
+export function HistoryPage({ orders, onOpen }: { orders: RampOrder[]; onOpen: (o: RampOrder) => void }) {
   const sorted = [...orders].sort((a, b) => b.createdAt - a.createdAt)
   const dayOf = (o: RampOrder) => new Date(o.createdAt).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' })
   return (
     <div style={{ fontFamily: F }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-        <button onClick={onBack} aria-label="Back" style={{ width: 36, height: 36, borderRadius: 10, border: `1px solid ${BDR}`, background: SURF, color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><ArrowLeft size={17} /></button>
-        <div style={{ fontSize: 18, fontWeight: 700, color: TEXT }}>Transfer history</div>
-      </div>
       {sorted.length === 0 && <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 14, color: T3 }}>No transfers yet</div>}
       {sorted.map((o, i) => {
         const header = i === 0 || dayOf(sorted[i - 1]) !== dayOf(o) ? dayOf(o) : ''
