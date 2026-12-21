@@ -8,10 +8,9 @@ import { useAccount, useSwitchChain } from 'wagmi'
 import { AlertTriangle, Check, CircleDot, Loader2 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import {
-  createRampOrder, fetchBanks, fetchKyc, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
-  phaseLabel, RampError, verifyAccount, type Bank, type PublicKyc, type RampOrder, type RampQuote, type RampStatus,
+  createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
+  phaseLabel, verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
-import { KycCard } from './KycCard'
 import { ARC_USDC, formatUsdc, payerAddress, refreshAgentBalance, sendUsdcOnArc } from '../../lib/ramp-fund'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
@@ -48,11 +47,6 @@ const Err = ({ text }: { text: string }) => (
   </div>
 )
 
-/** The signed-in wallet address, or an empty string when nobody is signed in. */
-function payerAddressSafe(env: WagmiEnv): string {
-  try { return payerAddress(env) } catch { return '' }
-}
-
 /** Demo and Proxim test orders never touch a wallet: they only play the steps. */
 const isDemoOrder = (o: RampOrder | null) => !!o && (o.id.startsWith('demo_') || o.sandbox === true)
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
@@ -76,7 +70,7 @@ export function SendToBank() {
   const [tick, setTick] = useState(0)
   const circleTx = useCircleTransaction()
 
-  const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 0 })
+  const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 500, maxUsdc: 50_000 })
   const [banks, setBanks] = useState<Bank[]>([])
   const [stage, setStage] = useState<Stage>('form')
   const [mode, setMode] = useState<Mode>('ngn')
@@ -97,9 +91,6 @@ export function SendToBank() {
   const [gross, setGross] = useState(0)
   const [secondsLeft, setSecondsLeft] = useState(0)
   const [history, setHistory] = useState<RampOrder[]>([])
-  const [kyc, setKyc] = useState<PublicKyc>({ status: 'none' })
-  const [kycAsked, setKycAsked] = useState(false)
-  const [kycOpen, setKycOpen] = useState(false)
   const payingRef = useRef(false)
 
   // Without a payout partner the whole flow still runs, as a demo. No wallet is touched and no money moves.
@@ -135,9 +126,6 @@ export function SendToBank() {
     fetchQuote({ amountUsdc: 100 }).then(q => { if (live) setRefRate({ rate: q.rate, source: q.source ?? 'partner', at: q.at ?? Date.now() }) }).catch(() => undefined)
     return () => { live = false }
   }, [tick])
-  useEffect(() => {
-    try { void fetchKyc(payerAddress(env)).then(setKyc).catch(() => undefined) } catch { /* not signed in */ }
-  }, [env])
 
   // Resume an unfinished payout after a reload
   useEffect(() => {
@@ -200,11 +188,7 @@ export function SendToBank() {
   }
   const outOfRange = quote ? (quote.amountNgn < limits.minNgn ? `The smallest payout is ₦${limits.minNgn.toLocaleString('en')}.` : quote.amountUsdc > limits.maxUsdc ? `The largest single payout is ${limits.maxUsdc.toLocaleString('en')} USDC.` : '') : ''
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
-  // Bigger payouts need a verified person (the server also counts what was already sent today)
-  const kycMandatory = limits.kycFreeUsdc <= 0
-  const kycWanted = kycMandatory || kycAsked || (!!quote && quote.amountUsdc > limits.kycFreeUsdc)
-  const kycBlocked = kycWanted && limits.configured && kyc.status !== 'verified'
-  const canReview = !!quote && !outOfRange && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy && !kycBlocked
+  const canReview = !!quote && !outOfRange && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy
 
   const review = async () => {
     setError(''); setBusy(true)
@@ -236,10 +220,6 @@ export function SendToBank() {
       setGross(parseFloat(o.amountToTransfer))
       setOrder(o); setStage('review')
     } catch (e) {
-      if (e instanceof RampError && e.code === 'kyc_required') {
-        setKycAsked(true)
-        try { void fetchKyc(payerAddress(env)).then(setKyc).catch(() => undefined) } catch { /* not signed in */ }
-      }
       setError(e instanceof Error ? e.message : 'Could not prepare the payment.')
     } finally { setBusy(false); setProgress('') }
   }
@@ -354,8 +334,6 @@ export function SendToBank() {
   // ── form ───────────────────────────────────────────────────────────────────
   return (
     <div>
-      <KycCard address={payerAddressSafe(env)} status={kyc} freeUsdc={limits.kycFreeUsdc} onChange={setKyc} collapsed={!kycWanted && !kycOpen} onExpand={() => setKycOpen(true)} />
-
       <Card>
         <div style={label}>Pay from</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -433,7 +411,7 @@ export function SendToBank() {
         <input value={memo} onChange={e => setMemo(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note" style={{ ...field, marginTop: 10 }} />
       </Card>
 
-      {error && !(kycBlocked && /identity check/i.test(error)) && <Err text={error} />}
+      {error && <Err text={error} />}
       {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
       <Button onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : 'Review payment'}</Button>
 

@@ -10,8 +10,3 @@
    - what the status words really are (the screen maps them in `phaseOf`, `api/_proxim-offramp.ts`),
    - whether the amount the bank receives matches the quote after Proxim's fee.
 6. Confirm with Proxim: how long a funding address stays valid (the screen uses `RAMP_QUOTE_MINUTES`), and what happens if an order is funded late or with a different amount.
-
-## Identity check (KYC)
-- Everyone who sends naira to a bank must be verified first. `RAMP_KYC_FREE_USDC` (default 0) is a daily USDC allowance without a check; leave it at 0 to require it for every payout.
-- Default provider is manual: the person gives name, phone and date of birth, and an admin approves or rejects under Admin > Identity checks (WhatsApp and call buttons are there). Set `KYC_PROVIDER` once an identity service adapter is added in `api/_kyc.ts`.
-- Known gap: the wallet address on a payout request is not signed, so a caller could name another person's verified address. Fix before large volumes (session or signature check).

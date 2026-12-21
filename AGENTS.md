@@ -97,8 +97,7 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - Fees: Proxim's wholesale payout fee and the key's markup (set in the Proxim portal) apply. NAN adds no fee of its own on payouts any more (the old `RAMP_FEE_PERCENT` / `FEE_WALLET` is gone).
 - Needs Redis (orders, daily limits). Old orders made before the switch are not shown in history.
 - Not yet tested against live Proxim: sandbox answers every status with "completed" and accepts any account, so run one small live order first (see docs/send-to-bank.md).
-- Identity check: everyone sending naira to a bank must be verified first (`RAMP_KYC_FREE_USDC` defaults to 0; set it above 0 to allow small daily payouts without a check) (`api/_kyc.ts`, `KycCard.tsx`). Provider is `KYC_PROVIDER` (default `manual`: admin approves in Admin > Identity checks). To use Smile ID, Dojah or Prembly, add an adapter to `PROVIDERS` in `api/_kyc.ts`. NAN stores name, phone and date of birth only, never an ID number.
-- Known gap: the wallet address sent with a payout request is not signed, so the identity check is tied to an address a caller states. Add a signed or session-checked address before large volumes.
+- Identity check: removed from Send to bank (no gate, no screen). `api/_kyc.ts` and the admin Identity checks tab still exist but nothing feeds them.
 
 ## Proxim Developer API (naira rails, checkout, invoices)
 - Docs index: https://proximfi.xyz/llms.txt. Base URL `https://proximfi.xyz/api/v1`, `Authorization: Bearer $PROXIM_API_KEY`. Same paths for `prx_test_` (sandbox) and `prx_live_` keys.

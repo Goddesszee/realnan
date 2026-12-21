@@ -14,15 +14,15 @@ export function nairaRampVisible(): boolean {
   } catch { return true }
 }
 
-export interface RampStatus { configured: boolean; minNgn: number; maxUsdc: number; kycFreeUsdc: number }
+export interface RampStatus { configured: boolean; minNgn: number; maxUsdc: number }
 
 /** Asks the server whether a ramp partner is connected. Failure means "not connected". */
 export async function fetchRampStatus(): Promise<RampStatus> {
   try {
     const r = await fetch('/api/naira-ramp?action=status')
-    const j = await r.json() as { configured?: boolean; minNgn?: number; maxUsdc?: number; kycFreeUsdc?: number }
-    return { configured: j.configured === true, minNgn: j.minNgn ?? 500, maxUsdc: j.maxUsdc ?? 50_000, kycFreeUsdc: j.kycFreeUsdc ?? 0 }
-  } catch { return { configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 0 } }
+    const j = await r.json() as { configured?: boolean; minNgn?: number; maxUsdc?: number }
+    return { configured: j.configured === true, minNgn: j.minNgn ?? 500, maxUsdc: j.maxUsdc ?? 50_000 }
+  } catch { return { configured: false, minNgn: 500, maxUsdc: 50_000 } }
 }
 
 // ── "Send to bank": USDC in, naira in any Nigerian bank account out ───────────
@@ -113,14 +113,3 @@ export function phaseLabel(p: RampPhase): string {
 }
 
 export const isFinalPhase = (p: RampPhase): boolean => p === 'paid' || p === 'refunded' || p === 'expired' || p === 'failed'
-
-// ── Identity check for bigger payouts ─────────────────────────────────────────
-
-export type KycStatus = 'none' | 'pending' | 'verified' | 'rejected'
-export interface PublicKyc { status: KycStatus; note?: string; submittedAt?: number }
-
-export const fetchKyc = async (address: string): Promise<PublicKyc> =>
-  (await call<{ kyc: PublicKyc }>(`/api/naira-ramp?action=kyc&address=${encodeURIComponent(address)}`)).kyc
-
-export const submitKyc = async (input: { address: string; fullName: string; phone: string; dateOfBirth: string }): Promise<PublicKyc> =>
-  (await call<{ kyc: PublicKyc }>('/api/naira-ramp?action=kyc-submit', input)).kyc

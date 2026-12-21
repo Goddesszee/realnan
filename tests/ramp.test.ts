@@ -28,7 +28,6 @@ let upstream: Array<{ method: string; url: string; body?: Record<string, unknown
 beforeEach(() => {
   store.clear(); lists.clear(); upstream = []; status = 'awaiting_funding'
   process.env.PROXIM_API_KEY = 'prx_live_abc123'
-  process.env.RAMP_KYC_FREE_USDC = '1000000'
   funding = { success: true, mode: 'awaiting_funding', orderId: 'offramp_1', fundingAddress: REAL_FUNDING, fundingChain: 'ARC', fundingAmountUsdc: 20, estimatedNgn: 30200, rate: 1510 }
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     upstream.push({ method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
@@ -40,7 +39,7 @@ beforeEach(() => {
     return json({ success: true })
   }) as unknown as typeof fetch
 })
-afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY; delete process.env.RAMP_KYC_FREE_USDC })
+afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY })
 
 function call(query: Record<string, string>, body?: unknown) {
   const res = { code: 0, body: undefined as { error?: string; order?: { id: string; phase: string; receiveAddress: string; amountToTransfer: string; sandbox: boolean; network: string }; orders?: unknown[] } | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
@@ -108,13 +107,10 @@ describe('creating a payout', () => {
     expect(r.body?.order?.sandbox).toBe(true)
   })
 
-  test('checks amount limits and the identity rule before calling Proxim', async () => {
+  test('checks amount limits before calling Proxim', async () => {
     expect((await create({ amountUsdc: 0.1 })).code).toBe(400)
     expect((await create({ amountUsdc: 999_999 })).code).toBe(400)
     expect(upstream.some(u => u.url.endsWith('/offramp/bank-transfer'))).toBe(false)
-    process.env.RAMP_KYC_FREE_USDC = '0'
-    const r = await create()
-    expect(r.code).toBe(403)
   })
 })
 
