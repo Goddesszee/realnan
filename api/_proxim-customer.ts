@@ -14,6 +14,8 @@ import { ProximError, proximConfigured, proximEnvironment, proximRequest } from 
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const PIN = /^\d{4,12}$/
+/** New wallets get a six-digit PIN. Older wallets may still hold a shorter one, so the checks elsewhere stay lenient. */
+const NEW_PIN = /^\d{6}$/
 const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
@@ -125,11 +127,20 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   // ── first-time setup: create the Proxim wallet and hand back the device token once ──
   if (action === 'activate') {
     const pin = str(b.pin, 12)
-    if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Choose a PIN of 4 to 12 digits.')
+    if (!NEW_PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Choose a 6-digit PIN.')
     if (!(await allow(`activate:${address.toLowerCase()}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
     if (await load(address)) return fail(res, 409, 'already_activated', 'This wallet is already set up on another device. Open this page there, or contact support to move it.')
     try {
-      const raw = await post<Record<string, unknown>>('/wallets', { externalId: `nan_${sha(address.toLowerCase()).slice(0, 24)}`, pin })
+      // A wallet name a different key already used (for example a key that was replaced) is refused: try the next free name.
+      const baseId = `nan_${sha(address.toLowerCase()).slice(0, 24)}`
+      let raw: Record<string, unknown> | null = null
+      for (const suffix of ['', '_2', '_3', '_4']) {
+        try { raw = await post<Record<string, unknown>>('/wallets', { externalId: baseId + suffix, pin }); break } catch (e) {
+          const taken = e instanceof ProximError && e.status >= 400 && e.status < 500 && /already|belongs|taken|exists|identifier/i.test(`${e.code} ${e.message}`)
+          if (!taken || suffix === '_4') throw e
+        }
+      }
+      if (!raw) return fail(res, 502, 'bad_partner_reply', 'The payment partner sent an unexpected answer. Please try again.')
       let w = readWallet(raw)
       // The create reply may not list deposit addresses (the wallet is a Proxim ledger account first), so ask for them. They are optional.
       if (w.userId !== null && !w.arc) w = { userId: w.userId, arc: readArc(await get<Record<string, unknown>>(`/wallets/${w.userId}/addresses`).catch(() => ({}))) }

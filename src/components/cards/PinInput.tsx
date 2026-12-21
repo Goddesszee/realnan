@@ -3,6 +3,8 @@ import { useId, useRef, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { BDR, BLUE, F, SURF2, T3, TEXT } from './ui'
 
+export const PIN_LENGTH = 6
+
 interface Props {
   value: string
   onChange: (v: string) => void
@@ -18,13 +20,13 @@ export function PinInput({ value, onChange, label, kind = 'current', autoFocus, 
   const ref = useRef<HTMLInputElement>(null)
   const [focus, setFocus] = useState(false)
   const [show, setShow] = useState(false)
-  // Six slots to start with, growing one at a time up to the 12 digits a PIN can have.
-  const slots = Math.min(12, Math.max(6, value.length + (value.length >= 6 ? 1 : 0)))
+  // A wallet PIN is always exactly six digits.
+  const slots = PIN_LENGTH
   return (
     <div style={{ marginBottom: 14, fontFamily: F }}>
       <label htmlFor={id} style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: T3, marginBottom: 8 }}>{label}</label>
       <div style={{ position: 'relative' }} onClick={() => ref.current?.focus()}>
-        <div style={{ display: 'flex', gap: slots > 8 ? 5 : 8, justifyContent: 'center' }}>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
           {Array.from({ length: slots }, (_, i) => {
             const filled = i < value.length
             const active = focus && i === Math.min(value.length, slots - 1)
@@ -44,9 +46,9 @@ export function PinInput({ value, onChange, label, kind = 'current', autoFocus, 
         </div>
         <input
           ref={ref} id={id} value={value} autoFocus={autoFocus}
-          onChange={e => onChange(e.target.value.replace(/\D/g, '').slice(0, 12))}
+          onChange={e => onChange(e.target.value.replace(/\D/g, '').slice(0, PIN_LENGTH))}
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-          type="password" inputMode="numeric" pattern="[0-9]*" maxLength={12}
+          type="password" inputMode="numeric" pattern="[0-9]*" maxLength={PIN_LENGTH}
           autoComplete={kind === 'new' ? 'new-password' : 'off'} aria-label={label}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, fontSize: 16, cursor: 'text' }}
         />

@@ -37,7 +37,7 @@ export function DetailsSheet({ address, card }: P) {
     <div>
       {error && <Err text={error} />}
       {pinInput(pin, setPin)}
-      <Btn onClick={() => void run(async () => { setD((await act<{ card: CardDetails }>(address, card, 'card-details', { pin })).card); setPin('') })} disabled={busy || pin.length < 4}>{busy ? 'Checking…' : 'Show card details'}</Btn>
+      <Btn onClick={() => void run(async () => { setD((await act<{ card: CardDetails }>(address, card, 'card-details', { pin })).card); setPin('') })} disabled={busy || pin.length < 6}>{busy ? 'Checking…' : 'Show card details'}</Btn>
     </div>
   )
 }
@@ -51,7 +51,7 @@ export function TopUpSheet({ address, card, onDone }: P & { onDone: () => void }
       {error && <Err text={error} />}
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USD" aria-label="Amount" style={field} />
       {pinInput(pin, setPin)}
-      <Btn onClick={() => void run(async () => { await act(address, card, 'card-topup', { pin, amountUsd: Number(amount) }); toast.success('Card topped up'); onDone() })} disabled={busy || !(Number(amount) > 0) || pin.length < 4}>{busy ? 'Topping up…' : 'Top up'}</Btn>
+      <Btn onClick={() => void run(async () => { await act(address, card, 'card-topup', { pin, amountUsd: Number(amount) }); toast.success('Card topped up'); onDone() })} disabled={busy || !(Number(amount) > 0) || pin.length < 6}>{busy ? 'Topping up…' : 'Top up'}</Btn>
     </div>
   )
 }

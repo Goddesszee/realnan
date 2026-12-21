@@ -175,16 +175,16 @@ test('setup accepts a wallet reply with a string id, a nested wallet, or address
     }) as unknown as typeof fetch
   }
   withReply({ success: true, userId: '-104281', addresses: { arc: ARC } })
-  expect((await call({ action: 'activate', address: ME, pin: '4821' })).code).toBe(200)
+  expect((await call({ action: 'activate', address: ME, pin: '482910' })).code).toBe(200)
   store.clear()
   withReply({ success: true, wallet: { userId: -104282, addresses: { arc: ARC } } })
-  expect((await call({ action: 'activate', address: ME, pin: '4821' })).code).toBe(200)
+  expect((await call({ action: 'activate', address: ME, pin: '482910' })).code).toBe(200)
   store.clear()
   withReply({ success: true, userId: -104283 }, { success: true, addresses: { arc: ARC } })
-  expect((await call({ action: 'activate', address: ME, pin: '4821' })).code).toBe(200)
+  expect((await call({ action: 'activate', address: ME, pin: '482910' })).code).toBe(200)
   store.clear()
   withReply({ success: true, nothing: 1 })
-  expect((await call({ action: 'activate', address: ME, pin: '4821' })).code).toBe(502)
+  expect((await call({ action: 'activate', address: ME, pin: '482910' })).code).toBe(502)
 })
 
 test('setup works when Proxim creates the wallet without any deposit address', async () => {
@@ -194,10 +194,30 @@ test('setup works when Proxim creates the wallet without any deposit address', a
     if (u.includes('/addresses')) return new Response(JSON.stringify({ success: false, error: 'not available' }), { status: 404, headers: { 'content-type': 'application/json' } })
     return new Response(JSON.stringify({ success: true, userId: -5001, username: 'nan_x', pin: undefined }), { status: 201, headers: { 'content-type': 'application/json' } })
   }) as unknown as typeof fetch
-  const r = await call({ action: 'activate', address: ME, pin: '4821' })
+  const r = await call({ action: 'activate', address: ME, pin: '482910' })
   expect(r.code).toBe(200)
   expect(r.body?.arcAddress).toBe('')
   const token = String(r.body?.token)
   const me = await call({ action: 'me', address: ME, token })
   expect(me.code).toBe(200)
+})
+
+test('a PIN must be six digits, and a wallet name taken by another key is retried under a new name', async () => {
+  store.clear()
+  expect((await call({ action: 'activate', address: ME, pin: '1234' })).body?.code).toBe('bad_pin')
+  const names: string[] = []
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url)
+    if (u.endsWith('/wallets')) {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { externalId: string }
+      names.push(body.externalId)
+      if (names.length === 1) return new Response(JSON.stringify({ success: false, code: 'wallet_identifier_taken', error: 'Wallet identifier already belongs to another account' }), { status: 409, headers: { 'content-type': 'application/json' } })
+      return new Response(JSON.stringify({ success: true, userId: -777, addresses: { arc: ARC } }), { status: 201, headers: { 'content-type': 'application/json' } })
+    }
+    return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } })
+  }) as unknown as typeof fetch
+  const r = await call({ action: 'activate', address: ME, pin: '482910' })
+  expect(r.code).toBe(200)
+  expect(names.length).toBe(2)
+  expect(names[1]).toBe(names[0] + '_2')
 })

@@ -84,7 +84,7 @@ export function NewCardSheet({ address, onDone }: { address: string; onDone: () 
       <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder="Amount to load in USD" aria-label="Amount" style={field} />
       <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label="Your PIN" />
       {fee && <div style={{ marginBottom: 12 }}><Line k="Fee" v={money(fee.feeUsd)} /><Line k="Total" v={money(fee.totalDebitUsd)} /></div>}
-      <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= 1) || form.pin.length < 4}>{busy ? 'Creating…' : 'Create card'}</Btn>
+      <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= 1) || form.pin.length < 6}>{busy ? 'Creating…' : 'Create card'}</Btn>
     </div>
   )
 }

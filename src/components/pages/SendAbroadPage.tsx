@@ -257,7 +257,7 @@ export function SendAbroadPage() {
 
           <PinInput value={pin} onChange={setPin} label="Wallet PIN" />
           {error && <Err text={error} />}
-          <Btn onClick={() => void send()} disabled={busy || short || !/^\d{4,12}$/.test(pin)}>{busy ? 'Sending…' : `Send ${cur.code} ${fmt(Number(amount))}`}</Btn>
+          <Btn onClick={() => void send()} disabled={busy || short || !/^\d{6}$/.test(pin)}>{busy ? 'Sending…' : `Send ${cur.code} ${fmt(Number(amount))}`}</Btn>
           <div style={{ textAlign: 'center' }}>{link('Edit details', () => { setStage('form'); setError('') })}</div>
         </>
       )}
