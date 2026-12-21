@@ -232,3 +232,22 @@ test('setup keeps a text wallet id exactly as Proxim sent it', async () => {
   expect(r.code).toBe(200)
   expect(r.body?.arcAddress).toBe(ARC)
 })
+
+test('a wallet with a text id is switched to the numeric id Proxim names in a balance read', async () => {
+  store.clear()
+  const seen: string[] = []
+  globalThis.fetch = (async (url: string) => {
+    const u = String(url)
+    seen.push(u)
+    if (u.endsWith('/wallets')) return new Response(JSON.stringify({ success: true, userId: 'wal_8f3A92kxq', addresses: { arc: ARC } }), { status: 201, headers: { 'content-type': 'application/json' } })
+    if (u.includes('/wallets/wal_8f3A92kxq/balance')) return new Response(JSON.stringify({ success: true, userId: -104281, totalUsdc: 0, arcUsdc: 0 }), { status: 200, headers: { 'content-type': 'application/json' } })
+    return new Response(JSON.stringify({ success: true, status: 'none' }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }) as unknown as typeof fetch
+  const a = await call({ action: 'activate', address: ME, pin: '482910' })
+  const token = String(a.body?.token)
+  await call({ action: 'naira-kyc-resend', address: ME, token })
+  const resend = seen.filter(u => u.includes('/naira/kyc/resend-otp'))
+  expect(resend.length).toBe(1)
+  const rec = JSON.parse(String(store.get(`proxim:cust:live:${ME.toLowerCase()}`) ?? store.get(`proxim:cust:test:${ME.toLowerCase()}`))) as { userId: unknown }
+  expect(rec.userId).toBe(-104281)
+})

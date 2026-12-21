@@ -20,7 +20,7 @@ const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
 /** The partner's wallet id. It is a number on some replies and text on others, so both are kept as they came. */
-interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number }
+interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** The name the wallet was created under. */ externalId?: string; /** Set once we have tried to find the partner's numeric id for this wallet. */ idTried?: boolean }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
 // A wallet made with a sandbox key does not exist for the live key (Proxim isolates them), so each mode keeps its own records.
@@ -104,6 +104,26 @@ function readWallet(r: Record<string, unknown>): { userId: number | string | nul
   return { userId, arc: readArc(r) }
 }
 
+/**
+ * Proxim's money endpoints want the wallet's numeric id. When a wallet came back with a text id, ask Proxim for the numeric one
+ * (a balance read names it), trying the text id and then the name the wallet was created under. Done once per wallet.
+ */
+async function upgradeId(kv: NonNullable<ReturnType<typeof getRedis>>, address: string, c: Customer): Promise<Customer> {
+  if (typeof c.userId === 'number' || c.idTried) return c
+  c.idTried = true
+  const base = `nan_${sha(address.toLowerCase()).slice(0, 24)}`
+  for (const key of [...new Set([String(c.userId), c.externalId ?? '', base, `${base}_2`, `${base}_3`, `${base}_4`])]) {
+    if (!key) continue
+    try {
+      const r = await get<{ userId?: unknown }>(`/wallets/${encodeURIComponent(key)}/balance`)
+      const n = typeof r.userId === 'number' ? r.userId : typeof r.userId === 'string' && /^-?\d+$/.test(r.userId) ? Number(r.userId) : NaN
+      if (Number.isSafeInteger(n)) { c.userId = n; break }
+    } catch { /* try the next name */ }
+  }
+  await kv.set(ckey(address), JSON.stringify(c))
+  return c
+}
+
 /** Fields every action needs the person to prove before it touches their Proxim account. */
 async function authenticate(address: string, token: string): Promise<Customer | null> {
   if (!ADDR.test(address) || !TOKEN.test(token)) return null
@@ -137,8 +157,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       // A wallet name a different key already used (for example a key that was replaced) is refused: try the next free name.
       const baseId = `nan_${sha(address.toLowerCase()).slice(0, 24)}`
       let raw: Record<string, unknown> | null = null
+      let usedId = baseId
       for (const suffix of ['', '_2', '_3', '_4']) {
-        try { raw = await post<Record<string, unknown>>('/wallets', { externalId: baseId + suffix, pin }); break } catch (e) {
+        try { raw = await post<Record<string, unknown>>('/wallets', { externalId: baseId + suffix, pin }); usedId = baseId + suffix; break } catch (e) {
           const taken = e instanceof ProximError && e.status >= 400 && e.status < 500 && /already|belongs|taken|exists|identifier/i.test(`${e.code} ${e.message}`)
           if (!taken || suffix === '_4') throw e
         }
@@ -157,7 +178,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return fail(res, 502, 'bad_partner_reply', `The payment partner sent an unexpected answer. Please try again. (reply: ${seen.slice(0, 220)})`)
       }
       const token = crypto.randomBytes(32).toString('hex')
-      const c: Customer = { userId: w.userId, arc: w.arc ?? '', tokenHash: sha(token), createdAt: Date.now() }
+      const c: Customer = { userId: w.userId, arc: w.arc ?? '', tokenHash: sha(token), createdAt: Date.now(), externalId: usedId }
       // NX: two tabs activating at once cannot both win.
       const won = await kv.set(ckey(address), JSON.stringify(c), { nx: true })
       if (!won) return fail(res, 409, 'already_activated', 'This wallet is already set up on another device.')
@@ -172,7 +193,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     if (!(await load(address))) return fail(res, 401, 'not_set_up', 'Set up your wallet to continue.')
     return fail(res, 401, 'not_signed_in', 'Please set up or unlock this on the device you first used.')
   }
-  const uid = c.userId
+  const uid = (await upgradeId(kv, address, c)).userId
 
   try {
     switch (action) {
