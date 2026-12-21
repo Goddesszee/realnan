@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, AtSign, ChevronRight, Eye, EyeOff, Briefcase, Plus, Send, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, Briefcase, Plus, Send, SlidersHorizontal } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, GAP, NUM, PAD, cardBox } from './shared'
@@ -15,8 +15,17 @@ interface Props {
   hidden: boolean
   onToggleHidden: () => void
   onOpenAccounts: () => void
+  isLoading: boolean
   hasWallet: boolean
   hydrated: boolean
+  /** Big number, already formatted (no currency symbol). */
+  headline: string
+  symbol: string
+  currencyCode: string
+  /** Small line under the amount, e.g. the USD equivalent. */
+  subline: string | null
+  /** Replaces "Total balance" while a bank account is selected. */
+  balanceLabel?: string
   /** Label for the quick switch between dollars and the local currency, e.g. "Show in USD". */
   toggleLabel: string
   onToggleCurrency: () => void
@@ -90,23 +99,37 @@ export function HomeCalm(p: Props) {
           </div>
         } />
 
-        <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 }}>
-          <span style={{ fontSize: 13, color: `${HERO}0.8)` }}>{p.hidden ? 'Balance hidden' : ''}</span>
-          <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 34, height: 30, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {p.hidden ? <EyeOff size={19} /> : <Eye size={19} />}
-          </button>
-        </div>
-        {p.toggleLabel && !p.hidden && (
-          <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ marginTop: 10, minHeight: 0, height: 26, padding: '0 11px', borderRadius: 13, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <ArrowLeftRight size={12} /> {p.toggleLabel}
-          </button>
-        )}
-        {p.hydrated && !p.hasWallet && (
-          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-            <div style={{ fontSize: 13, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>
-            <ConnectKitButton />
+        <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(6px, 1.4dvh, 14px) 0 0` }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: `${HERO}0.82)` }}>
+            {p.balanceLabel ?? 'Total balance'}
+            <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Show accounts" style={{ minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: 'none', background: `${HERO}0.20)`, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              {p.currencyCode} <ChevronDown size={14} />
+            </button>
+            <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: `${HERO}0.9)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
           </div>
-        )}
+          <div style={{ position: 'relative' }}>
+            <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(36px, 11vw, 46px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, color: '#fff', ...NUM }}>
+              {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
+            </div>
+            <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-label="Open all accounts" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', minHeight: 0, width: 36, height: 36, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronRight size={28} /></button>
+          </div>
+          {!p.isLoading && !p.hidden && (
+            <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+              {p.subline && <span style={{ fontSize: 13, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</span>}
+              {p.toggleLabel && <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ minHeight: 0, height: 26, padding: '0 11px', borderRadius: 13, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <ArrowLeftRight size={12} /> {p.toggleLabel}
+              </button>}
+            </div>
+          )}
+          {p.hydrated && !p.hasWallet && (
+            <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div style={{ fontSize: 13, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>
+              <ConnectKitButton />
+            </div>
+          )}
+        </section>
       </div>
 
       {/* Content sheet slides up over the hero */}

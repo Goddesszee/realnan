@@ -242,12 +242,11 @@ export function HomePage() {
   const onBank = bank !== 'wallet'
   const bankAcct = onBank ? prox.byCode[bank] : undefined
   const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const bankText = bankAcct?.balance !== undefined ? fmt2(bankAcct.balance) : bankAcct ? 'Ready' : prox.verified && bank !== 'NGN' ? 'Unavailable' : 'Not set up'
-  const selText = portfolio.isLoading ? '…' : hidden ? '••••' : onBank ? bankText : `${totalLocalNumber ? currencySymbol(localCcy.code) : '$'}${totalLocalNumber ?? displayTotal}`
-  // Only the selected currency shows its balance; the others show just their code.
+  const bankText = bankAcct?.balance !== undefined ? fmt2(bankAcct.balance) : bankAcct ? 'Account ready' : prox.verified && bank !== 'NGN' ? 'Not available yet' : 'Not set up'
+  // The big balance below shows the selected currency, so the strip only needs the codes.
   const strip = [
-    { id: 'wallet', label: bank === 'wallet' ? `Wallet ${selText}` : 'Wallet' },
-    ...BANK_CURRENCIES.map(code => ({ id: code, label: bank === code ? `${code} ${selText}` : code, flag: currencyFlag(code), dim: !prox.byCode[code] })),
+    { id: 'wallet', label: 'Wallet' },
+    ...BANK_CURRENCIES.map(code => ({ id: code, label: code, flag: currencyFlag(code), dim: !prox.byCode[code] })),
   ]
   const goBankSetup = () => { setAccountsOpen(false); setActiveView('accounts') }
 
@@ -259,6 +258,12 @@ export function HomePage() {
         hidden={hidden}
         onToggleHidden={() => setHidden(h => !h)}
         onOpenAccounts={() => setAccountsOpen(true)}
+        isLoading={portfolio.isLoading}
+        headline={onBank ? bankText : (totalLocalNumber ?? displayTotal)}
+        symbol={onBank ? '' : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
+        currencyCode={onBank ? 'Accounts' : shownCode}
+        subline={onBank ? null : totalLocalNumber ? `≈ $${displayTotal} USD` : null}
+        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} account` : undefined}
         hasWallet={hasWallet}
         hydrated={hydrated}
         toggleLabel={onBank ? '' : shownCode !== 'USD' ? 'Show in USD' : `Show in ${LOCAL_CODE}`}
