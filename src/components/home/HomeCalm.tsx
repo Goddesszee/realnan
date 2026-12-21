@@ -42,6 +42,14 @@ interface Props {
   onMyCode: () => void
   onSeeAll: () => void
   onSelectTx: (i: ActivityItem) => void
+  /** Currency strip above the balance: the wallet first, then every bank account currency. */
+  strip?: Array<{ id: string; label: string; dim?: boolean }>
+  stripSel?: string
+  onStrip?: (id: string) => void
+  /** Replaces "Total balance" while a bank account is selected. */
+  balanceLabel?: string
+  /** Label of the first round action ("Add money", or "Fund" on a bank account). */
+  addLabel?: string
 }
 
 /** Page background that fills the shell's side padding so the white cards stand out. */
@@ -73,9 +81,23 @@ export function HomeCalm(p: Props) {
       <div style={{ padding: '10px 16px clamp(34px, 4.5dvh, 44px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
         <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
 
+        {p.strip && p.strip.length > 0 && (
+          <div role="tablist" aria-label="Currencies" style={{ display: 'flex', gap: 18, overflowX: 'auto', scrollbarWidth: 'none', padding: '8px 2px 2px', margin: '0 -2px', whiteSpace: 'nowrap' }}>
+            {p.strip.map(it => {
+              const on = it.id === p.stripSel
+              return (
+                <button key={it.id} role="tab" aria-selected={on} onClick={() => p.onStrip?.(it.id)} className="nan-home-hit"
+                  style={{ flexShrink: 0, minHeight: 0, height: 30, padding: 0, border: 'none', background: 'none', color: '#fff', fontFamily: F, fontSize: on ? 16 : 14, fontWeight: on ? 700 : 500, opacity: on ? 1 : it.dim ? 0.4 : 0.65, borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, ...NUM }}>
+                  {it.label}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(6px, 1.4dvh, 14px) 0 0` }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: `${HERO}0.82)` }}>
-            Total balance
+            {p.balanceLabel ?? 'Total balance'}
             <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Show accounts" style={{ minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: 'none', background: `${HERO}0.20)`, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               {p.currencyCode} <ChevronDown size={14} />
             </button>
@@ -83,15 +105,18 @@ export function HomeCalm(p: Props) {
               {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
+          <div style={{ position: 'relative' }}>
           <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#fff', ...NUM }}>
             {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
+          </div>
+            <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-label="Open all accounts" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', minHeight: 0, width: 36, height: 36, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronRight size={28} /></button>
           </div>
           {!p.isLoading && !p.hidden && (
             <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
               {p.subline && <span style={{ fontSize: 13, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</span>}
-              <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ minHeight: 0, height: 26, padding: '0 11px', borderRadius: 13, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              {p.toggleLabel && <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ minHeight: 0, height: 26, padding: '0 11px', borderRadius: 13, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <ArrowLeftRight size={12} /> {p.toggleLabel}
-              </button>
+              </button>}
             </div>
           )}
           {p.hydrated && !p.hasWallet && (
@@ -107,7 +132,7 @@ export function HomeCalm(p: Props) {
       <div style={{ position: 'relative', marginTop: -24, padding: `clamp(14px, 2.2dvh, 20px) 16px 24px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* Main actions */}
       <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px ${GAP}` }}>
-        <Round C={C} Icon={Plus} label="Add money" onClick={p.onAddMoney} primary={!!p.lowBalance} />
+        <Round C={C} Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} primary={!!p.lowBalance} />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
       </div>

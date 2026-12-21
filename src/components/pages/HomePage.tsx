@@ -18,6 +18,9 @@ import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
 import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
+import { BankAccountsList } from '../home/BankAccountsList'
+import { BANK_CURRENCIES, BANK_TITLES, useProximAccounts } from '../../hooks/useProximAccounts'
+import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyPage } from '../home/AddMoneyPage'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
 import type { Insight, Period } from '../home/InsightCards'
@@ -135,6 +138,11 @@ export function HomePage() {
   const [tokenSheet,  setTokenSheet]  = useState<'USDC' | 'EURC' | 'USDT' | null>(null)
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(false)
+  // Bank accounts (naira, USD, EUR, GBP, CAD, AED): a strip above the balance, 'wallet' being the NAN wallet total.
+  const [bank, setBank] = useState('wallet')
+  let proxAddress = ''
+  try { proxAddress = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
+  const prox = useProximAccounts(proxAddress)
   const [addMoneyOpen, setAddMoneyOpen] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
@@ -231,6 +239,18 @@ export function HomePage() {
   const positionsFor = (sym: 'USDC' | 'EURC' | 'USDT') =>
     portfolio.networks.flatMap(n => n.positions.filter(p => p.symbol === sym))
 
+  const onBank = bank !== 'wallet'
+  const bankAcct = onBank ? prox.byCode[bank] : undefined
+  const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const strip = [
+    { id: 'wallet', label: hidden ? shownCode : `${shownCode} ${totalLocalNumber ?? displayTotal}` },
+    ...BANK_CURRENCIES.map(code => {
+      const a = prox.byCode[code]
+      return { id: code, label: a && a.balance !== undefined && !hidden ? `${code} ${fmt2(a.balance)}` : code, dim: !a }
+    }),
+  ]
+  const goBankSetup = () => { setAccountsOpen(false); setActiveView('accounts') }
+
   return (
     <div className="nan-home" style={{ fontFamily: F }}>
       <HomeCalm
@@ -242,11 +262,16 @@ export function HomePage() {
         isLoading={portfolio.isLoading}
         hasWallet={hasWallet}
         hydrated={hydrated}
-        headline={totalLocalNumber ?? displayTotal}
-        symbol={totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
-        currencyCode={shownCode}
-        subline={totalLocalNumber ? `≈ $${displayTotal} USD` : null}
-        toggleLabel={shownCode !== 'USD' ? 'Show in USD' : `Show in ${LOCAL_CODE}`}
+        headline={onBank ? (bankAcct?.balance !== undefined ? fmt2(bankAcct.balance) : bankAcct ? '0.00' : 'Not set up') : (totalLocalNumber ?? displayTotal)}
+        symbol={onBank ? '' : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
+        currencyCode={onBank ? bank : shownCode}
+        subline={onBank ? null : totalLocalNumber ? `≈ $${displayTotal} USD` : null}
+        toggleLabel={onBank ? '' : shownCode !== 'USD' ? 'Show in USD' : `Show in ${LOCAL_CODE}`}
+        strip={strip}
+        stripSel={bank}
+        onStrip={setBank}
+        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : BANK_TITLES[bank]} account` : undefined}
+        addLabel={onBank ? 'Fund' : undefined}
         onToggleCurrency={toggleCurrency}
         nanHandle={nanHandle}
         recent={recent}
@@ -254,9 +279,9 @@ export function HomePage() {
         period={period}
         onPeriod={setPeriod}
         rangeLabel={current.label}
-        lowBalance={!portfolio.isLoading && hasWallet && totalUsdNum < 5 ? (totalUsdNum > 0 ? 'low' : 'empty') : null}
+        lowBalance={!onBank && !portfolio.isLoading && hasWallet && totalUsdNum < 5 ? (totalUsdNum > 0 ? 'low' : 'empty') : null}
         go={setActiveView}
-        onAddMoney={addMoney}
+        onAddMoney={onBank ? () => (bankAcct ? setAccountsOpen(true) : setActiveView('accounts')) : addMoney}
         onAddName={() => setNameOpen(true)}
         onScan={() => setScanOpen(true)}
         onMyCode={() => setMyCodeOpen(true)}
@@ -300,6 +325,7 @@ export function HomePage() {
 
       {accountsOpen && (
         <AccountsSheet C={C} flush title="Accounts" onClose={() => setAccountsOpen(false)}>
+          <BankAccountsList C={C} byCode={prox.byCode} open={onBank ? bank : undefined} onSetup={goBankSetup} />
           <AccountCards
             C={C}
             bare

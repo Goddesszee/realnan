@@ -14,7 +14,7 @@ const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', t
 function Action({ Icon, label, onClick, disabled }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button onClick={onClick} disabled={disabled} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '6px 2px', border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.4 : 1, fontFamily: F }}>
-      <span style={{ width: 54, height: 54, borderRadius: 27, background: '#0F0F11', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={22} strokeWidth={1.9} /></span>
+      <span style={{ width: 54, height: 54, borderRadius: 27, background: 'var(--nan-surface2)', color: 'var(--nan-blue)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={22} strokeWidth={1.9} /></span>
       <span style={{ fontSize: 13, color: T2, textAlign: 'center', lineHeight: 1.25 }}>{label}</span>
     </button>
   )
@@ -66,14 +66,14 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       )}
       {list.length > 1 && (
         <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 12 }}>
-          {list.map((c, i) => <span key={c.cardId} style={{ width: 6, height: 6, borderRadius: 3, background: i === index ? 'var(--nan-blue)' : '#3A3A41' }} />)}
+          {list.map((c, i) => <span key={c.cardId} style={{ width: 6, height: 6, borderRadius: 3, background: i === index ? 'var(--nan-blue)' : 'var(--nan-bdr)' }} />)}
         </div>
       )}
 
       {/* Number pill: tap to see the full details */}
       {card ? (
         <>
-          <button onClick={() => setOpen('details')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '6px auto 0', padding: '12px 22px', borderRadius: 16, border: 'none', background: '#232327', color: TEXT, fontFamily: MONO, fontSize: 17, letterSpacing: '0.06em', cursor: 'pointer' }}>
+          <button onClick={() => setOpen('details')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '6px auto 0', padding: '12px 22px', borderRadius: 16, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: TEXT, fontFamily: MONO, fontSize: 17, letterSpacing: '0.06em', cursor: 'pointer' }}>
             •••• •••• •••• {card.last4 ?? '••••'} <ChevronRight size={16} color={T3} />
           </button>
           <div style={{ textAlign: 'center', fontSize: 13, color: T2, margin: '10px 0 18px', fontFamily: F }}>{money(card.availableUsd)} available{card.cardName ? ` · ${card.cardName}` : ''}</div>
@@ -87,7 +87,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       )}
 
       {/* Actions */}
-      <div style={{ background: '#1C1C1F', borderRadius: 22, padding: '14px 8px 10px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 10, marginBottom: 16 }}>
+      <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: '14px 8px 10px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 10, marginBottom: 16 }}>
         <Action Icon={CreditCard} label="Details" onClick={() => setOpen('details')} disabled={!card} />
         <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
         <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} />

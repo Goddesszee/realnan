@@ -1,0 +1,54 @@
+import { useState } from 'react'
+import { Check, ChevronDown, ChevronRight, Copy } from 'lucide-react'
+import { toast } from 'sonner'
+import type { NanTheme } from '../../hooks/useNanTheme'
+import type { Acct } from '../cards/accounts-model'
+import { BANK_CURRENCIES, BANK_TITLES } from '../../hooks/useProximAccounts'
+import { currencyFlag } from '../../lib/display-currency'
+import { F, MONO, NUM, cardBox } from './shared'
+
+interface Props { C: NanTheme; byCode: Record<string, Acct>; open?: string; onSetup: () => void }
+
+const COPY_ROWS = new Set(['Account number', 'Routing number', 'Sort code', 'IBAN', 'SWIFT / BIC'])
+
+/** All bank account currencies, each with its balance and, when tapped, its bank details. Missing ones offer a set-up. */
+export function BankAccountsList({ C, byCode, open, onSetup }: Props) {
+  const [expanded, setExpanded] = useState(open ?? '')
+  const [copied, setCopied] = useState('')
+  const copy = (v: string) => { void navigator.clipboard.writeText(v).then(() => { setCopied(v); setTimeout(() => setCopied(""), 1800) }).catch(() => toast.error("Could not copy")) }
+
+  return (
+    <section aria-label="Bank accounts" style={{ ...cardBox(C), padding: 6, margin: '0 16px 16px' }}>
+      {BANK_CURRENCIES.map((code, i) => {
+        const a = byCode[code]
+        const isOpen = expanded === code && !!a
+        return (
+          <div key={code} style={{ borderTop: i ? `1px solid ${C.bdr}` : 'none' }}>
+            <button onClick={() => (a ? setExpanded(isOpen ? '' : code) : onSetup())} className="nan-home-hit"
+              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 10px', border: 'none', background: 'none', textAlign: 'left', fontFamily: F, color: C.text }}>
+              <span style={{ width: 40, height: 40, borderRadius: 20, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>{currencyFlag(code)}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{code} · {BANK_TITLES[code]}</span>
+                <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>{a ? (a.balance === undefined ? 'Account ready' : `${code} ${a.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : 'Not set up'}</span>
+              </span>
+              {a ? (isOpen ? <ChevronDown size={18} color={C.t3} /> : <ChevronRight size={18} color={C.t3} />) : <span style={{ fontSize: 13, fontWeight: 600, color: C.blue }}>Set up</span>}
+            </button>
+            {isOpen && a && (
+              <div style={{ padding: '0 12px 12px 62px' }}>
+                {a.rows.map(([k, v]) => (
+                  <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '6px 0', fontSize: 13 }}>
+                    <span style={{ color: C.t2 }}>{k}</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontFamily: COPY_ROWS.has(k) ? MONO : F, fontWeight: 600, minWidth: 0, wordBreak: 'break-all', textAlign: 'right' }}>
+                      {v}
+                      {COPY_ROWS.has(k) && <button onClick={() => copy(v)} aria-label={`Copy ${k}`} style={{ border: 'none', background: 'none', padding: 2, color: C.blue, display: 'flex', cursor: 'pointer' }}>{copied === v ? <Check size={14} /> : <Copy size={14} />}</button>}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </section>
+  )
+}
