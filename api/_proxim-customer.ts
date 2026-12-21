@@ -105,14 +105,22 @@ function readArc(r: Record<string, unknown>): string | null {
   const v = a.arc ?? a.Arc ?? root.arcAddress ?? root.arc ?? root.address
   return typeof v === 'string' && ADDR.test(v) ? v : null
 }
-/** The wallet id and Arc address from a wallet reply. The id may arrive as a number or a numeric string. */
+/**
+ * A Proxim wallet id as a whole number. Proxim sometimes sends it as text with a trailing ".0" (for example "-2430174323.0"):
+ * that is the same number, and asking Proxim for a wallet called "-2430174323.0" finds nothing. Plain text ids are kept as text.
+ */
+function asId(raw: unknown): number | string | null {
+  if (typeof raw === 'number') return Number.isSafeInteger(raw) ? raw : Number.isFinite(raw) && Number.isSafeInteger(Math.trunc(raw)) && Math.trunc(raw) === raw ? raw : null
+  if (typeof raw !== 'string') return null
+  const t = raw.trim()
+  if (/^-?\d+(\.0+)?$/.test(t)) { const n = Number(t); return Number.isSafeInteger(n) ? n : null }
+  return /^[A-Za-z0-9_.:-]{1,80}$/.test(t) ? t : null
+}
+
+/** The wallet id and Arc address from a wallet reply. The id may arrive as a number, a numeric string or a "-123.0" string. */
 function readWallet(r: Record<string, unknown>): { userId: number | string | null; arc: string | null } {
   const root = isObj(r.wallet) ? r.wallet : isObj(r.data) ? r.data : r
-  const raw = root.userId ?? root.id ?? r.userId
-  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && /^-?\d+$/.test(raw) ? Number(raw) : NaN
-  // A whole number stays a number. Anything else the partner uses as an id (text) is kept as text if it is plainly an id.
-  const userId = Number.isSafeInteger(n) ? n : typeof raw === 'string' && /^[A-Za-z0-9_.:-]{1,80}$/.test(raw) ? raw : null
-  return { userId, arc: readArc(r) }
+  return { userId: asId(root.userId ?? root.id ?? r.userId), arc: readArc(r) }
 }
 
 /** How long to wait before looking for a wallet's numeric id again after a miss. */
@@ -126,6 +134,11 @@ const ID_RETRY_MS = 60_000
  * A miss is retried after a short wait, never on every request.
  */
 async function upgradeId(kv: NonNullable<ReturnType<typeof getRedis>>, address: string, c: Customer): Promise<Customer> {
+  if (typeof c.userId === 'string') {
+    // A wallet saved with an id like "-2430174323.0" is fixed in place.
+    const fixed = asId(c.userId)
+    if (typeof fixed === 'number') { c.userId = fixed; await kv.set(ckey(address), JSON.stringify(c)); return c }
+  }
   if (typeof c.userId === 'number') return c
   if (c.idTriedAt && Date.now() - c.idTriedAt < ID_RETRY_MS) return c
   c.idTriedAt = Date.now()
@@ -150,8 +163,8 @@ async function upgradeId(kv: NonNullable<ReturnType<typeof getRedis>>, address: 
     for (const key of [...new Set([String(c.userId), ...names, `${base}_2`, `${base}_3`, `${base}_4`])]) {
       try {
         const r = await get<{ userId?: unknown }>(`/wallets/${encodeURIComponent(key)}/balance`)
-        const n = typeof r.userId === 'number' ? r.userId : typeof r.userId === 'string' && /^-?\d+$/.test(r.userId) ? Number(r.userId) : NaN
-        if (Number.isSafeInteger(n)) { found = n; break }
+        const n = asId(r.userId)
+        if (typeof n === 'number') { found = n; break }
       } catch { /* try the next name */ }
     }
   }

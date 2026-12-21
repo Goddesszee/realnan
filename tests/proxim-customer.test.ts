@@ -291,3 +291,26 @@ test('an owner-linked wallet uses the owner Proxim account and needs the device 
   expect((await call({ action: 'naira-status', address: ME, token: 'a'.repeat(64) })).code).toBe(401)
   expect((await call({ action: 'naira-status', address: OTHER, token })).code).toBe(401)
 })
+
+test('a wallet id sent as "-2430174323.0" is the number -2430174323, for new and already saved wallets', async () => {
+  store.clear()
+  const seen: string[] = []
+  globalThis.fetch = (async (url: string) => {
+    const u = String(url)
+    seen.push(u)
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (u.endsWith('/wallets')) return json({ success: true, userId: '-2430174323.0', addresses: { arc: ARC } }, 201)
+    if (u.endsWith('/naira/kyc/status/-2430174323')) return json({ success: true, verified: false })
+    return json({ success: false, code: 'http_404', error: 'User wallet not found' }, 404)
+  }) as unknown as typeof fetch
+  const a = await call({ action: 'activate', address: ME, pin: '482910' })
+  const token = String(a.body?.token)
+  expect((await call({ action: 'naira-status', address: ME, token })).code).toBe(200)
+  // A record saved earlier with the text form is repaired on the next call.
+  const key = [...store.keys()].find(k => k.startsWith('proxim:cust:') && !k.includes(':rl:')) as string
+  const rec = JSON.parse(String(store.get(key))) as Record<string, unknown>
+  store.set(key, JSON.stringify({ ...rec, userId: '-2430174323.0' }))
+  expect((await call({ action: 'naira-status', address: ME, token })).code).toBe(200)
+  expect(seen.filter(u => u.endsWith('/naira/kyc/status/-2430174323')).length).toBe(2)
+  expect((JSON.parse(String(store.get(key))) as { userId: unknown }).userId).toBe(-2430174323)
+})
