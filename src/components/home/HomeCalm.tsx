@@ -156,14 +156,14 @@ export function HomeCalm(p: Props) {
         </button>
       )}
 
-      {/* Insights sit right under the NAN name */}
-      <div style={{ marginTop: 'clamp(10px, 1.4dvh, 12px)' }}>
-        <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} />
-      </div>
-
       {/* History */}
       <div style={card}>
         <TransactionsPreview C={C} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
+      </div>
+
+      {/* Insights come after the history */}
+      <div style={{ marginTop: 4 }}>
+        <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} />
       </div>
 
       </div>

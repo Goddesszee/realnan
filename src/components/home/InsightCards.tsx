@@ -27,15 +27,15 @@ interface Props {
   emptyText?: string
 }
 
-// Money in is green, money out is red, the net change is brand blue. Nothing else.
-const GREEN_BG = 'linear-gradient(155deg, #22B45A 0%, #12853F 100%)'
-const RED_BG = 'linear-gradient(155deg, #EF5350 0%, #C62828 100%)'
+// Money in is green, money out is red, the net change is brand blue: soft tinted card, strong text.
+const GREEN = { icon: '#159B59', bg: '#E5F7ED', fg: '#159B59', soft: 'rgba(21,155,89,0.82)' }
+const RED = { icon: '#DC4652', bg: '#FCEAEC', fg: '#DC4652', soft: 'rgba(220,70,82,0.82)' }
 const TONES: Record<InsightTone, { Icon: ElementType; icon: string; bg: string; fg: string; soft: string }> = {
-  income: { Icon: ArrowDownLeft, icon: '#12853F', bg: GREEN_BG, fg: '#FFFFFF', soft: 'rgba(255,255,255,0.85)' },
-  from:   { Icon: User,          icon: '#12853F', bg: GREEN_BG, fg: '#FFFFFF', soft: 'rgba(255,255,255,0.85)' },
-  spend:  { Icon: ArrowUpRight,  icon: '#C62828', bg: RED_BG,   fg: '#FFFFFF', soft: 'rgba(255,255,255,0.85)' },
-  to:     { Icon: Send,          icon: '#C62828', bg: RED_BG,   fg: '#FFFFFF', soft: 'rgba(255,255,255,0.85)' },
-  net:    { Icon: TrendingUp,    icon: '#1677FF', bg: 'linear-gradient(155deg, #2A86FF 0%, #0F5FD6 100%)', fg: '#FFFFFF', soft: 'rgba(255,255,255,0.8)' },
+  income: { Icon: ArrowDownLeft, ...GREEN },
+  from:   { Icon: User,          ...GREEN },
+  spend:  { Icon: ArrowUpRight,  ...RED },
+  to:     { Icon: Send,          ...RED },
+  net:    { Icon: TrendingUp,    icon: '#1677FF', bg: '#E8F1FF', fg: '#1677FF', soft: 'rgba(22,119,255,0.82)' },
 }
 
 function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidden: boolean }) {
