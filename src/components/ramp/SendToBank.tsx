@@ -1,6 +1,6 @@
 /**
  * SendToBank - spend USDC, the receiver gets naira in the Nigerian bank account of their choice.
- * The payout partner (Paycrest) pays the bank; NAN bridges the USDC from Arc to the partner's deposit
+ * The payout partner (Proxim) pays the bank; NAN sends the exact USDC on Arc to the partner's deposit
  * address and tracks the order until the bank has been paid.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -12,10 +12,10 @@ import {
   phaseLabel, RampError, verifyAccount, type Bank, type PublicKyc, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
 import { KycCard } from './KycCard'
-import { bridgeToDepositAddress, fetchBridgeCost, formatUsdc, grossForNet, payerAddress, refreshAgentBalance, refundAddressOnBase } from '../../lib/ramp-fund'
+import { ARC_USDC, formatUsdc, payerAddress, refreshAgentBalance, sendUsdcOnArc } from '../../lib/ramp-fund'
+import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { useFxRate } from '../../lib/display-currency'
-import type { BridgeCost } from '../../lib/ramp-math'
 
 const F = "'Inter', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -53,7 +53,8 @@ function payerAddressSafe(env: WagmiEnv): string {
   try { return payerAddress(env) } catch { return '' }
 }
 
-const isDemoOrder = (o: RampOrder | null) => !!o && o.id.startsWith('demo_')
+/** Demo and Proxim test orders never touch a wallet: they only play the steps. */
+const isDemoOrder = (o: RampOrder | null) => !!o && (o.id.startsWith('demo_') || o.sandbox === true)
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
 type Stage = 'form' | 'review' | 'paying' | 'tracking'
@@ -73,7 +74,7 @@ export function SendToBank() {
   const fxRate = useFxRate('NGN')
   const [refRate, setRefRate] = useState<{ rate: number; source: 'partner' | 'market'; at: number } | null>(null)
   const [tick, setTick] = useState(0)
-  const [feeCost, setFeeCost] = useState<BridgeCost | null>(null)
+  const circleTx = useCircleTransaction()
 
   const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 500, maxUsdc: 50_000, kycFreeUsdc: 0 })
   const [banks, setBanks] = useState<Bank[]>([])
@@ -123,7 +124,6 @@ export function SendToBank() {
   }, [env])
   useEffect(() => { loadHistory() }, [loadHistory])
   useEffect(() => { void refreshAgentBalance() }, [])
-  useEffect(() => { void fetchBridgeCost().then(setFeeCost).catch(() => undefined) }, [])
 
   // Keep the rate live: look again every 30 seconds while this screen is open and visible
   useEffect(() => {
@@ -190,11 +190,10 @@ export function SendToBank() {
 
   const usdcNeeded = quote?.amountUsdc ?? 0
 
-  // 25/50/75% of the chosen wallet, or the most that can go out once Circle's fees are taken off
+  // 25/50/75/100% of the chosen wallet. Arc gas is paid in USDC, so Max keeps a small cushion for it.
   const applyPct = (pct: 25 | 50 | 75 | 'max') => {
     const base = pct === 'max' ? balance : (balance * pct) / 100
-    const afterFees = feeCost ? base * (1 - feeCost.bps / 10_000) - feeCost.forwardFee : base
-    const spend = Math.floor(Math.max(0, pct === 'max' ? afterFees * 0.995 : afterFees) * 100) / 100
+    const spend = Math.floor(Math.max(0, pct === 'max' ? base - 0.05 : base) * 100) / 100
     if (!(spend > 0)) { setAmount(''); return }
     if (mode === 'usdc') setAmount(String(spend))
     else { const r = refRate?.rate ?? fxRate; setAmount(r ? String(Math.floor(spend * r)) : '') }
@@ -213,32 +212,28 @@ export function SendToBank() {
       if (demo) {
         setProgress('Getting your quote…')
         const usdc = quote ? quote.amountUsdc : 0
-        let cost = null as Awaited<ReturnType<typeof fetchBridgeCost>> | null
-        try { cost = await fetchBridgeCost() } catch { /* the estimate just shows no network fee */ }
         const now = Date.now()
         setOrder({
-          id: `demo_${now}`, address: '', status: 'demo', phase: 'awaiting_deposit', network: 'base',
+          id: `demo_${now}`, address: '', status: 'demo', phase: 'awaiting_deposit', network: 'arc',
           receiveAddress: '', validUntil: new Date(now + 10 * 60_000).toISOString(),
           amountToTransfer: usdc.toFixed(6), amountUsdc: usdc.toFixed(6),
           naira: String(quote?.amountNgn ?? 0), rate: String(quote?.rate ?? 0), institution: bankCode,
           bankName: bank?.name ?? '', accountLast4: acct.slice(-4), accountName: (typedName || 'Account holder').trim(),
           paymentReference: null, createdAt: now, updatedAt: now,
         })
-        setGross(cost ? grossForNet(usdc, cost) : usdc)
+        setGross(usdc)
         setStage('review')
         return
       }
-      const notify = (m: string) => setProgress(m)
       const payer = payerAddress(env)
-      const refund = await refundAddressOnBase(env, notify)
       setProgress('Getting your exact quote…')
       const o = await createRampOrder({
-        address: payer, refundAddress: refund, institution: bankCode, bankName: bank?.name ?? '',
+        address: payer, institution: bankCode, bankName: bank?.name ?? '',
         accountIdentifier: acct, accountName: typedName || undefined, memo: memo.trim() || undefined,
         ...(mode === 'usdc' ? { amountUsdc: n } : { amountNgn: n }),
       })
-      const cost = await fetchBridgeCost()
-      setGross(grossForNet(parseFloat(o.amountToTransfer), cost))
+      // What the wallet sends is exactly what the order asks for: no bridge, no extra fee.
+      setGross(parseFloat(o.amountToTransfer))
       setOrder(o); setStage('review')
     } catch (e) {
       if (e instanceof RampError && e.code === 'kyc_required') {
@@ -265,7 +260,14 @@ export function SendToBank() {
     }
     try {
       try { sessionStorage.setItem(ACTIVE_KEY, order.id) } catch { /* ignore */ }
-      const tx = await bridgeToDepositAddress({ receiveAddress: order.receiveAddress, gross: formatUsdc(gross), env, notify: setProgress, source })
+      const tx = await sendUsdcOnArc({
+        to: order.receiveAddress, amount: formatUsdc(gross), env, notify: setProgress, source,
+        sendFromPinWallet: async (to, amount) => {
+          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount, tokenAddress: ARC_USDC, blockchain: 'ARC' })
+          if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
+          return hash
+        },
+      })
       useAppStore.getState().addActivity({
         type: 'sent', description: `Naira payout to ${order.accountName}${source === 'agent' ? ' (from Agent Wallet)' : ''}`, amount: gross, sign: '-',
         status: 'confirmed', counterparty: `${order.bankName} ••${order.accountLast4}`, txHash: tx || undefined,
@@ -287,7 +289,7 @@ export function SendToBank() {
   // ── tracking ───────────────────────────────────────────────────────────────
   if (stage === 'tracking' && order) {
     const done = order.phase === 'paid'
-    const bad = order.phase === 'refunded' || order.phase === 'expired' || order.phase === 'refunding'
+    const bad = order.phase === 'refunded' || order.phase === 'expired' || order.phase === 'refunding' || order.phase === 'failed'
     const steps = [
       { t: 'USDC sent from your wallet', on: true },
       { t: 'Received by our payout partner', on: order.phase !== 'awaiting_deposit' },
@@ -314,7 +316,8 @@ export function SendToBank() {
             {order.paymentReference && <Row k="Bank reference" v={order.paymentReference} />}
           </div>
           {order.phase === 'expired' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>The payment did not arrive in time, so nothing was paid out. If USDC left your wallet, it is returned automatically.</div>}
-          {order.phase === 'refunded' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>The payout could not be completed and your USDC was refunded to your wallet on Base.</div>}
+          {order.phase === 'refunded' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>The payout could not be completed and your USDC was refunded to your wallet.</div>}
+          {order.phase === 'failed' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>The payout did not go through. If USDC left your wallet, contact support with the order number {order.id}.</div>}
         </Card>
         {isFinalPhase(order.phase) && <Button onClick={reset}>Send another payment</Button>}
       </div>
@@ -323,7 +326,8 @@ export function SendToBank() {
 
   // ── review / paying ────────────────────────────────────────────────────────
   if ((stage === 'review' || stage === 'paying') && order) {
-    const short = !demo && balance < gross
+    const testOrder = isDemoOrder(order)
+    const short = !testOrder && balance < gross
     const expired = secondsLeft <= 0
     const tight = secondsLeft > 0 && secondsLeft < 60
     return (
@@ -336,15 +340,16 @@ export function SendToBank() {
           <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
           <Row k="Paid from" v={source === 'agent' ? 'Agent Wallet' : 'Main wallet'} />
           <Row k="You pay" v={`${fmt(gross, 4)} USDC`} strong />
-          <div style={{ fontSize: 12, color: T3, lineHeight: 1.5 }}>Includes the payout partner's fee and the network fee for moving your USDC from Arc. Rate: $1 ≈ ₦{fmt(parseFloat(order.rate), 0)}.</div>
+          <div style={{ fontSize: 12, color: T3, lineHeight: 1.5 }}>The payout partner's fee is included. Rate: $1 ≈ ₦{fmt(parseFloat(order.rate), 0)}.</div>
         </Card>
+        {testOrder && !demo && <div style={{ fontSize: 12, color: T3, marginBottom: 10 }}>Test mode: no real money moves.</div>}
         {short && <Err text={`You need about ${fmt(gross, 2)} USDC and have ${fmt(balance, 2)}. Add money first.`} />}
         {expired && stage === 'review' && <Err text="This quote has expired. Go back and start again for a fresh rate." />}
         {tight && stage === 'review' && <Err text="This quote is about to expire. Pay now, or go back for a fresh one." />}
         {error && <Err text={error} />}
         {stage === 'paying' && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress}</div>}
         <div style={{ fontSize: 12, color: T3, textAlign: 'center', marginBottom: 10 }}>{expired ? 'Quote expired' : `Quote valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}</div>
-        <Button onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying'}>{stage === 'paying' ? 'Paying…' : demo ? 'Run the demo payment' : `Pay ${fmt(gross, 2)} USDC`}</Button>
+        <Button onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying'}>{stage === 'paying' ? 'Paying…' : testOrder ? 'Run the test payment' : `Pay ${fmt(gross, 2)} USDC`}</Button>
         <div style={{ height: 10 }} />
         <Button ghost onClick={reset} disabled={stage === 'paying'}>Back</Button>
       </div>
@@ -411,7 +416,7 @@ export function SendToBank() {
             {' · '}updated {new Date(quote?.at ?? refRate?.at ?? Date.now()).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </div>
         )}
-        <div style={{ fontSize: 11, color: T3, marginTop: 6 }}>Paying from your {source === 'agent' ? 'Agent Wallet' : 'main wallet'}. Max leaves room for the network fee.</div>
+        <div style={{ fontSize: 11, color: T3, marginTop: 6 }}>Paying from your {source === 'agent' ? 'Agent Wallet' : 'main wallet'}. Max leaves a little USDC for network fees.</div>
       </div>
 
       <Card>

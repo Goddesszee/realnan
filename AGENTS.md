@@ -88,14 +88,15 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - NAN name pay links, Card / Arc / Any chain tabs have "I have already paid": GET/POST /api/pay-arrival looks for a USDC arrival at the recipient (up to 4 x 5000 blocks, within 2.5h) and shows the verified screen; a pasted Arc hash is also accepted. Cross-chain hashes fall back to the explorer link when Arc does not know them.
 - Shops: `?shop=` links open a public storefront (ShopPage). The catalog is inside the link (src/lib/shop.ts), edited in Sell safely > Shop and saved per wallet on the device. Buy opens the safe checkout (?safe=). SellerBadge shows completed sales from the newest 100 escrow orders. Pay links and shop links show a QR code.
 
-## Send to bank (naira payouts via Paycrest)
+## Send to bank (naira payouts via Proxim)
 - Screen: `cashout` view (`SendToBank.tsx`). Spend USDC on Arc, the receiver gets naira in any Nigerian bank account.
-- Paycrest does not list Arc, so the USDC is bridged Arc -> Base straight into the order's deposit address (Circle forwarding service). The amount bridged is grossed up so the exact `amountToTransfer` arrives (`src/lib/ramp-math.ts`).
-- Server: `api/_paycrest.ts` (partner client) and `api/_ramp.ts` (routes), reached through `/api/naira-ramp` -> `api/misc.ts`. Orders are kept in Redis (`ramp:order:<id>`).
-- Vercel env vars: `PAYCREST_API_KEY` (required, switches the server side on), `PAYCREST_API_SECRET` (webhook signature check), `VITE_NAIRA_RAMP=on` (shows the screens). Optional: `RAMP_MIN_NGN` (500), `RAMP_MAX_USDC` (50000), `RAMP_DAILY_USDC` (250000), `RAMP_FEE_PERCENT` (0, paid to `FEE_WALLET`), `PAYCREST_BASE_URL`.
-- Paycrest dashboard: set the webhook URL to `https://nanarc.xyz/api/naira-ramp?action=webhook`. Webhooks only trigger a re-read of the order with our own key, so the payload is never trusted.
-- Needs Redis (orders, daily limits). Email-wallet users get a one-time Base wallet (PIN) used as the refund address.
-- Not yet tested against the live partner: run one small order with real keys first (see docs/send-to-bank.md).
+- Proxim pays the bank. Orders use Proxim's self-funded mode (`POST /offramp/bank-transfer` with no `userId`): Proxim returns an Arc funding address and the exact USDC amount, and the wallet sends that amount on Arc (`sendUsdcOnArc` in `src/lib/ramp-fund.ts`: App Kit for browser wallet and passkey, Circle PIN for email/Google and the Agent Wallet). No bridge, no refund wallet.
+- Server: `api/_proxim-offramp.ts`, reached through `/api/naira-ramp` -> `api/misc.ts` (same actions as before: status, banks, verify, quote, create, order, orders, kyc, kyc-submit). Orders are kept in Redis (`proxim:payout:<id>`). Status is re-read from Proxim `/offramp/status/:id`, never taken from the browser.
+- Safety on create: the server refuses a live order whose funding chain is not ARC, whose address is a burn address, whose amount is above what was agreed, or whose mode is not `awaiting_funding`. The browser refuses burn addresses again before sending. Sandbox (`prx_test_`) orders are flagged `sandbox` and only play the steps: no real USDC is ever sent for them.
+- Env: `PROXIM_API_KEY` (required, switches the server side on), `VITE_NAIRA_RAMP=on` (shows the screens). Optional: `RAMP_MIN_NGN` (1000), `RAMP_MAX_USDC` (50000), `RAMP_DAILY_USDC` (250000), `RAMP_QUOTE_MINUTES` (15).
+- Fees: Proxim's wholesale payout fee and the key's markup (set in the Proxim portal) apply. NAN adds no fee of its own on payouts any more (the old `RAMP_FEE_PERCENT` / `FEE_WALLET` is gone).
+- Needs Redis (orders, daily limits). Old orders made before the switch are not shown in history.
+- Not yet tested against live Proxim: sandbox answers every status with "completed" and accepts any account, so run one small live order first (see docs/send-to-bank.md).
 - Identity check: everyone sending naira to a bank must be verified first (`RAMP_KYC_FREE_USDC` defaults to 0; set it above 0 to allow small daily payouts without a check) (`api/_kyc.ts`, `KycCard.tsx`). Provider is `KYC_PROVIDER` (default `manual`: admin approves in Admin > Identity checks). To use Smile ID, Dojah or Prembly, add an adapter to `PROVIDERS` in `api/_kyc.ts`. NAN stores name, phone and date of birth only, never an ID number.
 - Known gap: the wallet address sent with a payout request is not signed, so the identity check is tied to an address a caller states. Add a signed or session-checked address before large volumes.
 
@@ -110,7 +111,7 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - Admin tab "Proxim" (`src/components/pages/AdminProxim.tsx`): key test, naira bank lookup and name check, test checkout session, webhook test ping, received events. Backed by `POST /api/admin/proxim { action }` -> `api/community.ts` (admin token) -> `api/_proxim-admin.ts`. Read-only plus checkout creation, never sends a payout. Vercel only (the Express dev server has no `/api/admin/proxim`).
 
 ## Add money with naira (Proxim on-ramp)
-- Screen: `naira-in` (`NairaRampPage` mode "in") now shows `src/components/ramp/ProximAddMoney.tsx` when Proxim is connected; otherwise it stays the "Launching soon" preview. The Paycrest "Send to bank" payout (`SendToBank`) is unchanged.
+- Screen: `naira-in` (`NairaRampPage` mode "in") now shows `src/components/ramp/ProximAddMoney.tsx` when Proxim is connected; otherwise it stays the "Launching soon" preview. "Send to bank" (`SendToBank`) also runs on Proxim.
 - Server: `api/_proxim-onramp.ts` via `/api/proxim-onramp` -> `/api/misc?route=proxim-onramp` (`status`, `create`, `order`). Creates a one-time bank account with Proxim `POST /onramp/bank-transfer { amountNgn, recipientAddress }`; Proxim sends the USDC to `recipientAddress`. NAN never holds the funds. Order state is re-read from Proxim `/onramp/status/:id`, never from the browser or a webhook body. Orders are in Redis `proxim:onramp:<id>` (needs Redis).
 - Limits: `PROXIM_ONRAMP_MIN_NGN` (1000), `PROXIM_ONRAMP_MAX_NGN` (500000). 5 orders per address and 20 per IP per hour.
 - Client: `src/lib/proxim-onramp.ts`. Tests: `tests/proxim-onramp.test.ts`.

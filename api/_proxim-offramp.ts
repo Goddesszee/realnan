@@ -1,0 +1,370 @@
+/**
+ * api/_proxim-offramp.ts - the "send USDC, the receiver gets naira" backend, behind /api/naira-ramp (see misc.ts).
+ * Proxim pays the Nigerian bank. Orders are created in Proxim's self-funded mode: Proxim returns an Arc address
+ * and an exact USDC amount, the person's wallet sends that USDC on Arc, and Proxim pays the bank.
+ *
+ *   GET  ?action=status               is Proxim connected, and the limits
+ *   GET  ?action=banks                Nigerian banks Proxim can pay
+ *   POST ?action=verify               { institution, accountIdentifier } -> account holder name
+ *   POST ?action=quote                { amountUsdc | amountNgn } -> rate and both amounts
+ *   POST ?action=create               makes the payout order and returns the Arc funding address
+ *   GET  ?action=order&id=&address=   one order, re-read from Proxim while it is still open
+ *   GET  ?action=orders&address=      this wallet's recent orders
+ *   GET  ?action=kyc / POST ?action=kyc-submit   identity check for bigger payouts
+ */
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { getRedis } from './_redis.js'
+import { kycFreeUsdc, kycNeeded, loadKyc, publicKyc, submitKyc, kycProviderName } from './_kyc.js'
+import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
+
+const ADDR = /^0x[0-9a-fA-F]{40}$/
+const BANK_CODE = /^[A-Za-z0-9]{3,16}$/
+const ORDER_ID = /^[A-Za-z0-9_:-]{1,128}$/
+const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : NaN }
+const envNum = (name: string, fallback: number) => { const n = Number(process.env[name]); return Number.isFinite(n) && n > 0 ? n : fallback }
+
+const MIN_NGN = () => envNum('RAMP_MIN_NGN', 1000)
+const MAX_USDC = () => envNum('RAMP_MAX_USDC', 50_000)
+const DAILY_USDC = () => envNum('RAMP_DAILY_USDC', 250_000)
+const QUOTE_MINUTES = () => envNum('RAMP_QUOTE_MINUTES', 15)
+/** Proxim's own minimum for a bank payout. */
+const PROXIM_MIN_USDC = 0.5
+/** Addresses nobody can spend from (all zeros, 0x...dEaD, or a tiny precompile-style number). A funding address like these means "sandbox", never real money. */
+const isBurnAddress = (a: string) => { const h = a.toLowerCase().replace(/^0x/, ''); return /^0*$/.test(h) || /^0*dead$/.test(h) || /^0{30,}[0-9a-f]{1,10}$/.test(h) }
+
+export type RampPhase = 'awaiting_deposit' | 'processing' | 'paid' | 'refunding' | 'refunded' | 'expired' | 'failed'
+
+export interface RampOrder {
+  id: string
+  address: string
+  status: string
+  phase: RampPhase
+  network: string
+  receiveAddress: string
+  validUntil: string
+  amountToTransfer: string
+  amountUsdc: string
+  naira: string
+  rate: string
+  institution: string
+  bankName: string
+  accountLast4: string
+  accountName: string
+  paymentReference: string | null
+  /** True when Proxim answered from its sandbox: the screen must not send any real USDC. */
+  sandbox: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+/** Maps whatever status word Proxim uses onto the few states the screen shows. Under-claims when unsure. */
+export function phaseOf(status: unknown): RampPhase {
+  const s = String(status ?? '').toLowerCase()
+  if (/refunding/.test(s)) return 'refunding'
+  if (/refund|revers/.test(s)) return 'refunded'
+  if (/complete|paid|success|settled|disburs|deliver/.test(s)) return 'paid'
+  if (/fail|reject|declin|cancel|error/.test(s)) return 'failed'
+  if (/expire/.test(s)) return 'expired'
+  if (/fund|receiv|process|progress|payout|confirm|sending|transit/.test(s) && !/await|waiting|pending_fund/.test(s)) return 'processing'
+  return 'awaiting_deposit'
+}
+
+const key = (id: string) => `proxim:payout:${id}`
+const TTL = 60 * 60 * 24 * 30
+
+async function loadOrder(id: string): Promise<RampOrder | null> {
+  const kv = getRedis(); if (!kv) return null
+  const raw = await kv.get<unknown>(key(id))
+  if (!raw) return null
+  return (typeof raw === 'string' ? JSON.parse(raw) : raw) as RampOrder
+}
+
+async function saveOrder(o: RampOrder): Promise<void> {
+  const kv = getRedis(); if (!kv) return
+  await kv.set(key(o.id), JSON.stringify(o), { ex: TTL })
+}
+
+const OPEN: RampPhase[] = ['awaiting_deposit', 'processing', 'refunding']
+
+async function refresh(o: RampOrder): Promise<RampOrder> {
+  if (!OPEN.includes(o.phase) || o.sandbox) return o
+  try {
+    const r = await proximRequest<{ order?: { status?: string; reference?: string; bankReference?: string } }>(`/offramp/status/${encodeURIComponent(o.id)}`)
+    const p = r.data.order
+    if (!p?.status) return o
+    const next: RampOrder = { ...o, status: p.status, phase: phaseOf(p.status), paymentReference: p.bankReference ?? p.reference ?? o.paymentReference, updatedAt: Date.now() }
+    if (next.status !== o.status || next.paymentReference !== o.paymentReference) await saveOrder(next)
+    return next
+  } catch (e) {
+    // A hiccup while checking must never look like a failed payout: keep the last known state.
+    console.warn('[proxim-offramp] status check failed:', e instanceof Error ? e.message : e)
+    return o
+  }
+}
+
+function clientIp(req: VercelRequest): string {
+  const f = req.headers['x-forwarded-for']
+  return (Array.isArray(f) ? f[0] : f ?? '').split(',')[0].trim() || 'unknown'
+}
+
+/** One more call in this window? false when the limit is already used up. */
+async function allow(bucket: string, max: number, seconds: number): Promise<boolean> {
+  const kv = getRedis(); if (!kv) return true
+  const k = `ramp:rl:${bucket}`
+  const n = await kv.incr(k)
+  if (n === 1) await kv.expire(k, seconds)
+  return n <= max
+}
+
+const fail = (res: VercelResponse, status: number, error: string, extra: Record<string, unknown> = {}) => res.status(status).json({ success: false, error, ...extra })
+
+/** Customer-safe reply for a Proxim failure. 401 / 403 are about OUR key, so they are logged, not shown. */
+function proximFail(res: VercelResponse, e: unknown, fallback: string) {
+  const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', fallback)
+  if (err.status === 429) {
+    res.setHeader('Retry-After', String(err.retryAfterSeconds ?? 1))
+    return fail(res, 429, 'The payment partner is busy. Please try again in a moment.', { code: err.code, retryAfterSeconds: err.retryAfterSeconds })
+  }
+  if (err.status === 401 || err.status === 403) {
+    console.warn(`[proxim-offramp] ${err.status} ${err.code}: ${err.message}`)
+    return fail(res, 503, 'Sending to a bank is temporarily unavailable. Please try again later.', { code: err.code })
+  }
+  if (err.status === 0) return fail(res, 504, 'The payment partner took too long to answer. Please try again.', { code: err.code })
+  if (err.status >= 400 && err.status < 500) return fail(res, err.status === 404 ? 422 : err.status, err.message, { code: err.code })
+  return fail(res, 502, fallback, { code: err.code })
+}
+
+let marketCache: { at: number; rate: number } | null = null
+/** Live USD to NGN market rate (no key needed). Cached for a minute. Used only when Proxim gives no rate. */
+async function marketRate(): Promise<number | null> {
+  if (marketCache && Date.now() - marketCache.at < 60_000) return marketCache.rate
+  try {
+    const r = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(6000) })
+    const j = await r.json() as { result?: string; rates?: { NGN?: number } }
+    const n = Number(j.rates?.NGN)
+    if (j.result === 'success' && Number.isFinite(n) && n > 0) { marketCache = { at: Date.now(), rate: n }; return n }
+  } catch { /* fall through */ }
+  return marketCache?.rate ?? null
+}
+
+/** Naira paid out per 1 USDC, from Proxim. Null when it cannot be read. */
+async function payoutRate(): Promise<number | null> {
+  try {
+    const r = await proximRequest<{ offRampRate?: number; ngnPerUsdc?: number }>('/offramp/rates')
+    const n = Number(r.data.offRampRate ?? r.data.ngnPerUsdc)
+    return Number.isFinite(n) && n > 0 ? n : null
+  } catch { return null }
+}
+
+const PREVIEW_BANKS = ['Access Bank', 'Ecobank', 'Fidelity Bank', 'First Bank', 'FCMB', 'GTBank', 'Kuda', 'Moniepoint', 'OPay', 'PalmPay', 'Polaris Bank', 'Stanbic IBTC', 'Sterling Bank', 'UBA', 'Union Bank', 'Wema Bank', 'Zenith Bank']
+
+export async function handleProximOfframp(req: VercelRequest, res: VercelResponse) {
+  const action = String(req.query.action ?? req.body?.action ?? '')
+  const body = (req.body ?? {}) as Record<string, unknown>
+  const configured = proximConfigured()
+
+  if (action === 'status') {
+    return res.status(200).json({ success: true, configured, environment: proximEnvironment(), network: 'arc', minNgn: MIN_NGN(), maxUsdc: MAX_USDC(), kycFreeUsdc: kycFreeUsdc(), kycProvider: kycProviderName() })
+  }
+
+  // Until Proxim is connected, show the screen with a sample bank list and the live market rate so people can
+  // see what is coming. Nothing can be paid out in this state.
+  if (!configured && action === 'banks') {
+    const banks = PREVIEW_BANKS.map(name => ({ name, code: name.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) }))
+    return res.status(200).json({ success: true, banks, preview: true })
+  }
+  if (action === 'quote') {
+    const usdc = num(body.amountUsdc), ngn = num(body.amountNgn)
+    if (!(usdc > 0) && !(ngn > 0)) return fail(res, 400, 'Enter an amount.')
+    const partnerRate = configured ? await payoutRate() : null
+    const rate = partnerRate ?? await marketRate()
+    if (!rate) return fail(res, 502, 'The exchange rate is not available right now. Please try again.')
+    const amountUsdc = usdc > 0 ? usdc : ngn / rate
+    const amountNgn = ngn > 0 ? ngn : usdc * rate
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(200).json({ success: true, rate, source: partnerRate ? 'partner' : 'market', at: Date.now(), amountUsdc: Number(amountUsdc.toFixed(6)), amountNgn: Math.round(amountNgn), minNgn: MIN_NGN(), maxUsdc: MAX_USDC() })
+  }
+
+  if (!configured) return fail(res, 503, 'Sending to a bank is not switched on yet.')
+
+  if (action === 'banks') {
+    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400')
+    const kv = getRedis()
+    const ck = 'proxim:banks:NGN'
+    if (kv) {
+      const hit = await kv.get<unknown>(ck).catch(() => null)
+      const list = typeof hit === 'string' ? JSON.parse(hit) : hit
+      if (Array.isArray(list) && list.length) return res.status(200).json({ success: true, banks: list })
+    }
+    try {
+      const r = await proximRequest<{ banks?: Array<{ code?: string; name?: string }> }>('/naira/banks')
+      const banks = (r.data.banks ?? []).filter(b => b.code && b.name && BANK_CODE.test(b.code)).map(b => ({ name: String(b.name), code: String(b.code) })).sort((a, b) => a.name.localeCompare(b.name))
+      if (banks.length === 0) return fail(res, 502, 'Could not load the bank list. Please try again.')
+      if (kv) await kv.set(ck, JSON.stringify(banks), { ex: 6 * 3600 }).catch(() => undefined)
+      return res.status(200).json({ success: true, banks })
+    } catch (e) { return proximFail(res, e, 'Could not load the bank list. Please try again.') }
+  }
+
+  if (action === 'verify') {
+    const institution = String(body.institution ?? '')
+    const account = String(body.accountIdentifier ?? '')
+    if (!BANK_CODE.test(institution) || !/^\d{10}$/.test(account)) return fail(res, 400, 'Enter a bank and a 10-digit account number.')
+    if (!(await allow(`verify:${clientIp(req)}`, 40, 3600))) return fail(res, 429, 'Too many checks. Please wait a bit and try again.')
+    try {
+      const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: account, bankCode: institution } })
+      const name = typeof r.data.accountName === 'string' ? r.data.accountName.trim() : ''
+      return res.status(200).json({ success: true, accountName: name || null })
+    } catch (e) {
+      if (e instanceof ProximError && (e.status === 400 || e.status === 404 || e.status === 422)) return fail(res, 422, 'We could not verify that account. Check the bank and account number.')
+      return proximFail(res, e, 'Could not verify that account. Please try again.')
+    }
+  }
+
+  if (action === 'create') {
+    if (req.method !== 'POST') return fail(res, 405, 'POST only')
+    const address = String(body.address ?? '')
+    const institution = String(body.institution ?? '')
+    const account = String(body.accountIdentifier ?? '')
+    const memo = String(body.memo ?? '').replace(/[^\w .,'-]/g, '').slice(0, 40)
+    if (!ADDR.test(address)) return fail(res, 400, 'A valid wallet address is required.')
+    if (!BANK_CODE.test(institution) || !/^\d{10}$/.test(account)) return fail(res, 400, 'Enter a bank and a 10-digit account number.')
+    const usdcIn = num(body.amountUsdc), ngnIn = num(body.amountNgn)
+    if (!(usdcIn > 0) && !(ngnIn > 0)) return fail(res, 400, 'Enter an amount.')
+
+    if (!(await allow(`create:ip:${clientIp(req)}`, 20, 3600)) || !(await allow(`create:addr:${address.toLowerCase()}`, 10, 3600))) {
+      return fail(res, 429, 'Too many payouts started. Please wait a while and try again.')
+    }
+
+    const rate = await payoutRate()
+    if (!rate) return fail(res, 502, 'The payout rate is not available right now. Please try again.')
+    // Proxim takes the amount in USDC. A naira amount is rounded UP to the cent so the receiver gets at least that much.
+    const amountUsdc = usdcIn > 0 ? Math.round(usdcIn * 1e6) / 1e6 : Math.ceil((ngnIn / rate) * 100) / 100
+    const estNgn = ngnIn > 0 && !(usdcIn > 0) ? ngnIn : amountUsdc * rate
+    if (amountUsdc < PROXIM_MIN_USDC || estNgn < MIN_NGN()) return fail(res, 400, `The smallest payout is ₦${MIN_NGN().toLocaleString('en')}.`)
+    if (amountUsdc > MAX_USDC()) return fail(res, 400, `The largest single payout is ${MAX_USDC().toLocaleString('en')} USDC.`)
+
+    // Daily allowance per wallet
+    const kv = getRedis()
+    const dayKey = `ramp:day:${address.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`
+    const usedToday = kv ? Number(await kv.get<number>(dayKey)) || 0 : 0
+    if (usedToday + amountUsdc > DAILY_USDC()) return fail(res, 429, `You can send up to ${DAILY_USDC().toLocaleString('en')} USDC to banks per day. Try a smaller amount or come back tomorrow.`)
+
+    // Identity check: bigger payouts (counting what was already sent today) need a verified person
+    if (kycNeeded(usedToday, amountUsdc)) {
+      const k = await loadKyc(address)
+      if (k.status !== 'verified') {
+        return res.status(403).json({
+          success: false, code: 'kyc_required', kyc: publicKyc(k), kycFreeUsdc: kycFreeUsdc(),
+          error: k.status === 'pending'
+            ? 'Your identity check is still being reviewed. We will let you know as soon as it is done.'
+            : kycFreeUsdc() > 0
+              ? `Payouts above ${kycFreeUsdc().toLocaleString('en')} USDC a day need a quick identity check first.`
+              : 'Please complete the identity check before sending naira to a bank.',
+        })
+      }
+    }
+
+    // Use the name the bank holds, never the one typed by the user
+    let accountName = ''
+    try {
+      const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: account, bankCode: institution } })
+      accountName = typeof r.data.accountName === 'string' ? r.data.accountName.trim() : ''
+    } catch (e) {
+      if (e instanceof ProximError && (e.status === 400 || e.status === 404 || e.status === 422)) return fail(res, 422, 'We could not verify that account. Check the bank and account number.')
+      return proximFail(res, e, 'Could not verify that account. Please try again.')
+    }
+    const typedName = String(body.accountName ?? '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 60)
+    const finalName = accountName || typedName
+    if (!finalName) return fail(res, 400, 'Enter the account holder name.')
+
+    try {
+      // No userId: Proxim returns an Arc address to fund, and nothing is debited from anyone's Proxim wallet.
+      const r = await proximRequest<{
+        orderId?: string; mode?: string; sandbox?: boolean; status?: string
+        fundingAddress?: string; fundingChain?: string; fundingAmountUsdc?: number | string; estimatedNgn?: number; rate?: number
+      }>('/offramp/bank-transfer', {
+        method: 'POST',
+        body: { amountUsdc, bankCode: institution, accountNumber: account, accountName: finalName, narration: memo || 'NAN payout' },
+      })
+      const p = r.data
+      const sandbox = p.sandbox === true || proximEnvironment() === 'test'
+      const fundAmount = Number(p.fundingAmountUsdc)
+      const bad = (why: string) => { console.warn(`[proxim-offramp] refused order ${String(p.orderId)}: ${why}`); return fail(res, 502, 'The payout could not be created safely. Nothing was sent. Please try again.') }
+      if (!p.orderId || !ORDER_ID.test(p.orderId)) return bad('missing order id')
+      if (p.mode !== 'awaiting_funding') return bad(`unexpected mode ${String(p.mode)}`)
+      if (String(p.fundingChain ?? '').toUpperCase() !== 'ARC') return bad(`funding chain ${String(p.fundingChain)}`)
+      if (!ADDR.test(String(p.fundingAddress ?? ''))) return bad('bad funding address')
+      // Sandbox orders point at a burn address on purpose. A live order must never.
+      if (!sandbox && isBurnAddress(String(p.fundingAddress))) return bad('funding address is a burn address')
+      // The wallet will be asked to send exactly this amount, so it must be what the person agreed to.
+      if (!Number.isFinite(fundAmount) || fundAmount <= 0 || fundAmount > amountUsdc + 0.000001) return bad(`funding amount ${String(p.fundingAmountUsdc)} vs ${amountUsdc}`)
+
+      const orderRate = Number(p.rate) > 0 ? Number(p.rate) : rate
+      const now = Date.now()
+      const order: RampOrder = {
+        id: p.orderId, address: address.toLowerCase(), status: String(p.status ?? 'awaiting_funding'), phase: 'awaiting_deposit',
+        network: 'arc', receiveAddress: String(p.fundingAddress), validUntil: new Date(now + QUOTE_MINUTES() * 60_000).toISOString(),
+        amountToTransfer: fundAmount.toFixed(6), amountUsdc: String(amountUsdc),
+        naira: String(Math.round(Number(p.estimatedNgn) > 0 ? Number(p.estimatedNgn) : estNgn)), rate: String(orderRate),
+        institution, bankName: String(body.bankName ?? '').slice(0, 60), accountLast4: account.slice(-4), accountName: finalName,
+        paymentReference: null, sandbox, createdAt: now, updatedAt: now,
+      }
+      await saveOrder(order)
+      if (kv) {
+        await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
+        await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)
+        // Test orders never count against the daily allowance.
+        if (!sandbox) {
+          await kv.incrbyfloat(dayKey, amountUsdc).catch(() => undefined)
+          await kv.expire(dayKey, 60 * 60 * 36).catch(() => undefined)
+        }
+      }
+      return res.status(200).json({ success: true, order })
+    } catch (e) { return proximFail(res, e, 'The payout could not be created. Please try again.') }
+  }
+
+  if (action === 'kyc') {
+    const address = String(req.query.address ?? '').toLowerCase()
+    if (!ADDR.test(address)) return fail(res, 400, 'address required')
+    return res.status(200).json({ success: true, kyc: publicKyc(await loadKyc(address)), kycFreeUsdc: kycFreeUsdc() })
+  }
+
+  if (action === 'kyc-submit') {
+    const address = String(body.address ?? '').toLowerCase()
+    if (!ADDR.test(address)) return fail(res, 400, 'A valid wallet address is required.')
+    if (!(await allow(`kyc:addr:${address}`, 5, 3600)) || !(await allow(`kyc:ip:${clientIp(req)}`, 20, 3600))) {
+      return fail(res, 429, 'Too many attempts. Please wait a while and try again.')
+    }
+    try {
+      const r = await submitKyc(address, { fullName: String(body.fullName ?? ''), phone: String(body.phone ?? ''), dateOfBirth: String(body.dateOfBirth ?? '') })
+      if (!r.ok) return fail(res, 400, r.error)
+      return res.status(200).json({ success: true, kyc: publicKyc(r.record) })
+    } catch {
+      return fail(res, 503, 'Identity checks are not available right now. Please try again later.')
+    }
+  }
+
+  if (action === 'order') {
+    const id = String(req.query.id ?? ''), address = String(req.query.address ?? '').toLowerCase()
+    if (!ORDER_ID.test(id) || !ADDR.test(address)) return fail(res, 400, 'id and address required')
+    const o = await loadOrder(id)
+    if (!o || o.address !== address) return fail(res, 404, 'Order not found')
+    return res.status(200).json({ success: true, order: await refresh(o) })
+  }
+
+  if (action === 'orders') {
+    const address = String(req.query.address ?? '').toLowerCase()
+    if (!ADDR.test(address)) return fail(res, 400, 'address required')
+    const kv = getRedis()
+    if (!kv) return res.status(200).json({ success: true, orders: [] })
+    const ids = (await kv.lrange<string>(`proxim:payout:wallet:${address}`, 0, 19)) ?? []
+    const orders: RampOrder[] = []
+    for (const id of ids) {
+      const o = await loadOrder(String(id))
+      if (o && o.address === address) orders.push(await refresh(o))
+    }
+    return res.status(200).json({ success: true, orders })
+  }
+
+  return fail(res, 400, 'Unknown action')
+}

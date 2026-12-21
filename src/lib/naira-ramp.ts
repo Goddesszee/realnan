@@ -1,7 +1,7 @@
 /**
  * Naira on/off-ramp switch.
  * The screens are visible to everyone. Until a payout partner is connected on the server they show a
- * preview and cannot move money; they start working on their own once PAYCREST_API_KEY is set.
+ * preview and cannot move money; they start working on their own once PROXIM_API_KEY is set.
  * To hide them again, set the Vercel env var VITE_NAIRA_RAMP=off (or open the app with ?naira=0 on one device).
  */
 export function nairaRampVisible(): boolean {
@@ -27,7 +27,7 @@ export async function fetchRampStatus(): Promise<RampStatus> {
 
 // ── "Send to bank": USDC in, naira in any Nigerian bank account out ───────────
 
-export type RampPhase = 'awaiting_deposit' | 'processing' | 'paid' | 'refunding' | 'refunded' | 'expired'
+export type RampPhase = 'awaiting_deposit' | 'processing' | 'paid' | 'refunding' | 'refunded' | 'expired' | 'failed'
 
 export interface RampOrder {
   id: string
@@ -46,6 +46,8 @@ export interface RampOrder {
   accountLast4: string
   accountName: string
   paymentReference: string | null
+  /** True for a test order: the screen must not send any real USDC for it. */
+  sandbox?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -80,7 +82,6 @@ export const fetchQuote = (input: { amountUsdc?: number; amountNgn?: number }): 
 
 export interface CreateRampInput {
   address: string
-  refundAddress: string
   institution: string
   bankName: string
   accountIdentifier: string
@@ -107,10 +108,11 @@ export function phaseLabel(p: RampPhase): string {
     case 'refunding': return 'Refund in progress'
     case 'refunded': return 'Refunded to your wallet'
     case 'expired': return 'Expired. Nothing was sent'
+    case 'failed': return 'The payout failed. If USDC left your wallet, contact support'
   }
 }
 
-export const isFinalPhase = (p: RampPhase): boolean => p === 'paid' || p === 'refunded' || p === 'expired'
+export const isFinalPhase = (p: RampPhase): boolean => p === 'paid' || p === 'refunded' || p === 'expired' || p === 'failed'
 
 // ── Identity check for bigger payouts ─────────────────────────────────────────
 
