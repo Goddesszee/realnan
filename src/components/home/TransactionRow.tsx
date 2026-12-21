@@ -66,17 +66,17 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
         background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', fontFamily: F, cursor: 'pointer',
       }}
     >
-      {/* One neutral icon for every row: the arrow says which way the money went */}
-      <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.surf2, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {/* Same colours as the financial overview: received is green, sent is red */}
+      <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: swapLike ? C.surf2 : item.sign === '+' ? '#E5F7ED' : '#FCEAEC', color: swapLike ? C.t2 : item.sign === '+' ? '#159B59' : '#DC4652', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {swapLike ? <ArrowLeftRight size={17} strokeWidth={2} /> : item.sign === '+' ? <ArrowDownLeft size={17} strokeWidth={2} /> : <ArrowUpRight size={17} strokeWidth={2} />}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, lineHeight: '19px', ...ellipsis }}>{title}</span>
         <span style={{ display: 'block', fontSize: 12, color: C.t2, lineHeight: '17px', ...NUM, ...ellipsis }}>{sub}</span>
       </span>
-      {/* One colour for the amount; the status shows only when it is not done */}
+      {/* Amount in green or red; the status shows only when it is not done */}
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
-        <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: '19px', whiteSpace: 'nowrap', color: C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
+        <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: '19px', whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? '#159B59' : '#DC4652', textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
           {formatAmount(item)}
         </span>
         {st !== 'done' && <span style={{ fontSize: 12, lineHeight: '17px', color: C.t2 }}>{statusText}</span>}

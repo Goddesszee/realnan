@@ -6,7 +6,6 @@ import { shareLink } from '../../lib/share-sheet'
 import { F, GAP, R, ellipsis } from './shared'
 
 const TITLE = 'Get paid with NAN'
-const SUBTITLE = 'Receive payments from anywhere.'
 
 interface Props {
   C: NanTheme
@@ -36,7 +35,6 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
   const copy = (
     <>
       <span style={{ display: 'block', fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', color: C.text, lineHeight: 1.3 }}>{TITLE}</span>
-      <span style={{ display: 'block', fontSize: 12.5, color: C.t2, lineHeight: 1.4, marginTop: 1 }}>{SUBTITLE}</span>
     </>
   )
 

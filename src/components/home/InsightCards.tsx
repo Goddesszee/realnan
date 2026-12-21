@@ -30,11 +30,14 @@ interface Props {
 // Money in is green, money out is red, the net change is brand blue: soft tinted card, strong text.
 const GREEN = { icon: '#159B59', bg: '#E5F7ED', fg: '#159B59', soft: 'rgba(21,155,89,0.82)' }
 const RED = { icon: '#DC4652', bg: '#FCEAEC', fg: '#DC4652', soft: 'rgba(220,70,82,0.82)' }
+// The "most" cards use a deeper shade so they never look like the totals beside them.
+const GREEN_DEEP = { icon: '#0F7A44', bg: '#CDEFDC', fg: '#0F7A44', soft: 'rgba(15,122,68,0.85)' }
+const RED_DEEP = { icon: '#B3303C', bg: '#F7D3D7', fg: '#B3303C', soft: 'rgba(179,48,60,0.85)' }
 const TONES: Record<InsightTone, { Icon: ElementType; icon: string; bg: string; fg: string; soft: string }> = {
   income: { Icon: ArrowDownLeft, ...GREEN },
-  from:   { Icon: User,          ...GREEN },
+  from:   { Icon: User,          ...GREEN_DEEP },
   spend:  { Icon: ArrowUpRight,  ...RED },
-  to:     { Icon: Send,          ...RED },
+  to:     { Icon: Send,          ...RED_DEEP },
   net:    { Icon: TrendingUp,    icon: '#1677FF', bg: '#E8F1FF', fg: '#1677FF', soft: 'rgba(22,119,255,0.82)' },
 }
 
@@ -71,7 +74,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
     <section aria-label="Insights" style={{ marginBottom: 8, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
         <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>
-          {period === 'week' ? 'Weekly insights' : 'Monthly insights'}
+          Financial overview
         </h2>
         <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: C.surf2, flexShrink: 0 }}>
           {tabs.map(({ key, label }) => {

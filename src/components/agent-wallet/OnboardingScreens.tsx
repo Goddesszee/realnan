@@ -159,10 +159,10 @@ export function EmailScreen({ onBack, onSend, C }: {
       {/* The blue header already has the back arrow; this only shows outside it */}
       <BackButton onBack={onBack} C={C} />
 
-      <AgentGreeting size={Math.min(220, Math.round(window.innerWidth * 0.56))} body="Enter your email below and I will send you a verification code. Your agent gets its own USDC wallet on Arc." />
+      <AgentGreeting size={Math.min(170, Math.round(window.innerWidth * 0.42))} body="Enter your email below and I will send you a verification code. Your agent gets its own USDC wallet on Arc." />
 
       {/* Input */}
-      <div style={{ position: 'relative', marginBottom: error ? 8 : 16 }}>
+      <div style={{ position: 'relative', marginBottom: error ? 8 : 12 }}>
         <div style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', zIndex: 1 }}>
           <Mail size={16} color={focused ? BLUE : C.t3} strokeWidth={1.8} style={{ transition: 'color 0.2s' }} />
         </div>
@@ -176,9 +176,9 @@ export function EmailScreen({ onBack, onSend, C }: {
           onBlur={() => setFocused(false)}
 
           style={{
-            width: '100%', padding: '15px 16px 15px 46px',
+            width: '100%', padding: '11px 14px 11px 42px',
             border: `1.5px solid ${error ? '#EF4444' : focused ? BLUE : C.bdr}`,
-            borderRadius: 14, fontSize: 16, fontFamily: F,
+            borderRadius: 12, fontSize: 15, fontFamily: F,
             color: C.text, background: C.surf, outline: 'none',
             boxSizing: 'border-box', transition: 'border-color 0.2s',
             boxShadow: focused ? `0 0 0 3px rgba(22,119,255,0.12)` : 'none',
@@ -198,7 +198,7 @@ export function EmailScreen({ onBack, onSend, C }: {
         onClick={() => void submit()}
         disabled={!canSubmit}
         style={{
-          width: '100%', height: 54,
+          width: '100%', height: 48,
           background: canSubmit ? BLUE : C.surf2,
           color: canSubmit ? '#fff' : C.t3,
           border: canSubmit ? 'none' : `1px solid ${C.bdr}`,
@@ -216,7 +216,7 @@ export function EmailScreen({ onBack, onSend, C }: {
       </button>
 
       {/* Trust note */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 20, opacity: 0.6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12, opacity: 0.6 }}>
         <Shield size={12} color={C.t3} strokeWidth={1.8} />
         <span style={{ fontSize: 11, color: C.t3 }}>Secured by Circle · separate from your main wallet</span>
       </div>

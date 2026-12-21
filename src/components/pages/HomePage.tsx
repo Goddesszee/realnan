@@ -241,7 +241,8 @@ export function HomePage() {
   // The big balance below shows the selected currency, so the strip only needs the codes.
   const strip = [
     { id: 'wallet', label: 'Unified' },
-    ...BANK_CURRENCIES.map(code => ({ id: code, label: code, flag: currencyFlag(code), dim: !prox.byCode[code] })),
+    // Only the fiat currencies the person actually holds. The rest are opened from Add money, then Bank transfer.
+    ...BANK_CURRENCIES.filter(code => !!prox.byCode[code]).map(code => ({ id: code, label: code, flag: currencyFlag(code) })),
   ]
 
   return (
