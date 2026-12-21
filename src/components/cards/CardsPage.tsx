@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { NanLogo } from '../ui/Logo'
+import { themeVars } from '../../lib/theme-vars'
 import { CardsTab } from './CardsTab'
 import { LockedCards } from './Locked'
 import { Setup } from './Setup'
@@ -15,7 +16,7 @@ export function CardsPage() {
   const C = useNanTheme()
 
   return (
-    <div style={{ fontFamily: F, color: C.text, background: C.isDark ? C.bg : '#F1F4F9', margin: '-6px -16px -20px', minHeight: '100%', boxSizing: 'border-box' }}>
+    <div style={{ ...themeVars(C), fontFamily: F, color: C.text, background: C.isDark ? C.bg : '#F1F4F9', margin: '-6px -16px -20px', minHeight: '100%', boxSizing: 'border-box' }}>
       {/* NAN header, like the other pages */}
       <div style={{ padding: '12px 16px 40px', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 36 }}>

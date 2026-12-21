@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, ChevronRight, LayoutList, Loader2, Plus } from 'lucide-react'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { themeVars } from '../../lib/theme-vars'
 import { callCustomer, type GlobalAccount, type NairaStatus } from '../../lib/proxim-customer'
 import { buildAccounts, formatBalance, type Acct } from './accounts-model'
 import { GlobalAccounts } from './GlobalAccounts'
@@ -52,7 +53,7 @@ export function AccountsPage() {
   const needGlobal = loaded && global.length === 0
 
   return (
-    <div style={{ fontFamily: F, margin: '-12px calc(-1 * max(16px, env(safe-area-inset-left))) 0' }}>
+    <div style={{ ...themeVars(C), fontFamily: F, margin: '-12px calc(-1 * max(16px, env(safe-area-inset-left))) 0' }}>
       {/* Header: currency strip, balance, actions */}
       <div style={{ background: 'linear-gradient(170deg, #0A2E9E 0%, #1250D6 55%, #1677FF 100%)', color: '#fff', padding: '14px 16px 26px', borderRadius: '0 0 28px 28px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 }}>

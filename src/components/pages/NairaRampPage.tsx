@@ -11,6 +11,8 @@ import { fetchOnrampStatus, type ProximOnrampStatus } from '../../lib/proxim-onr
 import { ProximAddMoney } from '../ramp/ProximAddMoney'
 import { SendToBank } from '../ramp/SendToBank'
 import { BackButton } from '../ui/BackButton'
+import { useNanTheme } from '../../hooks/useNanTheme'
+import { themeVars } from '../../lib/theme-vars'
 
 const F     = "'Inter', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
@@ -33,6 +35,7 @@ const label: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: T3, t
 const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '12px 14px', minHeight: 46, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 15, outline: 'none' }
 
 export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | 'out'; initialMethod?: 'bank' | 'opay' }) {
+  const C = useNanTheme()
   const rate = useFxRate('NGN') // naira per 1 USD (display estimate)
   const [configured, setConfigured] = useState<boolean | null>(null)
   const [onramp, setOnramp] = useState<ProximOnrampStatus | null>(null)
@@ -48,10 +51,10 @@ export function NairaRampPage({ mode, initialMethod = 'bank' }: { mode: 'in' | '
   const title = mode === 'in' ? 'Add money with naira' : live ? 'Send to a bank account' : 'Cash out to naira'
   const presets = mode === 'in' ? NGN_PRESETS : USDC_PRESETS
 
-  if (mode === 'out') return <div style={{ width: '100%', fontFamily: F, paddingBottom: 96 }}><SendToBank /></div>
+  if (mode === 'out') return <div style={{ ...themeVars(C), width: '100%', fontFamily: F, paddingBottom: 96, color: C.text }}><SendToBank /></div>
 
   return (
-    <div style={{ width: '100%', fontFamily: F, paddingBottom: 96 }}>
+    <div style={{ ...themeVars(C), width: '100%', fontFamily: F, paddingBottom: 96, color: C.text }}>
       <BackButton from="home" />
       <div style={{ marginBottom: 16 }}>
         <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em' }}>{title}</div>
