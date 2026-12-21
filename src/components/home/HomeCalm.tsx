@@ -63,13 +63,13 @@ const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F1F4F9')
 
 /** A round action that sits on the blue header: translucent white, with the main one solid white. */
 function Round({ Icon, label, onClick, primary }: { Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
-  const size = 'clamp(42px, 11.5vw, 46px)'
+  const size = 'clamp(46px, 12.5vw, 52px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
       <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? '#fff' : 'rgba(255,255,255,0.2)', color: primary ? '#0B5BE0' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? '#fff' : 'rgba(255,255,255,0.28)'}`, boxShadow: primary ? '0 6px 16px rgba(4,30,90,0.28)' : 'none' }}>
-        <Icon size={20} strokeWidth={1.9} />
+        <Icon size={22} strokeWidth={1.9} />
       </span>
-      <span style={{ fontSize: 12.5, fontWeight: 600, letterSpacing: '-0.005em', color: '#fff', whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.005em', color: '#fff', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -80,12 +80,12 @@ function Round({ Icon, label, onClick, primary }: { Icon: ElementType; label: st
  */
 export function HomeCalm(p: Props) {
   const { C } = p
-  const card = { ...cardBox(C), marginBottom: 6, padding: '10px 14px' }
+  const card = { ...cardBox(C), marginBottom: 'clamp(8px, 1.4dvh, 14px)', padding: 'clamp(12px, 1.8dvh, 16px)' }
   const HERO = 'rgba(255,255,255,'
   return (
     <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue hero: greeting and total balance */}
-      <div style={{ padding: '8px 16px clamp(34px, 4.6dvh, 40px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
+      <div style={{ padding: '10px 16px clamp(38px, 5.4dvh, 48px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
         <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} center={
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Supported currencies" style={{ flexShrink: 0, minHeight: 0, width: 36, height: 36, padding: 0, borderRadius: 18, border: 'none', background: `${HERO}0.18)`, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -106,7 +106,7 @@ export function HomeCalm(p: Props) {
           </div>
         } />
 
-        <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(2px, 0.8dvh, 6px) 0 0` }}>
+        <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(4px, 1.2dvh, 10px) 0 0` }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: `${HERO}0.82)` }}>
             {p.balanceLabel ?? 'Unified balance'}
             <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: `${HERO}0.9)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -114,7 +114,7 @@ export function HomeCalm(p: Props) {
             </button>
           </div>
           <div style={{ position: 'relative' }}>
-            <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 0, fontSize: p.compactHeadline ? 'clamp(24px, 7vw, 30px)' : 'clamp(30px, 9vw, 38px)', fontWeight: 700, letterSpacing: p.compactHeadline ? '0.02em' : '-0.035em', lineHeight: 1.1, color: '#fff', overflowWrap: 'anywhere', paddingRight: 36, paddingLeft: 36, ...NUM }}>
+            <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 0, fontSize: p.compactHeadline ? 'clamp(26px, 7.5vw, 32px)' : 'clamp(34px, 10vw, 42px)', fontWeight: 700, letterSpacing: p.compactHeadline ? '0.02em' : '-0.035em', lineHeight: 1.1, color: '#fff', overflowWrap: 'anywhere', paddingRight: 36, paddingLeft: 36, ...NUM }}>
               {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
             </div>
             <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-label="Open all accounts" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', minHeight: 0, width: 36, height: 36, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronRight size={28} /></button>
@@ -130,7 +130,7 @@ export function HomeCalm(p: Props) {
 
         {/* Main actions live in the blue header */}
         {!p.hideActions && (
-          <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: '0 8px', marginTop: 'clamp(8px, 1.4dvh, 12px)', maxWidth: 380, marginLeft: 'auto', marginRight: 'auto' }}>
+          <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: '0 8px', marginTop: 'clamp(10px, 2dvh, 18px)', maxWidth: 380, marginLeft: 'auto', marginRight: 'auto' }}>
             <Round Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} primary />
             <Round Icon={Send} label="Send" onClick={() => p.go('send')} />
             <Round Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
@@ -144,12 +144,12 @@ export function HomeCalm(p: Props) {
       </div>
 
       {/* Content sheet slides up over the hero */}
-      <div style={{ position: 'relative', marginTop: -22, padding: `10px 16px 12px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
+      <div style={{ position: 'relative', marginTop: -24, padding: `clamp(12px, 1.8dvh, 18px) 16px 16px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* NAN name: a quiet row until claimed, then the pay link */}
       {p.nanHandle ? (
         <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
       ) : (
-        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '6px 8px 6px 12px', marginTop: 0, background: C.isDark ? C.blueDim : '#EAF2FF', border: `1px solid ${C.blue}33`, boxShadow: 'none' }}>
+        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: 'clamp(8px, 1.2dvh, 12px) 10px clamp(8px, 1.2dvh, 12px) 14px', marginTop: 0, background: C.isDark ? C.blueDim : '#EAF2FF', border: `1px solid ${C.blue}33`, boxShadow: 'none' }}>
           <span style={{ width: 32, height: 32, borderRadius: 10, flexShrink: 0, background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text }}>Claim your NAN name</span>
@@ -167,7 +167,7 @@ export function HomeCalm(p: Props) {
       </div>
 
       {/* Insights come after the history */}
-      <div style={{ marginTop: 2 }}>
+      <div style={{ marginTop: 'clamp(4px, 1dvh, 10px)' }}>
         <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} received={p.received} spent={p.spent} netText={p.netText} />
       </div>
 

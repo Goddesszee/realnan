@@ -64,17 +64,17 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
       className="nan-home-hit"
       aria-label={`${title}, ${amountText}, ${statusText}, ${sub}. Open details`}
       style={{
-        width: '100%', display: 'flex', alignItems: 'center', gap: 10, minHeight: compact ? 44 : 54, padding: compact ? '4px 0' : '7px 0', textAlign: 'left',
+        width: '100%', display: 'flex', alignItems: 'center', gap: 10, minHeight: compact ? 'clamp(46px, 6.4dvh, 56px)' : 54, padding: compact ? '4px 0' : '7px 0', textAlign: 'left',
         background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', fontFamily: F, cursor: 'pointer',
       }}
     >
       {/* Same colours as the financial overview: received is green, sent is red */}
-      <span aria-hidden style={{ width: compact ? 32 : 36, height: compact ? 32 : 36, borderRadius: 18, flexShrink: 0, background: swapLike ? C.surf2 : item.sign === '+' ? '#E5F7ED' : '#FCEAEC', color: swapLike ? C.t2 : item.sign === '+' ? '#159B59' : '#DC4652', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {swapLike ? <ArrowLeftRight size={16} strokeWidth={2} /> : item.sign === '+' ? <ArrowDownLeft size={16} strokeWidth={2} /> : <ArrowUpRight size={16} strokeWidth={2} />}
+      <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: swapLike ? C.surf2 : item.sign === '+' ? '#E5F7ED' : '#FCEAEC', color: swapLike ? C.t2 : item.sign === '+' ? '#159B59' : '#DC4652', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {swapLike ? <ArrowLeftRight size={17} strokeWidth={2} /> : item.sign === '+' ? <ArrowDownLeft size={17} strokeWidth={2} /> : <ArrowUpRight size={17} strokeWidth={2} />}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: C.text, lineHeight: '18px', ...ellipsis }}>{title}</span>
-        <span style={{ display: 'block', fontSize: 12, color: C.t2, lineHeight: '16px', ...NUM, ...ellipsis }}>{sub}</span>
+        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, lineHeight: '19px', ...ellipsis }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 12.5, color: C.t2, lineHeight: '17px', ...NUM, ...ellipsis }}>{sub}</span>
       </span>
       {/* Amount in green or red; the status shows only when it is not done */}
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
