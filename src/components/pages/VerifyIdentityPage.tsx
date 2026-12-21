@@ -10,6 +10,7 @@ import { CountrySelect } from '../cards/CountrySelect'
 import { DobSelect } from '../cards/DobSelect'
 import { PickerField } from '../cards/PickerField'
 import { dialCode, fullPhone } from '../../lib/countries'
+import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
 
 const MAX_BYTES = 3 * 1024 * 1024
 const ID_TYPES = [['passport', 'Passport'], ['national_id', 'National ID'], ['drivers_license', "Driver's licence"]] as const
@@ -48,7 +49,7 @@ function Upload({ file, onFile, cta }: { file: File | null; onFile: (f: File | n
       <button type="button" onClick={() => ref.current?.click()} style={{ padding: '10px 20px', borderRadius: 22, border: 'none', background: 'rgba(22,119,255,0.12)', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
         {file ? 'Change file' : cta}
       </button>
-      <input className="nan-fld" ref={ref} type="file" accept="image/jpeg,image/png,application/pdf" aria-label={cta} onChange={e => onFile(e.target.files?.[0] ?? null)} style={{ display: 'none' }} />
+      <input className="nan-fld" ref={ref} type="file" accept={DOC_ACCEPT} aria-label={cta} onChange={e => onFile(e.target.files?.[0] ?? null)} style={{ display: 'none' }} />
     </div>
   )
 }
@@ -90,6 +91,7 @@ export function VerifyIdentityPage() {
     if (!idFile || !proofFile) return
     setBusy(true); setError('')
     try {
+      if (!isAllowedDoc(idFile) || !isAllowedDoc(proofFile)) throw new Error('Use a JPG, PNG, PDF or Word file.')
       if (idFile.size > MAX_BYTES || proofFile.size > MAX_BYTES) throw new Error('A file is too large. Use files under 3 MB.')
       // A record may already exist from an earlier try: then go straight to the documents instead of registering the person twice.
       const current = await callCustomer<Status>(address, 'global-status').catch(() => null)
@@ -106,8 +108,8 @@ export function VerifyIdentityPage() {
           throw e
         }
       }
-      await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: proofFile.type, fileBase64: await toBase64(proofFile), submit: false })
-      await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: idFile.type, fileBase64: await toBase64(idFile), submit: true })
+      await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: docType(proofFile), fileBase64: await toBase64(proofFile), submit: false })
+      await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: docType(idFile), fileBase64: await toBase64(idFile), submit: true })
       await load()
     } catch (e) { setError(errText(e)) }
     setBusy(false)
@@ -117,8 +119,9 @@ export function VerifyIdentityPage() {
     if (!file) return
     setBusy(true); setError('')
     try {
+      if (!isAllowedDoc(file)) throw new Error('Use a JPG, PNG, PDF or Word file.')
       if (file.size > MAX_BYTES) throw new Error('That file is too large. Use one under 3 MB.')
-      await callCustomer(address, 'global-kyc-doc', { key, fileType: file.type, fileBase64: await toBase64(file), submit: true })
+      await callCustomer(address, 'global-kyc-doc', { key, fileType: docType(file), fileBase64: await toBase64(file), submit: true })
       setExtra(p => ({ ...p, [key]: null })); await load()
     } catch (e) { setError(errText(e)) }
     setBusy(false)

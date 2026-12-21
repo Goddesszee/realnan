@@ -301,7 +301,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
       case 'global-kyc-doc': {
         const key = str(b.key, 30), fileType = str(b.fileType, 80), fileBase64 = typeof b.fileBase64 === 'string' ? b.fileBase64 : ''
-        if (!['identity', 'proof_of_address'].includes(key) || !/^(image\/(jpeg|png)|application\/pdf)$/.test(fileType)) return fail(res, 400, 'bad_request', 'Upload a JPG, PNG or PDF.')
+        if (!['identity', 'proof_of_address'].includes(key) || !/^(image\/(jpeg|png)|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document))$/.test(fileType)) return fail(res, 400, 'bad_request', 'Upload a JPG, PNG, PDF or Word file.')
         if (!fileBase64 || fileBase64.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(fileBase64)) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
         return res.status(200).json(await post('/global/kyc/documents', { userId: uid, key, fileType, fileBase64, submit: b.submit === true }))
       }
