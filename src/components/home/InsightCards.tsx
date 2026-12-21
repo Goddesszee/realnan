@@ -67,7 +67,7 @@ function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidde
 export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, emptyText }: Props) {
   const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
   return (
-    <section aria-label="Insights" style={{ marginBottom: 12, fontFamily: F }}>
+    <section aria-label="Insights" style={{ marginBottom: 10, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
         <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>
           {period === 'week' ? 'Weekly insights' : 'Monthly insights'}

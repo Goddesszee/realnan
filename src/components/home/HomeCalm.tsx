@@ -73,7 +73,7 @@ export function HomeCalm(p: Props) {
   return (
     <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue hero: greeting and total balance */}
-      <div style={{ padding: '16px 16px clamp(56px, 8dvh, 76px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
+      <div style={{ padding: '12px 16px clamp(36px, 5dvh, 46px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
         <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} center={
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Supported currencies" style={{ flexShrink: 0, minHeight: 0, width: 36, height: 36, padding: 0, borderRadius: 18, border: 'none', background: `${HERO}0.18)`, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -94,7 +94,7 @@ export function HomeCalm(p: Props) {
           </div>
         } />
 
-        <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(22px, 3.6dvh, 34px) 0 0` }}>
+        <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(8px, 1.6dvh, 14px) 0 0` }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: `${HERO}0.82)` }}>
             {p.balanceLabel ?? 'Unified balance'}
             <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: `${HERO}0.9)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -102,7 +102,7 @@ export function HomeCalm(p: Props) {
             </button>
           </div>
           <div style={{ position: 'relative' }}>
-            <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 10, fontSize: 'clamp(40px, 12vw, 52px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, color: '#fff', ...NUM }}>
+            <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 4, fontSize: 'clamp(36px, 11vw, 44px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, color: '#fff', ...NUM }}>
               {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
             </div>
             <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-label="Open all accounts" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', minHeight: 0, width: 36, height: 36, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronRight size={28} /></button>
@@ -118,9 +118,9 @@ export function HomeCalm(p: Props) {
       </div>
 
       {/* Content sheet slides up over the hero */}
-      <div style={{ position: 'relative', marginTop: -24, padding: `clamp(14px, 2.2dvh, 20px) 16px 24px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
+      <div style={{ position: 'relative', marginTop: -26, padding: `clamp(12px, 1.8dvh, 16px) 16px 20px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* Main actions */}
-      <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px ${GAP}` }}>
+      <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px 12px` }}>
         <Round C={C} Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} primary />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
@@ -143,8 +143,8 @@ export function HomeCalm(p: Props) {
       )}
 
       {/* One quiet row for business tools and things that are not needed every day */}
-      <button onClick={() => p.go('more')} className="nan-home-hit" aria-label="Business" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px 16px' }}>
-        <span style={{ width: 46, height: 46, borderRadius: 23, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Briefcase size={20} strokeWidth={1.9} /></span>
+      <button onClick={() => p.go('more')} className="nan-home-hit" aria-label="Business" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 14px' }}>
+        <span style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Briefcase size={20} strokeWidth={1.9} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>Business</span>
           <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Rewards · Invoices · Payroll</span>

@@ -6,7 +6,6 @@ import { TokenLogo } from '../ui/TokenLogo'
 import { activityToken } from '../../lib/activity-token'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
-import { useDisplayCurrency } from '../../lib/display-currency'
 import { useCounterpartyName } from '../../hooks/useCounterpartyName'
 
 const TOKEN_RE = /\b(EURC|USDC|USDT|PYUSD|DAI|USDE|WBTC|WETH)\b/gi
@@ -51,7 +50,6 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
   const swapLike = item.type === 'swap' || item.type === 'bridge'
   const st = txStatus(item)
   const contacts = useAppStore(s => s.contacts)
-  const { approx } = useDisplayCurrency()
   const cp = item.counterparty?.trim()
   // A saved contact's name comes first, then their NAN name, and only then the shortened address
   const nanName = useCounterpartyName(cp)
@@ -61,14 +59,13 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
   const sub = [label(item), when].join(' · ')
   const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Done'
   const statusColor = st === 'pending' ? C.gold : st === 'failed' ? C.red : C.green
-  const local = token === 'USDC' && !swapLike && st !== 'failed' ? approx(Number(item.amount)) : null
   return (
     <button
       onClick={onClick}
       className="nan-home-hit"
       aria-label={`${title}, ${formatAmount(item)}, ${statusText}, ${sub}. Open details`}
       style={{
-        width: '100%', display: 'flex', alignItems: 'center', gap: 10, minHeight: compact ? 48 : 56, padding: compact ? '6px 0' : '8px 0', textAlign: 'left',
+        width: '100%', display: 'flex', alignItems: 'center', gap: 10, minHeight: compact ? 50 : 54, padding: compact ? '6px 0' : '7px 0', textAlign: 'left',
         background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', fontFamily: F, cursor: 'pointer',
       }}
     >
@@ -81,20 +78,18 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
         )}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, lineHeight: 1.3, ...ellipsis }}>{title}</span>
-        {/* The date never truncates: when space runs out the whole date moves to the next line. */}
-        <span style={{ display: 'flex', flexWrap: 'wrap', columnGap: 6, fontSize: 12, lineHeight: 1.35, color: C.t2, minWidth: 0 }}>
-          <span style={{ whiteSpace: 'nowrap' }}>{label(item)} ·</span>
-          <span style={{ whiteSpace: 'nowrap', ...NUM }}>{when}</span>
-        </span>
+        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, lineHeight: '19px', ...ellipsis }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 12, color: C.t2, lineHeight: '17px', ...NUM, ...ellipsis }}>{sub}</span>
       </span>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0, gap: 2 }}>
-        <span style={{ fontSize: 14.5, fontWeight: 700, whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
+      {/* Right column mirrors the left: amount lines up with the name, status with the date. */}
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
+        <span style={{ fontSize: 14.5, fontWeight: 700, lineHeight: '19px', whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
           {formatAmount(item)}
         </span>
-        {/* Status pill sits right under the amount on every row, so it lines up in one column. */}
-        <span style={{ fontSize: 10.5, fontWeight: 600, padding: '0 7px', borderRadius: 999, color: statusColor, background: `${statusColor}1F` }}>{statusText}</span>
-        {!compact && local && <span style={{ fontSize: 12, color: C.t3, whiteSpace: 'nowrap', ...NUM }}>{local}</span>}
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, lineHeight: '17px', color: statusColor }}>
+          <span aria-hidden style={{ width: 6, height: 6, borderRadius: 3, background: statusColor }} />
+          {statusText}
+        </span>
       </span>
     </button>
   )

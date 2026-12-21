@@ -17,8 +17,8 @@ export const R = { card: 22, control: 12, pill: 999 } as const
 /** Vertical rhythm between top-level dashboard sections. */
 export const SECTION_GAP = 24
 /** Breathing room that scales with the screen: tighter on short phones, roomier on tall ones and tablets. */
-export const GAP = 'clamp(12px, 2dvh, 18px)'
-export const PAD = 'clamp(14px, 4.2vw, 20px)'
+export const GAP = 'clamp(10px, 1.5dvh, 14px)'
+export const PAD = 'clamp(14px, 4vw, 16px)'
 
 /** Section title typography (medium weight, consistent everywhere). */
 export const sectionTitle: CSSProperties = { margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.3 }
@@ -34,7 +34,7 @@ export function currencySymbol(code: string): string {
 
 /** The standard white dashboard card. */
 export const cardBox = (C: NanTheme): CSSProperties => ({
-  background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 18, marginBottom: 12,
+  background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 16, marginBottom: 10,
   boxShadow: 'none', fontFamily: F, boxSizing: 'border-box',
 })
 
