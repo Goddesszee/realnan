@@ -47,11 +47,13 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false) {
   if (err.status === 403) {
     console.warn(`[proxim-customer] 403 ${err.code}: ${err.message}`)
     // developer_kyc_required / developer_kyb_required mean OUR Proxim account is not approved yet, not that this person must verify.
-    if (/^developer_/i.test(err.code)) return fail(res, 503, err.code, `This feature is not switched on yet (${err.code}). Please try again later.`)
+    // Proxim's own words are added (when it gave any) so the owner can see exactly what to fix.
+    const why = err.message && !/^Proxim answered with HTTP/.test(err.message) ? `: ${err.message.slice(0, 160)}` : ''
+    if (/^developer_/i.test(err.code)) return fail(res, 503, err.code, `This feature is not switched on yet (${err.code}${why}). Please try again later.`)
     if (/user_naira_kyc_required|naira_kyc/i.test(err.code)) return fail(res, 403, err.code, 'Please verify your identity with your BVN or NIN first.')
     if (/kyc|kyb|compliance|verification/i.test(err.code)) return fail(res, 403, err.code, 'Identity verification is needed first.')
     // The partner's own code is added so the owner can see what to fix (a missing scope or an unapproved tier).
-    return fail(res, 503, err.code, `This feature is not switched on yet (${err.code}). Please try again later.`)
+    return fail(res, 503, err.code, `This feature is not switched on yet (${err.code}${why}). Please try again later.`)
   }
   if (err.status === 0) return fail(res, 504, err.code, 'The payment partner took too long to answer. Please try again.')
   if (err.status >= 400 && err.status < 500) return fail(res, err.status, err.code, err.message)
