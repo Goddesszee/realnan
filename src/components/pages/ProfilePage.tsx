@@ -102,8 +102,8 @@ export function ProfilePage() {
   }
 
   const iconCircle = (icon: React.ReactElement<{ size?: number; color?: string }>, danger = false, accent = false) => (
-    <div style={{ width: 32, height: 32, borderRadius: 8, background: danger ? 'rgba(239,68,68,0.10)' : accent ? 'rgba(22,119,255,0.10)' : C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-      {React.cloneElement(icon, { size: 16, color: danger ? '#EF4444' : accent ? C.blue : C.t2 })}
+    <div style={{ width: 36, height: 36, borderRadius: 18, border: `1px solid ${danger ? 'rgba(239,68,68,0.25)' : C.bdr}`, boxSizing: 'border-box', background: danger ? 'rgba(239,68,68,0.10)' : accent ? 'rgba(22,119,255,0.10)' : C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      {React.cloneElement(icon, { size: 17, color: danger ? '#EF4444' : C.blue })}
     </div>
   )
 
@@ -112,17 +112,17 @@ export function ProfilePage() {
   const totalText = portfolio.isLoading ? '…' : local ? `${currencySymbol(ccy.code)}${local}` : `$${portfolio.totalUsd}`
 
   const sectionLabel = (text: string) => (
-    <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', padding: '20px 0 8px' }}>{text}</div>
+    <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', padding: '14px 0 6px' }}>{text}</div>
   )
 
   const listRow = (opts: RowOpts, last = false) => (
     <div key={opts.key} role="button" tabIndex={0} onClick={opts.onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opts.onClick() } }}
-      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', cursor: 'pointer', borderBottom: last ? 'none' : `1px solid ${C.bdr}` }}>
+      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px', minHeight: 50, boxSizing: 'border-box', cursor: 'pointer', borderBottom: last ? 'none' : `1px solid ${C.bdr}` }}>
       {iconCircle(opts.icon, opts.danger, opts.accent)}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: opts.danger ? '#EF4444' : opts.accent ? C.blue : C.text }}>{opts.label}</div>
-        {opts.sub && <div style={{ fontSize: 12, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{opts.sub}</div>}
+        <div style={{ fontSize: 15, fontWeight: 500, color: opts.danger ? '#EF4444' : opts.accent ? C.blue : C.text }}>{opts.label}</div>
+        {opts.sub && <div style={{ fontSize: 12.5, color: C.t2, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{opts.sub}</div>}
       </div>
       {opts.right ?? (opts.chevron === false ? null : <ChevronRight size={14} color={C.t3} />)}
     </div>
@@ -134,14 +134,14 @@ export function ProfilePage() {
     </div>
   )
 
-  const panel = { background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, boxSizing: 'border-box' as const }
+  const panel = { background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, boxSizing: 'border-box' as const }
   const topIcon = (Icon: React.ElementType, label: string, onClick: () => void) => (
-    <button onClick={onClick} aria-label={label} className="nan-home-hit" style={{ width: 40, height: 40, borderRadius: 20, border: `1px solid ${C.bdr}`, background: C.surf, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} strokeWidth={1.9} /></button>
+    <button onClick={onClick} aria-label={label} className="nan-home-hit" style={{ width: 38, height: 38, borderRadius: 19, border: `1px solid ${C.bdr}`, background: C.surf, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} strokeWidth={1.8} /></button>
   )
   const tile = (Icon: React.ElementType, label: string, onClick: () => void) => (
     <button key={label} onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F, color: C.text }}>
-      <span style={{ width: 52, height: 52, borderRadius: 16, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={24} strokeWidth={1.8} /></span>
-      <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.2, textAlign: 'center' }}>{label}</span>
+      <span style={{ width: 44, height: 44, borderRadius: 22, border: `1px solid ${C.bdr}`, boxSizing: 'border-box', background: C.surf2, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.8} /></span>
+      <span style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.2, textAlign: 'center', color: C.t2 }}>{label}</span>
     </button>
   )
 
@@ -149,62 +149,60 @@ export function ProfilePage() {
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 80 }}>
       <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
 
-      {/* Support and settings, top right */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginBottom: 10 }}>
-        {topIcon(Headphones, 'Support', () => setActiveView('support'))}
-        {topIcon(Settings, 'Settings', () => setActiveView('settings'))}
-      </div>
-
       {/* Who you are */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
         <div style={{ position: 'relative', flexShrink: 0 }}>
           {profile.avatarUrl ? (
             <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
-              style={{ width: 68, height: 68, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${C.bdr}` }} />
+              style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${C.bdr}` }} />
           ) : (
-            <div style={{ width: 68, height: 68, borderRadius: '50%', background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 700, color: C.blue }}>
+            <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 700, color: C.blue }}>
               {avatarLetter}
             </div>
           )}
           <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
           <button onClick={() => fileInputRef.current?.click()} disabled={avatarUploading} aria-label="Change photo"
-            style={{ position: 'absolute', bottom: -2, right: -2, width: 24, height: 24, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `2px solid ${C.bg}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+            style={{ position: 'absolute', bottom: -4, right: -4, width: 22, height: 22, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `2px solid ${C.bg}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <Camera size={11} color="#fff" />
           </button>
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <button onClick={() => setActiveView('nan-name')} style={{ display: 'flex', alignItems: 'center', gap: 4, maxWidth: '100%', padding: 0, border: 'none', background: 'none', fontFamily: F, color: C.text, cursor: 'pointer' }}>
-            <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName || 'Your name'}</span>
+            <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName || 'Your name'}</span>
             <ChevronRight size={18} color={C.t3} style={{ flexShrink: 0 }} />
           </button>
-          <button onClick={() => setActiveView('nan-name')} style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 4, height: 26, padding: '0 10px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', background: nanHandle ? C.blueDim : 'rgba(245,158,11,0.14)', color: nanHandle ? C.blue : '#F59E0B' }}>
+          {!(nanHandle && shownName === `@${nanHandle.replace(/^@/, '')}`) && <button onClick={() => setActiveView('nan-name')} style={{ marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 10px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', background: nanHandle ? C.blueDim : 'rgba(245,158,11,0.14)', color: nanHandle ? C.blue : '#F59E0B' }}>
             {nanHandle ? <><AtSign size={12} strokeWidth={2.6} />{nanHandle.replace(/^@/, '')}</> : 'Get your Nan name'}
-          </button>
+          </button>}
           {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+          {topIcon(Headphones, 'Support', () => setActiveView('support'))}
+          {topIcon(Settings, 'Settings', () => setActiveView('settings'))}
         </div>
       </div>
 
       {/* Total balance */}
-      <div style={{ ...panel, display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', marginBottom: 12 }}>
+      <div style={{ ...panel, display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', marginBottom: 10 }}>
         <button onClick={() => setActiveView('home')} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, padding: 0, border: 'none', background: 'none', fontFamily: F, color: C.text, textAlign: 'left' }}>
-          <span style={{ fontSize: 16, fontWeight: 600 }}>Total balance</span>
+          <span style={{ fontSize: 15, fontWeight: 500 }}>Total balance</span>
         </button>
         <button onClick={() => setHideBalance(h => !h)} aria-label={hideBalance ? 'Show balance' : 'Hide balance'} aria-pressed={!hideBalance} style={{ width: 30, height: 30, borderRadius: 15, border: 'none', background: C.surf2, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
           {hideBalance ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
-        <span style={{ fontSize: 17, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{hideBalance ? '****' : totalText}</span>
+        <span style={{ fontSize: 16, fontWeight: 600, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{hideBalance ? '****' : totalText}</span>
         <ChevronRight size={16} color={C.t3} />
       </div>
 
       {/* Quick tiles */}
-      <div style={{ ...panel, display: 'flex', gap: 6, padding: '18px 8px', marginBottom: 12 }}>
+      <div style={{ ...panel, display: 'flex', gap: 6, padding: '12px 8px', marginBottom: 10 }}>
         {tile(Activity, 'Transactions', () => setActiveView('activity'))}
         {tile(FileDown, 'Statement', () => setActiveView('exports'))}
         {tile(ShieldCheck, 'Security', () => setActiveView('settings'))}
       </div>
 
       {/* Accounts, business and preferences */}
-      <div style={{ ...panel, overflow: 'hidden', marginBottom: 12 }}>
+      <div style={{ ...panel, overflow: 'hidden', marginBottom: 10 }}>
         {[
           { key: 'accounts', icon: <Landmark />, label: 'Bank accounts', onClick: () => setActiveView('accounts') },
           { key: 'business', icon: <Briefcase />, label: 'My business', onClick: () => setActiveView('more') },
@@ -224,15 +222,15 @@ export function ProfilePage() {
       </div>
 
       {/* Assistant */}
-      <div style={{ ...panel, padding: 14, marginBottom: 12, background: C.isDark ? 'rgba(22,119,255,0.10)' : '#EEF4FF', border: `1px solid ${C.blueBd}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-          <BotAvatar size={34} glow />
-          <span style={{ flex: 1, fontSize: 16, fontWeight: 700, color: C.text }}>Nan Smart Assistant</span>
+      <div style={{ ...panel, padding: 12, marginBottom: 10, background: C.isDark ? 'rgba(22,119,255,0.10)' : '#EEF4FF', border: `1px solid ${C.blueBd}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+          <BotAvatar size={30} glow />
+          <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: C.text }}>Nan Smart Assistant</span>
           <button onClick={() => setActiveView('agent')} aria-label="Open Nan AI" className="nan-home-hit" style={{ width: 32, height: 32, borderRadius: 16, border: 'none', background: C.surf, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ChevronRight size={16} /></button>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {['Sent but not received', 'Wrong transfer', 'Suspected fraud', 'Account problem'].map(t => (
-            <button key={t} onClick={() => setActiveView('support')} className="nan-home-hit" style={{ minHeight: 0, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: C.surf, color: C.t2, fontFamily: F, fontSize: 13.5, fontWeight: 500 }}>{t}</button>
+            <button key={t} onClick={() => setActiveView('support')} className="nan-home-hit" style={{ minHeight: 0, height: 32, padding: '0 12px', borderRadius: 16, border: 'none', background: C.surf, color: C.t2, fontFamily: F, fontSize: 13, fontWeight: 500 }}>{t}</button>
           ))}
         </div>
       </div>
