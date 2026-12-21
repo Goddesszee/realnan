@@ -278,7 +278,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
   const header = (text: string) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
       <RoundBack onClick={onBack} bg={C.SURF} border={`1px solid ${C.BDR}`} color={C.TEXT} />
-      <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.TEXT, letterSpacing: '-0.02em' }}>{text}</h1>
+      <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: C.TEXT, letterSpacing: '-0.03em' }}>{text}</h1>
     </div>
   )
 
@@ -580,7 +580,7 @@ export function InvoicePage() {
   const renderHeader = (title: string, onBack?: () => void) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
       {onBack && <RoundBack onClick={onBack} bg={SURF} border={`1px solid ${BDR}`} color={TEXT} />}
-      <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 20, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em' }}>{title}</h1>
+      <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 24, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em' }}>{title}</h1>
     </div>
   )
 
@@ -626,7 +626,7 @@ export function InvoicePage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <RoundBack onClick={goBackFromInvoices} bg="rgba(255,255,255,0.2)" border="none" color="#fff" />
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: '#fff' }}>Invoices &amp; Requests</h1>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', color: '#fff' }}>Invoices &amp; Requests</h1>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Get paid with a link</div>
           </div>
         </div>

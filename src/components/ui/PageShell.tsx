@@ -33,8 +33,8 @@ export function PageShell({ title, subtitle, onBack, action, hero, children }: P
               <ArrowLeft size={18} />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>{title}</h1>
-              {subtitle && <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>{subtitle}</div>}
+              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1.15 }}>{title}</h1>
+              {subtitle && <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 3 }}>{subtitle}</div>}
             </div>
             {action}
           </div>
@@ -60,9 +60,9 @@ export function HeroButton({ onClick, children, label }: { onClick: () => void; 
 /** Shared look for white cards on the sheet. */
 export function cardStyle(C: ReturnType<typeof useNanTheme>): CSSProperties {
   return {
-    background: C.surf, borderRadius: 20,
-    border: C.isDark ? `1px solid ${C.bdr}` : 'none',
-    boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)',
+    background: C.surf, borderRadius: 22,
+    border: `1px solid ${C.bdr}`,
+    boxShadow: 'none',
   }
 }
 

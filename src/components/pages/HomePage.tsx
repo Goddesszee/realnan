@@ -32,7 +32,6 @@ import '../home/home.css'
 
 const ARC = 5042
 
-const sheetHeading = (C: { t2: string }) => ({ margin: '0 0 10px 4px', fontSize: 14, fontWeight: 600, letterSpacing: '0.01em', color: C.t2 }) as const
 
 /**
  * Home dashboard. This file owns the data (wallet, portfolio, FX, activity, NAN name)
@@ -309,9 +308,10 @@ export function HomePage() {
 
       {accountsOpen && (
         <AccountsSheet C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
-          <h2 style={sheetHeading(C)}>Bank accounts</h2>
+          {/* One list: bank accounts first, then the wallet, in a single card */}
+          <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
           <BankAccountsList C={C} byCode={prox.byCode} open={onBank ? bank : undefined} onSetup={goBankSetup} verified={prox.verified} />
-          <h2 style={{ ...sheetHeading(C), marginTop: 22 }}>Wallet</h2>
+          <div style={{ borderTop: `1px solid ${C.bdr}` }}>
           <AccountCards
             C={C}
             bare
@@ -325,6 +325,8 @@ export function HomePage() {
             onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
             onRewards={() => { setAccountsOpen(false); setRewardsOpen(true) }}
           />
+          </div>
+          </div>
         </AccountsSheet>
       )}
 

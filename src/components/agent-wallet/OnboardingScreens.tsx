@@ -359,7 +359,7 @@ export function SetupScreen({ onCreate, C }: { onCreate: () => void; C: ReturnTy
   return (
     <div style={{ fontFamily: F }}>
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: '-0.02em', marginBottom: 8, margin: '0 0 8px' }}>
+        <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 8, margin: '0 0 8px' }}>
           Create your Agent Wallet
         </h1>
         <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.6, margin: 0 }}>
@@ -474,7 +474,7 @@ export function SuccessScreen({ address, walletId, onDashboard, C }: {
         <div style={{ width: 68, height: 68, borderRadius: 22, margin: '0 auto 16px', background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(16,185,129,0.3)' }}>
           <CheckCircle size={32} color={GREEN} strokeWidth={1.8} />
         </div>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: '-0.02em', margin: '0 0 8px' }}>
+        <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', margin: '0 0 8px' }}>
           Your Agent Wallet is ready
         </h1>
         <p style={{ fontSize: 13, color: C.t2, margin: 0 }}>Your NAN Agent now has a dedicated wallet.</p>

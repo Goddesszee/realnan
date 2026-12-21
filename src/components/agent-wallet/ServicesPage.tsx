@@ -17,7 +17,7 @@ export function ServicesPage({ C, onClose }: { C: NanTheme; onClose: () => void 
           <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ArrowLeft size={18} />
           </button>
-          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Services</h1>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 800, letterSpacing: '-0.03em', color: C.text }}>Services</h1>
         </div>
         <AgentServicesTab C={C} registerBack={registerBack} />
       </div>

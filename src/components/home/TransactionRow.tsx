@@ -68,32 +68,32 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
       className="nan-home-hit"
       aria-label={`${title}, ${formatAmount(item)}, ${statusText}, ${sub}. Open details`}
       style={{
-        width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: compact ? 56 : 60, padding: compact ? '8px 0' : '10px 0', textAlign: 'left',
+        width: '100%', display: 'flex', alignItems: 'center', gap: 10, minHeight: compact ? 48 : 56, padding: compact ? '6px 0' : '8px 0', textAlign: 'left',
         background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', fontFamily: F, cursor: 'pointer',
       }}
     >
-      <span style={{ position: 'relative', width: 40, height: 40, flexShrink: 0 }}>
-        <TokenLogo symbol={token} size={40} radius={20} />
+      <span style={{ position: 'relative', width: 34, height: 34, flexShrink: 0 }}>
+        <TokenLogo symbol={token} size={34} radius={17} />
         {!swapLike && (
-          <span aria-hidden style={{ position: 'absolute', right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, border: `2px solid ${C.surf}`, boxSizing: 'border-box', background: st === 'failed' || item.sign !== '+' ? C.red : C.green, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span aria-hidden style={{ position: 'absolute', right: -3, bottom: -3, width: 16, height: 16, borderRadius: 8, border: `2px solid ${C.surf}`, boxSizing: 'border-box', background: st === 'failed' || item.sign !== '+' ? C.red : C.green, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {item.sign === '+' ? <ArrowDownLeft size={10} strokeWidth={3} /> : <ArrowUpRight size={10} strokeWidth={3} />}
           </span>
         )}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: C.text, lineHeight: 1.3, ...ellipsis }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, lineHeight: 1.3, ...ellipsis }}>{title}</span>
         {/* The date never truncates: when space runs out the whole date moves to the next line. */}
-        <span style={{ display: 'flex', flexWrap: 'wrap', columnGap: 6, fontSize: 13, lineHeight: 1.35, color: C.t2, minWidth: 0 }}>
+        <span style={{ display: 'flex', flexWrap: 'wrap', columnGap: 6, fontSize: 12, lineHeight: 1.35, color: C.t2, minWidth: 0 }}>
           <span style={{ whiteSpace: 'nowrap' }}>{label(item)} ·</span>
           <span style={{ whiteSpace: 'nowrap', ...NUM }}>{when}</span>
         </span>
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0, gap: 2 }}>
-        <span style={{ fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
+        <span style={{ fontSize: 14.5, fontWeight: 700, whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? C.green : C.red, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
           {formatAmount(item)}
         </span>
         {/* Status pill sits right under the amount on every row, so it lines up in one column. */}
-        <span style={{ fontSize: 11, fontWeight: 600, padding: '1px 8px', borderRadius: 999, color: statusColor, background: `${statusColor}1F` }}>{statusText}</span>
+        <span style={{ fontSize: 10.5, fontWeight: 600, padding: '0 7px', borderRadius: 999, color: statusColor, background: `${statusColor}1F` }}>{statusText}</span>
         {!compact && local && <span style={{ fontSize: 12, color: C.t3, whiteSpace: 'nowrap', ...NUM }}>{local}</span>}
       </span>
     </button>

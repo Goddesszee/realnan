@@ -121,7 +121,7 @@ export function HomeCalm(p: Props) {
       <div style={{ position: 'relative', marginTop: -24, padding: `clamp(14px, 2.2dvh, 20px) 16px 24px`, background: pageBg(C), borderRadius: '28px 28px 0 0' }}>
       {/* Main actions */}
       <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 6, padding: `0 4px ${GAP}` }}>
-        <Round C={C} Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} />
+        <Round C={C} Icon={Plus} label={p.addLabel ?? 'Add money'} onClick={p.onAddMoney} primary />
         <Round C={C} Icon={Send} label="Send" onClick={() => p.go('send')} />
         <Round C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />
       </div>

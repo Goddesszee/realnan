@@ -5,7 +5,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { BANK_CURRENCIES, BANK_TITLES } from '../../hooks/useProximAccounts'
 import { currencyFlag } from '../../lib/display-currency'
-import { F, MONO, NUM, R } from './shared'
+import { F, MONO, NUM } from './shared'
 
 interface Props { C: NanTheme; byCode: Record<string, Acct>; open?: string; onSetup: () => void; /** Identity check for the global accounts is approved. */ verified?: boolean }
 
@@ -18,7 +18,7 @@ export function BankAccountsList({ C, byCode, open, onSetup, verified }: Props) 
   const copy = (v: string) => { void navigator.clipboard.writeText(v).then(() => { setCopied(v); setTimeout(() => setCopied(""), 1800) }).catch(() => toast.error("Could not copy")) }
 
   return (
-    <section aria-label="Bank accounts" style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, overflow: 'hidden', margin: 0, fontFamily: F }}>
+    <section aria-label="Bank accounts" style={{ fontFamily: F }}>
       {BANK_CURRENCIES.map((code, i) => {
         const a = byCode[code]
         const isOpen = expanded === code && !!a

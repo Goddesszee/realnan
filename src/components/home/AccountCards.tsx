@@ -63,7 +63,7 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
   return (
     <section
       aria-label="Accounts"
-      style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, overflow: 'hidden', marginBottom: bare ? 0 : 12, fontFamily: F }}
+      style={bare ? { fontFamily: F } : { background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, overflow: 'hidden', marginBottom: 12, fontFamily: F }}
     >
       {!bare && <h2 style={{ margin: 0, padding: '14px 16px 6px', fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em' }}>Accounts</h2>}
 

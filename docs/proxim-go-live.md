@@ -1,0 +1,36 @@
+# Proxim go-live checklist
+
+What NAN uses from Proxim, and what must be set before real money moves.
+
+## What is wired
+- Add money with naira: one-time bank account, USDC arrives in the wallet (`/api/proxim-onramp`).
+- Send to bank: Proxim bank payout, paid with a USDC transfer on Arc (`/api/naira-ramp`).
+- Cards and accounts: card wallet, virtual USD cards, naira account, USD/GBP/EUR/CAD/AED accounts (`/api/proxim-customer`).
+- Webhook receiver with signature check (`/api/proxim/webhook`) and the admin Proxim tab (`/api/admin/proxim`).
+- All of it runs inside the existing 12 Vercel functions (`api/misc.ts`, `api/community.ts`). Adding a new file under `api/` that does not start with `_` would break the Hobby plan limit.
+
+## Before going live
+1. Proxim portal, live key (`prx_live_`): scopes `onramp`, `offramp`, `wallets`, `virtual_cards`, `global_payouts` (add `checkout`, `invoices` only if you use them).
+2. Webhook URL on that key: `https://nanarc.xyz/api/proxim/webhook`.
+3. Vercel (Production) environment variables:
+   - `PROXIM_API_KEY` = the live key. Never in the repo or in chat. Keep `prx_test_` for Preview.
+   - Redis (`KV_REST_API_URL` and `KV_REST_API_TOKEN`, or the Upstash names). Orders, card access and webhook events need it.
+   - `ADMIN_*` secrets you already use for the admin dashboard.
+   - Optional limits: `RAMP_MIN_NGN`, `RAMP_MAX_USDC`, `RAMP_DAILY_USDC`, `RAMP_QUOTE_MINUTES`, `PROXIM_ONRAMP_MIN_NGN`, `PROXIM_ONRAMP_MAX_NGN`, `PROXIM_MIN_USDC`.
+   - Leave `VITE_NAIRA_RAMP` unset (on) or set `off` to hide the naira screens.
+4. Check the key's markup in the portal (charged on every payout and add-money order).
+5. Redeploy, then run the live tests below with small amounts.
+
+## Live tests (Proxim's sandbox accepts anything, so only these prove it)
+- Add money: ₦1,000 to a real bank transfer. Check the status reaches Paid and USDC lands on Arc.
+- Send to bank: about 5 USDC to your own account, once per login type (browser wallet, passkey, email/Google, Agent Wallet). Check the funding address is on Arc, the order reaches Paid and the bank credit matches the quote after fees.
+- Cards: set a PIN, create a $1 to $5 card, show details, freeze, top up, close.
+- Accounts: naira BVN/NIN check and account number; global identity check and which currencies Proxim actually issues.
+- Webhook: send the test ping from the admin Proxim tab. It must show 200.
+
+## Known limits
+- Status words are mapped cautiously (`phaseOf` in `api/_proxim-offramp.ts`); confirm the real ones on the first live order.
+- Wallet addresses sent to the server are not signed (same as before). Fix before large volumes.
+- Card and account access is tied to the device that set it up; there is no recovery yet.
+- Proxim's docs do not state the card network. The card shows a Mastercard mark: confirm it.
+- Removing the app's identity check means payouts are not checked by NAN. Make sure Proxim's requirements cover your compliance setup.
