@@ -622,7 +622,7 @@ export function InvoicePage() {
   )
   return (
     <div style={{ background: pageBg, margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
-      <div style={{ padding: '10px 16px clamp(44px, 6dvh, 56px)', color: '#fff', background: HERO_BG }}>
+      <div style={{ padding: '10px 16px clamp(32px, 4.4dvh, 40px)', color: '#fff', background: HERO_BG }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <RoundBack onClick={goBackFromInvoices} bg="rgba(255,255,255,0.2)" border="none" color="#fff" />
           <div style={{ minWidth: 0 }}>

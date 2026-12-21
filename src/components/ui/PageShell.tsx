@@ -26,7 +26,7 @@ export function PageShell({ title, subtitle, onBack, action, hero, children }: P
   const pageBg = C.isDark ? C.bg : '#F1F4F9'
   return (
     <div style={{ fontFamily: F, margin: '-6px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg }}>
-      <div style={{ padding: '10px 16px clamp(40px, 5.5dvh, 52px)', color: '#fff', background: HERO_BG }}>
+      <div style={{ padding: '10px 16px clamp(30px, 4dvh, 36px)', color: '#fff', background: HERO_BG }}>
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>

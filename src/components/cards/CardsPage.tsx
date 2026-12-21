@@ -2,7 +2,6 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
-import { NanLogo } from '../ui/Logo'
 import { themeVars } from '../../lib/theme-vars'
 import { CardsTab } from './CardsTab'
 import { LockedCards } from './Locked'
@@ -18,10 +17,8 @@ export function CardsPage() {
   return (
     <div style={{ ...themeVars(C), fontFamily: F, color: C.text, background: C.isDark ? C.bg : '#F1F4F9', margin: '-6px -16px -20px', minHeight: '100%', boxSizing: 'border-box' }}>
       {/* NAN header, like the other pages */}
-      <div style={{ padding: '12px 16px 40px', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 36 }}>
-          <NanLogo size={30} color="rgba(255,255,255,0.22)" textColor="#fff" />
-          <span aria-hidden style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.35)' }} />
+      <div style={{ padding: '14px 16px 30px', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', minHeight: 36 }}>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, color: '#fff' }}>Cards</h1>
         </div>
       </div>
