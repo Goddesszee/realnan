@@ -32,6 +32,8 @@ import '../home/home.css'
 
 const ARC = 5042
 
+const sheetHeading = (C: { t2: string }) => ({ margin: '0 0 10px 4px', fontSize: 14, fontWeight: 600, letterSpacing: '0.01em', color: C.t2 }) as const
+
 /**
  * Home dashboard. This file owns the data (wallet, portfolio, FX, activity, NAN name)
  * and navigation; every visual section lives in src/components/home/.
@@ -306,8 +308,10 @@ export function HomePage() {
       )}
 
       {accountsOpen && (
-        <AccountsSheet C={C} flush title="Accounts" onClose={() => setAccountsOpen(false)}>
+        <AccountsSheet C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
+          <h2 style={sheetHeading(C)}>Bank accounts</h2>
           <BankAccountsList C={C} byCode={prox.byCode} open={onBank ? bank : undefined} onSetup={goBankSetup} verified={prox.verified} />
+          <h2 style={{ ...sheetHeading(C), marginTop: 22 }}>Wallet</h2>
           <AccountCards
             C={C}
             bare

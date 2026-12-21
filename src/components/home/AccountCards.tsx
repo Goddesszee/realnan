@@ -2,6 +2,7 @@ import type { ElementType, ReactNode } from 'react'
 import { ChevronRight, Gift, Layers } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { TokenLogo } from '../ui/TokenLogo'
+import { currencyFlag } from '../../lib/display-currency'
 import { F, NUM, R, currencySymbol, ellipsis } from './shared'
 
 interface Props {
@@ -25,7 +26,7 @@ function Row({ C, label, icon, name, sub, right, onClick, divider }: {
   C: NanTheme; label: string; icon: ReactNode; name: string; sub: string; right: ReactNode; onClick?: () => void; divider: boolean
 }) {
   const style = {
-    width: '100%', boxSizing: 'border-box', minHeight: 64, padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 12,
+    width: '100%', boxSizing: 'border-box', minHeight: 68, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12,
     background: 'none', border: 'none', textAlign: 'left', fontFamily: F, color: C.text,
     borderTop: divider ? `1px solid ${C.bdr}` : 'none',
   } as const
@@ -33,7 +34,7 @@ function Row({ C, label, icon, name, sub, right, onClick, divider }: {
     <>
       {icon}
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 15, fontWeight: 600, lineHeight: 1.3, ...ellipsis }}>{name}</span>
+        <span style={{ display: 'block', fontSize: 16, fontWeight: 600, lineHeight: 1.3, ...ellipsis }}>{name}</span>
         <span style={{ display: 'block', fontSize: 13, color: C.t2, lineHeight: 1.3, ...ellipsis }}>{sub}</span>
       </span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, maxWidth: '55%' }}>{right}</span>
@@ -47,12 +48,12 @@ function Row({ C, label, icon, name, sub, right, onClick, divider }: {
 
 function Amount({ C, loading, hidden, children }: { C: NanTheme; loading: boolean; hidden: boolean; children: ReactNode }) {
   if (loading) return <span style={{ display: 'block', height: 20, width: 72, borderRadius: 6, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
-  return <span style={{ fontSize: 15, fontWeight: 600, color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : children}</span>
+  return <span style={{ fontSize: 16, fontWeight: 600, color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : children}</span>
 }
 
 function Disc({ C, Icon }: { C: NanTheme; Icon: ElementType }) {
   return (
-    <span style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <span style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Icon size={17} strokeWidth={2} />
     </span>
   )
@@ -62,24 +63,19 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
   return (
     <section
       aria-label="Accounts"
-      style={bare
-        ? { fontFamily: F }
-        : {
-            background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, overflow: 'hidden', marginBottom: 12, fontFamily: F,
-            boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04)',
-          }}
+      style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, overflow: 'hidden', marginBottom: bare ? 0 : 12, fontFamily: F }}
     >
       {!bare && <h2 style={{ margin: 0, padding: '14px 16px 6px', fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em' }}>Accounts</h2>}
 
       <Row
         C={C} divider={false} label="USDC balance on Arc"
-        icon={<TokenLogo symbol="USDC" size={36} radius={18} />} name="USDC" sub="Arc network"
+        icon={<TokenLogo symbol="USDC" size={40} radius={20} />} name="USDC" sub="Arc network"
         right={<Amount C={C} loading={isLoading} hidden={hidden}>{`$${usdc}`}</Amount>}
       />
 
       <Row
         C={C} divider label="EURC balance on Arc"
-        icon={<TokenLogo symbol="EURC" size={36} radius={18} />} name="EURC" sub="Arc network"
+        icon={<TokenLogo symbol="EURC" size={40} radius={20} />} name="EURC" sub="Arc network"
         right={<Amount C={C} loading={isLoading} hidden={hidden}>{`€${eurc}`}</Amount>}
       />
 
@@ -88,8 +84,8 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
           C={C} divider onClick={onLocal}
           label={onLocal ? `Portfolio value in ${local.code}. Open cash out` : `Portfolio value in ${local.code}`}
           icon={
-            <span style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr2}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>
-              {local.code.slice(0, 3)}
+            <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>
+              {currencyFlag(local.code)}
             </span>
           }
           name={local.code} sub={onLocal ? 'Estimated value · Cash out' : 'Estimated value'}
