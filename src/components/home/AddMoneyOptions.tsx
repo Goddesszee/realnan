@@ -75,11 +75,11 @@ export function AddMoneyOptions({ C, address, bankAvailable, onGo, onBank, agent
         onClick={() => (onBank ? onBank() : onGo('naira-in'))}
       />}
       <Row C={C} Icon={CreditCard} title="Buy with card" sub="Debit or credit card, powered by Circle" onClick={() => onGo('onramp')} />
-      {!agent && <Row C={C} Icon={Network} title="From another network" sub="Base, Arbitrum, Ethereum, Solana and more" onClick={() => onGo('networks')} />}
-      <Row
+      {!agent && <Row C={C} Icon={Network} title="Deposit crypto" sub="Choose a network, then send USDC to your address" onClick={() => onGo('deposit-crypto')} />}
+      {agent && <Row
         C={C} Icon={QrCode} title="Receive crypto" sub={agent ? 'Your Agent Wallet address and QR code' : 'Your wallet address and QR code'}
         expanded={receiveOpen} onClick={() => setReceiveOpen(o => !o)}
-      />
+      />}
 
       {receiveOpen && (
         <div style={{ padding: '16px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16 }}>

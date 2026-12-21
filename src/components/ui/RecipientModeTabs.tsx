@@ -1,11 +1,12 @@
-import { AtSign, Landmark, Wallet } from 'lucide-react'
+import { AtSign, Landmark, Network, Wallet } from 'lucide-react'
 
-export type RecipientMode = 'name' | 'address' | 'bank'
+export type RecipientMode = 'name' | 'address' | 'bank' | 'crypto'
 
 const MODES: { id: RecipientMode; label: string; Icon: typeof AtSign }[] = [
-  { id: 'name', label: 'NAN name', Icon: AtSign },
-  { id: 'address', label: 'Wallet address', Icon: Wallet },
-  { id: 'bank', label: 'Bank account', Icon: Landmark },
+  { id: 'name', label: 'Nan name', Icon: AtSign },
+  { id: 'address', label: 'Address', Icon: Wallet },
+  { id: 'bank', label: 'Bank', Icon: Landmark },
+  { id: 'crypto', label: 'Crypto', Icon: Network },
 ]
 
 /** Chooses how the recipient is entered on the Send screen. Uses the shared --nan-* theme variables. */
@@ -53,6 +54,27 @@ export function BankTransferPanel({ onContinue }: { onContinue: () => void }) {
         }}
       >
         Choose currency
+      </button>
+    </div>
+  )
+}
+
+/** Shown instead of the recipient field when "Crypto" is chosen: withdraw USDC to another network. */
+export function CryptoTransferPanel({ onContinue }: { onContinue: () => void }) {
+  return (
+    <div style={{ padding: '4px 2px 2px' }}>
+      <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Send to another network</div>
+      <p style={{ fontSize: 13, color: 'var(--nan-text3)', lineHeight: 1.5, margin: '6px 0 14px' }}>
+        Withdraw USDC to a wallet on Base, Arbitrum, Ethereum, Solana and more. You choose the network next.
+      </p>
+      <button
+        onClick={onContinue}
+        style={{
+          width: '100%', height: 48, borderRadius: 12, border: 'none', fontSize: 15, fontWeight: 700,
+          fontFamily: "'Inter', -apple-system, sans-serif", background: 'var(--nan-blue)', color: '#fff', cursor: 'pointer',
+        }}
+      >
+        Choose network
       </button>
     </div>
   )

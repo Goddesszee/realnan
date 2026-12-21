@@ -13,6 +13,7 @@ import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { currencySymbol } from '../home/shared'
 import { BotAvatar } from '../agent/BotAvatar'
+import { RewardsSheet } from './RewardsSheet'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 
@@ -33,6 +34,7 @@ export function ProfilePage() {
   const [photoError, setPhotoError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [hideBalance, setHideBalance] = useState(true)
+  const [rewardsOpen, setRewardsOpen] = useState(false)
 
   const walletAddr = (address ?? auth?.walletAddress ?? auth?.circleWalletAddress ?? '').toLowerCase()
   const portfolio = usePortfolioBalances(address ?? auth?.circleWalletAddress)
@@ -206,6 +208,7 @@ export function ProfilePage() {
         {[
           { key: 'accounts', icon: <Landmark />, label: 'Bank accounts', onClick: () => setActiveView('accounts') },
           { key: 'business', icon: <Briefcase />, label: 'My business', onClick: () => setActiveView('more') },
+          { key: 'rewards', icon: <Gift />, label: 'Rewards', sub: 'Earn and claim rewards', onClick: () => setRewardsOpen(true) },
           { key: 'converter', icon: <ArrowLeftRight />, label: 'Currency converter', onClick: () => setActiveView('converter') },
           { key: 'currency', icon: <Wallet />, label: 'Show balance in', sub: ccy.code === 'USD' ? 'US dollars only' : `${currencyFlag(ccy.code)} ${ccy.code}`, onClick: () => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode) },
           { key: 'language', icon: <Globe />, label: 'Language', sub: currentLanguageLabel(), onClick: openLanguagePicker },
@@ -254,6 +257,8 @@ export function ProfilePage() {
           {cardBlock([{ key: 'admin', icon: <Shield />, label: 'Admin Dashboard', sub: 'Users, treasury, support & audit', onClick: () => setActiveView('admin'), accent: true }])}
         </>
       )}
+
+      {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
 
       <div style={{ height: 16 }} />
       {cardBlock([{ key: 'logout', icon: <LogOut />, label: 'Logout', onClick: handleLogout, chevron: false, danger: true }])}

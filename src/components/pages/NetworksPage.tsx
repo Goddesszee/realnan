@@ -1,17 +1,18 @@
 /**
- * NetworksPage - put money in from, or send it out to, other blockchain networks.
- * Deposit: an address for every EVM network (Base, Arbitrum, Ethereum and more) and one for Solana. Money lands in
- * the person's payout wallet (the one behind cards, bank deposits and payouts) as USDC on Arc.
- * Withdraw: USDC from that wallet to an address on another network, confirmed with the wallet PIN.
+ * NetworksPage - deposit crypto, or send USDC out to another blockchain network.
+ * Deposit (from Add money): the person picks the network they are sending on. Arc goes to their own NAN wallet; every
+ * other network gets an address that lands in their payout wallet (the one behind cards, bank deposits and payouts) as USDC on Arc.
+ * Withdraw (from Send money): USDC from that payout wallet to an address on another network, confirmed with the wallet PIN.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Copy, Loader2 } from 'lucide-react'
+import { Check, ChevronRight, Copy, Loader2, TriangleAlert } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
-import { bridgeFee, chainNames, parseDepositInfo, validAddress, withdrawRef, WITHDRAW_CHAINS_FALLBACK, type DepositInfo } from '../../lib/proxim-networks'
+import { bridgeFee, chainNames, EVM_DEPOSIT_CHAINS, parseDepositInfo, validAddress, withdrawRef, WITHDRAW_CHAINS_FALLBACK, type DepositInfo } from '../../lib/proxim-networks'
 import { Btn, Card, Err, F, Line, MONO, T2, T3, TEXT, BLUE, BDR, GREEN, errText, field, label } from '../cards/ui'
 import { Setup } from '../cards/Setup'
+import { Sheet } from '../cards/Sheet'
 import { useCustomer } from '../cards/useCustomer'
 
 const fmt = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -23,13 +24,15 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   )
 }
 
-export function NetworksPage() {
+export function NetworksPage({ mode }: { mode: 'deposit' | 'withdraw' }) {
   const { address, state, error: setupError, ready } = useCustomer()
-  const [tab, setTab] = useState<'deposit' | 'withdraw'>('deposit')
+  const tab = mode
+  const [chooseOpen, setChooseOpen] = useState(mode === 'deposit')
   const [info, setInfo] = useState<DepositInfo | null>(null)
   const [loadError, setLoadError] = useState('')
   const [bal, setBal] = useState<{ arc: number; solana: number; pending: number } | null>(null)
-  const [net, setNet] = useState<'evm' | 'solana'>('evm')
+  /** The network the person is depositing on. Empty until they choose one. */
+  const [depositNet, setDepositNet] = useState('')
   const [copied, setCopied] = useState(false)
   const [checking, setChecking] = useState(false)
   const [chains, setChains] = useState<string[]>(WITHDRAW_CHAINS_FALLBACK)
@@ -59,7 +62,9 @@ export function NetworksPage() {
     return () => { on = false; clearTimeout(t) }
   }, [state, address, refreshBalance])
 
-  const depositAddr = net === 'evm' ? info?.evm : info?.solana
+  const isArc = depositNet === 'Arc'
+  const isSolana = depositNet === 'Solana'
+  const depositAddr = isArc ? address : isSolana ? info?.solana : info?.evm
   const copy = () => {
     if (!depositAddr) return
     navigator.clipboard.writeText(depositAddr).then(() => { setCopied(true); clearTimeout(timer.current); timer.current = setTimeout(() => setCopied(false), 2000) }).catch(() => toast.error('Could not copy'))
@@ -88,12 +93,94 @@ export function NetworksPage() {
   }
   const again = () => { setDone(null); setTo(''); setAmount(''); setError(''); attempt.current = newAttempt() }
 
-  if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>
-  if (state === 'off') return <div style={{ fontFamily: F, fontSize: 14, color: T2 }}>Network deposits and withdrawals are launching soon.</div>
-  if (!address) return <Err text="Sign in to use other networks." />
-  if (state === 'locked') return <Err text="This wallet was set up on another device. Open this page there." />
-  if (state === 'setup') return <div style={{ fontFamily: F }}>{setupError && <Err text={setupError} />}<Setup address={address} onDone={a => ready(a)} /></div>
+  const proximGate = (() => {
+    if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>
+    if (state === 'off') return <div style={{ fontFamily: F, fontSize: 14, color: T2 }}>This is launching soon.</div>
+    if (!address) return <Err text="Sign in to use other networks." />
+    if (state === 'locked') return <Err text="This wallet was set up on another device. Open this page there." />
+    if (state === 'setup') return <div style={{ fontFamily: F }}>{setupError && <Err text={setupError} />}<Setup address={address} onDone={a => ready(a)} /></div>
+    return null
+  })()
 
+  const NETWORKS = [
+    { id: 'Solana', note: 'Native USDC on Solana', color: '#14F195' },
+    { id: 'Arc', note: 'Native USDC on Arc, straight to your NAN wallet', color: '#1677FF', isNew: true },
+    ...EVM_DEPOSIT_CHAINS.map(c => ({ id: c, note: `Native USDC on ${c}`, color: '#627EEA', isNew: false })),
+  ]
+  const disc = (name: string, color: string) => (
+    <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800 }}>{name.charAt(0)}</span>
+  )
+  const picked = NETWORKS.find(n => n.id === depositNet)
+
+  // ── Deposit crypto ────────────────────────────────────────────────────────
+  if (tab === 'deposit') {
+    const needsProxim = !!depositNet && !isArc
+    return (
+      <div style={{ fontFamily: F, color: TEXT }}>
+        <button onClick={() => setChooseOpen(true)} className="nan-home-hit" aria-haspopup="dialog"
+          style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '10px 16px', marginBottom: 14, border: `1px solid ${BDR}`, borderRadius: 18, background: 'var(--nan-surface)', fontFamily: F, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
+          {picked ? disc(picked.id, picked.color) : disc('?', '#8A94A6')}
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: 12, color: T2 }}>Network</span>
+            <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{picked ? picked.id : 'Choose the network'}</span>
+          </span>
+          <ChevronRight size={16} color={T3} />
+        </button>
+
+        {!depositNet && <div style={{ fontSize: 14, color: T2, textAlign: 'center', padding: '8px 0' }}>Choose the network you are sending USDC on to get your deposit address.</div>}
+
+        {needsProxim && proximGate}
+        {needsProxim && !proximGate && loadError && <Err text={loadError} />}
+        {needsProxim && !proximGate && info === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
+        {depositNet && !proximGate && (isArc || info !== null) && !depositAddr && <Card><div style={{ fontSize: 14, color: T2 }}>We could not get a deposit address for this network yet. Please try again shortly.</div></Card>}
+
+        {depositNet && !proximGate && depositAddr && (
+          <Card>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
+              <div style={{ background: '#fff', padding: 12, borderRadius: 16, lineHeight: 0 }}><QRCodeSVG value={depositAddr} size={160} level="M" role="img" aria-label="Deposit address QR code" /></div>
+            </div>
+            <div style={{ background: 'var(--nan-surface2)', borderRadius: 12, padding: '12px 14px', fontFamily: MONO, fontSize: 13, lineHeight: 1.5, wordBreak: 'break-all' }}>{depositAddr}</div>
+            <div style={{ marginTop: 12 }}><Btn onClick={copy}>{copied ? <><Check size={18} /> Copied</> : <><Copy size={18} /> Copy address</>}</Btn></div>
+            <p style={{ margin: '12px 0 0', fontSize: 12.5, lineHeight: 1.5, color: T2 }}>
+              {isArc
+                ? 'This is your own NAN wallet on Arc. USDC sent here shows in your balance straight away.'
+                : isSolana
+                  ? 'Credited to your payout wallet as USDC on Arc after a few minutes.'
+                  : `Credited to your payout wallet as USDC on Arc after a few minutes. The same address works on ${info?.evmChains.join(', ')}.`}
+            </p>
+            {needsProxim && !isSolana && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => void check()} disabled={checking}>{checking ? 'Checking…' : 'I sent it, check now'}</Btn></div>}
+          </Card>
+        )}
+        {depositNet && (
+          <div role="note" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, lineHeight: 1.5, color: T3 }}>
+            <TriangleAlert size={15} color="#F59E0B" style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>Only send USDC over the selected network. Unsupported transfers cannot be recovered.</span>
+          </div>
+        )}
+        {error && <Err text={error} />}
+
+        {chooseOpen && (
+          <Sheet title="Choose the network" onClose={() => setChooseOpen(false)}>
+            <div style={{ fontSize: 13, color: T2, margin: '-6px 0 10px' }}>The chain you are sending USDC on</div>
+            {NETWORKS.map((n, i) => (
+              <button key={n.id} onClick={() => { setDepositNet(n.id); setChooseOpen(false); setError('') }}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '8px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
+                {disc(n.id, n.color)}
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700 }}>{n.id}{n.isNew && <span style={{ fontSize: 10.5, fontWeight: 700, color: BLUE, border: `1px solid ${BLUE}`, borderRadius: 8, padding: '1px 7px' }}>NEW</span>}</span>
+                  <span style={{ display: 'block', fontSize: 13, color: T2 }}>{n.note}</span>
+                </span>
+                <ChevronRight size={16} color={T3} />
+              </button>
+            ))}
+          </Sheet>
+        )}
+      </div>
+    )
+  }
+
+  // ── Send to another network (withdraw) ────────────────────────────────────
+  if (proximGate) return proximGate
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
       <Card>
@@ -102,42 +189,7 @@ export function NetworksPage() {
         <div style={{ fontSize: 13, color: T2, marginTop: 2 }}>USDC on Arc{bal && bal.pending > 0 ? ` · $${fmt(bal.pending)} arriving` : ''}{bal && bal.solana > 0 ? ` · $${fmt(bal.solana)} on Solana` : ''}</div>
       </Card>
 
-      <div role="tablist" aria-label="Deposit or withdraw" style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-        {(['deposit', 'withdraw'] as const).map(t => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setError('') }}
-            style={{ flex: 1, minHeight: 44, borderRadius: 22, border: 'none', fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer', background: tab === t ? BLUE : 'var(--nan-surface2)', color: tab === t ? '#fff' : T2 }}>{t === 'deposit' ? 'Deposit' : 'Withdraw'}</button>
-        ))}
-      </div>
-
-      {tab === 'deposit' && (
-        <>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-            <Chip on={net === 'evm'} onClick={() => setNet('evm')}>Base, Arbitrum, Ethereum and more</Chip>
-            <Chip on={net === 'solana'} onClick={() => setNet('solana')}>Solana</Chip>
-          </div>
-          {loadError && <Err text={loadError} />}
-          {info === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
-          {info !== null && !depositAddr && <Card><div style={{ fontSize: 14, color: T2 }}>We could not get a deposit address for this network yet. Please try again shortly.</div></Card>}
-          {depositAddr && (
-            <Card>
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
-                <div style={{ background: '#fff', padding: 12, borderRadius: 16, lineHeight: 0 }}><QRCodeSVG value={depositAddr} size={160} level="M" role="img" aria-label="Deposit address QR code" /></div>
-              </div>
-              <div style={{ background: 'var(--nan-surface2)', borderRadius: 12, padding: '12px 14px', fontFamily: MONO, fontSize: 13, lineHeight: 1.5, wordBreak: 'break-all' }}>{depositAddr}</div>
-              <div style={{ marginTop: 12 }}><Btn onClick={copy}>{copied ? <><Check size={18} /> Copied</> : <><Copy size={18} /> Copy address</>}</Btn></div>
-              <p style={{ margin: '12px 0 0', fontSize: 12.5, lineHeight: 1.5, color: T2 }}>
-                {net === 'evm'
-                  ? `Send USDC on ${info?.evmChains.join(', ')} to this one address. It is converted to USDC on Arc and credited to your payout wallet after a few minutes. Do not send from a network that is not listed.`
-                  : 'Send only USDC on Solana to this address. It is credited to your payout wallet after a few minutes. Other tokens may be lost.'}
-              </p>
-              {net === 'evm' && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => void check()} disabled={checking}>{checking ? 'Checking…' : 'I sent it, check now'}</Btn></div>}
-            </Card>
-          )}
-          {error && <Err text={error} />}
-        </>
-      )}
-
-      {tab === 'withdraw' && !done && (
+      {!done && (
         <>
           <Card>
             <div style={label}>Send to network</div>
@@ -167,7 +219,7 @@ export function NetworksPage() {
         </>
       )}
 
-      {tab === 'withdraw' && done && (
+      {done && (
         <Card>
           <div style={{ textAlign: 'center', padding: '8px 0 12px' }}>
             <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(16,185,129,0.12)' }}><Check size={28} color={GREEN} /></div>
@@ -181,3 +233,6 @@ export function NetworksPage() {
     </div>
   )
 }
+
+export const DepositCryptoPage = () => <NetworksPage mode="deposit" />
+export const WithdrawCryptoPage = () => <NetworksPage mode="withdraw" />

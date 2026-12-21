@@ -1,6 +1,5 @@
-import { useState, type ElementType } from 'react'
-import { CalendarSync, ChevronRight, Gift, Landmark, HandCoins, Layers, ReceiptText, ShieldCheck } from 'lucide-react'
-import { RewardsSheet } from './RewardsSheet'
+import type { ElementType } from 'react'
+import { CalendarSync, ChevronRight, HandCoins, Layers, ReceiptText, ShieldCheck } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -17,7 +16,6 @@ const TOOLS: Item[] = [
 
 /** Everything else is one tidy list with dividers. */
 const LIST: Item[] = [
-  { view: 'accounts', label: 'Bank accounts', sub: 'Naira and global bank accounts', Icon: Landmark },
   { view: 'recurring', label: 'Recurring payments', sub: 'Pay on a schedule', Icon: CalendarSync },
   { view: 'gateway', label: 'Gateway', sub: 'Move money across networks', Icon: Layers },
 ]
@@ -27,9 +25,8 @@ export function MorePage() {
   const C = useNanTheme()
   const goBack = useGoBack('more')
   const setActiveView = useAppStore(s => s.setActiveView)
-  const [rewardsOpen, setRewardsOpen] = useState(false)
   const panel = { background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, boxSizing: 'border-box' as const }
-  const open = (view: string) => (view === 'rewards' ? setRewardsOpen(true) : setActiveView(view))
+  const open = (view: string) => setActiveView(view)
 
   const row = ({ view, label, sub, Icon }: Item, last: boolean) => (
     <button key={view} onClick={() => open(view)} className="nan-home-hit"
@@ -58,15 +55,6 @@ export function MorePage() {
         {LIST.map((it, i) => row(it, i === LIST.length - 1))}
       </div>
 
-      <div style={{ ...panel, overflow: 'hidden' }}>
-        <button onClick={() => open('rewards')} className="nan-home-hit" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px 16px', border: 'none', background: 'none', fontFamily: 'var(--nan-font)', cursor: 'pointer' }}>
-          <span style={{ width: 36, height: 36, borderRadius: 11, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Gift size={18} strokeWidth={1.8} /></span>
-          <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: C.text }}>Rewards</span>
-          <span style={{ fontSize: 13, color: C.t2 }}>Earn and claim</span>
-          <ChevronRight size={16} color={C.t3} />
-        </button>
-      </div>
-      {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
     </PageShell>
   )
 }

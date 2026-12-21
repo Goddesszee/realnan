@@ -2,13 +2,13 @@ import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
   Copy, ArrowUpRight, ArrowDownLeft, Check, ExternalLink,
   AlertCircle, X, ChevronRight, Wallet, Share2, Activity, Download,
-  AtSign, CheckCircle2, ScanLine, Landmark,
+  AtSign, CheckCircle2, ScanLine, Landmark, Network,
 } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { QRCodeSVG } from 'qrcode.react'
 import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain, useAccount, useReadContract } from 'wagmi'
 import { erc20Abi, isAddress } from 'viem'
-import { RecipientModeTabs, BankTransferPanel, type RecipientMode } from '../ui/RecipientModeTabs'
+import { RecipientModeTabs, BankTransferPanel, CryptoTransferPanel, type RecipientMode } from '../ui/RecipientModeTabs'
 import { toast } from 'sonner'
 import { Card } from '../ui/Card'
 import { BackButton } from '../ui/BackButton'
@@ -41,9 +41,10 @@ type SendToken = typeof SEND_TOKENS[number]
 
 // ── "Transfer to" choices on the mobile Send screen ──────────────────────────
 const SEND_TO_OPTIONS: { id: RecipientMode; title: string; subtitle: string; Icon: typeof AtSign }[] = [
-  { id: 'bank', title: 'Bank account', subtitle: 'Cash out to a Nigerian bank account', Icon: Landmark },
+  { id: 'bank', title: 'Bank account', subtitle: 'Pay a bank account in any currency', Icon: Landmark },
   { id: 'name', title: 'NAN name', subtitle: 'Send to anyone by their @name', Icon: AtSign },
   { id: 'address', title: 'Wallet address', subtitle: 'Send to any wallet on Arc', Icon: Wallet },
+  { id: 'crypto', title: 'Other network', subtitle: 'Send USDC to Base, Solana and more', Icon: Network },
 ]
 
 // ── QR Scanner Modal ──────────────────────────────────────────────────────────
@@ -933,13 +934,14 @@ function SendFlow({
               </label>
               <RecipientModeTabs mode={mode} onChange={changeMode} />
               {mode === 'bank' && <BankTransferPanel onContinue={() => goToView('send-abroad')} />}
+              {mode === 'crypto' && <CryptoTransferPanel onContinue={() => goToView('withdraw-crypto')} />}
               {showQRScan && (
                 <QRScanModal
                   onScan={addr => { scanned(addr); setRecipient(addr); setResolvedName(null); setRecipientError(''); setShowQRScan(false); setAutoAdvance(true) }}
                   onClose={() => setShowQRScan(false)}
                 />
               )}
-              {mode !== 'bank' && (<>
+              {mode !== 'bank' && mode !== 'crypto' && (<>
               <div style={{ position: 'relative' }}>
                 <input
                   type="text"
@@ -1179,6 +1181,8 @@ function SendFlow({
           {/* Recipient */}
           {mode === 'bank' ? (
             <BankTransferPanel onContinue={() => goToView('send-abroad')} />
+          ) : mode === 'crypto' ? (
+            <CryptoTransferPanel onContinue={() => goToView('withdraw-crypto')} />
           ) : (<>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Recipient</div>
           <div style={{ position: 'relative' }}>
