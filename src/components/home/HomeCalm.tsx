@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, AtSign, ChevronDown, ChevronRight, Eye, EyeOff, Briefcase, Plus, Send } from 'lucide-react'
+import { ArrowLeftRight, AtSign, ChevronRight, Eye, EyeOff, Briefcase, Plus, Send } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, GAP, NUM, PAD, cardBox } from './shared'
@@ -15,15 +15,8 @@ interface Props {
   hidden: boolean
   onToggleHidden: () => void
   onOpenAccounts: () => void
-  isLoading: boolean
   hasWallet: boolean
   hydrated: boolean
-  /** Big number, already formatted (no currency symbol). */
-  headline: string
-  symbol: string
-  currencyCode: string
-  /** Small line under the amount, e.g. the USD equivalent. */
-  subline: string | null
   /** Label for the quick switch between dollars and the local currency, e.g. "Show in USD". */
   toggleLabel: string
   onToggleCurrency: () => void
@@ -46,8 +39,6 @@ interface Props {
   strip?: Array<{ id: string; label: string; dim?: boolean }>
   stripSel?: string
   onStrip?: (id: string) => void
-  /** Replaces "Total balance" while a bank account is selected. */
-  balanceLabel?: string
   /** Label of the first round action ("Add money", or "Fund" on a bank account). */
   addLabel?: string
 }
@@ -81,51 +72,37 @@ export function HomeCalm(p: Props) {
       <div style={{ padding: '10px 16px clamp(34px, 4.5dvh, 44px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
         <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
 
-        {p.strip && p.strip.length > 0 && (
-          <div role="tablist" aria-label="Currencies" style={{ display: 'flex', gap: 18, overflowX: 'auto', scrollbarWidth: 'none', padding: '8px 2px 2px', margin: '0 -2px', whiteSpace: 'nowrap' }}>
-            {p.strip.map(it => {
+        {/* Currency strip: only the selected currency shows its balance */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 0 0' }}>
+          <div role="tablist" aria-label="Currencies" style={{ flex: 1, minWidth: 0, display: 'flex', gap: 20, overflowX: 'auto', scrollbarWidth: 'none', whiteSpace: 'nowrap' }}>
+            {(p.strip ?? []).map(it => {
               const on = it.id === p.stripSel
               return (
                 <button key={it.id} role="tab" aria-selected={on} onClick={() => p.onStrip?.(it.id)} className="nan-home-hit"
-                  style={{ flexShrink: 0, minHeight: 0, height: 30, padding: 0, border: 'none', background: 'none', color: '#fff', fontFamily: F, fontSize: on ? 16 : 14, fontWeight: on ? 700 : 500, opacity: on ? 1 : it.dim ? 0.4 : 0.65, borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, ...NUM }}>
+                  style={{ flexShrink: 0, minHeight: 0, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', fontFamily: F, fontSize: on ? 20 : 15, fontWeight: on ? 700 : 500, letterSpacing: on ? '-0.02em' : 0, opacity: on ? 1 : it.dim ? 0.4 : 0.7, borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, ...NUM }}>
                   {it.label}
                 </button>
               )
             })}
           </div>
+          <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ flexShrink: 0, minHeight: 0, width: 34, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {p.hidden ? <EyeOff size={19} /> : <Eye size={19} />}
+          </button>
+          <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open all accounts" style={{ flexShrink: 0, minHeight: 0, width: 34, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <ChevronRight size={22} />
+          </button>
+        </div>
+        {p.toggleLabel && !p.hidden && (
+          <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ marginTop: 10, minHeight: 0, height: 26, padding: '0 11px', borderRadius: 13, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <ArrowLeftRight size={12} /> {p.toggleLabel}
+          </button>
         )}
-
-        <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(6px, 1.4dvh, 14px) 0 0` }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: `${HERO}0.82)` }}>
-            {p.balanceLabel ?? 'Total balance'}
-            <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Show accounts" style={{ minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: 'none', background: `${HERO}0.20)`, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              {p.currencyCode} <ChevronDown size={14} />
-            </button>
-            <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: `${HERO}0.9)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
+        {p.hydrated && !p.hasWallet && (
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+            <div style={{ fontSize: 13, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>
+            <ConnectKitButton />
           </div>
-          <div style={{ position: 'relative' }}>
-          <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 6, fontSize: 'clamp(36px, 11vw, 46px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, color: '#fff', ...NUM }}>
-            {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
-          </div>
-            <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-label="Open all accounts" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', minHeight: 0, width: 36, height: 36, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronRight size={28} /></button>
-          </div>
-          {!p.isLoading && !p.hidden && (
-            <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-              {p.subline && <span style={{ fontSize: 13, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</span>}
-              {p.toggleLabel && <button onClick={p.onToggleCurrency} className="nan-home-hit" aria-label={p.toggleLabel} style={{ minHeight: 0, height: 26, padding: '0 11px', borderRadius: 13, border: `1px solid ${HERO}0.35)`, background: 'transparent', color: '#fff', fontFamily: F, fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <ArrowLeftRight size={12} /> {p.toggleLabel}
-              </button>}
-            </div>
-          )}
-          {p.hydrated && !p.hasWallet && (
-            <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <div style={{ fontSize: 13, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>
-              <ConnectKitButton />
-            </div>
-          )}
-        </section>
+        )}
       </div>
 
       {/* Content sheet slides up over the hero */}

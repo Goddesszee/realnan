@@ -19,7 +19,7 @@ import { QRScanModal } from './WalletPage'
 import { AccountCards } from '../home/AccountCards'
 import { AccountsSheet } from '../home/AccountsSheet'
 import { BankAccountsList } from '../home/BankAccountsList'
-import { BANK_CURRENCIES, BANK_TITLES, useProximAccounts } from '../../hooks/useProximAccounts'
+import { BANK_CURRENCIES, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyPage } from '../home/AddMoneyPage'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
@@ -242,12 +242,12 @@ export function HomePage() {
   const onBank = bank !== 'wallet'
   const bankAcct = onBank ? prox.byCode[bank] : undefined
   const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const bankText = bankAcct?.balance !== undefined ? fmt2(bankAcct.balance) : bankAcct ? 'Ready' : prox.verified && bank !== 'NGN' ? 'Unavailable' : 'Not set up'
+  const selText = portfolio.isLoading ? '…' : hidden ? '••••' : onBank ? bankText : `${totalLocalNumber ? currencySymbol(localCcy.code) : '$'}${totalLocalNumber ?? displayTotal}`
+  // Only the selected currency shows its balance; the others show just their code.
   const strip = [
-    { id: 'wallet', label: hidden ? 'Wallet' : `Wallet ${totalLocalNumber ? currencySymbol(localCcy.code) : '$'}${totalLocalNumber ?? displayTotal}` },
-    ...BANK_CURRENCIES.map(code => {
-      const a = prox.byCode[code]
-      return { id: code, label: a && a.balance !== undefined && !hidden ? `${code} ${fmt2(a.balance)}` : code, dim: !a }
-    }),
+    { id: 'wallet', label: bank === 'wallet' ? `Wallet ${selText}` : 'Wallet' },
+    ...BANK_CURRENCIES.map(code => ({ id: code, label: bank === code ? `${code} ${selText}` : code, dim: !prox.byCode[code] })),
   ]
   const goBankSetup = () => { setAccountsOpen(false); setActiveView('accounts') }
 
@@ -259,18 +259,12 @@ export function HomePage() {
         hidden={hidden}
         onToggleHidden={() => setHidden(h => !h)}
         onOpenAccounts={() => setAccountsOpen(true)}
-        isLoading={portfolio.isLoading}
         hasWallet={hasWallet}
         hydrated={hydrated}
-        headline={onBank ? (bankAcct?.balance !== undefined ? fmt2(bankAcct.balance) : bankAcct ? 'Account ready' : prox.verified && bank !== 'NGN' ? 'Not available yet' : 'Not set up') : (totalLocalNumber ?? displayTotal)}
-        symbol={onBank ? '' : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
-        currencyCode={onBank ? 'Accounts' : shownCode}
-        subline={onBank ? null : totalLocalNumber ? `≈ $${displayTotal} USD` : null}
         toggleLabel={onBank ? '' : shownCode !== 'USD' ? 'Show in USD' : `Show in ${LOCAL_CODE}`}
         strip={strip}
         stripSel={bank}
         onStrip={setBank}
-        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : BANK_TITLES[bank]} account` : undefined}
         addLabel={onBank ? 'Fund' : undefined}
         onToggleCurrency={toggleCurrency}
         nanHandle={nanHandle}
