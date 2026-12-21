@@ -1,9 +1,10 @@
 /** One virtual USD card: show details with PIN, top up, freeze, history, close. Card numbers live in memory only and hide after a minute. */
 import { useEffect, useState } from 'react'
-import { CreditCard, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
+import { CardVisual } from './CardVisual'
 import { toast } from 'sonner'
 import { callCustomer, money, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
-import { BDR, Btn, Card, Err, F, Line, MONO, RED, T2, T3, TEXT, errText, field } from './ui'
+import { BDR, Btn, Card, Err, F, Line, MONO, T2, T3, TEXT, errText, field } from './ui'
 
 type Panel = null | 'details' | 'topup' | 'history' | 'close'
 
@@ -48,14 +49,7 @@ export function CardItem({ address, card, test, onChanged }: { address: string; 
 
   return (
     <Card>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(22,119,255,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><CreditCard size={20} /></span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{card.cardName || 'Virtual card'}</div>
-          <div style={{ fontSize: 12, color: frozen ? RED : T3 }}>•••• {card.last4 ?? '----'} · {frozen ? 'Frozen' : card.cardType === 'disposable' ? 'Single use' : 'Active'}</div>
-        </div>
-        <div style={{ fontSize: 16, fontWeight: 700, color: TEXT }}>{money(card.availableUsd)}</div>
-      </div>
+      <CardVisual name={card.cardName} last4={card.last4} balance={card.availableUsd} frozen={frozen} single={card.cardType === 'disposable'} />
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
         <Btn small ghost onClick={() => open('details')}>{details ? <EyeOff size={14} /> : <Eye size={14} />} Details</Btn>

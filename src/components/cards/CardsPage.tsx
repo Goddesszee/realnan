@@ -10,6 +10,7 @@ import { payerAddress } from '../../lib/ramp-fund'
 import { activateCustomer, callCustomer, CustomerError, fetchCustomerStatus, getToken } from '../../lib/proxim-customer'
 import { AccountsTab } from './AccountsTab'
 import { CardsTab } from './CardsTab'
+import { LockedAccounts, LockedCards } from './Locked'
 import { BLUE, BDR, Btn, Card, Err, F, SURF, T2, T3, TEXT, errText, field } from './ui'
 
 type Tab = 'cards' | 'accounts'
@@ -41,6 +42,7 @@ export function CardsPage({ initialTab = 'cards' }: { initialTab?: Tab }) {
   const { address: wagmiAddress } = useAccount()
   const [tab, setTab] = useState<Tab>(initialTab)
   const [state, setState] = useState<'loading' | 'off' | 'setup' | 'ready' | 'locked'>('loading')
+  const [setupOpen, setSetupOpen] = useState(false)
   const [arc, setArc] = useState('')
   const [error, setError] = useState('')
 
@@ -67,28 +69,29 @@ export function CardsPage({ initialTab = 'cards' }: { initialTab?: Tab }) {
       <BackButton from="home" />
       <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', marginBottom: 16 }}>Cards and accounts</div>
 
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+        {([['cards', 'Cards'], ['accounts', 'Accounts']] as const).map(([id, name]) => (
+          <button key={id} onClick={() => setTab(id)} aria-pressed={tab === id}
+            style={{ height: 44, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${tab === id ? BLUE : BDR}`, background: tab === id ? 'rgba(22,119,255,0.10)' : SURF, color: tab === id ? BLUE : T2 }}>{name}</button>
+        ))}
+      </div>
+
       {state === 'loading' && <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
-      {state === 'off' && <Card><div style={{ fontSize: 14, color: T2 }}>Launching soon.</div></Card>}
-      {state === 'locked' && <Card><div style={{ fontSize: 14, color: T2 }}>This wallet was set up on another device. Open this page there.</div></Card>}
-      {state === 'setup' && (
+
+      {state === 'ready' && (tab === 'cards' ? <CardsTab address={address} arc={arc} /> : <AccountsTab address={address} />)}
+
+      {(state === 'off' || state === 'locked' || state === 'setup') && !setupOpen && (
         <>
-          {!address && <Err text="Sign in to set up cards and accounts." />}
+          {state === 'locked' && <Err text="This wallet was set up on another device. Open this page there." />}
           {error && <Err text={error} />}
-          {address && <Setup address={address} onDone={a => { setArc(a); setState('ready') }} />}
+          {!address && <Err text="Sign in to use cards and accounts." />}
+          {tab === 'cards'
+            ? <LockedCards onStart={() => setSetupOpen(true)} label={state === 'off' ? 'Launching soon' : 'Get your card'} disabled={state !== 'setup' || !address} />
+            : <LockedAccounts onStart={() => setSetupOpen(true)} label={state === 'off' ? 'Launching soon' : 'Get my accounts'} disabled={state !== 'setup' || !address} />}
         </>
       )}
 
-      {state === 'ready' && (
-        <>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-            {([['cards', 'Cards'], ['accounts', 'Accounts']] as const).map(([id, name]) => (
-              <button key={id} onClick={() => setTab(id)} aria-pressed={tab === id}
-                style={{ height: 44, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${tab === id ? BLUE : BDR}`, background: tab === id ? 'rgba(22,119,255,0.10)' : SURF, color: tab === id ? BLUE : T2 }}>{name}</button>
-            ))}
-          </div>
-          {tab === 'cards' ? <CardsTab address={address} arc={arc} /> : <AccountsTab address={address} />}
-        </>
-      )}
+      {state === 'setup' && setupOpen && address && <Setup address={address} onDone={a => { setArc(a); setSetupOpen(false); setState('ready') }} />}
     </div>
   )
 }
