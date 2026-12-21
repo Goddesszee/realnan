@@ -44,7 +44,7 @@ export function whenLabel(ts: Date | string | number): string {
 }
 
 /** One transaction line. Used in the balance card and on the full Transactions page. */
-export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean; /** Tighter row for the Home preview: status pill only, no local-currency line. */ compact?: boolean }) {
+export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean; /** Formats the amount in the currency the balance is shown in. */ fmt?: (i: ActivityItem) => string; /** Tighter row for the Home preview: status pill only, no local-currency line. */ compact?: boolean }) {
   const swapLike = item.type === 'swap' || item.type === 'bridge'
   const st = txStatus(item)
   const contacts = useAppStore(s => s.contacts)
@@ -54,13 +54,15 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
   const person = cp ? (contacts.find(c => c.address.toLowerCase() === cp.toLowerCase())?.name ?? (nanName || shortName(cp))) : ''
   const title = person && !swapLike ? `${item.sign === '+' ? 'From' : 'To'} ${person}` : person || label(item)
   const when = whenLabel(item.timestamp)
-  const sub = [label(item), when].join(' · ')
+  // "To …" and "From …" already say what happened, so the line under them is just the date and time (no cut-off text).
+  const sub = person && !swapLike ? when : [label(item), when].join(' · ')
+  const amountText = (fmt ?? formatAmount)(item)
   const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Done'
   return (
     <button
       onClick={onClick}
       className="nan-home-hit"
-      aria-label={`${title}, ${formatAmount(item)}, ${statusText}, ${sub}. Open details`}
+      aria-label={`${title}, ${amountText}, ${statusText}, ${sub}. Open details`}
       style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 10, minHeight: compact ? 50 : 54, padding: compact ? '6px 0' : '7px 0', textAlign: 'left',
         background: 'none', border: 'none', borderTop: divider ? `1px solid ${C.bdr}` : 'none', fontFamily: F, cursor: 'pointer',
@@ -77,7 +79,7 @@ export function TransactionRow({ C, item, onClick, divider, compact }: { C: NanT
       {/* Amount in green or red; the status shows only when it is not done */}
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
         <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: '19px', whiteSpace: 'nowrap', color: swapLike ? C.text : item.sign === '+' ? '#159B59' : '#DC4652', textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
-          {formatAmount(item)}
+          {amountText}
         </span>
         {st !== 'done' && <span style={{ fontSize: 12, lineHeight: '17px', color: C.t2 }}>{statusText}</span>}
       </span>

@@ -16,7 +16,7 @@ function dayLabel(d: Date): string {
 }
 
 /** Full-screen transactions list, opened from "See all" in the balance card. */
-export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanTheme; items: ActivityItem[]; ownAddress?: string; onClose: () => void }) {
+export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: NanTheme; items: ActivityItem[]; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string }) {
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ActivityItem | null>(null)
@@ -90,13 +90,13 @@ export function TransactionsPage({ C, items, ownAddress, onClose }: { C: NanThem
             <section key={g.key} aria-label={g.label} style={{ marginBottom: 14 }}>
               <h2 style={{ margin: '8px 4px 8px', fontSize: 13, fontWeight: 600, color: C.t2 }}>{g.label}</h2>
               <div style={{ ...cardBox(C), padding: '2px 16px', marginBottom: 0 }}>
-                {g.rows.map((i, n) => <TransactionRow key={i.id} C={C} item={i} divider={n > 0} onClick={() => setSelected(i)} />)}
+                {g.rows.map((i, n) => <TransactionRow key={i.id} C={C} fmt={fmt} item={i} divider={n > 0} onClick={() => setSelected(i)} />)}
               </div>
             </section>
           ))}
         </div>
       </div>
-      {selected && <TxDetailSheet C={C} item={selected} ownAddress={ownAddress} onClose={() => setSelected(null)} />}
+      {selected && <TxDetailSheet C={C} item={selected} fmt={fmt} ownAddress={ownAddress} onClose={() => setSelected(null)} />}
     </div>
   )
 }

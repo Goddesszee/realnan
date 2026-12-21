@@ -23,6 +23,10 @@ interface Props {
   rangeLabel: string
   hidden: boolean
   insights: Insight[]
+  /** Totals for the bar under the cards, in dollars, with the net change already formatted. */
+  received?: number
+  spent?: number
+  netText?: string
   /** Shown instead of the cards when this period has no activity. */
   emptyText?: string
 }
@@ -68,7 +72,9 @@ function InsightCard({ insight, hidden }: { C: NanTheme; insight: Insight; hidde
 }
 
 /** Swipeable insight cards for the last 7 days or the current month. Every figure comes from confirmed activity. */
-export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, emptyText }: Props) {
+export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights, emptyText, received = 0, spent = 0, netText }: Props) {
+  const total = received + spent
+  const netUp = received >= spent
   const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
   return (
     <section aria-label="Insights" style={{ marginBottom: 8, fontFamily: F }}>
@@ -107,6 +113,18 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
       >
         {insights.map(i => <InsightCard key={i.id} C={C} insight={i} hidden={hidden} />)}
       </div>
+      )}
+      {total > 0 && !hidden && (
+        <div style={{ marginTop: 12 }}>
+          <div aria-hidden style={{ display: 'flex', height: 8, borderRadius: 4, overflow: 'hidden', background: C.surf2 }}>
+            <span style={{ width: `${(received / total) * 100}%`, background: '#159B59' }} />
+            <span style={{ flex: 1, background: '#DC4652' }} />
+          </div>
+          <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', fontSize: 13, color: C.t2, ...NUM }}>
+            <span>{period === 'week' ? 'This week' : 'This month'}</span>
+            <span style={{ fontWeight: 600, color: netUp ? '#159B59' : '#DC4652' }}>{netUp ? 'Saved' : 'Overspent'} {netText}</span>
+          </div>
+        </div>
       )}
     </section>
   )

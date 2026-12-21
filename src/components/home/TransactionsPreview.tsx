@@ -7,7 +7,7 @@ const PREVIEW = 3
 const STANDALONE_ROWS = 3
 
 /** Latest transactions inside the balance card, with "See all" opening the full page. */
-export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone }: { C: NanTheme; items: ActivityItem[]; onSeeAll: () => void; onSelect: (i: ActivityItem) => void; standalone?: boolean }) {
+export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone, fmt }: { C: NanTheme; items: ActivityItem[]; onSeeAll: () => void; onSelect: (i: ActivityItem) => void; standalone?: boolean; fmt?: (i: ActivityItem) => string }) {
   const latest = items.slice(0, standalone ? STANDALONE_ROWS : PREVIEW)
   return (
     <section aria-label={standalone ? 'History' : 'Transactions'} style={standalone ? { fontFamily: F } : { paddingTop: 14, borderTop: `1px solid ${C.bdr}`, fontFamily: F }}>
@@ -20,7 +20,7 @@ export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone }
       {latest.length === 0 ? (
         <div style={{ padding: '14px 0 4px', fontSize: 14, color: C.t2 }}>No transactions yet. Payments you send, receive or swap will show up here.</div>
       ) : (
-        latest.map((i, n) => <TransactionRow key={i.id} C={C} compact item={i} divider={n > 0} onClick={() => onSelect(i)} />)
+        latest.map((i, n) => <TransactionRow key={i.id} C={C} compact fmt={fmt} item={i} divider={n > 0} onClick={() => onSelect(i)} />)
       )}
     </section>
   )

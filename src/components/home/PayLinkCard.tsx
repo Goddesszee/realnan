@@ -25,7 +25,8 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
   const payLink = handle ? `https://nanarc.xyz/@${handle}` : ''
 
   const card = {
-    background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: R.card, padding: 14,
+    // Quieter than the history card below it: a soft tint, no border
+    background: C.isDark ? C.surf : '#EEF4FF', border: 'none', borderRadius: R.card, padding: 12,
     marginBottom: GAP, fontFamily: F, boxSizing: 'border-box',
   } as const
   const disc = {

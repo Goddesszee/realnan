@@ -47,6 +47,11 @@ interface Props {
   compactHeadline?: boolean
   /** Bank tabs have no Add money, Send or Trade: those belong to the unified balance. */
   hideActions?: boolean
+  received?: number
+  spent?: number
+  netText?: string
+  /** Formats a transaction amount in the same currency as the balance. */
+  formatTx?: (i: ActivityItem) => string
   /** One button on a bank tab that has no account yet: how to create it. */
   bankAction?: { label: string; onClick: () => void }
   /** Label of the first round action ("Add money", or "Fund" on a bank account). */
@@ -158,12 +163,12 @@ export function HomeCalm(p: Props) {
 
       {/* History */}
       <div style={card}>
-        <TransactionsPreview C={C} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
+        <TransactionsPreview C={C} fmt={p.formatTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
       </div>
 
       {/* Insights come after the history */}
       <div style={{ marginTop: 4 }}>
-        <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} />
+        <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} received={p.received} spent={p.spent} netText={p.netText} />
       </div>
 
       </div>

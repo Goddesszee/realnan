@@ -28,6 +28,7 @@ import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
 import { TransactionsPage } from '../home/TransactionsPage'
 import { TxDetailSheet } from '../home/TxDetailSheet'
+import { formatAmount } from '../home/TransactionRow'
 import { F, currencySymbol } from '../home/shared'
 import '../home/home.css'
 
@@ -215,6 +216,13 @@ export function HomePage() {
     { id: 'income', tone: 'income', label: 'You received', value: money(current.income) },
     { id: 'spend', tone: 'spend', label: 'You spent', value: money(current.expenditure) },
   ]
+  // History uses the same currency as the balance above it, so nothing has to be converted in your head.
+  const fmtTx = (i: ActivityItem) => {
+    const raw = Math.abs(Number(i.amount))
+    if (!totalLocalNumber || !Number.isFinite(raw)) return formatAmount(i)
+    const local = localCcy.localNumber(activityToken(i) === 'EURC' ? raw * eurUsd : raw)
+    return local ? `${i.sign === '+' ? '+' : '−'}${currencySymbol(localCcy.code)}${local}` : formatAmount(i)
+  }
   const recent = useMemo(
     () => [...activity].sort((x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime()),
     [activity],
@@ -257,6 +265,10 @@ export function HomePage() {
         stripSel={bank}
         onStrip={setBank}
         hideActions={onBank}
+        formatTx={fmtTx}
+        received={current.income}
+        spent={current.expenditure}
+        netText={money(Math.abs(current.income - current.expenditure))}
         nanHandle={nanHandle}
         recent={recent}
         insights={insights}
@@ -288,11 +300,11 @@ export function HomePage() {
       {myCodeOpen && <MyCodeSheet C={C} address={address} nanHandle={nanHandle} onClose={() => setMyCodeOpen(false)} />}
 
       {historyOpen && (
-        <TransactionsPage C={C} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
+        <TransactionsPage C={C} fmt={fmtTx} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
       )}
 
       {selectedTx && (
-        <TxDetailSheet C={C} item={selectedTx} ownAddress={address} onClose={() => setSelectedTx(null)} />
+        <TxDetailSheet C={C} item={selectedTx} fmt={fmtTx} ownAddress={address} onClose={() => setSelectedTx(null)} />
       )}
 
       {addMoneyOpen && (
