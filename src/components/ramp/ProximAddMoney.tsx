@@ -22,7 +22,7 @@ const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits
 
 const primary = (disabled?: boolean): React.CSSProperties => ({
   width: '100%', height: 50, borderRadius: 14, border: 'none', background: BLUE, color: '#fff', fontSize: 15, fontWeight: 700, fontFamily: F,
-  opacity: disabled ? 0.45 : 1, cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+  opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
 })
 
 function Line({ k, v, mono, copy }: { k: string; v: string; mono?: boolean; copy?: boolean }) {

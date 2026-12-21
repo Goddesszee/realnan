@@ -15,11 +15,11 @@ export function Mastercard({ width = 54 }: { width?: number }) {
   )
 }
 
-export function CardVisual({ single, frozen, muted }: { single?: boolean; frozen?: boolean; muted?: boolean }) {
+export function CardVisual({ single, frozen }: { single?: boolean; frozen?: boolean; /** Kept for callers; the card looks the same either way. */ muted?: boolean }) {
   return (
     <div style={{
       position: 'relative', overflow: 'hidden', width: '100%', aspectRatio: '1.586', borderRadius: 22, boxSizing: 'border-box', color: '#fff',
-      background: muted ? 'linear-gradient(135deg, #1B1B1F 0%, #2A2A30 100%)' : 'linear-gradient(140deg, #000000 0%, #07070A 50%, #101218 100%)',
+      background: 'linear-gradient(140deg, #000000 0%, #07070A 50%, #101218 100%)',
       border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 14px 30px rgba(0,0,0,0.45)', fontFamily: "'Inter', -apple-system, sans-serif",
     }}>
       {/* NAN blue light sweeping across the card */}

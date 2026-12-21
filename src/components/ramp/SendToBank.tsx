@@ -40,7 +40,7 @@ function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
 function Button({ children, onClick, disabled, ghost }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; ghost?: boolean }) {
   return (
     <button onClick={onClick} disabled={disabled}
-      style={{ width: '100%', height: 50, borderRadius: 14, border: ghost ? `1px solid ${BDR}` : 'none', background: ghost ? SURF : BLUE, color: ghost ? TEXT : '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, opacity: disabled ? 0.45 : 1, cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      style={{ width: '100%', height: 50, borderRadius: 14, border: ghost ? `1px solid ${BDR}` : 'none', background: ghost ? SURF : BLUE, color: ghost ? TEXT : '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       {children}
     </button>
   )

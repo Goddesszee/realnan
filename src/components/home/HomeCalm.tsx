@@ -57,7 +57,7 @@ function Round({ C, Icon, label, onClick, primary }: { C: NanTheme; Icon: Elemen
       <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? C.blue : C.surf, color: primary ? '#fff' : C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? C.blue : C.bdr}`, boxShadow: primary ? `0 4px 12px ${C.blue}55` : C.isDark ? 'none' : '0 2px 6px rgba(16,24,40,0.06)' }}>
         <Icon size={24} strokeWidth={1.8} />
       </span>
-      <span style={{ fontSize: 13.5, fontWeight: primary ? 700 : 500, letterSpacing: '-0.005em', color: primary ? C.text : C.t2, whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: '-0.005em', color: C.text, whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -84,7 +84,7 @@ export function HomeCalm(p: Props) {
                 const on = it.id === p.stripSel
                 return (
                   <button key={it.id} role="tab" aria-selected={on} onClick={() => p.onStrip?.(it.id)} className="nan-home-hit"
-                    style={{ flexShrink: 0, minHeight: 0, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: on ? 17 : 14, fontWeight: on ? 700 : 500, letterSpacing: on ? '-0.02em' : 0, opacity: on ? 1 : it.dim ? 0.45 : 0.75, borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, ...NUM }}>
+                    style={{ flexShrink: 0, minHeight: 0, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: on ? 17 : 14, fontWeight: on ? 700 : 500, letterSpacing: on ? '-0.02em' : 0, opacity: on ? 1 : it.dim ? 0.65 : 0.9, borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, ...NUM }}>
                     {it.flag && <span aria-hidden style={{ fontSize: on ? 18 : 15, lineHeight: 1 }}>{it.flag}</span>}
                     {it.label}
                   </button>

@@ -13,7 +13,7 @@ const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', t
 
 function Action({ Icon, label, onClick, disabled }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button onClick={onClick} disabled={disabled} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: '4px 2px', border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.4 : 1, fontFamily: F }}>
+    <button onClick={onClick} disabled={disabled} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: '4px 2px', border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.6 : 1, fontFamily: F }}>
       <span style={{ width: 46, height: 46, borderRadius: 23, background: 'var(--nan-surface2)', color: 'var(--nan-blue)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.9} /></span>
       <span style={{ fontSize: 12.5, color: T2, textAlign: 'center', lineHeight: 1.2 }}>{label}</span>
     </button>
@@ -88,11 +88,11 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
       {/* Actions */}
       <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: '10px 8px 8px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 6, marginBottom: 12 }}>
-        <Action Icon={CreditCard} label="Details" onClick={() => setOpen('details')} disabled={!card} />
-        <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
-        <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} />
-        <Action Icon={ReceiptText} label="Transactions" onClick={() => setOpen('history')} disabled={!card} />
-        <Action Icon={Trash2} label="Close card" onClick={() => setOpen('close')} disabled={!card} />
+        <Action Icon={CreditCard} label="Details" onClick={() => setOpen(card ? 'details' : 'new')} />
+        <Action Icon={Plus} label="Top up" onClick={() => setOpen(card ? 'topup' : 'new')} />
+        <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => (card ? void toggleFreeze() : setOpen('new'))} disabled={busy} />
+        <Action Icon={ReceiptText} label="Transactions" onClick={() => setOpen(card ? 'history' : 'new')} />
+        <Action Icon={Trash2} label="Close card" onClick={() => setOpen(card ? 'close' : 'new')} />
         <Action Icon={CirclePlus} label="New card" onClick={() => setOpen('new')} />
       </div>
 
