@@ -8,6 +8,7 @@ export const FRAMED_VIEWS: Record<string, { title: string; noBack?: boolean }> =
   wallet: { title: 'Wallet' },
   send: { title: 'Send money' },
   'send-abroad': { title: 'Send abroad' },
+  verify: { title: 'Verify your identity' },
   'deposit-crypto': { title: 'Deposit crypto' },
   'withdraw-crypto': { title: 'Send to network' },
   receive: { title: 'Receive' },

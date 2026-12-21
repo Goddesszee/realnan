@@ -1,0 +1,207 @@
+/** Identity check for global accounts, payouts and cards: one short step at a time, with a clear Next button. */
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { BadgeCheck, Camera, Check, Loader2 } from 'lucide-react'
+import { callCustomer } from '../../lib/proxim-customer'
+import { useAppStore } from '../../store/appStore'
+import { BDR, BLUE, Err, F, GREEN, SURF, SURF2, T2, T3, TEXT, errText, field } from '../cards/ui'
+import { Setup } from '../cards/Setup'
+import { useCustomer } from '../cards/useCustomer'
+
+const MAX_BYTES = 3 * 1024 * 1024
+const ID_TYPES = [['passport', 'Passport'], ['national_id', 'National ID'], ['drivers_license', "Driver's licence"]] as const
+const PROOF_TYPES = ['Utility bill', 'Bank statement', 'Tenancy agreement', 'Government letter'] as const
+const COUNTRIES = ['NG', 'US', 'GB', 'CA', 'AE', 'GH', 'KE', 'ZA', 'EG', 'TZ', 'UG', 'RW', 'SN', 'CI', 'CM', 'ET', 'MA', 'FR', 'DE', 'ES', 'IT', 'NL', 'IE', 'PT', 'BE', 'CH', 'SE', 'NO', 'DK', 'PL', 'TR', 'IN', 'PK', 'BD', 'CN', 'HK', 'SG', 'MY', 'ID', 'PH', 'TH', 'VN', 'JP', 'KR', 'AU', 'NZ', 'BR', 'MX', 'AR', 'CO', 'CL', 'PE', 'SA', 'QA', 'KW']
+const STEPS = ['About you', 'Address', 'ID document', 'Proof of address'] as const
+
+interface Status { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } } }
+
+const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
+  const r = new FileReader()
+  r.onload = () => resolve(typeof r.result === 'string' ? (r.result.split(',')[1] ?? '') : '')
+  r.onerror = () => reject(new Error('Could not read that file.'))
+  r.readAsDataURL(file)
+})
+
+const Block = ({ title, required, children }: { title: string; required?: boolean; children: ReactNode }) => (
+  <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 18, padding: 16, marginBottom: 12 }}>
+    <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 12 }}>{required && <span style={{ color: '#EF4444', marginRight: 4 }}>*</span>}{title}</div>
+    {children}
+  </div>
+)
+
+const Banner = ({ children }: { children: ReactNode }) => (
+  <div style={{ background: 'rgba(22,119,255,0.10)', borderRadius: 16, padding: '14px 16px', marginBottom: 12, fontSize: 14.5, lineHeight: 1.45, color: T2 }}>{children}</div>
+)
+const Hi = ({ children }: { children: ReactNode }) => <span style={{ color: BLUE, fontWeight: 700 }}>{children}</span>
+
+function Upload({ file, onFile, cta }: { file: File | null; onFile: (f: File | null) => void; cta: string }) {
+  const ref = useRef<HTMLInputElement>(null)
+  return (
+    <div style={{ background: SURF2, borderRadius: 14, minHeight: 150, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 16 }}>
+      {file ? <Check size={30} color={GREEN} /> : <Camera size={30} color={TEXT} />}
+      {file && <div style={{ fontSize: 13.5, color: T2, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</div>}
+      <button type="button" onClick={() => ref.current?.click()} style={{ padding: '10px 20px', borderRadius: 22, border: 'none', background: 'rgba(22,119,255,0.12)', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
+        {file ? 'Change file' : cta}
+      </button>
+      <input ref={ref} type="file" accept="image/jpeg,image/png,application/pdf" aria-label={cta} onChange={e => onFile(e.target.files?.[0] ?? null)} style={{ display: 'none' }} />
+    </div>
+  )
+}
+
+export function VerifyIdentityPage() {
+  const { address, state, error: setupError, ready } = useCustomer()
+  const setActiveView = useAppStore(s => s.setActiveView)
+  const [st, setSt] = useState<Status | null>(null)
+  const [step, setStep] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [f, setF] = useState({ firstName: '', lastName: '', email: '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', proofType: 'Utility bill' })
+  const [idFile, setIdFile] = useState<File | null>(null)
+  const [proofFile, setProofFile] = useState<File | null>(null)
+  const [extra, setExtra] = useState<Record<string, File | null>>({})
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF(p => ({ ...p, [k]: e.target.value }))
+  const names = useMemo(() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }) } catch { return null } }, [])
+
+  const load = useCallback(async () => {
+    try { setSt(await callCustomer<Status>(address, 'global-status')); setError('') } catch (e) { setSt({}); setError(errText(e)) }
+  }, [address])
+  useEffect(() => { if (state === 'ready') { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) } }, [state, load])
+
+  const status = String(st?.kyc?.status ?? 'none').toLowerCase()
+  const approved = /approved|verified|active/.test(status)
+  const waiting = /pending|review|submitted|progress/.test(status)
+  const missing = (st?.kyc?.onboardingProgress?.missingDocuments ?? []).map(m => ({ name: m, key: m.toLowerCase().replace(/[\s-]+/g, '_') }))
+  const uploadable = missing.filter(m => m.key === 'identity' || m.key === 'proof_of_address')
+  const since = new Date(); since.setMonth(since.getMonth() - 3)
+
+  const valid = [
+    !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && f.phoneNumber.replace(/\D/g, '').length >= 7 && !!f.dateOfBirth,
+    f.countryCode.length === 2 && !!f.line1.trim() && !!f.city.trim() && !!f.state.trim(),
+    !!f.idNumber.trim() && !!idFile,
+    !!proofFile,
+  ][step]
+
+  const submit = async () => {
+    if (!idFile || !proofFile) return
+    setBusy(true); setError('')
+    try {
+      if (idFile.size > MAX_BYTES || proofFile.size > MAX_BYTES) throw new Error('A file is too large. Use files under 3 MB.')
+      await callCustomer(address, 'global-kyc-submit', {
+        countryCode: f.countryCode, firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), phoneNumber: f.phoneNumber.trim(), dateOfBirth: f.dateOfBirth,
+        address2: { line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim(), postalCode: f.postalCode.trim() }, idDocument: { type: f.idType, number: f.idNumber.trim() },
+      })
+      await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: proofFile.type, fileBase64: await toBase64(proofFile), submit: false })
+      await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: idFile.type, fileBase64: await toBase64(idFile), submit: true })
+      await load()
+    } catch (e) { setError(errText(e)) }
+    setBusy(false)
+  }
+  const sendDoc = async (key: string) => {
+    const file = extra[key]
+    if (!file) return
+    setBusy(true); setError('')
+    try {
+      if (file.size > MAX_BYTES) throw new Error('That file is too large. Use one under 3 MB.')
+      await callCustomer(address, 'global-kyc-doc', { key, fileType: file.type, fileBase64: await toBase64(file), submit: true })
+      setExtra(p => ({ ...p, [key]: null })); await load()
+    } catch (e) { setError(errText(e)) }
+    setBusy(false)
+  }
+  const next = () => { if (step < STEPS.length - 1) { setStep(step + 1); setError('') } else void submit() }
+
+  const wrap = (children: ReactNode) => <div style={{ fontFamily: F, color: TEXT, paddingBottom: 8 }}>{children}</div>
+  if (state === 'loading' || (state === 'ready' && st === null)) return wrap(<div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>)
+  if (state === 'off') return wrap(<Banner>Identity checks are launching soon.</Banner>)
+  if (state === 'locked') return wrap(<Err text="This wallet was set up on another device. Open this page there." />)
+  if (state === 'setup') return wrap(<>{setupError && <Err text={setupError} />}<Banner>First choose a <Hi>PIN</Hi> for your wallet. Then you can verify your identity.</Banner><Setup address={address} onDone={a => ready(a)} /></>)
+
+  if (approved) return wrap(
+    <div style={{ textAlign: 'center', padding: '36px 8px' }}>
+      <BadgeCheck size={64} color={GREEN} />
+      <div style={{ fontSize: 22, fontWeight: 700, margin: '14px 0 6px' }}>You are verified</div>
+      <div style={{ fontSize: 14.5, color: T2, lineHeight: 1.5, marginBottom: 22 }}>Cards, accounts in other currencies and payouts abroad are now open to you.</div>
+      <button onClick={() => setActiveView('home')} style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Done</button>
+    </div>,
+  )
+
+  if (waiting) return wrap(
+    <>
+      {error && <Err text={error} />}
+      <Banner>We are <Hi>CHECKING</Hi> your details. This usually does not take long, and you can leave this page.</Banner>
+      {missing.length > 0 && <Banner>Still needed: <Hi>{missing.map(m => m.name.replace(/_/g, ' ')).join(', ').toUpperCase()}</Hi></Banner>}
+      {uploadable.map(m => (
+        <Block key={m.key} title={m.key === 'proof_of_address' ? 'Upload proof of address' : 'Upload photo of your ID'} required>
+          <Upload file={extra[m.key] ?? null} onFile={file => setExtra(p => ({ ...p, [m.key]: file }))} cta="Upload document" />
+          <button onClick={() => void sendDoc(m.key)} disabled={busy || !extra[m.key]} style={{ marginTop: 12, width: '100%', height: 48, borderRadius: 24, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600, opacity: busy || !extra[m.key] ? 0.45 : 1, cursor: 'pointer' }}>{busy ? 'Sending…' : 'Send document'}</button>
+        </Block>
+      ))}
+    </>,
+  )
+
+  return wrap(
+    <>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>{STEPS.map((_, i) => <div key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i <= step ? BLUE : SURF2, transition: 'background 0.25s' }} />)}</div>
+      <div style={{ fontSize: 12.5, color: T3, marginBottom: 12 }}>Step {step + 1} of {STEPS.length} · {STEPS[step]}</div>
+      {error && <Err text={error} />}
+
+      {step === 0 && (<>
+        <Banner>Enter your details <Hi>EXACTLY</Hi> as they appear on your ID.</Banner>
+        <Block title="Full name" required>
+          <input value={f.firstName} onChange={set('firstName')} placeholder="First name" aria-label="First name" autoComplete="given-name" style={{ ...field, marginBottom: 10 }} />
+          <input value={f.lastName} onChange={set('lastName')} placeholder="Last name" aria-label="Last name" autoComplete="family-name" style={{ ...field, marginBottom: 0 }} />
+        </Block>
+        <Block title="Contact" required>
+          <input value={f.email} onChange={set('email')} type="email" placeholder="Email" aria-label="Email" autoComplete="email" style={{ ...field, marginBottom: 10 }} />
+          <input value={f.phoneNumber} onChange={set('phoneNumber')} inputMode="tel" placeholder="Phone with country code, e.g. +2348012345678" aria-label="Phone number" autoComplete="tel" style={{ ...field, marginBottom: 0 }} />
+        </Block>
+        <Block title="Date of birth" required><input value={f.dateOfBirth} onChange={set('dateOfBirth')} type="date" aria-label="Date of birth" autoComplete="bday" style={{ ...field, marginBottom: 0 }} /></Block>
+      </>)}
+
+      {step === 1 && (<>
+        <Banner>Use your <Hi>CURRENT RESIDENTIAL ADDRESS</Hi>.</Banner>
+        <Block title="Country" required>
+          <select value={f.countryCode} onChange={set('countryCode')} aria-label="Country" style={{ ...field, marginBottom: 0 }}>
+            {COUNTRIES.map(c => <option key={c} value={c}>{names?.of(c) ?? c}</option>)}
+          </select>
+        </Block>
+        <Block title="Address" required>
+          <input value={f.line1} onChange={set('line1')} placeholder="Street address" aria-label="Address" autoComplete="address-line1" style={{ ...field, marginBottom: 10 }} />
+          <input value={f.city} onChange={set('city')} placeholder="City" aria-label="City" autoComplete="address-level2" style={{ ...field, marginBottom: 10 }} />
+          <input value={f.state} onChange={set('state')} placeholder="State or region" aria-label="State" autoComplete="address-level1" style={{ ...field, marginBottom: 10 }} />
+          <input value={f.postalCode} onChange={set('postalCode')} placeholder="Postal code (optional)" aria-label="Postal code" autoComplete="postal-code" style={{ ...field, marginBottom: 0 }} />
+        </Block>
+      </>)}
+
+      {step === 2 && (<>
+        <Banner>Upload a clear photo of a <Hi>VALID GOVERNMENT ID</Hi>.</Banner>
+        <Block title="Document type" required>
+          <select value={f.idType} onChange={set('idType')} aria-label="ID type" style={{ ...field, marginBottom: 10 }}>{ID_TYPES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+          <input value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...field, marginBottom: 0 }} />
+        </Block>
+        <Block title="Upload ID" required>
+          <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>Should be <b>clear</b> and not expired. JPG, PNG or PDF, under 3 MB.</div>
+          <Upload file={idFile} onFile={setIdFile} cta="Upload ID" />
+        </Block>
+      </>)}
+
+      {step === 3 && (<>
+        <Banner>Please upload a <Hi>PROOF OF ADDRESS</Hi> which has your <Hi>CURRENT RESIDENTIAL ADDRESS</Hi>.</Banner>
+        <Block title="Proof of address" required>
+          <select value={f.proofType} onChange={set('proofType')} aria-label="Document type" style={{ ...field, marginBottom: 0 }}>{PROOF_TYPES.map(t => <option key={t}>{t}</option>)}</select>
+        </Block>
+        <Block title="Upload proof of address" required>
+          <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>Should be <b>clear</b> and dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>
+          <Upload file={proofFile} onFile={setProofFile} cta="Upload proof of residence" />
+        </Block>
+      </>)}
+
+      <div style={{ position: 'sticky', bottom: 0, paddingTop: 10, paddingBottom: 4, background: 'linear-gradient(to top, var(--nan-bg) 70%, transparent)' }}>
+        <button onClick={next} disabled={!valid || busy} style={{ width: '100%', height: 54, borderRadius: 27, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 600, cursor: 'pointer', opacity: !valid || busy ? 0.45 : 1, transition: 'opacity 0.2s' }}>
+          {busy ? 'Sending…' : step === STEPS.length - 1 ? 'Submit' : 'Next'}
+        </button>
+        {step > 0 && <button onClick={() => { setStep(step - 1); setError('') }} style={{ width: '100%', marginTop: 4, height: 38, border: 'none', background: 'transparent', color: T2, fontFamily: F, fontSize: 14, cursor: 'pointer' }}>Previous step</button>}
+        <div style={{ textAlign: 'center', fontSize: 12, color: T3, marginTop: 4 }}>Checked securely by our banking partner.</div>
+      </div>
+    </>,
+  )
+}

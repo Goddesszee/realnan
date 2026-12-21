@@ -3,11 +3,12 @@
  * and help. Anything already on Home or in the bottom bar is left out on purpose.
  */
 import React, { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowLeftRight, AtSign, Camera, ChevronRight, Eye, EyeOff, FileDown, Gift, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
+import { Activity, ArrowLeftRight, AtSign, BadgeCheck, Camera, ChevronRight, Eye, EyeOff, FileDown, Gift, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useNanName } from '../../hooks/useNanName'
+import { useIdentityStatus } from '../../hooks/useIdentityStatus'
 import { pushProfile } from '../../lib/profile-sync'
 import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
@@ -36,6 +37,7 @@ export function ProfilePage() {
 
   const walletAddr = (address ?? auth?.walletAddress ?? auth?.circleWalletAddress ?? '').toLowerCase()
   const portfolio = usePortfolioBalances(address ?? auth?.circleWalletAddress)
+  const identity = useIdentityStatus()
   const isAdmin = ADMIN_ADDRESS !== '' && !!walletAddr && walletAddr === ADMIN_ADDRESS
 
   // The name shown at the top: the name they gave, else their @name, else the part of their email before the @
@@ -160,6 +162,12 @@ export function ProfilePage() {
           {!(nanHandle && shownName === `@${nanHandle.replace(/^@/, '')}`) && <button onClick={() => setActiveView('nan-name')} style={{ marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 10px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', background: nanHandle ? C.blueDim : 'rgba(245,158,11,0.14)', color: nanHandle ? C.blue : '#F59E0B' }}>
             {nanHandle ? <><AtSign size={12} strokeWidth={2.6} />{nanHandle.replace(/^@/, '')}</> : 'Get your Nan name'}
           </button>}
+          {identity !== 'loading' && (
+            <button onClick={() => setActiveView('verify')} aria-label="Identity verification" style={{ marginTop: 4, marginLeft: 0, display: 'flex', alignItems: 'center', gap: 5, padding: 0, border: 'none', background: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', color: identity === 'verified' ? '#159B59' : identity === 'pending' ? '#D97706' : C.t2 }}>
+              {identity === 'verified' ? <BadgeCheck size={14} /> : <ShieldAlert size={14} />}
+              {identity === 'verified' ? 'Verified' : identity === 'pending' ? 'Verification pending' : 'Not verified. Tap to verify'}
+            </button>
+          )}
           {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
         </div>
         <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>

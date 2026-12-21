@@ -69,6 +69,7 @@ const ActivityPage = lazyWithReload('activityPage', () => import('./components/p
 const SettingsPage = lazyWithReload('settingsPage', () => import('./components/pages/SettingsPage').then(m => ({ default: m.SettingsPage })))
 const OnrampPage = lazyWithReload('onrampPage', () => import('./components/pages/OnrampPage').then(m => ({ default: m.OnrampPage })))
 const SendAbroadPage = lazyWithReload('sendAbroadPage', () => import('./components/pages/SendAbroadPage').then(m => ({ default: m.SendAbroadPage })))
+const VerifyIdentityPage = lazyWithReload('verifyIdentityPage', () => import('./components/pages/VerifyIdentityPage').then(m => ({ default: m.VerifyIdentityPage })))
 const DepositCryptoPage = lazyWithReload('depositCryptoPage', () => import('./components/pages/NetworksPage').then(m => ({ default: m.DepositCryptoPage })))
 const WithdrawCryptoPage = lazyWithReload('withdrawCryptoPage', () => import('./components/pages/NetworksPage').then(m => ({ default: m.WithdrawCryptoPage })))
 const FaucetPage = lazyWithReload('faucetPage', () => import('./components/pages/FaucetPage').then(m => ({ default: m.FaucetPage })))
@@ -358,6 +359,7 @@ export default function App() {
         {activeView === 'wallet' && <WalletPage />}
         {activeView === 'send' && <WalletPage initialSubView="send" />}
         {activeView === 'send-abroad' && <SendAbroadPage />}
+        {activeView === 'verify' && <VerifyIdentityPage />}
         {activeView === 'deposit-crypto' && <DepositCryptoPage />}
         {activeView === 'withdraw-crypto' && <WithdrawCryptoPage />}
         {activeView === 'receive' && <WalletPage initialSubView="receive" />}
