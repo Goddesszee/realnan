@@ -102,11 +102,11 @@ export function AdminProxim() {
           You are already verified on Proxim, and Proxim will not verify the same person twice. This connects the wallet you are signed in with to your own Proxim account, so you use NAN without a second check. It replaces any customer account already set up for this wallet. Sending money out still needs your Proxim PIN.
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input style={{ ...input, width: 190 }} inputMode="numeric" value={ownerId} onChange={e => setOwnerId(e.target.value.replace(/[^\d-]/g, ''))} placeholder="Proxim user id (optional)" />
+          <input style={{ ...input, width: 190 }} inputMode="text" value={ownerId} onChange={e => setOwnerId(e.target.value.replace(/[^\d.-]/g, ''))} placeholder="Proxim user id (optional)" />
           <button style={btn} disabled={busy === 'owner'} onClick={() => void run('owner', async () => {
             let address = ''
             try { address = payerAddress({ address: wagmiAddress }) } catch { return setMsg({ ok: false, text: 'Sign in with your own wallet first.' }) }
-            const r = await call('link-owner', { address, userId: ownerId })
+            const r = await call('link-owner', { address, userId: ownerId.replace(/\.0+$/, '') })
             if (!r.success || typeof r.token !== 'string') return fail(r)
             setToken(address, r.token)
             setMsg({ ok: true, text: 'Linked. Open Home, then Cards or your NGN account: your Proxim account is used.' })
@@ -117,7 +117,7 @@ export function AdminProxim() {
             try { address = payerAddress({ address: wagmiAddress }) } catch { return setMsg({ ok: false, text: 'Sign in with your own wallet first.' }) }
             const r = await call('owner-check', { address })
             if (!r.success) return fail(r)
-            setOwnerInfo(r.linked === false ? 'This wallet is not linked yet. Tap "Link this wallet" first.' : JSON.stringify({ userId: r.userId, naira: r.naira, global: r.global, account: r.account }, null, 1))
+            setOwnerInfo(r.linked === false ? 'This wallet is not linked yet. Tap "Link this wallet" first.' : JSON.stringify({ savedUserId: r.userId, idsOnYourKey: r.keyIds, naira: r.naira, global: r.global, account: r.account, balance: r.balance }, null, 1))
           })}>What does Proxim say?</button>
         </div>
         {ownerInfo && <pre style={{ ...muted, marginTop: 10, whiteSpace: 'pre-wrap', wordBreak: 'break-word', userSelect: 'text' }}>{ownerInfo}</pre>}

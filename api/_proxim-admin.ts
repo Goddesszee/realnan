@@ -36,7 +36,9 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       const address = str(b.address, 42)
       if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return res.status(400).json({ success: false, code: 'bad_address', error: 'Sign in with your own wallet first.' })
       const isId = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v !== 0
-      let userId: number | null = /^-?\d+$/.test(str(b.userId, 20)) ? Number(str(b.userId, 20)) : null
+      // A pasted id such as -2430174323.0 is the same whole number: drop the ".0".
+      const typedId = str(b.userId, 24).replace(/\.0+$/, '')
+      let userId: number | null = /^-?\d+$/.test(typedId) ? Number(typedId) : null
       if (userId === null) {
         // Proxim's key details may name the account that owns the key.
         const me = (await proximRequest<Record<string, unknown>>('/auth/me')).data
@@ -65,8 +67,20 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
         return typeof v === 'string' ? v.slice(0, 60) : v
       }
       const probe = async (path: string) => { try { return slim((await proximRequest(path)).data) } catch (e) { return e instanceof ProximError ? { error: `${e.status} ${e.code}: ${e.message.slice(0, 120)}` } : { error: 'failed' } } }
-      const [naira, global, account] = await Promise.all([probe(`/naira/kyc/status/${uid}`), probe(`/global/kyc/${uid}`), probe(`/naira/virtual-account/${uid}`)])
-      return res.status(200).json({ success: true, linked: true, userId: uid, naira, global, account })
+      const [naira, global, account, balance] = await Promise.all([probe(`/naira/kyc/status/${uid}`), probe(`/global/kyc/${uid}`), probe(`/naira/virtual-account/${uid}`), probe(`/wallets/${uid}/balance`)])
+      // Whole-number ids Proxim itself names for this key, so they can be compared with the saved one.
+      const keyIds: string[] = []
+      try {
+        const walk = (o: unknown, path: string, depth: number) => {
+          if (!o || typeof o !== 'object' || depth > 2) return
+          for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+            if (typeof v === 'number' && Number.isSafeInteger(v) && /id$/i.test(k)) keyIds.push(`${path}${k}=${v}`)
+            else if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, `${path}${k}.`, depth + 1)
+          }
+        }
+        walk((await proximRequest('/auth/me')).data, '', 0)
+      } catch { /* the key check is shown by Test key */ }
+      return res.status(200).json({ success: true, linked: true, userId: uid, naira, global, account, balance, keyIds })
     }
     if (action === 'rates') {
       return res.status(200).json((await proximRequest('/offramp/rates')).data)
