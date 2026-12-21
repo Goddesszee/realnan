@@ -72,7 +72,17 @@ export function AdminProxim() {
             const r = await call('me')
             if (!r.success) return fail(r)
             const c = (r.compliance ?? {}) as { tier?: string; nairaKycStatus?: string; businessKybStatus?: string }
-            setMsg({ ok: true, text: `Key OK (${String(r.environment)}). Tier ${c.tier ?? '?'}, naira KYC ${c.nairaKycStatus ?? '?'}, KYB ${c.businessKybStatus ?? '?'}. Scopes: ${((r.allowedFeatures as string[]) ?? []).join(', ') || 'none'}.` })
+            // Any whole-number id Proxim names for this key (for example the account that owns it), with where it was found.
+            const ids: string[] = []
+            const walk = (o: unknown, path: string, depth: number) => {
+              if (!o || typeof o !== 'object' || depth > 2) return
+              for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+                if (typeof v === 'number' && Number.isSafeInteger(v) && /id$/i.test(k)) ids.push(`${path}${k}: ${v}`)
+                else if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, `${path}${k}.`, depth + 1)
+              }
+            }
+            walk(r, '', 0)
+            setMsg({ ok: true, text: `Key OK (${String(r.environment)}). Tier ${c.tier ?? '?'}, naira KYC ${c.nairaKycStatus ?? '?'}, KYB ${c.businessKybStatus ?? '?'}. Scopes: ${((r.allowedFeatures as string[]) ?? []).join(', ') || 'none'}. ${ids.length ? `Ids Proxim shows: ${ids.join(', ')}.` : 'Proxim shows no account id for this key.'}` })
           })}>Test key</button>
           <button style={btn} disabled={busy === 'ping'} onClick={() => void run('ping', async () => {
             const r = await call('ping')
