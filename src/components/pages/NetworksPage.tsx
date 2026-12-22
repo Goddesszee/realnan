@@ -1,8 +1,8 @@
 /**
  * NetworksPage - deposit crypto, or send USDC out to another blockchain network.
- * Deposit (from Add money): the person picks the network they are sending on. Arc goes to their own NAN wallet; every
- * other network gets an address that lands in their payout wallet (the one behind cards, bank deposits and payouts) as USDC on Arc.
- * Withdraw (from Send money): USDC from that payout wallet to an address on another network, confirmed with the wallet PIN.
+ * Deposit (from Add money): the person picks the network they are sending on and gets an address that lands in their NAN balance (the one
+ * behind cards, bank deposits and payouts) as USDC on Arc.
+ * Withdraw (from Send money): USDC from the NAN balance to an address on another network, confirmed with the PIN.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Copy, Loader2, TriangleAlert } from 'lucide-react'
@@ -27,7 +27,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 }
 
 export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw'; fixedChain?: string }) {
-  const { address, state, error: setupError, ready } = useCustomer()
+  const { address, state, arc, error: setupError, ready } = useCustomer()
   const tab = mode
   const [chooseOpen, setChooseOpen] = useState(mode === 'deposit')
   const [info, setInfo] = useState<DepositInfo | null>(null)
@@ -66,7 +66,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
 
   const isArc = depositNet === 'Arc'
   const isSolana = depositNet === 'Solana'
-  const depositAddr = isArc ? address : isSolana ? info?.solana : info?.evm
+  const depositAddr = isArc ? arc : isSolana ? info?.solana : info?.evm
   const copy = () => {
     if (!depositAddr) return
     navigator.clipboard.writeText(depositAddr).then(() => { setCopied(true); clearTimeout(timer.current); timer.current = setTimeout(() => setCopied(false), 2000) }).catch(() => toast.error('Could not copy'))
@@ -106,7 +106,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
 
   const NETWORKS = [
     { id: 'Solana', note: 'Native USDC on Solana', color: '#14F195' },
-    { id: 'Arc', note: 'Native USDC on Arc, straight to your NAN wallet', color: '#1677FF', isNew: true },
+    { id: 'Arc', note: 'Native USDC on Arc, added to your NAN balance', color: '#1677FF', isNew: true },
     ...EVM_DEPOSIT_CHAINS.map(c => ({ id: c, note: `Native USDC on ${c}`, color: '#627EEA', isNew: false })),
   ]
   const disc = (name: string, color: string) => (
@@ -116,8 +116,8 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
 
   // ── Deposit crypto ────────────────────────────────────────────────────────
   if (tab === 'deposit') {
-    const needsProxim = !!depositNet && !isArc
-    // Only the networks that go through the payments account need it set up. Arc is the person's own wallet.
+    const needsProxim = !!depositNet
+    // Every network pays into the NAN account, so the account must be set up first.
     const gate = needsProxim ? proximGate : null
     return (
       <div style={{ fontFamily: F, color: TEXT }}>
@@ -147,10 +147,10 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
             <div style={{ marginTop: 12 }}><Btn onClick={copy}>{copied ? <><Check size={18} /> Copied</> : <><Copy size={18} /> Copy address</>}</Btn></div>
             <p style={{ margin: '12px 0 0', fontSize: 12.5, lineHeight: 1.5, color: T2 }}>
               {isArc
-                ? 'This is your own NAN wallet on Arc. USDC sent here shows in your balance straight away.'
+                ? 'This is your NAN account on Arc. USDC sent here is added to your NAN balance straight away.'
                 : isSolana
-                  ? 'Credited to your payout wallet as USDC on Arc after a few minutes.'
-                  : `Credited to your payout wallet as USDC on Arc after a few minutes. The same address works on ${info?.evmChains.join(', ')}.`}
+                  ? 'Added to your NAN balance as USDC on Arc after a few minutes.'
+                  : `Added to your NAN balance as USDC on Arc after a few minutes. The same address works on ${info?.evmChains.join(', ')}.`}
             </p>
             {needsProxim && !isSolana && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => void check()} disabled={checking}>{checking ? 'Checking…' : 'I sent it, check now'}</Btn></div>}
           </Card>
@@ -188,7 +188,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
       <Card>
-        <div style={label}>Payout wallet</div>
+        <div style={label}>NAN balance</div>
         <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{bal ? `$${fmt(bal.arc)}` : '-'}</div>
         <div style={{ fontSize: 13, color: T2, marginTop: 2 }}>USDC on Arc{bal && bal.pending > 0 ? ` · $${fmt(bal.pending)} arriving` : ''}{bal && bal.solana > 0 ? ` · $${fmt(bal.solana)} on Solana` : ''}</div>
       </Card>
@@ -214,7 +214,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
               </div>
             )}
             {amount && !amountOk && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>The smallest withdrawal is 0.50 USDC.</div>}
-            {short && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>Your payout wallet has ${fmt(bal?.arc ?? 0)}.</div>}
+            {short && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>Your NAN balance has ${fmt(bal?.arc ?? 0)}.</div>}
             <PinInput value={pin} onChange={setPin} label="Payments PIN" />
             {error && <Err text={error} />}
             <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || short || !/^\d{6}$/.test(pin)}>{busy ? 'Sending…' : `Withdraw to ${chain}`}</Btn>

@@ -20,6 +20,8 @@ export function useProximAccounts(address: string) {
   const [transactions, setTransactions] = useState<BankTx[]>([])
   /** Euro coin held in the Proxim balance. */
   const [balanceEurc, setBalanceEurc] = useState(0)
+  /** USDC that is on Solana or still crossing to Arc: shown as arriving, never as spendable. */
+  const [pendingUsd, setPendingUsd] = useState(0)
   /** What each account holds in its own currency, when Proxim reports it (for example { NGN: 1013 }). */
   const [held, setHeld] = useState<Record<string, number>>({})
   /** True when the last read of the balance failed, so a missing figure is not mistaken for zero. */
@@ -54,9 +56,9 @@ export function useProximAccounts(address: string) {
     const read = async () => {
       const s = await fetchCustomerStatus()
       if (!on || !s.configured || !getToken(address)) return
-      const r = await callCustomer<{ arcUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; transactions?: BankTx[] }>(address, 'balance').catch(() => null)
+      const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; transactions?: BankTx[] }>(address, 'balance').catch(() => null)
       if (!on) return
-      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setHeld(r.byCurrency ?? {}); setTransactions(r.transactions ?? []); setBalanceFailed(false) } else setBalanceFailed(true)
+      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setTransactions(r.transactions ?? []); setBalanceFailed(false) } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
     const id = setInterval(() => { void read() }, 20_000)
@@ -67,5 +69,5 @@ export function useProximAccounts(address: string) {
     return () => { on = false; clearTimeout(t); clearInterval(id); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
   }, [address, tick])
 
-  return { byCode, live, verified, balanceUsd, balanceEurc, held, transactions, balanceFailed, reload: () => setTick(t => t + 1) }
+  return { byCode, live, verified, balanceUsd, balanceEurc, pendingUsd, held, transactions, balanceFailed, reload: () => setTick(t => t + 1) }
 }

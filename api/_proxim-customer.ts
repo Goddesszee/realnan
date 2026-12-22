@@ -388,9 +388,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // account) is only used when there is no dedicated naira account.
         if (acc?.naira?.accountNumber && typeof acc.naira.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
         else if (byCurrency.NGN === undefined && typeof acc?.naira?.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
-        // Every dollar Proxim lists for the account: the reported total, or the parts added up if that is larger. Euro coin is sent apart.
-        const usdc = Math.max(Number(r.totalUsdc ?? 0), Number(r.arcUsdc ?? 0) + Number(r.solanaSplUsdc ?? 0) + Number(r.pendingBridgeUsdc ?? 0))
-        return res.status(200).json({ success: true, arcUsdc: usdc, eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, transactions: transactions.slice(0, 100) })
+        // arcUsdc is the USDC that is on Arc now, which is what a payout, a card or a withdrawal can spend. Money still on Solana or on its way over
+        // is reported apart so it is shown as arriving and never counted as spendable. If Proxim sent no Arc figure it is the total minus those two.
+        const solana = Number(r.solanaSplUsdc ?? 0); const pending = Number(r.pendingBridgeUsdc ?? 0)
+        const usdc = Number.isFinite(Number(r.arcUsdc)) && r.arcUsdc !== undefined ? Number(r.arcUsdc) : Math.max(0, Number(r.totalUsdc ?? 0) - solana - pending)
+        return res.status(200).json({ success: true, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, transactions: transactions.slice(0, 100) })
       }
 
       // naira: identity (BVN / NIN) and the dedicated account

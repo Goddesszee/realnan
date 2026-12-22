@@ -442,3 +442,22 @@ test('linking an existing Proxim user by email code shows their accounts, read-o
   expect((await call({ action: 'link-remove', address: ME, token })).code).toBe(200)
   expect(((await call({ action: 'naira-status', address: ME, token })).body as { verified?: boolean }).verified).not.toBe(true)
 })
+
+test('the balance counts only USDC that is on Arc as spendable and reports the rest as arriving', async () => {
+  store.clear()
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+  globalThis.fetch = (async (url: string) => {
+    const u = String(url)
+    if (u.endsWith('/wallets')) return json({ success: true, userId: -104281, addresses: { arc: ARC } }, 201)
+    if (u.includes('/balance')) return json({ success: true, totalUsdc: 8, arcUsdc: 5, arcEurc: 1.5, solanaSplUsdc: 2, pendingBridgeUsdc: 1 })
+    return json({ success: true })
+  }) as unknown as typeof fetch
+  const a = await call({ action: 'activate', address: ME, pin: '482910' })
+  const token = String(a.body?.token)
+  const r = await call({ action: 'balance', address: ME, token })
+  expect(r.body?.arcUsdc).toBe(5)
+  expect(r.body?.totalUsdc).toBe(8)
+  expect(r.body?.solanaUsdc).toBe(2)
+  expect(r.body?.pendingBridgeUsdc).toBe(1)
+  expect(r.body?.eurc).toBe(1.5)
+})

@@ -22,3 +22,9 @@ Scope: every way money enters or leaves a NAN account, and every place a balance
 - Webhook bodies are undocumented, so events only point at an order that is then re-read from Proxim.
 - Send abroad still needs a funded NAN balance. It cannot take wallet USDC directly.
 - Sole-trader business categories and PIN rotation are not built (see `docs/proxim-integration.md`).
+
+## Providers and other networks (22 Dec 2026)
+- **Naira and bank rails:** Proxim only. No other naira provider exists in the code.
+- **Buying USDC with a card:** Circle Onramp only (`api/circle-services.ts`, `OnrampPage`).
+- **USDC from other networks:** Deposit crypto and Send to network both go through the Proxim account. Every network, Arc included, pays into the NAN balance.
+- **Balance:** `arcUsdc` is USDC on Arc that can be spent. USDC on Solana or still crossing is returned apart (`solanaUsdc`, `pendingBridgeUsdc`, `totalUsdc`) and shown as "on its way".
