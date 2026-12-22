@@ -15,7 +15,7 @@ import { Err, F, T2, TEXT, errText } from './ui'
 import type { CardPinMode } from './PinInput'
 
 type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund' | 'pin'
-const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Unload card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money', pin: 'Change PIN' }
+const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Withdraw from card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money', pin: 'Change PIN' }
 
 function Action({ Icon, label, onClick, disabled }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean }) {
   return (
@@ -129,7 +129,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         {/* Each button does its own job. Without a card, only "New card" is available. */}
         <Action Icon={CreditCard} label="Details" onClick={() => setOpen('details')} disabled={!card} />
         <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
-        <Action Icon={ArrowDownToLine} label="Unload" onClick={() => setOpen('unload')} disabled={!card} />
+        <Action Icon={ArrowDownToLine} label="Withdraw" onClick={() => setOpen('unload')} disabled={!card} />
         <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} />
         <Action Icon={ReceiptText} label="Transactions" onClick={() => setOpen('history')} disabled={!card} />
         <Action Icon={Trash2} label="Close card" onClick={() => setOpen('close')} disabled={!card} />

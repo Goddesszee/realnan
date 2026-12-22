@@ -68,12 +68,18 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
   return (
     <div>
       {error && <Err text={error} />}
+      {card.availableUsd !== undefined && (
+        <div style={{ textAlign: 'center', padding: '4px 0 16px', fontFamily: F }}>
+          <div style={{ fontSize: 12.5, color: T2 }}>On the card</div>
+          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{money(card.availableUsd)}</div>
+        </div>
+      )}
       {pinInput(pinMode, pin, setPin)}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
         try { await act(address, card, 'card-unload', { ...(pinMode === 'owner' ? { pin } : {}), attemptId: attempt.current }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e }
-        attempt.current = ''; toast.success('Moved back to your balance'); onDone()
-      })} disabled={busy || !pinReady(pinMode, pin)}>{busy ? 'Moving…' : 'Unload card'}</Btn>
+        attempt.current = ''; toast.success('Withdrawn to your card wallet'); onDone()
+      })} disabled={busy || !pinReady(pinMode, pin)}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
     </div>
   )
 }

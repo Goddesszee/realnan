@@ -43,10 +43,10 @@ const SEND_TOKENS = [
 type SendToken = typeof SEND_TOKENS[number]
 
 // ── "Transfer to" choices on the mobile Send screen ──────────────────────────
-const SEND_TO_OPTIONS: { id: RecipientMode; title: string; subtitle: string; Icon: typeof AtSign }[] = [
-  { id: 'bank', title: 'Bank account', subtitle: 'Pay a bank account in any currency', Icon: Landmark },
-  { id: 'name', title: 'NAN name', subtitle: 'Send to anyone by their @name', Icon: AtSign },
-  { id: 'address', title: 'Crypto address', subtitle: 'Send USDC or EURC to a wallet on Arc', Icon: Wallet },
+const SEND_TO_OPTIONS: { id: RecipientMode; title: string; Icon: typeof AtSign }[] = [
+  { id: 'bank', title: 'Bank account', Icon: Landmark },
+  { id: 'name', title: 'NAN name', Icon: AtSign },
+  { id: 'address', title: 'Crypto address', Icon: Wallet },
 ]
 
 // ── QR Scanner Modal ──────────────────────────────────────────────────────────
@@ -1151,23 +1151,22 @@ function SendFlow({
       {displayStep === 'recipient' && !picked && (
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text3)', margin: '0 2px 10px' }}>Transfer to</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 'calc(100dvh - 330px)' }}>
-            {SEND_TO_OPTIONS.map(({ id, title, subtitle, Icon }) => (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {SEND_TO_OPTIONS.map(({ id, title, Icon }) => (
               <button
                 key={id}
                 onClick={() => pickMode(id)}
                 style={{
-                  width: '100%', flex: 1, minHeight: 88, display: 'flex', alignItems: 'center', gap: 16, padding: '16px 18px',
-                  textAlign: 'left', borderRadius: 16, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
+                  width: '100%', minHeight: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px',
+                  textAlign: 'left', borderRadius: 14, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
                   cursor: 'pointer', fontFamily: SANS, WebkitTapHighlightColor: 'transparent',
                 }}
               >
-                <span style={{ width: 56, height: 56, borderRadius: 16, flexShrink: 0, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon size={26} aria-hidden />
+                <span style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon size={20} aria-hidden />
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 17, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.01em' }}>{title}</span>
-                  <span style={{ display: 'block', fontSize: 13.5, color: 'var(--nan-text3)', marginTop: 3 }}>{subtitle}</span>
+                  <span style={{ display: 'block', fontSize: 15.5, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.01em' }}>{title}</span>
                 </span>
                 <ChevronRight size={18} color="var(--nan-text3)" aria-hidden />
               </button>

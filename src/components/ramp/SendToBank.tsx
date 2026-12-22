@@ -6,12 +6,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { erc20Abi } from 'viem'
 import { useAccount, useReadContract, useSwitchChain } from 'wagmi'
-import { AlertTriangle, Check, CircleDot, Download, Loader2, Share2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import {
   createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
-  phaseLabel, verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
+  verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -21,7 +21,7 @@ import { RecipientStep } from './RecipientStep'
 import { BankLine, BankLogo } from './BankLogo'
 import { AccountGate } from './AccountGate'
 import { useNanBalance } from './NanBalanceCard'
-import { ReceiptBrand } from '../ui/ReceiptBrand'
+import { TransferReceipt } from './TransferReceipt'
 import { useBankLogos } from '../../lib/bank-logos'
 import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
 import { Btn, Card, Err, field, label } from '../cards/ui'
@@ -34,7 +34,7 @@ import type { WagmiEnv } from '../../lib/agent-exec'
 const F = "'DM Sans', -apple-system, sans-serif"
 const SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
-const RED = '#EF4444', GREEN = '#10B981'
+const RED = '#EF4444'
 const ACTIVE_KEY = 'nan_ramp_active'
 const ARC_ID = 5042
 
@@ -62,8 +62,10 @@ function receiptOf(o: RampOrder): ReceiptData {
     description: `Sent to ${o.accountName} · ${o.bankName || 'Bank'}`,
     rows: [
       { label: 'Date', value: new Date(when).toLocaleString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) },
-      { label: 'Recipient', value: o.accountName },
+      { label: 'Account', value: o.kind === 'business' ? 'Business' : 'Personal' },
+      { label: 'To', value: o.accountName },
       { label: 'Bank', value: `${o.bankName || 'Bank'} ••${o.accountLast4}` },
+      { label: 'They get', value: `₦${fmt(ngn, 2)}` },
       ...(usdc > 0 ? [{ label: 'You paid', value: `$${fmt(usdc, 2)}` }] : [{ label: 'Paid from', value: 'Naira account' }]),
       ...(rate ? [{ label: 'Rate', value: `$1 ≈ ₦${fmt(rate, 0)}` }] : []),
       ...(o.paymentReference ? [{ label: 'Bank reference', value: o.paymentReference, mono: true }] : []),
@@ -302,44 +304,12 @@ function SendFlow({ address }: { address: string }) {
 
   // ── tracking ───────────────────────────────────────────────────────────────
   if (stage === 'tracking' && order) {
-    const done = order.phase === 'paid'
-    const bad = order.phase === 'refunded' || order.phase === 'expired' || order.phase === 'refunding' || order.phase === 'failed'
-    const steps = [
-      { t: order.network === 'ngn' ? 'Taken from your naira account' : 'USDC sent from your wallet', on: true },
-      { t: 'Received by our payout partner', on: order.phase !== 'awaiting_deposit' },
-      { t: 'Bank account paid', on: done },
-    ]
-    return shell('Transfer status', reset, (
-      <div>
-        <Card>
-          <ReceiptBrand label="Receipt" />
-          <div style={{ textAlign: 'center', padding: '8px 0 14px' }}>
-            <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: done ? 'rgba(16,185,129,0.12)' : bad ? 'rgba(239,68,68,0.10)' : 'rgba(11,79,224,0.10)' }}>
-              {done ? <Check size={28} color={GREEN} /> : bad ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: TEXT }}>₦{fmt(parseFloat(order.naira), 0)}</div>
-            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{order.network === 'ngn' && order.phase === 'processing' ? 'Sent to your bank. It usually lands within minutes' : phaseLabel(order.phase)}</div>
-          </div>
-          {!bad && steps.map(s => (
-            <div key={s.t} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 14, color: s.on ? TEXT : T3 }}>
-              {s.on ? <Check size={16} color={GREEN} /> : <CircleDot size={16} color={T3} />} {s.t}
-            </div>
-          ))}
-          <div style={{ borderTop: `1px solid ${BDR}`, marginTop: 10, paddingTop: 8 }}>
-            <Row k="To" v={order.accountName} />
-            <BankLine name={order.bankName} code={order.institution} last4={order.accountLast4} />
-            {order.paymentReference && <Row k="Bank reference" v={order.paymentReference} />}
-          </div>
-          {bad && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>If your balance was charged, it is returned automatically. Order number {order.id}</div>}
-        </Card>
-        {done && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
-            <Btn ghost onClick={() => void shareReceipt(receiptOf(order))}><Share2 size={16} /> Share receipt</Btn>
-            <Btn ghost onClick={() => void downloadReceipt(receiptOf(order))}><Download size={16} /> Download</Btn>
-          </div>
-        )}
-        {isFinalPhase(order.phase) && <Btn onClick={reset}>Send another payment</Btn>}
-      </div>
+    const r = receiptOf(order)
+    return shell('Transfer', reset, (
+      <TransferReceipt
+        order={order} rows={r.rows ?? []} amountText={`₦${fmt(parseFloat(order.naira), 2)}`}
+        onShare={() => void shareReceipt(r)} onDownload={() => void downloadReceipt(r)} onDone={reset}
+      />
     ))
   }
 

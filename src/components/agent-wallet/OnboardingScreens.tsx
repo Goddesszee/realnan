@@ -159,7 +159,7 @@ export function EmailScreen({ onBack, onSend, C }: {
       {/* The blue header already has the back arrow; this only shows outside it */}
       <BackButton onBack={onBack} C={C} />
 
-      <AgentGreeting size={Math.min(170, Math.round(window.innerWidth * 0.42))} body="Enter your email below and I will send you a verification code. Your agent gets its own USDC wallet on Arc." />
+      <AgentGreeting size={Math.min(110, Math.round(window.innerWidth * 0.3))} />
 
       {/* Input */}
       <div style={{ position: 'relative', marginBottom: error ? 8 : 12 }}>
@@ -293,30 +293,26 @@ export function VerifyingScreen({ msg, C }: { msg: string; C: ReturnType<typeof 
 // ── SCREEN: Educational intro ─────────────────────────────────────────────────
 
 export function EduScreen({ onSetup, C }: { onSetup: () => void; C: ReturnType<typeof useNanTheme> }) {
+  const tiles = [
+    { Icon: Zap, title: 'Pay for services' },
+    { Icon: Clock, title: 'Automate payments' },
+    { Icon: Shield, title: 'Set spending limits' },
+    { Icon: BarChart3, title: 'Track every payment' },
+  ]
   return (
     <div style={{ fontFamily: F }}>
-      <AgentGreeting body="I can make payments for you from a dedicated wallet, always within the limits you set." />
-
-      <div style={{ marginBottom: 20 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 12 }}>
-          What can you do with an Agent Wallet?
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <FeatureCard Icon={Zap}       title="Pay for Services"    body="Let your agent pay for approved services using USDC." C={C} />
-          <FeatureCard Icon={Clock}     title="Automate Payments"   body="Allow your agent to make authorized payments without manually approving every transaction." C={C} />
-          <FeatureCard Icon={Shield}    title="Set Spending Limits" body="Control how much your agent can spend." C={C} />
-          <FeatureCard Icon={BarChart3} title="Track Every Payment" body="See exactly what your agent paid for, when it happened, and how much was spent." C={C} />
-        </div>
+      <AgentGreeting size={84} />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
+        {tiles.map(({ Icon, title }) => (
+          <div key={title} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', minHeight: 52, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14 }}>
+            <span style={{ width: 30, height: 30, borderRadius: 9, flexShrink: 0, background: 'rgba(11,79,224,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon size={15} color={BLUE} strokeWidth={1.9} />
+            </span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: C.text, lineHeight: 1.25 }}>{title}</span>
+          </div>
+        ))}
       </div>
-
-      <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 16, padding: '16px 18px', marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-          <Shield size={16} color={GREEN} strokeWidth={2} />
-          <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Your money stays under your control</span>
-        </div>
-      </div>
-
-      <PrimaryBtn label="Set Up Agent Wallet" onClick={onSetup} C={C} />
+      <PrimaryBtn label="Set up Agent Wallet" onClick={onSetup} C={C} />
     </div>
   )
 }
@@ -326,34 +322,12 @@ export function EduScreen({ onSetup, C }: { onSetup: () => void; C: ReturnType<t
 export function SetupScreen({ onCreate, C }: { onCreate: () => void; C: ReturnType<typeof useNanTheme> }) {
   return (
     <div style={{ fontFamily: F }}>
-      <div style={{ marginBottom: 24 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', margin: '0 0 8px' }}>
-          Create your wallet
-        </h2>
-      </div>
-
-      <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '4px 18px', marginBottom: 20 }}>
+      <h2 style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', margin: '0 0 12px' }}>Create your wallet</h2>
+      <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '2px 16px', marginBottom: 16 }}>
         <ConfigRow label="Wallet type" value="Agent Wallet" C={C} />
         <ConfigRow label="Currency"    value="USDC"         C={C} />
         <ConfigRow label="Network"     value="Arc"          C={C} />
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '11px 0' }}>
-          <span style={{ fontSize: 13, color: C.t2 }}>Wallet security</span>
-          <span style={{ fontSize: 13, fontWeight: 600, color: C.text, maxWidth: 190, textAlign: 'right', lineHeight: 1.4 }}>
-            Protected by Circle wallet infrastructure
-          </span>
-        </div>
       </div>
-
-      <div style={{ background: 'rgba(11,79,224,0.06)', border: '1px solid rgba(11,79,224,0.15)', borderRadius: 14, padding: '14px 16px', marginBottom: 28 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-          <Wallet size={16} color={BLUE} style={{ flexShrink: 0, marginTop: 1 }} />
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 4 }}>Your main NAN wallet remains separate.</div>
-            <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5 }}>Your Agent Wallet cannot automatically spend from your main NAN balance. You choose when and how much to fund it.</div>
-          </div>
-        </div>
-      </div>
-
       <PrimaryBtn label="Create Agent Wallet" onClick={onCreate} C={C} />
     </div>
   )
