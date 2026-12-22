@@ -25,7 +25,7 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Pro
           <span>
             <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>{BANK_TITLES[code] ?? code}</span>
             <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>
-              {acct.balance === undefined ? 'Account ready' : `Balance ${code} ${acct.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {acct.pending ? 'Being set up by the bank' : acct.balance === undefined ? 'Account ready' : `Balance ${code} ${acct.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </span>
           </span>
         </div>
@@ -33,7 +33,7 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Pro
 
       {acct && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '4px 16px' }}>
-          <div style={{ padding: '10px 0 2px', fontSize: 13, color: C.t2 }}>Send {code} to this account to add money.</div>
+          <div style={{ padding: '10px 0 2px', fontSize: 13, color: C.t2 }}>{acct.pending ? 'This account is not ready to receive money yet.' : `Send ${code} to this account to add money.`}</div>
           {acct.rows.map(([k, v], i) => (
             <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: i ? `1px solid ${C.bdr}` : 'none', fontSize: 14 }}>
               <span style={{ color: C.t2, flexShrink: 0 }}>{k}</span>

@@ -1,7 +1,9 @@
 /** Turns the Proxim naira account and global accounts into one list the Accounts screen can show. */
 import type { GlobalAccount, NairaStatus } from '../../lib/proxim-customer'
 
-export interface Acct { code: string; title: string; balance?: number; rows: Array<[string, string]> }
+export interface Acct { code: string; title: string; balance?: number; rows: Array<[string, string]>
+  /** The bank has not issued the account details yet. */
+  pending?: boolean }
 
 const rows = (pairs: Array<[string, string | undefined]>): Array<[string, string]> => pairs.filter((p): p is [string, string] => !!p[1])
 const TITLES: Record<string, string> = { NGN: 'Naira', USD: 'US dollar', GBP: 'Pound', EUR: 'Euro', CAD: 'Canadian dollar', AED: 'Dirham' }
@@ -14,10 +16,16 @@ export function buildAccounts(naira: NairaStatus | null, global: GlobalAccount[]
   }
   for (const a of global) {
     const code = a.currency.toUpperCase()
-    out.push({
-      code, title: TITLES[code] ?? code, balance: typeof a.balance === 'number' ? a.balance : undefined,
-      rows: rows([['Bank', a.bankName], ['Name', a.beneficiaryName], ['Account number', a.accountNumber], ['Routing number', a.routingNumber], ['Sort code', a.sortCode], ['IBAN', a.iban], ['SWIFT / BIC', a.swiftCode], ...(a.extra ?? []).map(([k, v]): [string, string] => [k, v])]),
-    })
+    const hasDetails = !!(a.accountNumber || a.iban || a.routingNumber || a.sortCode)
+    const pending = !hasDetails && /pend|process|review|creat/i.test(a.status ?? '')
+    const entry: Acct = {
+      code, title: TITLES[code] ?? code, balance: typeof a.balance === 'number' ? a.balance : undefined, pending: pending || undefined,
+      rows: rows([['Bank', a.bankName], ['Name', a.beneficiaryName], ['Account number', a.accountNumber], ['Routing number', a.routingNumber], ['Sort code', a.sortCode], ['IBAN', a.iban], ['SWIFT / BIC', a.swiftCode], ...(a.extra ?? []).map(([k, v]): [string, string] => [k, v]), ...(pending ? [['Status', 'Being set up by the bank. The details appear here once it is ready.'] as [string, string]] : [])]),
+    }
+    // Two accounts for one currency (for example the naira account and a second NGN one): keep the one that has real details.
+    const at = out.findIndex(o => o.code === code)
+    if (at === -1) out.push(entry)
+    else if (out[at].pending && !entry.pending) out[at] = entry
   }
   return out
 }

@@ -116,7 +116,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
               const bal = a.balance ?? amounts?.[code] ?? (code === 'NGN' ? nairaBalance : undefined)
               return (
                 <Row key={code} C={C} icon={flag(code)} title={`${code} · ${BANK_TITLES[code]}`} onClick={() => onOpenAccount(code)}
-                  sub={bal === undefined ? 'Account ready' : 'Account balance'}
+                  sub={a.pending ? 'Being set up by the bank' : bal === undefined ? 'Account ready' : 'Account balance'}
                   right={bal === undefined ? undefined : mask(`${currencySymbol(code) || `${code} `}${fmt2(bal)}`)} />
               )
             })}

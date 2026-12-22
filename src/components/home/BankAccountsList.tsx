@@ -30,7 +30,7 @@ export function BankAccountsList({ C, byCode, open, onChanged, verified, onOpen 
               <span style={{ width: 40, height: 40, borderRadius: 20, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>{currencyFlag(code)}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 16, fontWeight: 600, lineHeight: 1.3 }}>{code} · {BANK_TITLES[code]}</span>
-                <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>{a ? (a.balance === undefined ? 'Account ready' : `${code} ${a.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : code === 'NGN' ? 'Not set up' : verified ? 'Open this account' : 'Verify to get this account'}</span>
+                <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>{a ? (a.pending ? 'Being set up by the bank' : a.balance === undefined ? 'Account ready' : `${code} ${a.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : code === 'NGN' ? 'Not set up' : verified ? 'Open this account' : 'Verify to get this account'}</span>
               </span>
               {isOpen ? <ChevronDown size={18} color={C.t3} /> : a || onOpen ? <ChevronRight size={18} color={C.t3} /> : <span style={{ fontSize: 13, fontWeight: 600, color: C.blue }}>{code === 'NGN' ? 'Set up' : verified ? 'Open' : 'Verify'}</span>}
             </button>

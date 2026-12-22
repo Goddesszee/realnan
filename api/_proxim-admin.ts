@@ -80,10 +80,27 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
         const accs = (data.accounts && typeof data.accounts === 'object' && !Array.isArray(data.accounts) ? data.accounts : data) as Record<string, unknown>
         const meProfile = await proximRequest<Record<string, unknown>>('/auth/me').then(r => r.data).catch(() => null)
         const meBalance = await proximRequest('/wallets/me/balance').then(r => r.data).catch((e: unknown) => ({ error: e instanceof ProximError ? `${e.status} ${e.code}` : 'failed' }))
+        // Every global account in one line each (so a pending or empty one stands out), then what Proxim says when asked about the
+        // naira account, the global accounts and this month's NGN and USD statements: the dashboard balance may be reported there.
+        const globals = Array.isArray(accs.global) ? accs.global : []
+        const oneLine = (g: unknown, i: number) => {
+          const o = g && typeof g === 'object' ? g as Record<string, unknown> : {}
+          const keys = Object.keys(o).filter(k => /balance|available|amount|ledger/i.test(k)).map(k => `${k}=${JSON.stringify(o[k])}`).join(' ')
+          return `global[${i}] ${String(o.currency ?? '?')} ${String(o.accountType ?? '')} status=${String(o.status ?? '?')} number=${o.accountNumber || o.iban ? 'yes' : 'no'} ${keys}`.trim()
+        }
+        const now = new Date()
+        const probeShape = async (label: string, path: string) => {
+          try { return describeShape((await proximRequest(path)).data, label) } catch (e) { return [`${label}: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'failed'}`] }
+        }
         shape = [
-          ...describeShape(accs.naira, 'naira'), ...describeShape(Array.isArray(accs.global) ? accs.global[0] : undefined, 'global[0]'),
+          ...describeShape(accs.naira, 'naira'),
+          ...globals.map(oneLine),
           ...describeShape(meProfile && typeof meProfile === 'object' ? { ...meProfile, accounts: undefined, compliance: undefined } : null, 'me'),
           ...describeShape(meBalance, 'wallets/me/balance'),
+          ...(await probeShape('naira/virtual-account/me', '/naira/virtual-account/me')),
+          ...(await probeShape('global/accounts/me', '/global/accounts/me')),
+          ...(await probeShape('statement NGN', `/global/accounts/${id ?? 'me'}/statements?currency=NGN&year=${now.getUTCFullYear()}&month=${now.getUTCMonth() + 1}`)),
+          ...(await probeShape('statement USD', `/global/accounts/${id ?? 'me'}/statements?currency=USD&year=${now.getUTCFullYear()}&month=${now.getUTCMonth() + 1}`)),
         ]
       } catch (e) { shape = [`outline failed: ${e instanceof Error ? e.message.slice(0, 120) : 'unknown'}`] }
       return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id, balance, held, shape, source, tried })

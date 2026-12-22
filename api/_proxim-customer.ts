@@ -342,7 +342,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'balance': {
         // Read the account the deposits actually land in: for a wallet using the owner's business account (accounts pulled from it), that is the
         // business account, the same one cards and payouts already use. Reading the wallet's own empty account here showed zero.
-        const r = await get<{ totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number }>(`/wallets/${gid}/balance`)
+        type Bal = { totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number }
+        const r = await get<Bal>(`/wallets/${gid}/balance`)
+        // A wallet that also has its own Proxim account (set up before it was linked to the business account) can hold money there too, for example
+        // a deposit sent to the naira account number it was given. Those are two separate balances, so both count.
+        if (String(uid) !== String(gid)) {
+          const own = await get<Bal>(`/wallets/${uid}/balance`).catch(() => null)
+          if (own) for (const k of ['totalUsdc', 'arcUsdc', 'arcEurc', 'solanaSplUsdc', 'pendingBridgeUsdc'] as const) r[k] = Number(r[k] ?? 0) + Number(own[k] ?? 0)
+        }
         // Each account can also hold its own balance (for example the naira account): read those too, from the owner's accounts or this wallet's own.
         const lkb = await loadLinked(address)
         const acc = lkb?.ownerUserId
