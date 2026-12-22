@@ -27,3 +27,8 @@ Because Proxim no longer promises to check a customer PIN, a PIN typed in NAN ma
 - Idempotency-Key on every money-moving POST in Proxim's list, including convert, unload, onramp, savings, capital, payment links.
 - Webhooks: dedupe by delivery id (marked after handling), stale first deliveries refused, all 24 events mark the account changed, payout and withdrawal events update held-naira orders. Screens poll one cheap `changes` value instead of Proxim.
 - New: card unload; admin customer list, rename, freeze / unfreeze, webhook address, replay, sandbox simulator.
+
+## Deploy checklist
+- Vercel environment (Production): `PROXIM_API_KEY`, the Redis variables, and `PROXIM_VA_WITHDRAW` (leave off until the wrong-PIN test).
+- Webhook address at Proxim: `https://<your-domain>/api/proxim-webhook`. Live events only reach a `prx_live_` key.
+- After deploying, send one `developer.ping` (Admin > Proxim > Customers and webhooks) and check the event appears in the events list.
