@@ -279,6 +279,7 @@ test('Global KYC sends the BVN, NIN and gender, calls a Nigerian passport intern
   const base = { action: 'global-kyc-submit', address: ME, token, countryCode: 'NG', firstName: 'Ada', lastName: 'Okafor', email: 'ada@example.com', phoneNumber: '+2348012345678', dateOfBirth: '1992-04-12', gender: 'f', address2: { line1: '12 Marina Rd', city: 'Lagos', state: 'Lagos' }, idDocument: { type: 'passport', number: 'A12345678' } }
   expect((await call({ ...base })).code).toBe(400)
   expect((await call({ ...base, bvn: '123' })).code).toBe(400)
+  expect((await call({ ...base, bvn: '22212345678' })).code).toBe(400)
   expect((await call({ ...base, bvn: '22212345678', nin: '12' })).code).toBe(400)
   expect((await call({ ...base, bvn: '22212345678', nin: '12345678901' })).code).toBe(200)
   const sent = calls.filter(c => c.url.endsWith('/global/kyc')).at(-1)
@@ -345,3 +346,19 @@ test('getting the naira account retries a "Customer not found" and never reuses 
   expect(keys.length).toBe(2)
   expect(new Set(keys).size).toBe(2)
 }, 10000)
+
+test('when the naira partner has no customer but the global check is approved, the NGN account comes from the global route', async () => {
+  const token = await activate()
+  const posted: string[] = []
+  globalThis.fetch = (async (url: string) => {
+    const u = String(url)
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (u.endsWith('/naira/virtual-account')) return json({ success: false, code: 'http_404', error: 'createCustomerVirtualAccount failed (404): Customer not found' }, 404)
+    if (u.endsWith('/global/kyc/-777')) return json({ success: true, status: 'approved' })
+    if (u.endsWith('/global/accounts')) { posted.push(u); return json({ success: true, account: { currency: 'NGN', accountNumber: '0123456789' } }) }
+    return json({ success: true })
+  }) as unknown as typeof fetch
+  const r = await call({ action: 'naira-account', address: ME, token })
+  expect(r.code).toBe(200)
+  expect(posted.length).toBe(1)
+}, 15000)

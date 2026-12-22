@@ -15,7 +15,7 @@ import { clearDraft, loadDraft, loadDraftFile, saveDraft, saveDraftFile } from '
 
 const MAX_BYTES = 3 * 1024 * 1024
 const ID_TYPES = [['passport', 'Passport'], ['national_id', 'National ID'], ['drivers_license', "Driver's licence"]] as const
-const STEPS = ['About you', 'Address and BVN', 'Documents'] as const
+const STEPS = ['About you', 'Address, BVN and NIN', 'Documents'] as const
 
 interface Status { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } } }
 
@@ -62,7 +62,7 @@ export function VerifyIdentityPage() {
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [f, setF] = useState({ firstName: '', lastName: '', email: useAppStore.getState().auth?.email ?? '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', bvn: '', gender: '' })
+  const [f, setF] = useState({ firstName: '', lastName: '', email: useAppStore.getState().auth?.email ?? '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', bvn: '', nin: '', gender: '' })
   const [idFile, setIdFile] = useState<File | null>(null)
   const [idBack, setIdBack] = useState<File | null>(null)
   const [proofFile, setProofFile] = useState<File | null>(null)
@@ -113,7 +113,7 @@ export function VerifyIdentityPage() {
 
   const valid = [
     !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && fullPhone(f.countryCode, f.phoneNumber).replace(/\D/g, '').length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(f.dateOfBirth) && !!f.gender,
-    f.countryCode.length === 2 && !!f.line1.trim() && !!f.city.trim() && !!f.state.trim() && (!isNg || f.bvn.length === 11),
+    f.countryCode.length === 2 && !!f.line1.trim() && !!f.city.trim() && !!f.state.trim() && (!isNg || (f.bvn.length === 11 && f.nin.length === 11)),
     !!f.idNumber.trim() && !!idFile && !!proofFile,
   ][step]
 
@@ -132,7 +132,7 @@ export function VerifyIdentityPage() {
           await callCustomer(address, 'global-kyc-submit', {
             countryCode: f.countryCode, firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), phoneNumber: fullPhone(f.countryCode, f.phoneNumber), dateOfBirth: f.dateOfBirth,
             address2: { line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim(), postalCode: f.postalCode.trim() }, idDocument: { type: f.idType, number: f.idNumber.trim() },
-            gender: f.gender, ...(isNg ? { bvn: f.bvn } : {}),
+            gender: f.gender, ...(isNg ? { bvn: f.bvn, nin: f.nin } : {}),
           })
         } catch (e) {
           if (/already exists/i.test(errText(e))) throw new Error('This BVN or ID is already registered with our banking partner under another account. Please contact support so we can link it.')
@@ -228,8 +228,9 @@ export function VerifyIdentityPage() {
           <input className="nan-fld" value={f.postalCode} onChange={set('postalCode')} placeholder="Postal code (optional)" aria-label="Postal code" autoComplete="postal-code" style={{ ...fcStyle, marginTop: 8, marginBottom: 0 }} />
         </Block>
         {isNg && (
-          <Block title="BVN" required>
-            <input className="nan-fld" value={f.bvn} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 11); setF(p => ({ ...p, bvn: v })) }} inputMode="numeric" placeholder="11-digit BVN" aria-label="BVN" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
+          <Block title="BVN and NIN" required>
+            <input className="nan-fld" value={f.bvn} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 11); setF(p => ({ ...p, bvn: v })) }} inputMode="numeric" placeholder="11-digit BVN" aria-label="BVN" autoComplete="off" style={{ ...fcStyle, marginBottom: 8 }} />
+            <input className="nan-fld" value={f.nin} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 11); setF(p => ({ ...p, nin: v })) }} inputMode="numeric" placeholder="11-digit NIN" aria-label="NIN" autoComplete="off" style={{ ...fcStyle, marginBottom: 0 }} />
           </Block>
         )}
       </>)}

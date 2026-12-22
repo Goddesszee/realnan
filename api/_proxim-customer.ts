@@ -300,6 +300,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             await new Promise(r => setTimeout(r, 2000))
           }
         }
+        // The naira partner does not know this customer. A person with an approved global identity check can get their NGN account through
+        // the global route instead (Proxim lists NGN there). It is only tried when no naira account could be made, so nobody gets two.
+        if (last instanceof ProximError && last.status === 404 && /customer not found/i.test(last.message)) {
+          try {
+            const kyc = await get<{ status?: string }>(`/global/kyc/${uid}`)
+            if (/approved|verified|active/i.test(String(kyc.status ?? ''))) return res.status(200).json(await post('/global/accounts', { userId: uid, currency: 'NGN' }))
+          } catch { /* fall through to the original message */ }
+        }
         throw last
       }
 
@@ -332,8 +340,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           || !/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth) || !body.address.line1 || !body.address.city || !body.address.state || !body.idDocument.type || !body.idDocument.number) {
           return fail(res, 400, 'bad_request', 'Please fill in every field.')
         }
-        // Nigerian residents must give their BVN (and may give their NIN). Both are 11 digits.
+        // Nigerian residents must give both their BVN and their NIN (11 digits each); Proxim refuses the check without them.
         if (body.countryCode === 'NG' && !/^\d{11}$/.test(bvn)) return fail(res, 400, 'bad_bvn', 'Enter your 11-digit BVN.')
+        if (body.countryCode === 'NG' && !/^\d{11}$/.test(nin)) return fail(res, 400, 'bad_nin', 'Enter your 11-digit NIN.')
         if (bvn && !/^\d{11}$/.test(bvn)) return fail(res, 400, 'bad_bvn', 'Your BVN must be 11 digits.')
         if (nin && !/^\d{11}$/.test(nin)) return fail(res, 400, 'bad_nin', 'Your NIN must be 11 digits.')
         if (!(await allow(`gk:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
