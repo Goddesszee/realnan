@@ -533,6 +533,8 @@ export async function applyHeldPayoutEvent(event: string, data: unknown): Promis
 }
 
 export interface AccountWithdrawArgs {
+  /** Set on the second try, after the naira account refused a bank account that is not in the holder's name: pay from the held naira instead. */
+  rail?: 'global_held_fiat'
   address: string
   kind?: 'personal' | 'business'
   userId: number | string
@@ -587,18 +589,20 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
     }
   } else if (proximEnvironment() === 'live') return bad(503, 'Paying from your naira account is temporarily unavailable. Please try again later.', 'storage_not_configured')
 
+  let heldGlobal = 0
   try {
     // Where does the naira sit? Proxim lists every held pocket with its rail.
     const where = await heldNgnWhere(a.userId)
+    if (where.known) heldGlobal = where.global
     const have = where.va + where.global
     if (where.known && amountNgn > have) { if (kv) await kv.del(`proxim:vaw:attempt:${a.attempt}`).catch(() => undefined); return bad(402, 'Your naira balance does not hold enough for this payout.', 'insufficient_balance') }
     // One smart payout route. The rail is named from where the naira sits, never left on "auto", which could fall through to the person's USDC.
-    const preferRail = where.known && amountNgn > where.va && amountNgn <= where.global ? 'global_held_fiat' : 'naira_virtual_account'
+    const preferRail = a.rail ?? (where.known && amountNgn > where.va && amountNgn <= where.global ? 'global_held_fiat' : 'naira_virtual_account')
     const narration = String(a.memo ?? '').replace(/[^\w .,'#-]/g, '').slice(0, 80)
     // NAN's fee (0.6% of the naira, at most N1,000) rides on the payout as Proxim's markup.
     const r = await withMarkup(nairaMarkupBps(amountNgn), (markupBps, sfx) => proximRequest<Record<string, unknown>>('/payouts/naira', {
       method: 'POST',
-      idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}${sfx}`,
+      idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}${a.rail ? '_g' : ''}${sfx}`,
       body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, accountName: finalName, preferRail, ...(a.pin ? { pin: a.pin } : {}), ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) },
     }))
     const p = r.data
@@ -638,6 +642,11 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
       if (e.status === 0) return bad(504, 'The payment partner took too long to answer. Check your balance before trying again.', e.code)
       if (e.code !== 'invalid_api_key' && /\bpin\b/i.test(`${e.code} ${e.message}`.replace(/_/g, ' '))) return bad(403, 'That PIN is not right.', 'bad_pin')
       if (/insufficient|balance/i.test(`${e.code} ${e.message}`)) return bad(402, 'Your naira account does not hold enough for this payout.', 'insufficient_balance')
+      // The naira account only pays a bank account in the holder's own name. If the money is also held as global naira, pay from that; otherwise say so.
+      if (e.status === 400 && /holder'?s name|account holder|own name|your name/i.test(e.message)) {
+        if (!a.rail && heldGlobal >= amountNgn) return createAccountWithdrawal({ ...a, rail: 'global_held_fiat' })
+        return bad(400, "Your naira account can only pay a bank account in your own name. To pay someone else, send from your USDC balance with Send to bank.", 'own_account_only')
+      }
       if (e.status === 401 || e.status === 403) { console.warn(`[proxim-offramp] withdraw ${e.status} ${e.code}: ${e.message}`); return refused(e, 'Paying from your naira account') }
       return bad(e.status >= 400 && e.status < 500 ? e.status : 502, e.message || 'The payout could not be created. Please try again.', e.code)
     }
