@@ -125,12 +125,14 @@ export function HomePage() {
   const eurPerUsd = useFxRate('EUR'), gbpPerUsd = useFxRate('GBP'), cadPerUsd = useFxRate('CAD'), aedPerUsd = useFxRate('AED')
   const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd])
   const heldUsd = Object.entries(prox.held).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
-  const nairaBalance = prox.held.NGN ?? (prox.balanceUsd !== null && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined)
+  // Proxim can report 0 for the naira account itself while a deposit has already landed in the dollar balance, so a reported 0 never hides it.
+  const usdAsNgn = prox.balanceUsd !== null && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined
+  const nairaBalance = prox.held.NGN && prox.held.NGN > 0 ? prox.held.NGN : (usdAsNgn && usdAsNgn > 0 ? usdAsNgn : prox.held.NGN ?? usdAsNgn)
   // The dollar bank balance and the per-account figures describe the same money, so the larger one counts, never both added.
   const eurcUsd = eurPerUsd ? prox.balanceEurc / eurPerUsd : 0
   const bankUsd = Math.max((prox.balanceUsd ?? 0) + eurcUsd, heldUsd)
   // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else (naira) the dollar balance in naira.
-  const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
+  const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: code === 'NGN' && nairaBalance && nairaBalance > 0 ? nairaBalance : (prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined)) }])), [prox.byCode, prox.held, nairaBalance])
 
   const walletUsdNum = Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
