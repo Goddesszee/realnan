@@ -129,4 +129,4 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - Send to bank screen (`SendToBank`) is now two steps like a bank app: Recipient (account number, Select Bank list with search, name check, Next, Recents with search) then Amount (summary, amount, pay from, note, Review). Header has "History" (`HistoryPage`: all past transfers grouped by day, tap to track). Recents are saved on this device only (`src/lib/bank-recents.ts`), never on the server.
 - Go-live checklist for Proxim: `docs/proxim-go-live.md`. Typography: page titles are 24px/800 with -0.03em tracking (PageShell, Accounts sheet and every `<h1>`), panels are 22px radius with a thin border and no shadow.
 
-<!-- redeploy marker: 2026-12-22 -->
+<!-- redeploy marker: 2026-12-22 retry -->
