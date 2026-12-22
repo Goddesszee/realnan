@@ -36,8 +36,12 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       const address = str(b.address, 42)
       if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return res.status(400).json({ success: false, code: 'bad_address', error: 'Sign in with your own wallet first.' })
       const data = (await proximRequest<Record<string, unknown>>('/accounts/me')).data
-      const stored = await storeLinkedAccounts(kv, address, data, true)
-      return res.status(200).json({ success: true, saved: !!stored, naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: data.developerUserId ?? null })
+      // The business account's own id is what lets this wallet open accounts, send money and issue cards without a second verification.
+      // Proxim's /accounts/me names it; if it does not, use the one typed in the admin box.
+      const typed = Number(String(b.userId ?? '').trim().replace(/\.0+$/, ''))
+      const id = Number.isSafeInteger(Number(data.developerUserId)) && Number(data.developerUserId) !== 0 ? Number(data.developerUserId) : Number.isSafeInteger(typed) && typed !== 0 ? typed : null
+      const stored = await storeLinkedAccounts(kv, address, { ...data, developerUserId: id }, true)
+      return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id })
     }
     if (action === 'link-owner' || action === 'unlink-owner' || action === 'owner-check') {
       // Use the business owner's own Proxim account for one NAN wallet. The admin session has already been checked.
