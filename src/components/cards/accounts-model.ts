@@ -25,6 +25,8 @@ export function buildAccounts(naira: NairaStatus | null, global: GlobalAccount[]
     // Two accounts for one currency (for example the naira account and a second NGN one): an account with details replaces one without, and an empty one never replaces one with details.
     const at = out.findIndex(o => o.code === code)
     if (at === -1) out.push(entry)
+    // The dedicated naira account is the one that pays into the wallet as USDC, so a global NGN account never replaces it.
+    else if (code === 'NGN' && out[at].rows.some(([k]) => k === 'Account number')) continue
     else if (hasDetails || out[at].pending) out[at] = entry
   }
   return out

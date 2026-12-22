@@ -14,3 +14,13 @@ test('a pending account is marked, and never replaces an account that has detail
   expect(ngn).toHaveLength(1)
   expect(ngn[0].rows.find(([k]) => k === 'Account number')?.[1]).toBe('1234567890')
 })
+
+test('the dedicated naira account is kept over a global NGN account', () => {
+  const out = buildAccounts(
+    { virtualAccount: { bankName: 'Nombank MFB', accountNumber: '0011223344', accountName: 'Zara' } } as never,
+    [{ id: '9', currency: 'NGN', bankName: 'NUV', accountNumber: '5566778899', status: 'active' }],
+  )
+  const ngn = out.filter(a => a.code === 'NGN')
+  expect(ngn).toHaveLength(1)
+  expect(ngn[0].rows.find(([k]) => k === 'Bank')?.[1]).toBe('Nombank MFB')
+})
