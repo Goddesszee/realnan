@@ -4,6 +4,8 @@ import { callCustomer, type GlobalAccount } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
 import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
 import { notifyAccountReady } from '../../lib/notify'
+import { useAccountKind } from '../../hooks/useAccountKind'
+import { BusinessKyb } from './BusinessKyb'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
 
 const MAX_BYTES = 3 * 1024 * 1024
@@ -22,6 +24,9 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [extra, setExtra] = useState<Record<string, File | undefined>>({})
+  // A business is checked as a company (documents and a director), so its screens differ from a person's.
+  const [kind] = useAccountKind(address)
+  const business = kind === 'business'
 
   const load = useCallback(async () => {
     try { setSt(await callCustomer<GlobalStatus>(address, 'global-status')); setError('') } catch (e) { setSt({}); setError(errText(e)) }
@@ -38,7 +43,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const missing = st?.kyc?.onboardingProgress?.missingDocuments ?? []
   // Documents Proxim still asks for after the first submit, such as a proof of address.
   const wanted = missing.map(m => ({ name: m, key: m.toLowerCase().replace(/[\s-]+/g, '_') }))
-  const uploadable = wanted.filter(m => m.key === 'identity' || m.key === 'proof_of_address')
+  const uploadable = wanted.filter(m => m.key === 'identity' || m.key === 'proof_of_address' || (business && (m.key === 'certificate_of_incorporation' || m.key === 'memorandum_of_association' || m.key === 'other')))
   const unsupported = wanted.filter(m => !uploadable.includes(m))
   const sendDoc = async (key: string) => {
     const f = extra[key]
@@ -47,7 +52,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
     try {
       if (!isAllowedDoc(f)) throw new Error('Use a JPG, PNG, PDF or Word file.')
       if (f.size > MAX_BYTES) throw new Error('That file is too large. Use one under 3 MB.')
-      await callCustomer(address, 'global-kyc-doc', { key, fileType: docType(f), fileBase64: await toBase64(f), submit: true })
+      await callCustomer(address, business ? 'business-kyb-doc' : 'global-kyc-doc', { key, fileType: docType(f), fileBase64: await toBase64(f), submit: true })
       setExtra(p => ({ ...p, [key]: undefined }))
       await load(); onChanged?.()
     } catch (e) { setError(errText(e)) }
@@ -69,9 +74,11 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const wantCur = (currency ?? '').toUpperCase()
   const hasCur = (st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === wantCur)
 
+  if (business && st !== null && !approved && !waiting) return <><BusinessKyb address={address} onSubmitted={() => { void load(); onChanged?.() }} />{error && <Err text={error} />}</>
+
   return (
     <Card>
-      <div style={label}>Global accounts</div>
+      <div style={label}>{business ? 'Business accounts' : 'Global accounts'}</div>
       {error && <Err text={error} />}
       {st === null && <div style={{ fontSize: 13, color: T3 }}>Loading…</div>}
 
@@ -81,7 +88,14 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
           <Btn onClick={() => void openAccount(wantCur)} disabled={busy}>{busy ? 'Opening…' : `Open ${wantCur} account`}</Btn>
         </>
       )}
-      {approved && !wantCur && (st?.accounts ?? []).length === 0 && <div style={{ fontSize: 13, color: T3 }}>You are verified. Open an account from the Accounts list.</div>}
+      {approved && !wantCur && (
+        <div style={{ marginBottom: 6 }}>
+          <div style={{ fontSize: 13, color: T3, marginBottom: 8 }}>{(st?.accounts ?? []).length === 0 ? (business ? 'Your business is verified. Open an account:' : 'You are verified. Open an account:') : 'Open another account:'}</div>
+          {(business ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED']).filter(c => !(st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === c)).map(c => (
+            <div key={c} style={{ marginBottom: 8 }}><Btn ghost onClick={() => void openAccount(c)} disabled={busy}>{busy ? 'Opening…' : `Open ${c} account`}</Btn></div>
+          ))}
+        </div>
+      )}
       {approved && (st?.accounts ?? []).filter(a => !wantCur || String(a.currency).toUpperCase() === wantCur).map(a => (
         <div key={a.id} style={{ padding: '10px 0', borderTop: '1px solid var(--nan-bdr)' }}>
           <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, fontFamily: F }}>{a.currency}</div>
@@ -101,7 +115,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
           <div style={{ fontSize: 14, color: T2, marginBottom: uploadable.length ? 12 : 0 }}>We are checking your details.{missing.length > 0 ? ` Still needed: ${missing.join(', ').replace(/_/g, ' ')}.` : ''}</div>
           {uploadable.map(m => (
             <div key={m.key} style={{ marginBottom: 10 }}>
-              <label style={{ display: 'block', fontSize: 12, color: T3, marginBottom: 4 }}>{m.key === 'proof_of_address' ? 'Proof of address (utility bill or bank statement, JPG, PNG, PDF or Word, under 3 MB)' : 'Photo of your ID (JPG, PNG, PDF or Word, under 3 MB)'}</label>
+              <label style={{ display: 'block', fontSize: 12, color: T3, marginBottom: 4 }}>{m.key === 'proof_of_address' ? 'Proof of address (utility bill or bank statement, JPG, PNG, PDF or Word, under 3 MB)' : m.key === 'certificate_of_incorporation' ? 'Certificate of incorporation (JPG, PNG, PDF or Word, under 3 MB)' : 'Photo of your ID (JPG, PNG, PDF or Word, under 3 MB)'}</label>
               <input type="file" accept={DOC_ACCEPT} onChange={e => setExtra(p => ({ ...p, [m.key]: e.target.files?.[0] }))} aria-label={m.name} style={{ ...field, padding: 10 }} />
               <Btn onClick={() => void sendDoc(m.key)} disabled={busy || !extra[m.key]}>{busy ? 'Sending…' : 'Upload'}</Btn>
             </div>

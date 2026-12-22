@@ -1,0 +1,46 @@
+/** Move dollars between the person's own personal and business accounts. Approved with the PIN of the account the money leaves. */
+import { useRef, useState } from 'react'
+import { Check } from 'lucide-react'
+import { attemptIsOpen, callCustomer, money, newAttemptId, type AccountKind } from '../../lib/proxim-customer'
+import { Btn, Err, F, GREEN, T2, TEXT, errText, field, label } from './ui'
+import { PinInput } from './PinInput'
+
+export function MoveMoney({ address, kind, onDone }: { address: string; kind: AccountKind; onDone: () => void }) {
+  const [amount, setAmount] = useState('')
+  const [pin, setPin] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [sent, setSent] = useState<number | null>(null)
+  const attempt = useRef(newAttemptId())
+  const to: AccountKind = kind === 'business' ? 'personal' : 'business'
+  const n = Number(amount)
+  const valid = /^\d{1,7}(\.\d{1,2})?$/.test(amount) && n >= 0.5
+
+  const go = async () => {
+    setBusy(true); setError('')
+    try {
+      await callCustomer(address, 'move', { amountUsdc: n, pin, attemptId: attempt.current })
+      setSent(n); setPin(''); attempt.current = newAttemptId(); onDone()
+    } catch (e) {
+      setPin('')
+      // A reply from the server means nothing moved, so the next try gets a new reference. No reply keeps it, so a retry can never move it twice.
+      if (!attemptIsOpen(e)) attempt.current = newAttemptId()
+      setError(errText(e))
+    }
+    setBusy(false)
+  }
+
+  if (sent !== null) {
+    return <div style={{ fontFamily: F, display: 'flex', alignItems: 'center', gap: 8, color: GREEN, fontSize: 15, fontWeight: 600 }}><Check size={18} /> {money(sent)} is on its way to your {to} account.</div>
+  }
+  return (
+    <div style={{ fontFamily: F }}>
+      <div style={{ fontSize: 14, color: T2, marginBottom: 12 }}>From your <b style={{ color: TEXT }}>{kind}</b> account to your <b style={{ color: TEXT }}>{to}</b> account, in dollars. It arrives within a minute.</div>
+      <div style={label}>Amount (USD)</div>
+      <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0.00" aria-label="Amount in dollars" style={{ ...field, fontSize: 22, fontWeight: 700 }} />
+      <PinInput value={pin} onChange={setPin} label={`Enter your ${kind} account PIN`} />
+      {error && <Err text={error} />}
+      <Btn onClick={() => void go()} disabled={busy || !valid || pin.length < 6}>{busy ? 'Moving…' : `Move to ${to}`}</Btn>
+    </div>
+  )
+}

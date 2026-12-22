@@ -16,49 +16,52 @@ function mockProxim(withdraw: { status: number; body: unknown }) {
 beforeEach(() => { calls = []; process.env.PROXIM_API_KEY = 'prx_test_abc123'; process.env.PROXIM_VA_WITHDRAW = 'on' })
 afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY; delete process.env.PROXIM_VA_WITHDRAW })
 
-const base = { address: '0x1111111111111111111111111111111111111111', userId: -104281, pin: '482910', institution: '058', account: '0123456789', bankName: 'GTBank', amountNgn: 15000, attempt: 'a1b2c3d4e5f60718' }
+// Each test gets its own attempt reference: tests in one process may share a fake store, and one attempt reaches Proxim only once.
+let n = 0
+const attempt = () => `attempt${String(++n).padStart(10, '0')}`
+const base = { address: '0x1111111111111111111111111111111111111111', userId: -104281, pin: '482910', institution: '058', account: '0123456789', bankName: 'GTBank', amountNgn: 15000 }
 
 test('is off until PROXIM_VA_WITHDRAW=on, and asks Proxim for nothing while off', async () => {
   delete process.env.PROXIM_VA_WITHDRAW
   mockProxim({ status: 200, body: {} })
-  const out = await createAccountWithdrawal(base)
+  const out = await createAccountWithdrawal({ ...base, attempt: attempt() })
   expect(out.ok).toBe(false)
   expect(calls.length).toBe(0)
 })
 
 test('sends only the documented fields, with one idempotency key per attempt', async () => {
   mockProxim({ status: 200, body: { success: true, reference: 'wd_77', status: 'processing' } })
-  const out = await createAccountWithdrawal(base)
+  const out = await createAccountWithdrawal({ ...base, attempt: 'a1b2c3d4e5f60718' + String(++n) })
   expect(out.ok).toBe(true)
   const send = calls.find(c => c.url.endsWith('/naira/virtual-account/withdraw'))!
   expect(JSON.parse(String(send.init.body))).toEqual({ userId: -104281, amountNgn: 15000, bankCode: '058', accountNumber: '0123456789', pin: '482910' })
-  expect((send.init.headers as Record<string, string>)['Idempotency-Key']).toBe('vaw_nan_-104281_a1b2c3d4e5f60718')
+  expect((send.init.headers as Record<string, string>)['Idempotency-Key']).toBe(`vaw_nan_-104281_a1b2c3d4e5f60718${n}`)
   if (out.ok) { expect(out.order.id.startsWith('vawd_')).toBe(true); expect(out.order.phase).toBe('processing'); expect(out.order.network).toBe('ngn'); expect(out.order.paymentReference).toBe('wd_77'); expect(out.order.accountLast4).toBe('6789') }
 })
 
 test('a reply with no status is shown as processing, never as paid', async () => {
   mockProxim({ status: 200, body: { success: true } })
-  const out = await createAccountWithdrawal(base)
+  const out = await createAccountWithdrawal({ ...base, attempt: attempt() })
   expect(out.ok && out.order.phase).toBe('processing')
 })
 
 test('a reply that says success false is refused', async () => {
   mockProxim({ status: 200, body: { success: false } })
-  expect((await createAccountWithdrawal(base)).ok).toBe(false)
+  expect((await createAccountWithdrawal({ ...base, attempt: attempt() })).ok).toBe(false)
 })
 
 test('under the smallest amount is refused before Proxim moves anything', async () => {
   mockProxim({ status: 200, body: {} })
-  const out = await createAccountWithdrawal({ ...base, amountNgn: 200 })
+  const out = await createAccountWithdrawal({ ...base, amountNgn: 200, attempt: attempt() })
   expect(out.ok).toBe(false)
   expect(calls.some(c => c.url.endsWith('/naira/virtual-account/withdraw'))).toBe(false)
 })
 
 test('wrong PIN and short balance get plain messages', async () => {
   mockProxim({ status: 403, body: { success: false, code: 'invalid_pin', error: 'Invalid PIN' } })
-  const wrong = await createAccountWithdrawal(base)
+  const wrong = await createAccountWithdrawal({ ...base, attempt: attempt() })
   expect(wrong.ok === false && wrong.error).toBe('That PIN is not right.')
   mockProxim({ status: 400, body: { success: false, code: 'insufficient_balance', error: 'Insufficient balance' } })
-  const empty = await createAccountWithdrawal(base)
+  const empty = await createAccountWithdrawal({ ...base, attempt: attempt() })
   expect(empty.ok === false && empty.error).toBe('Your naira account does not hold enough for this payout.')
 })

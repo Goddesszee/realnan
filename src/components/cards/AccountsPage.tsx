@@ -3,20 +3,22 @@
  * and a tap on the balance to open every account. Naira account number and USD, GBP, EUR, CAD, AED accounts come from Proxim.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ChevronRight, LayoutList, Loader2, Plus } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, ChevronRight, LayoutList, Loader2, Plus } from 'lucide-react'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { themeVars } from '../../lib/theme-vars'
 import { callCustomer, type GlobalAccount, type NairaStatus } from '../../lib/proxim-customer'
 import { buildAccounts, formatBalance, type Acct } from './accounts-model'
+import { AccountSwitch } from './AccountSwitch'
 import { GlobalAccounts } from './GlobalAccounts'
+import { MoveMoney } from './MoveMoney'
 import { NairaAccount } from './NairaAccount'
 import { Setup } from './Setup'
 import { Sheet } from './Sheet'
 import { useCustomer } from './useCustomer'
 import { Btn, Err, F, Line } from './ui'
 
-type Open = null | 'all' | 'fund' | 'global'
+type Open = null | 'all' | 'fund' | 'global' | 'move'
 
 function Details({ a }: { a: Acct }) {
   return (
@@ -30,7 +32,8 @@ function Details({ a }: { a: Acct }) {
 export function AccountsPage() {
   const C = useNanTheme()
   const goBack = useGoBack('home')
-  const { address, state, error, ready } = useCustomer()
+  const { address, kind, setKind, state, error, ready } = useCustomer()
+  const business = kind === 'business'
   const [naira, setNaira] = useState<NairaStatus | null>(null)
   const [global, setGlobal] = useState<GlobalAccount[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -40,22 +43,27 @@ export function AccountsPage() {
 
   const load = useCallback(async () => {
     const [n, g] = await Promise.all([
-      callCustomer<NairaStatus>(address, 'naira-status').catch(() => null),
-      callCustomer<{ accounts?: GlobalAccount[] }>(address, 'global-status').then(r => r.accounts ?? []).catch(() => [] as GlobalAccount[]),
+      callCustomer<NairaStatus>(address, 'naira-status', { accountKind: kind }).catch(() => null),
+      callCustomer<{ accounts?: GlobalAccount[] }>(address, 'global-status', { accountKind: kind }).then(r => r.accounts ?? []).catch(() => [] as GlobalAccount[]),
     ])
     setNaira(n); setGlobal(g); setLoaded(true)
-  }, [address])
+  }, [address, kind])
   useEffect(() => { if (state !== 'ready') return; const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [state, load])
+
+  // Another account has other currencies, so the strip starts again at the first one.
+  useEffect(() => { const t = setTimeout(() => { setSel(0); setLoaded(false); setNaira(null); setGlobal([]) }, 0); return () => clearTimeout(t) }, [kind])
 
   const accts = buildAccounts(naira, global)
   const cur = accts[Math.min(sel, Math.max(0, accts.length - 1))]
-  const needNaira = loaded && !naira?.virtualAccount?.accountNumber
+  // A company has no BVN, so its naira account is opened with the other business accounts.
+  const needNaira = loaded && !business && !naira?.virtualAccount?.accountNumber
   const needGlobal = loaded && global.length === 0
 
   return (
     <div style={{ ...themeVars(C), fontFamily: F, margin: '-12px calc(-1 * max(16px, env(safe-area-inset-left))) 0' }}>
       {/* Header: currency strip, balance, actions */}
       <div style={{ background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)', color: '#fff', padding: '14px 16px 26px', borderRadius: '0 0 28px 28px' }}>
+        {state !== 'setup' && state !== 'off' && state !== 'locked' && address && <AccountSwitch kind={kind} onChange={setKind} onDark />}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 }}>
           <button onClick={goBack} aria-label="Back" style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: 'rgba(255,255,255,0.14)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: 18, overflowX: 'auto', scrollbarWidth: 'none' }}>
@@ -78,8 +86,8 @@ export function AccountsPage() {
           <ChevronRight size={30} style={{ position: 'absolute', right: 18, opacity: 0.9 }} />
         </button>
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 70, marginTop: 28 }}>
-          {([['Fund', Plus, 'fund'], ['All accounts', LayoutList, 'all']] as const).map(([label, Icon, to]) => (
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 40, marginTop: 28 }}>
+          {([['Fund', Plus, 'fund'], ['All accounts', LayoutList, 'all'], ['Move', ArrowLeftRight, 'move']] as const).map(([label, Icon, to]) => (
             <button key={label} onClick={() => setOpen(to)} disabled={state !== 'ready' || (to === 'fund' && !cur)} style={{ border: 'none', background: 'transparent', color: '#fff', fontFamily: F, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, opacity: state !== 'ready' || (to === 'fund' && !cur) ? 0.5 : 1 }}>
               <span style={{ width: 62, height: 62, borderRadius: 31, background: 'linear-gradient(145deg, #2D8CFF, #1677FF)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={26} /></span>
               <span style={{ fontSize: 15, opacity: 0.85 }}>{label}</span>
@@ -98,15 +106,16 @@ export function AccountsPage() {
         {state === 'setup' && address && (setupOpen
           ? <Setup address={address} onDone={a => { setSetupOpen(false); ready(a) }} />
           : <Btn onClick={() => setSetupOpen(true)}>Get my accounts</Btn>)}
+        {state === 'business-setup' && address && <Setup address={address} kind="business" onDone={a => ready(a)} />}
         {state === 'ready' && needNaira && <NairaAccount address={address} onChanged={() => void load()} />}
-        {state === 'ready' && needGlobal && <Btn ghost onClick={() => setOpen('global')}>Get USD, GBP and EUR accounts</Btn>}
+        {state === 'ready' && needGlobal && <Btn ghost onClick={() => setOpen('global')}>{business ? 'Get business bank accounts' : 'Get USD, GBP and EUR accounts'}</Btn>}
       </div>
 
       {open === 'all' && (
         <Sheet title="All accounts" onClose={() => setOpen(null)}>
           {accts.length === 0 && <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>No accounts yet.</div>}
           {accts.map((a, i) => <div key={a.code} style={{ borderTop: i ? '1px solid var(--nan-bdr)' : 'none', paddingTop: i ? 10 : 0 }}><Details a={a} /></div>)}
-          {state === 'ready' && needGlobal && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => setOpen('global')}>Get USD, GBP and EUR accounts</Btn></div>}
+          {state === 'ready' && needGlobal && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => setOpen('global')}>{business ? 'Get business bank accounts' : 'Get USD, GBP and EUR accounts'}</Btn></div>}
         </Sheet>
       )}
       {open === 'fund' && cur && (
@@ -115,8 +124,13 @@ export function AccountsPage() {
           <Details a={cur} />
         </Sheet>
       )}
+      {open === 'move' && (
+        <Sheet title="Move money" onClose={() => { setOpen(null); void load() }}>
+          <MoveMoney address={address} kind={kind} onDone={() => void load()} />
+        </Sheet>
+      )}
       {open === 'global' && (
-        <Sheet title="USD, GBP and EUR accounts" onClose={() => { setOpen(null); void load() }}>
+        <Sheet title={business ? 'Business bank accounts' : 'USD, GBP and EUR accounts'} onClose={() => { setOpen(null); void load() }}>
           <GlobalAccounts address={address} />
         </Sheet>
       )}

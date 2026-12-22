@@ -22,6 +22,7 @@ import { Setup } from '../cards/Setup'
 import { Sheet } from '../cards/Sheet'
 import { GlobalAccounts } from '../cards/GlobalAccounts'
 import { useCustomer } from '../cards/useCustomer'
+import { AccountSwitch } from '../cards/AccountSwitch'
 
 type Stage = 'pick' | 'form' | 'review' | 'status'
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -29,7 +30,7 @@ const newAttempt = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${M
 const POPULAR = ['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'GHS', 'KES', 'AED']
 
 export function SendAbroadPage() {
-  const { address, state, arc, error: setupError, ready } = useCustomer()
+  const { address, kind, setKind, state, arc, error: setupError, ready } = useCustomer()
   const setActiveView = useAppStore(s => s.setActiveView)
   const [list, setList] = useState<PayoutCurrency[] | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -151,9 +152,11 @@ export function SendAbroadPage() {
   if (!address) return <Err text="Sign in to send money abroad." />
   if (state === 'locked') return <Err text="This wallet was set up on another device. Open this page there." />
   if (state === 'setup') return <div style={{ fontFamily: F }}>{setupError && <Err text={setupError} />}<Setup address={address} onDone={a => ready(a)} /></div>
+  if (state === 'business-setup') return <div style={{ fontFamily: F }}><AccountSwitch kind={kind} onChange={setKind} /><Setup address={address} kind="business" onDone={a => ready(a)} /></div>
 
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
+      <AccountSwitch kind={kind} onChange={setKind} />
       {test && (
         <div role="status" style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 12, background: 'rgba(245,158,11,0.12)', color: T2, fontSize: 13, lineHeight: 1.45 }}>
           Test mode: payments here are simulated. No real money moves.

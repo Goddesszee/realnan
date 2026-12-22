@@ -1,6 +1,6 @@
 # Personal and Business accounts on NAN: how to build it
 
-Checked against Proxim's docs on 22 Dec 2026 and against the current code. Nothing in this file is built yet.
+Checked against Proxim's docs on 22 Dec 2026. **Built on 22 Dec 2026** (see "What was built" at the end).
 
 ## What Proxim actually supports
 
@@ -52,3 +52,15 @@ Estimated size: about a dozen existing files plus one new KYB screen. Because it
 5. Is the monthly account charge the same for a business customer?
 
 If any answer is no, the recommended model still holds but the business flow narrows (for example, USD/GBP/EUR only).
+
+## What was built
+
+- One NAN wallet, two Proxim customers. Personal keeps its old record. Business is `proxim:cust:<env>:<address>:business`, created with externalId `nanb_<hash>`, its own PIN, and the personal device token (one unlock opens both).
+- Every Proxim call carries `accountKind`. The open account is kept on the device (`useAccountKind`). A call for an unopened business account answers `business_not_set_up`, never the personal account.
+- Business check: `business-kyb-submit`, `business-kyb-doc`, `business-kyb-finalize` (Proxim `/global/kyb`, `/global/kyb/documents`, `/global/kyb/submit`); status is read from `/global/kyb/:userId` into the same shape the person's check uses. Screen: `BusinessKyb`.
+- A business gets NGN through `global-account-open` after the check. BVN, NIN and the naira-account steps are refused for it.
+- `move` sends USDC between the person's two accounts (`POST /transfers`, source PIN, one idempotency key per attempt). Screen: `MoveMoney`, the "Move" button on Accounts.
+- Switch (`AccountSwitch`) on Accounts, Add money, Send to bank, Cards, Send abroad and Other networks. Home stays on the personal account.
+- Transfer history is kept per account (orders carry `kind: "business"`). Linked and owner accounts never apply to a business account.
+- Daily payout limits are still counted per wallet address, so both accounts share one daily allowance.
+- Still to confirm with Proxim (the questions above): the exact KYB body for a customer, whether a director already on a personal check is refused, and the monthly account charge.

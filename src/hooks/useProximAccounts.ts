@@ -1,6 +1,7 @@
 /** Your Proxim bank accounts for the Home page: naira plus USD, EUR, GBP, CAD and AED. Quiet when not set up. */
 import { useEffect, useState } from 'react'
-import { callCustomer, fetchCustomerStatus, getToken, type GlobalAccount, type NairaStatus } from '../lib/proxim-customer'
+import { callCustomer, fetchCustomerStatus, getToken, type AccountKind, type GlobalAccount, type NairaStatus } from '../lib/proxim-customer'
+import { useAccountKind } from './useAccountKind'
 import { buildAccounts, type Acct } from '../components/cards/accounts-model'
 
 /** Every currency the bank accounts support, in the order the strip shows them. */
@@ -9,7 +10,8 @@ export const BANK_TITLES: Record<string, string> = { NGN: 'Naira', USD: 'US doll
 
 export interface BankTx { id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string }
 
-export function useProximAccounts(address: string) {
+/** `only` pins the hook to one account (Home shows the personal account whatever is open elsewhere). Without it the open account is followed. */
+export function useProximAccounts(address: string, only?: AccountKind) {
   const [byCode, setByCode] = useState<Record<string, Acct>>({})
   const [live, setLive] = useState(false)
   /** True once the person's identity check for the global accounts is approved. */
@@ -30,6 +32,17 @@ export function useProximAccounts(address: string) {
   const [balanceFailed, setBalanceFailed] = useState(false)
   /** Bumped by reload() so a freshly created account shows up without leaving the page. */
   const [tick, setTick] = useState(0)
+  /** The account that is open: personal or business. Everything below is that account's own. */
+  const [open] = useAccountKind(address)
+  const kind = only ?? open
+
+  // Switching account clears the other account's figures at once, so one account's money is never shown under the other's name.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setByCode({}); setLive(false); setVerified(false); setBalanceUsd(null); setTransactions([]); setBalanceEurc(0); setPendingUsd(0); setHeld({}); setCanWithdrawNgn(false); setBalanceFailed(false)
+    }, 0)
+    return () => clearTimeout(t)
+  }, [kind])
 
   useEffect(() => {
     if (!address) return
@@ -38,8 +51,8 @@ export function useProximAccounts(address: string) {
       const s = await fetchCustomerStatus()
       if (!on || !s.configured || !getToken(address)) return
       const [n, g] = await Promise.all([
-        callCustomer<NairaStatus>(address, 'naira-status').catch(() => null),
-        callCustomer<{ accounts?: GlobalAccount[]; kyc?: { status?: string } }>(address, 'global-status').catch(() => ({ accounts: [] as GlobalAccount[], kyc: undefined })),
+        callCustomer<NairaStatus>(address, 'naira-status', { accountKind: kind }).catch(() => null),
+        callCustomer<{ accounts?: GlobalAccount[]; kyc?: { status?: string } }>(address, 'global-status', { accountKind: kind }).catch(() => ({ accounts: [] as GlobalAccount[], kyc: undefined })),
       ])
       if (!on) return
       const map: Record<string, Acct> = {}
@@ -49,7 +62,7 @@ export function useProximAccounts(address: string) {
     }
     const t = setTimeout(() => { void run() }, 0)
     return () => { on = false; clearTimeout(t) }
-  }, [address, tick])
+  }, [address, tick, kind])
 
   // The Proxim balance: naira and global deposits all settle into this one dollar balance, so a naira deposit shows up here.
   useEffect(() => {
@@ -58,8 +71,11 @@ export function useProximAccounts(address: string) {
     const read = async () => {
       const s = await fetchCustomerStatus()
       if (!on || !s.configured || !getToken(address)) return
-      const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; canWithdrawNgn?: boolean; transactions?: BankTx[] }>(address, 'balance').catch(() => null)
+      // A business account that is not opened yet has no balance to read. That is not a failure.
+      let notOpened = false
+      const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; canWithdrawNgn?: boolean; transactions?: BankTx[] }>(address, 'balance', { accountKind: kind }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; return null })
       if (!on) return
+      if (notOpened) { setBalanceFailed(false); return }
       if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false) } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
@@ -69,7 +85,7 @@ export function useProximAccounts(address: string) {
     document.addEventListener('visibilitychange', back)
     window.addEventListener('focus', back)
     return () => { on = false; clearTimeout(t); clearInterval(id); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
-  }, [address, tick])
+  }, [address, tick, kind])
 
-  return { byCode, live, verified, canWithdrawNgn, balanceUsd, balanceEurc, pendingUsd, held, transactions, balanceFailed, reload: () => setTick(t => t + 1) }
+  return { kind, byCode, live, verified, canWithdrawNgn, balanceUsd, balanceEurc, pendingUsd, held, transactions, balanceFailed, reload: () => setTick(t => t + 1) }
 }

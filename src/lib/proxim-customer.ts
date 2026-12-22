@@ -23,6 +23,17 @@ export interface NairaStatus {
   virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; status?: string; balanceNgn?: number }
 }
 
+/** A person can have a personal and a business account on one NAN wallet. Which one is open is kept on this device only. */
+export type AccountKind = 'personal' | 'business'
+const KIND_KEY = 'nan_account_kind'
+const kindListeners = new Set<() => void>()
+export const getKind = (address: string): AccountKind => { try { return localStorage.getItem(`${KIND_KEY}:${address.toLowerCase()}`) === 'business' ? 'business' : 'personal' } catch { return 'personal' } }
+export const setKind = (address: string, kind: AccountKind) => {
+  try { if (kind === 'business') localStorage.setItem(`${KIND_KEY}:${address.toLowerCase()}`, 'business'); else localStorage.removeItem(`${KIND_KEY}:${address.toLowerCase()}`) } catch { /* private mode */ }
+  kindListeners.forEach(l => l())
+}
+export const subscribeKind = (l: () => void) => { kindListeners.add(l); return () => { kindListeners.delete(l) } }
+
 const TOKEN_KEY = 'nan_proxim_token'
 const keyFor = (address: string) => `${TOKEN_KEY}:${address.toLowerCase()}`
 
@@ -33,7 +44,8 @@ export const setToken = (address: string, token: string) => { try { if (token) l
 export async function callCustomer<T = Record<string, unknown>>(address: string, action: string, params: Record<string, unknown> = {}): Promise<T> {
   const r = await fetch('/api/proxim-customer', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, address, token: getToken(address), ...params }),
+    // accountKind is the account that is open on this screen; a call can name the other one on purpose.
+    body: JSON.stringify({ action, address, token: getToken(address), accountKind: getKind(address), ...params }),
   })
   const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number }
   if (!r.ok || j.success === false) {
@@ -88,4 +100,16 @@ export interface AccountWithdrawArgs {
 export async function payBankFromNairaAccount<O = Record<string, unknown>>(address: string, a: AccountWithdrawArgs): Promise<O> {
   const j = await callCustomer<{ order: O }>(address, 'naira-withdraw', { ...a })
   return j.order
+}
+
+/** Which accounts this person has set up. Always asked from the personal account, which exists first. */
+export async function fetchKinds(address: string): Promise<{ business: boolean }> {
+  const j = await callCustomer<{ business?: boolean }>(address, 'kinds', { accountKind: 'personal' })
+  return { business: j.business === true }
+}
+
+/** Opens the business account with its own PIN. It uses the same device unlock as the personal account. Returns its Arc address. */
+export async function activateBusiness(address: string, pin: string): Promise<string> {
+  const j = await callCustomer<{ arcAddress: string }>(address, 'activate', { pin, accountKind: 'business' })
+  return j.arcAddress
 }

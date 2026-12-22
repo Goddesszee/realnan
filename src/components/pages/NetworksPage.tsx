@@ -16,6 +16,7 @@ import { NetworkLogo } from '../ui/NetworkLogo'
 import { Setup } from '../cards/Setup'
 import { Sheet } from '../cards/Sheet'
 import { useCustomer } from '../cards/useCustomer'
+import { AccountSwitch } from '../cards/AccountSwitch'
 
 const fmt = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const newAttempt = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/-/g, '').padEnd(16, '0')
@@ -27,7 +28,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 }
 
 export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw'; fixedChain?: string }) {
-  const { address, state, arc, error: setupError, ready } = useCustomer()
+  const { address, kind, setKind, state, arc, error: setupError, ready } = useCustomer()
   const tab = mode
   const [chooseOpen, setChooseOpen] = useState(mode === 'deposit')
   const [info, setInfo] = useState<DepositInfo | null>(null)
@@ -101,6 +102,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
     if (!address) return <Err text="Sign in to use other networks." />
     if (state === 'locked') return <Err text="This wallet was set up on another device. Open this page there." />
     if (state === 'setup') return <div style={{ fontFamily: F }}>{setupError && <Err text={setupError} />}<Setup address={address} onDone={a => ready(a)} /></div>
+    if (state === 'business-setup') return <div style={{ fontFamily: F }}><AccountSwitch kind={kind} onChange={setKind} /><Setup address={address} kind="business" onDone={a => ready(a)} /></div>
     return null
   })()
 
@@ -121,6 +123,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
     const gate = needsProxim ? proximGate : null
     return (
       <div style={{ fontFamily: F, color: TEXT }}>
+        {needsProxim && state === 'ready' && <AccountSwitch kind={kind} onChange={setKind} />}
         <button onClick={() => setChooseOpen(true)} className="nan-home-hit" aria-haspopup="dialog"
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '10px 16px', marginBottom: 14, border: `1px solid ${BDR}`, borderRadius: 18, background: 'var(--nan-surface)', fontFamily: F, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
           {picked ? <NetworkLogo name={picked.id} size={40} /> : disc('?', '#8A94A6')}
@@ -187,6 +190,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   if (proximGate) return proximGate
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
+      {state === 'ready' && <AccountSwitch kind={kind} onChange={setKind} />}
       <Card>
         <div style={label}>NAN balance</div>
         <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{bal ? `$${fmt(bal.arc)}` : '-'}</div>

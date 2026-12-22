@@ -1,0 +1,139 @@
+import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
+
+const store = new Map<string, unknown>()
+// A full enough fake that other test files sharing this process are not hurt by the module mock.
+const fakeKv = {
+  get: async (k: string) => store.get(k) ?? null,
+  set: async (k: string, v: unknown, o?: { nx?: boolean }) => { if (o?.nx && store.has(k)) return null; store.set(k, v); return 'OK' },
+  incr: async (k: string) => { const n = Number(store.get(k) ?? 0) + 1; store.set(k, n); return n },
+  incrbyfloat: async (k: string, by: number) => { const n = Number(store.get(k) ?? 0) + by; store.set(k, n); return n },
+  decr: async (k: string) => { const n = Number(store.get(k) ?? 0) - 1; store.set(k, n); return n },
+  expire: async () => 1,
+  del: async (k: string) => { store.delete(k); return 1 },
+  lpush: async () => 1,
+  ltrim: async () => 'OK',
+  lrange: async () => [],
+}
+mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
+const { handleProximCustomer } = await import('../api/_proxim-customer')
+
+const realFetch = globalThis.fetch
+const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
+const PERSONAL_ARC = '0x2222222222222222222222222222222222222222'
+const BUSINESS_ARC = '0x3333333333333333333333333333333333333333'
+let calls: Array<{ method: string; url: string; headers: Record<string, string>; body?: Record<string, unknown> }> = []
+
+beforeEach(() => {
+  store.clear(); calls = []
+  process.env.PROXIM_API_KEY = 'prx_live_abc123'
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    calls.push({ method: init?.method ?? 'GET', url, headers: (init?.headers ?? {}) as Record<string, string>, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (url.endsWith('/wallets')) {
+      const biz = String(JSON.parse(String(init?.body)).externalId).startsWith('nanb_')
+      return json({ success: true, userId: biz ? -888 : -777, addresses: { arc: biz ? BUSINESS_ARC : PERSONAL_ARC } }, 201)
+    }
+    if (url.endsWith('/global/kyb/-888')) return json({ success: true, status: 'under_review', onboardingProgress: { missingDocuments: ['certificate_of_incorporation'] } })
+    if (url.endsWith('/global/cards/-777')) return json({ success: true, cards: [{ cardId: 'personal_card' }] })
+    if (url.endsWith('/global/cards/-888')) return json({ success: true, cards: [{ cardId: 'business_card' }] })
+    return json({ success: true })
+  }) as unknown as typeof fetch
+})
+afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY })
+
+function call(body: Record<string, unknown>) {
+  const res = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
+  return handleProximCustomer({ method: 'POST', body, headers: {} } as never, res as never).then(() => res)
+}
+const setup = async () => {
+  const token = (await call({ action: 'activate', address: ME, pin: '482910' })).body?.token as string
+  return token
+}
+const openBusiness = async (token: string) => call({ action: 'activate', address: ME, token, accountKind: 'business', pin: '135790' })
+
+test('a business account is a second wallet with its own PIN, opened with the personal device token, and it returns no new token', async () => {
+  const token = await setup()
+  const r = await openBusiness(token)
+  expect(r.code).toBe(200)
+  expect(r.body?.token).toBe('')
+  expect(r.body?.arcAddress).toBe(BUSINESS_ARC)
+  const made = calls.filter(c => c.url.endsWith('/wallets'))
+  expect(made[1].body).toMatchObject({ pin: '135790' })
+  expect(String(made[1].body?.externalId).startsWith('nanb_')).toBe(true)
+  expect(made[0].body?.externalId).not.toBe(made[1].body?.externalId)
+  expect((await openBusiness(token)).code).toBe(409)
+})
+
+test('a business account cannot be opened without the personal account or with the wrong token', async () => {
+  expect((await openBusiness('a'.repeat(64))).code).toBe(401)
+  const token = await setup()
+  expect((await openBusiness('b'.repeat(64))).code).toBe(401)
+  expect((await openBusiness(token)).code).toBe(200)
+})
+
+test('before the business account is opened, business calls say so and never fall back to the personal account', async () => {
+  const token = await setup()
+  const r = await call({ action: 'cards', address: ME, token, accountKind: 'business' })
+  expect(r.code).toBe(404); expect(r.body?.code).toBe('business_not_set_up')
+  expect(calls.some(c => c.url.includes('/global/cards/'))).toBe(false)
+  expect((await call({ action: 'kinds', address: ME, token, accountKind: 'personal' })).body?.business).toBe(false)
+})
+
+test('each account reads its own wallet, and the browser cannot pick the wallet', async () => {
+  const token = await setup(); await openBusiness(token)
+  const p = await call({ action: 'cards', address: ME, token })
+  const b = await call({ action: 'cards', address: ME, token, accountKind: 'business', userId: -777 })
+  expect(JSON.stringify(p.body)).toContain('personal_card')
+  expect(JSON.stringify(b.body)).toContain('business_card')
+  expect((await call({ action: 'kinds', address: ME, token, accountKind: 'personal' })).body?.business).toBe(true)
+})
+
+test('a business is checked as a company, and has no BVN or naira flow', async () => {
+  const token = await setup(); await openBusiness(token)
+  const st = await call({ action: 'global-status', address: ME, token, accountKind: 'business' })
+  expect(calls.some(c => c.url.endsWith('/global/kyb/-888'))).toBe(true)
+  expect(String((st.body?.kyc as Record<string, unknown>).status)).toBe('under_review')
+  for (const action of ['naira-kyc-start', 'naira-account']) expect((await call({ action, address: ME, token, accountKind: 'business', idType: 'BVN', idNumber: '12345678901' })).code).toBe(400)
+  // NGN is allowed for a business (through the global route), and not for a person.
+  expect((await call({ action: 'global-account-open', address: ME, token, accountKind: 'business', currency: 'NGN' })).code).toBe(200)
+  expect(calls.at(-1)?.body).toMatchObject({ userId: -888, currency: 'NGN' })
+  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).code).toBe(400)
+})
+
+test('the business check sends the company and director to Proxim for the business wallet, and refuses a half-filled form', async () => {
+  const token = await setup(); await openBusiness(token)
+  const form = {
+    action: 'business-kyb-submit', address: ME, token, accountKind: 'business', incorporationCountry: 'NG', legalName: 'Zichi Ltd', registrationNumber: 'RC123456', email: 'hi@zichi.co', phoneNumber: '+2348012345678',
+    incorporationYear: 2020, incorporationMonth: 4, address2: { line1: '1 Marina', city: 'Lagos', state: 'Lagos' },
+    officer: { firstName: 'Ada', lastName: 'Obi', email: 'ada@zichi.co', phoneNumber: '+2348012345679', dateOfBirth: '1990-02-03', jobTitle: 'Director', ownershipPercentage: 100 },
+  }
+  expect((await call({ ...form, legalName: '' })).code).toBe(400)
+  expect((await call({ ...form, accountKind: 'personal' })).code).toBe(400)
+  expect((await call(form)).code).toBe(200)
+  const sent = calls.filter(c => c.url.endsWith('/global/kyb')).at(-1)
+  expect(sent?.body).toMatchObject({ userId: -888, legalName: 'Zichi Ltd', registrationNumber: 'RC123456', incorporationYear: 2020, officer: { ownershipPercentage: 100 } })
+  const doc = await call({ action: 'business-kyb-doc', address: ME, token, accountKind: 'business', key: 'certificate_of_incorporation', fileType: 'application/pdf', fileBase64: 'QUJD', submit: true })
+  expect(doc.code).toBe(200)
+  expect(calls.at(-1)?.body).toMatchObject({ userId: -888, key: 'certificate_of_incorporation', submit: true })
+  expect((await call({ action: 'business-kyb-doc', address: ME, token, accountKind: 'business', key: 'made_up', fileType: 'application/pdf', fileBase64: 'QUJD' })).code).toBe(400)
+})
+
+test('moving money goes from the open account to the other account\'s own address, with the source PIN and one key per attempt', async () => {
+  const token = await setup(); await openBusiness(token)
+  const attemptId = 'a1b2c3d4e5f60718'
+  const r = await call({ action: 'move', address: ME, token, accountKind: 'personal', amountUsdc: 25, pin: '482910', attemptId })
+  expect(r.code).toBe(200)
+  const sent = calls.filter(c => c.url.endsWith('/transfers')).at(-1)
+  expect(sent?.body).toMatchObject({ fromUserId: -777, toAddress: BUSINESS_ARC, amountUsdc: 25, pin: '482910' })
+  expect(sent?.headers['Idempotency-Key']).toBe('move_nan_-777_a1b2c3d4e5f60718')
+  const back = await call({ action: 'move', address: ME, token, accountKind: 'business', amountUsdc: 5, pin: '135790', attemptId: 'ffffffffffffffff' })
+  expect(back.code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/transfers')).at(-1)?.body).toMatchObject({ fromUserId: -888, toAddress: PERSONAL_ARC })
+  expect((await call({ action: 'move', address: ME, token, amountUsdc: 0.1, pin: '482910', attemptId })).code).toBe(400)
+})
+
+test('moving money needs the other account to exist', async () => {
+  const token = await setup()
+  const r = await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '482910', attemptId: 'a1b2c3d4e5f60718' })
+  expect(r.code).toBe(404); expect(r.body?.code).toBe('other_not_set_up')
+})

@@ -46,6 +46,8 @@ export interface RampOrder {
   accountLast4: string
   accountName: string
   paymentReference: string | null
+  /** Set to "business" for a payout from the person's business account. Left out for personal ones. */
+  kind?: 'business'
   /** True when Proxim answered from its sandbox: the screen must not send any real USDC. */
   sandbox: boolean
   createdAt: number
@@ -290,6 +292,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
  */
 export interface CustodialPayoutArgs {
   address: string
+  kind?: 'personal' | 'business'
   userId: number | string
   pin: string
   institution: string
@@ -354,7 +357,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
       amountToTransfer: amountUsdc.toFixed(6), amountUsdc: String(amountUsdc),
       naira: String(Math.round(Number(p.estimatedNgn) > 0 ? Number(p.estimatedNgn) : estNgn)), rate: String(Number(p.rate) > 0 ? Number(p.rate) : rate),
       institution: a.institution, bankName: String(a.bankName ?? '').slice(0, 60), accountLast4: a.account.slice(-4), accountName: finalName,
-      paymentReference: null, sandbox, createdAt: now, updatedAt: now,
+      paymentReference: null, ...(a.kind === 'business' ? { kind: 'business' as const } : {}), sandbox, createdAt: now, updatedAt: now,
     }
     await saveOrder(order)
     if (kv) {
@@ -390,6 +393,7 @@ export const ACCOUNT_ORDER_PREFIX = 'vawd_'
 
 export interface AccountWithdrawArgs {
   address: string
+  kind?: 'personal' | 'business'
   userId: number | string
   pin: string
   institution: string
@@ -466,7 +470,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
       network: 'ngn', receiveAddress: '', validUntil: new Date(now + QUOTE_MINUTES() * 60_000).toISOString(),
       amountToTransfer: '0', amountUsdc: '0', naira: String(amountNgn), rate: '0',
       institution: a.institution, bankName: String(a.bankName ?? '').slice(0, 60), accountLast4: a.account.slice(-4), accountName: finalName,
-      paymentReference: ref !== undefined ? String(ref).slice(0, 80) : null, sandbox, createdAt: now, updatedAt: now,
+      paymentReference: ref !== undefined ? String(ref).slice(0, 80) : null, ...(a.kind === 'business' ? { kind: 'business' as const } : {}), sandbox, createdAt: now, updatedAt: now,
     }
     await saveOrder(order)
     if (kv) {

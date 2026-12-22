@@ -7,6 +7,12 @@ const fakeKv = {
   incr: async (k: string) => { const n = Number(store.get(k) ?? 0) + 1; store.set(k, n); return n },
   expire: async () => 1,
   del: async (k: string) => { store.delete(k); return 1 },
+  // Other test files in the same process share this module mock, so it also answers the list and counter calls payouts make.
+  incrbyfloat: async (k: string, by: number) => { const n = Number(store.get(k) ?? 0) + by; store.set(k, n); return n },
+  decr: async (k: string) => { const n = Number(store.get(k) ?? 0) - 1; store.set(k, n); return n },
+  lpush: async () => 1,
+  ltrim: async () => 'OK',
+  lrange: async () => [],
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
 const { handleProximCustomer, normaliseLinked } = await import('../api/_proxim-customer')

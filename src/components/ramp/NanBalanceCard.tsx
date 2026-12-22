@@ -16,15 +16,16 @@ export function useNanBalance(address: string) {
   const usd = prox.balanceUsd
   // Naira held in the person's own naira account. It is spent through its own route, never mixed into the dollar balance above.
   const heldNgn = Math.max(0, Number(prox.held.NGN) || 0)
-  return { usd, heldNgn, canWithdrawNgn: prox.canWithdrawNgn, eurc: prox.balanceEurc, pending: prox.pendingUsd, failed: prox.balanceFailed, ngn: usd !== null && perUsd ? usd * perUsd : null, perUsd, reload: prox.reload, ready: usd !== null }
+  return { kind: prox.kind, usd, heldNgn, canWithdrawNgn: prox.canWithdrawNgn, eurc: prox.balanceEurc, pending: prox.pendingUsd, failed: prox.balanceFailed, ngn: usd !== null && perUsd ? usd * perUsd : null, perUsd, reload: prox.reload, ready: usd !== null }
 }
 
 export function NanBalanceCard({ balance, title = 'NAN balance' }: { balance: ReturnType<typeof useNanBalance>; title?: string }) {
+  const heading = title === 'NAN balance' && balance.kind === 'business' ? 'Business balance' : title
   const { usd, eurc, pending, failed, ngn, heldNgn, reload } = balance
   return (
     <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 18, padding: '16px 18px', marginBottom: 14, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{title}</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{heading}</span>
         <button onClick={reload} aria-label="Refresh balance" style={{ border: 'none', background: 'none', color: T2, cursor: 'pointer', display: 'flex', padding: 4 }}><RefreshCw size={15} /></button>
       </div>
       <div style={{ fontSize: 30, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em', margin: '4px 0 2px' }}>{usd === null ? '…' : ngn !== null ? `₦${fmt(ngn, 0)}` : `$${fmt(usd)}`}</div>

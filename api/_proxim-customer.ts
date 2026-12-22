@@ -15,6 +15,8 @@ import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
 
+/** A NAN wallet can hold two separate Proxim customers: the person's own (personal) and their company (business). */
+type Kind = 'personal' | 'business'
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const PIN = /^\d{4,12}$/
 /** New wallets get a six-digit PIN. Older wallets may still hold a shorter one, so the checks elsewhere stay lenient. */
@@ -23,11 +25,12 @@ const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
 /** The partner's wallet id. It is a number on some replies and text on others, so both are kept as they came. */
-interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number }
+interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
 // A wallet made with a sandbox key does not exist for the live key (Proxim isolates them), so each mode keeps its own records.
-const ckey = (address: string) => `proxim:cust:${proximEnvironment()}:${address.toLowerCase()}`
+// The personal record keeps the key it always had, so nobody is migrated. The business record sits beside it.
+const ckey = (address: string, kind: Kind = 'personal') => `proxim:cust:${proximEnvironment()}:${address.toLowerCase()}${kind === 'business' ? ':business' : ''}`
 const legacyKey = (address: string) => `proxim:cust:${address.toLowerCase()}`
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
@@ -73,11 +76,11 @@ function payoutBase(b: Record<string, unknown>): { railKey: string; targetCurren
   return { railKey, targetCurrency, targetAmountMajor: Number(raw) }
 }
 
-async function load(address: string): Promise<Customer | null> {
+async function load(address: string, kind: Kind = 'personal'): Promise<Customer | null> {
   const kv = getRedis(); if (!kv) return null
-  let raw = await kv.get<unknown>(ckey(address))
+  let raw = await kv.get<unknown>(ckey(address, kind))
   // Records saved before the two modes were separated belong to the sandbox.
-  if (!raw && proximEnvironment() === 'test') raw = await kv.get<unknown>(legacyKey(address))
+  if (!raw && kind === 'personal' && proximEnvironment() === 'test') raw = await kv.get<unknown>(legacyKey(address))
   if (!raw) return null
   return (typeof raw === 'string' ? JSON.parse(raw) : raw) as Customer
 }
@@ -171,6 +174,8 @@ export async function storeLinkedAccounts(kv: { set: (k: string, v: string) => P
   await kv.set(lkey(address), JSON.stringify(l))
   return l
 }
+/** Linked and owner accounts belong to the person's own (personal) wallet. A business account never uses them. */
+const loadLinkedFor = (address: string, kind: Kind) => (kind === 'business' ? Promise.resolve(null) : loadLinked(address))
 async function loadLinked(address: string): Promise<LinkedAccounts | null> {
   const kv = getRedis(); if (!kv) return null
   const raw = await kv.get<unknown>(lkey(address))
@@ -189,15 +194,16 @@ const ID_RETRY_MS = 60_000
  * A miss is retried after a short wait, never on every request.
  */
 async function upgradeId(kv: NonNullable<ReturnType<typeof getRedis>>, address: string, c: Customer): Promise<Customer> {
+  const kind: Kind = c.kind ?? 'personal'
   if (typeof c.userId === 'string') {
     // A wallet saved with an id like "-2430174323.0" is fixed in place.
     const fixed = asId(c.userId)
-    if (typeof fixed === 'number') { c.userId = fixed; await kv.set(ckey(address), JSON.stringify(c)); return c }
+    if (typeof fixed === 'number') { c.userId = fixed; await kv.set(ckey(address, kind), JSON.stringify(c)); return c }
   }
   if (typeof c.userId === 'number') return c
   if (c.idTriedAt && Date.now() - c.idTriedAt < ID_RETRY_MS) return c
   c.idTriedAt = Date.now()
-  const base = `nan_${sha(address.toLowerCase()).slice(0, 24)}`
+  const base = `${kind === 'business' ? 'nanb' : 'nan'}_${sha(address.toLowerCase()).slice(0, 24)}`
   const names = [...new Set([c.externalId ?? '', base].filter(Boolean))]
   let found: number | null = null
 
@@ -225,18 +231,18 @@ async function upgradeId(kv: NonNullable<ReturnType<typeof getRedis>>, address: 
   }
 
   if (found !== null) c.userId = found
-  await kv.set(ckey(address), JSON.stringify(c))
+  await kv.set(ckey(address, kind), JSON.stringify(c))
   return c
 }
 
 /** Fields every action needs the person to prove before it touches their Proxim account. */
-async function authenticate(address: string, token: string): Promise<Customer | null> {
+async function authenticate(address: string, token: string, kind: Kind = 'personal'): Promise<Customer | null> {
   if (!ADDR.test(address) || !TOKEN.test(token)) return null
-  const c = await load(address)
+  const c = await load(address, kind)
   if (!c) return null
   // An older "owner link" pointed this wallet at a business account. NAN keeps every person as their own customer, so such a link is dropped
   // and the person simply sets up normally.
-  if (c.externalId === 'owner') { const kv = getRedis(); if (kv) await kv.del(ckey(address)); return null }
+  if (kind === 'personal' && c.externalId === 'owner') { const kv = getRedis(); if (kv) await kv.del(ckey(address)); return null }
   const a = Buffer.from(sha(token)), b = Buffer.from(c.tokenHash)
   return a.length === b.length && crypto.timingSafeEqual(a, b) ? c : null
 }
@@ -274,6 +280,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   const b = (req.body ?? {}) as Record<string, unknown>
   const action = str(b.action, 40)
   const address = str(b.address, 42)
+  // Which of the person's two accounts this call is for. Anything but "business" is personal, so older clients keep working.
+  const kind: Kind = b.accountKind === 'business' ? 'business' : 'personal'
 
   if (action === 'status') return res.status(200).json({ success: true, configured: proximConfigured(), environment: proximEnvironment() })
   if (!proximConfigured()) return fail(res, 503, 'not_configured', 'This feature is launching soon.')
@@ -287,10 +295,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     const pin = str(b.pin, 12)
     if (!NEW_PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Choose a 6-digit PIN.')
     if (!(await allow(`activate:${address.toLowerCase()}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
-    if (await load(address)) return fail(res, 409, 'already_activated', 'This wallet is already set up on another device. Open this page there, or contact support to move it.')
+    // A business account is added on top of a personal one that is already set up, by someone who holds this device's token.
+    const owner = kind === 'business' ? await authenticate(address, str(b.token, 64), 'personal') : null
+    if (kind === 'business' && !owner) return fail(res, 401, 'not_signed_in', 'Set up your personal account on this device first.')
+    if (await load(address, kind)) return fail(res, 409, 'already_activated', kind === 'business' ? 'Your business account is already set up.' : 'This wallet is already set up on another device. Open this page there, or contact support to move it.')
     try {
       // A wallet name a different key already used (for example a key that was replaced) is refused: try the next free name.
-      const baseId = `nan_${sha(address.toLowerCase()).slice(0, 24)}`
+      const baseId = `${kind === 'business' ? 'nanb' : 'nan'}_${sha(address.toLowerCase()).slice(0, 24)}`
       let raw: Record<string, unknown> | null = null
       let usedId = baseId
       for (const suffix of ['', '_2', '_3', '_4']) {
@@ -312,25 +323,32 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         console.warn(`[proxim-customer] wallet reply not understood: ${seen}`)
         return fail(res, 502, 'bad_partner_reply', `The payment partner sent an unexpected answer. Please try again. (reply: ${seen.slice(0, 220)})`)
       }
-      const token = crypto.randomBytes(32).toString('hex')
-      const c: Customer = { userId: w.userId, arc: w.arc ?? '', tokenHash: sha(token), createdAt: Date.now(), externalId: usedId }
+      // The business account shares the personal account's device token, so one unlock opens both. Only a new personal account gets a new token.
+      const token = owner ? '' : crypto.randomBytes(32).toString('hex')
+      const c: Customer = { userId: w.userId, arc: w.arc ?? '', tokenHash: owner ? owner.tokenHash : sha(token), createdAt: Date.now(), externalId: usedId, ...(kind === 'business' ? { kind } : {}) }
       // NX: two tabs activating at once cannot both win.
-      const won = await kv.set(ckey(address), JSON.stringify(c), { nx: true })
+      const won = await kv.set(ckey(address, kind), JSON.stringify(c), { nx: true })
       if (!won) return fail(res, 409, 'already_activated', 'This wallet is already set up on another device.')
       return res.status(200).json({ success: true, token, arcAddress: c.arc })
     } catch (e) { return proximFail(res, e) }
   }
 
   // ── everything below needs address + device token ──
-  const c = await authenticate(address, str(b.token, 64))
+  const c = await authenticate(address, str(b.token, 64), kind)
   if (!c) {
+    // No business account yet: say so with its own code, so the app offers to open one and never treats the person as signed out.
+    if (kind === 'business' && (await load(address, 'personal'))) {
+      if (!(await load(address, 'business'))) return fail(res, 404, 'business_not_set_up', 'Open your business account to continue.')
+    }
     // No record in this mode at all (for example only a sandbox wallet exists): the person simply needs to set up.
     if (!(await load(address))) return fail(res, 401, 'not_set_up', 'Set up your wallet to continue.')
     return fail(res, 401, 'not_signed_in', 'Please set up or unlock this on the device you first used.')
   }
   const uid = (await upgradeId(kv, address, c)).userId
   // The business owner's wallet sends, pays out and issues cards from the owner's own approved Proxim account (no second verification).
-  const gid = (await loadLinked(address))?.ownerUserId ?? uid
+  const gid = (await loadLinkedFor(address, kind))?.ownerUserId ?? uid
+  // BVN / NIN checks and the naira account are for a person. A company gets its NGN account through its business check instead.
+  if (kind === 'business' && /^naira-(kyc|account)/.test(action)) return fail(res, 400, 'personal_only', 'A business account opens its naira account after the business check.')
 
   try {
     switch (action) {
@@ -338,7 +356,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // A wallet made without a listed deposit address gets it the first time it is needed.
         if (!c.arc) {
           const found = readArc(await get<Record<string, unknown>>(`/wallets/${uid}/addresses`).catch(() => ({})))
-          if (found) { c.arc = found; await kv.set(ckey(address), JSON.stringify(c)) }
+          if (found) { c.arc = found; await kv.set(ckey(address, kind), JSON.stringify(c)) }
         }
         return res.status(200).json({ success: true, arcAddress: c.arc, environment: proximEnvironment() })
       }
@@ -354,7 +372,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (own) for (const k of ['totalUsdc', 'arcUsdc', 'arcEurc', 'solanaSplUsdc', 'pendingBridgeUsdc'] as const) r[k] = Number(r[k] ?? 0) + Number(own[k] ?? 0)
         }
         // Each account can also hold its own balance (for example the naira account): read those too, from the owner's accounts or this wallet's own.
-        const lkb = await loadLinked(address)
+        const lkb = await loadLinkedFor(address, kind)
         const acc = lkb?.ownerUserId
           ? normaliseLinked(await get<Record<string, unknown>>('/accounts/me').catch(() => null))
           : normaliseLinked({
@@ -401,6 +419,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
 
       // naira: identity (BVN / NIN) and the dedicated account
       case 'naira-status': {
+        // A company has no BVN or NIN: its naira account comes from the global route once its business check is approved.
+        if (kind === 'business') return res.status(200).json({ success: true, verified: false, kycStatus: 'none', hasVirtualAccount: false })
         let st: Record<string, unknown>
         if (c.owner) {
           // The owner's own account: Proxim's record of the business (naira check or approved business verification) decides.
@@ -415,7 +435,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (found && typeof (found as Record<string, unknown>).accountNumber === 'string') return res.status(200).json({ ...st, virtualAccount: { ...(va ?? {}), ...found } })
         }
         // Someone already verified on Proxim and linked by email code: show their account number, read-only.
-        const lk = await loadLinked(address)
+        const lk = await loadLinkedFor(address, kind)
         if (lk?.naira && !(va && typeof va.accountNumber === 'string')) return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: lk.naira })
         return res.status(200).json(st)
       }
@@ -466,7 +486,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       // global accounts (USD, GBP, EUR, CAD, AED): need the person's own Global KYC
       case 'global-status': {
         const [kyc, accounts] = await Promise.all([
-          get(`/global/kyc/${uid}`).catch((e: unknown) => ({ success: false, status: 'none', error: e instanceof ProximError ? e.code : 'error' })),
+          // A business is checked as a company (KYB), a person as an individual (KYC). Both are read into the same shape.
+          get(kind === 'business' ? `/global/kyb/${uid}` : `/global/kyc/${uid}`).catch((e: unknown) => ({ success: false, status: 'none', error: e instanceof ProximError ? e.code : 'error' })),
           get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => ({ accounts: [] })),
         ])
         let norm = normaliseKyc(kyc)
@@ -478,7 +499,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           const found = Object.fromEntries(Object.entries(n).filter(([k, v]) => v !== undefined && v !== '' && !(k === 'currency' && !v) && !(k === 'id' && String(v).startsWith('linked_'))))
           return { ...a, ...found }
         })
-        const lk = await loadLinked(address)
+        const lk = await loadLinkedFor(address, kind)
         if (lk && lk.global.length) {
           // Linked accounts count as verified and are added to the list, without repeating a currency Proxim already gave.
           const have = new Set(list.map(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
@@ -520,10 +541,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'global-account-open': {
         const currency = str(b.currency, 3).toUpperCase()
         // NGN is left out on purpose: the naira account is its own flow, and Proxim warns against two NGN accounts for one person.
-        if (!['USD', 'GBP', 'EUR', 'CAD', 'AED'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
+        // A company has no BVN, so its NGN account is opened here after its business check. A person's NGN comes from the naira flow.
+        if (!(kind === 'business' ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED']).includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`ga:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         // The business owner's wallet opens accounts on the owner's own approved Proxim account, so no second verification is asked.
-        const linked = await loadLinked(address)
+        const linked = await loadLinkedFor(address, kind)
         if (linked?.ownerUserId) {
           const out = await post('/global/accounts', { userId: linked.ownerUserId, currency })
           try { await storeLinkedAccounts(kv, address, (await proximRequest<Record<string, unknown>>('/accounts/me')).data, true) } catch { /* the list refreshes next time */ }
@@ -533,6 +555,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
       // Already verified on Proxim: prove it with an emailed code, then show the account numbers (read-only, no spending).
       case 'link-start': {
+        if (kind === 'business') return fail(res, 400, 'bad_request', 'This is only for your personal account.')
         const email = str(b.email, 120)
         if (!/^\S+@\S+\.\S+$/.test(email)) return fail(res, 400, 'bad_request', 'Enter the email you use on Proxim.')
         if (!(await allow(`lk:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
@@ -562,6 +585,69 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const back = typeof b.fileBackBase64 === 'string' ? b.fileBackBase64 : ''
         if (back && (back.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(back))) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
         return res.status(200).json(await post('/global/kyc/documents', { userId: uid, key, fileType, fileBase64, ...(back ? { fileBackBase64: back } : {}), submit: b.submit === true }))
+      }
+
+      // which of the person's accounts exist (asked from the personal account, which always exists first)
+      case 'kinds': return res.status(200).json({ success: true, personal: true, business: !!(await load(address, 'business')) })
+
+      // business check (KYB): the company's details, its documents, then a final submit
+      case 'business-kyb-submit': {
+        if (kind !== 'business') return fail(res, 400, 'bad_request', 'Open your business account first.')
+        const a = (b.address2 && typeof b.address2 === 'object' ? b.address2 : {}) as Record<string, unknown>
+        const o = (b.officer && typeof b.officer === 'object' ? b.officer : {}) as Record<string, unknown>
+        const year = Number(b.incorporationYear), month = Number(b.incorporationMonth), own = Number(o.ownershipPercentage)
+        const body = {
+          userId: uid, incorporationCountry: str(b.incorporationCountry, 2).toUpperCase(), legalName: str(b.legalName, 120), registrationNumber: str(b.registrationNumber, 40),
+          email: str(b.email, 120), phoneNumber: str(b.phoneNumber, 20), incorporationYear: year, incorporationMonth: month,
+          address: { line1: str(a.line1, 120), city: str(a.city, 60), state: str(a.state, 60), ...(str(a.postalCode, 20) ? { postalCode: str(a.postalCode, 20) } : {}) },
+          officer: {
+            firstName: str(o.firstName, 60), lastName: str(o.lastName, 60), email: str(o.email, 120), phoneNumber: str(o.phoneNumber, 20),
+            dateOfBirth: str(o.dateOfBirth, 10), jobTitle: str(o.jobTitle, 60), ownershipPercentage: own,
+          },
+        }
+        if (!/^[A-Z]{2}$/.test(body.incorporationCountry) || !body.legalName || !body.registrationNumber || !/^\S+@\S+\.\S+$/.test(body.email) || !body.phoneNumber
+          || !Number.isInteger(year) || year < 1800 || year > new Date().getUTCFullYear() || !Number.isInteger(month) || month < 1 || month > 12
+          || !body.address.line1 || !body.address.city || !body.address.state
+          || !body.officer.firstName || !body.officer.lastName || !/^\S+@\S+\.\S+$/.test(body.officer.email) || !body.officer.phoneNumber
+          || !/^\d{4}-\d{2}-\d{2}$/.test(body.officer.dateOfBirth) || !body.officer.jobTitle || !(own > 0 && own <= 100)) {
+          return fail(res, 400, 'bad_request', 'Please fill in every field.')
+        }
+        if (!(await allow(`kb:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        return res.status(200).json(await post('/global/kyb', body))
+      }
+      case 'business-kyb-doc': {
+        if (kind !== 'business') return fail(res, 400, 'bad_request', 'Open your business account first.')
+        const key = str(b.key, 40), fileType = str(b.fileType, 80), fileBase64 = typeof b.fileBase64 === 'string' ? b.fileBase64 : ''
+        if (!['certificate_of_incorporation', 'memorandum_of_association', 'proof_of_address', 'identity', 'other'].includes(key)
+          || !/^(image\/(jpeg|png)|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document))$/.test(fileType)) return fail(res, 400, 'bad_request', 'Upload a JPG, PNG, PDF or Word file.')
+        if (!fileBase64 || fileBase64.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(fileBase64)) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
+        const back = typeof b.fileBackBase64 === 'string' ? b.fileBackBase64 : ''
+        if (back && (back.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(back))) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
+        if (!(await allow(`kd:${uid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        return res.status(200).json(await post('/global/kyb/documents', { userId: uid, key, fileType, fileBase64, ...(back ? { fileBackBase64: back } : {}), submit: b.submit === true }))
+      }
+      case 'business-kyb-finalize': {
+        if (kind !== 'business') return fail(res, 400, 'bad_request', 'Open your business account first.')
+        if (!(await allow(`kf:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        return res.status(200).json(await post('/global/kyb/submit', { userId: uid }))
+      }
+
+      // move USDC between the person's own personal and business accounts (an internal transfer, source PIN)
+      case 'move': {
+        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
+        const rawAmt = typeof b.amountUsdc === 'number' ? String(b.amountUsdc) : str(b.amountUsdc, 20)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        if (!/^\d{1,7}(\.\d{1,6})?$/.test(rawAmt) || Number(rawAmt) < 0.5 || Number(rawAmt) > 100_000) return fail(res, 400, 'bad_request', 'The smallest amount is 0.50 USDC.')
+        const other = await load(address, kind === 'business' ? 'personal' : 'business')
+        if (!other) return fail(res, 404, 'other_not_set_up', 'Open your other account first.')
+        const target = await upgradeId(kv, address, other)
+        let to = target.arc
+        if (!to) { to = readArc(await get<Record<string, unknown>>(`/wallets/${target.userId}/addresses`).catch(() => ({}))) ?? ''; if (to) { target.arc = to; await kv.set(ckey(address, target.kind ?? 'personal'), JSON.stringify(target)) } }
+        if (!ADDR.test(to)) return fail(res, 502, 'no_destination', 'The other account cannot receive money yet. Please try again later.')
+        if (!(await allow(`mv:${uid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many transfers. Please try again later.')
+        // One attempt id is one Idempotency-Key, so a retried tap can never move the money twice.
+        return res.status(200).json(await post('/transfers', { fromUserId: uid, toAddress: to, amountUsdc: Number(rawAmt), pin, narration: 'NAN own accounts' }, `move_nan_${uid}_${attempt}`))
       }
 
       // deposits from, and withdrawals to, other networks
@@ -604,7 +690,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
         if (!(await allow(`np:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
         const out = await createCustodialPayout({
-          address, userId: gid, pin, attempt,
+          address, kind, userId: gid, pin, attempt,
           institution: str(b.institution, 16), account: str(b.accountIdentifier, 10), bankName: str(b.bankName, 60),
           typedName: str(b.accountName, 60), memo: str(b.memo, 40),
           amountUsdc: typeof b.amountUsdc === 'number' ? b.amountUsdc : undefined,
@@ -620,7 +706,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
         if (!(await allow(`nw2:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
         const out = await createAccountWithdrawal({
-          address, userId: gid, pin, attempt,
+          address, kind, userId: gid, pin, attempt,
           institution: str(b.institution, 16), account: str(b.accountIdentifier, 10), bankName: str(b.bankName, 60),
           typedName: str(b.accountName, 60), memo: str(b.memo, 40), amountNgn: typeof b.amountNgn === 'number' ? b.amountNgn : NaN,
         })
@@ -786,6 +872,6 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       console.warn(`[proxim-customer] wallet not found for ${action}; id is ${typeof uid}, ${String(uid).length} chars`)
       return fail(res, 404, 'wallet_not_found', `We could not find your payments account (id: ${typeof uid}, ${String(uid).length} characters). Please try again, or contact support.`)
     }
-    return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'naira-withdraw', 'net-withdraw', 'savings-deposit', 'savings-withdraw', 'capital-confirm', 'capital-withdraw'].includes(action), c.owner === true)
+    return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'naira-withdraw', 'move', 'net-withdraw', 'savings-deposit', 'savings-withdraw', 'capital-confirm', 'capital-withdraw'].includes(action), c.owner === true)
   }
 }

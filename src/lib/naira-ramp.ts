@@ -46,6 +46,8 @@ export interface RampOrder {
   accountLast4: string
   accountName: string
   paymentReference: string | null
+  /** "business" for a payout from the business account; absent for personal ones. */
+  kind?: 'business'
   /** True for a test order: the screen must not send any real USDC for it. */
   sandbox?: boolean
   createdAt: number

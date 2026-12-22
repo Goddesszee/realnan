@@ -115,7 +115,8 @@ export function HomePage() {
 
   let proxAddress = ''
   try { proxAddress = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
-  const prox = useProximAccounts(proxAddress)
+  // Home is the person's own money overview. The business account is opened from Accounts, Add money and Send to bank.
+  const prox = useProximAccounts(proxAddress, 'personal')
 
   const portfolio = usePortfolioBalances(address)
   const localCcy  = useDisplayCurrency()

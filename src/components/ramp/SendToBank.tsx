@@ -114,7 +114,9 @@ function SendFlow({ address }: { address: string }) {
     return () => { live = false }
   }, [])
 
-  const loadHistory = useCallback(() => { void fetchRampOrders(address).then(setHistory).catch(() => undefined) }, [address])
+  // Each account (personal or business) has its own transfer history.
+  const kind = balance.kind
+  const loadHistory = useCallback(() => { void fetchRampOrders(address).then(list => setHistory(list.filter(o => (o.kind ?? 'personal') === kind))).catch(() => undefined) }, [address, kind])
   useEffect(() => { loadHistory() }, [loadHistory])
 
   // Keep the rate live while this screen is open and visible
