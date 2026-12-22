@@ -9,7 +9,7 @@ import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { localAvatar, pullProfile, pushProfile } from '../../lib/profile-sync'
-import { useDisplayCurrency, useFxRate, formatLocalNumber, currencyFlag } from '../../lib/display-currency'
+import { useDisplayCurrency, useFxRate, currencyFlag } from '../../lib/display-currency'
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeCalm } from '../home/HomeCalm'
@@ -128,12 +128,8 @@ export function HomePage() {
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
   const displayTotal = bankUsd > 0 ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
   const totalLocalNumber = localCcy.code !== 'USD' ? localCcy.localNumber(totalUsdNum) : null
-  // Account card: the chosen display currency, otherwise NGN from its live rate. Never invented.
-  const localCard = totalLocalNumber
-    ? { code: localCcy.code, amount: totalLocalNumber }
-    : ngnPerUsd && Number.isFinite(totalUsdNum)
-      ? { code: 'NGN', amount: formatLocalNumber(totalUsdNum, ngnPerUsd) }
-      : null
+  // Naira deposits settle into the dollar bank balance, so the naira account shows that balance at today's rate.
+  const nairaBalance = prox.balanceUsd !== null && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined
 
   useEffect(() => {
     const arcBal = rawBalance !== undefined ? (Number(rawBalance) / 1e6).toFixed(2) : undefined
@@ -242,9 +238,7 @@ export function HomePage() {
   const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   // A bank tab shows that currency's balance, or zero when there is nothing yet. Account numbers live under Add money, Bank transfer.
   const bankSymbol = currencySymbol(bank) || `${bank} `
-  // Naira deposits settle into the dollar bank balance, so naira is that balance at today's rate unless the account reports its own figure.
-  const nairaFromBank = bank === 'NGN' && prox.balanceUsd !== null && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined
-  const bankText = fmt2(bankAcct?.balance ?? nairaFromBank ?? 0)
+  const bankText = fmt2(bankAcct?.balance ?? (bank === 'NGN' ? nairaBalance : undefined) ?? 0)
   // The big balance below shows the selected currency, so the strip only needs the codes.
   const strip = [
     { id: 'wallet', label: 'Unified' },
@@ -358,8 +352,10 @@ export function HomePage() {
               { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
               { symbol: 'USDT', name: 'Tether', amount: portfolio.byToken.USDT.quantity, prefix: '$' },
             ]}
-            local={localCard}
-            onLocal={nairaRampVisible() ? () => { setAccountsOpen(false); setActiveView('cashout') } : undefined}
+            unified={totalLocalNumber
+              ? { symbol: currencySymbol(localCcy.code), amount: totalLocalNumber, note: `≈ $${displayTotal} USD` }
+              : { symbol: '$', amount: displayTotal }}
+            nairaBalance={nairaBalance}
             other={{ networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
             onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
             onRewards={() => { setAccountsOpen(false); setRewardsOpen(true) }}

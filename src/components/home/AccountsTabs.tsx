@@ -18,9 +18,10 @@ interface Props {
   /** Opens one currency account on its own page. */
   onOpenAccount: (code: string) => void
   stables: StableRow[]
-  /** Total portfolio value in the display currency, when there is a rate. */
-  local: { code: string; amount: string } | null
-  onLocal?: () => void
+  /** Everything the person holds (wallets and bank balance) in the display currency. */
+  unified: { symbol: string; amount: string; note?: string }
+  /** The naira value of the bank balance, used when the naira account does not report its own figure. */
+  nairaBalance?: number
   other: { networks: number; totalUsd: string }
   onOtherChains: () => void
   onRewards: () => void
@@ -52,7 +53,7 @@ const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
 )
 
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
-export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, local, onLocal, other, onOtherChains, onRewards }: Props) {
+export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, unified, nairaBalance, other, onOtherChains, onRewards }: Props) {
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
   const held = BANK_CURRENCIES.filter(c => byCode[c])
   const rest = BANK_CURRENCIES.filter(c => !byCode[c])
@@ -77,6 +78,12 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
 
   return (
     <div style={{ fontFamily: F }}>
+      <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '16px 18px', marginBottom: 16 }}>
+        <div style={{ fontSize: 13, color: C.t2 }}>Unified balance</div>
+        <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.2, color: C.text, ...NUM }}>{isLoading ? '…' : mask(`${unified.symbol}${unified.amount}`)}</div>
+        {unified.note && <div style={{ fontSize: 13, color: C.t2, marginTop: 2, ...NUM }}>{isLoading ? '' : mask(unified.note)}</div>}
+        <div style={{ fontSize: 12, color: C.t3, marginTop: 6 }}>Your wallets and bank balance together.</div>
+      </div>
       <div role="tablist" aria-label="Account type" style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
         {pill('fiat', 'Fiat', Banknote)}
         {pill('stable', 'Stablecoin', Coins)}
@@ -88,16 +95,13 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
             {held.map(code => {
               const a = byCode[code]
+              const bal = a.balance ?? (code === 'NGN' ? nairaBalance : undefined)
               return (
                 <Row key={code} C={C} icon={flag(code)} title={`${code} · ${BANK_TITLES[code]}`} onClick={() => onOpenAccount(code)}
-                  sub={a.balance === undefined ? 'Account ready' : 'Account balance'}
-                  right={a.balance === undefined ? undefined : mask(`${currencySymbol(code) || `${code} `}${fmt2(a.balance)}`)} />
+                  sub={bal === undefined ? 'Account ready' : 'Account balance'}
+                  right={bal === undefined ? undefined : mask(`${currencySymbol(code) || `${code} `}${fmt2(bal)}`)} />
               )
             })}
-            {local && (
-              <Row C={C} icon={flag(local.code)} title={local.code} sub={onLocal ? 'Estimated value · Cash out' : 'Estimated value'} onClick={onLocal}
-                right={isLoading ? '…' : mask(`${currencySymbol(local.code)}${local.amount}`)} />
-            )}
           </div>
 
           <Heading C={C}>{held.length ? 'More currencies' : 'Supported currencies'}</Heading>
