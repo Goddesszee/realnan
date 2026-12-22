@@ -227,6 +227,10 @@ export function SendToBank() {
   const inReview = (stage === 'review' || stage === 'paying') && !!order && !isDemoOrder(order) && source === 'wallet'
   const topUpNeed = inReview && balance < gross ? Math.max(0.5, Math.ceil((gross - balance + 0.01) * 100) / 100) : 0
   const topUpOk = topUpNeed > 0 && hasNan && nanBalance >= topUpNeed + 0.05
+  // Wallet USDC is not enough but wallet EURC is: the conversion happens inside the same tap that pays, not before the review.
+  const swapGap = inReview && balance < gross && !topUpOk ? Math.max(0, gross * 1.01 + 0.05 - balance) : 0
+  const eurcForSwap = usdPerEurc && swapGap > 0 ? Math.ceil((swapGap / usdPerEurc) * 1.03 * 100) / 100 : 0
+  const swapOk = eurcForSwap > 0 && eurcForSwap <= arcEurc
   const maxNgn = quote ? Math.floor(limits.maxUsdc * quote.rate) : 0
   const outOfRange = quote
     ? quote.amountNgn < limits.minNgn
@@ -277,30 +281,6 @@ export function SendToBank() {
       }
       setSource('wallet')
       if (combined) { topUpAttemptRef.current = topUpAttemptRef.current || newAttemptId(); setPin('') }
-      if (canConvert) {
-        setProgress('Converting part of your balance…')
-        let swapError: unknown = null
-        try { await runAgentSwap({ fromToken: 'EURC', toToken: 'USDC', amount: eurcNeeded.toFixed(2) }, env, setProgress) } catch (e) { swapError = e }
-        setProgress('Updating your balance…')
-        portfolio.refetch()
-        setTimeout(() => portfolio.refetch(), 4000)
-        if (!swapError) await wait(2500)
-        else {
-          // The network can throttle the confirmation check after a swap was already sent, so the error is not proof it failed.
-          // Read the balance instead, and carry on only when the USDC has really arrived.
-          const need = quote?.amountUsdc ?? 0
-          let arrived = false
-          for (let i = 0; i < 8 && !arrived; i++) {
-            await wait(3000)
-            portfolio.refetch()
-            await wait(1200)
-            arrived = balanceRef.current >= need
-          }
-          if (!arrived) throw new Error(isNetworkBusy(swapError)
-            ? 'The network is busy right now. If your balance changed, wait a minute and try again.'
-            : swapError instanceof Error ? swapError.message : 'We could not convert your balance. Nothing was sent to the bank.')
-        }
-      }
       const payer = payerAddress(env)
       setProgress('Getting your exact quote…')
       const o = await createRampOrder({
@@ -387,6 +367,27 @@ export function SendToBank() {
         }
         topUpAttemptRef.current = ''
         prox.reload()
+      } else if (swapOk) {
+        setProgress('Converting part of your balance…')
+        let swapError: unknown = null
+        try { await runAgentSwap({ fromToken: 'EURC', toToken: 'USDC', amount: eurcForSwap.toFixed(2) }, env, setProgress) } catch (e) { swapError = e }
+        // The network can throttle the confirmation check after a swap was already sent, so an error is not proof it failed: read the balance.
+        setProgress('Updating your balance…')
+        let arrived = false
+        for (let i = 0; i < 10 && !arrived; i++) {
+          await wait(i === 0 && !swapError ? 2500 : 3000)
+          portfolio.refetch()
+          await wait(1200)
+          arrived = balanceRef.current >= gross - 0.000001
+        }
+        if (!arrived) {
+          try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
+          setError(isNetworkBusy(swapError)
+            ? 'The network is busy right now. If your balance changed, wait a minute and try again.'
+            : swapError instanceof Error ? swapError.message : 'We could not convert your balance. Nothing was sent to the bank.')
+          setStage('review')
+          return
+        }
       }
       const tx = await sendUsdcOnArc({
         to: order.receiveAddress, amount: formatUsdc(gross), env, notify: setProgress, source: 'main',
@@ -469,7 +470,7 @@ export function SendToBank() {
   // ── review / paying ────────────────────────────────────────────────────────
   if ((stage === 'review' || stage === 'paying') && order) {
     const testOrder = isDemoOrder(order)
-    const short = !testOrder && (source === 'nan' ? nanBalance < gross : balance < gross && !topUpOk)
+    const short = !testOrder && (source === 'nan' ? nanBalance < gross : balance < gross && !topUpOk && !swapOk)
     const needsPin = source === 'nan' || topUpOk
     const expired = source === 'wallet' && secondsLeft <= 0
     return frame('Review payment', () => { if (stage !== 'paying') reset() }, (
@@ -480,9 +481,10 @@ export function SendToBank() {
           <Row k="To" v={order.accountName} />
           <Row k="Bank" v={`${order.bankName || 'Bank'} ••${order.accountLast4}`} />
           <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
-          <Row k="Paid from" v={source === 'nan' ? 'Your NAN balance' : 'USDC in your wallet'} />
+          <Row k="Paid from" v={source === 'nan' ? 'Your NAN balance' : topUpOk ? 'Your wallet and NAN balance' : swapOk ? 'Your wallet (EURC converted automatically)' : 'USDC in your wallet'} />
           <Row k="You pay" v={source === 'nan' ? `about ${fmt(gross, 2)} USDC` : `${fmt(gross, 4)} USDC`} strong />
         </Card>
+        {swapOk && source === 'wallet' && stage === 'review' && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>We will convert about {fmt(eurcForSwap, 2)} EURC to USDC for you, then send the payment.</div>}
         {topUpOk && source === 'wallet' && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>Your wallet has {fmt(balance, 2)} USDC. We will first move {fmt(topUpNeed, 2)} USDC from your NAN balance to your wallet, then send the payment.</div>}
         {needsPin && stage === 'review' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}
         {testOrder && !demo && <div style={{ fontSize: 12, color: T3, marginBottom: 10 }}>Test mode</div>}
@@ -534,6 +536,11 @@ export function SendToBank() {
           <div style={label}>{mode === 'ngn' ? 'They receive (naira)' : 'You send (USDC)'}</div>
           <div style={{ fontSize: 12.5, color: T3, whiteSpace: 'nowrap' }}>Balance: <b style={{ color: TEXT }}>{mode === 'ngn' && ngnPerUsd ? `₦${fmt(spendable * ngnPerUsd, 0)}` : `$${fmt(spendable)}`}</b></div>
         </div>
+        {(balance > 0 || arcEurc > 0 || nanBalance > 0) && (
+          <div style={{ fontSize: 12, color: T3, marginBottom: 8 }}>
+            {[balance > 0 && `Wallet $${fmt(balance)}`, arcEurc > 0 && `EURC €${fmt(arcEurc)}`, nanBalance > 0 && `NAN balance $${fmt(nanBalance)}`].filter(Boolean).join(' · ')}
+          </div>
+        )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
             style={{ ...field, flex: 1, minWidth: 0, marginBottom: 0, fontSize: 26, fontWeight: 700, minHeight: 56 }} />
