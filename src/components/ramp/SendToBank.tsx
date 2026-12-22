@@ -27,7 +27,7 @@ import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/recei
 import { Btn, Card, Err, field, label } from '../cards/ui'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { useProximAccounts } from '../../hooks/useProximAccounts'
-import { CustomerError, getToken, payBankFromBalance } from '../../lib/proxim-customer'
+import { callCustomer, CustomerError, getToken, payBankFromBalance } from '../../lib/proxim-customer'
 import { useFxRate } from '../../lib/display-currency'
 
 const F = "'DM Sans', -apple-system, sans-serif"
@@ -83,7 +83,7 @@ export function SendToBank() {
   const env: WagmiEnv = useMemo(() => ({ address, chainId, connector, switchChainAsync }), [address, chainId, connector, switchChainAsync])
   // What the person holds. Only USDC on Arc can pay a bank today; everything else is listed with how to turn it into USDC.
   const payer = (() => { try { return payerAddress(env) } catch { return '' } })()
-  const portfolio = usePortfolioBalances((payer || undefined) as `0x${string}` | undefined)
+  const portfolio = usePortfolioBalances((payer || undefined))
   const storeBalance = parseFloat(String(useAppStore(s => s.mainWalletBalance) ?? '0')) || 0
   const arcUsdc = parseFloat(portfolio.byToken.USDC.quantity)
   const prox = useProximAccounts(payer)
@@ -121,6 +121,8 @@ export function SendToBank() {
   const [source, setSource] = useState<'nan' | 'wallet'>('wallet')
   const [pin, setPin] = useState('')
   const attemptRef = useRef('')
+  // One reference for moving USDC from the NAN balance to the wallet. Kept across retries so a retried tap can never move it twice.
+  const topUpAttemptRef = useRef('')
   const [order, setOrder] = useState<RampOrder | null>(null)
   const [gross, setGross] = useState(0)
   const [secondsLeft, setSecondsLeft] = useState(0)
@@ -206,7 +208,11 @@ export function SendToBank() {
   const presets = mode === 'ngn' ? [1000, 5000, 10000, 20000, 50000] : [1, 5, 10, 25, 50]
   // The NAN balance pays first when it covers the payment (PIN only). Otherwise the wallet on Arc is used.
   const nanCovers = !!quote && !demo && nanBalance >= quote.amountUsdc * 1.02 + 0.05
-  const short = !!quote && !demo && !nanCovers && quote.amountUsdc > balance
+  const walletShort = !!quote && !demo && !nanCovers && quote.amountUsdc > balance
+  // Neither balance covers it alone, but together they do: the missing USDC is moved from the NAN balance to the wallet first (PIN), then the wallet pays.
+  const combinedGap = quote ? Math.max(0.5, Math.ceil((quote.amountUsdc * 1.005 - balance + 0.02) * 100) / 100) : 0
+  const combined = walletShort && hasNan && nanBalance >= combinedGap + 0.05
+  const short = walletShort && !combined
   // Not enough USDC but enough EURC: swap just the gap (plus a little for price movement) and carry on.
   const eurPerUsd = useFxRate('EUR')
   const usdPerEurc = eurPerUsd ? 1 / eurPerUsd : 0
@@ -215,7 +221,12 @@ export function SendToBank() {
   const canConvert = short && eurcNeeded > 0 && eurcNeeded <= arcEurc
   // One number for the person: everything here that can pay, without naming tokens or networks.
   const ngnPerUsd = useFxRate('NGN')
-  const spendable = Math.max(balance + arcEurc * usdPerEurc, nanBalance)
+  // Everything that can pay, added together: the wallet's USDC and EURC plus the USDC held in the NAN balance.
+  const spendable = balance + arcEurc * usdPerEurc + nanBalance
+  // On the review screen: USDC that must come from the NAN balance first because the wallet alone cannot fund this order.
+  const inReview = (stage === 'review' || stage === 'paying') && !!order && !isDemoOrder(order) && source === 'wallet'
+  const topUpNeed = inReview && balance < gross ? Math.max(0.5, Math.ceil((gross - balance + 0.01) * 100) / 100) : 0
+  const topUpOk = topUpNeed > 0 && hasNan && nanBalance >= topUpNeed + 0.05
   const maxNgn = quote ? Math.floor(limits.maxUsdc * quote.rate) : 0
   const outOfRange = quote
     ? quote.amountNgn < limits.minNgn
@@ -265,6 +276,7 @@ export function SendToBank() {
         return
       }
       setSource('wallet')
+      if (combined) { topUpAttemptRef.current = topUpAttemptRef.current || newAttemptId(); setPin('') }
       if (canConvert) {
         setProgress('Converting part of your balance…')
         let swapError: unknown = null
@@ -344,6 +356,38 @@ export function SendToBank() {
     }
     try {
       try { sessionStorage.setItem(ACTIVE_KEY, order.id) } catch { /* ignore */ }
+      if (topUpNeed > 0) {
+        // Not enough USDC in the wallet alone: move exactly the missing amount from the NAN balance first, and only pay once it has arrived.
+        if (!topUpOk) throw new Error('Your balance is not enough for this payment.')
+        setProgress('Moving USDC from your NAN balance…')
+        const me = payerAddress(env)
+        try {
+          await callCustomer(me, 'net-withdraw', { chain: 'Arc', destinationAddress: me, amountUsdc: topUpNeed.toFixed(2), pin, attemptId: topUpAttemptRef.current || (topUpAttemptRef.current = newAttemptId()) })
+        } catch (e) {
+          // A reply from the server means nothing moved: the next try gets a fresh reference.
+          if (e instanceof CustomerError && e.code && !/timeout|unreachable/i.test(e.code)) topUpAttemptRef.current = ''
+          try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
+          setPin(''); setError(e instanceof Error ? e.message : 'We could not move your NAN balance. Nothing was sent.'); setStage('review')
+          return
+        }
+        setProgress('Waiting for your USDC to arrive…')
+        let arrived = false
+        for (let i = 0; i < 20 && !arrived; i++) {
+          await wait(3000)
+          portfolio.refetch()
+          await wait(1200)
+          arrived = balanceRef.current >= gross - 0.000001
+        }
+        if (!arrived) {
+          try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
+          setPin('')
+          setError('Your USDC is still on its way to your wallet. Nothing was sent to the bank. Wait a minute, then try again.')
+          setStage('review')
+          return
+        }
+        topUpAttemptRef.current = ''
+        prox.reload()
+      }
       const tx = await sendUsdcOnArc({
         to: order.receiveAddress, amount: formatUsdc(gross), env, notify: setProgress, source: 'main',
         sendFromPinWallet: async (to, amount) => {
@@ -373,7 +417,7 @@ export function SendToBank() {
 
   const reset = () => {
     try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
-    setStage('recipient'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setGross(0); setBankCode(''); setPickedName(''); setSource('wallet'); setPin('')
+    setStage('recipient'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setGross(0); setBankCode(''); setPickedName(''); setSource('wallet'); setPin(''); topUpAttemptRef.current = ''
   }
 
   // ── tracking ───────────────────────────────────────────────────────────────
@@ -425,7 +469,8 @@ export function SendToBank() {
   // ── review / paying ────────────────────────────────────────────────────────
   if ((stage === 'review' || stage === 'paying') && order) {
     const testOrder = isDemoOrder(order)
-    const short = !testOrder && (source === 'nan' ? nanBalance < gross : balance < gross)
+    const short = !testOrder && (source === 'nan' ? nanBalance < gross : balance < gross && !topUpOk)
+    const needsPin = source === 'nan' || topUpOk
     const expired = source === 'wallet' && secondsLeft <= 0
     return frame('Review payment', () => { if (stage !== 'paying') reset() }, (
       <div>
@@ -438,14 +483,15 @@ export function SendToBank() {
           <Row k="Paid from" v={source === 'nan' ? 'Your NAN balance' : 'USDC in your wallet'} />
           <Row k="You pay" v={source === 'nan' ? `about ${fmt(gross, 2)} USDC` : `${fmt(gross, 4)} USDC`} strong />
         </Card>
-        {source === 'nan' && stage === 'review' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}
+        {topUpOk && source === 'wallet' && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>Your wallet has {fmt(balance, 2)} USDC. We will first move {fmt(topUpNeed, 2)} USDC from your NAN balance to your wallet, then send the payment.</div>}
+        {needsPin && stage === 'review' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}
         {testOrder && !demo && <div style={{ fontSize: 12, color: T3, marginBottom: 10 }}>Test mode</div>}
-        {short && <Err text={`You need about ${fmt(gross, 2)} USDC and have ${fmt(balance, 2)}. Add money first.`} />}
+        {short && stage === 'review' && <Err text={`You need about ${fmt(gross, 2)} USDC and have ${fmt(source === 'nan' ? nanBalance : balance, 2)}. Add money first.`} />}
         {expired && stage === 'review' && <Err text="This quote has expired. Go back and start again." />}
         {error && <Err text={error} />}
         {stage === 'paying' && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress}</div>}
         {source === 'wallet' && <div style={{ fontSize: 12, color: T3, textAlign: 'center', marginBottom: 10 }}>{expired ? 'Quote expired' : `Valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}</div>}
-        <Btn onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying' || (source === 'nan' && pin.length !== PIN_LENGTH)}>{stage === 'paying' ? 'Paying…' : testOrder ? 'Run the test payment' : source === 'nan' ? `Pay ₦${fmt(parseFloat(order.naira), 0)}` : `Pay ${fmt(gross, 2)} USDC`}</Btn>
+        <Btn onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying' || (needsPin && pin.length !== PIN_LENGTH)}>{stage === 'paying' ? 'Paying…' : testOrder ? 'Run the test payment' : source === 'nan' ? `Pay ₦${fmt(parseFloat(order.naira), 0)}` : `Pay ${fmt(gross, 2)} USDC`}</Btn>
         <div style={{ height: 10 }} />
         <Btn ghost onClick={reset} disabled={stage === 'paying'}>Back</Btn>
       </div>
