@@ -67,7 +67,7 @@ const ARC_CHAIN = {
 
 let _publicClient: ReturnType<typeof createPublicClient> | null = null
 function getPublicClient() {
-  if (!_publicClient) _publicClient = createPublicClient({ transport: http(ARC_RPC), chain: ARC_CHAIN })
+  if (!_publicClient) _publicClient = createPublicClient({ transport: http(ARC_RPC, { timeout: 8000, retryCount: 1 }), chain: ARC_CHAIN })
   return _publicClient
 }
 
