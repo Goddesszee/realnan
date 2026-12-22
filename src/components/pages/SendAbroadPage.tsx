@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Check, ChevronRight, Loader2, Search } from 'lucide-react'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import {
-  isFinalPayout, normalizeCorridors, parseQuote, payoutPhase, payoutReference, phaseText,
+  describeShape, isFinalPayout, normalizeCorridors, parseQuote, payoutPhase, payoutReference, phaseText,
   type PayoutCurrency, type PayoutPhase, type PayoutQuote, type PayoutRail,
 } from '../../lib/proxim-payouts'
 import { currencyFlag } from '../../lib/display-currency'
@@ -65,7 +65,7 @@ export function SendAbroadPage() {
     if (state !== 'ready') return
     let on = true
     callCustomer(address, 'payout-corridors')
-      .then(r => { if (!on) return; const l = normalizeCorridors(r); setList(l); if (!l.length) setLoadError('We could not load the list of currencies. Please try again later.') })
+      .then(r => { if (!on) return; const l = normalizeCorridors(r); setList(l); if (!l.length) setLoadError(`We could not load the list of currencies. Please try again later. (${describeShape(r).slice(0, 180)})`) })
       .catch(e => { if (on) { setList([]); setLoadError(errText(e)) } })
     callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
       .then(g => { if (on) setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0) })

@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test'
-import { isFinalPayout, normalizeCorridors, parseQuote, payoutPhase, payoutReference } from '../src/lib/proxim-payouts'
+import { describe, expect, test } from 'bun:test'
+import { describeShape, isFinalPayout, normalizeCorridors, parseQuote, payoutPhase, payoutReference } from '../src/lib/proxim-payouts'
 
 test('reads a list of currencies with their rails and required fields', () => {
   const out = normalizeCorridors({ success: true, corridors: [
@@ -40,4 +40,19 @@ test('reads a quote, a reference and the payout phase', () => {
   expect(payoutPhase({ payout: { status: 'refunded' } })).toBe('refunded')
   expect(isFinalPayout('on_the_way')).toBe(false)
   expect(isFinalPayout('failed')).toBe(true)
+})
+
+describe('corridors in unusual shapes', () => {
+  test('rails keyed by their rail key, under a currency map', () => {
+    const l = normalizeCorridors({ success: true, corridors: { GBP: { rails: { gbp_fps: { name: 'Faster Payments', requiredFields: ['accountNumber', 'sortCode'] } } }, EUR: { rails: { eur_sepa: { requiredFields: ['iban'] } } } } })
+    expect(l.map(c => c.code)).toEqual(['EUR', 'GBP'])
+    expect(l.find(c => c.code === 'GBP')?.rails[0]?.railKey).toBe('gbp_fps')
+  })
+  test('a flat list of rails with no currency field takes the currency from the rail key', () => {
+    const l = normalizeCorridors({ success: true, data: { rails: [{ railKey: 'kes_mpesa', requiredFields: ['phone'] }, { railKey: 'usd_ach', requiredFields: ['accountNumber'] }] } })
+    expect(l.map(c => c.code)).toEqual(['KES', 'USD'])
+  })
+  test('describes a reply without leaking values', () => {
+    expect(describeShape({ success: true, secret: 'x', list: [1, 2] })).toBe('{success:boolean,secret:string,list:array(2)}')
+  })
 })

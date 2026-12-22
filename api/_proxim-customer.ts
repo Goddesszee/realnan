@@ -332,6 +332,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     return fail(res, 401, 'not_signed_in', 'Please set up or unlock this on the device you first used.')
   }
   const uid = (await upgradeId(kv, address, c)).userId
+  // The business owner's wallet sends, pays out and issues cards from the owner's own approved Proxim account (no second verification).
+  const gid = (await loadLinked(address))?.ownerUserId ?? uid
 
   try {
     switch (action) {
@@ -539,7 +541,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'payout-quote': {
         const p = payoutBase(b)
         if (typeof p === 'string') return fail(res, 400, 'bad_request', p)
-        return res.status(200).json(await post('/global/payouts/quote', { userId: uid, ...p }))
+        return res.status(200).json(await post('/global/payouts/quote', { userId: gid, ...p }))
       }
       case 'payout-send': {
         const p = payoutBase(b)
@@ -556,24 +558,24 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }
         if (Object.keys(recipientDetails).length === 0) return fail(res, 400, 'bad_request', 'Enter the recipient details.')
         const narration = str(b.narration, 80).replace(/[^\w .,'#-]/g, '')
-        if (!(await allow(`ps:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
+        if (!(await allow(`ps:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
-        const r = await post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', { userId: uid, pin, ...p, recipientDetails, ...(narration ? { narration } : {}) }, `payout_nan_${uid}_${attempt}`)
+        const r = await post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', { userId: gid, pin, ...p, recipientDetails, ...(narration ? { narration } : {}) }, `payout_nan_${gid}_${attempt}`)
         const reference = String(r.reference ?? r.payout?.reference ?? '')
-        if (ID.test(reference)) await kv.set(`proxim:payout:${reference}`, String(uid), { ex: 60 * 60 * 24 * 90 })
+        if (ID.test(reference)) await kv.set(`proxim:payout:${reference}`, String(gid), { ex: 60 * 60 * 24 * 90 })
         return res.status(200).json(r)
       }
       case 'payout-status': {
         const reference = str(b.reference, 128)
         if (!ID.test(reference)) return fail(res, 400, 'bad_request', 'Unknown payout.')
         // Only the person who sent a payout can read it.
-        if (String(await kv.get(`proxim:payout:${reference}`)) !== String(uid)) return fail(res, 404, 'not_found', 'We could not find that payout.')
+        if (String(await kv.get(`proxim:payout:${reference}`)) !== String(gid)) return fail(res, 404, 'not_found', 'We could not find that payout.')
         return res.status(200).json(await get(`/global/payouts/${reference}`))
       }
 
       // virtual USD cards
       case 'cards': {
-        try { return res.status(200).json(await get(`/global/cards/${uid}`)) } catch (e) {
+        try { return res.status(200).json(await get(`/global/cards/${gid}`)) } catch (e) {
           // Cards need the person's own identity check. Proxim answers 403 until it is approved, so say that instead of "not switched on".
           if (e instanceof ProximError && e.status === 403) { console.warn(`[proxim-customer] cards 403 ${e.code}: ${e.message}`); return fail(res, 403, 'kyc_required', 'Verify your identity to use cards.') }
           throw e
@@ -583,16 +585,16 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const act = str(b.kind, 8) === 'topup' ? 'topup' : 'issue'
         const amount = Number(b.amountUsd)
         if (!(amount > 0) || amount > 10_000) return fail(res, 400, 'bad_request', 'Enter an amount.')
-        return res.status(200).json(await post('/global/cards/quote', { userId: uid, action: act, cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount }))
+        return res.status(200).json(await post('/global/cards/quote', { userId: gid, action: act, cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount }))
       }
       case 'card-issue': {
         const pin = str(b.pin, 12), amount = Number(b.amountUsd)
         if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
         if (!(amount >= 1) || amount > 10_000) return fail(res, 400, 'bad_request', 'The smallest amount is $1.')
-        if (!(await allow(`ci:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        if (!(await allow(`ci:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         const cardName = str(b.cardName, 40).replace(/[^\w .'-]/g, '')
         // A fresh key per tap is fine: a card is only made once Proxim has debited the wallet, and the screen locks the button while it waits.
-        return res.status(200).json(await post('/global/cards/issue', { userId: uid, pin, cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, `card_nan_${uid}_${crypto.randomUUID()}`))
+        return res.status(200).json(await post('/global/cards/issue', { userId: gid, pin, cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, `card_nan_${gid}_${crypto.randomUUID()}`))
       }
     }
 
@@ -600,7 +602,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     const cardId = str(b.cardId, 128)
     if (!ID.test(cardId)) return fail(res, 400, 'bad_request', 'Unknown card.')
     if (proximEnvironment() === 'live') {
-      const list = await get<{ cards?: Array<{ cardId?: string }> }>(`/global/cards/${uid}`)
+      const list = await get<{ cards?: Array<{ cardId?: string }> }>(`/global/cards/${gid}`)
       if (!(list.cards ?? []).some(x => x.cardId === cardId)) return fail(res, 404, 'not_found', 'We could not find that card.')
     }
     switch (action) {
@@ -608,19 +610,19 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const pin = str(b.pin, 12), amount = Number(b.amountUsd)
         if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
         if (!(amount > 0) || amount > 10_000) return fail(res, 400, 'bad_request', 'Enter an amount.')
-        return res.status(200).json(await post(`/global/cards/${cardId}/topup`, { userId: uid, pin, amountUsd: amount }, `topup_nan_${uid}_${crypto.randomUUID()}`))
+        return res.status(200).json(await post(`/global/cards/${cardId}/topup`, { userId: gid, pin, amountUsd: amount }, `topup_nan_${gid}_${crypto.randomUUID()}`))
       }
       case 'card-details': {
         const pin = str(b.pin, 12)
         if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
-        if (!(await allow(`cd:${uid}`, 10, 600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        if (!(await allow(`cd:${gid}`, 10, 600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         // Straight through to the browser. Never stored, never logged.
-        return res.status(200).json(await post(`/global/cards/${cardId}/details`, { userId: uid, pin }))
+        return res.status(200).json(await post(`/global/cards/${cardId}/details`, { userId: gid, pin }))
       }
-      case 'card-freeze': return res.status(200).json(await post(`/global/cards/${cardId}/freeze`, { userId: uid }))
-      case 'card-unfreeze': return res.status(200).json(await post(`/global/cards/${cardId}/unfreeze`, { userId: uid }))
-      case 'card-transactions': return res.status(200).json(await get(`/global/cards/${cardId}/transactions?userId=${uid}&limit=20`))
-      case 'card-close': return res.status(200).json((await proximRequest(`/global/cards/${cardId}?userId=${uid}`, { method: 'DELETE' })).data)
+      case 'card-freeze': return res.status(200).json(await post(`/global/cards/${cardId}/freeze`, { userId: gid }))
+      case 'card-unfreeze': return res.status(200).json(await post(`/global/cards/${cardId}/unfreeze`, { userId: gid }))
+      case 'card-transactions': return res.status(200).json(await get(`/global/cards/${cardId}/transactions?userId=${gid}&limit=20`))
+      case 'card-close': return res.status(200).json((await proximRequest(`/global/cards/${cardId}?userId=${gid}`, { method: 'DELETE' })).data)
     }
     return fail(res, 400, 'unknown_action', 'Unknown action.')
   } catch (e) {

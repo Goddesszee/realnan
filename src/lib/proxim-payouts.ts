@@ -83,7 +83,43 @@ export function normalizeCorridors(raw: unknown): PayoutCurrency[] {
     }
     if (cur.rails.length) byCode.set(code, cur)
   }
+  if (byCode.size === 0) crawlRails(raw, '', byCode)
   return [...byCode.values()].sort((a, b) => a.code.localeCompare(b.code))
+}
+
+/**
+ * Fallback for replies shaped differently from the usual list: walk the whole reply and take anything that looks like a rail
+ * (it has a rail key such as "gbp_fps"). The currency comes from the nearest currency field or key, else from the key's first three letters.
+ */
+function crawlRails(v: unknown, ctx: string, out: Map<string, PayoutCurrency>, depth = 0): void {
+  if (depth > 6) return
+  if (Array.isArray(v)) { for (const x of v) crawlRails(x, ctx, out, depth + 1); return }
+  if (!isObj(v)) return
+  const own = (pick(v, ['currency', 'targetCurrency', 'target_currency', 'currencyCode']) || '').toUpperCase()
+  const code = /^[A-Z]{3}$/.test(own) ? own : ctx
+  const rk = pick(v, ['railKey', 'rail_key'])
+  if (/^[a-z]{3}_[a-z0-9_]+$/i.test(rk)) {
+    const cc = (/^[A-Z]{3}$/.test(code) ? code : rk.slice(0, 3).toUpperCase())
+    const rail = toRail(v)
+    if (rail) {
+      const cur = out.get(cc) ?? { code: cc, name: currencyName(cc), rails: [] }
+      if (!cur.rails.some(x => x.railKey === rail.railKey)) cur.rails.push(rail)
+      out.set(cc, cur)
+    }
+    return
+  }
+  for (const [k, child] of Object.entries(v)) {
+    if (isObj(child) && /^[a-z]{3}_[a-z0-9_]+$/.test(k) && !pick(child, ['railKey', 'rail_key'])) {
+      crawlRails({ ...child, railKey: k }, code, out, depth + 1)
+    } else crawlRails(child, /^[A-Za-z]{3}$/.test(k) ? k.toUpperCase() : code, out, depth + 1)
+  }
+}
+
+/** Field names and types of a reply, never values, so a reply we cannot read can be reported. */
+export function describeShape(v: unknown, depth = 0): string {
+  return isObj(v) && depth < 2
+    ? '{' + Object.entries(v).slice(0, 12).map(([k, x]) => `${k}:${describeShape(x, depth + 1)}`).join(',') + '}'
+    : Array.isArray(v) ? `array(${v.length})` : v === null ? 'null' : typeof v
 }
 
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : undefined }
