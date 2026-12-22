@@ -29,7 +29,9 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
 
   const status = String(st?.kyc?.status ?? 'none').toLowerCase()
-  const approved = /approved|verified|active/.test(status)
+  // Having any account already means the identity check passed, even when the status text is not one of the approved words.
+  // This matches the Home list, which shows "Open this account" for the same person.
+  const approved = /approved|verified|active/.test(status) || (st?.accounts ?? []).length > 0
   const rejected = /reject|declin|fail/.test(status)
   // Same rule as the Verify page: any status other than "none", approved or rejected means Proxim already has the person's check.
   const waiting = !/^(none|not_started|)$/.test(status) && !approved && !rejected
@@ -80,7 +82,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
         </>
       )}
       {approved && !wantCur && (st?.accounts ?? []).length === 0 && <div style={{ fontSize: 13, color: T3 }}>You are verified. Open an account from the Accounts list.</div>}
-      {approved && (st?.accounts ?? []).map(a => (
+      {approved && (st?.accounts ?? []).filter(a => !wantCur || String(a.currency).toUpperCase() === wantCur).map(a => (
         <div key={a.id} style={{ padding: '10px 0', borderTop: '1px solid var(--nan-bdr)' }}>
           <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, fontFamily: F }}>{a.currency}</div>
           <Line k="Bank" v={a.bankName} />

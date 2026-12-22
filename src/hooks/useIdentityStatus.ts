@@ -15,10 +15,10 @@ export function useIdentityStatus(): IdentityStatus {
     try { address = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
     const done = (s: IdentityStatus) => { if (live) setStatus(s) }
     if (!address) { const t = setTimeout(() => done('none'), 0); return () => { live = false; clearTimeout(t) } }
-    callCustomer<{ kyc?: { status?: string } }>(address, 'global-status')
+    callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
       .then(r => {
         const s = String(r.kyc?.status ?? 'none').toLowerCase()
-        done(/approved|verified|active/.test(s) ? 'verified' : /pending|review|submitted|progress/.test(s) ? 'pending' : 'none')
+        done(/approved|verified|active/.test(s) || (r.accounts ?? []).length > 0 ? 'verified' : /pending|review|submitted|progress/.test(s) ? 'pending' : 'none')
       })
       .catch(() => done('none'))
     return () => { live = false }
