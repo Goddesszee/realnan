@@ -35,6 +35,11 @@ function AddMoney({ address, arc }: { address: string; arc: string }) {
   const usdRate = limits?.rate ?? rate
   return (
     <>
+      {test && (
+        <div role="status" style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 12, background: 'rgba(245,158,11,0.12)', color: T2, fontSize: 13, lineHeight: 1.45, fontFamily: F }}>
+          Test mode: the payment partner is on a test key, so account numbers and payments here are simulated and no real money moves. Switch the server to the live key to take real deposits.
+        </div>
+      )}
       <NanBalanceCard balance={balance} />
 
       <div style={{ ...label, margin: '4px 2px 8px' }}>Your naira account number</div>

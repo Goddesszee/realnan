@@ -28,16 +28,12 @@ const MONEY_MOVING: RegExp[] = [
   /^\/global\/payouts$/,
   /^\/global\/cards\/issue$/,
   /^\/global\/cards\/[^/]+\/topup$/,
-  /^\/savings\/deposit$/,
-  /^\/savings\/withdraw$/,
   /^\/bridge\/transfer$/,
   /^\/checkout\/sessions$/,
   /^\/invoices$/,
   /^\/naira\/virtual-account$/,
   /^\/naira\/virtual-account\/withdraw$/,
   /^\/global\/accounts$/,
-  /^\/capital\/orders\/[^/]+\/confirm$/,
-  /^\/capital\/orders\/[^/]+\/withdraw$/,
 ]
 export const isMoneyMoving = (method: string, path: string) =>
   method.toUpperCase() === 'POST' && MONEY_MOVING.some(re => re.test(path.split('?')[0]))

@@ -2,14 +2,12 @@ import { expect, test } from 'bun:test'
 import crypto from 'crypto'
 import { isMoneyMoving, verifyProximWebhook } from '../api/_proxim'
 import { candidateIds } from '../api/_proxim-webhook'
-import { apyPercent, list, pickNum, pickStr } from '../src/lib/earn'
 
 test('every money-moving call Proxim lists carries an idempotency key', () => {
   const paths = ['/transfers', '/offramp/bank-transfer', '/global/accounts', '/global/payouts', '/global/cards/issue', '/global/cards/c_1/topup',
-    '/capital/orders/o_1/confirm', '/capital/orders/o_1/withdraw', '/savings/deposit', '/savings/withdraw', '/bridge/transfer', '/checkout/sessions', '/invoices', '/naira/virtual-account']
+    '/bridge/transfer', '/checkout/sessions', '/invoices', '/naira/virtual-account']
   for (const p of paths) expect(isMoneyMoving('POST', p)).toBe(true)
   expect(isMoneyMoving('GET', '/global/accounts')).toBe(false)
-  expect(isMoneyMoving('POST', '/capital/orders')).toBe(false)
 })
 
 test('webhook signature: keyed by the SHA-256 of the key, exact raw body, constant-time', () => {
@@ -31,10 +29,3 @@ test('a webhook body only names which orders to re-read', () => {
   expect(candidateIds({ a: 'x'.repeat(500) })).toEqual([])
 })
 
-test('savings and capital replies are read by name, and a missing field stays missing', () => {
-  expect(apyPercent({ apy: 0.052 })).toBeCloseTo(5.2); expect(apyPercent({ apyPercent: 4.1 })).toBe(4.1); expect(apyPercent({})).toBeUndefined()
-  expect(pickNum({ position: { principalUsdc: '100.5' } }, 'principalUsdc')).toBe(100.5)
-  expect(pickNum({ principalUsdc: null }, 'principalUsdc')).toBeUndefined()
-  expect(pickStr({ order: { id: 77 } }, 'id')).toBe('77')
-  expect(list({ products: [{ id: 'a' }, 3] }, 'products')).toEqual([{ id: 'a' }])
-})

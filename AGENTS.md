@@ -135,4 +135,10 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - The balance read now falls back to Proxim's `nairaVaBalanceNgn` for the naira figure. `fiatBalances`, `/wallets/:id/convert` and `/wallets/:id/transactions` are not used (unit or shape not documented).
 - Personal and Business accounts (built): one NAN wallet holds two Proxim customers. Personal uses the old key; business uses `proxim:cust:<env>:<address>:business` (externalId `nanb_<hash>`, own PIN, same device token). Every `/api/proxim-customer` call takes `accountKind` ("business", anything else is personal); the open account is kept on the device (`src/hooks/useAccountKind.ts`, `getKind` in `src/lib/proxim-customer.ts`) and `callCustomer` sends it. Business check (KYB) actions `business-kyb-*`, `kinds`, and `move` (USDC between the two accounts) are in `api/_proxim-customer.ts`. UI: `AccountSwitch`, `BusinessKyb`, `MoveMoney` in `src/components/cards/`. Home is pinned to personal (`useProximAccounts(addr, 'personal')`). Details: `docs/personal-business-accounts.md`. Tests: `tests/proxim-business.test.ts`.
 
+## Add money and removed features (22 Dec 2026)
+- Add money keeps both routes: Proxim bank transfer (naira account number, exact-amount transfer) and the Circle card on-ramp ("Buy USDC"). Do not remove the Circle on-ramp.
+- Add money shows a "Test mode" notice when the server key is `prx_test_`. A sandbox key simulates account numbers and credits; real deposits need a `prx_live_` key.
+- The balance read accepts Proxim's newer reply (`onchainUsdc`) as well as `arcUsdc`; a reply with no dollar figure answers "could not be read" instead of showing $0.
+- Savings vaults and Capital (fixed-return products) were removed from the Cards page and the server on request. Cards now shows cards only.
+
 <!-- redeploy marker: 2026-12-22 retry -->

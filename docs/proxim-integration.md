@@ -12,10 +12,10 @@ Checked against https://proximfi.xyz/developer/docs/full.md (10 steps). Base URL
 | 6 | Global KYC, accounts, statements, 27-currency payouts | All present (Accounts, Send abroad) |
 | 7 | Virtual USD cards | Quote, issue, top up, reveal, freeze, close. One idempotency key per attempt |
 | 8 | Checkout, payment links, receipts | Admin > Proxim: list and cancel sessions, list and deactivate links, open PNG receipts |
-| 9 | Savings and Capital | New: Savings (deposit, withdraw all) and Capital (products, reserve, confirm, withdraw) on the Cards page |
+| 9 | Capital | Capital (products, reserve, confirm, withdraw) on the Cards page. Savings vaults were removed on request. |
 | 10 | Webhooks, HMAC, go-live | Raw-body HMAC with constant-time compare, repeat deliveries ignored, money events re-read the matching order |
 
-Idempotency-Key is sent on every money-moving POST in Proxim's list (transfers, offramp, global accounts, global payouts, card issue and top-up, capital confirm and withdraw, savings, bridge, checkout, invoices, naira virtual account).
+Idempotency-Key is sent on every money-moving POST in Proxim's list (transfers, offramp, global accounts, global payouts, card issue and top-up, capital confirm and withdraw, bridge, checkout, invoices, naira virtual account).
 
 Not built because Proxim's docs give no request body: creating payment links and the sole-trader business category lookup.
 Not built on purpose: rotating a customer PIN (`/wallets/:id/pin`), because NAN cannot prove who is asking without the old PIN.

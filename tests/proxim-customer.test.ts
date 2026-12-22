@@ -467,3 +467,15 @@ test('the balance counts only USDC that is on Arc as spendable and reports the r
   expect(r.body?.pendingBridgeUsdc).toBe(1)
   expect(r.body?.eurc).toBe(1.5)
 })
+
+test('the newer balance reply (onchainUsdc) is read, and a reply with no dollar figure is "could not be read", never $0', async () => {
+  const token = await activate()
+  const base = globalThis.fetch
+  const answer = (body: unknown) => { globalThis.fetch = (async (url: string, init?: RequestInit) => (String(url).endsWith('/wallets/-777/balance') ? new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } }) : base(url, init))) as unknown as typeof fetch }
+  answer({ success: true, userId: -777, onchainUsdc: 32.89, totalUsd: 45, nairaVaBalanceNgn: 5000, fiatBalances: { USD: 12.5 } })
+  const ok = await call({ action: 'balance', address: ME, token })
+  expect(ok.code).toBe(200); expect(ok.body?.arcUsdc).toBe(32.89); expect((ok.body?.byCurrency as Record<string, number>).NGN).toBe(5000)
+  answer({ success: true, userId: -777, fiatBalances: { USD: 12.5 } })
+  const none = await call({ action: 'balance', address: ME, token })
+  expect(none.code).toBe(502); expect(none.body?.code).toBe('bad_partner_reply')
+})

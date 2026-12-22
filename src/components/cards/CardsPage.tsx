@@ -4,8 +4,6 @@ import { Loader2 } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { themeVars } from '../../lib/theme-vars'
 import { CardsTab } from './CardsTab'
-import { Savings } from './Savings'
-import { Capital } from './Capital'
 import { LockedCards } from './Locked'
 import { Setup } from './Setup'
 import { useCustomer } from './useCustomer'
@@ -30,7 +28,6 @@ export function CardsPage() {
       {state === 'business-setup' && address && <Setup address={address} kind="business" onDone={a => ready(a)} />}
       {state === 'loading' && <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
       {state === 'ready' && <CardsTab address={address} arc={arc} />}
-      {state === 'ready' && address && <div style={{ marginTop: 16 }}><Savings address={address} /><div style={{ height: 12 }} /><Capital address={address} /></div>}
       {(state === 'off' || state === 'locked' || state === 'setup') && !setupOpen && (
         <>
           {state === 'locked' && <Err text="This wallet was set up on another device. Open this page there." />}
