@@ -13,20 +13,26 @@ contract MockUSDC is ERC20 {
 
 /// @dev Minimal TokenMessengerV2 stub — just records the last call
 contract MockMessenger {
-    uint64 public lastNonce;
     uint256 public lastAmount;
     bytes32 public lastRecipient;
+    /// @notice Last owner-selected maximum fee passed to the V2 stub.
+    uint256 public lastMaxFee;
+    /// @notice Last owner-selected finality threshold passed to the V2 stub.
+    uint32 public lastMinFinalityThreshold;
 
     function depositForBurn(
         uint256 amount,
         uint32,
         bytes32 mintRecipient,
         address,
-        bytes32
-    ) external returns (uint64 nonce) {
+        bytes32,
+        uint256 maxFee,
+        uint32 minFinalityThreshold
+    ) external {
         lastAmount    = amount;
         lastRecipient = mintRecipient;
-        nonce         = ++lastNonce;
+        lastMaxFee = maxFee;
+        lastMinFinalityThreshold = minFinalityThreshold;
     }
 }
 
@@ -66,7 +72,7 @@ contract PaywellEscrowTest is Test {
         uint256 id = _createOrder();
         (
             address b, address m, uint256 amt, uint256 fee,
-            , PaywellEscrow.OrderStatus status
+            , PaywellEscrow.OrderStatus status,
         ) = escrow.orders(id);
 
         assertEq(b, buyer);
@@ -101,8 +107,17 @@ contract PaywellEscrowTest is Test {
         vm.prank(buyer);
         escrow.confirmOrder(id);
 
-        assertEq(usdc.balanceOf(merchant),  AMOUNT - FEE);
-        assertEq(usdc.balanceOf(feeRecip),  FEE);
+        assertEq(escrow.claimable(merchant), AMOUNT - FEE);
+        assertEq(escrow.claimable(feeRecip), FEE);
+        assertEq(escrow.totalClaimable(), AMOUNT);
+        assertEq(usdc.balanceOf(address(escrow)), AMOUNT);
+        vm.prank(merchant);
+        escrow.claim();
+        vm.prank(feeRecip);
+        escrow.claim();
+        assertEq(usdc.balanceOf(merchant), AMOUNT - FEE);
+        assertEq(usdc.balanceOf(feeRecip), FEE);
+        assertEq(escrow.totalClaimable(), 0);
         assertEq(usdc.balanceOf(address(escrow)), 0);
     }
 
@@ -110,7 +125,7 @@ contract PaywellEscrowTest is Test {
         uint256 id = _createOrder();
         vm.prank(buyer);
         escrow.confirmOrder(id);
-        (,,,,, PaywellEscrow.OrderStatus status) = escrow.orders(id);
+        (,,,,, PaywellEscrow.OrderStatus status,) = escrow.orders(id);
         assertEq(uint8(status), uint8(PaywellEscrow.OrderStatus.Confirmed));
     }
 
@@ -161,7 +176,7 @@ contract PaywellEscrowTest is Test {
         uint256 id = _createOrder();
         vm.prank(buyer);
         escrow.disputeOrder(id);
-        (,,,,, PaywellEscrow.OrderStatus status) = escrow.orders(id);
+        (,,,,, PaywellEscrow.OrderStatus status,) = escrow.orders(id);
         assertEq(uint8(status), uint8(PaywellEscrow.OrderStatus.Disputed));
     }
 
@@ -178,8 +193,9 @@ contract PaywellEscrowTest is Test {
         uint256 id = _createOrder();
         vm.warp(block.timestamp + 3 days + 1);
         escrow.releaseAfterTimeout(id);
-        assertEq(usdc.balanceOf(merchant), AMOUNT - FEE);
-        assertEq(usdc.balanceOf(feeRecip), FEE);
+        assertEq(escrow.claimable(merchant), AMOUNT - FEE);
+        assertEq(escrow.claimable(feeRecip), FEE);
+        assertEq(escrow.totalClaimable(), AMOUNT);
     }
 
     function test_releaseAfterTimeout_revertsBeforeDeadline() public {
@@ -221,8 +237,9 @@ contract PaywellEscrowTest is Test {
         vm.prank(buyer);
         escrow.disputeOrder(id);
         escrow.resolveDisputeToMerchant(id);
-        assertEq(usdc.balanceOf(merchant), AMOUNT - FEE);
-        assertEq(usdc.balanceOf(feeRecip), FEE);
+        assertEq(escrow.claimable(merchant), AMOUNT - FEE);
+        assertEq(escrow.claimable(feeRecip), FEE);
+        assertEq(escrow.totalClaimable(), AMOUNT);
     }
 
     function test_resolveDisputeToMerchant_revertsIfNotDisputed() public {
@@ -318,8 +335,9 @@ contract PaywellEscrowTest is Test {
         // Mint surplus USDC (no locked balance, so full amount is available)
         usdc.mint(address(escrow), 50e6);
         bytes32 recipient = bytes32(uint256(uint160(merchant)));
-        uint64 nonce = escrow.cctpBurnAndTransfer(50e6, 0, recipient, bytes32(0));
-        assertEq(nonce, 1);
+        escrow.cctpBurnAndTransfer(50e6, 0, recipient, bytes32(0), 1e6, 2000);
+        assertEq(messenger.lastMaxFee(), 1e6);
+        assertEq(messenger.lastMinFinalityThreshold(), 2000);
         assertEq(messenger.lastAmount(), 50e6);
         assertEq(messenger.lastRecipient(), recipient);
     }
@@ -330,14 +348,14 @@ contract PaywellEscrowTest is Test {
         bytes32 recipient = bytes32(uint256(uint160(merchant)));
         // Trying to bridge more than the surplus should revert
         vm.expectRevert("amount exceeds surplus");
-        escrow.cctpBurnAndTransfer(AMOUNT + 50e6, 0, recipient, bytes32(0));
+        escrow.cctpBurnAndTransfer(AMOUNT + 50e6, 0, recipient, bytes32(0), 0, 2000);
     }
 
     function test_cctpBurnAndTransfer_revertsForNonOwner() public {
         usdc.mint(address(escrow), 50e6);
         vm.prank(buyer);
         vm.expectRevert();
-        escrow.cctpBurnAndTransfer(50e6, 0, bytes32(0), bytes32(0));
+        escrow.cctpBurnAndTransfer(50e6, 0, bytes32(0), bytes32(0), 0, 2000);
     }
 
     // ── setFeeRecipient ───────────────────────────────────────────────────────

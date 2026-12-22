@@ -35,6 +35,7 @@ const REGISTRY_ABI = [
 const ESCROW_ABI = [
   { type: 'function', name: 'owner', stateMutability: 'view', inputs: [], outputs: [{ type: 'address' }] },
   { type: 'function', name: 'lockedBalance', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'totalClaimable', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
   { type: 'function', name: 'emergencyWithdraw', stateMutability: 'nonpayable', inputs: [{ name: 'token', type: 'address' }, { name: 'to', type: 'address' }, { name: 'amount', type: 'uint256' }], outputs: [] },
 ] as const satisfies Abi
 
@@ -54,8 +55,10 @@ function ContractCard({ kind, address, label }: { kind: Kind; address: `0x${stri
   const bal    = useReadContract({ address: USDC, abi: ERC20_ABI, functionName: 'balanceOf', args: [address], chainId: ARC_CHAIN_ID })
   const locked = useReadContract({ address, abi: ESCROW_ABI, functionName: 'lockedBalance', chainId: ARC_CHAIN_ID, query: { enabled: kind === 'escrow' } })
 
+  // Newer escrow contracts also hold seller and fee credits that are waiting to be claimed. Those are not the owner's to withdraw. Older contracts have no such figure (read fails, so 0).
+  const credits = useReadContract({ address, abi: ESCROW_ABI, functionName: 'totalClaimable', chainId: ARC_CHAIN_ID, query: { enabled: kind === 'escrow' } })
   const balance = (bal.data) ?? 0n
-  const lockedAmt = kind === 'escrow' ? ((locked.data) ?? 0n) : 0n
+  const lockedAmt = kind === 'escrow' ? ((locked.data) ?? 0n) + ((credits.data) ?? 0n) : 0n
   const withdrawable = balance > lockedAmt ? balance - lockedAmt : 0n
   const ownerAddr = owner.data as string | undefined
   const isOwner = !!me && !!ownerAddr && me.toLowerCase() === ownerAddr.toLowerCase()

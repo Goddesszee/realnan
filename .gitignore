@@ -8,3 +8,7 @@ contracts/out/
 .circle/
 *.log
 data/
+
+# Debug logs written by the preview (wallet addresses and requests)
+console.jsonl
+traces.jsonl

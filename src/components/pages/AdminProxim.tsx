@@ -7,6 +7,7 @@ import { useAccount } from 'wagmi'
 import { adminJson } from '../../lib/admin-api'
 import { payerAddress } from '../../lib/ramp-fund'
 import { setToken } from '../../lib/proxim-customer'
+import { AdminFundsCheck } from './AdminFundsCheck'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const S = 'var(--nan-surface)', B = 'var(--nan-bdr)'
@@ -62,6 +63,7 @@ export function AdminProxim() {
 
   return (
     <div style={{ fontFamily: SANS }}>
+      <AdminFundsCheck />
       <div style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <div style={h}>Proxim API</div>

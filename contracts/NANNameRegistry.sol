@@ -27,7 +27,8 @@ contract NANNameRegistry is Ownable, ReentrancyGuard {
     mapping(address => string[]) private _ownedNames;
     mapping(address => mapping(bytes32 => bool)) private _ownsNameHash;
     mapping(address => string) private _primaryNames;
-    mapping(bytes32 => uint256) private _commitments;
+    /// @notice Commitment block numbers namespaced by the committing caller.
+    mapping(address => mapping(bytes32 => uint256)) private _commitments;
 
     event NameRegistered(string name, address indexed owner, uint256 expiry, uint256 pricePaid);
     event NameRenewed(string name, address indexed owner, uint256 newExpiry);
@@ -42,17 +43,17 @@ contract NANNameRegistry is Ownable, ReentrancyGuard {
     }
 
     function commit(bytes32 commitment) external {
-        _commitments[commitment] = block.number;
+        _commitments[msg.sender][commitment] = block.number;
         emit NameCommitted(commitment, msg.sender, block.number);
     }
 
     function register(string calldata name, uint8 duration, bytes32 salt) external nonReentrant {
         bytes32 commitment = keccak256(abi.encodePacked(name, salt, msg.sender));
-        uint256 commitBlock = _commitments[commitment];
+        uint256 commitBlock = _commitments[msg.sender][commitment];
         require(commitBlock != 0, "No commitment found");
         require(block.number >= commitBlock + COMMIT_DELAY, "Too soon after commit");
         require(block.number <= commitBlock + COMMIT_EXPIRY, "Commitment expired");
-        delete _commitments[commitment];
+        delete _commitments[msg.sender][commitment];
 
         _validateName(name);
 
@@ -94,7 +95,17 @@ contract NANNameRegistry is Ownable, ReentrancyGuard {
         uint256 base = record.expiry > block.timestamp ? record.expiry : block.timestamp;
         record.expiry = base + period;
 
+        // Restore a pruned registration and enforce the active-name cap on renewal.
+        _addToOwner(msg.sender, name);
+
         emit NameRenewed(name, msg.sender, record.expiry);
+    }
+
+    /// @notice Removes expired registrations from the caller's stored name list.
+    /// @dev Uses swap-and-pop over at most MAX_NAMES_PER_ADDRESS entries without
+    ///      deleting name records, so expired names remain renewable if available.
+    function pruneExpired() external nonReentrant {
+        _pruneExpired(msg.sender);
     }
 
     function setPrimaryName(string calldata name) external {
@@ -208,7 +219,29 @@ contract NANNameRegistry is Ownable, ReentrancyGuard {
         }
     }
 
+    /// @dev Removes expired or stale entries and clears their ownership flags.
+    ///      Each iteration advances or pops, bounding work by the stored list's
+    ///      maximum of MAX_NAMES_PER_ADDRESS entries. Records remain unchanged.
+    /// @param addr The address whose stored name list is pruned.
+    function _pruneExpired(address addr) private {
+        string[] storage owned = _ownedNames[addr];
+        uint256 i = 0;
+        while (i < owned.length) {
+            string memory name = owned[i];
+            NameRecord storage record = _records[name];
+            if (record.owner != addr || block.timestamp > record.expiry) {
+                delete _ownsNameHash[addr][keccak256(bytes(name))];
+                owned[i] = owned[owned.length - 1];
+                owned.pop();
+            } else {
+                i++;
+            }
+        }
+    }
+
     function _addToOwner(address addr, string calldata name) private {
+        _pruneExpired(addr);
+
         bytes32 hash = keccak256(bytes(name));
         if (_ownsNameHash[addr][hash]) {
             return;

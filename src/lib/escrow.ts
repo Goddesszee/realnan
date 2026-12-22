@@ -24,6 +24,9 @@ export const ESCROW_ABI = parseAbi([
   'function claimRefundAfterDisputeTimeout(uint256 orderId)',
   'function resolveDisputeToMerchant(uint256 orderId)',
   'function resolveDisputeToBuyer(uint256 orderId)',
+  'function claim()',
+  'function claimTo(address to)',
+  'function claimable(address) view returns (uint256)',
   'function owner() view returns (address)',
   'function nextOrderId() view returns (uint256)',
   'function orders(uint256) view returns (address buyer, address merchant, uint256 amount, uint256 fee, uint256 createdAt, uint8 status)',
@@ -83,6 +86,15 @@ export const RECENT_ORDER_WINDOW = 100
 export async function readNextOrderId(): Promise<bigint> {
   if (!ESCROW_ADDRESS) return 0n
   return escrowClient().readContract({ address: ESCROW_ADDRESS, abi: ESCROW_ABI, functionName: 'nextOrderId' })
+}
+
+/**
+ * Payments waiting for this wallet to claim (6 decimals), or null when the escrow contract has no claim step.
+ * Newer escrow contracts credit sellers and fees instead of sending them, so a seller collects with one tap.
+ */
+export async function readClaimable(address: string): Promise<bigint | null> {
+  if (!ESCROW_ADDRESS) return null
+  try { return await escrowClient().readContract({ address: ESCROW_ADDRESS, abi: ESCROW_ABI, functionName: 'claimable', args: [address as `0x${string}`] }) } catch { return null }
 }
 
 /** The wallet allowed to rule on disputes. */

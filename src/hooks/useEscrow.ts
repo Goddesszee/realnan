@@ -69,5 +69,16 @@ export function useEscrow() {
     return true
   }), [run, send])
 
-  return { address, busy, error, clearError: () => setError(''), pay, act }
+  /** Collect the seller payment waiting in escrow, to this wallet or (claimTo) to another address. */
+  const claim = useCallback((to?: string) => run(async () => {
+    if (!ESCROW_ADDRESS) throw new Error('Protected payments are not available yet')
+    if (to && !/^0x[0-9a-fA-F]{40}$/.test(to)) throw new Error('That is not a valid address')
+    const hash = to
+      ? await send(ESCROW_ADDRESS, 'claimTo', 'claimTo(address)', [to], ESCROW_ABI)
+      : await send(ESCROW_ADDRESS, 'claim', 'claim()', [], ESCROW_ABI)
+    await escrowClient().waitForTransactionReceipt({ hash, timeout: 90_000 })
+    return true
+  }), [run, send])
+
+  return { address, busy, error, clearError: () => setError(''), pay, act, claim }
 }

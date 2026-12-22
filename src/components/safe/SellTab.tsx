@@ -9,6 +9,7 @@ import { shareOnWhatsApp } from '../../lib/whatsapp'
 import { useFxRate } from '../../lib/display-currency'
 import { ESCROW_FEE_PERCENT, escrowEnabled, saleUrl, type ChainOrder } from '../../lib/escrow'
 import { OrderCard, OrderLookup } from './OrderCard'
+import { ClaimCard } from './ClaimCard'
 import { EmptyState, SkeletonCards, Spin } from './kit'
 
 interface Props {
@@ -103,6 +104,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
 
   return (
     <>
+      <ClaimCard C={C} address={address} onClaimed={reload} />
       <section aria-label="Create a secure sale" style={{ ...cardBox(C), padding: 20 }}>
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
           <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={22} /></span>

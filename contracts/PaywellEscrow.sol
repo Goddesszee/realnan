@@ -6,13 +6,23 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 interface ITokenMessengerV2 {
+    /// @notice Burns tokens through CCTP V2; this call returns no nonce.
+    /// @param amount Amount of tokens to burn.
+    /// @param destinationDomain CCTP domain receiving the message.
+    /// @param mintRecipient Recipient of minted tokens on the destination domain.
+    /// @param burnToken Token to burn on the source domain.
+    /// @param destinationCaller Authorized destination caller, or zero for any caller.
+    /// @param maxFee Maximum destination fee in burn-token units.
+    /// @param minFinalityThreshold Minimum finality required for attestation.
     function depositForBurn(
         uint256 amount,
         uint32 destinationDomain,
         bytes32 mintRecipient,
         address burnToken,
-        bytes32 destinationCaller
-    ) external returns (uint64 nonce);
+        bytes32 destinationCaller,
+        uint256 maxFee,
+        uint32 minFinalityThreshold
+    ) external;
 }
 
 contract PaywellEscrow is Ownable, ReentrancyGuard {
@@ -31,6 +41,8 @@ contract PaywellEscrow is Ownable, ReentrancyGuard {
         uint256 fee;
         uint256 createdAt;
         OrderStatus status;
+        /// @notice Timestamp when the order entered Disputed; zero before a dispute.
+        uint256 disputedAt;
     }
 
     uint256 public constant FEE_BPS = 100; // 1%
@@ -46,6 +58,10 @@ contract PaywellEscrow is Ownable, ReentrancyGuard {
     uint256 public nextOrderId;
     uint256 public lockedBalance;
     mapping(uint256 => Order) public orders;
+    /// @notice Unclaimed USDC settlement credits for each beneficiary.
+    mapping(address => uint256) public claimable;
+    /// @notice Total USDC reserved for all unclaimed settlement credits.
+    uint256 public totalClaimable;
 
     event OrderCreated(
         uint256 indexed orderId,
@@ -69,6 +85,16 @@ contract PaywellEscrow is Ownable, ReentrancyGuard {
     event FeeRecipientUpdated(address indexed oldRecipient, address indexed newRecipient);
     event TokenMessengerUpdated(address indexed oldMessenger, address indexed newMessenger);
     event LockedBalanceUpdated(uint256 newLockedBalance);
+    /// @notice Emitted when settlement credits USDC to a beneficiary without transferring it.
+    /// @param orderId Order being settled.
+    /// @param beneficiary Account entitled to claim the credit.
+    /// @param amount Amount of USDC credited.
+    event PaymentCredited(uint256 indexed orderId, address indexed beneficiary, uint256 amount);
+    /// @notice Emitted when a beneficiary withdraws its entire USDC credit.
+    /// @param beneficiary Account whose credit was consumed.
+    /// @param to Address receiving the USDC.
+    /// @param amount Amount of USDC transferred.
+    event PaymentClaimed(address indexed beneficiary, address indexed to, uint256 amount);
 
     constructor(address _usdc, address _tokenMessenger, address _feeRecipient) Ownable(msg.sender) {
         require(_usdc != address(0), "invalid usdc");
@@ -93,7 +119,8 @@ contract PaywellEscrow is Ownable, ReentrancyGuard {
             amount: amount,
             fee: fee,
             createdAt: block.timestamp,
-            status: OrderStatus.Created
+            status: OrderStatus.Created,
+            disputedAt: 0
         });
 
         require(usdc.transferFrom(msg.sender, address(this), amount), "transferFrom failed");
@@ -116,8 +143,10 @@ contract PaywellEscrow is Ownable, ReentrancyGuard {
         Order storage order = orders[orderId];
         require(order.status == OrderStatus.Created, "order not active");
         require(msg.sender == order.buyer, "only buyer");
+        require(block.timestamp < order.createdAt + DISPUTE_TIMEOUT, "dispute window has passed");
 
         order.status = OrderStatus.Disputed;
+        order.disputedAt = block.timestamp;
         emit OrderDisputed(orderId, msg.sender);
     }
 
@@ -172,8 +201,11 @@ contract PaywellEscrow is Ownable, ReentrancyGuard {
 
         order.status = OrderStatus.Confirmed;
 
-        require(usdc.transfer(order.merchant, merchantAmount), "merchant transfer failed");
-        require(usdc.transfer(feeRecipient, fee), "fee transfer failed");
+        claimable[order.merchant] += merchantAmount;
+        claimable[feeRecipient] += fee;
+        totalClaimable += order.amount;
+        emit PaymentCredited(orderId, order.merchant, merchantAmount);
+        emit PaymentCredited(orderId, feeRecipient, fee);
 
         emit FeeCollected(orderId, feeRecipient, fee);
         emit OrderConfirmed(orderId, order.merchant, merchantAmount, fee, false);
@@ -197,7 +229,7 @@ contract PaywellEscrow is Ownable, ReentrancyGuard {
         require(order.status == OrderStatus.Disputed, "order not disputed");
         require(msg.sender == order.buyer, "only buyer");
         require(
-            block.timestamp >= order.createdAt + CANCEL_WINDOW + DISPUTE_RESOLUTION_TIMEOUT,
+            block.timestamp >= order.disputedAt + DISPUTE_RESOLUTION_TIMEOUT,
             "dispute timeout not reached"
         );
 
@@ -211,27 +243,52 @@ contract PaywellEscrow is Ownable, ReentrancyGuard {
         emit DisputeTimeoutRefund(orderId, order.buyer, order.amount);
     }
 
+    /// @notice Withdraws the caller's entire settlement credit to the caller.
+    function claim() external nonReentrant {
+        _claim(msg.sender);
+    }
+
+    /// @notice Withdraws the caller's entire settlement credit to another address.
+    /// @param to Non-zero address receiving the USDC, including when the caller cannot receive it.
+    function claimTo(address to) external nonReentrant {
+        require(to != address(0), "invalid recipient");
+        _claim(to);
+    }
+
+    /// @notice Burns only unreserved USDC surplus through CCTP V2.
+    /// @param amount Amount of USDC to burn.
+    /// @param destinationDomain CCTP destination domain.
+    /// @param mintRecipient Recipient of minted tokens on the destination domain.
+    /// @param destinationCaller Authorized destination caller, or zero for any caller.
+    /// @param maxFee Owner-selected maximum destination fee; must be less than amount.
+    /// @param minFinalityThreshold Owner-selected minimum attestation finality threshold.
     function cctpBurnAndTransfer(
         uint256 amount,
         uint32 destinationDomain,
         bytes32 mintRecipient,
-        bytes32 destinationCaller
-    ) external onlyOwner nonReentrant returns (uint64 nonce) {
+        bytes32 destinationCaller,
+        uint256 maxFee,
+        uint32 minFinalityThreshold
+    ) external onlyOwner nonReentrant {
         require(amount > 0, "amount is zero");
+        require(maxFee < amount, "max fee must be less than amount");
 
         uint256 available = usdc.balanceOf(address(this));
-        require(available > lockedBalance, "no surplus to bridge");
-        require(amount <= available - lockedBalance, "amount exceeds surplus");
+        uint256 reserved = lockedBalance + totalClaimable;
+        require(available > reserved, "no surplus to bridge");
+        require(amount <= available - reserved, "amount exceeds surplus");
 
         require(usdc.approve(address(tokenMessenger), 0), "approve reset failed");
         require(usdc.approve(address(tokenMessenger), amount), "approve failed");
 
-        nonce = tokenMessenger.depositForBurn(
+        tokenMessenger.depositForBurn(
             amount,
             destinationDomain,
             mintRecipient,
             address(usdc),
-            destinationCaller
+            destinationCaller,
+            maxFee,
+            minFinalityThreshold
         );
 
         require(usdc.approve(address(tokenMessenger), 0), "approve cleanup failed");
@@ -262,12 +319,26 @@ contract PaywellEscrow is Ownable, ReentrancyGuard {
 
         if (token == address(usdc)) {
             uint256 available = usdc.balanceOf(address(this));
-            require(available > lockedBalance, "no surplus to withdraw");
-            uint256 surplus = available - lockedBalance;
+            uint256 reserved = lockedBalance + totalClaimable;
+            require(available > reserved, "no surplus to withdraw");
+            uint256 surplus = available - reserved;
             require(amount <= surplus, "amount exceeds surplus");
         }
 
         require(IERC20(token).transfer(to, amount), "withdraw failed");
+    }
+
+    /// @dev Consumes only msg.sender's credit before transferring USDC; failure restores the credit.
+    /// @param to Address receiving the caller's entire credit.
+    function _claim(address to) internal {
+        uint256 amount = claimable[msg.sender];
+        require(amount > 0, "nothing to claim");
+
+        claimable[msg.sender] = 0;
+        totalClaimable -= amount;
+        require(usdc.transfer(to, amount), "claim transfer failed");
+
+        emit PaymentClaimed(msg.sender, to, amount);
     }
 
     function _releaseToMerchant(uint256 orderId, Order storage order, bool byTimeout) internal {
@@ -279,8 +350,11 @@ contract PaywellEscrow is Ownable, ReentrancyGuard {
 
         order.status = OrderStatus.Confirmed;
 
-        require(usdc.transfer(order.merchant, merchantAmount), "merchant transfer failed");
-        require(usdc.transfer(feeRecipient, fee), "fee transfer failed");
+        claimable[order.merchant] += merchantAmount;
+        claimable[feeRecipient] += fee;
+        totalClaimable += order.amount;
+        emit PaymentCredited(orderId, order.merchant, merchantAmount);
+        emit PaymentCredited(orderId, feeRecipient, fee);
 
         emit FeeCollected(orderId, feeRecipient, fee);
         emit OrderConfirmed(orderId, order.merchant, merchantAmount, fee, byTimeout);
