@@ -491,3 +491,19 @@ test('held balances in each currency are read from fiatBalances (a list of { cur
   const r = await call({ action: 'balance', address: ME, token })
   expect(r.body?.byCurrency).toMatchObject({ USD: 12.5, NGN: 5000 })
 })
+
+test("Proxim's own held balance wins over a stale naira account read, so a deposit is never hidden", async () => {
+  const token = await activate()
+  const base = globalThis.fetch
+  const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } })
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url)
+    if (u.endsWith('/wallets/-777/balance')) return json({ success: true, onchainUsdc: 1, fiatBalances: [{ currency: 'NGN', available: 7500 }] })
+    if (u.endsWith('/naira/virtual-account/-777')) return json({ success: true, accountNumber: '0123456789', bankName: 'Nombank', accountName: 'A B', balanceNgn: 0 })
+    return base(url, init)
+  }) as unknown as typeof fetch
+  const r = await call({ action: 'balance', address: ME, token })
+  expect(r.code).toBe(200)
+  expect((r.body?.byCurrency as Record<string, number>).NGN).toBe(7500)
+  expect(r.body?.fiatHeld).toEqual({ NGN: 7500 })
+})

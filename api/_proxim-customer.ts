@@ -438,17 +438,21 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // account) is only used when there is no dedicated naira account.
         if (acc?.naira?.accountNumber && typeof acc.naira.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
         else if (byCurrency.NGN === undefined && typeof acc?.naira?.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
-        // Proxim's own one-call balance also reports the naira held in the dedicated naira account (`nairaVaBalanceNgn`). It fills the naira figure
-        // only when the account reads above gave none, so one account is never counted twice. (`fiatBalances`, the other held currencies, is not
-        // used yet: Proxim's docs do not say its unit, and statements already give those figures.)
-        // Proxim's balance reply lists what is held in each currency. It fills only the currencies the account reads and statements gave nothing for.
-        for (const [code, v] of Object.entries(readFiatBalances(r.fiatBalances))) if (byCurrency[code] === undefined) byCurrency[code] = v
+        // What each currency holds comes first from Proxim's own balance reply (`fiatBalances`), the same figure Proxim's own app shows for held money.
+        // It is the authoritative held balance, so it wins over the account reads and statements above, which only fill what it does not list.
+        // The two can disagree if an account read is stale: that is logged by currency name only, never by amount.
+        const fiatHeld = readFiatBalances(r.fiatBalances)
+        for (const [code, v] of Object.entries(fiatHeld)) {
+          if (byCurrency[code] !== undefined && Math.abs(byCurrency[code] - v) > 0.01) console.warn(`[proxim-customer] held ${code} differs between Proxim's balance and the account read; using Proxim's balance`)
+          byCurrency[code] = v
+        }
+        // Older replies report the naira held in the dedicated naira account as `nairaVaBalanceNgn`: used only when nothing above gave a naira figure.
         if (byCurrency.NGN === undefined && r.nairaVaBalanceNgn !== undefined && Number.isFinite(Number(r.nairaVaBalanceNgn)) && Number(r.nairaVaBalanceNgn) >= 0) byCurrency.NGN = Number(r.nairaVaBalanceNgn)
         // arcUsdc is the USDC that is on Arc now, which is what a payout, a card or a withdrawal can spend. Money still on Solana or on its way over
         // is reported apart so it is shown as arriving and never counted as spendable. If Proxim sent no Arc figure it is the total minus those two.
         const solana = Number(r.solanaSplUsdc ?? 0); const pending = Number(r.pendingBridgeUsdc ?? 0)
         const usdc = Number.isFinite(Number(r.arcUsdc)) && r.arcUsdc !== undefined ? Number(r.arcUsdc) : Math.max(0, Number(r.totalUsdc ?? 0) - solana - pending)
-        return res.status(200).json({ success: true, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, canWithdrawNgn: accountWithdrawEnabled(), transactions: transactions.slice(0, 100) })
+        return res.status(200).json({ success: true, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, fiatHeld, canWithdrawNgn: accountWithdrawEnabled(), transactions: transactions.slice(0, 100) })
       }
 
       // naira: identity (BVN / NIN) and the dedicated account

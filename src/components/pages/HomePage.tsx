@@ -127,9 +127,11 @@ export function HomePage() {
   const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd])
   const heldUsd = Object.entries(prox.held).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   const nairaBalance = prox.held.NGN ?? (prox.balanceUsd !== null && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined)
-  // The dollar bank balance and the per-account figures describe the same money, so the larger one counts, never both added.
   const eurcUsd = eurPerUsd ? prox.balanceEurc / eurPerUsd : 0
-  const bankUsd = Math.max((prox.balanceUsd ?? 0) + eurcUsd, heldUsd)
+  // Money Proxim reports as held in a currency sits apart from the on-chain dollars, so the two add up. Without that report, the held figures
+  // may only mirror the dollars, so the larger of the two is used and nothing is counted twice.
+  const fiatUsd = Object.entries(prox.fiatHeld).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
+  const bankUsd = Object.keys(prox.fiatHeld).length > 0 ? (prox.balanceUsd ?? 0) + eurcUsd + fiatUsd : Math.max((prox.balanceUsd ?? 0) + eurcUsd, heldUsd)
   // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else (naira) the dollar balance in naira.
   const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
 

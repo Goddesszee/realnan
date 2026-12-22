@@ -26,6 +26,8 @@ export function useProximAccounts(address: string, only?: AccountKind) {
   const [pendingUsd, setPendingUsd] = useState(0)
   /** What each account holds in its own currency, when Proxim reports it (for example { NGN: 1013 }). */
   const [held, setHeld] = useState<Record<string, number>>({})
+  /** The part of `held` that Proxim's own balance reports. It is money held apart from the on-chain dollars, so it adds to them. */
+  const [fiatHeld, setFiatHeld] = useState<Record<string, number>>({})
   /** True when the server has switched on paying a bank from the naira held in the person's naira account. */
   const [canWithdrawNgn, setCanWithdrawNgn] = useState(false)
   /** True when the last read of the balance failed, so a missing figure is not mistaken for zero. */
@@ -39,7 +41,7 @@ export function useProximAccounts(address: string, only?: AccountKind) {
   // Switching account clears the other account's figures at once, so one account's money is never shown under the other's name.
   useEffect(() => {
     const t = setTimeout(() => {
-      setByCode({}); setLive(false); setVerified(false); setBalanceUsd(null); setTransactions([]); setBalanceEurc(0); setPendingUsd(0); setHeld({}); setCanWithdrawNgn(false); setBalanceFailed(false)
+      setByCode({}); setLive(false); setVerified(false); setBalanceUsd(null); setTransactions([]); setBalanceEurc(0); setPendingUsd(0); setHeld({}); setFiatHeld({}); setCanWithdrawNgn(false); setBalanceFailed(false)
     }, 0)
     return () => clearTimeout(t)
   }, [kind])
@@ -73,10 +75,10 @@ export function useProximAccounts(address: string, only?: AccountKind) {
       if (!on || !s.configured || !getToken(address)) return
       // A business account that is not opened yet has no balance to read. That is not a failure.
       let notOpened = false
-      const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; canWithdrawNgn?: boolean; transactions?: BankTx[] }>(address, 'balance', { accountKind: kind }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; return null })
+      const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; fiatHeld?: Record<string, number>; canWithdrawNgn?: boolean; transactions?: BankTx[] }>(address, 'balance', { accountKind: kind }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; return null })
       if (!on) return
       if (notOpened) { setBalanceFailed(false); return }
-      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false) } else setBalanceFailed(true)
+      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false) } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
     const id = setInterval(() => { void read() }, 20_000)
@@ -87,5 +89,5 @@ export function useProximAccounts(address: string, only?: AccountKind) {
     return () => { on = false; clearTimeout(t); clearInterval(id); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
   }, [address, tick, kind])
 
-  return { kind, byCode, live, verified, canWithdrawNgn, balanceUsd, balanceEurc, pendingUsd, held, transactions, balanceFailed, reload: () => setTick(t => t + 1) }
+  return { kind, byCode, live, verified, canWithdrawNgn, balanceUsd, balanceEurc, pendingUsd, held, fiatHeld, transactions, balanceFailed, reload: () => setTick(t => t + 1) }
 }
