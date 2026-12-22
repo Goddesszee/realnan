@@ -12,7 +12,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
-import { createCustodialPayout } from './_proxim-offramp.js'
+import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
@@ -345,7 +345,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'balance': {
         // Read the account the deposits actually land in: for a wallet using the owner's business account (accounts pulled from it), that is the
         // business account, the same one cards and payouts already use. Reading the wallet's own empty account here showed zero.
-        type Bal = { totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number }
+        type Bal = { totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number; nairaVaBalanceNgn?: number }
         const r = await get<Bal>(`/wallets/${gid}/balance`)
         // A wallet that also has its own Proxim account (set up before it was linked to the business account) can hold money there too, for example
         // a deposit sent to the naira account number it was given. Those are two separate balances, so both count.
@@ -388,11 +388,15 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // account) is only used when there is no dedicated naira account.
         if (acc?.naira?.accountNumber && typeof acc.naira.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
         else if (byCurrency.NGN === undefined && typeof acc?.naira?.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
+        // Proxim's own one-call balance also reports the naira held in the dedicated naira account (`nairaVaBalanceNgn`). It fills the naira figure
+        // only when the account reads above gave none, so one account is never counted twice. (`fiatBalances`, the other held currencies, is not
+        // used yet: Proxim's docs do not say its unit, and statements already give those figures.)
+        if (byCurrency.NGN === undefined && r.nairaVaBalanceNgn !== undefined && Number.isFinite(Number(r.nairaVaBalanceNgn)) && Number(r.nairaVaBalanceNgn) >= 0) byCurrency.NGN = Number(r.nairaVaBalanceNgn)
         // arcUsdc is the USDC that is on Arc now, which is what a payout, a card or a withdrawal can spend. Money still on Solana or on its way over
         // is reported apart so it is shown as arriving and never counted as spendable. If Proxim sent no Arc figure it is the total minus those two.
         const solana = Number(r.solanaSplUsdc ?? 0); const pending = Number(r.pendingBridgeUsdc ?? 0)
         const usdc = Number.isFinite(Number(r.arcUsdc)) && r.arcUsdc !== undefined ? Number(r.arcUsdc) : Math.max(0, Number(r.totalUsdc ?? 0) - solana - pending)
-        return res.status(200).json({ success: true, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, transactions: transactions.slice(0, 100) })
+        return res.status(200).json({ success: true, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, canWithdrawNgn: accountWithdrawEnabled(), transactions: transactions.slice(0, 100) })
       }
 
       // naira: identity (BVN / NIN) and the dedicated account
@@ -609,6 +613,20 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!out.ok) return fail(res, out.status, out.code ?? 'payout_failed', out.error)
         return res.status(200).json({ success: true, order: out.order })
       }
+      // Naira held in the person's own naira account, paid to any Nigerian bank (needs PROXIM_VA_WITHDRAW=on, see docs/proxim-held-balances.md).
+      case 'naira-withdraw': {
+        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        if (!(await allow(`nw2:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
+        const out = await createAccountWithdrawal({
+          address, userId: gid, pin, attempt,
+          institution: str(b.institution, 16), account: str(b.accountIdentifier, 10), bankName: str(b.bankName, 60),
+          typedName: str(b.accountName, 60), memo: str(b.memo, 40), amountNgn: typeof b.amountNgn === 'number' ? b.amountNgn : NaN,
+        })
+        if (!out.ok) return fail(res, out.status, out.code ?? 'payout_failed', out.error)
+        return res.status(200).json({ success: true, order: out.order })
+      }
       case 'payout-corridors': return res.status(200).json(await get('/global/corridors'))
       case 'payout-quote': {
         const p = payoutBase(b)
@@ -768,6 +786,6 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       console.warn(`[proxim-customer] wallet not found for ${action}; id is ${typeof uid}, ${String(uid).length} chars`)
       return fail(res, 404, 'wallet_not_found', `We could not find your payments account (id: ${typeof uid}, ${String(uid).length} characters). Please try again, or contact support.`)
     }
-    return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'net-withdraw', 'savings-deposit', 'savings-withdraw', 'capital-confirm', 'capital-withdraw'].includes(action), c.owner === true)
+    return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'naira-withdraw', 'net-withdraw', 'savings-deposit', 'savings-withdraw', 'capital-confirm', 'capital-withdraw'].includes(action), c.owner === true)
   }
 }

@@ -24,6 +24,8 @@ export function useProximAccounts(address: string) {
   const [pendingUsd, setPendingUsd] = useState(0)
   /** What each account holds in its own currency, when Proxim reports it (for example { NGN: 1013 }). */
   const [held, setHeld] = useState<Record<string, number>>({})
+  /** True when the server has switched on paying a bank from the naira held in the person's naira account. */
+  const [canWithdrawNgn, setCanWithdrawNgn] = useState(false)
   /** True when the last read of the balance failed, so a missing figure is not mistaken for zero. */
   const [balanceFailed, setBalanceFailed] = useState(false)
   /** Bumped by reload() so a freshly created account shows up without leaving the page. */
@@ -56,9 +58,9 @@ export function useProximAccounts(address: string) {
     const read = async () => {
       const s = await fetchCustomerStatus()
       if (!on || !s.configured || !getToken(address)) return
-      const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; transactions?: BankTx[] }>(address, 'balance').catch(() => null)
+      const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; canWithdrawNgn?: boolean; transactions?: BankTx[] }>(address, 'balance').catch(() => null)
       if (!on) return
-      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setTransactions(r.transactions ?? []); setBalanceFailed(false) } else setBalanceFailed(true)
+      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false) } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
     const id = setInterval(() => { void read() }, 20_000)
@@ -69,5 +71,5 @@ export function useProximAccounts(address: string) {
     return () => { on = false; clearTimeout(t); clearInterval(id); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
   }, [address, tick])
 
-  return { byCode, live, verified, balanceUsd, balanceEurc, pendingUsd, held, transactions, balanceFailed, reload: () => setTick(t => t + 1) }
+  return { byCode, live, verified, canWithdrawNgn, balanceUsd, balanceEurc, pendingUsd, held, transactions, balanceFailed, reload: () => setTick(t => t + 1) }
 }

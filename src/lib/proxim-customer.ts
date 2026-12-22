@@ -79,3 +79,13 @@ export async function payBankFromBalance<O = Record<string, unknown>>(address: s
   const j = await callCustomer<{ order: O }>(address, 'naira-payout', { ...a })
   return j.order
 }
+
+/** Pays a Nigerian bank from the naira held in the person's own naira account, with their PIN. Same retry rule as payBankFromBalance. */
+export interface AccountWithdrawArgs {
+  institution: string; accountIdentifier: string; bankName: string; accountName?: string; memo?: string
+  amountNgn: number; pin: string; attemptId: string
+}
+export async function payBankFromNairaAccount<O = Record<string, unknown>>(address: string, a: AccountWithdrawArgs): Promise<O> {
+  const j = await callCustomer<{ order: O }>(address, 'naira-withdraw', { ...a })
+  return j.order
+}

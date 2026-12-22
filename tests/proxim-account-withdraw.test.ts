@@ -1,0 +1,64 @@
+import { test, expect, beforeEach, afterEach } from 'bun:test'
+import { createAccountWithdrawal } from '../api/_proxim-offramp'
+
+const realFetch = globalThis.fetch
+let calls: Array<{ url: string; init: RequestInit }> = []
+
+function mockProxim(withdraw: { status: number; body: unknown }) {
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init })
+    const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+    if (url.endsWith('/naira/banks/resolve')) return json(200, { accountName: 'ZARA FATOLU' })
+    if (url.endsWith('/naira/virtual-account/withdraw')) return json(withdraw.status, withdraw.body)
+    return json(404, {})
+  }) as unknown as typeof fetch
+}
+beforeEach(() => { calls = []; process.env.PROXIM_API_KEY = 'prx_test_abc123'; process.env.PROXIM_VA_WITHDRAW = 'on' })
+afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY; delete process.env.PROXIM_VA_WITHDRAW })
+
+const base = { address: '0x1111111111111111111111111111111111111111', userId: -104281, pin: '482910', institution: '058', account: '0123456789', bankName: 'GTBank', amountNgn: 15000, attempt: 'a1b2c3d4e5f60718' }
+
+test('is off until PROXIM_VA_WITHDRAW=on, and asks Proxim for nothing while off', async () => {
+  delete process.env.PROXIM_VA_WITHDRAW
+  mockProxim({ status: 200, body: {} })
+  const out = await createAccountWithdrawal(base)
+  expect(out.ok).toBe(false)
+  expect(calls.length).toBe(0)
+})
+
+test('sends only the documented fields, with one idempotency key per attempt', async () => {
+  mockProxim({ status: 200, body: { success: true, reference: 'wd_77', status: 'processing' } })
+  const out = await createAccountWithdrawal(base)
+  expect(out.ok).toBe(true)
+  const send = calls.find(c => c.url.endsWith('/naira/virtual-account/withdraw'))!
+  expect(JSON.parse(String(send.init.body))).toEqual({ userId: -104281, amountNgn: 15000, bankCode: '058', accountNumber: '0123456789', pin: '482910' })
+  expect((send.init.headers as Record<string, string>)['Idempotency-Key']).toBe('vaw_nan_-104281_a1b2c3d4e5f60718')
+  if (out.ok) { expect(out.order.id.startsWith('vawd_')).toBe(true); expect(out.order.phase).toBe('processing'); expect(out.order.network).toBe('ngn'); expect(out.order.paymentReference).toBe('wd_77'); expect(out.order.accountLast4).toBe('6789') }
+})
+
+test('a reply with no status is shown as processing, never as paid', async () => {
+  mockProxim({ status: 200, body: { success: true } })
+  const out = await createAccountWithdrawal(base)
+  expect(out.ok && out.order.phase).toBe('processing')
+})
+
+test('a reply that says success false is refused', async () => {
+  mockProxim({ status: 200, body: { success: false } })
+  expect((await createAccountWithdrawal(base)).ok).toBe(false)
+})
+
+test('under the smallest amount is refused before Proxim moves anything', async () => {
+  mockProxim({ status: 200, body: {} })
+  const out = await createAccountWithdrawal({ ...base, amountNgn: 200 })
+  expect(out.ok).toBe(false)
+  expect(calls.some(c => c.url.endsWith('/naira/virtual-account/withdraw'))).toBe(false)
+})
+
+test('wrong PIN and short balance get plain messages', async () => {
+  mockProxim({ status: 403, body: { success: false, code: 'invalid_pin', error: 'Invalid PIN' } })
+  const wrong = await createAccountWithdrawal(base)
+  expect(wrong.ok === false && wrong.error).toBe('That PIN is not right.')
+  mockProxim({ status: 400, body: { success: false, code: 'insufficient_balance', error: 'Insufficient balance' } })
+  const empty = await createAccountWithdrawal(base)
+  expect(empty.ok === false && empty.error).toBe('Your naira account does not hold enough for this payout.')
+})

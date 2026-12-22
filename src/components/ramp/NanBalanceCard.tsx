@@ -14,11 +14,13 @@ export function useNanBalance(address: string) {
   const prox = useProximAccounts(address)
   const perUsd = useFxRate('NGN')
   const usd = prox.balanceUsd
-  return { usd, eurc: prox.balanceEurc, pending: prox.pendingUsd, failed: prox.balanceFailed, ngn: usd !== null && perUsd ? usd * perUsd : null, perUsd, reload: prox.reload, ready: usd !== null }
+  // Naira held in the person's own naira account. It is spent through its own route, never mixed into the dollar balance above.
+  const heldNgn = Math.max(0, Number(prox.held.NGN) || 0)
+  return { usd, heldNgn, canWithdrawNgn: prox.canWithdrawNgn, eurc: prox.balanceEurc, pending: prox.pendingUsd, failed: prox.balanceFailed, ngn: usd !== null && perUsd ? usd * perUsd : null, perUsd, reload: prox.reload, ready: usd !== null }
 }
 
 export function NanBalanceCard({ balance, title = 'NAN balance' }: { balance: ReturnType<typeof useNanBalance>; title?: string }) {
-  const { usd, eurc, pending, failed, ngn, reload } = balance
+  const { usd, eurc, pending, failed, ngn, heldNgn, reload } = balance
   return (
     <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 18, padding: '16px 18px', marginBottom: 14, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -28,6 +30,7 @@ export function NanBalanceCard({ balance, title = 'NAN balance' }: { balance: Re
       <div style={{ fontSize: 30, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em', margin: '4px 0 2px' }}>{usd === null ? '…' : ngn !== null ? `₦${fmt(ngn, 0)}` : `$${fmt(usd)}`}</div>
       {usd !== null && ngn !== null && <div style={{ fontSize: 13, color: T2 }}>≈ ${fmt(usd)} USD</div>}
       {pending > 0 && <div style={{ fontSize: 12.5, color: T3, marginTop: 6 }}>${fmt(pending)} more is on its way and cannot be spent yet</div>}
+      {heldNgn > 0 && <div style={{ fontSize: 12.5, color: T3, marginTop: 6 }}>₦{fmt(heldNgn, 0)} is held in your naira account</div>}
       {eurc > 0 && <div style={{ fontSize: 12.5, color: T3, marginTop: 6 }}>Also holds €{fmt(eurc)} in euro coin</div>}
       {failed && <div style={{ fontSize: 12.5, color: RED, marginTop: 6 }}>Your balance could not be read. Tap refresh to try again.</div>}
     </div>

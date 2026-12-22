@@ -1,0 +1,54 @@
+# Personal and Business accounts on NAN: how to build it
+
+Checked against Proxim's docs on 22 Dec 2026 and against the current code. Nothing in this file is built yet.
+
+## What Proxim actually supports
+
+| Fact from the docs | Meaning for NAN |
+|---|---|
+| Every customer is an API-provisioned wallet with its own numeric `userId`, its own PIN, its own KYC status and its own accounts (`POST /wallets`). | The natural unit for "an account" is one Proxim customer. |
+| Individuals use `POST /global/kyc` (optional sole-trader `business: { categoryCode, subCategoryCode }`). Companies use `POST /global/kyb`, `/global/kyb/documents` and `/global/kyb/submit`, polled with `GET /global/kyb/:userId`. The KYB route is described as "developer **or business customer**". | A business customer is a second customer that passes KYB. |
+| `GET /wallets/me/balance` and `/accounts/me` are described as covering "both Personal and Business scopes", and `?accountType=business` is mentioned. Both appear only in the lookups for the **developer's own** account. | Proxim does not document a second (business) scope on one customer. Do not rely on one `userId` having two scopes. |
+| Naira track (`/naira/kyc/*`, BVN or NIN) is for individuals. Global track (KYC or KYB, then `POST /global/accounts`) is for USD/GBP/EUR/CAD/AED and for NGN, cards and 27-currency payouts. One person never gets two NGN accounts. | A company gets its NGN account through the global track (KYB then `currency: "NGN"`), not through BVN. |
+| Banking partners reject a repeated BVN, NIN, ID or registration number. | A director who is also the personal account holder may be refused on the business check. This is not documented either way and must be tested. |
+| Each non-NGN account is billed monthly to **your** developer wallet. | A business account adds cost per user. Decide whether to charge for it. |
+| Each customer has its own Arc deposit address and gasless `POST /transfers` (PIN, min 0.01 USDC). | Moving money between a person's personal and business accounts is an internal USDC transfer. |
+
+## Recommended model: two Proxim customers under one NAN wallet
+
+```
+NAN wallet 0xabc...  (one sign-in, one device token)
+ ├─ Personal  -> Proxim customer A  (externalId nan_<hash>)   PIN A, KYC / BVN, naira + USD..AED accounts, cards
+ └─ Business  -> Proxim customer B  (externalId nanb_<hash>)  PIN B, KYB, NGN + USD..AED accounts, cards
+```
+
+Why: it is the only shape the docs support end to end. Balances, PINs, cards, payouts, statements and limits stay separate with no shared state, and a business can be closed or frozen without touching the person.
+
+### What changes in the code
+
+| Area | Change |
+|---|---|
+| `api/_proxim-customer.ts` | Add `kind: 'personal' \| 'business'` to the saved record. Personal keeps today's key (no migration). Business uses `proxim:cust:<env>:<address>:business`. `activate` for business needs the personal device token first, then creates the second wallet with its own PIN. Every action takes `accountKind` and uses that record's `userId` for `uid` / `gid`. |
+| Same file, new actions | `business-kyb-submit` (`POST /global/kyb`), `business-kyb-doc` (`/global/kyb/documents`, keys `certificate_of_incorporation`, `memorandum_of_association`, `proof_of_address`, `identity`), `business-kyb-status` (`GET /global/kyb/:userId`). Account opening reuses `global-account-open`, and NGN is allowed for business only. |
+| Per-account storage | Anything keyed by wallet address must also carry the kind: payout list `proxim:payout:wallet:<address>`, daily limits `ramp:day:<address>`, onramp orders, capital order owner. Otherwise the two accounts share history and limits. |
+| `src/lib/proxim-customer.ts` | `callCustomer` sends `accountKind` from one place. A `getActiveKind` / `setActiveKind` pair is kept on the device. |
+| State | `activeAccount: 'personal' \| 'business'` in `appStore`, persisted. `useProximAccounts(address, kind)`, `useCustomer`, `useNanBalance` and `AccountGate` take the kind. |
+| Screens | A Personal / Business switch in the Home header and the Accounts page. Business shows "Open a business account" (business name, registration number, director, documents, PIN) until KYB is approved. Send to bank, Add money, Cards and Savings follow the active account with no other change. |
+| Between accounts | "Move money" between Personal and Business: `POST /transfers` from the source customer to the other's Arc address, source PIN. |
+
+Estimated size: about a dozen existing files plus one new KYB screen. Because it changes how every Proxim call picks its customer, build it as one planned change, not piecemeal.
+
+## Alternatives considered
+
+- **One customer, tag the account in NAN only.** Cheapest, but Proxim sees one KYC identity, so a company cannot pass KYB and money, limits and statements mix. Not suitable for real business use.
+- **Use the owner's business account for everyone** (the existing "owner link"). That is NAN's own Proxim account, meant for the NAN operator, not for users. Do not reuse it for customers.
+
+## Verify with Proxim in the sandbox before building
+
+1. `POST /global/kyb` with a `userId` created by `POST /wallets` (a customer, not the developer): is it accepted, and what is the exact body?
+2. Does a director whose ID is already on a personal KYC record get refused on KYB?
+3. Does `GET /wallets/:businessUserId/balance` return `fiatBalances` and `nairaVaBalanceNgn` for that customer alone?
+4. Can a business customer open NGN through `POST /global/accounts` without a BVN?
+5. Is the monthly account charge the same for a business customer?
+
+If any answer is no, the recommended model still holds but the business flow narrows (for example, USD/GBP/EUR only).

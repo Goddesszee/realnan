@@ -28,7 +28,14 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
 
   const run = async (fn: () => Promise<void>) => { setBusy(true); setError(''); try { await fn() } catch (e) { setError(errText(e)) } setBusy(false) }
   const start = () => run(async () => {
-    const r = await callCustomer<{ sessionId?: string; maskedPhone?: string }>(address, 'naira-kyc-start', { idType, idNumber })
+    const r = await callCustomer<{ sessionId?: string; maskedPhone?: string; alreadyVerified?: boolean }>(address, 'naira-kyc-start', { idType, idNumber })
+    // Proxim answers 200 with alreadyVerified for someone who passed this check before: no code is sent, so go straight to the account.
+    if (r.alreadyVerified === true) {
+      setIdNumber('')
+      await callCustomer(address, 'naira-account')
+      await announce(); await load(); onChanged?.()
+      return
+    }
     setSessionId(r.sessionId ?? ''); setPhone(r.maskedPhone ?? 'your phone'); setIdNumber('')
     if (r.sessionId) saveCodeSession(address, r.sessionId, r.maskedPhone ?? 'your phone')
   })

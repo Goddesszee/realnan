@@ -21,7 +21,7 @@ import { useBankLogos } from '../../lib/bank-logos'
 import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
 import { Btn, Card, Err, field, label } from '../cards/ui'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
-import { CustomerError, payBankFromBalance } from '../../lib/proxim-customer'
+import { CustomerError, payBankFromBalance, payBankFromNairaAccount } from '../../lib/proxim-customer'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
@@ -49,7 +49,7 @@ function receiptOf(o: RampOrder): ReceiptData {
       { label: 'Date', value: new Date(when).toLocaleString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) },
       { label: 'Recipient', value: o.accountName },
       { label: 'Bank', value: `${o.bankName || 'Bank'} ••${o.accountLast4}` },
-      { label: 'You paid', value: `$${fmt(usdc, 2)}` },
+      ...(usdc > 0 ? [{ label: 'You paid', value: `$${fmt(usdc, 2)}` }] : [{ label: 'Paid from', value: 'Naira account' }]),
       ...(rate ? [{ label: 'Rate', value: `$1 ≈ ₦${fmt(rate, 0)}` }] : []),
       ...(o.paymentReference ? [{ label: 'Bank reference', value: o.paymentReference, mono: true }] : []),
       { label: 'NAN reference', value: `NAN-${o.id.slice(-6).toUpperCase()}`, mono: true },
@@ -59,6 +59,8 @@ function receiptOf(o: RampOrder): ReceiptData {
 
 type Stage = 'recipient' | 'amount' | 'history' | 'review' | 'paying' | 'tracking'
 type Mode = 'usdc' | 'ngn'
+/** Where the money comes from: the NAN dollar balance, or the naira held in the person's own naira account. */
+type Source = 'balance' | 'account'
 
 export function SendToBank() {
   const goBack = useGoBack('cashout')
@@ -78,6 +80,7 @@ function SendFlow({ address }: { address: string }) {
   const [banks, setBanks] = useState<Bank[]>([])
   const [stage, setStage] = useState<Stage>('recipient')
   const [mode, setMode] = useState<Mode>('ngn')
+  const [source, setSource] = useState<Source>('balance')
   const [amount, setAmount] = useState('')
   const [bankCode, setBankCode] = useState('')
   const [acct, setAcct] = useState('')
@@ -100,6 +103,9 @@ function SendFlow({ address }: { address: string }) {
 
   const bank = banks.find(b => b.code === bankCode)
   const n = parseFloat(amount) || 0
+  // Paying from the naira account is offered only when the server has it switched on and the account holds enough to send.
+  const accountOffered = balance.canWithdrawNgn && balance.heldNgn >= limits.minNgn
+  const fromAccount = source === 'account' && accountOffered && mode === 'ngn'
 
   useEffect(() => {
     let live = true
@@ -153,7 +159,8 @@ function SendFlow({ address }: { address: string }) {
 
   // Follow the payout until the bank is paid
   useEffect(() => {
-    if (stage !== 'tracking' || !order || isFinalPhase(order.phase)) return
+    // A payout from the naira account has no live status to follow, so the screen does not poll for it.
+    if (stage !== 'tracking' || !order || isFinalPhase(order.phase) || order.network === 'ngn') return
     const t = setInterval(() => {
       fetchRampOrder(order.id, order.address || address).then(o => { setOrder(o); if (isFinalPhase(o.phase)) { try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ } loadHistory(); balance.reload() } }).catch(() => undefined)
     }, 5000)
@@ -162,7 +169,9 @@ function SendFlow({ address }: { address: string }) {
 
   const presets = mode === 'ngn' ? [1000, 5000, 10000, 20000, 50000] : [1, 5, 10, 25, 50]
   const maxNgn = quote ? Math.floor(limits.maxUsdc * quote.rate) : 0
-  const outOfRange = quote
+  const outOfRange = fromAccount
+    ? (n > 0 && n < limits.minNgn ? `The smallest amount you can send is ₦${limits.minNgn.toLocaleString('en')}.` : '')
+    : quote
     ? quote.amountNgn < limits.minNgn
       ? (mode === 'ngn' ? `The smallest amount you can send is ₦${limits.minNgn.toLocaleString('en')}.` : `The smallest amount you can send is about $${fmt(limits.minNgn / quote.rate, 2)}.`)
       : quote.amountUsdc > limits.maxUsdc
@@ -170,18 +179,21 @@ function SendFlow({ address }: { address: string }) {
         : ''
     : ''
   // A little room for Proxim's fee, so a payment that cannot be covered is caught here and not at the PIN.
-  const short = !!quote && balance.ready && available < quote.amountUsdc * 1.005 + 0.01
+  const short = fromAccount ? n > balance.heldNgn : !!quote && balance.ready && available < quote.amountUsdc * 1.005 + 0.01
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
   const canNext = !!bank && /^\d{10}$/.test(acct) && nameOk
-  const canReview = !!quote && !outOfRange && !short && canNext
+  const canReview = (fromAccount ? n > 0 : !!quote) && !outOfRange && !short && canNext
 
   const review = (now: number) => {
-    if (!quote || !canReview) return
+    if (!canReview || (!fromAccount && !quote)) return
     attemptRef.current = newAttemptId()
+    const usdcAmt = fromAccount ? 0 : quote?.amountUsdc ?? 0
+    const ngnAmt = fromAccount ? Math.round(n) : quote?.amountNgn ?? 0
+    const rateVal = fromAccount ? 0 : quote?.rate ?? 0
     setPin(''); setError('')
     setOrder({
-      id: `nan_${now}`, address, status: 'preview', phase: 'awaiting_deposit', network: 'arc', receiveAddress: '', validUntil: new Date(now + 15 * 60_000).toISOString(),
-      amountToTransfer: quote.amountUsdc.toFixed(6), amountUsdc: quote.amountUsdc.toFixed(6), naira: String(quote.amountNgn), rate: String(quote.rate), institution: bankCode,
+      id: `nan_${now}`, address, status: 'preview', phase: 'awaiting_deposit', network: fromAccount ? 'ngn' : 'arc', receiveAddress: '', validUntil: new Date(now + 15 * 60_000).toISOString(),
+      amountToTransfer: usdcAmt.toFixed(6), amountUsdc: usdcAmt.toFixed(6), naira: String(ngnAmt), rate: String(rateVal), institution: bankCode,
       bankName: bank?.name ?? '', accountLast4: acct.slice(-4), accountName: (holder || typedName || 'Account holder').trim(), paymentReference: null, sandbox: false, createdAt: now, updatedAt: now,
     })
     setRecents(saveRecent({ name: (holder || typedName).trim(), bankCode, bankName: bank?.name ?? '', account: acct }))
@@ -193,12 +205,11 @@ function SendFlow({ address }: { address: string }) {
     payingRef.current = true
     setError(''); setBusy(true); setStage('paying')
     try {
-      const o = await payBankFromBalance<RampOrder>(address, {
-        institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined,
-        amountNgn: Math.round(parseFloat(order.naira)), pin, attemptId: attemptRef.current,
-      })
+      const common = { institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined, amountNgn: Math.round(parseFloat(order.naira)), pin, attemptId: attemptRef.current }
+      const o = order.network === 'ngn' ? await payBankFromNairaAccount<RampOrder>(address, common) : await payBankFromBalance<RampOrder>(address, common)
       try { sessionStorage.setItem(ACTIVE_KEY, o.id) } catch { /* ignore */ }
-      useAppStore.getState().addActivity({
+      // The activity list is in dollars. Naira paid from the naira account is not a dollar movement, so it is left out (History still lists it).
+      if (o.network !== 'ngn') useAppStore.getState().addActivity({
         type: 'sent', description: `Naira payout to ${o.accountName}`, amount: parseFloat(o.amountUsdc) || quote?.amountUsdc || 0, sign: '-',
         status: 'confirmed', counterparty: `${o.bankName} ••${o.accountLast4}`,
       })
@@ -226,7 +237,7 @@ function SendFlow({ address }: { address: string }) {
     const done = order.phase === 'paid'
     const bad = order.phase === 'refunded' || order.phase === 'expired' || order.phase === 'refunding' || order.phase === 'failed'
     const steps = [
-      { t: 'Taken from your NAN balance', on: true },
+      { t: order.network === 'ngn' ? 'Taken from your naira account' : 'Taken from your NAN balance', on: true },
       { t: 'Received by our payout partner', on: order.phase !== 'awaiting_deposit' },
       { t: 'Bank account paid', on: done },
     ]
@@ -238,7 +249,7 @@ function SendFlow({ address }: { address: string }) {
               {done ? <Check size={28} color={GREEN} /> : bad ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
             </div>
             <div style={{ fontSize: 20, fontWeight: 700, color: TEXT }}>₦{fmt(parseFloat(order.naira), 0)}</div>
-            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{order.sandbox ? 'Test payment. No real money moved' : phaseLabel(order.phase)}</div>
+            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{order.sandbox ? 'Test payment. No real money moved' : order.network === 'ngn' && order.phase === 'processing' ? 'Sent to your bank. It usually lands within minutes' : phaseLabel(order.phase)}</div>
           </div>
           {!bad && steps.map(s => (
             <div key={s.t} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 14, color: s.on ? TEXT : T3 }}>
@@ -268,15 +279,21 @@ function SendFlow({ address }: { address: string }) {
     const usdc = parseFloat(order.amountUsdc)
     return shell('Review payment', () => { if (stage !== 'paying') setStage('amount') }, (
       <div>
-        <NanBalanceCard balance={balance} title="Paying from" />
+        {order.network === 'ngn'
+          ? <Card><div style={label}>Paying from</div><div style={{ fontSize: 22, fontWeight: 700, color: TEXT }}>Naira account</div><div style={{ fontSize: 13, color: T2, marginTop: 2 }}>₦{fmt(balance.heldNgn, 0)} held</div></Card>
+          : <NanBalanceCard balance={balance} title="Paying from" />}
         <Card>
           <div style={label}>Review</div>
           <Row k="They receive" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
           <Row k="To" v={order.accountName} />
           <Row k="Bank" v={`${order.bankName || 'Bank'} ••${order.accountLast4}`} />
           <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
-          <Row k="You pay" v={`about $${fmt(usdc, 2)}`} strong />
-          <Row k="Rate" v={`$1 ≈ ₦${fmt(parseFloat(order.rate), 0)}`} />
+          {order.network === 'ngn'
+            ? <Row k="You pay" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
+            : <>
+              <Row k="You pay" v={`about $${fmt(usdc, 2)}`} strong />
+              <Row k="Rate" v={`$1 ≈ ₦${fmt(parseFloat(order.rate), 0)}`} />
+            </>}
         </Card>
         {stage === 'review' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}
         {error && <Err text={error} />}
@@ -321,15 +338,30 @@ function SendFlow({ address }: { address: string }) {
           </Card>
           {holderState === 'manual' && <input value={typedName} onChange={e => setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={{ ...field, marginBottom: 14 }} />}
 
+          {accountOffered && (
+            <Card>
+              <div style={label}>Pay from</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                {([['balance', 'NAN balance', balance.ready ? (balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`) : '…'], ['account', 'Naira account', `₦${fmt(balance.heldNgn, 0)}`]] as const).map(([id, name, held]) => (
+                  <button key={id} onClick={() => { setSource(id); if (id === 'account') { setMode('ngn'); setAmount('') } }} aria-pressed={source === id}
+                    style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer', fontFamily: F, border: `1px solid ${source === id ? BLUE : BDR}`, background: source === id ? 'rgba(22,119,255,0.10)' : 'transparent' }}>
+                    <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: TEXT }}>{name}</span>
+                    <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 2 }}>{held}</span>
+                  </button>
+                ))}
+              </div>
+            </Card>
+          )}
+
           <Card>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
               <div style={label}>{mode === 'ngn' ? 'They receive (naira)' : 'You send (USD)'}</div>
-              <div style={{ fontSize: 12.5, color: T3, whiteSpace: 'nowrap' }}>Balance: <b style={{ color: TEXT }}>{!balance.ready ? '…' : mode === 'ngn' && balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`}</b></div>
+              <div style={{ fontSize: 12.5, color: T3, whiteSpace: 'nowrap' }}>Balance: <b style={{ color: TEXT }}>{fromAccount ? `₦${fmt(balance.heldNgn, 0)}` : !balance.ready ? '…' : mode === 'ngn' && balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`}</b></div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
                 style={{ ...field, flex: 1, minWidth: 0, marginBottom: 0, fontSize: 26, fontWeight: 700, minHeight: 56 }} />
-              <button onClick={() => { setMode(mode === 'ngn' ? 'usdc' : 'ngn'); setAmount('') }} aria-label={mode === 'ngn' ? 'Naira. Tap to enter dollars instead' : 'Dollars. Tap to enter naira instead'}
+              <button onClick={() => { setMode(mode === 'ngn' ? 'usdc' : 'ngn'); setSource('balance'); setAmount('') }} aria-label={mode === 'ngn' ? 'Naira. Tap to enter dollars instead' : 'Dollars. Tap to enter naira instead'}
                 style={{ display: 'flex', alignItems: 'center', gap: 6, height: 40, padding: '0 14px', background: SURF2, border: `1px solid ${BDR}`, borderRadius: 999, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
                 <span style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>{mode === 'ngn' ? '₦ NGN' : '$ USD'}</span>
                 <span style={{ fontSize: 11, color: T3 }}>⇄</span>
@@ -343,17 +375,17 @@ function SendFlow({ address }: { address: string }) {
                 </button>
               ))}
             </div>
-            {quote && !outOfRange && (
+            {quote && !outOfRange && !fromAccount && (
               <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 14, color: T2 }}>
                 {mode === 'ngn' ? <>You pay about <b style={{ color: TEXT }}>${fmt(quote.amountUsdc, 2)}</b></> : <>They receive about <b style={{ color: TEXT }}>₦{fmt(quote.amountNgn, 0)}</b></>}
               </div>
             )}
-            {quoteError && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{quoteError}</div>}
+            {quoteError && !fromAccount && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{quoteError}</div>}
             {outOfRange && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>{outOfRange}</div>}
             {!outOfRange && short && (
               <div style={{ marginTop: 10 }}>
-                <div style={{ fontSize: 13, color: RED, marginBottom: 8 }}>Your NAN balance is not enough for this amount.</div>
-                <Btn ghost onClick={() => setActiveView('naira-in')}>Add money</Btn>
+                <div style={{ fontSize: 13, color: RED, marginBottom: 8 }}>{fromAccount ? 'Your naira account does not hold enough for this amount.' : 'Your NAN balance is not enough for this amount.'}</div>
+                {!fromAccount && <Btn ghost onClick={() => setActiveView('naira-in')}>Add money</Btn>}
               </div>
             )}
           </Card>

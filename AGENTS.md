@@ -129,4 +129,10 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - Send to bank screen (`SendToBank`) is now two steps like a bank app: Recipient (account number, Select Bank list with search, name check, Next, Recents with search) then Amount (summary, amount, pay from, note, Review). Header has "History" (`HistoryPage`: all past transfers grouped by day, tap to track). Recents are saved on this device only (`src/lib/bank-recents.ts`), never on the server.
 - Go-live checklist for Proxim: `docs/proxim-go-live.md`. Typography: page titles are 24px/800 with -0.03em tracking (PageShell, Accounts sheet and every `<h1>`), panels are 22px radius with a thin border and no shadow.
 
+## Held balances and paying from the naira account (22 Dec 2026)
+- Proxim holds money in three places: global accounts and the dedicated naira account hold fiat, on-ramp and crypto deposits are on-chain USDC. Details and what was checked: `docs/proxim-held-balances.md`.
+- Send to bank has a "Pay from" choice (NAN balance or Naira account). The naira-account route (`naira-withdraw` -> `createAccountWithdrawal` in `api/_proxim-offramp.ts` -> `POST /naira/virtual-account/withdraw`) is OFF unless `PROXIM_VA_WITHDRAW=on`, because Proxim lists `pin` only "for owner accounts". Run the wrong-PIN test in the doc before switching it on. Optional caps: `RAMP_MAX_NGN`, `RAMP_DAILY_NGN`. Tests: `tests/proxim-account-withdraw.test.ts`.
+- The balance read now falls back to Proxim's `nairaVaBalanceNgn` for the naira figure. `fiatBalances`, `/wallets/:id/convert` and `/wallets/:id/transactions` are not used (unit or shape not documented).
+- Personal and Business accounts: design only, in `docs/personal-business-accounts.md` (two Proxim customers per NAN wallet). Not built.
+
 <!-- redeploy marker: 2026-12-22 retry -->

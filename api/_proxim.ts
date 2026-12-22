@@ -34,6 +34,7 @@ const MONEY_MOVING: RegExp[] = [
   /^\/checkout\/sessions$/,
   /^\/invoices$/,
   /^\/naira\/virtual-account$/,
+  /^\/naira\/virtual-account\/withdraw$/,
   /^\/global\/accounts$/,
   /^\/capital\/orders\/[^/]+\/confirm$/,
   /^\/capital\/orders\/[^/]+\/withdraw$/,

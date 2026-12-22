@@ -103,7 +103,8 @@ const maskedName = (o: RampOrder): RampOrder => {
 }
 
 async function refresh(o: RampOrder): Promise<RampOrder> {
-  if (!OPEN.includes(o.phase) || o.sandbox) return o
+  // Payouts from the naira account have no /offramp/status record: asking for one would only fail, so they keep the state they were made with.
+  if (!OPEN.includes(o.phase) || o.sandbox || o.id.startsWith(ACCOUNT_ORDER_PREFIX)) return o
   try {
     const r = await proximRequest<{ order?: { status?: string; reference?: string; bankReference?: string } }>(`/offramp/status/${encodeURIComponent(o.id)}`)
     const p = r.data.order
@@ -372,6 +373,120 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
       if (e.code !== 'invalid_api_key' && /\bpin\b/i.test(`${e.code} ${e.message}`.replace(/_/g, ' '))) return bad(403, 'That PIN is not right.', 'bad_pin')
       if (/insufficient|balance/i.test(`${e.code} ${e.message}`)) return bad(402, 'Your NAN balance is not enough for this payout.', 'insufficient_balance')
       if (e.status === 401 || e.status === 403) { console.warn(`[proxim-offramp] ${e.status} ${e.code}: ${e.message}`); return bad(503, 'Sending to a bank is temporarily unavailable. Please try again later.', e.code) }
+      return bad(e.status >= 400 && e.status < 500 ? e.status : 502, e.message || 'The payout could not be created. Please try again.', e.code)
+    }
+    throw e
+  }
+}
+
+/**
+ * Naira held in the person's own naira account (Proxim "fiat holding") is paid out with POST /naira/virtual-account/withdraw, which is how
+ * Proxim says held NGN is spent. Proxim's docs list `pin` only "for owner accounts", so nothing here proves Proxim checks a customer's PIN on
+ * this route. It therefore stays OFF until the owner has run the wrong-PIN test in docs/proxim-held-balances.md and set PROXIM_VA_WITHDRAW=on.
+ */
+export const accountWithdrawEnabled = (): boolean => process.env.PROXIM_VA_WITHDRAW === 'on'
+/** Orders paid from the naira account carry this prefix. Proxim gives no status route for them, so they are never re-read from /offramp/status. */
+export const ACCOUNT_ORDER_PREFIX = 'vawd_'
+
+export interface AccountWithdrawArgs {
+  address: string
+  userId: number | string
+  pin: string
+  institution: string
+  account: string
+  bankName: string
+  typedName?: string
+  memo?: string
+  amountNgn: number
+  attempt: string
+}
+
+export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<CustodialPayoutResult> {
+  const bad = (status: number, error: string, code?: string): CustodialPayoutResult => ({ ok: false, status, error, code })
+  if (!accountWithdrawEnabled()) return bad(503, 'Paying from your naira account is not switched on yet.', 'not_enabled')
+  if (!BANK_CODE.test(a.institution) || !/^\d{10}$/.test(a.account)) return bad(400, 'Enter a bank and a 10-digit account number.')
+  if (!/^[A-Za-z0-9]{16,64}$/.test(a.attempt)) return bad(400, 'Please try again.')
+  const amountNgn = Math.round(num(a.amountNgn))
+  if (!(amountNgn > 0)) return bad(400, 'Enter an amount.')
+  if (amountNgn < MIN_NGN()) return bad(400, `The smallest payout is ₦${MIN_NGN().toLocaleString('en')}.`)
+  const maxNgn = envNum('RAMP_MAX_NGN', 50_000_000)
+  if (amountNgn > maxNgn) return bad(400, `The largest single payout is ₦${maxNgn.toLocaleString('en')}.`)
+
+  const kv = getRedis()
+  const dayKey = `ramp:dayngn:${a.address.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`
+  const dailyNgn = envNum('RAMP_DAILY_NGN', 100_000_000)
+  const usedToday = kv ? Number(await kv.get<number>(dayKey)) || 0 : 0
+  if (usedToday + amountNgn > dailyNgn) return bad(429, `You can send up to ₦${dailyNgn.toLocaleString('en')} to banks per day. Try a smaller amount or come back tomorrow.`)
+
+  let accountName = ''
+  try {
+    const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: a.account, bankCode: a.institution } })
+    accountName = typeof r.data.accountName === 'string' ? r.data.accountName.trim() : ''
+  } catch (e) {
+    if (e instanceof ProximError && (e.status === 400 || e.status === 404 || e.status === 422)) return bad(422, 'We could not verify that account. Check the bank and account number.')
+    if (e instanceof ProximError) return bad(e.status === 0 ? 504 : 502, 'Could not verify that account. Please try again.', e.code)
+    throw e
+  }
+  const typed = String(a.typedName ?? '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 60)
+  const finalName = accountName || typed
+  if (!finalName) return bad(400, 'Enter the account holder name.')
+
+  // Proxim does not list this route among the ones that replay a repeated Idempotency-Key, so NAN guards the attempt itself: one attempt reaches
+  // Proxim once. A repeat of an attempt that finished returns its order; a repeat of one that never answered is stopped, because it may have gone through.
+  if (kv) {
+    const first = await kv.set(`proxim:vaw:attempt:${a.attempt}`, '1', { nx: true, ex: 60 * 60 * 24 })
+    if (!first) {
+      const done = await loadOrder(`${ACCOUNT_ORDER_PREFIX}${a.attempt.slice(0, 40)}`)
+      if (done && done.address === a.address.toLowerCase()) return { ok: true, order: done }
+      return bad(409, 'We could not confirm whether this payment went through. Check your naira balance and History before trying again.', 'check_first')
+    }
+  } else if (proximEnvironment() === 'live') return bad(503, 'Paying from your naira account is temporarily unavailable. Please try again later.', 'storage_not_configured')
+
+  try {
+    // Only the documented fields are sent (userId, amountNgn, bankCode, accountNumber, pin): the withdraw route lists no name or note field.
+    const r = await proximRequest<Record<string, unknown>>('/naira/virtual-account/withdraw', {
+      method: 'POST',
+      idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}`,
+      body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, pin: a.pin },
+    })
+    const p = r.data
+    const inner = p.withdrawal && typeof p.withdrawal === 'object' ? p.withdrawal as Record<string, unknown> : p
+    // A reply that says it did not work is never shown as paid.
+    if (p.success === false) return bad(502, 'The payout was not accepted, so nothing was sent. Please try again.')
+    const ref = [inner.reference, inner.withdrawalId, inner.transactionId, inner.id, p.reference].find((v): v is string | number => (typeof v === 'string' && v.trim() !== '') || typeof v === 'number')
+    const status = typeof inner.status === 'string' ? inner.status : typeof p.status === 'string' ? p.status : 'submitted'
+    const seen = phaseOf(status)
+    const sandbox = p.sandbox === true || proximEnvironment() === 'test'
+    const now = Date.now()
+    const order: RampOrder = {
+      // The same attempt always maps to the same id, so a replayed request overwrites its own record instead of adding a second one.
+      id: `${ACCOUNT_ORDER_PREFIX}${a.attempt.slice(0, 40)}`, address: a.address.toLowerCase(), status,
+      // The money has left the account, so "waiting for a deposit" can never be right: it reads as processing.
+      phase: seen === 'awaiting_deposit' ? 'processing' : seen,
+      network: 'ngn', receiveAddress: '', validUntil: new Date(now + QUOTE_MINUTES() * 60_000).toISOString(),
+      amountToTransfer: '0', amountUsdc: '0', naira: String(amountNgn), rate: '0',
+      institution: a.institution, bankName: String(a.bankName ?? '').slice(0, 60), accountLast4: a.account.slice(-4), accountName: finalName,
+      paymentReference: ref !== undefined ? String(ref).slice(0, 80) : null, sandbox, createdAt: now, updatedAt: now,
+    }
+    await saveOrder(order)
+    if (kv) {
+      await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
+      await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)
+      if (!sandbox) {
+        await kv.incrbyfloat(dayKey, amountNgn).catch(() => undefined)
+        await kv.expire(dayKey, 60 * 60 * 36).catch(() => undefined)
+      }
+    }
+    return { ok: true, order }
+  } catch (e) {
+    if (e instanceof ProximError) {
+      // Proxim answered with a refusal, so nothing was sent: the attempt is released. A timeout or a server fault keeps it held (see above).
+      if (kv && e.status >= 400 && e.status < 500) await kv.del(`proxim:vaw:attempt:${a.attempt}`).catch(() => undefined)
+      if (e.status === 429) return bad(429, 'The payment partner is busy. Please try again in a moment.', e.code)
+      if (e.status === 0) return bad(504, 'The payment partner took too long to answer. Check your balance before trying again.', e.code)
+      if (e.code !== 'invalid_api_key' && /\bpin\b/i.test(`${e.code} ${e.message}`.replace(/_/g, ' '))) return bad(403, 'That PIN is not right.', 'bad_pin')
+      if (/insufficient|balance/i.test(`${e.code} ${e.message}`)) return bad(402, 'Your naira account does not hold enough for this payout.', 'insufficient_balance')
+      if (e.status === 401 || e.status === 403) { console.warn(`[proxim-offramp] withdraw ${e.status} ${e.code}: ${e.message}`); return bad(503, 'Paying from your naira account is temporarily unavailable. Please try again later.', e.code) }
       return bad(e.status >= 400 && e.status < 500 ? e.status : 502, e.message || 'The payout could not be created. Please try again.', e.code)
     }
     throw e
