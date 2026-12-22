@@ -16,7 +16,7 @@ export function useNanBalance(address: string) {
   const usd = prox.balanceUsd
   // Naira held in the person's own naira account. It is spent through its own route, never mixed into the dollar balance above.
   const heldNgn = Math.max(0, Number(prox.held.NGN) || 0)
-  return { kind: prox.kind, usd, heldNgn, canWithdrawNgn: prox.canWithdrawNgn, eurc: prox.balanceEurc, pending: prox.pendingUsd, failed: prox.balanceFailed, heldUsd: Math.max(0, Number(prox.portfolio?.fiatHoldingUsd) || 0), readOnly: prox.readOnly, ngn: usd !== null && perUsd ? usd * perUsd : null, perUsd, reload: prox.reload, ready: usd !== null }
+  return { kind: prox.kind, usd, heldNgn, canWithdrawNgn: prox.canWithdrawNgn, eurc: prox.balanceEurc, pending: prox.pendingUsd, failed: prox.balanceFailed, heldUsd: Math.max(0, Number(prox.portfolio?.fiatHoldingUsd) || 0), readOnly: prox.readOnly, ngn: usd !== null && perUsd ? usd * perUsd : null, perUsd, reload: prox.reload, debit: prox.debit, ready: usd !== null }
 }
 
 export function NanBalanceCard({ balance, title = 'NAN balance' }: { balance: ReturnType<typeof useNanBalance>; title?: string }) {

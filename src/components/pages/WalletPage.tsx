@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   Copy, ArrowUpRight, ArrowDownLeft, Check, ExternalLink,
   AlertCircle, X, ChevronRight, Wallet, Share2, Activity, Download,
@@ -632,6 +633,17 @@ function SendFlow({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [circleStatus])
   const displayStep: SendStep = (isPending || isConfirming || isCirclePending) ? 'submitting' : step
+
+  // The moment a send succeeds, every balance read starts again, so the new balance shows at once instead of on the next timer.
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    if (step !== 'success') return
+    const refresh = () => { void queryClient.invalidateQueries({ queryKey: ['readContract'] }); void queryClient.invalidateQueries({ queryKey: ['readContracts'] }); void queryClient.invalidateQueries({ queryKey: ['balance'] }) }
+    refresh()
+    // Chain nodes can lag a block behind a confirmed send, so it reads once more shortly after.
+    const t = setTimeout(refresh, 2_000)
+    return () => clearTimeout(t)
+  }, [step, queryClient])
 
   // The page header's back arrow steps back through the send steps, so there is only one back button.
   useEffect(() => {

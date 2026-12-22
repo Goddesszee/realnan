@@ -93,8 +93,8 @@ export function useProximAccounts(address: string, only?: AccountKind) {
       if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false) } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
-    // Proxim tells the server when something changed (a deposit, a payout, an approval). Asking the server one cheap question every 15 seconds
-    // replaces re-reading Proxim on a timer: the balance and accounts reload only when that answer moves. A full read every 5 minutes is the safety net.
+    // Proxim tells the server when something changed (a deposit, a payout, an approval). Asking the server one cheap question every few seconds
+    // replaces re-reading Proxim on a timer: the balance and accounts reload only when that answer moves (checked every 2 seconds while the app is open). A full read every 90 seconds is the safety net.
     let lastAt = -1
     const watch = async () => {
       const s = await fetchCustomerStatus()
@@ -105,8 +105,8 @@ export function useProximAccounts(address: string, only?: AccountKind) {
       if (lastAt === -1) lastAt = at
       else if (at > lastAt) { lastAt = at; setTick(t => t + 1) }
     }
-    const watcher = setInterval(() => { void watch() }, 15_000)
-    const id = setInterval(() => { void read() }, 5 * 60_000)
+    const watcher = setInterval(() => { if (document.visibilityState === 'visible') void watch() }, 2_000)
+    const id = setInterval(() => { void read() }, 90_000)
     // Coming back to the app (or the tab) reads it straight away, so a new deposit shows without waiting.
     const back = () => { if (document.visibilityState === 'visible') void read() }
     document.addEventListener('visibilitychange', back)
@@ -114,5 +114,16 @@ export function useProximAccounts(address: string, only?: AccountKind) {
     return () => { on = false; clearTimeout(t); clearInterval(id); clearInterval(watcher); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
   }, [address, tick, kind])
 
-  return { kind, byCode, live, verified, canWithdrawNgn, balanceUsd, balanceEurc, pendingUsd, held, fiatHeld, portfolio, readOnly, transactions, balanceFailed, reload: () => setTick(t => t + 1) }
+  /** Takes a payment off the shown balance at once, before Proxim's next reading confirms it. Never goes below zero. */
+  const debit = (a: { usd?: number; ngn?: number }) => {
+    if (a.usd && a.usd > 0) setBalanceUsd(v => (v === null ? v : Math.max(0, v - a.usd!)))
+    if (a.ngn && a.ngn > 0) setHeld(h => (h.NGN === undefined ? h : { ...h, NGN: Math.max(0, h.NGN - a.ngn!) }))
+  }
+
+  return { debit, kind, byCode, live, verified, canWithdrawNgn, balanceUsd, balanceEurc, pendingUsd, held, fiatHeld, portfolio, readOnly, transactions, balanceFailed, reload: () => {
+    // Proxim can take a moment to show a new deposit or payment, so a reload also reads again a few seconds later.
+    setTick(t => t + 1)
+    setTimeout(() => setTick(t => t + 1), 4_000)
+    setTimeout(() => setTick(t => t + 1), 12_000)
+  } }
 }

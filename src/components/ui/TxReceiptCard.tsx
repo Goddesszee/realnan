@@ -3,6 +3,7 @@ import { Check, Copy, Download, ExternalLink, Share2 } from 'lucide-react'
 import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
 import { copyText, shortHash } from '../../lib/tx-confirmation'
 import { buildTxExplorerUrl } from '@/onchain-facts'
+import { ReceiptBrand } from './ReceiptBrand'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const ARC = 5042
@@ -52,6 +53,7 @@ export function TxReceiptCard(p: TxReceiptProps) {
 
   return (
     <div style={{ fontFamily: F, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 20, padding: 18, textAlign: 'left', boxSizing: 'border-box', maxWidth: '100%' }}>
+      <ReceiptBrand label="Receipt" />
       {!p.compact && (
         <div style={{ textAlign: 'center', marginBottom: 14 }}>
           <div style={{ width: 52, height: 52, borderRadius: 26, background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>

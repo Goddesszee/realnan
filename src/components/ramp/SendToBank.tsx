@@ -17,6 +17,7 @@ import { RecipientStep } from './RecipientStep'
 import { BankLogo } from './BankLogo'
 import { AccountGate } from './AccountGate'
 import { NanBalanceCard, useNanBalance } from './NanBalanceCard'
+import { ReceiptBrand } from '../ui/ReceiptBrand'
 import { useBankLogos } from '../../lib/bank-logos'
 import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
 import { Btn, Card, Err, field, label } from '../cards/ui'
@@ -233,6 +234,8 @@ function SendFlow({ address }: { address: string }) {
         type: 'sent', description: `Naira payout to ${o.accountName}`, amount: parseFloat(o.amountUsdc) || quote?.amountUsdc || 0, sign: '-',
         status: 'confirmed', counterparty: `${o.bankName} ••${o.accountLast4}`,
       })
+      // The balance drops on screen right away; the reads that follow confirm it.
+      if (o.network === 'ngn') balance.debit({ ngn: parseFloat(o.naira) || 0 }); else balance.debit({ usd: parseFloat(o.amountUsdc) || 0 })
       setPin(''); balance.reload()
       setOrder(o); setStage('tracking')
     } catch (e) {
@@ -264,6 +267,7 @@ function SendFlow({ address }: { address: string }) {
     return shell('Transfer status', reset, (
       <div>
         <Card>
+          <ReceiptBrand label="Receipt" />
           <div style={{ textAlign: 'center', padding: '8px 0 14px' }}>
             <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: done ? 'rgba(16,185,129,0.12)' : bad ? 'rgba(239,68,68,0.10)' : 'rgba(22,119,255,0.10)' }}>
               {done ? <Check size={28} color={GREEN} /> : bad ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}

@@ -110,7 +110,7 @@ export function HomePage() {
     functionName: 'balanceOf',
     args: address ? [address] : undefined,
     chainId: ARC,
-    query: { enabled: !!address && !!usdcFact, refetchInterval: 30_000 },
+    query: { enabled: !!address && !!usdcFact, refetchInterval: 10_000 },
   })
 
   let proxAddress = ''

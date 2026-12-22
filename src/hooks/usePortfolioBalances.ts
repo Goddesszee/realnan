@@ -267,7 +267,7 @@ export function usePortfolioBalances(address: string | undefined): PortfolioSumm
     contracts,
     query: {
       enabled: !!address && contracts.length > 0,
-      refetchInterval: 30_000,
+      refetchInterval: 15_000,
     },
   })
 
