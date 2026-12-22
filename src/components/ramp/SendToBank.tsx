@@ -20,13 +20,13 @@ import { RecipientStep } from './RecipientStep'
 import { BankLogo } from './BankLogo'
 import { useBankLogos } from '../../lib/bank-logos'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
-import type { WagmiEnv } from '../../lib/agent-exec'
+import { runAgentSwap, type WagmiEnv } from '../../lib/agent-exec'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { useProximAccounts } from '../../hooks/useProximAccounts'
 import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
 import { Btn, Card, Err, field, label } from '../cards/ui'
 import { TokenLogo } from '../ui/TokenLogo'
-import { currencyFlag } from '../../lib/display-currency'
+import { currencyFlag, useFxRate } from '../../lib/display-currency'
 import { currencySymbol } from '../home/shared'
 
 const F = "'DM Sans', -apple-system, sans-serif"
@@ -206,9 +206,15 @@ export function SendToBank() {
   // The most that can be sent now, in the unit being typed. Arc gas is paid in USDC, so a small cushion is kept.
   const maxSpend = Math.floor(Math.max(0, balance - 0.05) * 100) / 100
   const short = !!quote && !demo && quote.amountUsdc > balance
+  // Not enough USDC but enough EURC: swap just the gap (plus a little for price movement) and carry on.
+  const eurPerUsd = useFxRate('EUR')
+  const usdPerEurc = eurPerUsd ? 1 / eurPerUsd : 0
+  const shortfall = short && quote ? Math.max(0, quote.amountUsdc * 1.01 + 0.05 - balance) : 0
+  const eurcNeeded = usdPerEurc ? Math.ceil((shortfall / usdPerEurc) * 1.03 * 100) / 100 : 0
+  const canConvert = short && eurcNeeded > 0 && eurcNeeded <= arcEurc
   const outOfRange = quote ? (quote.amountNgn < limits.minNgn ? `The smallest payout is ₦${limits.minNgn.toLocaleString('en')}.` : quote.amountUsdc > limits.maxUsdc ? `The largest single payout is ${limits.maxUsdc.toLocaleString('en')} USDC.` : '') : ''
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
-  const canReview = !!quote && !outOfRange && !short && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy
+  const canReview = !!quote && !outOfRange && (!short || canConvert) && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy
 
   const review = async () => {
     setError(''); setBusy(true)
@@ -228,6 +234,14 @@ export function SendToBank() {
         setGross(usdc)
         setStage('review')
         return
+      }
+      if (canConvert) {
+        setProgress(`Swapping about ${fmt(eurcNeeded)} EURC to USDC…`)
+        await runAgentSwap({ fromToken: 'EURC', toToken: 'USDC', amount: eurcNeeded.toFixed(2) }, env, setProgress)
+        setProgress('Updating your balance…')
+        portfolio.refetch()
+        setTimeout(() => portfolio.refetch(), 4000)
+        await wait(2500)
       }
       const payer = payerAddress(env)
       setProgress('Getting your exact quote…')
@@ -396,12 +410,13 @@ export function SendToBank() {
       <Card>
         <div style={label}>Your balances</div>
         <HoldRow icon={<TokenLogo symbol="USDC" size={36} />} title="USDC · Arc wallet" sub="Paying from this" right={`${fmt(balance)} USDC`} active />
-        {arcEurc > 0 && <HoldRow icon={<TokenLogo symbol="EURC" size={36} />} title="EURC · Arc wallet" sub="Swap to USDC to send it" right={`${fmt(arcEurc)} EURC`} action="Swap" onAction={() => useAppStore.getState().setActiveView('trade')} />}
+        {arcEurc > 0 && <HoldRow icon={<TokenLogo symbol="EURC" size={36} />} title="EURC · Arc wallet" sub={canConvert ? 'Used automatically for this payment' : 'Swapped to USDC when needed'} right={`${fmt(arcEurc)} EURC`} action="Swap" onAction={() => useAppStore.getState().setActiveView('trade')} />}
         {otherChainsUsd >= 0.01 && <HoldRow icon={<TokenLogo symbol="USDT" size={36} />} title="Other networks" sub="Move it to Arc to send it" right={`$${fmt(otherChainsUsd)}`} action="Move" onAction={() => useAppStore.getState().setActiveView('trade')} />}
         {Object.entries(prox.held).filter(([, v]) => v > 0).map(([code, v]) => (
-          <HoldRow key={code} icon={<span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{currencyFlag(code)}</span>} title={`${code} bank account`} sub="Held in your bank account" right={`${currencySymbol(code) || `${code} `}${fmt(v)}`} />
+          <HoldRow key={code} icon={<span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{currencyFlag(code)}</span>} title={`${code} bank account`} sub="Bank balance. Can't be sent from here yet" right={`${currencySymbol(code) || `${code} `}${fmt(v)}`} />
         ))}
-        {short && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>You need about {fmt(quote?.amountUsdc ?? 0)} USDC in your Arc wallet for this payment and have {fmt(balance)}.</div>}
+        {short && canConvert && <div style={{ fontSize: 13, color: BLUE, marginTop: 10 }}>You are short of USDC for this payment, so about {fmt(eurcNeeded)} EURC will be swapped to USDC first. You approve the swap, then the payment.</div>}
+        {short && !canConvert && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>You need about {fmt(quote?.amountUsdc ?? 0)} USDC on Arc for this payment and have {fmt(balance)}{arcEurc > 0 ? `, and your EURC (${fmt(arcEurc)}) is not enough to cover the rest` : ''}. Add USDC or lower the amount.</div>}
       </Card>
 
       <Card>
@@ -436,7 +451,7 @@ export function SendToBank() {
 
           {error && <Err text={error} />}
           {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
-          <Btn onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : 'Review payment'}</Btn>
+          <Btn onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : canConvert ? 'Swap EURC and review payment' : 'Review payment'}</Btn>
         </>
       )}
     </div>
