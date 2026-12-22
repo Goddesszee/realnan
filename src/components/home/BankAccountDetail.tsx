@@ -5,10 +5,25 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { BankSetup } from '../cards/BankSetup'
 import { BANK_TITLES } from '../../hooks/useProximAccounts'
-import { currencyFlag } from '../../lib/display-currency'
+import { currencyFlag, useFxRates } from '../../lib/display-currency'
 import { F, MONO, NUM } from './shared'
 
 const COPY_ROWS = new Set(['Account number', 'Routing number', 'Sort code', 'IBAN', 'SWIFT / BIC'])
+
+/** The live market rate for this currency against the dollar, with the time it was fetched. Nothing is shown for USD or while the rate loads. */
+function RateLine({ C, code }: { C: NanTheme; code: string }) {
+  const { rates, updatedAt } = useFxRates()
+  const r = rates?.[code]
+  if (code === 'USD' || !r) return null
+  const digits = r >= 100 ? 2 : 4
+  return (
+    <div role="status" aria-label={`Live ${code} rate`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '10px 14px', marginBottom: 14, fontSize: 13.5 }}>
+      <span style={{ color: C.t2 }}>Live rate</span>
+      <span style={{ color: C.text, fontWeight: 600, ...NUM }}>$1 = {code} {r.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: digits })}</span>
+      {updatedAt && <span style={{ color: C.t3, fontSize: 12 }}>{updatedAt.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })}</span>}
+    </div>
+  )
+}
 
 interface Props { C: NanTheme; code: string; acct?: Acct; unavailable?: boolean; onChanged: () => void }
 
@@ -19,6 +34,7 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Pro
 
   return (
     <div style={{ fontFamily: F }}>
+      <RateLine C={C} code={code} />
       {acct && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
           <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}>{currencyFlag(code)}</span>
