@@ -10,7 +10,7 @@
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
-import { FIAT_CODES, readCardSecrets, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
+import { FIAT_CODES, cardsFromHistory, readCardSecrets, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
@@ -29,7 +29,7 @@ const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
 /** The partner's wallet id. It is a number on some replies and text on others, so both are kept as they came. */
-interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** Devices added after the first one: each has its own code. */ devices?: Device[]; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind; /** Salted hash of the wallet PIN, checked before card details are shown. Older wallets get one the first time the right PIN passes. */ pinHash?: string }
+interface Customer { /** Ids of cards made here, kept so a card still shows if Proxim's list leaves it out. */ cardIds?: string[]; userId: number | string; arc: string; tokenHash: string; createdAt: number; /** Devices added after the first one: each has its own code. */ devices?: Device[]; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind; /** Salted hash of the wallet PIN, checked before card details are shown. Older wallets get one the first time the right PIN passes. */ pinHash?: string }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
 /** A salted hash of the person's PIN, kept so NAN can ask for the PIN itself before it shows card details. The PIN is never stored. */
@@ -439,6 +439,30 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   // Cards on the business owner's own Proxim account need that account's 4-digit PIN. A customer wallet made through POST /wallets is authorised by
   // NAN's own key on the server, so card calls for it carry no PIN at all.
   const ownerPin = c.owner === true || String(gid) !== String(uid)
+    /** The person's cards: Proxim's list, then the same list asked another way, then the card ids in the history and the ones made here. `note` says what was tried. */
+    const findCards = async (): Promise<{ cards: CardRow[]; note: string }> => {
+      const notes: string[] = []
+      for (const path of [`/global/cards/${gid}`, `/global/cards?userId=${gid}`, `/wallets/${gid}/cards`]) {
+        try {
+          const raw = await get<unknown>(path)
+          const cards = readCards(raw)
+          notes.push(`${path.split('?')[0].replace(String(gid), ':id')} ok ${cards.length}${isObj(raw) && !cards.length ? ` [${Object.keys(raw).join(',').slice(0, 60)}]` : ''}`)
+          if (cards.length) return { cards, note: '' }
+        } catch (e) {
+          if (path.startsWith('/global/cards/') && e instanceof ProximError && e.status === 403) throw e
+          notes.push(`${path.split('?')[0].replace(String(gid), ':id')} ${e instanceof ProximError ? e.status : 'error'}`)
+        }
+      }
+      try {
+        const fromHistory = cardsFromHistory(await get<unknown>(`/wallets/${gid}/transactions?limit=100`))
+        notes.push(`history ${fromHistory.length}`)
+        if (fromHistory.length) return { cards: fromHistory, note: '' }
+      } catch { notes.push('history error') }
+      const mine = (c.cardIds ?? []).map(cardId => ({ cardId, status: 'active' }) as CardRow)
+      if (mine.length) return { cards: mine, note: '' }
+      return { cards: [], note: notes.join('; ').slice(0, 220) }
+    }
+
   /**
    * The PIN check for anything that spends. The business owner's account sends its 4-digit Proxim PIN. A customer wallet (made through POST /wallets) is
    * authorised by NAN's own key, so NAN checks the PIN against its own record and sends none to Proxim. A wallet made before NAN kept a record has
@@ -1080,6 +1104,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json({ success: true, order })
       }
 
+      // Whether this wallet has a NAN PIN yet, so the screen says "Set PIN" or "Change PIN".
+      case 'pin-status': return res.status(200).json({ success: true, hasPin: !!c.pinHash, owner: ownerPin })
+
       // Change the NAN PIN of a customer wallet. The business owner's PIN is set on Proxim, so it is changed there.
       case 'pin-change': {
         if (ownerPin) return fail(res, 400, 'owner_pin', 'This wallet uses the PIN of your Proxim account. Change it in Proxim, under Profile.')
@@ -1096,10 +1123,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       // virtual USD cards
       case 'cards': {
         try {
-          const raw = await get<unknown>(`/global/cards/${gid}`)
-          const cards = readCards(raw)
-          if (!cards.length && isObj(raw)) console.warn(`[proxim-customer] cards reply has no cards; fields: ${Object.keys(raw).join(',').slice(0, 160)}`)
-          return res.status(200).json({ success: true, cards, pinMode: ownerPin ? 'owner' : 'none', hasPin: !!c.pinHash })
+          const { cards, note } = await findCards()
+          if (!cards.length) console.warn(`[proxim-customer] no cards found: ${note}`)
+          return res.status(200).json({ success: true, cards, note, pinMode: ownerPin ? 'owner' : 'none', hasPin: !!c.pinHash })
         } catch (e) {
           // Cards need the person's own identity check. Proxim answers 403 until it is approved, so say that instead of "not switched on".
           if (e instanceof ProximError && e.status === 403) { console.warn(`[proxim-customer] cards 403 ${e.code}: ${e.message}`); return fail(res, 403, 'kyc_required', 'Verify your identity to use cards.') }
@@ -1119,7 +1145,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(await allow(`ci:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         const cardName = str(b.cardName, 40).replace(/[^\w .'-]/g, '')
         // One key per attempt (sent by the screen): a retry after a timeout replays the first request instead of making a second card.
-        return res.status(200).json(await post('/global/cards/issue', { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`))
+        const made = await post<Record<string, unknown>>('/global/cards/issue', { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`)
+        // Keep the new card's id, so it still shows if Proxim's list leaves it out.
+        const madeId = typeof made?.cardId === 'string' ? made.cardId : (made?.card as { cardId?: unknown } | undefined)?.cardId
+        if (typeof madeId === 'string' && ID.test(madeId)) { c.cardIds = [...(c.cardIds ?? []).filter(x => x !== madeId), madeId].slice(-20); await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined) }
+        return res.status(200).json(made)
       }
     }
 
@@ -1127,7 +1157,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     const cardId = str(b.cardId, 128)
     if (!ID.test(cardId)) return fail(res, 400, 'bad_request', 'Unknown card.')
     if (proximEnvironment() === 'live') {
-      const list = readCards(await get<unknown>(`/global/cards/${gid}`))
+      const { cards: list } = await findCards()
       if (!list.some(x => x.cardId === cardId)) return fail(res, 404, 'not_found', 'We could not find that card.')
     }
     switch (action) {
@@ -1158,7 +1188,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'card-freeze': return res.status(200).json(await post(`/global/cards/${cardId}/freeze`, { userId: gid }))
       case 'card-unfreeze': return res.status(200).json(await post(`/global/cards/${cardId}/unfreeze`, { userId: gid }))
       case 'card-transactions': return res.status(200).json(await get(`/global/cards/${cardId}/transactions?userId=${gid}&limit=20`))
-      case 'card-close': return res.status(200).json((await proximRequest(`/global/cards/${cardId}?userId=${gid}`, { method: 'DELETE' })).data)
+      case 'card-close': {
+        const closed = (await proximRequest(`/global/cards/${cardId}?userId=${gid}`, { method: 'DELETE' })).data
+        if (c.cardIds?.includes(cardId)) { c.cardIds = c.cardIds.filter(x => x !== cardId); await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined) }
+        return res.status(200).json(closed)
+      }
     }
     return fail(res, 400, 'unknown_action', 'Unknown action.')
   } catch (e) {

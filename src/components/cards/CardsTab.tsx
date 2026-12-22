@@ -35,6 +35,8 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   /** True once the wallet has a NAN PIN on record, so changing it asks for the current one. */
   const [hasPin, setHasPin] = useState(false)
   const [error, setError] = useState('')
+  /** What was tried when no card was found, so a missing card can be traced. */
+  const [note, setNote] = useState('')
   /** Cards need the person's own identity check first. */
   const [needsVerify, setNeedsVerify] = useState(false)
   const [open, setOpen] = useState<Open>(null)
@@ -45,8 +47,9 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const scroller = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async (): Promise<VirtualCard[]> => {
-    callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => setBalance(null))
-    try { const r = await callCustomer<{ cards?: VirtualCard[]; pinMode?: CardPinMode; hasPin?: boolean }>(address, 'cards'); const l = r.cards ?? []; setPinMode(r.pinMode === 'owner' ? 'owner' : 'none'); setHasPin(r.hasPin === true); setCards(l); setError(''); setNeedsVerify(false); return l } catch (e) {
+    const readBalance = (left: number): void => { callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => { if (left > 0) setTimeout(() => readBalance(left - 1), 2500); else setBalance(null) }) }
+    readBalance(1)
+    try { const r = await callCustomer<{ cards?: VirtualCard[]; note?: string; pinMode?: CardPinMode; hasPin?: boolean }>(address, 'cards'); const l = r.cards ?? []; setNote(l.length ? '' : r.note ?? ''); setPinMode(r.pinMode === 'owner' ? 'owner' : 'none'); setHasPin(r.hasPin === true); setCards(l); setError(''); setNeedsVerify(false); return l } catch (e) {
       setCards([])
       if (e instanceof CustomerError && e.code === 'kyc_required') { setNeedsVerify(true); setError('') } else setError(errText(e))
       return []
@@ -89,6 +92,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   return (
     <div>
       {error && <Err text={error} />}
+      {!error && !needsVerify && cards !== null && cards.length === 0 && note && <div style={{ fontSize: 11, color: T2, textAlign: 'center', margin: '0 0 8px', wordBreak: 'break-word' }}>No card found. {note}</div>}
       {needsVerify && (
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Verify your identity to get a card</div>

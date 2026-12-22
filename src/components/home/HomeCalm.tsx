@@ -83,7 +83,7 @@ export function HomeCalm(p: Props) {
   const card = { ...cardBox(C), marginBottom: 'clamp(8px, 1.4dvh, 14px)', padding: 'clamp(12px, 1.8dvh, 16px)' }
   const HERO = 'rgba(255,255,255,'
   return (
-    <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box', transition: 'background-color .25s ease' }}>
+    <div style={{ background: pageBg(C), margin: '-6px -16px -20px', display: 'flex', flexDirection: 'column', fontFamily: F, boxSizing: 'border-box', transition: 'background-color .25s ease' }}>
       {/* Blue hero: greeting and total balance */}
       <div style={{ padding: '10px 16px clamp(38px, 5.4dvh, 48px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)`, color: '#fff' }}>
         <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} center={
@@ -144,7 +144,7 @@ export function HomeCalm(p: Props) {
       </div>
 
       {/* Content sheet slides up over the hero */}
-      <div style={{ position: 'relative', marginTop: -24, padding: `clamp(12px, 1.8dvh, 18px) 16px 16px`, background: pageBg(C), borderRadius: '28px 28px 0 0', boxShadow: C.isDark ? '0 -10px 30px rgba(0,0,0,0.35)' : '0 -8px 24px rgba(11,91,224,0.10)', transition: 'background-color .25s ease' }}>
+      <div style={{ position: 'relative', flex: 1, marginTop: -24, padding: `clamp(12px, 1.8dvh, 18px) 16px 16px`, background: pageBg(C), borderRadius: '28px 28px 0 0', boxShadow: C.isDark ? '0 -10px 30px rgba(0,0,0,0.35)' : '0 -8px 24px rgba(11,91,224,0.10)', transition: 'background-color .25s ease' }}>
       {/* NAN name: a quiet row until claimed, then the pay link */}
       {p.nanHandle ? (
         <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />

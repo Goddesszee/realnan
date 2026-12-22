@@ -18,7 +18,7 @@ import { createPortal } from 'react-dom'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import {
-  ArrowLeft, Repeat,
+  ArrowLeft, Repeat, X,
   Shield, Zap, Check, ChevronDown, ChevronRight,
   RefreshCw, AlertTriangle, Coins, Clock,
   Info, ExternalLink, ArrowDownToLine, Send, Settings,
@@ -622,15 +622,15 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.isDark ? C.bg : '#F7F6F2' }}>
 
       {/* ── Blue header: back, title, settings ───────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 30px', minHeight: 56, flexShrink: 0, color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)' }}>
-        <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-          <ArrowLeft size={18} color="#fff" />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 30px', minHeight: 52, flexShrink: 0, color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)' }}>
+        <button onClick={onBack} aria-label="Close" style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+          <X size={18} color="#fff" />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1.15 }}>Agent Wallet</h1>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1.15 }}>Agent Wallet</h1>
         </div>
-        <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-          <Settings size={18} color="#fff" />
+        <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, background: 'rgba(255,255,255,0.18)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+          <Settings size={16} color="#fff" />
         </button>
       </div>
 
@@ -1295,7 +1295,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
   }
 
   const inner = (
-      <div style={{ width: '100%', minHeight: '100%', padding: 0, fontFamily: F, boxSizing: 'border-box', overflowX: 'hidden', background: screen === 'dashboard' ? C.bg : 'transparent' }}>
+      <div style={{ width: '100%', minHeight: '100%', padding: 0, fontFamily: F, boxSizing: 'border-box', overflowX: screen === 'dashboard' ? 'visible' : 'hidden', background: 'transparent' }}>
         {/* header */}
         {/* Warn when Circle credentials are not configured — agent wallet will fail without them */}
         {!CIRCLE_API_CONFIGURED && screen !== 'dashboard' && (

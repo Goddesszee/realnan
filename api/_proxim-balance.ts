@@ -126,6 +126,30 @@ export function readCards(raw: unknown): CardRow[] {
   return out
 }
 
+/**
+ * Cards named in Proxim's unified history (the card issue and top-up rows carry a card id), for when the card list itself comes back empty.
+ * Each card appears once, newest first.
+ */
+export function cardsFromHistory(raw: unknown): CardRow[] {
+  const inner = isObj(raw) && isObj(raw.data) && !Array.isArray(raw.data) ? raw.data : raw
+  const list = Array.isArray(inner) ? inner : isObj(inner) ? [inner.transactions, inner.items, inner.data, inner.results].find(Array.isArray) ?? [] : []
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
+  const seen = new Set<string>()
+  const out: CardRow[] = []
+  for (const e of (list as unknown[]).slice(0, 200)) {
+    if (!isObj(e)) continue
+    const meta = isObj(e.metadata) ? e.metadata : {}, card = isObj(e.card) ? e.card : {}
+    const cardId = text(e.cardId) || text(e.card_id) || text(card.cardId) || text(card.id) || text(meta.cardId)
+    if (!cardId || seen.has(cardId)) continue
+    seen.add(cardId)
+    const row: CardRow = { cardId, status: 'active' }
+    const last4 = (text(e.last4) || text(card.last4) || text(meta.last4)).slice(-4)
+    if (last4) row.last4 = last4
+    out.push(row)
+  }
+  return out
+}
+
 export interface CardSecrets { cardId?: string; number?: string; cvv?: string; expirationMonth?: string; expirationYear?: string; cardholderName?: string; billing?: { line1?: string; city?: string; state?: string; postalCode?: string; country?: string } }
 /** The card number, CVV and expiry from Proxim's reveal reply, under whichever names it uses (a `card` object, `details`, or the reply itself). Never stored or logged. */
 export function readCardSecrets(raw: unknown): CardSecrets {

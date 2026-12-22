@@ -1,6 +1,7 @@
 /* Home dashboard layout + interaction primitives.
    Imported by HomePage.tsx. (nan-theme.css is not imported anywhere, so these cannot live there.) */
-.nan-home { width: 100%; max-width: 560px; margin: 0 auto; padding-bottom: 12px; }
+.nan-home { width: 100%; max-width: 560px; margin: 0 auto; padding-bottom: 12px; flex: 1 0 auto; display: flex; flex-direction: column; }
+.nan-home > * { flex: 1 0 auto; }
 .nan-home-cols { display: block; }
 @media (min-width: 1100px) {
   .nan-home { max-width: 1040px; }

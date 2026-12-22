@@ -14,6 +14,9 @@ import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { currencySymbol } from '../home/shared'
 import { RewardsSheet } from './RewardsSheet'
+import { Sheet } from '../cards/Sheet'
+import { ChangePinSheet } from '../cards/ChangePin'
+import { pinStatus } from '../../lib/proxim-customer'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 
@@ -94,6 +97,16 @@ export function ProfilePage() {
       {React.cloneElement(icon, { size: 17, color: danger ? '#EF4444' : C.blue })}
     </div>
   )
+
+  const payAddr = address ?? auth?.circleWalletAddress
+  const [pinOpen, setPinOpen] = useState(false)
+  const [pinInfo, setPinInfo] = useState<{ hasPin: boolean; owner: boolean } | null>(null)
+  const [pinErr, setPinErr] = useState('')
+  const openPin = () => {
+    setPinOpen(true); setPinErr('')
+    if (payAddr) pinStatus(payAddr).then(setPinInfo).catch(() => setPinErr('Open the Cards page once to finish setting up your account, then try again.'))
+    else setPinErr('Sign in first.')
+  }
 
   const totalUsdNum = Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
   const local = ccy.code !== 'USD' ? ccy.localNumber(totalUsdNum) : null
@@ -195,6 +208,9 @@ export function ProfilePage() {
         {tile(ShieldCheck, 'Security', () => setActiveView('settings'))}
       </div>
 
+      {sectionLabel('Account')}
+      {cardBlock([{ key: 'pin', icon: <Shield />, label: pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN', onClick: openPin }])}
+
       {sectionLabel('Preferences')}
       {cardBlock([
         {
@@ -231,6 +247,14 @@ export function ProfilePage() {
       )}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
+      {pinOpen && (
+        <Sheet title={pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN'} onClose={() => setPinOpen(false)} zIndex={1100}>
+          {pinErr ? <div style={{ fontSize: 14, color: C.t2 }}>{pinErr}</div>
+            : !pinInfo ? <div style={{ fontSize: 14, color: C.t2 }}>Loading…</div>
+            : pinInfo.owner ? <div style={{ fontSize: 14, color: C.t2 }}>This wallet uses the PIN of your Proxim account. Change it in Proxim, under Profile.</div>
+            : payAddr ? <ChangePinSheet address={payAddr} hasPin={pinInfo.hasPin} onDone={() => { setPinInfo({ hasPin: true, owner: false }); setPinOpen(false) }} /> : null}
+        </Sheet>
+      )}
 
       <div style={{ height: 16 }} />
       {cardBlock([{ key: 'logout', icon: <LogOut />, label: 'Logout', onClick: handleLogout, chevron: false, danger: true }])}

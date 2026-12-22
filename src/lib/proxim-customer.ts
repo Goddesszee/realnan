@@ -111,6 +111,11 @@ export async function activateCustomer(address: string, pin: string): Promise<st
 }
 
 /** Sets a new four-digit PIN. A wallet that already has one must give the current PIN. */
+export async function pinStatus(address: string): Promise<{ hasPin: boolean; owner: boolean }> {
+  const r = await callCustomer<{ hasPin?: boolean; owner?: boolean }>(address, 'pin-status')
+  return { hasPin: !!r.hasPin, owner: !!r.owner }
+}
+
 export async function changePin(address: string, newPin: string, currentPin?: string): Promise<void> {
   await callCustomer(address, 'pin-change', { newPin, ...(currentPin ? { currentPin } : {}) })
 }
