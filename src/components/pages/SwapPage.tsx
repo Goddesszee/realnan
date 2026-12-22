@@ -99,18 +99,18 @@ function TokenModal({ current, exclude, onSelect, onClose, c }: {
           <div style={{ fontSize: 18, fontWeight: 700 }}>Select token</div>
           <button onClick={onClose} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: c.surf2, color: c.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><X size={17} /></button>
         </div>
-        <label className="nan-bare-wrap" style={{ display: 'flex', alignItems: 'center', gap: 10, height: 48, padding: '0 14px', marginBottom: 12, borderRadius: 16, background: c.surf, border: `1px solid ${c.bdr}`, boxSizing: 'border-box' }}>
-          <Search size={17} color={c.t3} style={{ flexShrink: 0 }} />
+        <div style={{ position: 'relative', marginBottom: 12 }}>
+          <Search size={16} color={c.t3} style={{ position: 'absolute', left: 14, top: 15 }} />
           <input
-            className="nan-bare-input"
+            className="nan-fld"
             placeholder="Search tokens"
             value={query}
             onChange={e => setQuery(e.target.value)}
             aria-label="Search tokens"
             autoComplete="off"
-            style={{ flex: 1, minWidth: 0, height: '100%', padding: 0, background: 'transparent', border: 'none', borderRadius: 0, outline: 'none', boxShadow: 'none', color: c.text, fontSize: 16, fontFamily: 'inherit' }}
+            style={{ width: '100%', boxSizing: 'border-box', height: 46, padding: '0 14px 0 38px', borderRadius: 14, border: `1px solid ${c.bdr}`, background: c.surf2, color: c.text, fontFamily: 'inherit', fontSize: 15 }}
           />
-        </label>
+        </div>
         <div style={{ overflowY: 'auto', flex: 1, margin: '0 -18px', padding: '0 18px max(22px, env(safe-area-inset-bottom))' }}>
           <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 18, overflow: 'hidden' }}>
             {filtered.map((t, i) => (

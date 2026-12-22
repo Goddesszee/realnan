@@ -3,6 +3,7 @@
  * The payout partner (Proxim) pays the bank; NAN sends the exact USDC on Arc to the partner's deposit
  * address and tracks the order until the bank has been paid.
  */
+import { toast } from 'sonner'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { AlertTriangle, Check, CircleDot, Download, Loader2, Share2 } from 'lucide-react'
@@ -36,6 +37,12 @@ const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', fontSize: 14 }}><span style={{ color: T2 }}>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
 }
+/** True for the public-network throttling errors that say nothing about whether the payment itself worked. */
+function isNetworkBusy(e: unknown): boolean {
+  const m = e instanceof Error ? e.message : String(e)
+  return /rate limit|exceeds defined limit|too many requests|HTTP request failed|rpc\./i.test(m)
+}
+
 /** The receipt for a paid transfer: what they received, who, which bank, what it cost, and the references. */
 function receiptOf(o: RampOrder): ReceiptData {
   const ngn = parseFloat(o.naira) || 0
@@ -73,8 +80,10 @@ export function SendToBank() {
   const portfolio = usePortfolioBalances((payer || undefined) as `0x${string}` | undefined)
   const storeBalance = parseFloat(String(useAppStore(s => s.mainWalletBalance) ?? '0')) || 0
   const arcUsdc = parseFloat(portfolio.byToken.USDC.quantity)
+  const balanceRef = useRef(0)
   const balance = Number.isFinite(arcUsdc) && (arcUsdc > 0 || storeBalance === 0) ? arcUsdc : storeBalance
   const arcEurc = parseFloat(portfolio.byToken.EURC.quantity) || 0
+  balanceRef.current = balance
   const logoOf = useBankLogos()
   const [tick, setTick] = useState(0)
   const circleTx = useCircleTransaction()
@@ -223,12 +232,28 @@ export function SendToBank() {
         return
       }
       if (canConvert) {
-        setProgress(`Converting part of your balance…`)
-        await runAgentSwap({ fromToken: 'EURC', toToken: 'USDC', amount: eurcNeeded.toFixed(2) }, env, setProgress)
+        setProgress('Converting part of your balance…')
+        let swapError: unknown = null
+        try { await runAgentSwap({ fromToken: 'EURC', toToken: 'USDC', amount: eurcNeeded.toFixed(2) }, env, setProgress) } catch (e) { swapError = e }
         setProgress('Updating your balance…')
         portfolio.refetch()
         setTimeout(() => portfolio.refetch(), 4000)
-        await wait(2500)
+        if (!swapError) await wait(2500)
+        else {
+          // The network can throttle the confirmation check after a swap was already sent, so the error is not proof it failed.
+          // Read the balance instead, and carry on only when the USDC has really arrived.
+          const need = quote?.amountUsdc ?? 0
+          let arrived = false
+          for (let i = 0; i < 8 && !arrived; i++) {
+            await wait(3000)
+            portfolio.refetch()
+            await wait(1200)
+            arrived = balanceRef.current >= need
+          }
+          if (!arrived) throw new Error(isNetworkBusy(swapError)
+            ? 'The network is busy right now. If your balance changed, wait a minute and try again.'
+            : swapError instanceof Error ? swapError.message : 'We could not convert your balance. Nothing was sent to the bank.')
+        }
       }
       const payer = payerAddress(env)
       setProgress('Getting your exact quote…')
@@ -242,7 +267,7 @@ export function SendToBank() {
       setRecents(saveRecent({ name: o.accountName, bankCode, bankName: bank?.name ?? '', account: acct }))
       setOrder(o); setStage('review')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not prepare the payment.')
+      setError(isNetworkBusy(e) ? 'The network is busy right now. Please try again in a minute.' : e instanceof Error ? e.message : 'Could not prepare the payment.')
     } finally { setBusy(false); setProgress('') }
   }
 
@@ -276,6 +301,12 @@ export function SendToBank() {
       })
       setStage('tracking')
     } catch (e) {
+      // A throttled network check can fire after the USDC was already sent. Do not offer a second payment: follow the order instead.
+      if (isNetworkBusy(e)) {
+        toast.message('The network was busy, so we could not confirm the send. We are checking with the payout partner. Do not pay again.')
+        setStage('tracking')
+        return
+      }
       try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
       const m = e instanceof Error ? e.message : 'The payment did not go through.'
       setError(/reject|denied|cancel/i.test(m) ? 'You cancelled the payment. Nothing was sent.' : m)

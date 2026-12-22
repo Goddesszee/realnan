@@ -34,11 +34,11 @@ function BankPicker({ banks, onPick, onClose, logoOf }: { banks: Bank[]; onPick:
           <div style={{ fontSize: 18, fontWeight: 700 }}>Select bank</div>
           <button onClick={onClose} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: SURF2, color: T2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><X size={17} /></button>
         </div>
-        <label className="nan-bare-wrap" style={{ display: 'flex', alignItems: 'center', gap: 10, height: 48, padding: '0 14px', marginBottom: 12, borderRadius: 16, background: 'var(--nan-surface)', border: `1px solid ${BDR}`, boxSizing: 'border-box' }}>
-          <Search size={17} color={T3} style={{ flexShrink: 0 }} />
-          <input className="nan-bare-input" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search bank" aria-label="Search bank" autoComplete="off"
-            style={{ flex: 1, minWidth: 0, height: '100%', padding: 0, background: 'transparent', border: 'none', outline: 'none', boxShadow: 'none', color: TEXT, fontSize: 16, fontFamily: 'inherit' }} />
-        </label>
+        <div style={{ position: 'relative', marginBottom: 12 }}>
+          <Search size={16} color={T3} style={{ position: 'absolute', left: 14, top: 15 }} />
+          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search bank" aria-label="Search bank" className="nan-fld" autoComplete="off"
+            style={{ width: '100%', boxSizing: 'border-box', height: 46, padding: '0 14px 0 38px', borderRadius: 14, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 15 }} />
+        </div>
         <div style={{ overflowY: 'auto', flex: 1, margin: '0 -18px', padding: '0 18px max(22px, env(safe-area-inset-bottom))' }}>
           {banks.length === 0 && <div style={{ padding: 16, color: T3, fontSize: 14 }}>Loading banks…</div>}
           {banks.length > 0 && list.length === 0 && <div style={{ padding: 16, color: T3, fontSize: 14 }}>No bank matches that name.</div>}
