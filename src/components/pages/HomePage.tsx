@@ -362,7 +362,7 @@ export function HomePage() {
       )}
 
       {acctDetail && (
-        <Sheet title={`${acctDetail} account`} onClose={() => setAcctDetail(null)}>
+        <Sheet title={`${acctDetail} account`} onClose={() => setAcctDetail(null)} zIndex={1100}>
           <BankAccountDetail C={C} code={acctDetail} acct={prox.byCode[acctDetail]} unavailable={!prox.byCode[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} />
         </Sheet>
       )}
