@@ -13,6 +13,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
+import { readFiatPockets } from './_proxim-balance.js'
+import { normalizeCorridors } from '../src/lib/proxim-payouts.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const BANK_CODE = /^[A-Za-z0-9]{3,16}$/
@@ -296,6 +298,8 @@ export interface CustodialPayoutArgs {
   memo?: string
   amountUsdc?: number
   amountNgn?: number
+  /** Let Proxim convert held fiat to USDC when the on-chain balance is short. Proxim may answer 202 `bridge_settling` while it converts. */
+  autoConvert?: boolean
   attempt: string
 }
 export type CustodialPayoutResult = { ok: true; order: RampOrder } | { ok: false; status: number; error: string; code?: string }
@@ -335,7 +339,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
     const r = await proximRequest<{ orderId?: string; mode?: string; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
       method: 'POST',
       idempotencyKey: `ngn_nan_${a.userId}_${a.attempt}`,
-      body: { userId: a.userId, pin: a.pin, amountUsdc, bankCode: a.institution, accountNumber: a.account, accountName: finalName, narration: memo || 'NAN payout' },
+      body: { userId: a.userId, pin: a.pin, amountUsdc, bankCode: a.institution, accountNumber: a.account, accountName: finalName, narration: memo || 'NAN payout', ...(a.autoConvert === true ? { autoConvert: true } : {}) },
     })
     const p = r.data
     if (!p.orderId || !ORDER_ID.test(p.orderId)) { console.warn('[proxim-offramp] custodial payout without an order id'); return bad(502, 'We could not confirm the payout. Check History before trying again.') }
@@ -362,6 +366,9 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
     return { ok: true, order }
   } catch (e) {
     if (e instanceof ProximError) {
+      // Held fiat is still converting: nothing was sent. The screen says so and tries again shortly with a fresh attempt.
+      if (e.code === 'bridge_settling') return bad(202, 'Converting your funds. This takes a few seconds.', 'bridge_settling')
+      if (e.status === 422) return bad(422, `${e.message.replace(/\s*\([^)]*\)\s*$/, '')}${e.fields?.length ? ` Missing: ${e.fields.join(', ')}.` : ''}`.trim(), e.code)
       if (e.status === 429) return bad(429, 'The payment partner is busy. Please try again in a moment.', e.code)
       if (e.status === 0) return bad(504, 'The payment partner took too long to answer. Check History before trying again.', e.code)
       if (e.code !== 'invalid_api_key' && /\bpin\b/i.test(`${e.code} ${e.message}`.replace(/_/g, ' '))) return bad(403, 'That PIN is not right.', 'bad_pin')
@@ -374,13 +381,79 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
 }
 
 /**
- * Naira held in the person's own naira account (Proxim "fiat holding") is paid out with POST /naira/virtual-account/withdraw, which is how
- * Proxim says held NGN is spent. Proxim's docs list `pin` only "for owner accounts", so nothing here proves Proxim checks a customer's PIN on
- * this route. It therefore stays OFF until the owner has run the wrong-PIN test in docs/proxim-held-balances.md and set PROXIM_VA_WITHDRAW=on.
+ * Naira held for a person is paid out by where it sits (Proxim: "route by where the balance lives"):
+ *   - the dedicated naira account (`nairaVaBalanceNgn`, pocket rail `naira_only`)  -> POST /naira/virtual-account/withdraw
+ *   - a held NGN global account (pocket rail `global`)                             -> POST /global/payouts/quote, then POST /global/payouts
+ * Never through /offramp/bank-transfer, which spends on-chain USDC. Proxim's docs say a customer wallet is spent server-to-server with no
+ * customer PIN (only the developer's own account needs one), so Proxim may not check the PIN these routes receive. Until the owner has tested
+ * that, they stay OFF: set PROXIM_VA_WITHDRAW=on only after a wrong-PIN test (docs/proxim-held-balances.md) or once NAN checks PINs itself.
  */
 export const accountWithdrawEnabled = (): boolean => process.env.PROXIM_VA_WITHDRAW === 'on'
 /** Orders paid from the naira account carry this prefix. Proxim gives no status route for them, so they are never re-read from /offramp/status. */
 export const ACCOUNT_ORDER_PREFIX = 'vawd_'
+
+/** Where a person's held naira sits: the dedicated naira account (pocket rail "naira_only", or no rail named) or a held NGN global account (rail "global"). */
+async function heldNgnWhere(userId: number | string): Promise<{ va: number; global: number; known: boolean }> {
+  try {
+    const r = await proximRequest<Record<string, unknown>>(`/wallets/${userId}/balance`)
+    let va = 0, global = 0
+    const pockets = readFiatPockets(r.data.fiatBalances).filter(p => p.currency === 'NGN')
+    for (const p of pockets) { if (/global/i.test(p.accountRail ?? '') && !/naira/i.test(p.accountRail ?? '')) global += p.available; else va += p.available }
+    // An older reply names only the dedicated naira account's figure.
+    if (!pockets.length) { const v = Number(r.data.nairaVaBalanceNgn); if (Number.isFinite(v) && v > 0) va = v }
+    return { va, global, known: true }
+  } catch { return { va: 0, global: 0, known: false } }
+}
+
+/** A required recipient field of the naira rail, matched to what we know about the bank account. Anything else is reported, never guessed. */
+function ngnRecipient(fields: Array<{ key: string; required: boolean }>, a: AccountWithdrawArgs, name: string): { details: Record<string, string>; missing: string[] } {
+  const details: Record<string, string> = {}, missing: string[] = []
+  for (const f of fields) {
+    const k = f.key.toLowerCase().replace(/[^a-z]/g, '')
+    const v = /accountnumber|nuban|accountno/.test(k) ? a.account : /bankcode|institution|bankid/.test(k) ? a.institution : /bankname/.test(k) ? a.bankName : /accountname|accountholder|beneficiary|holder/.test(k) ? name : ''
+    if (v) details[f.key] = v
+    else if (f.required) missing.push(f.key)
+  }
+  return { details, missing }
+}
+
+/** Naira held in a global NGN account: quote, then pay through the naira bank rail from the corridor list (never a rail key typed from memory). */
+async function payNgnFromGlobal(a: AccountWithdrawArgs, amountNgn: number, name: string): Promise<{ data: Record<string, unknown> }> {
+  const cor = await proximRequest<unknown>('/global/corridors')
+  const ngn = normalizeCorridors(cor.data).find(c => c.code === 'NGN')
+  const rail = ngn?.rails.find(r => /nip/i.test(r.railKey)) ?? ngn?.rails[0]
+  if (!rail || rail.fields.length === 0) throw new ProximError(422, 'ngn_rail_unavailable', 'Paying a bank from this naira account is not available right now.')
+  const { details, missing } = ngnRecipient(rail.fields, a, name)
+  if (missing.length) throw new ProximError(422, 'unsupported_recipient_field', 'Paying a bank from this naira account needs details we cannot fill in yet.')
+  const target = { railKey: rail.railKey, targetCurrency: 'NGN', targetAmountMajor: amountNgn }
+  await proximRequest('/global/payouts/quote', { method: 'POST', body: { userId: a.userId, ...target } })
+  const narration = String(a.memo ?? '').replace(/[^\w .,'#-]/g, '').slice(0, 80)
+  return proximRequest<Record<string, unknown>>('/global/payouts', {
+    method: 'POST',
+    idempotencyKey: `gpay_nan_${a.userId}_${a.attempt}`,
+    body: { userId: a.userId, pin: a.pin, ...target, recipientDetails: details, ...(narration ? { narration } : {}) },
+  })
+}
+
+/**
+ * A webhook about a payout from held naira (payout.completed / payout.failed / withdrawal.updated): updates our order from the event, matched by the
+ * reference we stored when the payout was made. Proxim refunds a failed payout itself, so a failed order only says so.
+ */
+export async function applyHeldPayoutEvent(event: string, data: unknown): Promise<boolean> {
+  const kv = getRedis(); if (!kv || !data || typeof data !== 'object') return false
+  const d = data as Record<string, unknown>
+  for (const c of [d.reference, d.withdrawalId, d.transferId, d.orderId]) {
+    if ((typeof c !== 'string' && typeof c !== 'number') || !ORDER_ID.test(String(c))) continue
+    const id = await kv.get<string>(`proxim:vawref:${c}`)
+    if (!id) continue
+    const o = await loadOrder(String(id))
+    if (!o || !OPEN.includes(o.phase)) return false
+    const phase: RampPhase = /failed$/.test(event) ? 'failed' : event === 'payout.completed' || event === 'offramp.completed' ? 'paid' : phaseOf(d.status) === 'awaiting_deposit' ? 'processing' : phaseOf(d.status)
+    await saveOrder({ ...o, status: typeof d.status === 'string' ? d.status : event, phase, updatedAt: Date.now() })
+    return true
+  }
+  return false
+}
 
 export interface AccountWithdrawArgs {
   address: string
@@ -438,14 +511,24 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
   } else if (proximEnvironment() === 'live') return bad(503, 'Paying from your naira account is temporarily unavailable. Please try again later.', 'storage_not_configured')
 
   try {
-    // Only the documented fields are sent (userId, amountNgn, bankCode, accountNumber, pin): the withdraw route lists no name or note field.
-    const r = await proximRequest<Record<string, unknown>>('/naira/virtual-account/withdraw', {
-      method: 'POST',
-      idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}`,
-      body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, pin: a.pin },
-    })
+    // Where does the naira sit? Proxim lists every held pocket with its rail.
+    const where = await heldNgnWhere(a.userId)
+    const have = where.va + where.global
+    if (where.known && amountNgn > have) { if (kv) await kv.del(`proxim:vaw:attempt:${a.attempt}`).catch(() => undefined); return bad(402, 'Your naira balance does not hold enough for this payout.', 'insufficient_balance') }
+    const fromGlobal = where.known && amountNgn > where.va && amountNgn <= where.global
+    let r: { data: Record<string, unknown> }
+    if (fromGlobal) {
+      r = await payNgnFromGlobal(a, amountNgn, finalName)
+    } else {
+      // Only the documented fields are sent (userId, amountNgn, bankCode, accountNumber, pin): the withdraw route lists no name or note field.
+      r = await proximRequest<Record<string, unknown>>('/naira/virtual-account/withdraw', {
+        method: 'POST',
+        idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}`,
+        body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, pin: a.pin },
+      })
+    }
     const p = r.data
-    const inner = p.withdrawal && typeof p.withdrawal === 'object' ? p.withdrawal as Record<string, unknown> : p
+    const inner = p.withdrawal && typeof p.withdrawal === 'object' ? p.withdrawal as Record<string, unknown> : p.payout && typeof p.payout === 'object' ? p.payout as Record<string, unknown> : p
     // A reply that says it did not work is never shown as paid.
     if (p.success === false) return bad(502, 'The payout was not accepted, so nothing was sent. Please try again.')
     const ref = [inner.reference, inner.withdrawalId, inner.transactionId, inner.id, p.reference].find((v): v is string | number => (typeof v === 'string' && v.trim() !== '') || typeof v === 'number')
@@ -463,6 +546,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
       paymentReference: ref !== undefined ? String(ref).slice(0, 80) : null, ...(a.kind === 'business' ? { kind: 'business' as const } : {}), createdAt: now, updatedAt: now,
     }
     await saveOrder(order)
+    if (kv && order.paymentReference) await kv.set(`proxim:vawref:${order.paymentReference}`, order.id, { ex: 60 * 60 * 24 * 30 }).catch(() => undefined)
     if (kv) {
       await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
       await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)
@@ -474,6 +558,8 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
     if (e instanceof ProximError) {
       // Proxim answered with a refusal, so nothing was sent: the attempt is released. A timeout or a server fault keeps it held (see above).
       if (kv && e.status >= 400 && e.status < 500) await kv.del(`proxim:vaw:attempt:${a.attempt}`).catch(() => undefined)
+      if (e.code === 'bridge_settling') return bad(202, 'Converting your funds. This takes a few seconds.', 'bridge_settling')
+      if (e.status === 422) return bad(422, `${e.message.replace(/\s*\([^)]*\)\s*$/, '')}${e.fields?.length ? ` Missing: ${e.fields.join(', ')}.` : ''}`.trim(), e.code)
       if (e.status === 429) return bad(429, 'The payment partner is busy. Please try again in a moment.', e.code)
       if (e.status === 0) return bad(504, 'The payment partner took too long to answer. Check your balance before trying again.', e.code)
       if (e.code !== 'invalid_api_key' && /\bpin\b/i.test(`${e.code} ${e.message}`.replace(/_/g, ' '))) return bad(403, 'That PIN is not right.', 'bad_pin')

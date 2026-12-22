@@ -118,17 +118,17 @@ test('the business check sends the company and director to Proxim for the busine
   expect((await call({ action: 'business-kyb-doc', address: ME, token, accountKind: 'business', key: 'made_up', fileType: 'application/pdf', fileBase64: 'QUJD' })).code).toBe(400)
 })
 
-test('moving money goes from the open account to the other account\'s own address, with the source PIN and one key per attempt', async () => {
+test('moving money goes from the open account to the other account by its user id (no address), converting held fiat if needed, with one key per attempt', async () => {
   const token = await setup(); await openBusiness(token)
   const attemptId = 'a1b2c3d4e5f60718'
   const r = await call({ action: 'move', address: ME, token, accountKind: 'personal', amountUsdc: 25, pin: '482910', attemptId })
   expect(r.code).toBe(200)
   const sent = calls.filter(c => c.url.endsWith('/transfers')).at(-1)
-  expect(sent?.body).toMatchObject({ fromUserId: -777, toAddress: BUSINESS_ARC, amountUsdc: 25, pin: '482910' })
+  expect(sent?.body).toMatchObject({ fromUserId: -777, toUserId: -888, amountUsdc: 25, autoConvert: true, pin: '482910' })
   expect(sent?.headers['Idempotency-Key']).toBe('move_nan_-777_a1b2c3d4e5f60718')
   const back = await call({ action: 'move', address: ME, token, accountKind: 'business', amountUsdc: 5, pin: '135790', attemptId: 'ffffffffffffffff' })
   expect(back.code).toBe(200)
-  expect(calls.filter(c => c.url.endsWith('/transfers')).at(-1)?.body).toMatchObject({ fromUserId: -888, toAddress: PERSONAL_ARC })
+  expect(calls.filter(c => c.url.endsWith('/transfers')).at(-1)?.body).toMatchObject({ fromUserId: -888, toUserId: -777 })
   expect((await call({ action: 'move', address: ME, token, amountUsdc: 0.1, pin: '482910', attemptId })).code).toBe(400)
 })
 

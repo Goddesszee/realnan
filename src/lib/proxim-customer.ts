@@ -3,6 +3,10 @@
 export class CustomerError extends Error {
   code?: string
   retryAfterSeconds?: number
+  /** Fields Proxim says are missing (a 422), for example person.id_expiry_date. */
+  validations?: string[]
+  /** The person already has a Proxim identity and can link it with an email code. */
+  canLinkWithOtp?: boolean
 }
 
 export interface VirtualCard { cardId: string; cardName?: string; cardType?: string; last4?: string; status?: string; availableUsd?: number }
@@ -51,11 +55,13 @@ export async function callCustomer<T = Record<string, unknown>>(address: string,
     // accountKind is the account that is open on this screen; a call can name the other one on purpose.
     body: JSON.stringify({ action, address, token: getToken(address), accountKind: getKind(address), ...params }),
   })
-  const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number }
+  const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number; validations?: string[]; canLinkWithOtp?: boolean }
   if (!r.ok || j.success === false) {
     const e = new CustomerError(j.error ?? `Request failed (${r.status})`)
     e.code = j.code
     e.retryAfterSeconds = j.retryAfterSeconds
+    if (Array.isArray(j.validations)) e.validations = j.validations
+    if (j.canLinkWithOtp === true) e.canLinkWithOtp = true
     throw e
   }
   return j
@@ -105,6 +111,8 @@ export const money = (n: number | undefined) => `$${(Number(n) || 0).toLocaleStr
 export interface BalancePayoutArgs {
   institution: string; accountIdentifier: string; bankName: string; accountName?: string; memo?: string
   amountUsdc?: number; amountNgn?: number; pin: string; attemptId: string
+  /** Let Proxim convert held fiat to USDC when the on-chain balance is short. */
+  autoConvert?: boolean
 }
 export async function payBankFromBalance<O = Record<string, unknown>>(address: string, a: BalancePayoutArgs): Promise<O> {
   const j = await callCustomer<{ order: O }>(address, 'naira-payout', { ...a })

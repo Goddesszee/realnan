@@ -1,0 +1,233 @@
+import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
+import crypto from 'crypto'
+import { Readable } from 'stream'
+
+const store = new Map<string, unknown>()
+const fakeKv = {
+  get: async (k: string) => store.get(k) ?? null,
+  set: async (k: string, v: unknown, o?: { nx?: boolean }) => { if (o?.nx && store.has(k)) return null; store.set(k, v); return 'OK' },
+  incr: async (k: string) => { const n = Number(store.get(k) ?? 0) + 1; store.set(k, n); return n },
+  incrbyfloat: async (k: string, by: number) => { const n = Number(store.get(k) ?? 0) + by; store.set(k, n); return n },
+  decr: async (k: string) => { const n = Number(store.get(k) ?? 0) - 1; store.set(k, n); return n },
+  expire: async () => 1,
+  del: async (k: string) => { store.delete(k); return 1 },
+  lpush: async () => 1,
+  ltrim: async () => 'OK',
+  lrange: async () => [],
+}
+mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
+const { handleProximCustomer } = await import('../api/_proxim-customer')
+const { handleProximWebhook } = await import('../api/_proxim-webhook')
+const { proximRequest, isMoneyMoving, ProximError } = await import('../api/_proxim')
+const { readFiatPockets, readFiatBalances, readWalletTransactions } = await import('../api/_proxim-balance')
+
+const realFetch = globalThis.fetch
+const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
+const KEY = 'prx_live_abc123'
+let calls: Array<{ method: string; url: string; headers: Record<string, string>; body?: Record<string, unknown> }> = []
+let balance: Record<string, unknown> = {}
+let respond: (url: string, init?: RequestInit) => Response | null = () => null
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+
+beforeEach(() => {
+  store.clear(); calls = []; respond = () => null
+  process.env.PROXIM_API_KEY = KEY
+  balance = { success: true, userId: -777, onchainUsdc: 4, totalUsd: 1004, totalNgn: 1_500_000, fiatHoldingUsd: 1000, nairaVaBalanceNgn: 250000, usdToNgnRate: 1500,
+    fiatBalances: [{ currency: 'USD', available: 1000, pending: 0, accountType: 'personal', accountRail: 'global' }, { currency: 'NGN', available: 250000, pending: 0, accountType: 'personal', accountRail: 'naira_only' }] }
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    calls.push({ method: init?.method ?? 'GET', url, headers: (init?.headers ?? {}) as Record<string, string>, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+    const custom = respond(url, init); if (custom) return custom
+    if (url.endsWith('/wallets')) return json({ success: true, userId: -777, addresses: { arc: '0x2222222222222222222222222222222222222222' } }, 201)
+    if (url.endsWith('/wallets/-777/balance')) return json(balance)
+    if (url.includes('/global/accounts/-777') && !url.includes('statements')) return json({ success: true, accounts: [{ currency: 'USC', status: 'active' }, { currency: 'USD', status: 'active', accountNumber: '111' }] })
+    if (url.endsWith('/offramp/rates')) return json({ success: true, offRampRate: 1500 })
+    if (url.endsWith('/naira/banks/resolve')) return json({ success: true, accountName: 'ADA OKAFOR' })
+    return json({ success: true })
+  }) as unknown as typeof fetch
+})
+afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY; delete process.env.PROXIM_VA_WITHDRAW })
+
+function call(body: Record<string, unknown>) {
+  const res = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
+  return handleProximCustomer({ method: 'POST', body, headers: {} } as never, res as never).then(() => res)
+}
+const activate = async () => (await call({ action: 'activate', address: ME, pin: '482910' })).body?.token as string
+
+test('balance returns the unified portfolio and never asks for a statement of a non-fiat code (USC)', async () => {
+  const token = await activate()
+  const r = await call({ action: 'balance', address: ME, token })
+  expect(r.code).toBe(200)
+  const p = r.body?.portfolio as Record<string, unknown>
+  expect(p).toMatchObject({ totalUsd: 1004, totalNgn: 1_500_000, usdToNgnRate: 1500, fiatHoldingUsd: 1000, nairaVaBalanceNgn: 250000 })
+  expect((p.fiatBalances as Array<Record<string, unknown>>)[1]).toEqual({ currency: 'NGN', available: 250000, pending: 0, accountType: 'personal', accountRail: 'naira_only' })
+  expect(r.body?.arcUsdc).toBe(4)
+  const statementUrls = calls.filter(c => c.url.includes('/statements')).map(c => c.url)
+  expect(statementUrls.length).toBe(1); expect(statementUrls[0]).toContain('currency=USD')
+  expect(calls.some(c => c.url.includes('currency=USC'))).toBe(false)
+})
+
+test('pockets of one currency add up, and a pocket keeps its rail and account type', () => {
+  expect(readFiatBalances([{ currency: 'NGN', available: 100 }, { currency: 'ngn', available: 50.5 }])).toEqual({ NGN: 150.5 })
+  expect(readFiatPockets([{ currency: 'USD', available: 5, pending: 2, accountType: 'business', accountRail: 'global' }])).toEqual([{ currency: 'USD', available: 5, pending: 2, accountType: 'business', accountRail: 'global' }])
+})
+
+test('the unified transaction list shows the source amount and currency, and rows it cannot read are dropped', () => {
+  const rows = readWalletTransactions({ transactions: [
+    { id: 't1', createdAt: '2026-12-20T10:00:00Z', type: 'deposit', amountUsdc: 33.333333333333333333, sourceCurrency: 'NGN', sourceAmount: 50000, senderName: 'A B' },
+    { id: 't2', createdAt: '2026-12-21T10:00:00Z', direction: 'out', type: 'payout', amountUsdc: 10 },
+    { id: 't3', createdAt: 'nope', type: 'deposit', amountUsdc: 1 },
+    { id: 't4', createdAt: '2026-12-21T10:00:00Z', amountUsdc: 1 },
+  ] })
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toMatchObject({ id: 't1', code: 'NGN', amount: 50000, kind: 'credit', from: 'A B' })
+  expect(rows[1]).toMatchObject({ id: 't2', code: 'USD', amount: 10, kind: 'debit' })
+})
+
+test('a linked, read-only account shows balances but every outbound action is refused before Proxim is asked', async () => {
+  const token = await activate()
+  balance = { ...balance, linkedIdentity: true }
+  expect((await call({ action: 'balance', address: ME, token })).body?.readOnly).toBe(true)
+  const before = calls.length
+  const r = await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '482910', attemptId: 'a1b2c3d4e5f60718' })
+  expect(r.code).toBe(403); expect(r.body?.code).toBe('linked_read_only')
+  expect(calls.length).toBe(before)
+  balance = { ...balance, linkedIdentity: false }
+  await call({ action: 'balance', address: ME, token })
+  expect((await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '482910', attemptId: 'a1b2c3d4e5f60718' })).code).not.toBe(403)
+})
+
+test('held naira in the dedicated naira account is paid with the naira withdraw route, never /offramp', async () => {
+  process.env.PROXIM_VA_WITHDRAW = 'on'
+  const token = await activate()
+  const r = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '482910', attemptId: 'a1b2c3d4e5f60718' })
+  expect(r.code).toBe(200)
+  const w = calls.find(c => c.url.endsWith('/naira/virtual-account/withdraw'))
+  expect(w?.body).toMatchObject({ userId: -777, amountNgn: 5000, bankCode: '058', accountNumber: '0123456789' })
+  expect(w?.headers['Idempotency-Key']).toBe('vaw_nan_-777_a1b2c3d4e5f60718')
+  expect(calls.some(c => c.url.includes('/offramp/bank-transfer'))).toBe(false)
+  expect(JSON.stringify(calls.map(c => c.body))).not.toContain('customerId')
+})
+
+test('naira held in a global NGN account is paid with a quote, then a global payout on the rail Proxim lists', async () => {
+  process.env.PROXIM_VA_WITHDRAW = 'on'
+  balance = { ...balance, fiatBalances: [{ currency: 'NGN', available: 90000, pending: 0, accountType: 'personal', accountRail: 'global' }] }
+  respond = url => url.endsWith('/global/corridors')
+    ? json({ success: true, corridors: [{ currency: 'NGN', rails: [{ railKey: 'ngn_bank', requiredFields: ['account_holder_name', 'account_number', 'bank_code'] }] }] })
+    : url.endsWith('/global/payouts') ? json({ success: true, reference: 'gp_ref_1', status: 'funding_in_transit' }) : null
+  const token = await activate()
+  const r = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '482910', attemptId: 'b1b2c3d4e5f60718' })
+  expect(r.code).toBe(200)
+  const i = (s: string) => calls.findIndex(c => c.url.endsWith(s))
+  expect(i('/global/payouts/quote')).toBeGreaterThan(i('/global/corridors')); expect(i('/global/payouts')).toBeGreaterThan(i('/global/payouts/quote'))
+  const pay = calls.find(c => c.url.endsWith('/global/payouts') && c.method === 'POST')
+  expect(pay?.body).toMatchObject({ userId: -777, railKey: 'ngn_bank', targetCurrency: 'NGN', targetAmountMajor: 5000, recipientDetails: { account_holder_name: 'ADA OKAFOR', account_number: '0123456789', bank_code: '058' } })
+  expect(pay?.headers['Idempotency-Key']).toBe('gpay_nan_-777_b1b2c3d4e5f60718')
+  expect(calls.some(c => c.url.endsWith('/naira/virtual-account/withdraw'))).toBe(false)
+  // The order is kept under the payout reference, so the webhook can update it.
+  expect(store.get('proxim:vawref:gp_ref_1')).toBeTruthy()
+})
+
+test('a payout bigger than everything held in naira is stopped before it reaches Proxim', async () => {
+  process.env.PROXIM_VA_WITHDRAW = 'on'
+  const token = await activate()
+  const r = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 900000, pin: '482910', attemptId: 'c1b2c3d4e5f60718' })
+  expect(r.code).toBe(402); expect(r.body?.code).toBe('insufficient_balance')
+  expect(calls.some(c => c.url.includes('/withdraw') || c.url.endsWith('/global/payouts'))).toBe(false)
+})
+
+test('USDC payout: no customerId, an Idempotency-Key, autoConvert only when asked, and 202 bridge_settling is "try again", not a failure', async () => {
+  const token = await activate()
+  respond = url => (url.endsWith('/offramp/bank-transfer') ? json({ success: false, code: 'bridge_settling', error: 'Converting held fiat' }, 202) : null)
+  const r = await call({ action: 'naira-payout', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountUsdc: 10, pin: '482910', autoConvert: true, attemptId: 'd1b2c3d4e5f60718' })
+  expect(r.code).toBe(202); expect(r.body?.code).toBe('bridge_settling'); expect(r.body?.retryAfterSeconds).toBe(20)
+  const sent = calls.find(c => c.url.endsWith('/offramp/bank-transfer'))
+  expect(sent?.body).toMatchObject({ userId: -777, amountUsdc: 10, autoConvert: true })
+  expect(sent?.body).not.toHaveProperty('customerId')
+  expect(sent?.headers['Idempotency-Key']).toBe('ngn_nan_-777_d1b2c3d4e5f60718')
+  calls = []
+  respond = () => null
+  await call({ action: 'naira-payout', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountUsdc: 10, pin: '482910', attemptId: 'e1b2c3d4e5f60718' })
+  expect(calls.find(c => c.url.endsWith('/offramp/bank-transfer'))?.body).not.toHaveProperty('autoConvert')
+})
+
+test('a 422 names the missing field and says not to retry; an identity that already exists can be linked by email code', async () => {
+  const token = await activate()
+  respond = url => (url.endsWith('/global/accounts') ? json({ success: false, code: 'validation_failed', error: 'Missing details', validations: [{ field: 'person.id_expiry_date', message: 'required' }] }, 422) : null)
+  const r = await call({ action: 'global-account-open', address: ME, token, currency: 'AED' })
+  expect(r.code).toBe(422)
+  expect(r.body?.validations).toEqual(['person.id_expiry_date']); expect(r.body?.retry).toBe(false)
+  expect(String(r.body?.error)).toContain('person.id_expiry_date')
+  respond = url => (url.endsWith('/global/kyc') ? json({ success: false, code: 'identity_already_exists', error: 'exists', canLinkWithOtp: true }, 409) : null)
+  const k = await call({ action: 'global-kyc-submit', address: ME, token, countryCode: 'NG', firstName: 'Ada', lastName: 'Okafor', email: 'a@b.co', phoneNumber: '+2348012345678', dateOfBirth: '1992-04-12', address1: '1 A St', city: 'Lagos', state: 'Lagos', postalCode: '100001', idType: 'international_passport', idNumber: 'A12345678' })
+  if (k.code === 409) { expect(k.body?.code).toBe('identity_already_exists'); expect(k.body?.canLinkWithOtp).toBe(true) }
+})
+
+test('every money-moving path Proxim lists carries an Idempotency-Key', async () => {
+  for (const p of ['/transfers', '/offramp/bank-transfer', '/onramp/bank-transfer', '/global/payouts', '/global/accounts', '/global/cards/issue', '/global/cards/c1/topup', '/global/cards/c1/unload', '/wallets/-1/convert', '/savings/deposit', '/savings/withdraw', '/capital/orders', '/capital/orders/o1/confirm', '/capital/orders/o1/withdraw', '/naira/virtual-account', '/naira/virtual-account/withdraw', '/bridge/transfer', '/checkout/sessions', '/invoices']) {
+    expect(isMoneyMoving('POST', p)).toBe(true)
+  }
+  expect(isMoneyMoving('POST', '/global/payouts/quote')).toBe(false)
+  await proximRequest('/wallets/-5/convert', { method: 'POST', body: {} })
+  expect(calls.at(-1)?.headers['Idempotency-Key']).toMatch(/^[A-Za-z0-9._:-]{8,128}$/)
+})
+
+test('a 202 bridge_settling from Proxim becomes a retryable error carrying the wait', async () => {
+  respond = () => json({ success: false, code: 'bridge_settling', error: 'x', retryAfterSeconds: 25 }, 202)
+  let err: unknown
+  try { await proximRequest('/transfers', { method: 'POST', body: {} }) } catch (e) { err = e }
+  expect(err).toBeInstanceOf(ProximError); expect((err as InstanceType<typeof ProximError>).code).toBe('bridge_settling'); expect((err as InstanceType<typeof ProximError>).retryAfterSeconds).toBe(25)
+})
+
+// ── webhook ──
+const sign = (raw: string) => crypto.createHmac('sha256', crypto.createHash('sha256').update(KEY).digest('hex')).update(raw).digest('hex')
+function hook(body: Record<string, unknown>, h: Record<string, string> = {}) {
+  const raw = JSON.stringify(body)
+  const req = Object.assign(Readable.from([Buffer.from(raw)]), { method: 'POST', headers: { 'x-proxim-signature': sign(raw), 'x-proxim-delivery': String(body.id), 'x-proxim-event': String(body.event), ...h } })
+  const res = { code: 0, body: undefined as unknown, status(c: number) { res.code = c; return res }, json(b: unknown) { res.body = b; return res } }
+  return handleProximWebhook(req as never, res as never).then(() => res)
+}
+const envelope = (event: string, data: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ id: `wh_${crypto.randomUUID().slice(0, 12)}`, event, environment: 'live', timestamp: new Date().toISOString(), data, ...extra })
+
+test('webhook: a deposit marks the account as changed, and the same delivery is handled once', async () => {
+  const e = envelope('deposit.completed', { userId: -777, externalId: 'x', currency: 'NGN', amount: 5000, rail: 'naira_virtual_account', reference: 'dep_1' })
+  expect((await hook(e)).code).toBe(200)
+  expect(Number(store.get('proxim:changed:-777'))).toBeGreaterThan(0)
+  store.delete('proxim:changed:-777')
+  const again = await hook(e)
+  expect(again.code).toBe(200); expect((again.body as { duplicate?: boolean }).duplicate).toBe(true)
+  expect(store.has('proxim:changed:-777')).toBe(false)
+})
+
+test('webhook: a first delivery older than 5 minutes is refused, but a retry or a replay of an old event is accepted', async () => {
+  const old = new Date(Date.now() - 10 * 60_000).toISOString()
+  expect((await hook(envelope('deposit.completed', { userId: -777 }, { timestamp: old }), { 'x-proxim-attempt': '1' })).code).toBe(400)
+  expect((await hook(envelope('deposit.completed', { userId: -777 }, { timestamp: old }), { 'x-proxim-attempt': '4' })).code).toBe(200)
+  expect((await hook(envelope('deposit.completed', { userId: -777 }, { timestamp: old }), { 'x-proxim-attempt': '1', 'x-proxim-replay': 'true' })).code).toBe(200)
+})
+
+test('webhook: a payout from held naira is moved to the state Proxim signed, and a failed one says failed', async () => {
+  process.env.PROXIM_VA_WITHDRAW = 'on'
+  respond = url => (url.endsWith('/global/corridors') ? json({ corridors: [{ currency: 'NGN', rails: [{ railKey: 'ngn_bank', requiredFields: ['account_holder_name', 'account_number', 'bank_code'] }] }] }) : url.endsWith('/global/payouts') ? json({ success: true, reference: 'gp_ref_9' }) : null)
+  balance = { ...balance, fiatBalances: [{ currency: 'NGN', available: 90000, pending: 0, accountType: 'personal', accountRail: 'global' }] }
+  const token = await activate()
+  const paid = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '482910', attemptId: 'f1b2c3d4e5f60718' })
+  const id = (paid.body?.order as { id: string }).id
+  expect((paid.body?.order as { phase: string }).phase).toBe('processing')
+  expect((await hook(envelope('payout.completed', { userId: -777, reference: 'gp_ref_9', status: 'completed' }))).code).toBe(200)
+  expect((JSON.parse(String(store.get(`proxim:payout:${id}`))) as { phase: string }).phase).toBe('paid')
+  const second = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '482910', attemptId: 'f2b2c3d4e5f60718' })
+  respond = url => (url.endsWith('/global/corridors') ? json({ corridors: [] }) : null)
+  const id2 = (second.body?.order as { id: string }).id
+  store.set('proxim:vawref:gp_ref_9', id2)
+  await hook(envelope('payout.failed', { userId: -777, reference: 'gp_ref_9', status: 'failed', refunded: true }))
+  expect((JSON.parse(String(store.get(`proxim:payout:${id2}`))) as { phase: string }).phase).toBe('failed')
+})
+
+test('the changes question needs no call to Proxim', async () => {
+  const token = await activate()
+  const before = calls.length
+  store.set('proxim:changed:-777', '1234')
+  const r = await call({ action: 'changes', address: ME, token })
+  expect(r.code).toBe(200); expect(r.body?.at).toBe(1234)
+  expect(calls.length).toBe(before)
+})

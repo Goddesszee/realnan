@@ -1,0 +1,72 @@
+/**
+ * api/_proxim-balance.ts - reads Proxim's hybrid balance reply (held fiat pockets + on-chain USDC).
+ * Shape (Proxim docs, GET /wallets/:id/balance): { totalUsd, totalNgn, onchainUsdc, fiatHoldingUsd, nairaVaBalanceNgn,
+ * fiatBalances: [{ currency, available, pending, accountType, accountRail }], settlementModel }.
+ */
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** The fiat currencies Proxim holds balances and statements for. Anything else (for example the on-chain dollar coin) is never asked for as a statement. */
+export const FIAT_CODES = new Set(['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'AED', 'KES', 'GHS', 'TZS', 'MXN'])
+
+export interface FiatPocket { currency: string; available: number; pending: number; accountRail?: string; accountType?: string }
+/** Every held-money pocket in Proxim's balance reply: `fiatBalances` is a list of { currency, available, pending, accountRail, accountType } (a map is read too). */
+export function readFiatPockets(raw: unknown): FiatPocket[] {
+  const out: FiatPocket[] = []
+  const put = (code: unknown, v: unknown, extra: Record<string, unknown> = {}) => {
+    const c = typeof code === 'string' ? code.trim().toUpperCase() : ''
+    const o = isObj(v) ? v : null
+    const available = Number(o ? o.available : v)
+    const pending = Number(o?.pending ?? extra.pending ?? 0)
+    if (!/^[A-Z]{3}$/.test(c) || !Number.isFinite(available) || available < 0) return
+    const pocket: FiatPocket = { currency: c, available, pending: Number.isFinite(pending) && pending > 0 ? pending : 0 }
+    const rail = o?.accountRail ?? extra.accountRail, type = o?.accountType ?? extra.accountType
+    if (typeof rail === 'string' && rail) pocket.accountRail = rail.slice(0, 40)
+    if (typeof type === 'string' && type) pocket.accountType = type.slice(0, 20)
+    out.push(pocket)
+  }
+  if (Array.isArray(raw)) for (const e of raw) { if (isObj(e)) put(e.currency, e.available, e) }
+  else if (isObj(raw)) for (const [k, v] of Object.entries(raw)) put(k, v)
+  return out
+}
+/** What is held in each currency: the pockets of one currency add up (for example a naira account and a global naira account). */
+export function readFiatBalances(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const p of readFiatPockets(raw)) out[p.currency] = Math.round(((out[p.currency] ?? 0) + p.available) * 1e8) / 1e8
+  return out
+}
+/** Keeps only plain numbers, text and true/false from a reply object, a few levels deep, so nothing unexpected is passed on to the browser. */
+export function plain(v: unknown, depth = 0): unknown {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined
+  if (typeof v === 'string') return v.slice(0, 80)
+  if (typeof v === 'boolean') return v
+  if (depth >= 2 || !isObj(v)) return undefined
+  const out: Record<string, unknown> = {}
+  for (const [k, x] of Object.entries(v).slice(0, 12)) { const y = plain(x, depth + 1); if (y !== undefined) out[k.slice(0, 40)] = y }
+  return out
+}
+
+export interface WalletTx { id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string }
+/**
+ * Proxim's unified history (GET /wallets/:id/transactions: fiat deposits, naira account, payouts, cards, transfers). It lists the amount in the currency the
+ * money was in (`sourceAmount` + `sourceCurrency`) next to the dollar value (`amountUsdc`, already exact to 18 places): the source amount is the one shown,
+ * and the dollar value stands in only when no source is given. Rows that cannot be read as a dated, signed amount are dropped, never guessed.
+ */
+export function readWalletTransactions(raw: unknown): WalletTx[] {
+  const list = Array.isArray(raw) ? raw : isObj(raw) ? [raw.transactions, raw.items, raw.data, raw.history].find(Array.isArray) ?? [] : []
+  const out: WalletTx[] = []
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
+  for (const e of (list as unknown[]).slice(0, 200)) {
+    if (!isObj(e)) continue
+    const id = text(e.id) || text(e.transactionId) || text(e.reference) || text(e.txHash)
+    const at = text(e.createdAt) || text(e.created_at) || text(e.date) || text(e.timestamp)
+    const src = Number(e.sourceAmount), usd = Number(e.amountUsdc), plain = Number(e.amount)
+    const useSource = Number.isFinite(src) && /^[A-Za-z]{3}$/.test(text(e.sourceCurrency))
+    const amount = Math.abs(useSource ? src : Number.isFinite(usd) ? usd : plain)
+    const code = useSource ? text(e.sourceCurrency).toUpperCase() : Number.isFinite(usd) ? 'USD' : text(e.currency).toUpperCase()
+    const dir = `${text(e.direction)} ${text(e.type)} ${text(e.kind)}`.toLowerCase()
+    const kind: 'credit' | 'debit' | null = /out|debit|payout|withdraw|sent|send|spend|card|fee/.test(dir) ? 'debit' : /in\b|credit|deposit|receiv|inbound|topup|refund/.test(dir) ? 'credit' : null
+    if (!id || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(amount) || !/^[A-Z]{3}$/.test(code) || !kind) continue
+    out.push({ id, code, at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: text(e.status) || 'completed', note: text(e.narration) || text(e.description) || text(e.type), from: text(e.senderName) || text(e.counterparty) || text(e.merchant) })
+  }
+  return out
+}

@@ -2,7 +2,8 @@
  * api/_proxim-admin.ts - admin-only Proxim tools for the dashboard (Vercel), reached through
  * POST /api/admin/proxim with { action, ...params } once community.ts has checked the admin token.
  *
- * Read-only plus "create a checkout session". It never sends a payout or moves funds.
+ * Read-only plus "create a checkout session", customer management (list, rename, freeze / unfreeze) and webhook set-up (config, replay, sandbox
+ * simulator). It never sends a payout or moves funds.
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import type { Redis } from '@upstash/redis'
@@ -204,6 +205,44 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       const out = await proximRequest(`/receipts/${id}?format=png`)
       if (!out.binary) return res.status(502).json({ success: false, code: 'bad_partner_reply', error: 'Proxim did not return an image.' })
       return res.status(200).json({ success: true, dataUrl: `data:${out.binary.contentType};base64,${out.binary.body.toString('base64')}` })
+    }
+    // ── customer management (Proxim: GET /wallets, GET|PATCH /wallets/:userId, POST /wallets/:userId/freeze|unfreeze) ──
+    if (action === 'wallets-list') {
+      const q = new URLSearchParams()
+      const search = str(b.search, 60); if (search) q.set('search', search)
+      q.set('limit', String(Math.min(100, Math.max(1, Number(b.limit) || 25)))); q.set('offset', String(Math.max(0, Number(b.offset) || 0)))
+      return res.status(200).json((await proximRequest(`/wallets?${q}`)).data)
+    }
+    if (action === 'wallet-get' || action === 'wallet-update' || action === 'wallet-freeze' || action === 'wallet-unfreeze') {
+      const id = str(b.userId, 40)
+      // A customer's numeric user id or the id the app gave it. "me" is the owner's own account, which Proxim never lets the API change.
+      if (!/^-?\d{1,20}$/.test(id) && !/^[A-Za-z0-9._:-]{3,64}$/.test(id)) return res.status(400).json({ success: false, code: 'bad_request', error: 'Enter a customer user id.' })
+      if (id.toLowerCase() === 'me' && action !== 'wallet-get') return res.status(400).json({ success: false, code: 'owner_account_protected', error: 'Your own account cannot be changed here.' })
+      const path = `/wallets/${encodeURIComponent(id)}`
+      if (action === 'wallet-get') return res.status(200).json((await proximRequest(path)).data)
+      if (action === 'wallet-freeze') return res.status(200).json((await proximRequest(`${path}/freeze`, { method: 'POST', body: { reason: str(b.reason, 120) || 'Frozen by NAN admin' } })).data)
+      if (action === 'wallet-unfreeze') return res.status(200).json((await proximRequest(`${path}/unfreeze`, { method: 'POST', body: {} })).data)
+      const patch: Record<string, string> = {}
+      for (const k of ['displayName', 'externalId', 'email', 'phone'] as const) { const v = str(b[k], 120); if (v) patch[k] = v }
+      if (!Object.keys(patch).length) return res.status(400).json({ success: false, code: 'bad_request', error: 'Nothing to update.' })
+      return res.status(200).json((await proximRequest(path, { method: 'PATCH', body: patch })).data)
+    }
+    // ── webhooks (Proxim: PUT /webhooks/config, POST /webhooks/replay/:deliveryId, POST /sandbox/simulate on a prx_test_ key) ──
+    if (action === 'webhook-config') {
+      const url = str(b.webhookUrl, 300)
+      if (url && !/^https:\/\/[^\s]+$/.test(url)) return res.status(400).json({ success: false, code: 'bad_request', error: 'The webhook address must start with https://.' })
+      return res.status(200).json((await proximRequest('/webhooks/config', { method: 'PUT', body: { webhookUrl: url || null } })).data)
+    }
+    if (action === 'webhook-replay') {
+      const id = str(b.deliveryId, 80)
+      if (!/^[A-Za-z0-9_-]{3,80}$/.test(id)) return res.status(400).json({ success: false, code: 'bad_request', error: 'Enter a delivery id (wh_...).' })
+      return res.status(200).json((await proximRequest(`/webhooks/replay/${encodeURIComponent(id)}`, { method: 'POST', body: {} })).data)
+    }
+    if (action === 'sandbox-simulate') {
+      if (proximEnvironment() !== 'test') return res.status(400).json({ success: false, code: 'sandbox_only', error: 'The simulator only works with a prx_test_ key.' })
+      const event = str(b.event, 60)
+      if (!/^[a-z]+(\.[a-z_]+)+$/.test(event)) return res.status(400).json({ success: false, code: 'bad_request', error: 'Enter an event name such as deposit.completed.' })
+      return res.status(200).json((await proximRequest('/sandbox/simulate', { method: 'POST', body: { event } })).data)
     }
     if (action === 'ping') {
       return res.status(200).json((await proximRequest('/webhooks/test', { method: 'POST', body: {} })).data)

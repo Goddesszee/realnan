@@ -143,3 +143,5 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - Savings vaults and Capital (fixed-return products) were removed from the Cards page and the server on request. Cards now shows cards only.
 
 <!-- redeploy marker: 2026-12-22 retry -->
+
+- Proxim audit 22 Dec 2026: see `docs/proxim-api-audit-dec2026.md` (balance portfolio, payout routing by pocket, 202/422/409 handling, webhook upgrade, `changes` polling, read-only linked accounts). Balance helpers live in `api/_proxim-balance.ts`. Held-naira payouts stay off until `PROXIM_VA_WITHDRAW=on`.

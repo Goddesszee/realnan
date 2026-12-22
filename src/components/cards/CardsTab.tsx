@@ -1,17 +1,17 @@
 /** Virtual card tab: the card, its number, the action buttons, and the card wallet. */
 import { useCallback, useEffect, useRef, useState, type ElementType } from 'react'
-import { ChevronRight, CircleDollarSign, CirclePlus, CreditCard, Plus, ReceiptText, Snowflake, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, ChevronRight, CircleDollarSign, CirclePlus, CreditCard, Plus, ReceiptText, Snowflake, Trash2 } from 'lucide-react'
 import { callCustomer, CustomerError, money, type VirtualCard } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
 import { GlobalAccounts } from './GlobalAccounts'
 import { CardVisual } from './CardVisual'
-import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet } from './CardSheets'
+import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet, UnloadSheet } from './CardSheets'
 import { Sheet } from './Sheet'
 import { FundSheet, NewCardSheet } from './WalletSheets'
 import { Err, F, MONO, T2, T3, TEXT, errText } from './ui'
 
-type Open = null | 'details' | 'topup' | 'history' | 'close' | 'new' | 'fund'
-const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money' }
+type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund'
+const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Unload card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money' }
 
 function Action({ Icon, label, onClick, disabled }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean }) {
   return (
@@ -105,6 +105,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         {/* Each button does its own job. Without a card, only "New card" is available. */}
         <Action Icon={CreditCard} label="Details" onClick={() => setOpen('details')} disabled={!card} />
         <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
+        <Action Icon={ArrowDownToLine} label="Unload" onClick={() => setOpen('unload')} disabled={!card} />
         <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} />
         <Action Icon={ReceiptText} label="Transactions" onClick={() => setOpen('history')} disabled={!card} />
         <Action Icon={Trash2} label="Close card" onClick={() => setOpen('close')} disabled={!card} />
@@ -125,6 +126,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         <Sheet title={TITLES[open]} onClose={() => setOpen(null)}>
           {open === 'details' && card && <DetailsSheet address={address} card={card} />}
           {open === 'topup' && card && <TopUpSheet address={address} card={card} onDone={done} />}
+          {open === 'unload' && card && <UnloadSheet address={address} card={card} onDone={done} />}
           {open === 'history' && card && <HistorySheet address={address} card={card} />}
           {open === 'close' && card && <CloseSheet address={address} card={card} onDone={() => { setIndex(0); done() }} />}
           {open === 'new' && <NewCardSheet address={address} onDone={done} />}

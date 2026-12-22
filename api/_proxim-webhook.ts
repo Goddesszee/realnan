@@ -10,7 +10,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { proximConfigured, verifyProximWebhook } from './_proxim.js'
 import { reconcileOnramp } from './_proxim-onramp.js'
-import { reconcilePayout } from './_proxim-offramp.js'
+import { applyHeldPayoutEvent, reconcilePayout } from './_proxim-offramp.js'
 
 /** Reads the unparsed request stream, or returns null when the platform already consumed it. */
 async function readStream(req: VercelRequest): Promise<Buffer | null> {
@@ -52,17 +52,34 @@ export function candidateIds(payload: unknown, limit = 12): string[] {
   return [...out]
 }
 
+/** Events that can change what an account holds or what a screen shows. Each one marks the person's account as changed so their screens refresh. */
+const TOUCHING = /^(deposit|withdrawal|payout|offramp|kyc|kyb|account|card|checkout|invoice|capital)\./
+
 /**
- * Money events (deposits, payouts, checkout) re-read the matching open order from Proxim with our own key. The webhook body never sets an
- * order's state; it only says which order to look at.
+ * Money events re-read the matching open order from Proxim with our own key, and a payout from held naira is updated from the event itself.
+ * The webhook body never sets a deposit or an order's state by its own say-so; for the held-naira payouts it only moves an order we made
+ * (matched by the reference we stored) to the state Proxim signed.
  */
 export async function reconcile(event: string, payload: unknown) {
-  if (!/^(deposit|payout|checkout)\./.test(event)) return
+  const data = payload && typeof payload === 'object' && 'data' in payload ? (payload as { data?: unknown }).data : undefined
+  if (/^(payout|withdrawal|offramp)\./.test(event)) await applyHeldPayoutEvent(event, data).catch(() => false)
+  if (!/^(deposit|payout|checkout|offramp|withdrawal|invoice)\./.test(event)) return
   for (const id of candidateIds(payload)) {
     await reconcileOnramp(id).catch(() => false)
     await reconcilePayout(id).catch(() => false)
   }
 }
+
+/** Marks an account as changed (the screens poll one cheap value instead of Proxim). `data.userId` is on every user event. */
+export async function touchUser(event: string, payload: unknown): Promise<void> {
+  const kv = getRedis(); if (!kv || !TOUCHING.test(event)) return
+  const data = payload && typeof payload === 'object' ? (payload as { data?: { userId?: unknown } }).data : undefined
+  const id = data?.userId
+  if ((typeof id === 'number' || typeof id === 'string') && /^-?\d{1,20}$/.test(String(id))) await kv.set(`proxim:changed:${id}`, String(Date.now()), { ex: 60 * 60 * 24 * 7 })
+}
+
+/** A first delivery older than this is not a live event. Retries (attempts 2 to 6, up to ~13 minutes later) and manual replays keep their original time, so they are exempt. */
+const MAX_AGE_MS = 5 * 60_000
 
 export async function handleProximWebhook(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ success: false, code: 'method_not_allowed', error: 'POST only' })
@@ -78,17 +95,22 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
     return res.status(400).json({ success: false, code: 'invalid_json', error: 'Webhook body is not valid JSON.' })
   }
 
-  const deliveryId = header('x-proxim-delivery') ?? ''
-  const event = header('x-proxim-event') ?? 'unknown'
+  const env = payload && typeof payload === 'object' ? (payload as { id?: unknown; event?: unknown; timestamp?: unknown }) : {}
+  // The delivery id is how repeats are told apart: the header, or the envelope's own id.
+  const deliveryId = header('x-proxim-delivery') ?? (typeof env.id === 'string' ? env.id : '')
+  const event = header('x-proxim-event') ?? (typeof env.event === 'string' ? env.event : 'unknown')
   const attempt = Number(header('x-proxim-attempt')) || 1
+  const replay = header('x-proxim-replay') === 'true'
+  const when = typeof env.timestamp === 'string' ? Date.parse(env.timestamp) : NaN
+  // The envelope's timestamp is inside the signed body, so a stale first delivery is a captured one being sent again.
+  if (attempt === 1 && !replay && Number.isFinite(when) && Math.abs(Date.now() - when) > MAX_AGE_MS) {
+    return res.status(400).json({ success: false, code: 'stale_timestamp', error: 'Webhook is older than 5 minutes.' })
+  }
 
   const kv = getRedis()
+  if (kv && deliveryId && await kv.get(`proxim:seen:${deliveryId}`).catch(() => null)) return res.status(200).json({ received: true, duplicate: true })
   if (kv) {
     try {
-      if (deliveryId) {
-        const first = await kv.set(`proxim:seen:${deliveryId}`, '1', { nx: true, ex: 86_400 })
-        if (!first) return res.status(200).json({ received: true, duplicate: true })
-      }
       await kv.lpush('proxim:events', JSON.stringify({ deliveryId, event, attempt, receivedAt: Date.now(), payload }))
       await kv.ltrim('proxim:events', 0, 99)
     } catch (e) {
@@ -96,7 +118,12 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
       console.warn('[proxim-webhook] could not store event:', e instanceof Error ? e.message : e)
     }
   }
-  // Answer first-class: Proxim wants a 2xx within 10 seconds, and a slow lookup must never make it retry a delivery we already verified.
-  await Promise.race([reconcile(event, payload).catch(e => console.warn('[proxim-webhook] reconcile failed:', e instanceof Error ? e.message : e)), new Promise(r => setTimeout(r, 6000))])
+  // Answer within Proxim's 10 seconds: a slow lookup must never make it retry a delivery we already verified.
+  await Promise.race([
+    (async () => { await reconcile(event, payload); await touchUser(event, payload) })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
+    new Promise(r => setTimeout(r, 6000)),
+  ])
+  // Marked as seen only after it was handled, so a delivery that failed halfway is handled again when Proxim retries it.
+  if (kv && deliveryId) await kv.set(`proxim:seen:${deliveryId}`, '1', { ex: 60 * 60 * 24 * 7 }).catch(() => undefined)
   return res.status(200).json({ received: true })
 }

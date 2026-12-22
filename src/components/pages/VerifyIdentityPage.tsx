@@ -1,7 +1,8 @@
 /** Identity check for global accounts, payouts and cards: one short step at a time, with a clear Next button. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BadgeCheck, Camera, Check, Loader2 } from 'lucide-react'
-import { callCustomer } from '../../lib/proxim-customer'
+import { callCustomer, CustomerError } from '../../lib/proxim-customer'
+import { LinkProxim } from '../cards/LinkProxim'
 import { useAppStore } from '../../store/appStore'
 import { BDR, BLUE, Err, F, GREEN, SURF, SURF2, T2, T3, TEXT, errText, field } from '../cards/ui'
 import { Setup } from '../cards/Setup'
@@ -63,6 +64,8 @@ export function VerifyIdentityPage() {
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  /** Proxim says this identity already exists: it can be linked with an email code instead of being submitted again. */
+  const [canLink, setCanLink] = useState(false)
   const [f, setF] = useState({ firstName: '', lastName: '', email: useAppStore.getState().auth?.email ?? '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', bvn: '', nin: '', gender: '' })
   const [idFile, setIdFile] = useState<File | null>(null)
   const [idBack, setIdBack] = useState<File | null>(null)
@@ -159,7 +162,7 @@ export function VerifyIdentityPage() {
       await clearDraft(address)
       notifyIdentitySent()
       await load()
-    } catch (e) { setError(errText(e)) }
+    } catch (e) { setError(errText(e)); if (e instanceof CustomerError && e.code === 'identity_already_exists') setCanLink(true) }
     setBusy(false)
   }
   const sendDoc = async (key: string) => {
@@ -194,6 +197,7 @@ export function VerifyIdentityPage() {
   if (waiting) return wrap(
     <>
       {error && <Err text={error} />}
+      {canLink && <LinkProxim address={address} onChanged={() => { setCanLink(false); setError('') }} />}
       <Banner>We are <Hi>CHECKING</Hi> your details. This usually does not take long, and you can leave this page.</Banner>
       {missing.length > 0 && <Banner>Still needed: <Hi>{missing.map(m => m.name.replace(/_/g, ' ')).join(', ').toUpperCase()}</Hi></Banner>}
       {uploadable.map(m => (

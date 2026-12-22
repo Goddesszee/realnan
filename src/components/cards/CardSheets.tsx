@@ -61,6 +61,24 @@ export function TopUpSheet({ address, card, onDone }: P & { onDone: () => void }
   )
 }
 
+export function UnloadSheet({ address, card, onDone }: P & { onDone: () => void }) {
+  const [pin, setPin] = useState('')
+  const { busy, error, run } = useRun()
+  const attempt = useRef('')
+  return (
+    <div>
+      {error && <Err text={error} />}
+      <div style={{ fontFamily: F, fontSize: 14, color: T2, margin: '0 2px 12px' }}>Move the unused dollars on this card back to your balance. The card stays open.</div>
+      {pinInput(pin, setPin)}
+      <Btn onClick={() => void run(async () => {
+        attempt.current = attempt.current || newAttemptId()
+        try { await act(address, card, 'card-unload', { pin, attemptId: attempt.current }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e }
+        attempt.current = ''; toast.success('Moved back to your balance'); onDone()
+      })} disabled={busy || pin.length < 6}>{busy ? 'Moving…' : 'Unload card'}</Btn>
+    </div>
+  )
+}
+
 export function HistorySheet({ address, card }: P) {
   const [txs, setTxs] = useState<CardTx[] | null>(null)
   const { error, run } = useRun()

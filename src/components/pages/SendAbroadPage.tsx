@@ -57,7 +57,7 @@ export function SendAbroadPage() {
 
   const refreshBalance = useCallback(() => {
     if (!address) return
-    callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => setBalance(null))
+    callCustomer<{ arcUsdc: number; portfolio?: { totalUsd?: number } }>(address, 'balance').then(r => setBalance(Number.isFinite(Number(r.portfolio?.totalUsd)) ? Number(r.portfolio?.totalUsd) : r.arcUsdc)).catch(() => setBalance(null))
   }, [address])
 
   useEffect(() => {
@@ -235,12 +235,12 @@ export function SendAbroadPage() {
             <Line k="Fee" v={`$${fmt(quote.transferFeeUsd)}`} />
             <Line k="You pay" v={`$${fmt(quote.totalDebitUsd)}`} />
             {quote.effectiveRate ? <Line k="Rate" v={`1 USD = ${fmt(1 / quote.effectiveRate, 4)} ${cur.code}`} /> : null}
-            <Line k="Payout wallet balance" v={balance === null ? '-' : `$${fmt(balance)}`} />
+            <Line k="Available to send" v={balance === null ? '-' : `$${fmt(balance)}`} />
           </Card>
 
           {short && (
             <Card>
-              <div style={{ fontSize: 14, color: T2, marginBottom: 10 }}>Your payout wallet needs ${fmt(total - (balance ?? 0))} more for this payment.</div>
+              <div style={{ fontSize: 14, color: T2, marginBottom: 10 }}>You need ${fmt(total - (balance ?? 0))} more for this payment. A payout spends your held balances first.</div>
               <Btn ghost onClick={() => setFundOpen(true)}>Add USDC to payout wallet</Btn>
             </Card>
           )}

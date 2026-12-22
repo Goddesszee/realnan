@@ -94,6 +94,8 @@ function SendFlow({ address }: { address: string }) {
   const [quoteError, setQuoteError] = useState('')
   const [tick, setTick] = useState(0)
   const [error, setError] = useState('')
+  /** True while Proxim converts held fiat so a payment can go ahead. */
+  const [converting, setConverting] = useState(false)
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [order, setOrder] = useState<RampOrder | null>(null)
@@ -161,11 +163,11 @@ function SendFlow({ address }: { address: string }) {
 
   // Follow the payout until the bank is paid
   useEffect(() => {
-    // A payout from the naira account has no live status to follow, so the screen does not poll for it.
-    if (stage !== 'tracking' || !order || isFinalPhase(order.phase) || order.network === 'ngn') return
+    // A payout from held naira is not re-read from Proxim: its state is updated by Proxim's webhook, so the screen only asks for what we saved, less often.
+    if (stage !== 'tracking' || !order || isFinalPhase(order.phase)) return
     const t = setInterval(() => {
       fetchRampOrder(order.id, order.address || address).then(o => { setOrder(o); if (isFinalPhase(o.phase)) { try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ } loadHistory(); balance.reload() } }).catch(() => undefined)
-    }, 5000)
+    }, order.network === 'ngn' ? 15_000 : 5000)
     return () => clearInterval(t)
   }, [stage, order, address, loadHistory, balance])
 
@@ -181,10 +183,14 @@ function SendFlow({ address }: { address: string }) {
         : ''
     : ''
   // A little room for Proxim's fee, so a payment that cannot be covered is caught here and not at the PIN.
-  const short = fromAccount ? n > balance.heldNgn : !!quote && balance.ready && available < quote.amountUsdc * 1.005 + 0.01
+  const needUsd = quote ? quote.amountUsdc * 1.005 + 0.01 : 0
+  const lacks = !!quote && balance.ready && available < needUsd
+  // When the dollars on Arc fall short but held balances (fiat Proxim converts for us) cover it, the payment goes ahead with autoConvert.
+  const coverable = !fromAccount && lacks && available + balance.heldUsd >= needUsd
+  const short = fromAccount ? n > balance.heldNgn : lacks && !coverable
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
   const canNext = !!bank && /^\d{10}$/.test(acct) && nameOk
-  const canReview = (fromAccount ? n > 0 : !!quote) && !outOfRange && !short && canNext
+  const canReview = (fromAccount ? n > 0 : !!quote) && !outOfRange && !short && canNext && !balance.readOnly
 
   const review = (now: number) => {
     if (!canReview || (!fromAccount && !quote)) return
@@ -207,8 +213,20 @@ function SendFlow({ address }: { address: string }) {
     payingRef.current = true
     setError(''); setBusy(true); setStage('paying')
     try {
-      const common = { institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined, amountNgn: Math.round(parseFloat(order.naira)), pin, attemptId: attemptRef.current }
-      const o = order.network === 'ngn' ? await payBankFromNairaAccount<RampOrder>(address, common) : await payBankFromBalance<RampOrder>(address, common)
+      const common = () => ({ institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined, amountNgn: Math.round(parseFloat(order.naira)), pin, attemptId: attemptRef.current })
+      let o: RampOrder | undefined
+      // Held fiat can still be converting (Proxim answers "bridge_settling" and nothing is sent). Wait the time it names and try again with a fresh reference, a few times.
+      for (let i = 0; !o; i++) {
+        try {
+          o = order.network === 'ngn' ? await payBankFromNairaAccount<RampOrder>(address, common()) : await payBankFromBalance<RampOrder>(address, { ...common(), ...(coverable ? { autoConvert: true } : {}) })
+        } catch (e) {
+          if (!(e instanceof CustomerError && e.code === 'bridge_settling' && i < 3)) throw e
+          setConverting(true)
+          await new Promise(r => setTimeout(r, Math.min(60, Math.max(5, e.retryAfterSeconds ?? 20)) * 1000))
+          attemptRef.current = newAttemptId()
+        }
+      }
+      setConverting(false)
       try { sessionStorage.setItem(ACTIVE_KEY, o.id) } catch { /* ignore */ }
       // The activity list is in dollars. Naira paid from the naira account is not a dollar movement, so it is left out (History still lists it).
       if (o.network !== 'ngn') useAppStore.getState().addActivity({
@@ -218,7 +236,7 @@ function SendFlow({ address }: { address: string }) {
       setPin(''); balance.reload()
       setOrder(o); setStage('tracking')
     } catch (e) {
-      setPin('')
+      setPin(''); setConverting(false)
       // A reply from the server (wrong PIN, empty balance, limits) means nothing was paid: the next try gets a fresh reference.
       // No reply or a timeout keeps the same one, so a retry can never pay twice.
       if (e instanceof CustomerError && e.code && !/timeout|unreachable/i.test(e.code)) attemptRef.current = newAttemptId()
@@ -284,6 +302,7 @@ function SendFlow({ address }: { address: string }) {
         {order.network === 'ngn'
           ? <Card><div style={label}>Paying from</div><div style={{ fontSize: 22, fontWeight: 700, color: TEXT }}>Naira account</div><div style={{ fontSize: 13, color: T2, marginTop: 2 }}>₦{fmt(balance.heldNgn, 0)} held</div></Card>
           : <NanBalanceCard balance={balance} title="Paying from" />}
+        {coverable && <div style={{ fontSize: 13, color: T2, margin: '-4px 2px 12px' }}>Your NAN balance is short for this, so part of it comes from your held balances. Proxim converts them first, which takes a few seconds.</div>}
         <Card>
           <div style={label}>Review</div>
           <Row k="They receive" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
@@ -299,7 +318,7 @@ function SendFlow({ address }: { address: string }) {
         </Card>
         {stage === 'review' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}
         {error && <Err text={error} />}
-        {stage === 'paying' && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />Paying the bank…</div>}
+        {stage === 'paying' && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{converting ? 'Converting your funds, then paying the bank…' : 'Paying the bank…'}</div>}
         <Btn onClick={() => void pay()} disabled={busy || stage === 'paying' || pin.length !== PIN_LENGTH}>{stage === 'paying' ? 'Paying…' : `Pay ₦${fmt(parseFloat(order.naira), 0)}`}</Btn>
         <div style={{ height: 10 }} />
         <Btn ghost onClick={() => setStage('amount')} disabled={stage === 'paying'}>Back</Btn>

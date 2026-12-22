@@ -10,6 +10,8 @@
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
+import { FIAT_CODES, readFiatBalances, readFiatPockets, readWalletTransactions, plain } from './_proxim-balance.js'
+export { readFiatBalances, readFiatPockets }
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
@@ -43,6 +45,19 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
   if (err.status === 429) {
     res.setHeader('Retry-After', String(err.retryAfterSeconds ?? 1))
     return fail(res, 429, err.code, 'The payment partner is busy. Please try again in a moment.', { retryAfterSeconds: err.retryAfterSeconds })
+  }
+  // Funds are still converting (autoConvert): nothing was sent. Say so and when to try again; the app retries by itself.
+  if (err.status === 202 && err.code === 'bridge_settling') {
+    return fail(res, 202, 'bridge_settling', 'Converting your funds. This takes a few seconds.', { retryAfterSeconds: err.retryAfterSeconds ?? 20 })
+  }
+  // A 422 names the missing field (for example person.id_expiry_date). Show it as it is, and never retry by itself.
+  if (err.status === 422) {
+    const need = err.fields?.length ? ` Missing: ${err.fields.join(', ')}.` : ''
+    return fail(res, 422, err.code, `${err.message.replace(/\s*\([^)]*\)\s*$/, '')}${need}`.trim(), { validations: err.fields ?? [], retry: false })
+  }
+  // A person who already has a Proxim identity can prove it with an email code instead of starting over.
+  if (err.status === 409 && (err.code === 'identity_already_exists' || err.canLinkWithOtp)) {
+    return fail(res, 409, 'identity_already_exists', 'This identity already exists at Proxim. Link it with the code sent to your email.', { canLinkWithOtp: err.canLinkWithOtp !== false })
   }
   if (err.status === 401) {
     // Proxim answers 401 for a wrong wallet PIN. On any other action it means our own key was refused.
@@ -124,17 +139,6 @@ function normaliseKyc(raw: unknown): Record<string, unknown> {
  * currency's own units (it shows `available` as the amount and compares the naira one with the naira the person types). A map of code to number is
  * read the same way. Anything else gives nothing, so a surprise shape never produces a made-up figure.
  */
-export function readFiatBalances(raw: unknown): Record<string, number> {
-  const out: Record<string, number> = {}
-  const put = (code: unknown, v: unknown) => {
-    const c = typeof code === 'string' ? code.trim().toUpperCase() : ''
-    const n = isObj(v) ? Number(v.available) : Number(v)
-    if (/^[A-Z]{3}$/.test(c) && Number.isFinite(n) && n >= 0 && out[c] === undefined) out[c] = n
-  }
-  if (Array.isArray(raw)) for (const e of raw) { if (isObj(e)) put(e.currency, e.available) }
-  else if (isObj(raw)) for (const [k, v] of Object.entries(raw)) put(k, v)
-  return out
-}
 /** The Arc address, wherever the reply keeps it. */
 function readArc(r: Record<string, unknown>): string | null {
   const root = isObj(r.wallet) ? r.wallet : isObj(r.data) ? r.data : r
@@ -290,6 +294,15 @@ export async function linkedUserId(address: string): Promise<{ userId: number | 
   return c ? { userId: c.userId, owner: c.owner === true } : null
 }
 
+/** Actions that move money out of an account. */
+const OUTBOUND = new Set(['naira-payout', 'naira-withdraw', 'net-withdraw', 'bridge', 'move', 'card-issue', 'card-topup', 'card-unload', 'payout-send'])
+const roKey = (uid: number | string) => `proxim:ro:${uid}`
+/** True while the last balance read for this account said it is a read-only email link. */
+async function readOnlyAccount(uid: number | string): Promise<boolean> {
+  const kv = getRedis(); if (!kv) return false
+  return !!(await kv.get(roKey(uid)).catch(() => null))
+}
+
 export async function handleProximCustomer(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return fail(res, 405, 'method_not_allowed', 'POST only')
@@ -369,9 +382,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   const gid = (await loadLinkedFor(address, kind))?.ownerUserId ?? uid
   // BVN / NIN checks and the naira account are for a person. A company gets its NGN account through its business check instead.
   if (kind === 'business' && /^naira-(kyc|account)/.test(action)) return fail(res, 400, 'personal_only', 'A business account opens its naira account after the business check.')
+  // A wallet that was only linked by email (`linkedIdentity`, scope accounts_read) shows balances but can never be debited: stop before asking Proxim.
+  if (OUTBOUND.has(action) && (await readOnlyAccount(uid))) return fail(res, 403, 'linked_read_only', 'This account is linked for viewing only, so nothing can be sent from it.')
+
 
   try {
     switch (action) {
+      // Proxim tells us (by webhook) when something changed for this account. The screens ask this cheap question instead of re-reading Proxim on a timer.
+      case 'changes': {
+        const seen = async (id: number | string) => Number(await kv.get(`proxim:changed:${id}`).catch(() => 0)) || 0
+        return res.status(200).json({ success: true, at: Math.max(await seen(uid), await seen(gid)) })
+      }
       case 'me': {
         // A wallet made without a listed deposit address gets it the first time it is needed.
         if (!c.arc) {
@@ -383,7 +404,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'balance': {
         // Read the account the deposits actually land in: for a wallet using the owner's business account (accounts pulled from it), that is the
         // business account, the same one cards and payouts already use. Reading the wallet's own empty account here showed zero.
-        type Bal = { totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number; nairaVaBalanceNgn?: number; onchainUsdc?: number; fiatBalances?: unknown }
+        type Bal = { totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number; nairaVaBalanceNgn?: number; onchainUsdc?: number; fiatBalances?: unknown; totalUsd?: number; totalNgn?: number; usdToNgnRate?: number; baseUsdc?: number; gatewayUsdc?: number; fiatHoldingUsd?: number; byAccount?: unknown; linkedIdentity?: boolean }
         const r = await get<Bal>(`/wallets/${gid}/balance`)
         // Proxim's newer balance reply names the on-chain dollars `onchainUsdc` (older replies say `arcUsdc` and `totalUsdc`). Read either, so a
         // change of spelling never turns a real balance into $0.
@@ -415,7 +436,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         for (const a of acc?.global ?? []) { const code = String(a.currency); if (typeof a.balance === 'number' && byCurrency[code] === undefined) byCurrency[code] = a.balance }
         // What each active account really holds comes from its statement for this month (Proxim lists amounts in the smallest unit, so 490000
         // is 4,900.00). The statement carries any earlier balance forward, so its closing figure is the balance now.
-        const codes = [...new Set((acc?.global ?? []).filter(a => !/pend/i.test(String(a.status ?? ''))).map(a => String(a.currency)))].filter(c => /^[A-Z]{3}$/.test(c)).slice(0, 8)
+        const codes = [...new Set((acc?.global ?? []).filter(a => !/pend/i.test(String(a.status ?? ''))).map(a => String(a.currency)))].filter(c => FIAT_CODES.has(c)).slice(0, 10)
         const today = new Date()
         type StTx = { transaction_id?: string; date?: string; type?: string; description?: string; counterparty?: Record<string, unknown>; amount?: number; fee?: number; status?: string }
         const transactions: Array<{ id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string }> = []
@@ -432,6 +453,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             transactions.push({ id: String(t.transaction_id ?? `${code}_${at}`), code, at, kind: String(t.type).toLowerCase() === 'debit' ? 'debit' : 'credit', amount: Number(t.amount) / 100, fee: Number(t.fee ?? 0) / 100, status: String(t.status ?? 'completed').toLowerCase(), note: typeof t.description === 'string' ? t.description.slice(0, 80) : '', from: from.slice(0, 60) })
           }
         }))
+        // Proxim's own history covers what statements do not (the dedicated naira account's deposits, payouts, card spend). Rows already read from a statement are not repeated.
+        const unified = readWalletTransactions((await get<unknown>(`/wallets/${gid}/transactions?limit=100`).catch(() => null)))
+        const have = new Set(transactions.map(t => t.id))
+        for (const t of unified) if (!have.has(t.id)) transactions.push(t)
         transactions.sort((a, b) => b.at.localeCompare(a.at))
         // The dedicated naira account's own figure is used only when no statement gave one, so one account is never counted twice.
         // The Naira screen shows the dedicated naira account's number, so its balance is that account's own figure. A global NGN account (a different
@@ -441,6 +466,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // What each currency holds comes first from Proxim's own balance reply (`fiatBalances`), the same figure Proxim's own app shows for held money.
         // It is the authoritative held balance, so it wins over the account reads and statements above, which only fill what it does not list.
         // The two can disagree if an account read is stale: that is logged by currency name only, never by amount.
+        const fiatPockets = readFiatPockets(r.fiatBalances)
         const fiatHeld = readFiatBalances(r.fiatBalances)
         for (const [code, v] of Object.entries(fiatHeld)) {
           if (byCurrency[code] !== undefined && Math.abs(byCurrency[code] - v) > 0.01) console.warn(`[proxim-customer] held ${code} differs between Proxim's balance and the account read; using Proxim's balance`)
@@ -452,7 +478,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // is reported apart so it is shown as arriving and never counted as spendable. If Proxim sent no Arc figure it is the total minus those two.
         const solana = Number(r.solanaSplUsdc ?? 0); const pending = Number(r.pendingBridgeUsdc ?? 0)
         const usdc = Number.isFinite(Number(r.arcUsdc)) && r.arcUsdc !== undefined ? Number(r.arcUsdc) : Math.max(0, Number(r.totalUsdc ?? 0) - solana - pending)
-        return res.status(200).json({ success: true, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, fiatHeld, canWithdrawNgn: accountWithdrawEnabled(), transactions: transactions.slice(0, 100) })
+        // One unified portfolio, as Proxim reports it: totals, the on-chain coins, held fiat and every pocket. Fields Proxim does not send are left out, never made up.
+        const n = (v: unknown) => (known(v) ? Number(v) : undefined)
+        const portfolio = {
+          totalUsd: n(r.totalUsd), totalNgn: n(r.totalNgn), usdToNgnRate: n(r.usdToNgnRate),
+          onchain: { total: n(r.onchainUsdc) ?? n(r.totalUsdc), arcUsdc: usdc, baseUsdc: n(r.baseUsdc), gatewayUsdc: n(r.gatewayUsdc), solanaSplUsdc: n(r.solanaSplUsdc) },
+          fiatHoldingUsd: n(r.fiatHoldingUsd), nairaVaBalanceNgn: n(r.nairaVaBalanceNgn), fiatBalances: fiatPockets, byAccount: plain(r.byAccount),
+        }
+        // An account read only through an email link (`scope: accounts_read`) can show balances but never be debited.
+        const readOnly = r.linkedIdentity === true
+        if (readOnly) await kv.set(roKey(uid), '1', { ex: 60 * 60 }).catch(() => undefined); else await kv.del(roKey(uid)).catch(() => undefined)
+        return res.status(200).json({ success: true, portfolio, readOnly, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, fiatHeld, canWithdrawNgn: accountWithdrawEnabled(), transactions: transactions.slice(0, 100) })
       }
 
       // naira: identity (BVN / NIN) and the dedicated account
@@ -680,12 +716,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const other = await load(address, kind === 'business' ? 'personal' : 'business')
         if (!other) return fail(res, 404, 'other_not_set_up', 'Open your other account first.')
         const target = await upgradeId(kv, address, other)
-        let to = target.arc
-        if (!to) { to = readArc(await get<Record<string, unknown>>(`/wallets/${target.userId}/addresses`).catch(() => ({}))) ?? ''; if (to) { target.arc = to; await kv.set(ckey(address, target.kind ?? 'personal'), JSON.stringify(target)) } }
-        if (!ADDR.test(to)) return fail(res, 502, 'no_destination', 'The other account cannot receive money yet. Please try again later.')
         if (!(await allow(`mv:${uid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many transfers. Please try again later.')
+        // Between two of the person's own accounts no address is needed: Proxim moves it internally by `toUserId`. With autoConvert, held fiat covers
+        // what the on-chain balance cannot (Proxim may answer 202 bridge_settling while it converts; the app tries again shortly).
         // One attempt id is one Idempotency-Key, so a retried tap can never move the money twice.
-        return res.status(200).json(await post('/transfers', { fromUserId: uid, toAddress: to, amountUsdc: Number(rawAmt), pin, narration: 'NAN own accounts' }, `move_nan_${uid}_${attempt}`))
+        return res.status(200).json(await post('/transfers', { fromUserId: uid, toUserId: target.userId, amountUsdc: Number(rawAmt), autoConvert: true, pin, narration: 'NAN own accounts' }, `move_nan_${uid}_${attempt}`))
       }
 
       // deposits from, and withdrawals to, other networks
@@ -733,8 +768,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           typedName: str(b.accountName, 60), memo: str(b.memo, 40),
           amountUsdc: typeof b.amountUsdc === 'number' ? b.amountUsdc : undefined,
           amountNgn: typeof b.amountNgn === 'number' ? b.amountNgn : undefined,
+          autoConvert: b.autoConvert === true,
         })
-        if (!out.ok) return fail(res, out.status, out.code ?? 'payout_failed', out.error)
+        if (!out.ok) return fail(res, out.status, out.code ?? 'payout_failed', out.error, out.code === 'bridge_settling' ? { retryAfterSeconds: 20 } : {})
         return res.status(200).json({ success: true, order: out.order })
       }
       // Naira held in the person's own naira account, paid to any Nigerian bank (needs PROXIM_VA_WITHDRAW=on, see docs/proxim-held-balances.md).
@@ -748,7 +784,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           institution: str(b.institution, 16), account: str(b.accountIdentifier, 10), bankName: str(b.bankName, 60),
           typedName: str(b.accountName, 60), memo: str(b.memo, 40), amountNgn: typeof b.amountNgn === 'number' ? b.amountNgn : NaN,
         })
-        if (!out.ok) return fail(res, out.status, out.code ?? 'payout_failed', out.error)
+        if (!out.ok) return fail(res, out.status, out.code ?? 'payout_failed', out.error, out.code === 'bridge_settling' ? { retryAfterSeconds: 20 } : {})
         return res.status(200).json({ success: true, order: out.order })
       }
       case 'payout-corridors': return res.status(200).json(await get('/global/corridors'))
@@ -846,6 +882,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Straight through to the browser. Never stored, never logged.
         return res.status(200).json(await post(`/global/cards/${cardId}/details`, { userId: gid, pin }))
       }
+      case 'card-unload': {
+        // Moves the unused dollars back to the person's balance without closing the card.
+        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64), reason = str(b.reason, 80).replace(/[^\w .,'#-]/g, '')
+        if (pin && !PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        return res.status(200).json(await post(`/global/cards/${cardId}/unload`, { userId: gid, ...(pin ? { pin } : {}), ...(reason ? { reason } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `unload_nan_${gid}_${attempt}` : `unload_nan_${gid}_${crypto.randomUUID()}`))
+      }
       case 'card-freeze': return res.status(200).json(await post(`/global/cards/${cardId}/freeze`, { userId: gid }))
       case 'card-unfreeze': return res.status(200).json(await post(`/global/cards/${cardId}/unfreeze`, { userId: gid }))
       case 'card-transactions': return res.status(200).json(await get(`/global/cards/${cardId}/transactions?userId=${gid}&limit=20`))
@@ -858,6 +900,6 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       console.warn(`[proxim-customer] wallet not found for ${action}; id is ${typeof uid}, ${String(uid).length} chars`)
       return fail(res, 404, 'wallet_not_found', `We could not find your payments account (id: ${typeof uid}, ${String(uid).length} characters). Please try again, or contact support.`)
     }
-    return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'naira-withdraw', 'move', 'net-withdraw'].includes(action), c.owner === true)
+    return proximFail(res, e, ['card-issue', 'card-topup', 'card-unload', 'card-details', 'payout-send', 'naira-withdraw', 'move', 'net-withdraw'].includes(action), c.owner === true)
   }
 }

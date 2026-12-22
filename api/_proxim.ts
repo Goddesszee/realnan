@@ -2,12 +2,14 @@
  * api/_proxim.ts - server-side client for the Proxim Developer API (https://proximfi.xyz/developer).
  * The key comes from PROXIM_API_KEY and never reaches the browser.
  *
- * Docs: https://proximfi.xyz/llms.txt
+ * Docs: https://proximfi.xyz/llms.txt (checked 22 Dec 2026 against full.md, wallets.md, naira.md, global.md, webhooks.md and /api/v1/docs)
  *   - base URL  https://proximfi.xyz/api/v1  (same paths for prx_test_ sandbox and prx_live_ keys)
  *   - auth      Authorization: Bearer <key>
  *   - money-moving POSTs need a unique Idempotency-Key (^[A-Za-z0-9._:-]{8,128}$)
- *   - errors    { success:false, code, error } with 401 / 403 / 429 (+ Retry-After)
- *   - webhooks  X-Proxim-Signature = hex HMAC-SHA256(rawBody, key = sha256hex(apiKey.trim()))
+ *   - errors    { success:false, code, error } with 401 / 403 / 429 (+ Retry-After); 422 may add `validations[]` naming the missing fields;
+ *               202 + code `bridge_settling` means funds are still converting (retry shortly); 409 identity_already_exists may add canLinkWithOtp
+ *   - webhooks  X-Proxim-Signature = hex HMAC-SHA256(rawBody, key = sha256hex(apiKey.trim())); ids come in X-Proxim-Delivery
+ *   - customer wallets (userId < 0) are spent server-to-server without a customer PIN; the developer's own account ("me") always needs its PIN
  */
 import crypto from 'crypto'
 
@@ -28,6 +30,13 @@ const MONEY_MOVING: RegExp[] = [
   /^\/global\/payouts$/,
   /^\/global\/cards\/issue$/,
   /^\/global\/cards\/[^/]+\/topup$/,
+  /^\/global\/cards\/[^/]+\/unload$/,
+  /^\/wallets\/[^/]+\/convert$/,
+  /^\/onramp\/bank-transfer$/,
+  /^\/savings\/(deposit|withdraw)$/,
+  /^\/capital\/orders$/,
+  /^\/capital\/orders\/[^/]+\/(confirm|withdraw)$/,
+  /^\/payment-links$/,
   /^\/bridge\/transfer$/,
   /^\/checkout\/sessions$/,
   /^\/invoices$/,
@@ -46,6 +55,10 @@ export class ProximError extends Error {
   status: number
   code: string
   retryAfterSeconds?: number
+  /** Names of the fields Proxim says are missing or wrong (a 422 `validations[]`), for example `person.id_expiry_date`. */
+  fields?: string[]
+  /** A 409 `identity_already_exists` may say the person can prove ownership with an email code instead (`canLinkWithOtp`). */
+  canLinkWithOtp?: boolean
   constructor(status: number, code: string, message: string, retryAfterSeconds?: number) {
     super(message)
     this.name = 'ProximError'
@@ -86,7 +99,11 @@ function toError(status: number, body: unknown, retryAfter: number | undefined):
   if (fieldInfo && status >= 400 && status < 500 && status !== 401 && status !== 403 && status !== 429) {
     try { hint = (typeof fieldInfo === 'string' ? fieldInfo : JSON.stringify(fieldInfo)).slice(0, 240) } catch { /* ignore */ }
   }
+  // A 422 lists what is missing in `validations[]` (strings, or objects naming the field): keep the field names so the screen can show them.
+  const fields = fieldNames(extra.validations)
+  if (fields.length && !hint) hint = fields.join(', ')
   const upstreamMsg = baseMsg && hint ? `${baseMsg} (${hint})` : baseMsg
+  const withExtras = (err: ProximError) => { if (fields.length) err.fields = fields; if (extra.canLinkWithOtp === true) err.canLinkWithOtp = true; return err }
   if (status === 401) {
     return new ProximError(401, upstreamCode || 'invalid_api_key', upstreamMsg || 'Proxim rejected the API key (invalid or revoked), or a wallet PIN was missing or wrong.')
   }
@@ -97,7 +114,22 @@ function toError(status: number, body: unknown, retryAfter: number | undefined):
     const wait = retryAfter ?? 1
     return new ProximError(429, upstreamCode || 'rate_limited', upstreamMsg || `Proxim rate limit reached. Try again in ${wait}s.`, wait)
   }
-  return new ProximError(status, upstreamCode || `http_${status}`, upstreamMsg || `Proxim answered with HTTP ${status}.`, retryAfter)
+  return withExtras(new ProximError(status, upstreamCode || `http_${status}`, upstreamMsg || `Proxim answered with HTTP ${status}.`, retryAfter))
+}
+
+/** The field names inside a `validations` list: plain strings, or objects with a field / path / name (plus an optional message). */
+export function fieldNames(v: unknown): string[] {
+  if (!Array.isArray(v)) return []
+  const out: string[] = []
+  for (const e of v.slice(0, 12)) {
+    if (typeof e === 'string' && e.trim()) out.push(e.trim().slice(0, 80))
+    else if (e && typeof e === 'object') {
+      const o = e as Record<string, unknown>
+      const name = [o.field, o.path, o.name, o.key, o.param].find((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      if (name) out.push(name.trim().slice(0, 80))
+    }
+  }
+  return out
 }
 
 export async function proximRequest<T = unknown>(path: string, opts: ProximOptions = {}): Promise<ProximResponse<T>> {
@@ -147,6 +179,11 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
   try { parsed = text ? JSON.parse(text) : {} } catch { /* non-JSON body */ }
 
   if (!r.ok) throw toError(r.status, parsed, num(r.headers.get('retry-after')))
+  // With autoConvert, held fiat is still converting to USDC: Proxim answers 202 `bridge_settling`. Nothing was sent yet, so it is a "try again shortly", not a failure.
+  if (r.status === 202 && parsed && typeof parsed === 'object' && (parsed as { code?: unknown }).code === 'bridge_settling') {
+    const p = parsed as { error?: unknown; retryAfterSeconds?: unknown }
+    throw new ProximError(202, 'bridge_settling', typeof p.error === 'string' && p.error ? p.error : 'Your funds are still being converted.', num(r.headers.get('retry-after')) ?? (Number(p.retryAfterSeconds) > 0 ? Number(p.retryAfterSeconds) : 20))
+  }
   return { status: r.status, data: parsed as T, replayed, rateLimit }
 }
 

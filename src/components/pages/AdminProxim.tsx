@@ -9,6 +9,7 @@ import { payerAddress } from '../../lib/ramp-fund'
 import { setToken } from '../../lib/proxim-customer'
 import { AdminFundsCheck } from './AdminFundsCheck'
 import { AdminCheckout } from './AdminCheckout'
+import { AdminCustomers } from './AdminCustomers'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const S = 'var(--nan-surface)', B = 'var(--nan-bdr)'
@@ -193,6 +194,7 @@ export function AdminProxim() {
       </div>
 
       <AdminCheckout />
+      <AdminCustomers />
 
       <div style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
