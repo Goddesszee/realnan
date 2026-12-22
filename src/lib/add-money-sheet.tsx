@@ -10,8 +10,6 @@ export function showAddMoneySheet(go: (view: string) => void) {
   const close = () => { root.unmount(); host.remove() }
   const items = [
     { view: 'onramp', icon: '💳', title: 'Card', sub: 'Buy USDC with a debit or credit card' },
-    { view: 'naira-in', icon: '🏦', title: 'Naira bank transfer', sub: 'Send naira from any Nigerian bank' },
-    { view: 'naira-opay', icon: '📱', title: 'OPay', sub: 'Pay with your OPay app' },
   ]
   root.render(
     <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: F }}>
