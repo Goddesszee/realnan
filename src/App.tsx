@@ -370,7 +370,6 @@ export default function App() {
         {activeView === 'swap'   && <Suspense fallback={<PageLoading />}><TradePage initialTab="swap" /></Suspense>}
         {activeView === 'onramp' && <OnrampPage />}
         {activeView === 'naira-in' && nairaRampVisible() && <NairaRampPage mode="in" />}
-        {activeView === 'naira-opay' && nairaRampVisible() && <NairaRampPage mode="in" initialMethod="opay" />}
         {activeView === 'cards' && <CardsPage />}
         {activeView === 'accounts' && <AccountsPage />}
         {activeView === 'converter' && <CurrencyConverterPage />}

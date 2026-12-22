@@ -1265,7 +1265,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
 
     case 'navigate': {
       const page = normalizePage(action.params.page)
-      if ((page === 'cashout' || page === 'naira-in' || page === 'naira-opay') && !nairaRampVisible()) {
+      if ((page === 'cashout' || page === 'naira-in') && !nairaRampVisible()) {
         return 'Naira payments to Nigerian bank accounts are launching soon.'
       }
       navigate(page)

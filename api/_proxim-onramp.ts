@@ -13,7 +13,6 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
 
-const ADDR = /^0x[0-9a-fA-F]{40}$/
 const ORDER_ID = /^[A-Za-z0-9_:-]{1,128}$/
 const envNum = (name: string, fallback: number) => { const n = Number(process.env[name]); return Number.isFinite(n) && n > 0 ? n : fallback }
 const MIN_NGN = () => envNum('PROXIM_ONRAMP_MIN_NGN', 1000)
@@ -166,24 +165,8 @@ export async function handleProximOnramp(req: VercelRequest, res: VercelResponse
   // Orders are made from a signed-in NAN account (see createAccountOnramp), so the money is credited to that account's balance.
   if (action === 'create') return fail(res, 410, 'use_account', 'Add money from your NAN account. Open Add money and choose Bank transfer.')
 
-  if (action === 'order') {
-    const id = String(req.query.id ?? '')
-    const address = String(req.query.address ?? '').trim()
-    if (!ORDER_ID.test(id) || !ADDR.test(address)) return fail(res, 400, 'bad_request', 'Invalid order.')
-    if (!(await allow(`poll:${ip}`, 240, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
-    const o = await loadOrder(id)
-    // Same answer for "no such order" and "someone else's order" so ids cannot be probed.
-    if (!o || o.address.toLowerCase() !== address.toLowerCase()) return fail(res, 404, 'not_found', 'We could not find that order.')
-    if (o.phase === 'awaiting_payment') {
-      try {
-        return res.status(200).json({ success: true, order: publicOrder(await refreshOnramp(o)) })
-      } catch (e) {
-        // A hiccup while checking must not look like a failed payment: show the last known state.
-        console.warn('[proxim-onramp] status check failed:', e instanceof Error ? e.message : e)
-      }
-    }
-    return res.status(200).json({ success: true, order: publicOrder(o) })
-  }
+  // Reading an order also needs the account (see readAccountOnramp), so bank details are never handed to someone who only knows an id and an address.
+  if (action === 'order') return fail(res, 410, 'use_account', 'Open Add money in your NAN account to see this order.')
 
   return fail(res, 400, 'unknown_action', 'Unknown action.')
 }

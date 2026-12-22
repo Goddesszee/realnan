@@ -69,7 +69,7 @@ function AddMoney({ address, arc }: { address: string; arc: string }) {
   )
 }
 
-export function NairaRampPage({ mode }: { mode: 'in' | 'out'; initialMethod?: 'bank' | 'opay' }) {
+export function NairaRampPage({ mode }: { mode: 'in' | 'out' }) {
   const C = useNanTheme()
   const goBack = useGoBack(mode === 'in' ? 'naira-in' : 'cashout')
 

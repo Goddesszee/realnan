@@ -342,7 +342,7 @@ export function HomePage() {
           {addBank ? (
             <>
               <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
-                <BankAccountsList C={C} byCode={banks} onChanged={prox.reload} verified={prox.verified} onOpen={setAcctDetail} />
+                <BankAccountsList C={C} byCode={banks} onChanged={prox.reload} verified={prox.verified} onOpen={code => { if (code === 'NGN') { setAddBank(false); setAddMoneyOpen(false); setActiveView('naira-in') } else setAcctDetail(code) }} />
               </div>
             </>
           ) : (
