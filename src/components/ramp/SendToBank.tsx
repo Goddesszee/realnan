@@ -21,7 +21,8 @@ import { RecipientStep } from './RecipientStep'
 import { BankLine, BankLogo } from './BankLogo'
 import { AccountGate } from './AccountGate'
 import { useNanBalance } from './NanBalanceCard'
-import { TransferReceipt } from './TransferReceipt'
+import { TransferReceipt, describeTransfer } from './TransferReceipt'
+import { NanLogo } from '../NanLogo'
 import { useBankLogos } from '../../lib/bank-logos'
 import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
 import { Btn, Card, Err, field, label } from '../cards/ui'
@@ -57,7 +58,9 @@ function receiptOf(o: RampOrder): ReceiptData {
   const usdc = parseFloat(o.amountUsdc) || 0
   const rate = parseFloat(o.rate) || (usdc ? ngn / usdc : 0)
   const when = o.updatedAt || o.createdAt
+  const d = describeTransfer(o)
   return {
+    transfer: { title: d.title, pill: d.pill, step: d.step, bad: d.tone === 'bad', recipient: `${d.tone === 'bad' ? 'To' : 'Sent to'} ${o.accountName}` },
     amount: `₦${fmt(ngn, 2)}`, sign: '', token: 'NGN', status: 'completed', timestamp: when, id: o.id,
     description: `Sent to ${o.accountName} · ${o.bankName || 'Bank'}`,
     rows: [
@@ -310,7 +313,7 @@ function SendFlow({ address }: { address: string }) {
         order={order} rows={r.rows ?? []} amountText={`₦${fmt(parseFloat(order.naira), 2)}`}
         onShare={() => void shareReceipt(r)} onDownload={() => void downloadReceipt(r)} onDone={reset}
       />
-    ))
+    ), <NanLogo height={22} showText />)
   }
 
   // ── review / paying ────────────────────────────────────────────────────────

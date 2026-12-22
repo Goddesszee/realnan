@@ -160,6 +160,24 @@ export function readHolderName(raw: unknown): string {
   return name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 40).toUpperCase()
 }
 
+/**
+ * The id of the card in Proxim's issue reply, wherever it sits: `cardId`, `card.cardId`, `card.id`, `data.cardId`, a card object under another name, or a bare `id`.
+ * Looks two levels down and prefers a key called cardId.
+ */
+export function findCardId(raw: unknown): string {
+  const ok = (v: unknown): string => (typeof v === 'string' && /^[A-Za-z0-9_-]{4,128}$/.test(v) ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
+  const walk = (o: unknown, depth: number): string => {
+    if (!isObj(o) || depth > 2) return ''
+    for (const k of ['cardId', 'card_id']) { const v = ok(o[k]); if (v) return v }
+    for (const v of Object.values(o)) if (isObj(v)) { const r = walk(v, depth + 1); if (r) return r }
+    for (const k of ['id']) { const v = ok(o[k]); if (v && depth > 0) return v }
+    return ''
+  }
+  const deep = walk(raw, 0)
+  if (deep) return deep
+  return isObj(raw) ? ok(raw.id) : ''
+}
+
 export interface CardSecrets { cardId?: string; number?: string; cvv?: string; expirationMonth?: string; expirationYear?: string; cardholderName?: string; billing?: { line1?: string; city?: string; state?: string; postalCode?: string; country?: string } }
 /** The card number, CVV and expiry from Proxim's reveal reply, under whichever names it uses (a `card` object, `details`, or the reply itself). Never stored or logged. */
 export function readCardSecrets(raw: unknown): CardSecrets {

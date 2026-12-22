@@ -10,7 +10,7 @@
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
-import { FIAT_CODES, cardsFromHistory, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
+import { FIAT_CODES, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
@@ -29,7 +29,7 @@ const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
 /** The partner's wallet id. It is a number on some replies and text on others, so both are kept as they came. */
-interface Customer { /** Ids of cards made here, kept so a card still shows if Proxim's list leaves it out. */ cardIds?: string[]; userId: number | string; arc: string; tokenHash: string; createdAt: number; /** Devices added after the first one: each has its own code. */ devices?: Device[]; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind; /** Salted hash of the wallet PIN, checked before card details are shown. Older wallets get one the first time the right PIN passes. */ pinHash?: string }
+interface Customer { /** The field names of the last card-issue reply, to trace a card whose id was not found. */ lastIssue?: string; /** Ids of cards made here, kept so a card still shows if Proxim's list leaves it out. */ cardIds?: string[]; userId: number | string; arc: string; tokenHash: string; createdAt: number; /** Devices added after the first one: each has its own code. */ devices?: Device[]; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind; /** Salted hash of the wallet PIN, checked before card details are shown. Older wallets get one the first time the right PIN passes. */ pinHash?: string }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
 /** A salted hash of the person's PIN, kept so NAN can ask for the PIN itself before it shows card details. The PIN is never stored. */
@@ -460,7 +460,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       } catch { notes.push('history error') }
       const mine = (c.cardIds ?? []).map(cardId => ({ cardId, status: 'active' }) as CardRow)
       if (mine.length) return { cards: mine, note: '' }
-      return { cards: [], note: notes.join('; ').slice(0, 220) }
+      return { cards: [], note: [...notes, ...(c.lastIssue ? [`issued: ${c.lastIssue}`] : [])].join('; ').slice(0, 260) }
     }
 
   /**
@@ -1149,9 +1149,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // One key per attempt (sent by the screen): a retry after a timeout replays the first request instead of making a second card.
         const made = await post<Record<string, unknown>>('/global/cards/issue', { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`)
         // Keep the new card's id, so it still shows if Proxim's list leaves it out.
-        const madeId = typeof made?.cardId === 'string' ? made.cardId : (made?.card as { cardId?: unknown } | undefined)?.cardId
-        if (typeof madeId === 'string' && ID.test(madeId)) { c.cardIds = [...(c.cardIds ?? []).filter(x => x !== madeId), madeId].slice(-20); await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined) }
-        return res.status(200).json(made)
+        const madeId = findCardId(made)
+        if (!madeId) console.warn(`[proxim-customer] card issued but no card id in the reply; fields: ${isObj(made) ? Object.keys(made).join(',').slice(0, 160) : typeof made}`)
+        c.lastIssue = isObj(made) ? Object.keys(made).join(',').slice(0, 80) : ''
+        if (madeId && ID.test(madeId)) c.cardIds = [...(c.cardIds ?? []).filter(x => x !== madeId), madeId].slice(-20)
+        await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined)
+        return res.status(200).json({ ...(isObj(made) ? made : {}), ...(madeId ? { cardId: madeId } : {}) })
       }
     }
 

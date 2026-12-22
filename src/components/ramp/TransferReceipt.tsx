@@ -5,7 +5,6 @@
 import { AlertTriangle, Check, Download, Loader2, Share2 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import type { RampOrder } from '../../lib/naira-ramp'
-import { NanLogo } from '../NanLogo'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -15,7 +14,7 @@ const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 export interface ReceiptRow { label: string; value: string; mono?: boolean }
 
 type Tone = 'good' | 'wait' | 'bad'
-function describe(o: RampOrder): { title: string; pill: string; tone: Tone; step: 0 | 1 | 2 | 3 } {
+export function describeTransfer(o: RampOrder): { title: string; pill: string; tone: Tone; step: 0 | 1 | 2 | 3 } {
   switch (o.phase) {
     case 'awaiting_deposit': return { title: 'Waiting for payment', pill: 'Waiting for USDC', tone: 'wait', step: 1 }
     case 'processing': return { title: 'Transfer sent', pill: 'Dispatched · tracking live', tone: 'good', step: 2 }
@@ -30,7 +29,7 @@ function describe(o: RampOrder): { title: string; pill: string; tone: Tone; step
 export function TransferReceipt({ order, rows, amountText, onShare, onDownload, onDone }: {
   order: RampOrder; rows: ReceiptRow[]; amountText: string; onShare: () => void; onDownload: () => void; onDone: () => void
 }) {
-  const d = describe(order)
+  const d = describeTransfer(order)
   const tone = d.tone === 'bad' ? RED : BLUE
   const soft = d.tone === 'bad' ? 'rgba(239,68,68,0.12)' : 'rgba(11,79,224,0.10)'
   const steps = ['Initiated', 'Verified', d.step === 3 ? 'Paid' : 'Settling…']
@@ -40,7 +39,6 @@ export function TransferReceipt({ order, rows, amountText, onShare, onDownload, 
   return (
     <div style={{ fontFamily: F }}>
       <div style={{ textAlign: 'center', padding: '0 0 10px' }}>
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}><NanLogo height={16} showText /></div>
         <div style={{ width: 72, height: 72, borderRadius: 36, background: soft, margin: '0 auto 10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}
             style={{ width: 50, height: 50, borderRadius: 25, background: tone, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

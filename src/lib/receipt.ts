@@ -33,6 +33,8 @@ export interface ReceiptData {
   id?: string
   /** Replaces the default detail rows (for example a bank payout, which has no wallet addresses). */
   rows?: { label: string; value: string; mono?: boolean }[]
+  /** A bank transfer drawn the same way as on screen: title, status line, progress steps. */
+  transfer?: { title: string; pill: string; step: 0 | 1 | 2 | 3; bad: boolean; recipient: string }
 }
 
 export function buildReceiptHtml(r: ReceiptData): string {
@@ -206,6 +208,7 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
 
 /** Draws the receipt and returns it as a PNG. */
 export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
+  if (data.transfer) return buildTransferImage(data)
   const f = receiptFields(data)
   const W = 720
   const PAD = 56
@@ -333,6 +336,108 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not create the image'))), 'image/png')
   })
+}
+
+/** The picture of a bank transfer: the same layout as the screen (logo band, tick, amount, status, progress steps, details). */
+async function buildTransferImage(data: ReceiptData): Promise<Blob> {
+  const t = data.transfer!
+  const rows = data.rows ?? []
+  const BLUE = t.bad ? '#EF4444' : '#0B4FE0', SOFT = t.bad ? 'rgba(239,68,68,0.12)' : 'rgba(11,79,224,0.10)'
+  const W = 720, PAD = 48, BAND = 110, rowH = 66
+  const stepsH = t.bad ? 0 : 150
+  const H = 24 + BAND + 40 + 130 + 52 + 84 + 44 + 70 + stepsH + 30 + rows.length * rowH + 40 + 80
+  const scale = 2
+  const canvas = document.createElement('canvas')
+  canvas.width = W * scale; canvas.height = H * scale
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas not supported')
+  ctx.scale(scale, scale)
+  ctx.fillStyle = '#F7F6F2'; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#FFFFFF'; roundRect(ctx, 24, 24, W - 48, H - 48, 36); ctx.fill()
+  ctx.strokeStyle = '#E4E4E4'; ctx.lineWidth = 2; ctx.stroke()
+
+  // blue band with the NAN logo
+  ctx.save()
+  roundRect(ctx, 24, 24, W - 48, H - 48, 36); ctx.clip()
+  const grad = ctx.createLinearGradient(24, 24, W - 24, 24 + BAND)
+  grad.addColorStop(0, '#0B4FE0'); grad.addColorStop(1, '#0839B5')
+  ctx.fillStyle = grad; ctx.fillRect(24, 24, W - 48, BAND)
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.arc(W - 80, 40, 120, 0, Math.PI * 2); ctx.fill()
+  ctx.restore()
+  const by = 24 + (BAND - 56) / 2
+  ctx.fillStyle = '#FFFFFF'; roundRect(ctx, PAD + 16, by, 56, 56, 16); ctx.fill()
+  ctx.save()
+  ctx.translate(PAD + 16 + 28 - 10.5, by + 28 - 14.5); ctx.scale(21 / 324, 29 / 480)
+  ctx.fillStyle = '#0B4FE0'
+  ctx.fill(new Path2D('M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z'))
+  ctx.fill(new Path2D('M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z'))
+  ctx.restore()
+  ctx.fillStyle = '#FFFFFF'; ctx.font = `800 32px ${SANS}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
+  ctx.fillText('NAN', PAD + 16 + 56 + 14, by + 28)
+
+  const cx = W / 2
+  let y = 24 + BAND + 40
+  // tick (or alert) inside a soft ring
+  ctx.fillStyle = SOFT; ctx.beginPath(); ctx.arc(cx, y + 55, 55, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(cx, y + 55, 38, 0, Math.PI * 2); ctx.fill()
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+  ctx.beginPath()
+  if (t.bad) { ctx.moveTo(cx, y + 38); ctx.lineTo(cx, y + 58); ctx.moveTo(cx, y + 71); ctx.lineTo(cx, y + 71.5) } else { ctx.moveTo(cx - 16, y + 56); ctx.lineTo(cx - 4, y + 68); ctx.lineTo(cx + 18, y + 44) }
+  ctx.stroke()
+  y += 130
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#111111'; ctx.font = `700 30px ${SANS}`; ctx.fillText(t.title, cx, y + 20)
+  y += 52
+  let size = 68
+  ctx.font = `800 ${size}px ${SANS}`
+  while (ctx.measureText(String(data.amount)).width > W - 48 - 2 * PAD && size > 36) { size -= 4; ctx.font = `800 ${size}px ${SANS}` }
+  ctx.fillText(String(data.amount), cx, y + 56)
+  y += 84
+  ctx.fillStyle = '#6B7280'; ctx.font = `500 26px ${SANS}`; ctx.fillText(t.recipient.slice(0, 44), cx, y + 20)
+  y += 44
+  // status pill
+  ctx.font = `700 20px ${MONO_FONT}`
+  const label = t.pill.toUpperCase()
+  const pw = ctx.measureText(label).width + 56
+  ctx.fillStyle = SOFT; roundRect(ctx, cx - pw / 2, y, pw, 42, 21); ctx.fill()
+  ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(cx - pw / 2 + 24, y + 21, 5, 0, Math.PI * 2); ctx.fill()
+  ctx.textBaseline = 'middle'; ctx.fillText(label, cx + 8, y + 22)
+  y += 70
+
+  const left = 24 + PAD, right = W - 24 - PAD
+  // progress steps
+  if (!t.bad) {
+    ctx.strokeStyle = '#E5E7EB'; ctx.lineWidth = 2; roundRect(ctx, left - 8, y, right - left + 16, 120, 24); ctx.stroke()
+    const names = ['Initiated', 'Verified', t.step === 3 ? 'Paid' : 'Settling…']
+    const xs = [left + 56, cx, right - 56]
+    for (let i = 0; i < 3; i++) {
+      if (i > 0) { ctx.strokeStyle = t.step >= i ? '#0B4FE0' : '#E5E7EB'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xs[i - 1] + 34, y + 38); ctx.lineTo(xs[i] - 34, y + 38); ctx.stroke() }
+      const done = t.step > i, cur = t.step === i
+      ctx.beginPath(); ctx.arc(xs[i], y + 38, 20, 0, Math.PI * 2)
+      if (done) { ctx.fillStyle = '#0B4FE0'; ctx.fill() } else { ctx.strokeStyle = cur ? '#0B4FE0' : '#D1D5DB'; ctx.lineWidth = 4; ctx.stroke() }
+      if (done) { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(xs[i] - 8, y + 38); ctx.lineTo(xs[i] - 2, y + 44); ctx.lineTo(xs[i] + 9, y + 31); ctx.stroke() }
+      else if (cur) { ctx.fillStyle = '#0B4FE0'; ctx.beginPath(); ctx.arc(xs[i], y + 38, 7, 0, Math.PI * 2); ctx.fill() }
+      ctx.fillStyle = done || cur ? '#111111' : '#9CA3AF'; ctx.font = `600 22px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+      ctx.fillText(names[i], xs[i], y + 94)
+    }
+    y += 150
+  }
+  y += 0
+  // details
+  ctx.strokeStyle = '#E5E7EB'; ctx.lineWidth = 2; roundRect(ctx, left - 8, y, right - left + 16, rows.length * rowH + 16, 24); ctx.stroke()
+  y += 8
+  rows.forEach((row, i) => {
+    const cy = y + rowH * i + rowH / 2
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#6B7280'; ctx.font = `500 23px ${SANS}`
+    ctx.fillText(row.label, left + 14, cy)
+    ctx.textAlign = 'right'; ctx.fillStyle = '#111111'; ctx.font = row.mono ? `600 20px ${MONO_FONT}` : `600 23px ${SANS}`
+    ctx.fillText(row.value, right - 14, cy)
+    if (i < rows.length - 1) { ctx.strokeStyle = '#EEF0F3'; ctx.beginPath(); ctx.moveTo(left + 14, y + rowH * (i + 1)); ctx.lineTo(right - 14, y + rowH * (i + 1)); ctx.stroke() }
+  })
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#B5B5B5'; ctx.font = `500 20px ${SANS}`
+  ctx.fillText('Powered by NAN  ·  nanarc.xyz', W / 2, H - 24 - 30)
+  return new Promise((resolve, reject) => { canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not create the image'))), 'image/png') })
 }
 
 function fileName(data: ReceiptData): string {
