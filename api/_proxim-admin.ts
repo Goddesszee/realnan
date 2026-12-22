@@ -8,6 +8,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import type { Redis } from '@upstash/redis'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
 import { linkOwnerWallet, linkedUserId, storeLinkedAccounts, unlinkWallet } from './_proxim-customer.js'
+import { describeShape } from './_proxim-global.js'
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
