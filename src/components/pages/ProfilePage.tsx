@@ -251,7 +251,7 @@ export function ProfilePage() {
         <Sheet title={pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN'} onClose={() => setPinOpen(false)} zIndex={1100}>
           {pinErr ? <div style={{ fontSize: 14, color: C.t2 }}>{pinErr}</div>
             : !pinInfo ? <div style={{ fontSize: 14, color: C.t2 }}>Loading…</div>
-            : pinInfo.owner ? <div style={{ fontSize: 14, color: C.t2 }}>This wallet uses the PIN of your Proxim account. Change it in Proxim, under Profile.</div>
+            : pinInfo.owner ? <div style={{ fontSize: 14, color: C.t2 }}>This wallet is paid from your business account, so it uses the 4-digit PIN you set there. To change it, open your business account app and go to Profile.</div>
             : payAddr ? <ChangePinSheet address={payAddr} hasPin={pinInfo.hasPin} onDone={() => { setPinInfo({ hasPin: true, owner: false }); setPinOpen(false) }} /> : null}
         </Sheet>
       )}

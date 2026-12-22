@@ -5,6 +5,7 @@
 import { AlertTriangle, Check, Download, Loader2, Share2 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import type { RampOrder } from '../../lib/naira-ramp'
+import { NanLogo } from '../NanLogo'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -39,6 +40,7 @@ export function TransferReceipt({ order, rows, amountText, onShare, onDownload, 
   return (
     <div style={{ fontFamily: F }}>
       <div style={{ textAlign: 'center', padding: '0 0 10px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}><NanLogo height={16} showText /></div>
         <div style={{ width: 72, height: 72, borderRadius: 36, background: soft, margin: '0 auto 10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}
             style={{ width: 50, height: 50, borderRadius: 25, background: tone, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

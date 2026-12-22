@@ -53,7 +53,7 @@ const fail = (res: VercelResponse, status: number, code: string, error: string, 
 const CUSTOMER_PIN_MESSAGE = 'That PIN is not right. You can change it under Cards, Change PIN.'
 
 /** Said when a PIN is refused on a wallet that spends from the business owner's own Proxim account. That PIN is set on Proxim, not in NAN. */
-const OWNER_PIN_MESSAGE = 'That PIN is not right. This wallet uses the PIN of your Proxim account (the one you set on Proxim), not a NAN PIN. To change it, open Proxim, then Profile.'
+const OWNER_PIN_MESSAGE = 'That PIN is not right. This wallet is paid from your business account, so it uses the 4-digit PIN you set there, not a NAN PIN. To change it, open your business account app and go to Profile.'
 
 /** Customer-safe reply for a Proxim failure. 401 / 403 about OUR key or its scopes are logged, not shown as-is. */
 function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLinked = false) {
@@ -1109,7 +1109,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
 
       // Change the NAN PIN of a customer wallet. The business owner's PIN is set on Proxim, so it is changed there.
       case 'pin-change': {
-        if (ownerPin) return fail(res, 400, 'owner_pin', 'This wallet uses the PIN of your Proxim account. Change it in Proxim, under Profile.')
+        if (ownerPin) return fail(res, 400, 'owner_pin', 'This wallet is paid from your business account, so it uses the 4-digit PIN you set there. To change it, open your business account app and go to Profile.')
         const current = str(b.currentPin, 12), next = str(b.newPin, 12)
         if (!NEW_PIN.test(next)) return fail(res, 400, 'bad_pin', 'Choose a 4-digit PIN.')
         if (!(await allow(`pc:${gid}`, 8, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
