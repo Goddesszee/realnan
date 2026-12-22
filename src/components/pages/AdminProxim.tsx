@@ -116,7 +116,7 @@ export function AdminProxim() {
             const r = await call('my-accounts', { address, userId: ownerId.replace(/\.0+$/, '') })
             if (!r.success) return fail(r)
             const cur = (r.currencies as string[] | undefined) ?? []
-            setOwnerInfo(JSON.stringify({ developerUserId: r.developerUserId, compliance: r.compliance, naira: r.naira, global: cur }, null, 1))
+            setOwnerInfo(JSON.stringify({ developerUserId: r.developerUserId, compliance: r.compliance, naira: r.naira, global: cur, balance: r.balance }, null, 1))
             setMsg(r.saved ? (r.ownerIdSaved ? { ok: true, text: `Saved your verified accounts for this wallet${r.naira ? ': naira' : ''}${cur.length ? `, ${cur.join(', ')}` : ''}. Opening accounts, sending money and cards now use your business account.` } : { ok: false, text: `Saved your accounts${cur.length ? ` (${cur.join(', ')})` : ''}, but Proxim did not name your business account id, so cards, sending money and opening accounts still ask for verification. Type the id in the box above and tap Pull again.` }) : { ok: false, text: 'Proxim returned no verified accounts to save.' })
           })}>Pull my verified accounts</button>
           <button style={btn} disabled={busy === 'ownercheck'} onClick={() => void run('ownercheck', async () => {

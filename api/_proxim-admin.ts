@@ -39,9 +39,16 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       // The business account's own id is what lets this wallet open accounts, send money and issue cards without a second verification.
       // Proxim's /accounts/me names it; if it does not, use the one typed in the admin box.
       const typed = Number(String(b.userId ?? '').trim().replace(/\.0+$/, ''))
-      const id = Number.isSafeInteger(Number(data.developerUserId)) && Number(data.developerUserId) !== 0 ? Number(data.developerUserId) : Number.isSafeInteger(typed) && typed !== 0 ? typed : null
+      const good = (v: unknown) => { const n = Number(String(v ?? '').trim().replace(/\.0+$/, '')); return Number.isSafeInteger(n) && n !== 0 ? n : null }
+      // Where the id comes from, in order: /accounts/me, then /auth/me (which also names it), then the one typed in the admin box.
+      let id = good(data.developerUserId)
+      if (id === null) { try { const me = (await proximRequest<Record<string, unknown>>('/auth/me')).data; id = good(me.developerUserId) ?? good(me.userId) } catch { /* try the typed one */ } }
+      if (id === null) id = good(typed)
       const stored = await storeLinkedAccounts(kv, address, { ...data, developerUserId: id }, true)
-      return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id })
+      // What Proxim says that account holds right now, so a missing balance can be told apart from a wrong id.
+      let balance: unknown = null
+      if (id !== null) { try { balance = (await proximRequest(`/wallets/${id}/balance`)).data } catch (e) { balance = { error: e instanceof ProximError ? `${e.status} ${e.code}: ${e.message.slice(0, 140)}` : 'failed' } } }
+      return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id, balance })
     }
     if (action === 'link-owner' || action === 'unlink-owner' || action === 'owner-check') {
       // Use the business owner's own Proxim account for one NAN wallet. The admin session has already been checked.

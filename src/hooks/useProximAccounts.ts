@@ -14,6 +14,8 @@ export function useProximAccounts(address: string) {
   const [verified, setVerified] = useState(false)
   /** Dollars held in the Proxim balance (where naira and global deposits land). Null until it has been read. */
   const [balanceUsd, setBalanceUsd] = useState<number | null>(null)
+  /** True when the last read of the balance failed, so a missing figure is not mistaken for zero. */
+  const [balanceFailed, setBalanceFailed] = useState(false)
   /** Bumped by reload() so a freshly created account shows up without leaving the page. */
   const [tick, setTick] = useState(0)
 
@@ -45,12 +47,17 @@ export function useProximAccounts(address: string) {
       const s = await fetchCustomerStatus()
       if (!on || !s.configured || !getToken(address)) return
       const r = await callCustomer<{ arcUsdc?: number }>(address, 'balance').catch(() => null)
-      if (on && r && Number.isFinite(Number(r.arcUsdc))) setBalanceUsd(Number(r.arcUsdc))
+      if (!on) return
+      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceFailed(false) } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
-    const id = setInterval(() => { void read() }, 30_000)
-    return () => { on = false; clearTimeout(t); clearInterval(id) }
+    const id = setInterval(() => { void read() }, 20_000)
+    // Coming back to the app (or the tab) reads it straight away, so a new deposit shows without waiting.
+    const back = () => { if (document.visibilityState === 'visible') void read() }
+    document.addEventListener('visibilitychange', back)
+    window.addEventListener('focus', back)
+    return () => { on = false; clearTimeout(t); clearInterval(id); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
   }, [address, tick])
 
-  return { byCode, live, verified, balanceUsd, reload: () => setTick(t => t + 1) }
+  return { byCode, live, verified, balanceUsd, balanceFailed, reload: () => setTick(t => t + 1) }
 }

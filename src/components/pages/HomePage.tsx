@@ -356,6 +356,8 @@ export function HomePage() {
               ? { symbol: currencySymbol(localCcy.code), amount: totalLocalNumber, note: `≈ $${displayTotal} USD` }
               : { symbol: '$', amount: displayTotal }}
             nairaBalance={nairaBalance}
+            bankFailed={prox.balanceFailed}
+            onRefresh={() => { prox.reload(); portfolio.refetch() }}
             other={{ networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
             onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
             onRewards={() => { setAccountsOpen(false); setRewardsOpen(true) }}
