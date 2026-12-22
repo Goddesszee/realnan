@@ -41,7 +41,8 @@ const TOKEN_META: Record<string, { label: string; color: string; address: `0x${s
   NATIVE:{ label: 'Native Gas (USDC)',color: '#2775CA', address: null, decimals: 18 },
 }
 
-const TOKENS = Object.keys(TOKEN_META)
+// Only tokens that exist on Arc can be picked. NATIVE is the same asset as USDC there, so it is not offered either.
+const TOKENS = Object.keys(TOKEN_META).filter(t => !TOKEN_META[t].arcUnsupported && t !== 'NATIVE')
 type Token = keyof typeof TOKEN_META
 type Phase = 'idle' | 'estimating' | 'reviewed' | 'swapping' | 'done' | 'error'
 
@@ -98,9 +99,10 @@ function TokenModal({ current, exclude, onSelect, onClose, c }: {
           <div style={{ fontSize: 18, fontWeight: 700 }}>Select token</div>
           <button onClick={onClose} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: c.surf2, color: c.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><X size={17} /></button>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 48, padding: '0 14px', marginBottom: 12, borderRadius: 16, background: c.surf, border: `1px solid ${c.bdr}`, boxSizing: 'border-box' }}>
+        <label className="nan-bare-wrap" style={{ display: 'flex', alignItems: 'center', gap: 10, height: 48, padding: '0 14px', marginBottom: 12, borderRadius: 16, background: c.surf, border: `1px solid ${c.bdr}`, boxSizing: 'border-box' }}>
           <Search size={17} color={c.t3} style={{ flexShrink: 0 }} />
           <input
+            className="nan-bare-input"
             placeholder="Search tokens"
             value={query}
             onChange={e => setQuery(e.target.value)}

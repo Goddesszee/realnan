@@ -558,3 +558,13 @@ html, body, #root {
   .nan-balance  { font-size: 34px; }
   .nan-btn-xl   { padding: 14px 20px; }
 }
+
+/* A search field that sits inside its own rounded box: the box draws the background and focus ring, the input stays bare. */
+input.nan-bare-input,
+[data-theme="light"] input.nan-bare-input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.nan-bare-wrap:focus-within { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 3px rgba(22,119,255,0.15); }
