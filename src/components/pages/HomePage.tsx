@@ -157,6 +157,12 @@ export function HomePage() {
   const [addBank, setAddBank] = useState(false)
   /** The currency whose account page is open (from the Accounts list). */
   const [acctDetail, setAcctDetail] = useState<string | null>(null)
+  // Naira is added through the naira deposit screen: the person pays a bank account and the USDC arrives in their wallet by itself.
+  // Every other currency still opens its own bank details.
+  const openAccount = (code: string) => {
+    if (code === 'NGN' && nairaRampVisible()) { setAddBank(false); setAddMoneyOpen(false); setAccountsOpen(false); setActiveView('naira-in'); return }
+    setAcctDetail(code)
+  }
   const [scanOpen, setScanOpen] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
   const [myCodeOpen, setMyCodeOpen] = useState(false)
@@ -341,7 +347,7 @@ export function HomePage() {
           {addBank ? (
             <>
               <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
-                <BankAccountsList C={C} byCode={banks} onChanged={prox.reload} verified={prox.verified} onOpen={setAcctDetail} />
+                <BankAccountsList C={C} byCode={banks} onChanged={prox.reload} verified={prox.verified} onOpen={openAccount} />
               </div>
               {nairaRampVisible() && (
                 <button onClick={() => { setAddBank(false); setAddMoneyOpen(false); setActiveView('naira-in') }} className="nan-home-hit" style={{ width: '100%', marginTop: 12, minHeight: 48, borderRadius: 16, border: `1px solid ${C.bdr}`, background: C.surf, color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600 }}>
@@ -369,7 +375,7 @@ export function HomePage() {
             isLoading={portfolio.isLoading}
             byCode={banks}
             verified={prox.verified}
-            onOpenAccount={setAcctDetail}
+            onOpenAccount={openAccount}
             stables={[
               { symbol: 'USDC', name: 'USD Coin', amount: portfolio.byToken.USDC.quantity, prefix: '$' },
               { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
