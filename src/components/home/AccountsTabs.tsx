@@ -18,16 +18,10 @@ interface Props {
   /** Opens one currency account on its own page. */
   onOpenAccount: (code: string) => void
   stables: StableRow[]
-  /** Everything the person holds (wallets and bank balance) in the display currency. */
-  unified: { symbol: string; amount: string; note?: string; /** What the total is made of, as label and amount. */ parts?: Array<[string, string]> }
   /** The naira value of the bank balance, used when the naira account does not report its own figure. */
   nairaBalance?: number
   /** What each account holds in its own currency, when Proxim reports it. */
   amounts?: Record<string, number>
-  /** The bank balance could not be read the last time, so the total may be missing it. */
-  bankFailed?: boolean
-  /** Reads every balance again. */
-  onRefresh?: () => void
   other: { networks: number; totalUsd: string }
   onOtherChains: () => void
   onRewards: () => void
@@ -59,7 +53,7 @@ const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
 )
 
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
-export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, unified, nairaBalance, amounts, bankFailed, onRefresh, other, onOtherChains, onRewards }: Props) {
+export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, nairaBalance, amounts, other, onOtherChains, onRewards }: Props) {
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
   const held = BANK_CURRENCIES.filter(c => byCode[c])
   const rest = BANK_CURRENCIES.filter(c => !byCode[c])
@@ -84,24 +78,6 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
 
   return (
     <div style={{ fontFamily: F }}>
-      <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '16px 18px', marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 13, color: C.t2 }}>Unified balance</span>
-          {onRefresh && <button onClick={onRefresh} aria-label="Refresh balances" className="nan-home-hit" style={{ border: 'none', background: 'none', padding: '4px 0 4px 12px', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.blue, cursor: 'pointer' }}>Refresh</button>}
-        </div>
-        <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.2, color: C.text, ...NUM }}>{isLoading ? '…' : mask(`${unified.symbol}${unified.amount}`)}</div>
-        {unified.note && <div style={{ fontSize: 13, color: C.t2, marginTop: 2, ...NUM }}>{isLoading ? '' : mask(unified.note)}</div>}
-        {unified.parts && !isLoading && (
-          <div style={{ marginTop: 10, borderTop: `1px solid ${C.bdr}` }}>
-            {unified.parts.map(([k, v]) => (
-              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', fontSize: 14, color: C.t2 }}>
-                <span>{k}</span><span style={{ color: C.text, fontWeight: 600, ...NUM }}>{mask(v)}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        <div style={{ fontSize: 12, color: bankFailed ? C.red : C.t3, marginTop: 6 }}>{bankFailed ? 'Your bank balance could not be read, so it is not in this total. Tap Refresh to try again.' : 'Your wallets and bank balance together.'}</div>
-      </div>
       <div role="tablist" aria-label="Account type" style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
         {pill('fiat', 'Fiat', Banknote)}
         {pill('stable', 'Stablecoin', Coins)}

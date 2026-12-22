@@ -376,16 +376,8 @@ export function HomePage() {
               ...((prox.balanceUsd ?? 0) > 0 ? [{ symbol: 'USDC', name: 'NAN balance', amount: fmt2(prox.balanceUsd ?? 0), prefix: '$', sub: 'NAN balance · bank deposits land here' }] : []),
               ...(prox.balanceEurc > 0 ? [{ symbol: 'EURC', name: 'NAN balance', amount: fmt2(prox.balanceEurc), prefix: '€', sub: 'NAN balance' }] : []),
             ]}
-            unified={{
-              ...(totalLocalNumber
-                ? { symbol: currencySymbol(localCcy.code), amount: totalLocalNumber, note: `≈ $${displayTotal} USD` }
-                : { symbol: '$', amount: displayTotal }),
-              parts: [['Wallets', money(Number.isFinite(walletUsdNum) ? walletUsdNum : 0)], ['Bank balance', money(bankUsd)]],
-            }}
             nairaBalance={nairaBalance}
             amounts={prox.held}
-            bankFailed={prox.balanceFailed}
-            onRefresh={() => { prox.reload(); portfolio.refetch() }}
             other={{ networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
             onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
             onRewards={() => { setAccountsOpen(false); setRewardsOpen(true) }}

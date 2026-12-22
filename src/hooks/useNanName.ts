@@ -56,9 +56,46 @@ const ARC_CHAIN = {
 let _fallbackClient: ReturnType<typeof createPublicClient> | null = null
 function getFallbackClient() {
   if (!_fallbackClient) {
-    _fallbackClient = createPublicClient({ transport: http(ARC_RPC), chain: ARC_CHAIN })
+    _fallbackClient = createPublicClient({ transport: http(ARC_RPC, { timeout: 10_000, retryCount: 2 }), chain: ARC_CHAIN })
   }
   return _fallbackClient
+}
+
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000'
+/** The canonical Arc mainnet registry, tried as well when the configured one finds nothing. */
+const DEFAULT_REGISTRY = '0x7b839c3bE9394b2a6baC286776f37042609f83b2'
+
+/**
+ * Looks a NAN name up on Arc. `address` is null when the name is not registered (or has expired);
+ * `failed` is true when the registry could not be read at all, so the caller can say "try again"
+ * instead of wrongly claiming the name does not exist.
+ */
+export async function lookupHandle(
+  client: ReturnType<typeof usePublicClient> | null,
+  handle: string,
+): Promise<{ address: string | null; failed: boolean }> {
+  const name = handle.trim().replace(/^@/, '').toLowerCase()
+  if (!name) return { address: null, failed: false }
+  const registries = Array.from(new Set([NAME_REGISTRY, DEFAULT_REGISTRY].filter(Boolean).map(r => r.toLowerCase())))
+  const fb = getFallbackClient()
+  let reached = false
+  for (const registry of registries) {
+    // Each way of reading is tried in turn; the first that answers with an address wins.
+    const readers: Array<() => Promise<unknown>> = [
+      () => fb.readContract({ address: registry as `0x${string}`, abi: REGISTRY_ABI, functionName: 'resolve', args: [name] }),
+      () => fb.readContract({ address: registry as `0x${string}`, abi: REGISTRY_ABI, functionName: 'resolve', args: [name], gas: 500_000n } as never),
+      ...(client ? [() => (client as unknown as typeof fb).readContract({ address: registry as `0x${string}`, abi: REGISTRY_ABI, functionName: 'resolve', args: [name] })] : []),
+    ]
+    for (const read of readers) {
+      try {
+        const addr = (await read()) as string
+        reached = true
+        if (addr && addr.toLowerCase() !== ZERO_ADDRESS) return { address: addr, failed: false }
+        break // a clean "not registered" answer from this registry
+      } catch { /* try the next way of reading */ }
+    }
+  }
+  return { address: null, failed: !reached }
 }
 
 export async function readRegistry<
@@ -98,15 +135,11 @@ export function useNanName() {
 
   /** Resolve @handle → address. Returns null if not found or expired. */
   const resolveHandle = useCallback(async (handle: string): Promise<string | null> => {
-    if (!NAME_REGISTRY) return null
-    const name = handle.startsWith('@') ? handle.slice(1) : handle
-    if (!name) return null
-    try {
-      const address = await readRegistry(wagmiClient ?? null, 'resolve', [name]) as string
-      if (!address || address === '0x0000000000000000000000000000000000000000') return null
-      return address
-    } catch { return null }
+    return (await lookupHandle(wagmiClient ?? null, handle)).address
   }, [wagmiClient])
+
+  /** Like resolveHandle, but says when the registry could not be read, so the screen can ask for a retry. */
+  const lookup = useCallback((handle: string) => lookupHandle(wagmiClient ?? null, handle), [wagmiClient])
 
   /** Read with a few retries, because the public Arc RPC can refuse a call when it is busy. */
   const readWithRetry = useCallback(async (fn: 'primaryName' | 'getNamesForAddress' | 'resolve', args: unknown[]): Promise<unknown> => {
@@ -157,6 +190,7 @@ export function useNanName() {
 
   return {
     resolveHandle,
+    lookup,
     resolveName,
     checkAvailable,
     getNames,

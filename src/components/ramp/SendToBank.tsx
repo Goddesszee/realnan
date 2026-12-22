@@ -336,7 +336,6 @@ function SendFlow({ address }: { address: string }) {
     <div>
       {stage === 'recipient' ? (
         <>
-          <NanBalanceCard balance={balance} />
           {!limits.configured && <Card><div style={{ fontSize: 14, color: T2, fontFamily: F }}>Bank payouts are not available right now. Please try again later.</div></Card>}
           <RecipientStep
             banks={banks} acct={acct} setAcct={v => { setAcct(v); setPickedName('') }} bankCode={bankCode} setBankCode={setBankCode}

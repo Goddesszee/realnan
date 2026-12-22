@@ -549,7 +549,7 @@ function SendFlow({
   const [net, setNet] = useState('Arc')
   const [mode, setMode] = useState<RecipientMode>(() => (initPrefill?.to?.startsWith('0x') ? 'address' : 'name'))
   const viaOther = mode === 'address' && net !== 'Arc'
-  const { resolveHandle, resolving: nameResolving } = useNanName()
+  const { lookup, resolving: nameResolving } = useNanName()
 
   const onRecipientInput = (raw: string) => {
     // In NAN-name mode the @ is added for the user, so "zara" becomes "@zara".
@@ -656,10 +656,12 @@ function SendFlow({
   const validateRecipient = async (): Promise<boolean> => {
     if (!recipient) { setRecipientError('Recipient address is required'); return false }
     // NAN handle resolution: @name → address
-    if (recipient.startsWith('@')) {
-      const resolved = await resolveHandle(recipient)
-      if (!resolved) { setRecipientError(`"${recipient}" is not registered on NAN`); return false }
-      setRecipient(resolved); setResolvedName(recipient)
+    if (recipient.trim().startsWith('@')) {
+      const handle = `@${recipient.trim().replace(/^@/, '').replace(/\s+/g, '').toLowerCase()}`
+      const { address: resolved, failed } = await lookup(handle)
+      if (failed) { setRecipientError('Could not reach the NAN registry. Check your connection and try again.'); return false }
+      if (!resolved) { setRecipientError(`"${handle}" is not registered on NAN`); return false }
+      setRecipient(resolved); setResolvedName(handle)
       setRecipientError(''); return true
     }
     if (!isAddress(recipient)) { setRecipientError('Enter a valid 0x address or @nanname'); return false }
@@ -1141,23 +1143,23 @@ function SendFlow({
       {displayStep === 'recipient' && !picked && (
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text3)', margin: '0 2px 10px' }}>Transfer to</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 'calc(100dvh - 380px)' }}>
             {SEND_TO_OPTIONS.map(({ id, title, subtitle, Icon }) => (
               <button
                 key={id}
                 onClick={() => pickMode(id)}
                 style={{
-                  width: '100%', minHeight: 76, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
+                  width: '100%', flex: 1, minHeight: 88, display: 'flex', alignItems: 'center', gap: 16, padding: '16px 18px',
                   textAlign: 'left', borderRadius: 16, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
                   cursor: 'pointer', fontFamily: SANS, WebkitTapHighlightColor: 'transparent',
                 }}
               >
-                <span style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0, background: 'rgba(22,119,255,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon size={22} aria-hidden />
+                <span style={{ width: 56, height: 56, borderRadius: 16, flexShrink: 0, background: 'rgba(22,119,255,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon size={26} aria-hidden />
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.01em' }}>{title}</span>
-                  <span style={{ display: 'block', fontSize: 13, color: 'var(--nan-text3)', marginTop: 2 }}>{subtitle}</span>
+                  <span style={{ display: 'block', fontSize: 17, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.01em' }}>{title}</span>
+                  <span style={{ display: 'block', fontSize: 13.5, color: 'var(--nan-text3)', marginTop: 3 }}>{subtitle}</span>
                 </span>
                 <ChevronRight size={18} color="var(--nan-text3)" aria-hidden />
               </button>
