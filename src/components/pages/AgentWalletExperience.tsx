@@ -177,7 +177,7 @@ function ManagePolicyModal({ onClose, onSaved, C }: { onClose: () => void; onSav
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ArrowLeft size={18} color={C.text} />
           </button>
-          <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Spending limits</h1>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.03em' }}>Spending limits</h1>
         </div>
         <div style={{ fontSize: 14, color: C.t2, marginBottom: 18, lineHeight: 1.45 }}>Your agent will never spend more than this. Leave a box empty for no limit.</div>
 
@@ -301,7 +301,7 @@ function ActionDrawer({ view, onClose, C }: {
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
             <ArrowLeft size={18} color={C.text} />
           </button>
-          <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>{DRAWER_TITLES[view]}</h1>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.03em' }}>{DRAWER_TITLES[view]}</h1>
         </div>
         {/* Scrollable body */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '0 20px 16px', WebkitOverflowScrolling: 'touch' as const }}>
@@ -337,7 +337,7 @@ function AgentSettingsPage({ C, onClose, onLimits, onCapabilities, onDisconnect,
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ArrowLeft size={18} color={C.text} />
           </button>
-          <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Settings</h1>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.03em' }}>Settings</h1>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -632,12 +632,12 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.isDark ? C.bg : '#F1F4F9' }}>
 
       {/* ── Blue header: back, title, settings ───────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '8px 16px 0', borderRadius: 24, padding: '12px 16px 16px', minHeight: 60, flexShrink: 0, color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px 34px', minHeight: 60, flexShrink: 0, color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
         <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
           <ArrowLeft size={18} color="#fff" />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600, color: '#fff', letterSpacing: '-0.02em', lineHeight: 1.15 }}>Agent Wallet</h1>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1.15 }}>Agent Wallet</h1>
           <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', marginTop: 3 }}>Let NAN AI pay for things, within your limits</div>
         </div>
         <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
@@ -674,7 +674,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {/* ── Scrollable content ──────────────────────────────────────────────── */}
       <div style={{
-        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', marginTop: 0, background: C.isDark ? C.bg : '#F1F4F9',
+        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', marginTop: -22, borderRadius: '28px 28px 0 0', background: C.isDark ? C.bg : '#F1F4F9',
         padding: '8px 16px 0',
         paddingBottom: 'max(120px, calc(env(safe-area-inset-bottom) + 100px))',
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',

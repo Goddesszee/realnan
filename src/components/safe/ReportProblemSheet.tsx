@@ -53,7 +53,7 @@ export function ReportProblemSheet({ C, orderId, side, startsReport, wallet, bef
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '12px 16px max(32px, env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 8 }}>
           <button onClick={onClose} disabled={busy} aria-label="Back" style={{ width: 44, height: 44, minHeight: 0, borderRadius: 14, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer' }}><ArrowLeft size={20} /></button>
-          <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: '-0.02em' }}>{title}</h1>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em' }}>{title}</h1>
         </div>
         <p style={{ margin: '0 0 14px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>
           {side === 'buyer'

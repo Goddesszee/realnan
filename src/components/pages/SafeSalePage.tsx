@@ -56,18 +56,18 @@ export function SafeSalePage() {
   return (
     <div style={{ background: pageBg, margin: '-12px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue header, the same family as Home */}
-      <div style={{ margin: '8px 16px 0', borderRadius: 24, padding: '12px 16px 16px', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+      <div style={{ padding: '10px 16px clamp(30px, 4dvh, 36px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, minHeight: 0, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: '-0.02em', color: '#fff' }}>Sell Safely</h1>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', color: '#fff' }}>Sell Safely</h1>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Secure payments for buyers and sellers</div>
           </div>
         </div>
       </div>
 
       {/* Content sheet over the header */}
-      <div className="nan-home" style={{ position: 'relative', padding: '14px 16px 24px', background: pageBg, maxWidth: 560 }}>
+      <div className="nan-home" style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 24px', background: pageBg, borderRadius: '28px 28px 0 0', maxWidth: 560 }}>
       {!escrowEnabled && (
         <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: C.blueDim, color: C.text, fontSize: 13.5, lineHeight: 1.5 }}>
           Safe payments are being set up and are not live yet. You can look around, but no payment can be made until they are switched on.

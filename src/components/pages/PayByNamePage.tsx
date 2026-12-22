@@ -645,7 +645,7 @@ function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: Paymen
         <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', border: '2px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
           <CheckCircle2 size={34} color={GREEN} />
         </div>
-        <h2 style={{ fontSize: 21, fontWeight: 600, color: TEXT, letterSpacing: '-0.02em', marginBottom: 6 }}>Payment verified</h2>
+        <h2 style={{ fontSize: 24, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', marginBottom: 6 }}>Payment verified</h2>
         <p style={{ fontSize: 14.5, color: TEXT2, lineHeight: 1.6, marginBottom: 18 }}>
           <strong style={{ color: TEXT }}>{fmt(proof.amount)} USDC</strong> was delivered to <strong style={{ color: BLUE }}>@{handle}</strong>. We checked it on Arc.
         </p>

@@ -39,7 +39,7 @@ export function AccountsSheet({ C, title, onClose, children, flush }: Props) {
       style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, color: C.text, fontFamily: F, overflowY: 'auto' }}
     >
       <OverlayHeader title={title} onBack={onClose} backRef={backRef} />
-      <div style={{ position: 'relative', marginTop: 0, background: C.bg, minHeight: 'calc(100% - 80px)' }}>
+      <div style={{ position: 'relative', marginTop: -24, background: C.bg, borderRadius: '28px 28px 0 0', minHeight: 'calc(100% - 80px)' }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '18px 16px max(40px, env(safe-area-inset-bottom, 0px))' }}>
         <div style={{ margin: flush ? '0 -16px' : 0, boxSizing: 'border-box', minWidth: 0 }}>{children}</div>
       </div>

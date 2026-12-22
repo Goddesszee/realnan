@@ -457,7 +457,7 @@ export function ExportsPage() {
 
       {/* Header */}
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 21, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', margin: '0 0 4px' }}>
+        <h1 style={{ fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', margin: '0 0 4px' }}>
           Generate Statement
         </h1>
         <p style={{ fontSize: 13, color: C.t3, margin: 0 }}>

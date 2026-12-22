@@ -278,7 +278,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
   const header = (text: string) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
       <RoundBack onClick={onBack} bg={C.SURF} border={`1px solid ${C.BDR}`} color={C.TEXT} />
-      <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600, color: C.TEXT, letterSpacing: '-0.02em' }}>{text}</h1>
+      <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: C.TEXT, letterSpacing: '-0.03em' }}>{text}</h1>
     </div>
   )
 
@@ -580,7 +580,7 @@ export function InvoicePage() {
   const renderHeader = (title: string, onBack?: () => void) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
       {onBack && <RoundBack onClick={onBack} bg={SURF} border={`1px solid ${BDR}`} color={TEXT} />}
-      <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 21, fontWeight: 600, color: TEXT, letterSpacing: '-0.02em' }}>{title}</h1>
+      <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 24, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em' }}>{title}</h1>
     </div>
   )
 
@@ -622,11 +622,11 @@ export function InvoicePage() {
   )
   return (
     <div style={{ background: pageBg, margin: '-12px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
-      <div style={{ margin: '8px 16px 0', borderRadius: 24, padding: '12px 16px 16px', color: '#fff', background: HERO_BG }}>
+      <div style={{ padding: '10px 16px clamp(32px, 4.4dvh, 40px)', color: '#fff', background: HERO_BG }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <RoundBack onClick={goBackFromInvoices} bg="rgba(255,255,255,0.2)" border="none" color="#fff" />
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: '-0.02em', color: '#fff' }}>Invoices &amp; Requests</h1>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', color: '#fff' }}>Invoices &amp; Requests</h1>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Get paid with a link</div>
           </div>
         </div>
@@ -646,7 +646,7 @@ export function InvoicePage() {
         </div>
       </div>
 
-      <div style={{ position: 'relative', padding: '14px 16px 96px', background: pageBg }}>
+      <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 96px', background: pageBg, borderRadius: '28px 28px 0 0' }}>
       <div style={{ display: 'flex', gap: 10, marginBottom: 'clamp(14px, 2dvh, 20px)' }}>
         {action(Zap, 'Quick request', 'Amount and a note', startQuick)}
         {action(FileText, 'Full invoice', 'Items, tax, PDF', startFull)}
