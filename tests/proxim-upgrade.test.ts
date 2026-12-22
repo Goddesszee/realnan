@@ -51,7 +51,7 @@ function call(body: Record<string, unknown>) {
   const res = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
   return handleProximCustomer({ method: 'POST', body, headers: {} } as never, res as never).then(() => res)
 }
-const activate = async () => (await call({ action: 'activate', address: ME, pin: '482910' })).body?.token as string
+const activate = async () => (await call({ action: 'activate', address: ME, pin: '4829' })).body?.token as string
 
 test('balance returns the unified portfolio and never asks for a statement of a non-fiat code (USC)', async () => {
   const token = await activate()
@@ -233,7 +233,7 @@ test('convert held: one idempotency key per attempt, the account type named, the
   const r = await call({ action: 'convert-held', address: ME, token, currency: 'usd', amountMajor: 25.5, pin: '482910', attemptId: 'g1b2c3d4e5f60718' })
   expect(r.code).toBe(200)
   const c = calls.find(x => x.url.endsWith('/wallets/-777/convert'))
-  expect(c?.body).toEqual({ currency: 'USD', amountMajor: 25.5, accountType: 'personal', pin: '482910' })
+  expect(c?.body).toEqual({ currency: 'USD', amountMajor: 25.5, accountType: 'personal', pin: '482910', markupBps: 300 })
   expect(c?.headers['Idempotency-Key']).toBe('conv_nan_-777_g1b2c3d4e5f60718')
   // No currency means everything held is converted; an amount without a currency is refused before Proxim is asked.
   calls = []
@@ -282,7 +282,7 @@ test('the one-time naira transfer sends the USDC to the person\'s own wallet, no
   const r = await call({ action: 'onramp-create', address: ME, token, amountNgn: 5000 })
   expect(r.code).toBe(200)
   const sent = calls.find(c => c.url.endsWith('/onramp/bank-transfer'))
-  expect(sent?.body).toEqual({ userId: -777, amountNgn: 5000, recipientAddress: ME })
+  expect(sent?.body).toEqual({ userId: -777, amountNgn: 5000, recipientAddress: ME, markupBps: 60 })
   expect((r.body?.order as { accountNumber: string }).accountNumber).toBe('0123456789')
 })
 

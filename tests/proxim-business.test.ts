@@ -46,10 +46,10 @@ function call(body: Record<string, unknown>) {
   return handleProximCustomer({ method: 'POST', body, headers: {} } as never, res as never).then(() => res)
 }
 const setup = async () => {
-  const token = (await call({ action: 'activate', address: ME, pin: '482910' })).body?.token as string
+  const token = (await call({ action: 'activate', address: ME, pin: '4829' })).body?.token as string
   return token
 }
-const openBusiness = async (token: string) => call({ action: 'activate', address: ME, token, accountKind: 'business', pin: '135790' })
+const openBusiness = async (token: string) => call({ action: 'activate', address: ME, token, accountKind: 'business', pin: '1357' })
 
 test('a business account is a second wallet with its own PIN, opened with the personal device token, and it returns no new token', async () => {
   const token = await setup()
@@ -58,7 +58,7 @@ test('a business account is a second wallet with its own PIN, opened with the pe
   expect(r.body?.token).toBe('')
   expect(r.body?.arcAddress).toBe(BUSINESS_ARC)
   const made = calls.filter(c => c.url.endsWith('/wallets'))
-  expect(made[1].body).toMatchObject({ pin: '135790' })
+  expect(made[1].body).toMatchObject({ pin: '1357' })
   expect(String(made[1].body?.externalId).startsWith('nanb_')).toBe(true)
   expect(made[0].body?.externalId).not.toBe(made[1].body?.externalId)
   expect((await openBusiness(token)).code).toBe(409)

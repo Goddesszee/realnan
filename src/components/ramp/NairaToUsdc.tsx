@@ -11,6 +11,8 @@ import { useReadContract } from 'wagmi'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, GREEN, BDR, SURF2, field, label, errText } from '../cards/ui'
 import { SuccessSplash } from '../ui/SuccessSplash'
 import { getToken } from '../../lib/proxim-customer'
+import { nairaFeeNgn } from '../../lib/nan-fees'
+import { downloadReceipt } from '../../lib/receipt'
 import { ARC_USDC } from '../../lib/ramp-fund'
 import {
   createOnrampOrder, fetchOnrampOrder, fetchOnrampStatus, isFinalOnramp, recallOnramp, rememberOnramp,
@@ -28,7 +30,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   /** Set once the money has arrived: what the splash shows. */
-  const [arrived, setArrived] = useState<{ usdc: number; ngn: number; rate: number } | null>(null)
+  const [arrived, setArrived] = useState<{ usdc: number; ngn: number; rate: number; id: string; at: number } | null>(null)
   const paidRef = useRef(false)
   const [checking, setChecking] = useState(false)
   const [checkedAt, setCheckedAt] = useState<Date | null>(null)
@@ -52,7 +54,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
     if (paidRef.current) return
     paidRef.current = true
     rememberOnramp(address, null)
-    setArrived({ usdc, ngn: o.amountNgn, rate: o.rate })
+    setArrived({ usdc, ngn: o.amountNgn, rate: o.rate, id: o.id, at: Date.now() })
     onPaid?.()
   }, [address, onPaid])
 
@@ -120,10 +122,35 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
   if (!getToken(address)) return <Card><div style={{ fontFamily: F, fontSize: 14, color: T2, lineHeight: 1.5 }}>Finish setting up your account below (payments PIN first) to add money with naira and receive USDC.</div></Card>
 
   if (arrived) {
+    const fee = nairaFeeNgn(arrived.ngn)
+    const when = new Date(arrived.at).toLocaleString('en', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    const rows: Array<[string, string]> = [
+      ['You paid', `₦${fmt(arrived.ngn, 0)}`],
+      ...(fee > 0 ? [['NAN fee', `₦${fmt(fee, 0)}`] as [string, string]] : []),
+      ...(arrived.rate ? [['Rate', `$1 ≈ ₦${fmt(arrived.rate, 0)}`] as [string, string]] : []),
+      ['You received', `$${fmt(arrived.usdc)} USDC`],
+      ['Sent to', short(address)],
+      ['Date', when],
+      ['Reference', arrived.id.length > 18 ? `${arrived.id.slice(0, 8)}…${arrived.id.slice(-6)}` : arrived.id],
+    ]
+    const saveReceipt = () => void downloadReceipt({
+      amount: fmt(arrived.usdc), sign: '+', token: 'USDC', description: 'Deposit from naira bank transfer', status: 'completed',
+      timestamp: arrived.at, chain: 'Arc', id: arrived.id,
+      rows: [
+        { label: 'Date', value: when },
+        { label: 'Type', value: 'Naira deposit' },
+        { label: 'You paid', value: `₦${fmt(arrived.ngn, 0)}` },
+        ...(fee > 0 ? [{ label: 'NAN fee', value: `₦${fmt(fee, 0)}` }] : []),
+        ...(arrived.rate ? [{ label: 'Rate', value: `$1 ≈ ₦${fmt(arrived.rate, 0)}` }] : []),
+        { label: 'You received', value: `${fmt(arrived.usdc)} USDC` },
+        { label: 'Sent to', value: short(address), mono: true },
+        { label: 'Reference', value: arrived.id.length > 18 ? `${arrived.id.slice(0, 8)}…${arrived.id.slice(-6)}` : arrived.id, mono: true },
+      ],
+    })
     return (
       <SuccessSplash
-        title="Money added" amount={`+$${fmt(arrived.usdc)} USDC`} detail="Your naira arrived and the USDC is in your wallet on Arc."
-        rows={[['You paid', `₦${fmt(arrived.ngn, 0)}`], ...(arrived.rate ? [['Rate', `$1 ≈ ₦${fmt(arrived.rate, 0)}`] as [string, string]] : []), ['Sent to', short(address)]]}
+        title="Deposit successful" amount={`+$${fmt(arrived.usdc)} USDC`} detail="Your naira arrived and the USDC is in your wallet on Arc."
+        rows={rows} secondary={{ label: 'Save receipt', onClick: saveReceipt }}
         onDone={reset} doneLabel="Done"
       />
     )
@@ -177,7 +204,12 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
           <button key={p} onClick={() => setAmount(String(p))} style={{ height: 34, padding: '0 12px', borderRadius: 999, border: `1px solid ${BDR}`, background: SURF2, color: T2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>₦{fmt(p, 0)}</button>
         ))}
       </div>
-      {est > 0 && !bad && <div style={{ fontFamily: F, fontSize: 14, color: T2, marginTop: 8 }}>You receive about <b style={{ color: TEXT }}>${fmt(est)}</b> USDC in your wallet on Arc{status?.rate ? <span style={{ color: T3 }}> · $1 ≈ ₦{fmt(status.rate, 0)}</span> : null}</div>}
+      {est > 0 && !bad && (
+        <div style={{ fontFamily: F, fontSize: 14, color: T2, marginTop: 8 }}>
+          You receive about <b style={{ color: TEXT }}>${fmt(Math.max(0, n - nairaFeeNgn(n)) / (status?.rate || 1))}</b> USDC in your wallet on Arc{status?.rate ? <span style={{ color: T3 }}> · $1 ≈ ₦{fmt(status.rate, 0)}</span> : null}
+          <div style={{ fontSize: 12.5, color: T3, marginTop: 2 }}>Includes NAN fee of ₦{fmt(nairaFeeNgn(n), 0)} (0.6%, never more than ₦1,000)</div>
+        </div>
+      )}
       {bad && <div style={{ fontFamily: F, fontSize: 13, color: '#EF4444', marginTop: 8 }}>{bad}</div>}
       {error && <div style={{ marginTop: 10 }}><Err text={error} /></div>}
       <div style={{ marginTop: 12 }}><Btn onClick={() => void create()} disabled={busy || !(n >= min) || n > max}>{busy ? 'Getting bank details…' : 'Get bank details'}</Btn></div>

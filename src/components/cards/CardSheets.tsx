@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { attemptIsOpen, callCustomer, money, newAttemptId, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { Btn, Err, F, Line, MONO, T2, T3, TEXT, errText, field } from './ui'
-import { PinInput } from './PinInput'
+import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { useWalletFunding } from './useWalletFunding'
 
-interface P { address: string; card: VirtualCard }
-const pinInput = (value: string, set: (v: string) => void) => <PinInput value={value} onChange={set} label="Your PIN" />
+interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
+/** The PIN box a card action needs: the owner's four-digit Proxim PIN, or nothing for a customer wallet. */
+const pinInput = (mode: CardPinMode, value: string, set: (v: string) => void) => (mode === 'owner' ? <PinInput value={value} onChange={set} label="Business account PIN" length={4} exact /> : null)
+const pinReady = (mode: CardPinMode, pin: string) => pin.length >= cardPinLength(mode)
 const useRun = () => {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -17,7 +19,7 @@ const useRun = () => {
 const act = <T,>(address: string, card: VirtualCard, action: string, extra: Record<string, unknown> = {}) => callCustomer<T>(address, action, { cardId: card.cardId, ...extra })
 
 /** Card number, expiry and CVV. Kept in memory only and hidden again after a minute. */
-export function DetailsSheet({ address, card }: P) {
+export function DetailsSheet({ address, card, pinMode }: P) {
   const [pin, setPin] = useState('')
   const [d, setD] = useState<CardDetails | null>(null)
   const { busy, error, run } = useRun()
@@ -37,13 +39,13 @@ export function DetailsSheet({ address, card }: P) {
   return (
     <div>
       {error && <Err text={error} />}
-      {pinInput(pin, setPin)}
-      <Btn onClick={() => void run(async () => { setD((await act<{ card: CardDetails }>(address, card, 'card-details', { pin })).card); setPin('') })} disabled={busy || pin.length < 6}>{busy ? 'Checking…' : 'Show card details'}</Btn>
+      {pinInput(pinMode, pin, setPin)}
+      <Btn onClick={() => void run(async () => { setD((await act<{ card: CardDetails }>(address, card, 'card-details', pinMode === 'owner' ? { pin } : {})).card); setPin('') })} disabled={busy || !pinReady(pinMode, pin)}>{busy ? 'Checking…' : 'Show card details'}</Btn>
     </div>
   )
 }
 
-export function TopUpSheet({ address, arc, card, onDone }: P & { arc: string; onDone: () => void }) {
+export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: string; onDone: () => void }) {
   const ensureFunded = useWalletFunding(address, arc)
   const [progress, setProgress] = useState('')
   const [amount, setAmount] = useState('')
@@ -54,7 +56,7 @@ export function TopUpSheet({ address, arc, card, onDone }: P & { arc: string; on
     <div>
       {error && <Err text={error} />}
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USD" aria-label="Amount" style={field} />
-      {pinInput(pin, setPin)}
+      {pinInput(pinMode, pin, setPin)}
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
@@ -63,15 +65,15 @@ export function TopUpSheet({ address, arc, card, onDone }: P & { arc: string; on
           const amt = Number(amount)
           await ensureFunded(Math.ceil((amt * 1.05 + 0.25) * 100) / 100, setProgress)
           setProgress('Topping up your card…')
-          await act(address, card, 'card-topup', { pin, amountUsd: amt, attemptId: attempt.current })
+          await act(address, card, 'card-topup', { ...(pinMode === 'owner' ? { pin } : {}), amountUsd: amt, attemptId: attempt.current })
         } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e } finally { setProgress('') }
         attempt.current = ''; toast.success('Card topped up'); onDone()
-      })} disabled={busy || !(Number(amount) > 0) || pin.length < 6}>{busy ? 'Topping up…' : 'Top up'}</Btn>
+      })} disabled={busy || !(Number(amount) > 0) || !pinReady(pinMode, pin)}>{busy ? 'Topping up…' : 'Top up'}</Btn>
     </div>
   )
 }
 
-export function UnloadSheet({ address, card, onDone }: P & { onDone: () => void }) {
+export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: () => void }) {
   const [pin, setPin] = useState('')
   const { busy, error, run } = useRun()
   const attempt = useRef('')
@@ -79,17 +81,17 @@ export function UnloadSheet({ address, card, onDone }: P & { onDone: () => void 
     <div>
       {error && <Err text={error} />}
       <div style={{ fontFamily: F, fontSize: 14, color: T2, margin: '0 2px 12px' }}>Move the unused dollars on this card back to your balance. The card stays open.</div>
-      {pinInput(pin, setPin)}
+      {pinInput(pinMode, pin, setPin)}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
-        try { await act(address, card, 'card-unload', { pin, attemptId: attempt.current }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e }
+        try { await act(address, card, 'card-unload', { ...(pinMode === 'owner' ? { pin } : {}), attemptId: attempt.current }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e }
         attempt.current = ''; toast.success('Moved back to your balance'); onDone()
-      })} disabled={busy || pin.length < 6}>{busy ? 'Moving…' : 'Unload card'}</Btn>
+      })} disabled={busy || !pinReady(pinMode, pin)}>{busy ? 'Moving…' : 'Unload card'}</Btn>
     </div>
   )
 }
 
-export function HistorySheet({ address, card }: P) {
+export function HistorySheet({ address, card }: Omit<P, 'pinMode'>) {
   const [txs, setTxs] = useState<CardTx[] | null>(null)
   const { error, run } = useRun()
   useEffect(() => { const t = setTimeout(() => { void run(async () => setTxs((await act<{ transactions?: CardTx[] }>(address, card, 'card-transactions')).transactions ?? [])) }, 0); return () => clearTimeout(t) }, [address, card]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -108,7 +110,7 @@ export function HistorySheet({ address, card }: P) {
   )
 }
 
-export function CloseSheet({ address, card, onDone }: P & { onDone: () => void }) {
+export function CloseSheet({ address, card, onDone }: Omit<P, 'pinMode'> & { onDone: () => void }) {
   const { busy, error, run } = useRun()
   return (
     <div>

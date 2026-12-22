@@ -1,4 +1,4 @@
-/** First-time setup: choose a six-digit PIN, which creates the payments account behind cards and bank accounts. */
+/** First-time setup: choose a four-digit PIN, which creates the payments account behind cards and bank accounts. */
 import { useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { activateBusiness, activateCustomer } from '../../lib/proxim-customer'
@@ -9,7 +9,7 @@ export function Setup({ address, onDone, kind = 'personal' }: { address: string;
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const complete = /^\d{6}$/.test(pin)
+  const complete = /^\d{4}$/.test(pin)
   const go = async () => {
     setBusy(true); setError('')
     try { onDone(await (kind === 'business' ? activateBusiness(address, pin) : activateCustomer(address, pin))) } catch (e) { setError(errText(e)) }
@@ -24,7 +24,7 @@ export function Setup({ address, onDone, kind = 'personal' }: { address: string;
           <div style={{ fontSize: 12.5, color: T2, lineHeight: 1.4, marginTop: 2 }}>{kind === 'business' ? 'Your business gets its own balance, bank accounts and cards, kept apart from your personal account. Choose a PIN for it. We never store it.' : 'For your cards, bank accounts and payouts. Separate from your wallet sign-in. We never store it.'}</div>
         </div>
       </div>
-      <PinInput value={pin} onChange={setPin} label="Choose a 6-digit PIN" kind="new" />
+      <PinInput value={pin} onChange={setPin} label="Choose a 4-digit PIN" kind="new" />
       {error && <Err text={error} />}
       <Btn onClick={() => void go()} disabled={!complete || busy}>{busy ? 'Setting up…' : kind === 'business' ? 'Open business account' : 'Continue'}</Btn>
     </div>

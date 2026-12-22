@@ -87,8 +87,8 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged, addre
         {/* The page title above already names the account, so the steps start straight away */}
         {!unavailable && <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '6px 16px', marginBottom: 14 }}>
           {(code === 'NGN'
-            ? [[KeyRound, 'Create your payments PIN', 'Six digits only you know'], [ShieldCheck, 'Verify with your BVN or NIN', 'A code is sent to your WhatsApp'], [Landmark, 'Get your account number', 'Ready to receive naira']]
-            : [[KeyRound, 'Create your payments PIN', 'Six digits only you know'], [ShieldCheck, 'Verify your identity', 'A few quick steps with your ID'], [Landmark, 'Get your account details', 'They appear here once approved']]
+            ? [[KeyRound, 'Create your payments PIN', 'Four digits only you know'], [ShieldCheck, 'Verify with your BVN or NIN', 'A code is sent to your WhatsApp'], [Landmark, 'Get your account number', 'Ready to receive naira']]
+            : [[KeyRound, 'Create your payments PIN', 'Four digits only you know'], [ShieldCheck, 'Verify your identity', 'A few quick steps with your ID'], [Landmark, 'Get your account details', 'They appear here once approved']]
           ).map(([Icon, t, d], i) => {
             const I = Icon as typeof KeyRound
             return (

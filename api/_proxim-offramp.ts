@@ -14,6 +14,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 import { readFiatPockets } from './_proxim-balance.js'
+import { nairaMarkupBps, withMarkup } from './_nan-fees.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const BANK_CODE = /^[A-Za-z0-9]{3,16}$/
@@ -304,13 +305,14 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
 
     try {
       // No userId: Proxim returns an Arc address to fund, and nothing is debited from anyone's Proxim wallet.
-      const r = await proximRequest<{
+      // NAN's fee (0.6% of the naira the bank receives, at most N1,000) rides on the order as Proxim's markup.
+      const r = await withMarkup(nairaMarkupBps(estNgn), (markupBps) => proximRequest<{
         orderId?: string; mode?: string; sandbox?: boolean; status?: string
         fundingAddress?: string; fundingChain?: string; fundingAmountUsdc?: number | string; estimatedNgn?: number; rate?: number
       }>('/offramp/bank-transfer', {
         method: 'POST',
-        body: { amountUsdc, bankCode: institution, accountNumber: account, accountName: finalName, narration: memo || 'NAN payout' },
-      })
+        body: { amountUsdc, bankCode: institution, accountNumber: account, accountName: finalName, narration: memo || 'NAN payout', ...(markupBps ? { markupBps } : {}) },
+      }))
       const p = r.data
       const sandbox = p.sandbox === true || proximEnvironment() === 'test'
       const fundAmount = Number(p.fundingAmountUsdc)
@@ -428,11 +430,12 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
   const memo = String(a.memo ?? '').replace(/[^\w .,'-]/g, '').slice(0, 40)
 
   try {
-    const r = await proximRequest<{ orderId?: string; mode?: string; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
+    // NAN's fee (0.6% of the naira the bank receives, at most N1,000) rides on the payout as Proxim's markup.
+    const r = await withMarkup(nairaMarkupBps(estNgn), (markupBps, sfx) => proximRequest<{ orderId?: string; mode?: string; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
       method: 'POST',
-      idempotencyKey: `ngn_nan_${a.userId}_${a.attempt}`,
-      body: { userId: a.userId, pin: a.pin, amountUsdc, bankCode: a.institution, accountNumber: a.account, accountName: finalName, narration: memo || 'NAN payout', ...(a.autoConvert === true ? { autoConvert: true } : {}) },
-    })
+      idempotencyKey: `ngn_nan_${a.userId}_${a.attempt}${sfx}`,
+      body: { userId: a.userId, pin: a.pin, amountUsdc, bankCode: a.institution, accountNumber: a.account, accountName: finalName, narration: memo || 'NAN payout', ...(a.autoConvert === true ? { autoConvert: true } : {}), ...(markupBps ? { markupBps } : {}) },
+    }))
     const p = r.data
     if (!p.orderId || !ORDER_ID.test(p.orderId)) { console.warn('[proxim-offramp] custodial payout without an order id'); return bad(502, 'We could not confirm the payout. Check History before trying again.') }
     // "awaiting_funding" means Proxim did NOT take the money from the balance (for example the PIN was not applied). Never show that as paid.
@@ -579,11 +582,12 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
     // One smart payout route. The rail is named from where the naira sits, never left on "auto", which could fall through to the person's USDC.
     const preferRail = where.known && amountNgn > where.va && amountNgn <= where.global ? 'global_held_fiat' : 'naira_virtual_account'
     const narration = String(a.memo ?? '').replace(/[^\w .,'#-]/g, '').slice(0, 80)
-    const r = await proximRequest<Record<string, unknown>>('/payouts/naira', {
+    // NAN's fee (0.6% of the naira, at most N1,000) rides on the payout as Proxim's markup.
+    const r = await withMarkup(nairaMarkupBps(amountNgn), (markupBps, sfx) => proximRequest<Record<string, unknown>>('/payouts/naira', {
       method: 'POST',
-      idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}`,
-      body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, accountName: finalName, preferRail, pin: a.pin, ...(narration ? { narration } : {}) },
-    })
+      idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}${sfx}`,
+      body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, accountName: finalName, preferRail, pin: a.pin, ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) },
+    }))
     const p = r.data
     const inner = p.withdrawal && typeof p.withdrawal === 'object' ? p.withdrawal as Record<string, unknown> : p.payout && typeof p.payout === 'object' ? p.payout as Record<string, unknown> : p
     // A reply that says it did not work is never shown as paid.

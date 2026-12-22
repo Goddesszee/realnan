@@ -7,7 +7,8 @@ import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { attemptIsOpen, callCustomer, money, newAttemptId } from '../../lib/proxim-customer'
 import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
-import { PinInput } from './PinInput'
+import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
+import { SuccessSplash } from '../ui/SuccessSplash'
 import { useWalletFunding } from './useWalletFunding'
 
 export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) {
@@ -46,23 +47,39 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
   )
 }
 
-export function NewCardSheet({ address, arc, onDone }: { address: string; arc: string; onDone: () => void }) {
+/** What Proxim's card quote says. `creationFeeUsd` is $1.25 for a reusable card and $0 for a single-use one; `userTotalUsd` is everything the person pays. */
+interface CardQuote { creationFeeUsd?: number; feeUsd?: number; userTotalUsd?: number; totalDebitUsd?: number }
+const firstNumber = (...v: Array<number | string | undefined>): number | undefined => { for (const x of v) { if (x !== undefined && x !== null && x !== '' && Number.isFinite(Number(x))) return Number(x) } return undefined }
+
+interface IssuedCard { cardId?: string; last4?: string; cardName?: string }
+
+/** Makes a new card. When it is made, a success screen shows it and offers its details, so the person can use it to pay straight away. */
+export function NewCardSheet({ address, arc, pinMode, onDone }: { address: string; arc: string; pinMode: CardPinMode; onDone: (made?: { cardId?: string; showDetails?: boolean }) => void }) {
   const ensureFunded = useWalletFunding(address, arc)
   const [progress, setProgress] = useState('')
   const [form, setForm] = useState({ amount: '', name: '', pin: '', type: 'virtual' as 'virtual' | 'disposable' })
-  const [fee, setFee] = useState<{ feeUsd?: number; totalDebitUsd?: number } | null>(null)
+  const [fee, setFee] = useState<CardQuote | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [made, setMade] = useState<{ cardId?: string; last4?: string; name: string; loaded: number; single: boolean } | null>(null)
 
   useEffect(() => {
     const amt = Number(form.amount)
     const t = setTimeout(() => {
       if (!(amt >= 1)) { setFee(null); return }
-      callCustomer<{ quote?: { feeUsd?: number; totalDebitUsd?: number } }>(address, 'card-quote', { amountUsd: amt, kind: 'issue', cardType: form.type })
+      callCustomer<{ quote?: CardQuote }>(address, 'card-quote', { amountUsd: amt, kind: 'issue', cardType: form.type })
         .then(r => setFee(r.quote ?? null)).catch(() => setFee(null))
     }, 400)
     return () => clearTimeout(t)
   }, [address, form.amount, form.type])
+
+  /** What the person pays: the card's load plus its creation cost. Never less than the load, even when the quote leaves a figure out. */
+  const creationCost = fee ? firstNumber(fee.creationFeeUsd, fee.feeUsd) : undefined
+  const totalPay = (amt: number): number | undefined => {
+    if (!(amt >= 1) || !fee) return undefined
+    // Proxim's own total ($4.50 for a $3 reusable card: load, creation cost and load fee). Without one, the load plus the creation cost is the least it can be.
+    return firstNumber(fee.userTotalUsd, fee.totalDebitUsd) ?? Math.round((amt + (creationCost ?? 0)) * 100) / 100
+  }
 
   const attempt = useRef('')
   const go = async () => {
@@ -71,18 +88,27 @@ export function NewCardSheet({ address, arc, onDone }: { address: string; arc: s
     try {
       // The card is paid from the card wallet. If it holds less than the card needs, the rest comes from the person's own wallet first.
       const amt = Number(form.amount)
-      await ensureFunded(fee?.totalDebitUsd ?? Math.ceil((amt * 1.05 + 0.5) * 100) / 100, setProgress)
+      await ensureFunded(totalPay(amt) ?? Math.ceil((amt * 1.05 + 0.5) * 100) / 100, setProgress)
       setProgress('Creating your card…')
-      await callCustomer(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin, attemptId: attempt.current })
+      const r = await callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, ...(pinMode === 'owner' ? { pin: form.pin } : {}), attemptId: attempt.current })
       attempt.current = ''
-      toast.success('Card created')
-      onDone()
+      setMade({ cardId: r.card?.cardId ?? r.cardId, last4: r.card?.last4 ?? r.last4, name: form.name.trim(), loaded: amt, single: form.type === 'disposable' })
     } catch (e) {
       // No answer (timeout): keep the same reference so a retry cannot make a second card. A clear answer means nothing was made.
       if (!attemptIsOpen(e)) attempt.current = ''
       setError(errText(e))
     }
     setBusy(false); setProgress('')
+  }
+  if (made) {
+    return (
+      <SuccessSplash
+        title={made.single ? 'Single-use card created' : 'Card created'} amount={money(made.loaded)} detail="Your card is ready. Open its details to pay online or in a shop."
+        rows={[...(made.name ? [['Name', made.name] as [string, string]] : []), ...(made.last4 ? [['Card', `•••• ${made.last4}`] as [string, string]] : []), ['Loaded', money(made.loaded)]]}
+        secondary={{ label: 'View card details', onClick: () => onDone({ cardId: made.cardId, showDetails: true }) }}
+        onDone={() => onDone({ cardId: made.cardId })} doneLabel="Done"
+      />
+    )
   }
   return (
     <div>
@@ -95,15 +121,15 @@ export function NewCardSheet({ address, arc, onDone }: { address: string; arc: s
       </div>
       <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />
       <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder="Amount to load in USD" aria-label="Amount" style={field} />
-      <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label="Your PIN" />
+      {pinMode === 'owner' && <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label="Business account PIN" length={4} exact />}
       <div style={{ marginBottom: 12 }}>
-        <Line k="Card creation cost" v={fee ? money(fee.feeUsd) : '-'} />
+        <Line k="Card creation cost" v={creationCost !== undefined ? money(creationCost) : '-'} />
         <Line k="Loaded on the card" v={Number(form.amount) >= 1 ? money(Number(form.amount)) : '-'} />
-        <Line k="Total you pay" v={fee ? money(fee.totalDebitUsd) : '-'} />
+        <Line k="Total you pay" v={totalPay(Number(form.amount)) !== undefined ? money(totalPay(Number(form.amount))) : '-'} />
         {!fee && <div style={{ fontSize: 12.5, color: T2, marginTop: 4 }}>Enter at least $1 to see the cost.</div>}
       </div>
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
-      <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= 1) || form.pin.length < 6}>{busy ? 'Creating…' : 'Create card'}</Btn>
+      <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= 1) || form.pin.length < cardPinLength(pinMode)}>{busy ? 'Creating…' : 'Create card'}</Btn>
     </div>
   )
 }

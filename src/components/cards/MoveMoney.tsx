@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { attemptIsOpen, callCustomer, money, newAttemptId, type AccountKind } from '../../lib/proxim-customer'
 import { Btn, Err, F, GREEN, T2, TEXT, errText, field, label } from './ui'
-import { PinInput } from './PinInput'
+import { PinInput, PIN_LENGTH } from './PinInput'
 
 export function MoveMoney({ address, kind, onDone }: { address: string; kind: AccountKind; onDone: () => void }) {
   const [amount, setAmount] = useState('')
@@ -40,7 +40,7 @@ export function MoveMoney({ address, kind, onDone }: { address: string; kind: Ac
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0.00" aria-label="Amount in dollars" style={{ ...field, fontSize: 22, fontWeight: 700 }} />
       <PinInput value={pin} onChange={setPin} label={`Enter your ${kind} account PIN`} />
       {error && <Err text={error} />}
-      <Btn onClick={() => void go()} disabled={busy || !valid || pin.length < 6}>{busy ? 'Moving…' : `Move to ${to}`}</Btn>
+      <Btn onClick={() => void go()} disabled={busy || !valid || pin.length < PIN_LENGTH}>{busy ? 'Moving…' : `Move to ${to}`}</Btn>
     </div>
   )
 }

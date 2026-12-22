@@ -125,7 +125,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
       <div style={{ marginTop: 12 }}><PinInput value={pin} onChange={setPin} label="Payments PIN" /></div>
       {error && <Err text={error} />}
       {waiting && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />Converting, then sending…</div>}
-      <Btn onClick={() => void go()} disabled={busy || !valid || pin.length !== PIN_LENGTH}>{busy ? 'Converting…' : 'Convert'}</Btn>
+      <Btn onClick={() => void go()} disabled={busy || !valid || pin.length < PIN_LENGTH}>{busy ? 'Converting…' : 'Convert'}</Btn>
     </div>
   )
 }

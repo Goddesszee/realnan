@@ -369,7 +369,7 @@ function SendFlow({ address }: { address: string }) {
         {stage === 'review' && order.network !== 'ngn' && <div style={{ fontSize: 13, color: T2, margin: '0 2px 12px' }}>You confirm the payment in your wallet. USDC is taken from your wallet on Arc.</div>}
         {error && <Err text={error} />}
         {stage === 'paying' && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress || 'Paying the bank…'}</div>}
-        <Btn onClick={() => void pay()} disabled={busy || stage === 'paying' || (order.network === 'ngn' && pin.length !== PIN_LENGTH)}>{stage === 'paying' ? 'Paying…' : `Pay ₦${fmt(parseFloat(order.naira), 0)}`}</Btn>
+        <Btn onClick={() => void pay()} disabled={busy || stage === 'paying' || (order.network === 'ngn' && pin.length < PIN_LENGTH)}>{stage === 'paying' ? 'Paying…' : `Pay ₦${fmt(parseFloat(order.naira), 0)}`}</Btn>
         <div style={{ height: 10 }} />
         <Btn ghost onClick={() => setStage('amount')} disabled={stage === 'paying'}>Back</Btn>
       </div>

@@ -217,7 +217,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
             {short && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>Your NAN balance has ${fmt(bal?.arc ?? 0)}.</div>}
             <PinInput value={pin} onChange={setPin} label="Payments PIN" />
             {error && <Err text={error} />}
-            <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || short || !/^\d{6}$/.test(pin)}>{busy ? 'Sending…' : `Withdraw to ${chain}`}</Btn>
+            <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || short || !/^\d{4,6}$/.test(pin)}>{busy ? 'Sending…' : `Withdraw to ${chain}`}</Btn>
           </Card>
           <p style={{ fontSize: 12.5, color: T3, lineHeight: 1.5 }}>Double-check the address and network. A withdrawal to the wrong address cannot be reversed.</p>
         </>

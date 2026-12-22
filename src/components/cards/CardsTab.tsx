@@ -10,6 +10,7 @@ import { Sheet } from './Sheet'
 import { FundSheet, NewCardSheet } from './WalletSheets'
 import { DevicesList } from './DevicesList'
 import { Err, F, MONO, T2, T3, TEXT, errText } from './ui'
+import type { CardPinMode } from './PinInput'
 
 type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund'
 const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Unload card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money' }
@@ -27,6 +28,8 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const [balance, setBalance] = useState<number | null>(null)
   const [cards, setCards] = useState<VirtualCard[] | null>(null)
   const [index, setIndex] = useState(0)
+  /** Which PIN card actions need: the owner's four-digit Proxim PIN, or none for a customer wallet. Until it is known, none is asked for. */
+  const [pinMode, setPinMode] = useState<CardPinMode>('none')
   const [error, setError] = useState('')
   /** Cards need the person's own identity check first. */
   const [needsVerify, setNeedsVerify] = useState(false)
@@ -34,11 +37,12 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const [busy, setBusy] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<VirtualCard[]> => {
     callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => setBalance(null))
-    try { setCards((await callCustomer<{ cards?: VirtualCard[] }>(address, 'cards')).cards ?? []); setError(''); setNeedsVerify(false) } catch (e) {
+    try { const r = await callCustomer<{ cards?: VirtualCard[]; pinMode?: CardPinMode }>(address, 'cards'); const l = r.cards ?? []; setPinMode(r.pinMode === 'owner' ? 'owner' : 'none'); setCards(l); setError(''); setNeedsVerify(false); return l } catch (e) {
       setCards([])
       if (e instanceof CustomerError && e.code === 'kyc_required') { setNeedsVerify(true); setError('') } else setError(errText(e))
+      return []
     }
   }, [address])
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
@@ -47,6 +51,17 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const card = list[Math.min(index, Math.max(0, list.length - 1))]
   const frozen = (c?: VirtualCard) => /block|freez|frozen/i.test(c?.status ?? '')
   const done = () => { setOpen(null); void load() }
+  /** A card was just made: show it (the new one is picked when it can be told apart), and open its details when asked. */
+  const madeCard = (made?: { cardId?: string; showDetails?: boolean }) => {
+    setOpen(null)
+    void load().then(l => {
+      const at = made?.cardId ? l.findIndex(c => c.cardId === made.cardId) : -1
+      const pick = at >= 0 ? at : Math.max(0, l.length - 1)
+      setIndex(pick)
+      scroller.current?.scrollTo({ left: (scroller.current.clientWidth || 0) * pick })
+      if (made?.showDetails && l.length) setOpen('details')
+    })
+  }
   /** A new card needs the identity check first: send the person there instead of showing a form that cannot work. */
   const newCard = () => { if (needsVerify) useAppStore.getState().setActiveView('verify'); else setOpen('new') }
 
@@ -127,12 +142,12 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
       {open && (
         <Sheet title={TITLES[open]} onClose={() => setOpen(null)}>
-          {open === 'details' && card && <DetailsSheet address={address} card={card} />}
-          {open === 'topup' && card && <TopUpSheet address={address} arc={arc} card={card} onDone={done} />}
-          {open === 'unload' && card && <UnloadSheet address={address} card={card} onDone={done} />}
+          {open === 'details' && card && <DetailsSheet address={address} card={card} pinMode={pinMode} />}
+          {open === 'topup' && card && <TopUpSheet address={address} arc={arc} card={card} pinMode={pinMode} onDone={done} />}
+          {open === 'unload' && card && <UnloadSheet address={address} card={card} pinMode={pinMode} onDone={done} />}
           {open === 'history' && card && <HistorySheet address={address} card={card} />}
           {open === 'close' && card && <CloseSheet address={address} card={card} onDone={() => { setIndex(0); done() }} />}
-          {open === 'new' && <NewCardSheet address={address} arc={arc} onDone={done} />}
+          {open === 'new' && <NewCardSheet address={address} arc={arc} pinMode={pinMode} onDone={madeCard} />}
           {open === 'fund' && <FundSheet arc={arc} onDone={() => { setOpen(null); setTimeout(() => { void load() }, 8000) }} />}
         </Sheet>
       )}

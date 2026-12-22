@@ -5,8 +5,10 @@ import { haptic } from '../../hooks/useHaptics'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
-export function SuccessSplash({ title, amount, detail, rows, onDone, doneLabel = 'Done' }: {
+export function SuccessSplash({ title, amount, detail, rows, onDone, doneLabel = 'Done', secondary }: {
   title: string; amount?: string; detail?: string; rows?: Array<[string, string]>; onDone: () => void; doneLabel?: string
+  /** An optional button above Done, for example saving a receipt. */
+  secondary?: { label: string; onClick: () => void }
 }) {
   useEffect(() => { haptic('success') }, [])
   return (
@@ -38,8 +40,14 @@ export function SuccessSplash({ title, amount, detail, rows, onDone, doneLabel =
           ))}
         </motion.div>
       )}
+      {secondary && (
+        <motion.button initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.85, duration: 0.4 }} onClick={secondary.onClick}
+          style={{ position: 'relative', marginTop: 24, width: '100%', maxWidth: 340, minHeight: 48, borderRadius: 24, border: '1.5px solid rgba(255,255,255,0.7)', cursor: 'pointer', background: 'transparent', color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 700 }}>
+          {secondary.label}
+        </motion.button>
+      )}
       <motion.button initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.9, duration: 0.4 }} onClick={onDone}
-        style={{ position: 'relative', marginTop: 30, width: '100%', maxWidth: 340, minHeight: 54, borderRadius: 27, border: 'none', cursor: 'pointer', background: '#fff', color: '#0B5BE0', fontFamily: F, fontSize: 16, fontWeight: 700 }}>
+        style={{ position: 'relative', marginTop: secondary ? 12 : 30, width: '100%', maxWidth: 340, minHeight: 54, borderRadius: 27, border: 'none', cursor: 'pointer', background: '#fff', color: '#0B5BE0', fontFamily: F, fontSize: 16, fontWeight: 700 }}>
         {doneLabel}
       </motion.button>
     </motion.div>

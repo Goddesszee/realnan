@@ -12,6 +12,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
+import { nairaMarkupBps, withMarkup } from './_nan-fees.js'
 
 const ORDER_ID = /^[A-Za-z0-9_:-]{1,128}$/
 const envNum = (name: string, fallback: number) => { const n = Number(process.env[name]); return Number.isFinite(n) && n > 0 ? n : fallback }
@@ -124,10 +125,11 @@ export async function createAccountOnramp(a: { address: string; userId: number |
   if (amountNgn > MAX_NGN()) return { ok: false, status: 400, code: 'amount_too_large', error: `The largest amount for one transfer is ₦${MAX_NGN().toLocaleString('en')}.` }
   if (!(await allow(`acct:${String(a.userId)}`, 10, 3600))) return { ok: false, status: 429, code: 'rate_limited', error: 'Too many requests. Please try again later.' }
   try {
-    const r = await proximRequest<{
+    // NAN's fee (0.6% of the naira, at most N1,000) rides on the order as Proxim's markup.
+    const r = await withMarkup(nairaMarkupBps(amountNgn), (markupBps) => proximRequest<{
       orderId?: string; status?: string; estimatedUsdc?: number; rate?: number
       virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; amountNgn?: number; expiresAt?: string }
-    }>('/onramp/bank-transfer', { method: 'POST', body: { userId: a.userId, amountNgn, ...(a.recipientAddress ? { recipientAddress: a.recipientAddress } : {}) } })
+    }>('/onramp/bank-transfer', { method: 'POST', body: { userId: a.userId, amountNgn, ...(a.recipientAddress ? { recipientAddress: a.recipientAddress } : {}), ...(markupBps ? { markupBps } : {}) } }))
     const d = r.data, va = d.virtualAccount
     if (!d.orderId || !ORDER_ID.test(d.orderId) || !va?.accountNumber) return { ok: false, status: 502, code: 'bad_partner_reply', error: 'The payment partner sent an unexpected answer. Please try again.' }
     const now = Date.now()

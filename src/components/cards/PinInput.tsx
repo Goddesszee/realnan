@@ -3,7 +3,9 @@ import { useId, useRef, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { BDR, BLUE, F, SURF2, T3, TEXT } from './ui'
 
-export const PIN_LENGTH = 6
+/** Every PIN is four digits. Wallets made earlier may still hold a six-digit one, so a box that asks for an existing PIN takes up to six. */
+export const PIN_LENGTH = 4
+const LEGACY_MAX = 6
 
 interface Props {
   value: string
@@ -13,15 +15,20 @@ interface Props {
   kind?: 'new' | 'current'
   autoFocus?: boolean
   ok?: boolean
+  /** The fewest digits a PIN has. */
+  length?: number
+  /** Allow exactly `length` digits and no more (choosing a new PIN, or the owner's Proxim PIN). Otherwise up to six are accepted for older six-digit PINs. */
+  exact?: boolean
 }
 
-export function PinInput({ value, onChange, label, kind = 'current', autoFocus, ok }: Props) {
+export function PinInput({ value, onChange, label, kind = 'current', autoFocus, ok, length = PIN_LENGTH, exact }: Props) {
   const id = useId()
   const ref = useRef<HTMLInputElement>(null)
   const [focus, setFocus] = useState(false)
   const [show, setShow] = useState(false)
-  // A wallet PIN is always exactly six digits.
-  const slots = PIN_LENGTH
+  const max = exact || kind === 'new' ? length : LEGACY_MAX
+  // Four slots; a longer, older PIN grows the row as it is typed.
+  const slots = Math.min(max, Math.max(length, value.length))
   return (
     <div style={{ marginBottom: 12, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
@@ -52,9 +59,9 @@ export function PinInput({ value, onChange, label, kind = 'current', autoFocus, 
         </div>
         <input
           ref={ref} id={id} data-pin value={value} autoFocus={autoFocus}
-          onChange={e => onChange(e.target.value.replace(/\D/g, '').slice(0, PIN_LENGTH))}
+          onChange={e => onChange(e.target.value.replace(/\D/g, '').slice(0, max))}
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-          type="password" inputMode="numeric" pattern="[0-9]*" maxLength={PIN_LENGTH}
+          type="password" inputMode="numeric" pattern="[0-9]*" maxLength={max}
           autoComplete={kind === 'new' ? 'new-password' : 'off'} aria-label={label}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, fontSize: 16, cursor: 'text' }}
         />
@@ -62,3 +69,7 @@ export function PinInput({ value, onChange, label, kind = 'current', autoFocus, 
     </div>
   )
 }
+
+/** Which PIN a card call needs. "owner": the business owner's Proxim account, a four-digit PIN. "none": a customer wallet, which carries no PIN. */
+export type CardPinMode = 'owner' | 'none'
+export const cardPinLength = (mode: CardPinMode): number => (mode === 'owner' ? 4 : 0)

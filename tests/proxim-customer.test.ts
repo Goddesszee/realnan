@@ -15,7 +15,7 @@ const fakeKv = {
   lrange: async () => [],
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
-const { handleProximCustomer, normaliseLinked } = await import('../api/_proxim-customer')
+const { handleProximCustomer, normaliseLinked, linkOwnerWallet } = await import('../api/_proxim-customer')
 
 const realFetch = globalThis.fetch
 const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
@@ -35,6 +35,7 @@ beforeEach(() => {
     if (url.endsWith('/global/payouts/quote')) return json({ success: true, quote: { quoteId: 'q1', totalDebitUsd: 74.35, transferFeeUsd: 7.37, transferAmountUsd: 66.98 } })
     if (url.endsWith('/wallets')) return json({ success: true, userId: -777, addresses: { arc: ARC } }, 201)
     if (url.endsWith('/global/cards/-777')) return json({ success: true, cards: [{ cardId: 'card_mine', last4: '4242', status: 'active', availableUsd: 5 }] })
+    if (url.endsWith('/global/cards/-2430174323')) return json({ success: true, cards: [{ cardId: 'card_owner', last4: '1111', status: 'active', availableUsd: 5 }] })
     if (url.endsWith('/details')) return pinStatus === 200 ? json({ success: true, card: { cardId: 'card_mine', number: '4111111111111111', cvv: '123' } }) : json({ success: false, code: 'invalid_pin', error: 'bad pin' }, 401)
     return json({ success: true })
   }) as unknown as typeof fetch
@@ -45,16 +46,19 @@ function call(body: Record<string, unknown>) {
   const res = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
   return handleProximCustomer({ method: 'POST', body, headers: {} } as never, res as never).then(() => res)
 }
-const activate = async () => (await call({ action: 'activate', address: ME, pin: '482910' })).body?.token as string
+const activate = async () => (await call({ action: 'activate', address: ME, pin: '4829' })).body?.token as string
 
 test('activate makes a wallet with the chosen PIN, returns a token once, and refuses a second activation', async () => {
-  const r = await call({ action: 'activate', address: ME, pin: '482910' })
+  const r = await call({ action: 'activate', address: ME, pin: '4829' })
   expect(r.code).toBe(200)
   expect(String(r.body?.token)).toMatch(/^[a-f0-9]{64}$/)
-  expect(calls.find(c => c.url.endsWith('/wallets'))?.body).toMatchObject({ pin: '482910' })
+  expect(calls.find(c => c.url.endsWith('/wallets'))?.body).toMatchObject({ pin: '4829' })
   expect(JSON.stringify([...store.values()])).not.toContain(String(r.body?.token))
-  expect((await call({ action: 'activate', address: ME, pin: '111111' })).code).toBe(409)
+  expect((await call({ action: 'activate', address: ME, pin: '1111' })).code).toBe(409)
   expect((await call({ action: 'activate', address: OTHER, pin: '12' })).code).toBe(400)
+  // a new PIN is exactly four digits
+  expect((await call({ action: 'activate', address: OTHER, pin: '482910' })).code).toBe(400)
+  expect((await call({ action: 'activate', address: OTHER, pin: '48291' })).code).toBe(400)
 })
 
 test('every other action needs the right address and token', async () => {
@@ -71,14 +75,38 @@ test('the user id comes from the server, never from the browser', async () => {
   expect(calls.at(-1)?.url).toContain('/global/cards/-777')
 })
 
-test('card actions on a card that is not yours are refused on a live key, and a wrong PIN says so', async () => {
+test('card actions on a card that is not yours are refused on a live key', async () => {
   const token = await activate()
   expect((await call({ action: 'card-freeze', address: ME, token, cardId: 'card_someone_else' })).code).toBe(404)
-  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '482910' })).code).toBe(200)
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine' })).code).toBe(200)
+})
+
+test('a customer wallet sends no PIN on card details, issue or top-up, whatever the browser sends, and a refusal is not blamed on the PIN', async () => {
+  const token = await activate()
+  expect((await call({ action: 'cards', address: ME, token })).body?.pinMode).toBe('none')
+  await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '482910' })
+  expect(calls.filter(c => c.url.endsWith('/details')).at(-1)?.body).toEqual({ userId: -777 })
+  await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'b'.repeat(20), pin: '482910' })
+  expect(calls.filter(c => c.url.endsWith('/global/cards/issue')).at(-1)?.body).toEqual({ userId: -777, cardType: 'virtual', loadAmountUsd: 3 })
+  await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'c'.repeat(20), pin: '482910' })
+  expect(calls.filter(c => c.url.endsWith('/topup')).at(-1)?.body).toEqual({ userId: -777, amountUsd: 5 })
   pinStatus = 401
-  const bad = await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '000000' })
+  const bad = await call({ action: 'card-details', address: ME, token, cardId: 'card_mine' })
+  expect(bad.code).toBe(503); expect(bad.body?.code).not.toBe('wrong_pin')
+})
+
+test('the business owner account uses its four-digit Proxim PIN on card details, issue and top-up', async () => {
+  const { token } = await linkOwnerWallet(fakeKv as never, ME, -2430174323)
+  expect((await call({ action: 'cards', address: ME, token })).body?.pinMode).toBe('owner')
+  // no PIN is refused before Proxim hears about it
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_owner' })).code).toBe(400)
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_owner', pin: '1234' })).code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/details')).at(-1)?.body).toEqual({ userId: -2430174323, pin: '1234' })
+  await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'd'.repeat(20), pin: '1234' })
+  expect(calls.filter(c => c.url.endsWith('/global/cards/issue')).at(-1)?.body).toMatchObject({ userId: -2430174323, pin: '1234' })
+  pinStatus = 401
+  const bad = await call({ action: 'card-details', address: ME, token, cardId: 'card_owner', pin: '0000' })
   expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
-  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: 'abc' })).code).toBe(400)
 })
 
 test('a refused API key on a non-PIN action is not blamed on the PIN', async () => {
@@ -182,16 +210,16 @@ test('setup accepts a wallet reply with a string id, a nested wallet, or address
     }) as unknown as typeof fetch
   }
   withReply({ success: true, userId: '-104281', addresses: { arc: ARC } })
-  expect((await call({ action: 'activate', address: ME, pin: '482910' })).code).toBe(200)
+  expect((await call({ action: 'activate', address: ME, pin: '4829' })).code).toBe(200)
   store.clear()
   withReply({ success: true, wallet: { userId: -104282, addresses: { arc: ARC } } })
-  expect((await call({ action: 'activate', address: ME, pin: '482910' })).code).toBe(200)
+  expect((await call({ action: 'activate', address: ME, pin: '4829' })).code).toBe(200)
   store.clear()
   withReply({ success: true, userId: -104283 }, { success: true, addresses: { arc: ARC } })
-  expect((await call({ action: 'activate', address: ME, pin: '482910' })).code).toBe(200)
+  expect((await call({ action: 'activate', address: ME, pin: '4829' })).code).toBe(200)
   store.clear()
   withReply({ success: true, nothing: 1 })
-  expect((await call({ action: 'activate', address: ME, pin: '482910' })).code).toBe(502)
+  expect((await call({ action: 'activate', address: ME, pin: '4829' })).code).toBe(502)
 })
 
 test('setup works when Proxim creates the wallet without any deposit address', async () => {
@@ -201,7 +229,7 @@ test('setup works when Proxim creates the wallet without any deposit address', a
     if (u.includes('/addresses')) return new Response(JSON.stringify({ success: false, error: 'not available' }), { status: 404, headers: { 'content-type': 'application/json' } })
     return new Response(JSON.stringify({ success: true, userId: -5001, username: 'nan_x', pin: undefined }), { status: 201, headers: { 'content-type': 'application/json' } })
   }) as unknown as typeof fetch
-  const r = await call({ action: 'activate', address: ME, pin: '482910' })
+  const r = await call({ action: 'activate', address: ME, pin: '4829' })
   expect(r.code).toBe(200)
   expect(r.body?.arcAddress).toBe('')
   const token = String(r.body?.token)
@@ -209,9 +237,9 @@ test('setup works when Proxim creates the wallet without any deposit address', a
   expect(me.code).toBe(200)
 })
 
-test('a PIN must be six digits, and a wallet name taken by another key is retried under a new name', async () => {
+test('a PIN must be four digits, and a wallet name taken by another key is retried under a new name', async () => {
   store.clear()
-  expect((await call({ action: 'activate', address: ME, pin: '1234' })).body?.code).toBe('bad_pin')
+  expect((await call({ action: 'activate', address: ME, pin: '123456' })).body?.code).toBe('bad_pin')
   const names: string[] = []
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     const u = String(url)
@@ -223,7 +251,7 @@ test('a PIN must be six digits, and a wallet name taken by another key is retrie
     }
     return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } })
   }) as unknown as typeof fetch
-  const r = await call({ action: 'activate', address: ME, pin: '482910' })
+  const r = await call({ action: 'activate', address: ME, pin: '4829' })
   expect(r.code).toBe(200)
   expect(names.length).toBe(2)
   expect(names[1]).toBe(names[0] + '_2')
@@ -235,7 +263,7 @@ test('setup keeps a text wallet id exactly as Proxim sent it', async () => {
     if (String(url).endsWith('/wallets')) return new Response(JSON.stringify({ success: true, userId: 'wal_8f3A92', username: 'nan_x', addresses: { arc: ARC, solana: 'S', near: 'N', robinhood: ARC } }), { status: 201, headers: { 'content-type': 'application/json' } })
     return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } })
   }) as unknown as typeof fetch
-  const r = await call({ action: 'activate', address: ME, pin: '482910' })
+  const r = await call({ action: 'activate', address: ME, pin: '4829' })
   expect(r.code).toBe(200)
   expect(r.body?.arcAddress).toBe(ARC)
 })
@@ -250,7 +278,7 @@ test('a wallet with a text id is switched to the numeric id Proxim names in a ba
     if (u.includes('/wallets/wal_8f3A92kxq/balance')) return new Response(JSON.stringify({ success: true, userId: -104281, totalUsdc: 0, arcUsdc: 0 }), { status: 200, headers: { 'content-type': 'application/json' } })
     return new Response(JSON.stringify({ success: true, status: 'none' }), { status: 200, headers: { 'content-type': 'application/json' } })
   }) as unknown as typeof fetch
-  const a = await call({ action: 'activate', address: ME, pin: '482910' })
+  const a = await call({ action: 'activate', address: ME, pin: '4829' })
   const token = String(a.body?.token)
   await call({ action: 'naira-kyc-resend', address: ME, token })
   const resend = seen.filter(u => u.includes('/naira/kyc/resend-otp'))
@@ -274,7 +302,7 @@ test('a wallet with a text id is resolved to its numeric id by asking Proxim for
     if (u.includes('/naira/kyc/status/')) { statusUrls.push(u); return u.endsWith('/-104281') ? json({ success: true, verified: false }) : json({ success: false, code: 'not_found', error: 'wallet not found' }, 404) }
     return json({ success: true })
   }) as unknown as typeof fetch
-  const a = await call({ action: 'activate', address: ME, pin: '482910' })
+  const a = await call({ action: 'activate', address: ME, pin: '4829' })
   const r = await call({ action: 'naira-status', address: ME, token: String(a.body?.token) })
   expect(r.code).toBe(200)
   expect(statusUrls.at(-1)?.endsWith('/naira/kyc/status/-104281')).toBe(true)
@@ -314,7 +342,7 @@ test('a wallet id sent as "-2430174323.0" is the number -2430174323, for new and
     if (u.endsWith('/naira/kyc/status/-2430174323')) return json({ success: true, verified: false })
     return json({ success: false, code: 'http_404', error: 'User wallet not found' }, 404)
   }) as unknown as typeof fetch
-  const a = await call({ action: 'activate', address: ME, pin: '482910' })
+  const a = await call({ action: 'activate', address: ME, pin: '4829' })
   const token = String(a.body?.token)
   expect((await call({ action: 'naira-status', address: ME, token })).code).toBe(200)
   // A record saved earlier with the text form is repaired on the next call.
@@ -458,7 +486,7 @@ test('the balance counts only USDC that is on Arc as spendable and reports the r
     if (u.includes('/balance')) return json({ success: true, totalUsdc: 8, arcUsdc: 5, arcEurc: 1.5, solanaSplUsdc: 2, pendingBridgeUsdc: 1 })
     return json({ success: true })
   }) as unknown as typeof fetch
-  const a = await call({ action: 'activate', address: ME, pin: '482910' })
+  const a = await call({ action: 'activate', address: ME, pin: '4829' })
   const token = String(a.body?.token)
   const r = await call({ action: 'balance', address: ME, token })
   expect(r.body?.arcUsdc).toBe(5)
@@ -513,7 +541,7 @@ test('a new device signs a one-time message, gets its own code, and every device
   const { privateKeyToAccount, generatePrivateKey } = await import('viem/accounts')
   const owner = privateKeyToAccount(generatePrivateKey())
   const addr = owner.address
-  const first = (await call({ action: 'activate', address: addr, pin: '482910' })).body?.token as string
+  const first = (await call({ action: 'activate', address: addr, pin: '4829' })).body?.token as string
   // Another device with no code cannot get in.
   expect((await call({ action: 'me', address: addr, token: 'a'.repeat(64) })).code).toBe(401)
 

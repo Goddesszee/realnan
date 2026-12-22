@@ -70,3 +70,29 @@ export function readWalletTransactions(raw: unknown): WalletTx[] {
   }
   return out
 }
+
+/**
+ * The dedicated naira account's own history (GET /naira/virtual-account/:id/transactions). Proxim's unified history can leave these deposits out, which is how a naira
+ * deposit showed in the balance and nowhere in History. Rows have no direction word, so they are deposits unless they say otherwise; the currency is naira.
+ */
+export function readNairaVaTransactions(raw: unknown): WalletTx[] {
+  const list = Array.isArray(raw) ? raw : isObj(raw) ? [raw.transactions, raw.items, raw.data, raw.history, raw.deposits].find(Array.isArray) ?? [] : []
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
+  const out: WalletTx[] = []
+  for (const e of (list as unknown[]).slice(0, 100)) {
+    if (!isObj(e)) continue
+    const id = text(e.id) || text(e.transactionId) || text(e.reference) || text(e.sessionId) || text(e.sessionID)
+    const at = text(e.createdAt) || text(e.created_at) || text(e.paidAt) || text(e.settledAt) || text(e.date) || text(e.timestamp)
+    const amount = Math.abs(Number(e.amountNgn ?? e.amount ?? e.sourceAmount))
+    const dir = `${text(e.direction)} ${text(e.type)} ${text(e.kind)}`.toLowerCase()
+    const kind: 'credit' | 'debit' = /out|debit|payout|withdraw|sent|send|spend|fee/.test(dir) ? 'debit' : 'credit'
+    const cur = text(e.currency || e.sourceCurrency).toUpperCase()
+    if (!id || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(amount) || amount <= 0 || (cur && cur !== 'NGN')) continue
+    out.push({
+      id, code: 'NGN', at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: text(e.status) || 'completed',
+      note: text(e.narration) || text(e.description) || (kind === 'credit' ? 'Naira deposit' : 'Naira payout'),
+      from: text(e.senderName) || text(e.sender_name) || text(e.counterparty) || text(e.payerName) || '',
+    })
+  }
+  return out
+}
