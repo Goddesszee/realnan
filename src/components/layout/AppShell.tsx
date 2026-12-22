@@ -10,7 +10,7 @@ import {
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
 
-const BUSINESS_VIEWS = ['more', 'invoices', 'payroll', 'safe-sale', 'recurring', 'gateway', 'accounts']
+const BUSINESS_VIEWS = ['more', 'business-account', 'invoices', 'payroll', 'safe-sale', 'recurring', 'gateway', 'accounts']
 const BLUE_HEADER_VIEWS = ['home', 'cards', 'more', 'invoices', 'payroll', 'safe-sale', 'recurring', 'gateway', 'accounts', 'converter', 'agent-wallet']
 import { useAppStore } from '../../store/appStore'
 import { useEscrowAlerts } from '../../hooks/useEscrowAlerts'

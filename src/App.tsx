@@ -62,6 +62,7 @@ const TradePage  = lazyWithReload('trade', () => import('./components/pages/Trad
 
 // Pages people open less often load on demand, so the first screen opens faster.
 const InvoicePage = lazyWithReload('invoicePage', () => import('./components/pages/InvoicePage').then(m => ({ default: m.InvoicePage })))
+const BusinessAccountPage = lazyWithReload('businessAccountPage', () => import('./components/pages/BusinessAccountPage').then(m => ({ default: m.BusinessAccountPage })))
 const BatchPayrollPage = lazyWithReload('batchPayrollPage', () => import('./components/pages/BatchPayrollPage').then(m => ({ default: m.BatchPayrollPage })))
 const SafeSalePage = lazyWithReload('safeSalePage', () => import('./components/pages/SafeSalePage').then(m => ({ default: m.SafeSalePage })))
 const AgentPage = lazyWithReload('agentPage', () => import('./components/pages/AgentPage').then(m => ({ default: m.AgentPage })))
@@ -396,6 +397,7 @@ export default function App() {
         {activeView === 'referral' && <ReferralPage />}
         {activeView === 'invoices' && <InvoicePage />}
         {activeView === 'payroll' && <BatchPayrollPage />}
+        {activeView === 'business-account' && <BusinessAccountPage />}
         {activeView === 'safe-sale' && <SafeSalePage />}
         {activeView === 'more' && <MorePage />}
         {activeView === 'terms' && <TermsPage />}

@@ -1,5 +1,5 @@
 import type { ElementType } from 'react'
-import { CalendarSync, ChevronRight, HandCoins, Layers, ReceiptText, ShieldCheck } from 'lucide-react'
+import { Briefcase, CalendarSync, ChevronRight, HandCoins, Layers, ReceiptText, ShieldCheck } from 'lucide-react'
 import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -16,6 +16,7 @@ const TOOLS: Item[] = [
 
 /** Everything else is one tidy list with dividers. */
 const LIST: Item[] = [
+  { view: 'business-account', label: 'Business account', sub: 'Company balance, verification and bank accounts', Icon: Briefcase },
   { view: 'recurring', label: 'Recurring payments', sub: 'Pay on a schedule', Icon: CalendarSync },
   { view: 'gateway', label: 'Gateway', sub: 'Move money across networks', Icon: Layers },
 ]

@@ -64,3 +64,10 @@ If any answer is no, the recommended model still holds but the business flow nar
 - Transfer history is kept per account (orders carry `kind: "business"`). Linked and owner accounts never apply to a business account.
 - Daily payout limits are still counted per wallet address, so both accounts share one daily allowance.
 - Still to confirm with Proxim (the questions above): the exact KYB body for a customer, whether a director already on a personal check is refused, and the monthly account charge.
+
+## Update (22 Dec 2026): business account lives in the Business section
+
+- The Personal | Business switch is removed from every screen. Add money, Send to bank, Accounts, Cards, Send abroad and Other networks are personal only.
+- The business account is opened and run in More > Business account: open with its own PIN, company check (KYB), bank accounts, balance, and moving money between the two accounts (either direction).
+- The open account is kept in memory only. It is business only while that page is open.
+- Not available for the business account for now: sending to a bank, cards and sending abroad (they were only reachable through the switch).

@@ -7,11 +7,10 @@ import { CardsTab } from './CardsTab'
 import { LockedCards } from './Locked'
 import { Setup } from './Setup'
 import { useCustomer } from './useCustomer'
-import { AccountSwitch } from './AccountSwitch'
 import { Err, F, T3 } from './ui'
 
 export function CardsPage() {
-  const { address, kind, setKind, state, arc, error, ready } = useCustomer()
+  const { address, state, arc, error, ready } = useCustomer()
   const [setupOpen, setSetupOpen] = useState(false)
   const C = useNanTheme()
 
@@ -24,8 +23,6 @@ export function CardsPage() {
         </div>
       </div>
       <div style={{ position: 'relative', marginTop: -24, padding: '14px 16px 24px', background: C.isDark ? C.bg : '#F1F4F9', borderRadius: '28px 28px 0 0' }}>
-      {(state === 'ready' || state === 'business-setup') && address && <AccountSwitch kind={kind} onChange={setKind} />}
-      {state === 'business-setup' && address && <Setup address={address} kind="business" onDone={a => ready(a)} />}
       {state === 'loading' && <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
       {state === 'ready' && <CardsTab address={address} arc={arc} />}
       {(state === 'off' || state === 'locked' || state === 'setup') && !setupOpen && (

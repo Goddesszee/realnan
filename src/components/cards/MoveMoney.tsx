@@ -19,7 +19,7 @@ export function MoveMoney({ address, kind, onDone }: { address: string; kind: Ac
   const go = async () => {
     setBusy(true); setError('')
     try {
-      await callCustomer(address, 'move', { amountUsdc: n, pin, attemptId: attempt.current })
+      await callCustomer(address, 'move', { amountUsdc: n, pin, attemptId: attempt.current, accountKind: kind })
       setSent(n); setPin(''); attempt.current = newAttemptId(); onDone()
     } catch (e) {
       setPin('')

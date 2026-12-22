@@ -4,17 +4,9 @@ import { Check } from 'lucide-react'
 import { callCustomer, type NairaStatus } from '../../lib/proxim-customer'
 import { clearCodeSession, loadCodeSession, saveCodeSession } from '../../lib/kyc-draft'
 import { notifyNairaReady } from '../../lib/notify'
-import { useAccountKind } from '../../hooks/useAccountKind'
-import { GlobalAccounts } from './GlobalAccounts'
 import { BDR, BLUE, Btn, Card, Err, F, GREEN, Line, T2, T3, errText, field, label } from './ui'
 
-/** A person gets their naira account number with a BVN or NIN. A business gets its naira account after its business check, like its other accounts. */
 export function NairaAccount({ address, onChanged }: { address: string; onChanged?: () => void }) {
-  const [kind] = useAccountKind(address)
-  return kind === 'business' ? <GlobalAccounts address={address} currency="NGN" onChanged={onChanged} compact /> : <PersonalNaira address={address} onChanged={onChanged} />
-}
-
-function PersonalNaira({ address, onChanged }: { address: string; onChanged?: () => void }) {
   const [st, setSt] = useState<NairaStatus | null>(null)
   const [idType, setIdType] = useState<'BVN' | 'NIN'>('BVN')
   const [idNumber, setIdNumber] = useState('')

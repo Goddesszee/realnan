@@ -23,13 +23,17 @@ export interface NairaStatus {
   virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; status?: string; balanceNgn?: number }
 }
 
-/** A person can have a personal and a business account on one NAN wallet. Which one is open is kept on this device only. */
+/**
+ * A person can have a personal and a business account on one NAN wallet. Every screen is personal, except the Business account page, which sets
+ * the business account while it is open and puts personal back when it closes. The choice is kept in memory only, never stored, so a reload
+ * always starts on the personal account.
+ */
 export type AccountKind = 'personal' | 'business'
-const KIND_KEY = 'nan_account_kind'
+const openKind = new Map<string, AccountKind>()
 const kindListeners = new Set<() => void>()
-export const getKind = (address: string): AccountKind => { try { return localStorage.getItem(`${KIND_KEY}:${address.toLowerCase()}`) === 'business' ? 'business' : 'personal' } catch { return 'personal' } }
+export const getKind = (address: string): AccountKind => openKind.get(address.toLowerCase()) ?? 'personal'
 export const setKind = (address: string, kind: AccountKind) => {
-  try { if (kind === 'business') localStorage.setItem(`${KIND_KEY}:${address.toLowerCase()}`, 'business'); else localStorage.removeItem(`${KIND_KEY}:${address.toLowerCase()}`) } catch { /* private mode */ }
+  if (kind === 'business') openKind.set(address.toLowerCase(), 'business'); else openKind.delete(address.toLowerCase())
   kindListeners.forEach(l => l())
 }
 export const subscribeKind = (l: () => void) => { kindListeners.add(l); return () => { kindListeners.delete(l) } }
@@ -82,7 +86,7 @@ export async function fetchCustomerStatus(): Promise<CustomerStatus> {
 
 /** Creates the Proxim wallet with the person's chosen PIN and keeps the device token. Returns the wallet's Arc address. */
 export async function activateCustomer(address: string, pin: string): Promise<string> {
-  const j = await callCustomer<{ token: string; arcAddress: string }>(address, 'activate', { pin })
+  const j = await callCustomer<{ token: string; arcAddress: string }>(address, 'activate', { pin, accountKind: 'personal' })
   setToken(address, j.token)
   return j.arcAddress
 }

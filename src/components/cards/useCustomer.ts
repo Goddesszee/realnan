@@ -39,5 +39,5 @@ export function useCustomer() {
   }, [address, kind])
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
 
-  return { address, kind, setKind, state, offReason, arc, error, ready: (a: string) => { setArc(a); setState('ready') } }
+  return { address, kind, setKind, state, offReason, arc, error, reload: load, ready: (a: string) => { setArc(a); setState('ready') } }
 }
