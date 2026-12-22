@@ -16,7 +16,8 @@ export function FiatConvertTab() {
   try { address = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
   const prox = useProximAccounts(address, 'personal')
   const eur = useFxRate('EUR'), gbp = useFxRate('GBP'), cad = useFxRate('CAD'), aed = useFxRate('AED'), ngn = useFxRate('NGN')
-  const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, EUR: eur, GBP: gbp, CAD: cad, AED: aed, NGN: ngn }), [eur, gbp, cad, aed, ngn])
+  const kes = useFxRate('KES'), ghs = useFxRate('GHS'), tzs = useFxRate('TZS'), mxn = useFxRate('MXN')
+  const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, EUR: eur, GBP: gbp, CAD: cad, AED: aed, NGN: ngn, KES: kes, GHS: ghs, TZS: tzs, MXN: mxn }), [eur, gbp, cad, aed, ngn, kes, ghs, tzs, mxn])
   // Every currency, the ones with money first. Proxim's held figures when it sends them, else each account's balance.
   const rows = BANK_CURRENCIES.map(code => ({ code, amount: prox.fiatHeld[code] ?? prox.held[code] ?? 0 })).sort((a, b) => b.amount - a.amount)
 

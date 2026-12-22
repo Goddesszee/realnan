@@ -91,7 +91,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       {approved && !wantCur && (
         <div style={{ marginBottom: 6 }}>
           <div style={{ fontSize: 13, color: T3, marginBottom: 8 }}>{(st?.accounts ?? []).length === 0 ? (business ? 'Your business is verified. Open an account:' : 'You are verified. Open an account:') : 'Open another account:'}</div>
-          {(business ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED']).filter(c => !(st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === c)).map(c => (
+          {(business ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']).filter(c => !(st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === c)).map(c => (
             <div key={c} style={{ marginBottom: 8 }}><Btn ghost onClick={() => void openAccount(c)} disabled={busy}>{busy ? 'Opening…' : `Open ${c} account`}</Btn></div>
           ))}
         </div>

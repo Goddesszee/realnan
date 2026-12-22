@@ -6,7 +6,7 @@ export interface Acct { code: string; title: string; balance?: number; rows: Arr
   pending?: boolean }
 
 const rows = (pairs: Array<[string, string | undefined]>): Array<[string, string]> => pairs.filter((p): p is [string, string] => !!p[1])
-const TITLES: Record<string, string> = { NGN: 'Naira', USD: 'US dollar', GBP: 'Pound', EUR: 'Euro', CAD: 'Canadian dollar', AED: 'Dirham' }
+const TITLES: Record<string, string> = { NGN: 'Naira', USD: 'US dollar', GBP: 'Pound', EUR: 'Euro', CAD: 'Canadian dollar', AED: 'Dirham', KES: 'Kenyan shilling', GHS: 'Ghana cedi', TZS: 'Tanzanian shilling', MXN: 'Mexican peso' }
 
 export function buildAccounts(naira: NairaStatus | null, global: GlobalAccount[]): Acct[] {
   const out: Acct[] = []

@@ -800,7 +800,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const currency = str(b.currency, 3).toUpperCase()
         // NGN is left out on purpose: the naira account is its own flow, and Proxim warns against two NGN accounts for one person.
         // A company has no BVN, so its NGN account is opened here after its business check. A person's NGN comes from the naira flow.
-        if (!(kind === 'business' ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED']).includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
+        if (!(kind === 'business' ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']).includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`ga:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         // The business owner's wallet opens accounts on the owner's own approved Proxim account, so no second verification is asked.
         const linked = await loadLinkedFor(address, kind)
@@ -952,7 +952,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const rawAmt = typeof b.amountMajor === 'number' ? String(b.amountMajor) : str(b.amountMajor, 20)
         if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
         if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
-        if (currency && !['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
+        if (currency && !['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN', 'KES', 'GHS', 'TZS', 'MXN'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (rawAmt && (!/^\d{1,9}(\.\d{1,2})?$/.test(rawAmt) || !(Number(rawAmt) > 0))) return fail(res, 400, 'bad_request', 'Enter an amount.')
         if (rawAmt && !currency) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`cv:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')

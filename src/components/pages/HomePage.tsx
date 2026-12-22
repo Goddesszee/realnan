@@ -125,7 +125,8 @@ export function HomePage() {
 
   // What the bank accounts hold, in each account's own currency.
   const eurPerUsd = useFxRate('EUR'), gbpPerUsd = useFxRate('GBP'), cadPerUsd = useFxRate('CAD'), aedPerUsd = useFxRate('AED')
-  const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd])
+  const kesPerUsd = useFxRate('KES'), ghsPerUsd = useFxRate('GHS'), tzsPerUsd = useFxRate('TZS'), mxnPerUsd = useFxRate('MXN')
+  const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd, KES: kesPerUsd, GHS: ghsPerUsd, TZS: tzsPerUsd, MXN: mxnPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd, kesPerUsd, ghsPerUsd, tzsPerUsd, mxnPerUsd])
   const heldUsd = Object.entries(prox.held).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   // The naira held in the person's naira account, as Proxim reports it. It is never made up from a dollar balance, so naira is only ever counted once.
   const vaNgn = prox.portfolio?.nairaVaBalanceNgn

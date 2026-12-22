@@ -5,8 +5,9 @@ import { useAccountKind } from './useAccountKind'
 import { buildAccounts, type Acct } from '../components/cards/accounts-model'
 
 /** Every currency the bank accounts support, in the order the strip shows them. */
-export const BANK_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN'] as const
-export const BANK_TITLES: Record<string, string> = { NGN: 'Naira', USD: 'US dollar', EUR: 'Euro', GBP: 'Pound', CAD: 'Canadian dollar', AED: 'Dirham' }
+/** Every currency Proxim opens a receiving account in. */
+export const BANK_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN', 'KES', 'GHS', 'TZS', 'MXN'] as const
+export const BANK_TITLES: Record<string, string> = { NGN: 'Naira', USD: 'US dollar', EUR: 'Euro', GBP: 'Pound', CAD: 'Canadian dollar', AED: 'Dirham', KES: 'Kenyan shilling', GHS: 'Ghana cedi', TZS: 'Tanzanian shilling', MXN: 'Mexican peso' }
 
 /** Proxim's unified portfolio for one account: totals, on-chain coins, held fiat and every pocket. Anything Proxim did not send is missing. */
 export interface Portfolio {
