@@ -14,6 +14,8 @@ export function useProximAccounts(address: string) {
   const [verified, setVerified] = useState(false)
   /** Dollars held in the Proxim balance (where naira and global deposits land). Null until it has been read. */
   const [balanceUsd, setBalanceUsd] = useState<number | null>(null)
+  /** Euro coin held in the Proxim balance. */
+  const [balanceEurc, setBalanceEurc] = useState(0)
   /** What each account holds in its own currency, when Proxim reports it (for example { NGN: 1013 }). */
   const [held, setHeld] = useState<Record<string, number>>({})
   /** True when the last read of the balance failed, so a missing figure is not mistaken for zero. */
@@ -48,9 +50,9 @@ export function useProximAccounts(address: string) {
     const read = async () => {
       const s = await fetchCustomerStatus()
       if (!on || !s.configured || !getToken(address)) return
-      const r = await callCustomer<{ arcUsdc?: number; byCurrency?: Record<string, number> }>(address, 'balance').catch(() => null)
+      const r = await callCustomer<{ arcUsdc?: number; eurc?: number; byCurrency?: Record<string, number> }>(address, 'balance').catch(() => null)
       if (!on) return
-      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setHeld(r.byCurrency ?? {}); setBalanceFailed(false) } else setBalanceFailed(true)
+      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setHeld(r.byCurrency ?? {}); setBalanceFailed(false) } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
     const id = setInterval(() => { void read() }, 20_000)
@@ -61,5 +63,5 @@ export function useProximAccounts(address: string) {
     return () => { on = false; clearTimeout(t); clearInterval(id); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
   }, [address, tick])
 
-  return { byCode, live, verified, balanceUsd, held, balanceFailed, reload: () => setTick(t => t + 1) }
+  return { byCode, live, verified, balanceUsd, balanceEurc, held, balanceFailed, reload: () => setTick(t => t + 1) }
 }

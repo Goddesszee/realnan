@@ -128,7 +128,8 @@ export function HomePage() {
   const heldUsd = Object.entries(prox.held).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   const nairaBalance = prox.held.NGN ?? (prox.balanceUsd !== null && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined)
   // The dollar bank balance and the per-account figures describe the same money, so the larger one counts, never both added.
-  const bankUsd = Math.max(prox.balanceUsd ?? 0, heldUsd)
+  const eurcUsd = eurPerUsd ? prox.balanceEurc / eurPerUsd : 0
+  const bankUsd = Math.max((prox.balanceUsd ?? 0) + eurcUsd, heldUsd)
 
   const walletUsdNum = Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
@@ -356,9 +357,12 @@ export function HomePage() {
               { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
               { symbol: 'USDT', name: 'Tether', amount: portfolio.byToken.USDT.quantity, prefix: '$' },
             ]}
-            unified={totalLocalNumber
-              ? { symbol: currencySymbol(localCcy.code), amount: totalLocalNumber, note: `≈ $${displayTotal} USD` }
-              : { symbol: '$', amount: displayTotal }}
+            unified={{
+              ...(totalLocalNumber
+                ? { symbol: currencySymbol(localCcy.code), amount: totalLocalNumber, note: `≈ $${displayTotal} USD` }
+                : { symbol: '$', amount: displayTotal }),
+              parts: [['Wallets', money(Number.isFinite(walletUsdNum) ? walletUsdNum : 0)], ['Bank balance', money(bankUsd)]],
+            }}
             nairaBalance={nairaBalance}
             amounts={prox.held}
             bankFailed={prox.balanceFailed}

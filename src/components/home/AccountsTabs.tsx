@@ -19,7 +19,7 @@ interface Props {
   onOpenAccount: (code: string) => void
   stables: StableRow[]
   /** Everything the person holds (wallets and bank balance) in the display currency. */
-  unified: { symbol: string; amount: string; note?: string }
+  unified: { symbol: string; amount: string; note?: string; /** What the total is made of, as label and amount. */ parts?: Array<[string, string]> }
   /** The naira value of the bank balance, used when the naira account does not report its own figure. */
   nairaBalance?: number
   /** What each account holds in its own currency, when Proxim reports it. */
@@ -91,6 +91,15 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
         </div>
         <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.2, color: C.text, ...NUM }}>{isLoading ? '…' : mask(`${unified.symbol}${unified.amount}`)}</div>
         {unified.note && <div style={{ fontSize: 13, color: C.t2, marginTop: 2, ...NUM }}>{isLoading ? '' : mask(unified.note)}</div>}
+        {unified.parts && !isLoading && (
+          <div style={{ marginTop: 10, borderTop: `1px solid ${C.bdr}` }}>
+            {unified.parts.map(([k, v]) => (
+              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', fontSize: 14, color: C.t2 }}>
+                <span>{k}</span><span style={{ color: C.text, fontWeight: 600, ...NUM }}>{mask(v)}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div style={{ fontSize: 12, color: bankFailed ? C.red : C.t3, marginTop: 6 }}>{bankFailed ? 'Your bank balance could not be read, so it is not in this total. Tap Refresh to try again.' : 'Your wallets and bank balance together.'}</div>
       </div>
       <div role="tablist" aria-label="Account type" style={{ display: 'flex', gap: 10, marginBottom: 18 }}>

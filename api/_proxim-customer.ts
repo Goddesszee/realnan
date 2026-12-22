@@ -342,7 +342,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'balance': {
         // Read the account the deposits actually land in: for a wallet using the owner's business account (accounts pulled from it), that is the
         // business account, the same one cards and payouts already use. Reading the wallet's own empty account here showed zero.
-        const r = await get<{ totalUsdc?: number; arcUsdc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number }>(`/wallets/${gid}/balance`)
+        const r = await get<{ totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number }>(`/wallets/${gid}/balance`)
         // Each account can also hold its own balance (for example the naira account): read those too, from the owner's accounts or this wallet's own.
         const lkb = await loadLinked(address)
         const acc = lkb?.ownerUserId
@@ -355,7 +355,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         for (const a of acc?.global ?? []) { const code = String(a.currency); if (typeof a.balance === 'number' && byCurrency[code] === undefined) byCurrency[code] = a.balance }
         // The naira account's own figure wins over a global NGN entry, so one account is never counted twice.
         if (typeof acc?.naira?.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
-        return res.status(200).json({ success: true, arcUsdc: Number(r.arcUsdc ?? r.totalUsdc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency })
+        // Every dollar Proxim lists for the account: the reported total, or the parts added up if that is larger. Euro coin is sent apart.
+        const usdc = Math.max(Number(r.totalUsdc ?? 0), Number(r.arcUsdc ?? 0) + Number(r.solanaSplUsdc ?? 0) + Number(r.pendingBridgeUsdc ?? 0))
+        return res.status(200).json({ success: true, arcUsdc: usdc, eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency })
       }
 
       // naira: identity (BVN / NIN) and the dedicated account
