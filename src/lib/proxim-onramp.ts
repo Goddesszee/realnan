@@ -31,7 +31,7 @@ async function call<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number }
   if (!r.ok || j.success === false) {
-    const e = new OnrampError(j.error ?? `Request failed (${r.status})`)
+    const e = new OnrampError(cleanMessage(j.error ?? `Request failed (${r.status})`))
     e.code = j.code
     e.retryAfterSeconds = j.retryAfterSeconds
     throw e
@@ -52,6 +52,7 @@ export async function fetchOnrampStatus(): Promise<ProximOnrampStatus> {
 }
 
 import { callCustomer } from './proxim-customer'
+import { cleanMessage } from './clean-error'
 
 /** A one-time naira transfer that Proxim credits to the person's own NAN account. */
 export const createOnrampOrder = async (address: string, amountNgn: number): Promise<ProximOnrampOrder> =>

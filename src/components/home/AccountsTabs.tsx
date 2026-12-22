@@ -1,3 +1,4 @@
+import { UnlockPrompt } from '../cards/UnlockPrompt'
 import { useState, type ReactNode } from 'react'
 import { Banknote, ChevronRight, Coins, Gift, Layers } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
@@ -88,6 +89,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
 
   return (
     <div style={{ fontFamily: F }}>
+      <UnlockPrompt onUnlocked={() => onRefresh?.()} />
       {balanceFailed && (
         <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, padding: '10px 14px', borderRadius: 14, background: C.surf, border: `1px solid ${C.bdr}`, fontSize: 13, color: C.red }}>
           <span>Your bank balances could not be read, so they may show as zero.{balanceError ? <span style={{ display: 'block', fontSize: 11.5, opacity: 0.8, marginTop: 2 }}>Reason: {balanceError.replace(/_/g, ' ')}</span> : null}</span>

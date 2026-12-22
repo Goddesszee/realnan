@@ -12,6 +12,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { FIAT_CODES, readFiatBalances, readFiatPockets, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
+import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
@@ -27,7 +28,7 @@ const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
 /** The partner's wallet id. It is a number on some replies and text on others, so both are kept as they came. */
-interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind }
+interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** Devices added after the first one: each has its own code. */ devices?: Device[]; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
 // A wallet made with a sandbox key does not exist for the live key (Proxim isolates them), so each mode keeps its own records.
@@ -57,12 +58,12 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
   }
   // A person who already has a Proxim identity can prove it with an email code instead of starting over.
   if (err.status === 409 && (err.code === 'identity_already_exists' || err.canLinkWithOtp)) {
-    return fail(res, 409, 'identity_already_exists', 'This identity already exists at Proxim. Link it with the code sent to your email.', { canLinkWithOtp: err.canLinkWithOtp !== false })
+    return fail(res, 409, 'identity_already_exists', 'This identity already exists. Link it with the code sent to your email.', { canLinkWithOtp: err.canLinkWithOtp !== false })
   }
   if (err.status === 401) {
     // Proxim answers 401 for a wrong wallet PIN. On any other action it means our own key was refused.
     // A wallet linked to the business owner's own Proxim account is spent with that account's PIN (set on Proxim), not a NAN PIN.
-    if (pinAction) return fail(res, 401, 'wrong_pin', ownerLinked ? 'That PIN is not right. This wallet is linked to your business Proxim account, so enter your Proxim account PIN.' : 'That PIN is not right.')
+    if (pinAction) return fail(res, 401, 'wrong_pin', ownerLinked ? 'That PIN is not right. This wallet is linked to your business account, so enter your business account PIN.' : 'That PIN is not right.')
     console.warn(`[proxim-customer] 401 ${err.code}: ${err.message}`)
     return fail(res, 503, err.code, 'This feature is temporarily unavailable. Please try again later.')
   }
@@ -278,8 +279,9 @@ async function authenticate(address: string, token: string, kind: Kind = 'person
   // An older "owner link" pointed this wallet at a business account. NAN keeps every person as their own customer, so such a link is dropped
   // and the person simply sets up normally.
   if (kind === 'personal' && c.externalId === 'owner') { const kv = getRedis(); if (kv) await kv.del(ckey(address)); return null }
-  const a = Buffer.from(sha(token)), b = Buffer.from(c.tokenHash)
-  return a.length === b.length && crypto.timingSafeEqual(a, b) ? c : null
+  // The business account is opened with the same devices as the personal one, so its devices are the personal account's.
+  const primary = kind === 'business' ? ((await load(address, 'personal')) ?? c) : c
+  return deviceFor(primary, token) ? c : null
 }
 
 /** What Proxim says about the owner's own account: the naira check and the business check. Used only for an owner-linked wallet. */
@@ -381,6 +383,30 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     } catch (e) { return proximFail(res, e) }
   }
 
+  // ── a new device: prove the wallet is yours, get this device's own code ──
+  if (action === 'device-challenge' || action === 'device-unlock') {
+    if (!(await allow(`${action}:${address.toLowerCase()}`, 12, 600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again in a few minutes.')
+    const pc = await load(address)
+    if (!pc) return fail(res, 404, 'not_set_up', 'Set up your wallet to continue.')
+    const chKey = `proxim:cust:dch:${proximEnvironment()}:${address.toLowerCase()}`
+    if (action === 'device-challenge') {
+      const nonce = crypto.randomBytes(16).toString('hex')
+      await kv.set(chKey, nonce, { ex: 300 })
+      return res.status(200).json({ success: true, message: deviceMessage(address, nonce) })
+    }
+    const nonce = await kv.get<unknown>(chKey)
+    if (typeof nonce !== 'string' || !nonce) return fail(res, 400, 'challenge_expired', 'That took too long. Please try again.')
+    const proof = isObj(b.proof) ? b.proof : {}
+    if (!(await verifyOwnership(address, deviceMessage(address, nonce), proof))) return fail(res, 401, 'proof_failed', 'We could not confirm this wallet is yours. Sign in with the same account and try again.')
+    await kv.del(chKey)
+    const token = crypto.randomBytes(32).toString('hex')
+    const label = str(b.label, 40).replace(/[^\w .'()-]/g, '') || 'New device'
+    const device: Device = { id: crypto.randomBytes(6).toString('hex'), hash: shaOf(token), label, at: Date.now() }
+    pc.devices = [...(pc.devices ?? []), device].slice(-(MAX_DEVICES - 1))
+    await kv.set(ckey(address), JSON.stringify(pc))
+    return res.status(200).json({ success: true, token })
+  }
+
   // ── everything below needs address + device token ──
   const c = await authenticate(address, str(b.token, 64), kind)
   if (!c) {
@@ -407,6 +433,23 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'changes': {
         const seen = async (id: number | string) => Number(await kv.get(`proxim:changed:${id}`).catch(() => 0)) || 0
         return res.status(200).json({ success: true, at: Math.max(await seen(uid), await seen(gid)) })
+      }
+      case 'device-list': {
+        const pc = (await load(address)) ?? c
+        const mine = deviceFor(kind === 'business' ? pc : c, str(b.token, 64))
+        return res.status(200).json({ success: true, devices: devicesOf(pc).map(d => ({ id: d.id, label: d.label, at: d.at, current: d.id === mine?.id })) })
+      }
+      case 'device-remove': {
+        const pc = await load(address)
+        if (!pc) return fail(res, 404, 'not_set_up', 'Set up your wallet to continue.')
+        const id = str(b.deviceId, 24)
+        const all = devicesOf(pc)
+        if (!all.some(d => d.id === id)) return fail(res, 404, 'not_found', 'We could not find that device.')
+        if (all.length <= 1) return fail(res, 400, 'last_device', 'This is your only device. Add another before removing it.')
+        if (id === 'first') pc.tokenHash = ''
+        else pc.devices = (pc.devices ?? []).filter(d => d.id !== id)
+        await kv.set(ckey(address), JSON.stringify(pc))
+        return res.status(200).json({ success: true })
       }
       case 'me': {
         // A wallet made without a listed deposit address gets it the first time it is needed.
@@ -524,6 +567,42 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const readOnly = r.linkedIdentity === true
         if (readOnly) await kv.set(roKey(uid), '1', { ex: 60 * 60 }).catch(() => undefined); else await kv.del(roKey(uid)).catch(() => undefined)
         return res.status(200).json({ success: true, portfolio, readOnly, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, fiatHeld, canWithdrawNgn: accountWithdrawEnabled(), transactions: transactions.slice(0, 100) })
+      }
+
+      // A read-only report of where this person's naira is, for their own screen: each place naira can be held, and what it says. It moves nothing.
+      case 'naira-check': {
+        if (!(await allow(`nck:${gid}`, 20, 600))) return fail(res, 429, 'rate_limited', 'Please wait a moment and try again.')
+        const linkedWallet = String(uid) !== String(gid)
+        const mask = (v: unknown) => (typeof v === 'string' && v.length > 4 ? `••••${v.slice(-4)}` : '')
+        const pocketsOf = (raw: unknown) => (Array.isArray(raw) ? raw : []).filter(e => isObj(e) && String(e.currency ?? '').toUpperCase() === 'NGN').map(e => plain(e))
+        const [bal, ownBal, va, glob, hist] = await Promise.all([
+          get<Record<string, unknown>>(`/wallets/${gid}/balance`).then(r => ({ ok: true as const, r }), e => ({ ok: false as const, e: e instanceof ProximError ? `${e.status} ${e.code ?? ''}`.trim() : 'failed' })),
+          linkedWallet ? get<Record<string, unknown>>(`/wallets/${uid}/balance`).catch(() => null) : Promise.resolve(null),
+          get<Record<string, unknown>>(`/naira/virtual-account/${uid}`).catch(() => null),
+          get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => null),
+          get<unknown>(`/naira/virtual-account/${uid}/transactions?limit=5`).catch(() => null),
+        ])
+        const num = (v: unknown) => (known2(v) ? Number(v) : null)
+        const known2 = (v: unknown) => v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v))
+        const acct = va && (isObj(va.virtualAccount) ? va.virtualAccount : isObj(va.account) ? va.account : va)
+        const glist = (glob?.accounts ?? []).filter(isObj).filter(a => String(a.currency ?? '').toUpperCase() === 'NGN')
+        const rows = readWalletTransactions(hist).filter(t => t.code === 'NGN').slice(0, 5)
+        return res.status(200).json({
+          success: true,
+          report: {
+            sameAccount: !linkedWallet,
+            balanceRead: bal.ok ? 'ok' : `failed (${bal.e})`,
+            balance: bal.ok ? {
+              nairaVaBalanceNgn: num(bal.r.nairaVaBalanceNgn), totalNgn: num(bal.r.totalNgn), totalUsd: num(bal.r.totalUsd), onchainUsdc: num(bal.r.onchainUsdc ?? bal.r.arcUsdc),
+              ngnPockets: pocketsOf(bal.r.fiatBalances), pocketCount: Array.isArray(bal.r.fiatBalances) ? bal.r.fiatBalances.length : null, fields: Object.keys(bal.r).slice(0, 30),
+              byAccount: plain(bal.r.byAccount),
+            } : null,
+            ownAccount: ownBal ? { nairaVaBalanceNgn: num(ownBal.nairaVaBalanceNgn), ngnPockets: pocketsOf(ownBal.fiatBalances) } : null,
+            nairaAccount: acct && isObj(acct) ? { exists: typeof acct.accountNumber === 'string', number: mask(acct.accountNumber), bank: typeof acct.bankName === 'string' ? acct.bankName.slice(0, 40) : '', balanceNgn: num(acct.balanceNgn ?? acct.balance), status: typeof acct.status === 'string' ? acct.status.slice(0, 30) : '' } : null,
+            globalNgnAccounts: glist.map(a => ({ number: mask(a.accountNumber ?? a.account_number), status: typeof a.status === 'string' ? a.status.slice(0, 30) : '', balance: num(a.balance) })),
+            recentNairaHistory: rows.map(t => ({ at: t.at.slice(0, 16), kind: t.kind, amount: t.amount, status: t.status })),
+          },
+        })
       }
 
       // naira: identity (BVN / NIN) and the dedicated account
@@ -666,7 +745,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'link-start': {
         if (kind === 'business') return fail(res, 400, 'bad_request', 'This is only for your personal account.')
         const email = str(b.email, 120)
-        if (!/^\S+@\S+\.\S+$/.test(email)) return fail(res, 400, 'bad_request', 'Enter the email you use on Proxim.')
+        if (!/^\S+@\S+\.\S+$/.test(email)) return fail(res, 400, 'bad_request', 'Enter the email on your other account.')
         if (!(await allow(`lk:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         const r = await post<Record<string, unknown>>('/kyc/link/start', { email, customerUserId: uid })
         // The email can belong to the business owner's own account: Proxim then returns the accounts straight away.

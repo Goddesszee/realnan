@@ -27,7 +27,7 @@ type Guard = (req: Request, res: Response, next: NextFunction) => void
  * so it goes back as 502 with `upstreamStatus: 401`; the browser's admin session logic must not treat it as expiry.
  */
 export function sendProximError(res: Response, e: unknown) {
-  const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', 'Unexpected error while calling Proxim.')
+  const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', 'Unexpected error while calling the payment service.')
   if (err.status === 429) {
     const wait = err.retryAfterSeconds ?? 1
     res.setHeader('Retry-After', String(wait))
@@ -166,7 +166,7 @@ export function createProximRouter(requireAdmin: Guard) {
   router.use((req, res) => {
     const path = req.path.replace(/\/+$/, '') || '/'
     const matched = RULES.find(r => r.method === req.method && r.re.test(path))
-    if (!matched) { res.status(404).json({ success: false, code: 'not_found', error: 'Unknown Proxim route.' }); return }
+    if (!matched) { res.status(404).json({ success: false, code: 'not_found', error: 'Unknown route.' }); return }
 
     const run = async () => {
       if (matched.open) {

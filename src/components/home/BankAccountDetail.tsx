@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, Copy, KeyRound, Landmark, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { NairaToUsdc } from '../ramp/NairaToUsdc'
+import { NairaCheck } from './NairaCheck'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { BankSetup } from '../cards/BankSetup'
@@ -43,6 +44,7 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged, addre
         <>
           <NairaToUsdc address={address} onActive={setOrdering} />
           {acct && !hideRest && <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '18px 2px 8px' }}>Or use your naira account number (held as naira)</div>}
+          {!hideRest && <NairaCheck address={address} />}
         </>
       )}
       {(acct || (held ?? 0) > 0) && !hideRest && (

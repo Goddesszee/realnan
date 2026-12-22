@@ -507,3 +507,47 @@ test("Proxim's own held balance wins over a stale naira account read, so a depos
   expect((r.body?.byCurrency as Record<string, number>).NGN).toBe(7500)
   expect(r.body?.fiatHeld).toEqual({ NGN: 7500 })
 })
+
+// ── a new device proves the wallet is its owner's and gets its own code ──
+test('a new device signs a one-time message, gets its own code, and every device can be removed on its own', async () => {
+  const { privateKeyToAccount, generatePrivateKey } = await import('viem/accounts')
+  const owner = privateKeyToAccount(generatePrivateKey())
+  const addr = owner.address
+  const first = (await call({ action: 'activate', address: addr, pin: '482910' })).body?.token as string
+  // Another device with no code cannot get in.
+  expect((await call({ action: 'me', address: addr, token: 'a'.repeat(64) })).code).toBe(401)
+
+  // It asks for a message, and a wrong signature is refused.
+  const ch = await call({ action: 'device-challenge', address: addr })
+  expect(ch.code).toBe(200)
+  const message = String(ch.body?.message)
+  const stranger = privateKeyToAccount(generatePrivateKey())
+  const bad = await call({ action: 'device-unlock', address: addr, proof: { type: 'signature', signature: await stranger.signMessage({ message }) }, label: 'Thief' })
+  expect(bad.code).toBe(401)
+
+  // The owner's signature is accepted, once.
+  const good = await call({ action: 'device-unlock', address: addr, proof: { type: 'signature', signature: await owner.signMessage({ message }) }, label: 'My phone' })
+  expect(good.code).toBe(200)
+  const second = String(good.body?.token)
+  expect(second).toMatch(/^[a-f0-9]{64}$/)
+  expect(JSON.stringify([...store.values()])).not.toContain(second)
+  expect((await call({ action: 'device-unlock', address: addr, proof: { type: 'signature', signature: await owner.signMessage({ message }) } })).code).toBe(400)
+
+  // Both devices work, and the list marks the one asking.
+  expect((await call({ action: 'me', address: addr, token: first })).code).toBe(200)
+  expect((await call({ action: 'me', address: addr, token: second })).code).toBe(200)
+  const list = await call({ action: 'device-list', address: addr, token: second })
+  const devices = list.body?.devices as Array<{ id: string; label: string; current: boolean }>
+  expect(devices.map(d => d.label)).toEqual(['First device', 'My phone'])
+  expect(devices.find(d => d.current)?.label).toBe('My phone')
+
+  // Removing the first device shuts it out; the second keeps working; the last one cannot be removed.
+  expect((await call({ action: 'device-remove', address: addr, token: second, deviceId: 'first' })).code).toBe(200)
+  expect((await call({ action: 'me', address: addr, token: first })).code).toBe(401)
+  expect((await call({ action: 'me', address: addr, token: second })).code).toBe(200)
+  expect((await call({ action: 'device-remove', address: addr, token: second, deviceId: devices[1].id })).code).toBe(400)
+})
+
+test('a device challenge needs a wallet that is already set up', async () => {
+  expect((await call({ action: 'device-challenge', address: OTHER })).code).toBe(404)
+})

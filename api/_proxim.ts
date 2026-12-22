@@ -106,16 +106,16 @@ function toError(status: number, body: unknown, retryAfter: number | undefined):
   const upstreamMsg = baseMsg && hint ? `${baseMsg} (${hint})` : baseMsg
   const withExtras = (err: ProximError) => { if (fields.length) err.fields = fields; if (extra.canLinkWithOtp === true) err.canLinkWithOtp = true; return err }
   if (status === 401) {
-    return new ProximError(401, upstreamCode || 'invalid_api_key', upstreamMsg || 'Proxim rejected the API key (invalid or revoked), or a wallet PIN was missing or wrong.')
+    return new ProximError(401, upstreamCode || 'invalid_api_key', upstreamMsg || 'The payment service rejected the request, or the PIN was missing or wrong.')
   }
   if (status === 403) {
-    return new ProximError(403, upstreamCode || 'forbidden', upstreamMsg || 'Proxim refused this request: missing key scope, frozen account, or verification (KYC/KYB) still required.')
+    return new ProximError(403, upstreamCode || 'forbidden', upstreamMsg || 'The payment service refused this request: the account may be frozen, or verification is still required.')
   }
   if (status === 429) {
     const wait = retryAfter ?? 1
-    return new ProximError(429, upstreamCode || 'rate_limited', upstreamMsg || `Proxim rate limit reached. Try again in ${wait}s.`, wait)
+    return new ProximError(429, upstreamCode || 'rate_limited', upstreamMsg || `Too many requests. Try again in ${wait}s.`, wait)
   }
-  return withExtras(new ProximError(status, upstreamCode || `http_${status}`, upstreamMsg || `Proxim answered with HTTP ${status}.`, retryAfter))
+  return withExtras(new ProximError(status, upstreamCode || `http_${status}`, upstreamMsg || `The payment service answered with an error (${status}).`, retryAfter))
 }
 
 /** The field names inside a `validations` list: plain strings, or objects with a field / path / name (plus an optional message). */
@@ -163,7 +163,7 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
     })
   } catch (e) {
     const timedOut = e instanceof Error && e.name === 'AbortError'
-    throw new ProximError(0, timedOut ? 'proxim_timeout' : 'proxim_unreachable', timedOut ? 'Proxim took too long to answer.' : 'Could not reach Proxim.')
+    throw new ProximError(0, timedOut ? 'proxim_timeout' : 'proxim_unreachable', timedOut ? 'The payment service took too long to answer.' : 'Could not reach the payment service.')
   } finally {
     clearTimeout(timer)
   }

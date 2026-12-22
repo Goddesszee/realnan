@@ -116,7 +116,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
       {/* Rate and fee */}
       <div style={{ margin: '14px 2px 6px', fontSize: 13.5, color: T2 }}>
         <Line k="Rate" v={rate ? `$1 = ${sym}${fmt(rate, rate > 100 ? 0 : 2)}` : 'Not available'} />
-        <Line k="Fee" v="Set by Proxim, taken at conversion" />
+        <Line k="Fee" v="Shown before you confirm" />
         <Line k="You receive" v={usdc > 0 ? `about $${fmt(usdc)} USDC` : '-'} strong />
       </div>
       {n > 0 && tooMuch && <div style={{ fontSize: 13, color: '#EF4444', margin: '4px 2px' }}>More than you can convert. The most is {sym}{fmt(maxIn)}.</div>}

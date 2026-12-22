@@ -11,6 +11,7 @@ import { callCustomer, type GlobalAccount, type NairaStatus } from '../../lib/pr
 import { buildAccounts, formatBalance, type Acct } from './accounts-model'
 import { GlobalAccounts } from './GlobalAccounts'
 import { NairaAccount } from './NairaAccount'
+import { UnlockDevice } from './UnlockDevice'
 import { Setup } from './Setup'
 import { Sheet } from './Sheet'
 import { useCustomer } from './useCustomer'
@@ -30,7 +31,7 @@ function Details({ a }: { a: Acct }) {
 export function AccountsPage() {
   const C = useNanTheme()
   const goBack = useGoBack('home')
-  const { address, state, error, ready } = useCustomer()
+  const { address, state, error, ready, reload } = useCustomer()
   const [naira, setNaira] = useState<NairaStatus | null>(null)
   const [global, setGlobal] = useState<GlobalAccount[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -92,7 +93,7 @@ export function AccountsPage() {
       <div style={{ padding: '18px 16px 110px', color: C.text }}>
         {state === 'loading' && <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Loader2 size={22} color={C.t3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
         {state === 'off' && <div style={{ fontSize: 14, color: C.t2 }}>Not available right now.</div>}
-        {state === 'locked' && <Err text="This wallet was set up on another device. Open this page there." />}
+        {state === 'locked' && <UnlockDevice onDone={reload} />}
         {error && <Err text={error} />}
         {!address && state !== 'loading' && <Err text="Sign in to use accounts." />}
         {state === 'setup' && address && (setupOpen

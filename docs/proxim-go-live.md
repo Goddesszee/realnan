@@ -38,6 +38,6 @@ What NAN uses from Proxim, and what must be set before real money moves.
 ## Known limits
 - Status words are mapped cautiously (`phaseOf` in `api/_proxim-offramp.ts`); confirm the real ones on the first live order.
 - Wallet addresses sent to the server are not signed (same as before). Fix before large volumes.
-- Card and account access is tied to the device that set it up; there is no recovery yet.
+- Cards and accounts open on any device: a new device proves the wallet is yours (signed message, sign-in session or passkey) and gets its own code. Devices can be removed from the Cards page.
 - Proxim's docs do not state the card network. The card shows a Mastercard mark: confirm it.
 - Removing the app's identity check means payouts are not checked by NAN. Make sure Proxim's requirements cover your compliance setup.

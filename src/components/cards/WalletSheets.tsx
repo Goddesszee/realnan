@@ -8,6 +8,7 @@ import type { WagmiEnv } from '../../lib/agent-exec'
 import { attemptIsOpen, callCustomer, money, newAttemptId } from '../../lib/proxim-customer'
 import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
 import { PinInput } from './PinInput'
+import { useWalletFunding } from './useWalletFunding'
 
 export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) {
   const { address, chainId, connector } = useAccount()
@@ -45,7 +46,9 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
   )
 }
 
-export function NewCardSheet({ address, onDone }: { address: string; onDone: () => void }) {
+export function NewCardSheet({ address, arc, onDone }: { address: string; arc: string; onDone: () => void }) {
+  const ensureFunded = useWalletFunding(address, arc)
+  const [progress, setProgress] = useState('')
   const [form, setForm] = useState({ amount: '', name: '', pin: '', type: 'virtual' as 'virtual' | 'disposable' })
   const [fee, setFee] = useState<{ feeUsd?: number; totalDebitUsd?: number } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -66,6 +69,10 @@ export function NewCardSheet({ address, onDone }: { address: string; onDone: () 
     setBusy(true); setError('')
     attempt.current = attempt.current || newAttemptId()
     try {
+      // The card is paid from the card wallet. If it holds less than the card needs, the rest comes from the person's own wallet first.
+      const amt = Number(form.amount)
+      await ensureFunded(fee?.totalDebitUsd ?? Math.ceil((amt * 1.05 + 0.5) * 100) / 100, setProgress)
+      setProgress('Creating your card…')
       await callCustomer(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin, attemptId: attempt.current })
       attempt.current = ''
       toast.success('Card created')
@@ -75,7 +82,7 @@ export function NewCardSheet({ address, onDone }: { address: string; onDone: () 
       if (!attemptIsOpen(e)) attempt.current = ''
       setError(errText(e))
     }
-    setBusy(false)
+    setBusy(false); setProgress('')
   }
   return (
     <div>
@@ -89,7 +96,13 @@ export function NewCardSheet({ address, onDone }: { address: string; onDone: () 
       <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />
       <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder="Amount to load in USD" aria-label="Amount" style={field} />
       <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label="Your PIN" />
-      {fee && <div style={{ marginBottom: 12 }}><Line k="Fee" v={money(fee.feeUsd)} /><Line k="Total" v={money(fee.totalDebitUsd)} /></div>}
+      <div style={{ marginBottom: 12 }}>
+        <Line k="Card creation cost" v={fee ? money(fee.feeUsd) : '-'} />
+        <Line k="Loaded on the card" v={Number(form.amount) >= 1 ? money(Number(form.amount)) : '-'} />
+        <Line k="Total you pay" v={fee ? money(fee.totalDebitUsd) : '-'} />
+        {!fee && <div style={{ fontSize: 12.5, color: T2, marginTop: 4 }}>Enter at least $1 to see the cost.</div>}
+      </div>
+      {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= 1) || form.pin.length < 6}>{busy ? 'Creating…' : 'Create card'}</Btn>
     </div>
   )

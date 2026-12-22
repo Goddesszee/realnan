@@ -1,4 +1,4 @@
-/** Where the person is with their Proxim wallet: not signed in, not set up, locked to another device, or ready. Shared by Cards and Accounts. */
+/** Where the person is with their wallet: not signed in, not set up, waiting to be let in on this device ('locked'), or ready. Shared by Cards and Accounts. */
 import { useCallback, useEffect, useState } from 'react'
 import { useAccount } from 'wagmi'
 import { payerAddress } from '../../lib/ramp-fund'
@@ -26,7 +26,15 @@ export function useCustomer() {
     setState('loading')
     const s = await fetchCustomerStatus()
     if (!s.configured) { setOffReason(s.reason ?? ''); setState('off'); return }
-    if (!getToken(address)) { setState('setup'); return }
+    if (!getToken(address)) {
+      // No code on this device. If the wallet is already set up elsewhere, this device can be let in; otherwise it is a fresh setup.
+      try { await callCustomer(address, 'device-challenge'); setState('locked') } catch (e) {
+        if (e instanceof CustomerError && e.code === 'not_set_up') setState('setup')
+        else if (e instanceof CustomerError && e.code === 'rate_limited') { setError(errText(e)); setState('setup') }
+        else setState('setup')
+      }
+      return
+    }
     try {
       const me = await callCustomer<{ arcAddress: string }>(address, 'me', { accountKind: kind })
       setArc(me.arcAddress); setState('ready')

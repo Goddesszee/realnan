@@ -4,13 +4,14 @@ import { Loader2 } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { themeVars } from '../../lib/theme-vars'
 import { CardsTab } from './CardsTab'
+import { UnlockDevice } from './UnlockDevice'
 import { LockedCards } from './Locked'
 import { Setup } from './Setup'
 import { useCustomer } from './useCustomer'
 import { Err, F, T3 } from './ui'
 
 export function CardsPage() {
-  const { address, state, arc, error, ready } = useCustomer()
+  const { address, state, arc, error, ready, reload } = useCustomer()
   const [setupOpen, setSetupOpen] = useState(false)
   const C = useNanTheme()
 
@@ -27,7 +28,7 @@ export function CardsPage() {
       {state === 'ready' && <CardsTab address={address} arc={arc} />}
       {(state === 'off' || state === 'locked' || state === 'setup') && !setupOpen && (
         <>
-          {state === 'locked' && <Err text="This wallet was set up on another device. Open this page there." />}
+          {state === 'locked' && <UnlockDevice onDone={reload} />}
           {error && <Err text={error} />}
           {!address && <Err text="Sign in to use cards." />}
           <LockedCards onStart={() => setSetupOpen(true)} label={state === 'off' ? 'Not available right now' : 'Get your card'} disabled={state !== 'setup' || !address} />

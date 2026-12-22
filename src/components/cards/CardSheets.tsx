@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { attemptIsOpen, callCustomer, money, newAttemptId, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { Btn, Err, F, Line, MONO, T2, T3, TEXT, errText, field } from './ui'
 import { PinInput } from './PinInput'
+import { useWalletFunding } from './useWalletFunding'
 
 interface P { address: string; card: VirtualCard }
 const pinInput = (value: string, set: (v: string) => void) => <PinInput value={value} onChange={set} label="Your PIN" />
@@ -42,7 +43,9 @@ export function DetailsSheet({ address, card }: P) {
   )
 }
 
-export function TopUpSheet({ address, card, onDone }: P & { onDone: () => void }) {
+export function TopUpSheet({ address, arc, card, onDone }: P & { arc: string; onDone: () => void }) {
+  const ensureFunded = useWalletFunding(address, arc)
+  const [progress, setProgress] = useState('')
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
   const { busy, error, run } = useRun()
@@ -52,9 +55,16 @@ export function TopUpSheet({ address, card, onDone }: P & { onDone: () => void }
       {error && <Err text={error} />}
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USD" aria-label="Amount" style={field} />
       {pinInput(pin, setPin)}
+      {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
-        try { await act(address, card, 'card-topup', { pin, amountUsd: Number(amount), attemptId: attempt.current }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e }
+        try {
+          // Top-ups come from the card wallet. If it holds less, the rest is added from the person's own wallet first.
+          const amt = Number(amount)
+          await ensureFunded(Math.ceil((amt * 1.05 + 0.25) * 100) / 100, setProgress)
+          setProgress('Topping up your card…')
+          await act(address, card, 'card-topup', { pin, amountUsd: amt, attemptId: attempt.current })
+        } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e } finally { setProgress('') }
         attempt.current = ''; toast.success('Card topped up'); onDone()
       })} disabled={busy || !(Number(amount) > 0) || pin.length < 6}>{busy ? 'Topping up…' : 'Top up'}</Btn>
     </div>

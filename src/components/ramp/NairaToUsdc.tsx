@@ -107,8 +107,8 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
       const o = await fetchOnrampOrder(order.id, address)
       setOrder(o); setCheckedAt(new Date())
       if (o.phase === 'paid') finish(o, o.amountUsdc ?? o.estimatedUsdc)
-      else if (o.checkFailed) toast.error('Could not reach Proxim. Try again in a moment.')
-      else toast.message(`Proxim says: ${(o.partnerStatus ?? 'waiting for your payment').replace(/_/g, ' ').toLowerCase()}. It has not received your naira yet.`)
+      else if (o.checkFailed) toast.error('Could not check right now. Try again in a moment.')
+      else toast.message(`Status: ${(o.partnerStatus ?? 'waiting for your payment').replace(/_/g, ' ').toLowerCase()}. It has not received your naira yet.`)
     } catch { toast.error('Could not check right now. Try again in a moment.') }
     setChecking(false)
   }, [order, address, finish, checking])
@@ -157,7 +157,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
         )}
         {open && !processing && (
           <div style={{ marginTop: 10, fontFamily: F, fontSize: 12.5, color: order.checkFailed ? '#EF4444' : T3 }}>
-            {order.checkFailed ? 'We could not reach Proxim just now. Retrying every few seconds.' : `Proxim says: ${order.partnerStatus ? order.partnerStatus.replace(/_/g, ' ').toLowerCase() : 'waiting for your payment'}.${checkedAt ? ` Checked ${checkedAt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.` : ''}`}
+            {order.checkFailed ? 'We could not check just now. Retrying every few seconds.' : `Status: ${order.partnerStatus ? order.partnerStatus.replace(/_/g, ' ').toLowerCase() : 'waiting for your payment'}.${checkedAt ? ` Checked ${checkedAt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.` : ''}`}
           </div>
         )}
         {open && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => void checkNow()} disabled={checking}>{checking ? 'Checking…' : 'Check now'}</Btn></div>}

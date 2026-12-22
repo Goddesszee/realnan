@@ -6,17 +6,18 @@ import { useState, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Setup } from '../cards/Setup'
 import { useCustomer } from '../cards/useCustomer'
+import { UnlockDevice } from '../cards/UnlockDevice'
 import { Card, Err, F, T2, T3, TEXT } from '../cards/ui'
 
 export function AccountGate({ children, wrap }: { children: (address: string, arc: string) => ReactNode; /** Puts the steps before the account is ready inside the page frame. */ wrap?: (node: ReactNode) => ReactNode }) {
   const frame = (node: ReactNode) => (wrap ? wrap(node) : node)
-  const { address, state, offReason, arc, error, ready } = useCustomer()
+  const { address, state, offReason, arc, error, ready, reload } = useCustomer()
   const [, setTick] = useState(0)
 
   if (state === 'loading') return frame(<div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color="var(--nan-text3)" style={{ animation: 'spin 1s linear infinite' }} /></div>)
   if (!address) return frame(<Card><div style={{ fontFamily: F, fontSize: 14, color: T2 }}>Sign in to add money or send to a bank.</div></Card>)
-  if (state === 'off') return frame(<Card><div style={{ fontFamily: F, fontSize: 15, fontWeight: 600, color: TEXT }}>Not available right now</div><div style={{ fontFamily: F, fontSize: 13, color: T3, marginTop: 4 }}>{offReason === 'no_key' ? 'The payment connection is not set up on this server (PROXIM_API_KEY is missing).' : offReason === 'no_storage' ? 'The server storage (Redis) is not connected.' : 'Bank transfers are unavailable at the moment. Please try again later.'}</div></Card>)
-  if (state === 'locked') return frame(<Err text="Your NAN account was set up on another device. Open this page there, or contact support to move it." />)
+  if (state === 'off') return frame(<Card><div style={{ fontFamily: F, fontSize: 15, fontWeight: 600, color: TEXT }}>Not available right now</div><div style={{ fontFamily: F, fontSize: 13, color: T3, marginTop: 4 }}>{offReason === 'no_key' ? 'The payment connection is not set up on this server.' : offReason === 'no_storage' ? 'The server storage (Redis) is not connected.' : 'Bank transfers are unavailable at the moment. Please try again later.'}</div></Card>)
+  if (state === 'locked') return frame(<UnlockDevice onDone={reload} />)
   if (state === 'setup') {
     return frame(
       <>

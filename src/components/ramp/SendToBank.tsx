@@ -16,7 +16,7 @@ import {
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { HistoryPage } from './HistoryPage'
-import { HeroButton, PageShell } from '../ui/PageShell'
+import { PageShell } from '../ui/PageShell'
 import { RecipientStep } from './RecipientStep'
 import { BankLine, BankLogo } from './BankLogo'
 import { AccountGate } from './AccountGate'
@@ -466,5 +466,5 @@ function SendFlow({ address }: { address: string }) {
         </>
       )}
     </div>
-  ), stage === 'recipient' ? <HeroButton onClick={() => { loadHistory(); setStage('history') }}>History</HeroButton> : undefined)
+  ), undefined)
 }

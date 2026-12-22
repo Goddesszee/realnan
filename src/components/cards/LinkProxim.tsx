@@ -18,20 +18,20 @@ export function LinkProxim({ address, onChanged }: { address: string; onChanged?
   const start = () => run(async () => {
     const r = await callCustomer<{ linkSessionId?: string; linked?: boolean; alreadyOwned?: boolean }>(address, 'link-start', { email: email.trim() })
     if (r.linked) { finish([], false); return }
-    if (!r.linkSessionId) throw new Error('Proxim did not send a code. Check the email and try again.')
+    if (!r.linkSessionId) throw new Error('We could not send a code. Check the email and try again.')
     setSession(r.linkSessionId)
   })
   const verify = () => run(async () => {
     const r = await callCustomer<{ linked?: boolean; naira?: boolean; currencies?: string[] }>(address, 'link-verify', { linkSessionId: session, otp })
-    if (!r.linked) throw new Error('Proxim confirmed you, but has no account numbers to show yet.')
+    if (!r.linked) throw new Error('You are confirmed, but there are no account numbers to show yet.')
     finish(r.currencies ?? [], !!r.naira)
   })
 
-  if (done) return <div style={{ fontFamily: F, fontSize: 13.5, color: T2, padding: '4px 2px 8px' }}>Linked. Your Proxim account numbers are now in your Accounts list.</div>
+  if (done) return <div style={{ fontFamily: F, fontSize: 13.5, color: T2, padding: '4px 2px 8px' }}>Linked. Your account numbers are now in your Accounts list.</div>
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} style={{ width: '100%', border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 14, fontWeight: 600, padding: '10px 0 4px', cursor: 'pointer' }}>
-        Already verified on Proxim? Link your account
+        Already verified? Link your account
       </button>
     )
   }
@@ -43,7 +43,7 @@ export function LinkProxim({ address, onChanged }: { address: string; onChanged?
       {error && <Err text={error} />}
       {!session ? (
         <>
-          <input value={email} onChange={e => setEmail(e.target.value)} type="email" inputMode="email" placeholder="Email on your Proxim account" aria-label="Proxim email" autoComplete="email" style={field} />
+          <input value={email} onChange={e => setEmail(e.target.value)} type="email" inputMode="email" placeholder="Email on your other account" aria-label="Account email" autoComplete="email" style={field} />
           <Btn onClick={() => void start()} disabled={busy || !/^\S+@\S+\.\S+$/.test(email.trim())}>{busy ? 'Sending code…' : 'Send code'}</Btn>
         </>
       ) : (

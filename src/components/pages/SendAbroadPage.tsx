@@ -22,6 +22,7 @@ import { Setup } from '../cards/Setup'
 import { Sheet } from '../cards/Sheet'
 import { GlobalAccounts } from '../cards/GlobalAccounts'
 import { useCustomer } from '../cards/useCustomer'
+import { UnlockDevice } from '../cards/UnlockDevice'
 
 type Stage = 'pick' | 'form' | 'review' | 'status'
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -29,7 +30,7 @@ const newAttempt = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${M
 const POPULAR = ['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'GHS', 'KES', 'AED']
 
 export function SendAbroadPage() {
-  const { address, state, arc, error: setupError, ready } = useCustomer()
+  const { address, state, arc, error: setupError, ready, reload } = useCustomer()
   const setActiveView = useAppStore(s => s.setActiveView)
   const [list, setList] = useState<PayoutCurrency[] | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -146,7 +147,7 @@ export function SendAbroadPage() {
   if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>
   if (state === 'off') return <div style={{ fontFamily: F, fontSize: 14, color: T2 }}>Sending abroad is not available right now.</div>
   if (!address) return <Err text="Sign in to send money abroad." />
-  if (state === 'locked') return <Err text="This wallet was set up on another device. Open this page there." />
+  if (state === 'locked') return <UnlockDevice onDone={reload} />
   if (state === 'setup') return <div style={{ fontFamily: F }}>{setupError && <Err text={setupError} />}<Setup address={address} onDone={a => ready(a)} /></div>
 
   return (

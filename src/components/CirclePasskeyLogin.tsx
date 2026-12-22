@@ -308,6 +308,16 @@ export async function getPasskeyAdapter({
   return createViemAdapterFromProvider({ provider: viemCompatibleProvider as import('viem').EIP1193Provider })
 }
 
+/** Signs a message with the passkey wallet, to prove the wallet is yours. The server checks it against the wallet contract. */
+export async function signWithPasskeyWallet({ clientKey, message }: { clientKey: string; message: string }): Promise<string> {
+  const credential = getStoredCredential()
+  if (!credential) throw new Error('No passkey found on this device. Sign in with your passkey first.')
+  const modularTransport = toModularTransport(`${CIRCLE_MODULAR_URL}/arc`, clientKey)
+  const publicClient = createPublicClient({ chain: arc, transport: modularTransport })
+  const account = await toCircleSmartAccount({ client: publicClient, owner: toWebAuthnAccount({ credential }) })
+  return account.signMessage({ message })
+}
+
 // Standalone hook — call this in WalletPage to send USDC from the passkey wallet
 export async function sendFromPasskeyWallet({
   clientKey,

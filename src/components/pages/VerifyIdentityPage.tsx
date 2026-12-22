@@ -7,6 +7,7 @@ import { useAppStore } from '../../store/appStore'
 import { BDR, BLUE, Err, F, GREEN, SURF, SURF2, T2, T3, TEXT, errText, field } from '../cards/ui'
 import { Setup } from '../cards/Setup'
 import { useCustomer } from '../cards/useCustomer'
+import { UnlockDevice } from '../cards/UnlockDevice'
 import { CountrySelect } from '../cards/CountrySelect'
 import { DobSelect } from '../cards/DobSelect'
 import { PickerField } from '../cards/PickerField'
@@ -58,7 +59,7 @@ function Upload({ file, onFile, cta }: { file: File | null; onFile: (f: File | n
 }
 
 export function VerifyIdentityPage() {
-  const { address, state, error: setupError, ready } = useCustomer()
+  const { address, state, error: setupError, ready, reload } = useCustomer()
   const setActiveView = useAppStore(s => s.setActiveView)
   const [st, setSt] = useState<Status | null>(null)
   const [step, setStep] = useState(0)
@@ -156,7 +157,7 @@ export function VerifyIdentityPage() {
         await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: docType(proofFile), fileBase64: await toBase64(proofFile), submit: false })
         await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: docType(idFile), fileBase64: await toBase64(idFile), ...(idBack ? { fileBackBase64: await toBase64(idBack) } : {}), submit: true })
       } catch (e) {
-        if (existing && !hasRecord) throw new Error(`This BVN, NIN or ID is already registered with our banking partner under another account, so these documents could not be added (${errText(e)}). If you are already verified on Proxim, open an account in your Accounts list and choose "Already verified on Proxim? Link your account". Otherwise please contact support.`)
+        if (existing && !hasRecord) throw new Error(`This BVN, NIN or ID is already registered with our banking partner under another account, so these documents could not be added (${errText(e)}). If you are already verified, open an account in your Accounts list and choose "Already verified? Link your account". Otherwise please contact support.`)
         throw e
       }
       await clearDraft(address)
@@ -182,7 +183,7 @@ export function VerifyIdentityPage() {
   const wrap = (children: ReactNode) => <div style={{ fontFamily: F, color: TEXT, paddingBottom: 8 }}>{children}</div>
   if (state === 'loading' || (state === 'ready' && st === null)) return wrap(<div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>)
   if (state === 'off') return wrap(<Banner>Identity checks are not available right now.</Banner>)
-  if (state === 'locked') return wrap(<Err text="This wallet was set up on another device. Open this page there." />)
+  if (state === 'locked') return wrap(<UnlockDevice onDone={reload} />)
   if (state === 'setup') return wrap(<>{setupError && <Err text={setupError} />}<Banner>First choose a <Hi>PIN</Hi> for your wallet. Then you can verify your identity.</Banner><Setup address={address} onDone={a => ready(a)} /></>)
 
   if (approved) return wrap(

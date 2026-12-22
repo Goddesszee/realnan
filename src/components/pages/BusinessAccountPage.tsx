@@ -13,6 +13,7 @@ import { themeVars } from '../../lib/theme-vars'
 import { payerAddress } from '../../lib/ramp-fund'
 import { setKind } from '../../lib/proxim-customer'
 import { useCustomer } from '../cards/useCustomer'
+import { UnlockDevice } from '../cards/UnlockDevice'
 import { GlobalAccounts } from '../cards/GlobalAccounts'
 import { Setup } from '../cards/Setup'
 import { useNanBalance } from '../ramp/NanBalanceCard'
@@ -25,8 +26,8 @@ function Body({ address }: { address: string }) {
   const note = (text: string) => <div style={{ fontFamily: F, fontSize: 14, color: T2, margin: '0 2px 12px', lineHeight: 1.5 }}>{text}</div>
 
   if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color="var(--nan-text3)" style={{ animation: 'spin 1s linear infinite' }} /></div>
-  if (state === 'off') return <Card><div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>Not available right now</div><div style={{ fontSize: 13, color: T3, marginTop: 4 }}>{offReason === 'no_key' ? 'The payment connection is not set up on this server (PROXIM_API_KEY is missing).' : offReason === 'no_storage' ? 'The server storage (Redis) is not connected.' : 'Please try again later.'}</div></Card>
-  if (state === 'locked') return <Err text="Your NAN account was set up on another device. Open this page there, or contact support to move it." />
+  if (state === 'off') return <Card><div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>Not available right now</div><div style={{ fontSize: 13, color: T3, marginTop: 4 }}>{offReason === 'no_key' ? 'The payment connection is not set up on this server.' : offReason === 'no_storage' ? 'The server storage (Redis) is not connected.' : 'Please try again later.'}</div></Card>
+  if (state === 'locked') return <UnlockDevice onDone={reload} />
   if (state === 'setup') {
     return (
       <>

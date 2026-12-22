@@ -8,6 +8,7 @@ import { CardVisual } from './CardVisual'
 import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet, UnloadSheet } from './CardSheets'
 import { Sheet } from './Sheet'
 import { FundSheet, NewCardSheet } from './WalletSheets'
+import { DevicesList } from './DevicesList'
 import { Err, F, MONO, T2, T3, TEXT, errText } from './ui'
 
 type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund'
@@ -122,14 +123,16 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         <span style={{ fontSize: 13, fontWeight: 700, background: '#000', borderRadius: 999, padding: '8px 14px' }}>Add money</span>
       </button>
 
+      <DevicesList address={address} />
+
       {open && (
         <Sheet title={TITLES[open]} onClose={() => setOpen(null)}>
           {open === 'details' && card && <DetailsSheet address={address} card={card} />}
-          {open === 'topup' && card && <TopUpSheet address={address} card={card} onDone={done} />}
+          {open === 'topup' && card && <TopUpSheet address={address} arc={arc} card={card} onDone={done} />}
           {open === 'unload' && card && <UnloadSheet address={address} card={card} onDone={done} />}
           {open === 'history' && card && <HistorySheet address={address} card={card} />}
           {open === 'close' && card && <CloseSheet address={address} card={card} onDone={() => { setIndex(0); done() }} />}
-          {open === 'new' && <NewCardSheet address={address} onDone={done} />}
+          {open === 'new' && <NewCardSheet address={address} arc={arc} onDone={done} />}
           {open === 'fund' && <FundSheet arc={arc} onDone={() => { setOpen(null); setTimeout(() => { void load() }, 8000) }} />}
         </Sheet>
       )}

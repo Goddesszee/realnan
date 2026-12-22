@@ -1,3 +1,4 @@
+import { cleanMessage } from './clean-error'
 /**
  * Naira on/off-ramp switch.
  * The screens are visible to everyone. Until a payout partner is connected on the server they show a
@@ -68,7 +69,7 @@ async function call<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string }
   if (!r.ok || j.success === false) {
-    const e = new RampError(j.error ?? `Request failed (${r.status})`)
+    const e = new RampError(cleanMessage(j.error ?? `Request failed (${r.status})`))
     e.code = j.code
     throw e
   }

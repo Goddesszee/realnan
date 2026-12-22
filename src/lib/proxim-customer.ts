@@ -1,3 +1,4 @@
+import { cleanMessage } from './clean-error'
 /** Client for the Proxim customer features: wallet, naira account, global accounts, virtual USD cards (server: api/_proxim-customer.ts). */
 
 export class CustomerError extends Error {
@@ -57,7 +58,7 @@ export async function callCustomer<T = Record<string, unknown>>(address: string,
   })
   const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number; validations?: string[]; canLinkWithOtp?: boolean }
   if (!r.ok || j.success === false) {
-    const e = new CustomerError(j.error ?? `Request failed (${r.status})`)
+    const e = new CustomerError(cleanMessage(j.error ?? `Request failed (${r.status})`))
     e.code = j.code
     e.retryAfterSeconds = j.retryAfterSeconds
     if (Array.isArray(j.validations)) e.validations = j.validations
@@ -89,6 +90,18 @@ export async function fetchCustomerStatus(): Promise<CustomerStatus> {
   }
   return { configured: true, environment: 'none', reachable: false }
 }
+
+export interface DeviceRow { id: string; label: string; at: number; current: boolean }
+
+/** Lets this device in: asks for a one-time message, has the wallet prove it owns it, and keeps the code the server hands back. */
+export async function unlockThisDevice(address: string, prove: (message: string) => Promise<Record<string, unknown>>, label: string): Promise<void> {
+  const ch = await callCustomer<{ message: string }>(address, 'device-challenge')
+  const proof = await prove(ch.message)
+  const j = await callCustomer<{ token: string }>(address, 'device-unlock', { proof, label })
+  setToken(address, j.token)
+}
+export const listDevices = (address: string) => callCustomer<{ devices: DeviceRow[] }>(address, 'device-list').then(r => r.devices)
+export const removeDevice = (address: string, deviceId: string) => callCustomer(address, 'device-remove', { deviceId })
 
 /** Creates the Proxim wallet with the person's chosen PIN and keeps the device token. Returns the wallet's Arc address. */
 export async function activateCustomer(address: string, pin: string): Promise<string> {
@@ -150,3 +163,5 @@ export async function convertHeld(address: string, a: { currency?: string; amoun
 export async function convertFiatToWallet(address: string, a: { amountUsdc: number; pin: string; attemptId: string }): Promise<Record<string, unknown>> {
   return callCustomer<Record<string, unknown>>(address, 'fiat-to-wallet', { ...a })
 }
+
+export const checkNaira = (address: string) => callCustomer<{ report: Record<string, unknown> }>(address, 'naira-check').then(r => r.report)
