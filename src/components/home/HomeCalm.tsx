@@ -54,6 +54,8 @@ interface Props {
   formatTx?: (i: ActivityItem) => string
   /** One button on a bank tab that has no account yet: how to create it. */
   bankAction?: { label: string; onClick: () => void }
+  /** The NAN account balance with its two actions, shown above the pay link once the account exists. */
+  accountStrip?: React.ReactNode
   /** Label of the first round action ("Add money", or "Fund" on a bank account). */
   addLabel?: string
 }
@@ -145,6 +147,7 @@ export function HomeCalm(p: Props) {
 
       {/* Content sheet slides up over the hero */}
       <div style={{ position: 'relative', marginTop: -24, padding: `clamp(12px, 1.8dvh, 18px) 16px 16px`, background: pageBg(C), borderRadius: '28px 28px 0 0', boxShadow: C.isDark ? '0 -10px 30px rgba(0,0,0,0.35)' : '0 -8px 24px rgba(11,91,224,0.10)', transition: 'background-color .25s ease' }}>
+      {p.accountStrip}
       {/* NAN name: a quiet row until claimed, then the pay link */}
       {p.nanHandle ? (
         <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />

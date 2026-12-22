@@ -13,6 +13,7 @@ import { getRedis } from './_redis.js'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { createCustodialPayout } from './_proxim-offramp.js'
+import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const PIN = /^\d{4,12}$/
@@ -640,6 +641,19 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Only the person who sent a payout can read it.
         if (String(await kv.get(`proxim:payout:${reference}`)) !== String(gid)) return fail(res, 404, 'not_found', 'We could not find that payout.')
         return res.status(200).json(await get(`/global/payouts/${reference}`))
+      }
+
+      // add money with naira: a one-time bank transfer that Proxim credits to this person's own account balance
+      case 'onramp-create': {
+        const out = await createAccountOnramp({ address, userId: gid, amountNgn: Number(b.amountNgn) })
+        if (!out.ok) return fail(res, out.status, out.code, out.error)
+        return res.status(200).json({ success: true, order: out.order })
+      }
+      case 'onramp-order': {
+        if (!(await allow(`oo:${gid}`, 240, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
+        const order = await readAccountOnramp(str(b.id, 128), address)
+        if (!order) return fail(res, 404, 'not_found', 'We could not find that order.')
+        return res.status(200).json({ success: true, order })
       }
 
       // savings vaults (USDC yield) and Capital fixed-return products. Both spend from the person's Proxim balance with their PIN.

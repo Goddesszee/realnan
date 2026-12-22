@@ -46,7 +46,6 @@ function call(query: Record<string, string>, body?: unknown) {
   const req = { query, body, method: body === undefined ? 'GET' : 'POST', headers: { 'x-forwarded-for': '9.9.9.9' } }
   return handleProximOfframp(req as never, res as never).then(() => res)
 }
-const create = (extra: Record<string, unknown> = {}) => call({ action: 'create' }, { address: ME, institution: '058', bankName: 'GTBank', accountIdentifier: '0123456789', amountUsdc: 20, ...extra })
 
 describe('payout status', () => {
   test('partner statuses become a few plain states', () => {
@@ -67,60 +66,33 @@ describe('payout status', () => {
   })
 })
 
-describe('creating a payout', () => {
-  test('asks Proxim for a self-funded Arc order and saves it', async () => {
-    const r = await create()
-    expect(r.code).toBe(200)
-    expect(r.body?.order?.receiveAddress).toBe(REAL_FUNDING)
-    expect(r.body?.order?.network).toBe('arc')
-    const post = upstream.find(u => u.url.endsWith('/offramp/bank-transfer'))
-    expect(post?.body).toMatchObject({ amountUsdc: 20, bankCode: '058', accountNumber: '0123456789', accountName: 'ADA OKAFOR' })
-    expect(post?.body && 'userId' in post.body).toBe(false)
-  })
+const seed = (o: Record<string, unknown>) => {
+  const order = { id: 'offramp_1', address: ME.toLowerCase(), status: 'processing', phase: 'processing', network: 'arc', receiveAddress: '', validUntil: '', amountToTransfer: '20.000000', amountUsdc: '20',
+    naira: '30200', rate: '1510', institution: '058', bankName: 'GTBank', accountLast4: '6789', accountName: 'Ada Okafor', paymentReference: null, sandbox: false, createdAt: 1, updatedAt: 1, ...o }
+  store.set('proxim:payout:offramp_1', JSON.stringify(order)); lists.set(`proxim:payout:wallet:${ME.toLowerCase()}`, ['offramp_1'])
+}
 
-  test('a naira amount is rounded up to the cent in USDC', async () => {
-    funding.fundingAmountUsdc = 3.32
-    await call({ action: 'create' }, { address: ME, institution: '058', accountIdentifier: '0123456789', amountNgn: 5000 })
-    expect(upstream.find(u => u.url.endsWith('/offramp/bank-transfer'))?.body?.amountUsdc).toBe(3.32)
-  })
-
-  test('refuses a live order that points at a burn address, the wrong chain, a different amount or another mode', async () => {
-    for (const bad of [
-      { fundingAddress: '0x000000000000000000000000000000000000dEaD' },
-      { fundingAddress: '0x0000000000000000000000000000000000000000' },
-      { fundingChain: 'BASE' },
-      { fundingAmountUsdc: 25 },
-      { mode: 'executed' },
-      { fundingAddress: 'nope' },
-    ]) {
-      funding = { success: true, mode: 'awaiting_funding', orderId: 'offramp_1', fundingAddress: REAL_FUNDING, fundingChain: 'ARC', fundingAmountUsdc: 20, estimatedNgn: 30200, rate: 1510, ...bad }
-      const r = await create()
-      expect(r.code).toBe(502)
-    }
-  })
-
-  test('a sandbox order may use the burn address but is flagged so no USDC is sent', async () => {
-    process.env.PROXIM_API_KEY = 'prx_test_abc123'
-    funding = { ...funding, sandbox: true, fundingAddress: '0x000000000000000000000000000000000000dEaD' }
-    const r = await create()
-    expect(r.code).toBe(200)
-    expect(r.body?.order?.sandbox).toBe(true)
-  })
-
-  test('checks amount limits before calling Proxim', async () => {
-    expect((await create({ amountUsdc: 0.1 })).code).toBe(400)
-    expect((await create({ amountUsdc: 999_999 })).code).toBe(400)
+describe('the retired open payout route', () => {
+  test('no longer returns a funding address: payouts are paid from the NAN balance', async () => {
+    const r = await call({ action: 'create' }, { address: ME, institution: '058', accountIdentifier: '0123456789', amountUsdc: 20 })
+    expect(r.code).toBe(410)
     expect(upstream.some(u => u.url.endsWith('/offramp/bank-transfer'))).toBe(false)
   })
 })
 
 describe('following a payout', () => {
   test('only the owner can read it and the state comes from Proxim', async () => {
-    await create()
+    seed({})
     expect((await call({ action: 'order', id: 'offramp_1', address: '0x0000000000000000000000000000000000000001' })).code).toBe(404)
-    expect((await call({ action: 'order', id: 'offramp_1', address: ME })).body?.order?.phase).toBe('awaiting_deposit')
+    expect((await call({ action: 'order', id: 'offramp_1', address: ME })).body?.order?.phase).toBe('processing')
     status = 'completed'
     expect((await call({ action: 'order', id: 'offramp_1', address: ME })).body?.order?.phase).toBe('paid')
-    expect((await call({ action: 'orders', address: ME })).body?.orders?.length).toBe(1)
+  })
+
+  test('the list shows only initials of the account holder', async () => {
+    seed({ status: 'completed', phase: 'paid' })
+    const r = await call({ action: 'orders', address: ME })
+    expect(r.body?.orders?.length).toBe(1)
+    expect((r.body?.orders?.[0] as { accountName: string }).accountName).toBe('Ada O.')
   })
 })

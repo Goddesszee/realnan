@@ -80,19 +80,6 @@ export const verifyAccount = async (institution: string, accountIdentifier: stri
 export const fetchQuote = (input: { amountUsdc?: number; amountNgn?: number }): Promise<RampQuote> =>
   call<RampQuote>('/api/naira-ramp?action=quote', input)
 
-export interface CreateRampInput {
-  address: string
-  institution: string
-  bankName: string
-  accountIdentifier: string
-  accountName?: string
-  memo?: string
-  amountUsdc?: number
-  amountNgn?: number
-}
-export const createRampOrder = async (input: CreateRampInput): Promise<RampOrder> =>
-  (await call<{ order: RampOrder }>('/api/naira-ramp?action=create', input)).order
-
 export const fetchRampOrder = async (id: string, address: string): Promise<RampOrder> =>
   (await call<{ order: RampOrder }>(`/api/naira-ramp?action=order&id=${encodeURIComponent(id)}&address=${encodeURIComponent(address)}`)).order
 

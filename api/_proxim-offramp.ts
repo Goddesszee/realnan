@@ -7,7 +7,6 @@
  *   GET  ?action=banks                Nigerian banks Proxim can pay
  *   POST ?action=verify               { institution, accountIdentifier } -> account holder name
  *   POST ?action=quote                { amountUsdc | amountNgn } -> rate and both amounts
- *   POST ?action=create               makes the payout order and returns the Arc funding address
  *   GET  ?action=order&id=&address=   one order, re-read from Proxim while it is still open
  *   GET  ?action=orders&address=      this wallet's recent orders
  */
@@ -27,8 +26,6 @@ const DAILY_USDC = () => envNum('RAMP_DAILY_USDC', 250_000)
 const QUOTE_MINUTES = () => envNum('RAMP_QUOTE_MINUTES', 15)
 /** Proxim's own minimum for a bank payout. */
 const PROXIM_MIN_USDC = 0.5
-/** Addresses nobody can spend from (all zeros, 0x...dEaD, or a tiny precompile-style number). A funding address like these means "sandbox", never real money. */
-const isBurnAddress = (a: string) => { const h = a.toLowerCase().replace(/^0x/, ''); return /^0*$/.test(h) || /^0*dead$/.test(h) || /^0{30,}[0-9a-f]{1,10}$/.test(h) }
 
 export type RampPhase = 'awaiting_deposit' | 'processing' | 'paid' | 'refunding' | 'refunded' | 'expired' | 'failed'
 
@@ -256,93 +253,9 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     }
   }
 
-  if (action === 'create') {
-    if (req.method !== 'POST') return fail(res, 405, 'POST only')
-    const address = String(body.address ?? '')
-    const institution = String(body.institution ?? '')
-    const account = String(body.accountIdentifier ?? '')
-    const memo = String(body.memo ?? '').replace(/[^\w .,'-]/g, '').slice(0, 40)
-    if (!ADDR.test(address)) return fail(res, 400, 'A valid wallet address is required.')
-    if (!BANK_CODE.test(institution) || !/^\d{10}$/.test(account)) return fail(res, 400, 'Enter a bank and a 10-digit account number.')
-    const usdcIn = num(body.amountUsdc), ngnIn = num(body.amountNgn)
-    if (!(usdcIn > 0) && !(ngnIn > 0)) return fail(res, 400, 'Enter an amount.')
-
-    if (!(await allow(`create:ip:${clientIp(req)}`, 20, 3600)) || !(await allow(`create:addr:${address.toLowerCase()}`, 10, 3600))) {
-      return fail(res, 429, 'Too many payouts started. Please wait a while and try again.')
-    }
-
-    const rate = await payoutRate()
-    if (!rate) return fail(res, 502, 'The payout rate is not available right now. Please try again.')
-    // Proxim takes the amount in USDC. A naira amount is rounded UP to the cent so the receiver gets at least that much.
-    const amountUsdc = usdcIn > 0 ? Math.round(usdcIn * 1e6) / 1e6 : Math.ceil((ngnIn / rate) * 100) / 100
-    const estNgn = ngnIn > 0 && !(usdcIn > 0) ? ngnIn : amountUsdc * rate
-    if (amountUsdc < PROXIM_MIN_USDC || estNgn < MIN_NGN()) return fail(res, 400, `The smallest payout is ₦${MIN_NGN().toLocaleString('en')}.`)
-    if (amountUsdc > MAX_USDC()) return fail(res, 400, `The largest single payout is ${MAX_USDC().toLocaleString('en')} USDC.`)
-
-    // Daily allowance per wallet
-    const kv = getRedis()
-    const dayKey = `ramp:day:${address.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`
-    const usedToday = kv ? Number(await kv.get<number>(dayKey)) || 0 : 0
-    if (usedToday + amountUsdc > DAILY_USDC()) return fail(res, 429, `You can send up to ${DAILY_USDC().toLocaleString('en')} USDC to banks per day. Try a smaller amount or come back tomorrow.`)
-
-    // Use the name the bank holds, never the one typed by the user
-    let accountName = ''
-    try {
-      const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: account, bankCode: institution } })
-      accountName = typeof r.data.accountName === 'string' ? r.data.accountName.trim() : ''
-    } catch (e) {
-      if (e instanceof ProximError && (e.status === 400 || e.status === 404 || e.status === 422)) return fail(res, 422, 'We could not verify that account. Check the bank and account number.')
-      return proximFail(res, e, 'Could not verify that account. Please try again.')
-    }
-    const typedName = String(body.accountName ?? '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 60)
-    const finalName = accountName || typedName
-    if (!finalName) return fail(res, 400, 'Enter the account holder name.')
-
-    try {
-      // No userId: Proxim returns an Arc address to fund, and nothing is debited from anyone's Proxim wallet.
-      const r = await proximRequest<{
-        orderId?: string; mode?: string; sandbox?: boolean; status?: string
-        fundingAddress?: string; fundingChain?: string; fundingAmountUsdc?: number | string; estimatedNgn?: number; rate?: number
-      }>('/offramp/bank-transfer', {
-        method: 'POST',
-        body: { amountUsdc, bankCode: institution, accountNumber: account, accountName: finalName, narration: memo || 'NAN payout' },
-      })
-      const p = r.data
-      const sandbox = p.sandbox === true || proximEnvironment() === 'test'
-      const fundAmount = Number(p.fundingAmountUsdc)
-      const bad = (why: string) => { console.warn(`[proxim-offramp] refused order ${String(p.orderId)}: ${why}`); return fail(res, 502, 'The payout could not be created safely. Nothing was sent. Please try again.') }
-      if (!p.orderId || !ORDER_ID.test(p.orderId)) return bad('missing order id')
-      if (p.mode !== 'awaiting_funding') return bad(`unexpected mode ${String(p.mode)}`)
-      if (String(p.fundingChain ?? '').toUpperCase() !== 'ARC') return bad(`funding chain ${String(p.fundingChain)}`)
-      if (!ADDR.test(String(p.fundingAddress ?? ''))) return bad('bad funding address')
-      // Sandbox orders point at a burn address on purpose. A live order must never.
-      if (!sandbox && isBurnAddress(String(p.fundingAddress))) return bad('funding address is a burn address')
-      // The wallet will be asked to send exactly this amount, so it must be what the person agreed to.
-      if (!Number.isFinite(fundAmount) || fundAmount <= 0 || fundAmount > amountUsdc + 0.000001) return bad(`funding amount ${String(p.fundingAmountUsdc)} vs ${amountUsdc}`)
-
-      const orderRate = Number(p.rate) > 0 ? Number(p.rate) : rate
-      const now = Date.now()
-      const order: RampOrder = {
-        id: p.orderId, address: address.toLowerCase(), status: String(p.status ?? 'awaiting_funding'), phase: 'awaiting_deposit',
-        network: 'arc', receiveAddress: String(p.fundingAddress), validUntil: new Date(now + QUOTE_MINUTES() * 60_000).toISOString(),
-        amountToTransfer: fundAmount.toFixed(6), amountUsdc: String(amountUsdc),
-        naira: String(Math.round(Number(p.estimatedNgn) > 0 ? Number(p.estimatedNgn) : estNgn)), rate: String(orderRate),
-        institution, bankName: String(body.bankName ?? '').slice(0, 60), accountLast4: account.slice(-4), accountName: finalName,
-        paymentReference: null, sandbox, createdAt: now, updatedAt: now,
-      }
-      await saveOrder(order)
-      if (kv) {
-        await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
-        await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)
-        // Test orders never count against the daily allowance.
-        if (!sandbox) {
-          await kv.incrbyfloat(dayKey, amountUsdc).catch(() => undefined)
-          await kv.expire(dayKey, 60 * 60 * 36).catch(() => undefined)
-        }
-      }
-      return res.status(200).json({ success: true, order })
-    } catch (e) { return proximFail(res, e, 'The payout could not be created. Please try again.') }
-  }
+  // Payouts are made from the person's own NAN balance with their PIN (see createCustodialPayout), reached through /api/proxim-customer.
+  // The old open route that returned a funding address for a wallet to pay is retired: it needed no sign-in and made people convert first.
+  if (action === 'create') return fail(res, 410, 'Bank payouts are made from your NAN balance. Open Send to bank and enter your PIN.', { code: 'use_account' })
 
   if (action === 'order') {
     const id = String(req.query.id ?? ''), address = String(req.query.address ?? '').toLowerCase()

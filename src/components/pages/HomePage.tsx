@@ -24,6 +24,7 @@ import { BANK_CURRENCIES, useProximAccounts } from '../../hooks/useProximAccount
 import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyPage } from '../home/AddMoneyPage'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
+import { NanAccountStrip } from '../home/NanAccountStrip'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
 import { TransactionsPage } from '../home/TransactionsPage'
@@ -299,6 +300,7 @@ export function HomePage() {
         onPeriod={setPeriod}
         rangeLabel={current.label}
         go={setActiveView}
+        accountStrip={!onBank ? <NanAccountStrip C={C} hidden={hidden} usd={prox.balanceUsd} perUsd={ngnPerUsd} eurc={prox.balanceEurc} onAdd={() => setActiveView('naira-in')} onSend={() => setActiveView('cashout')} /> : null}
         onAddMoney={addMoney}
         onAddName={() => setNameOpen(true)}
         onScan={() => setScanOpen(true)}

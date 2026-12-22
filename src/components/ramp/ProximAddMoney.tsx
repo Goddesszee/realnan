@@ -1,13 +1,11 @@
 /**
- * ProximAddMoney - pay naira into a one-time Nigerian bank account, the USDC lands in the NAN wallet.
+ * ProximAddMoney - pay naira into a one-time Nigerian bank account; Proxim credits it to the person's NAN account balance.
  * Proxim runs the bank side; this screen creates the order, shows the account to pay and follows the order
  * until it is paid or expires.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useAccount } from 'wagmi'
 import { toast } from 'sonner'
 import { AlertTriangle, Check, Copy, Loader2 } from 'lucide-react'
-import { payerAddress } from '../../lib/ramp-fund'
 import {
   createOnrampOrder, fetchOnrampOrder, isFinalOnramp, OnrampError, recallOnramp, rememberOnramp,
   type ProximOnrampOrder, type ProximOnrampStatus,
@@ -40,15 +38,11 @@ function Line({ k, v, mono, copy }: { k: string; v: string; mono?: boolean; copy
   )
 }
 
-export function ProximAddMoney({ amountNgn, limits }: { amountNgn: number; limits: ProximOnrampStatus }) {
-  const { address: wagmiAddress } = useAccount()
+export function ProximAddMoney({ address, amountNgn, limits, onPaid }: { address: string; amountNgn: number; limits: ProximOnrampStatus; onPaid?: () => void }) {
   const [order, setOrder] = useState<ProximOnrampOrder | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const toasted = useRef(false)
-
-  let address = ''
-  try { address = payerAddress({ address: wagmiAddress }) } catch { /* not signed in yet */ }
 
   // Pick up an order that was still open before a refresh.
   useEffect(() => {
@@ -69,8 +63,8 @@ export function ProximAddMoney({ amountNgn, limits }: { amountNgn: number; limit
   }, [openId, address])
 
   useEffect(() => {
-    if (order?.phase === 'paid' && !toasted.current) { toasted.current = true; toast.success('Your USDC has arrived') }
-  }, [order?.phase])
+    if (order?.phase === 'paid' && !toasted.current) { toasted.current = true; toast.success('Your money has arrived'); onPaid?.() }
+  }, [order?.phase, onPaid])
 
   const start = useCallback(async () => {
     setError(''); setBusy(true)
@@ -97,7 +91,7 @@ export function ProximAddMoney({ amountNgn, limits }: { amountNgn: number; limit
             <Line k="Account number" v={order.accountNumber} mono copy />
             <Line k="Account name" v={order.accountName} />
             <Line k="Amount" v={`₦${fmt(order.amountNgn, 0)}`} />
-            <Line k="You get about" v={`${fmt(order.estimatedUsdc)} USDC`} />
+            <Line k="You get about" v={`$${fmt(order.estimatedUsdc)}`} />
             {order.expiresAt && <div style={{ fontSize: 12, color: T3, marginTop: 6 }}>Pay before {new Date(order.expiresAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}.</div>}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 13, color: T2 }}>
               <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Waiting for payment
@@ -107,7 +101,7 @@ export function ProximAddMoney({ amountNgn, limits }: { amountNgn: number; limit
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', color: GREEN }}>
               <Check size={20} style={{ flexShrink: 0, marginTop: 1 }} />
               <div style={{ fontSize: 14, lineHeight: 1.55 }}>
-                <b>{order.amountUsdc ? `${fmt(order.amountUsdc)} USDC` : 'Your USDC'} is on its way to your wallet</b>
+                <b>{order.amountUsdc ? `$${fmt(order.amountUsdc)}` : 'Your money'} was added to your NAN balance</b>
               </div>
             </div>
           )}

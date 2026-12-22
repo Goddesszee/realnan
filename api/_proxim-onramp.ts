@@ -53,21 +53,6 @@ export function phaseOf(status: unknown): OnrampPhase {
 const fail = (res: VercelResponse, status: number, code: string, error: string, extra: Record<string, unknown> = {}) =>
   res.status(status).json({ success: false, code, error, ...extra })
 
-function proximFail(res: VercelResponse, e: unknown) {
-  const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', 'Unexpected error.')
-  if (err.status === 429) {
-    res.setHeader('Retry-After', String(err.retryAfterSeconds ?? 1))
-    return fail(res, 429, err.code, 'The payment partner is busy. Please try again in a moment.', { retryAfterSeconds: err.retryAfterSeconds })
-  }
-  // 401 / 403 mean OUR key or its permissions, which a customer cannot fix. Log the cause, show a calm message.
-  if (err.status === 401 || err.status === 403) {
-    console.warn(`[proxim-onramp] ${err.status} ${err.code}: ${err.message}`)
-    return fail(res, 503, err.code, 'Naira bank transfer is temporarily unavailable. Please try again later.')
-  }
-  if (err.status === 0) return fail(res, 504, err.code, 'The payment partner took too long to answer. Please try again.')
-  return fail(res, err.status >= 400 && err.status < 500 ? err.status : 502, err.code, err.status >= 400 && err.status < 500 ? err.message : 'The payment partner had a problem. Please try again.')
-}
-
 /** Fixed-window counter. Returns false once `max` is exceeded. Allows everything when Redis is down. */
 async function allow(bucket: string, max: number, seconds: number): Promise<boolean> {
   // Without storage the limits cannot be counted. Live money never runs without them.
@@ -110,10 +95,58 @@ export async function reconcileOnramp(id: string): Promise<boolean> {
   try { await refreshOnramp(o); return true } catch { return false }
 }
 
+type OnrampFail = { ok: false; status: number; code: string; error: string }
+
+/** A Proxim failure turned into a calm message for the person (the same rules as the screens above use). */
+function onrampFail(e: unknown): OnrampFail {
+  const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', 'Unexpected error.')
+  if (err.status === 429) return { ok: false, status: 429, code: err.code, error: 'The payment partner is busy. Please try again in a moment.' }
+  if (err.status === 401 || err.status === 403) { console.warn(`[proxim-onramp] ${err.status} ${err.code}: ${err.message}`); return { ok: false, status: 503, code: err.code, error: 'Naira bank transfer is temporarily unavailable. Please try again later.' } }
+  if (err.status === 0) return { ok: false, status: 504, code: err.code, error: 'The payment partner took too long to answer. Please try again.' }
+  const clientSide = err.status >= 400 && err.status < 500
+  return { ok: false, status: clientSide ? err.status : 502, code: err.code, error: clientSide ? err.message : 'The payment partner had a problem. Please try again.' }
+}
+
+/**
+ * A one-time naira bank transfer for a person with a NAN account: Proxim credits the money to THEIR account balance (userId), so it shows up
+ * with everything else they hold and needs no wallet. `address` is only the key their orders are listed under.
+ */
+export async function createAccountOnramp(a: { address: string; userId: number | string; amountNgn: number }): Promise<{ ok: true; order: ReturnType<typeof publicOrder> } | OnrampFail> {
+  const kv = getRedis()
+  if (!kv) return { ok: false, status: 503, code: 'storage_not_configured', error: 'Naira bank transfer is temporarily unavailable. Please try again later.' }
+  const amountNgn = Math.round(Number(a.amountNgn))
+  if (!Number.isFinite(amountNgn) || amountNgn < MIN_NGN()) return { ok: false, status: 400, code: 'amount_too_small', error: `The smallest amount is ₦${MIN_NGN().toLocaleString('en')}.` }
+  if (amountNgn > MAX_NGN()) return { ok: false, status: 400, code: 'amount_too_large', error: `The largest amount for one transfer is ₦${MAX_NGN().toLocaleString('en')}.` }
+  if (!(await allow(`acct:${String(a.userId)}`, 10, 3600))) return { ok: false, status: 429, code: 'rate_limited', error: 'Too many requests. Please try again later.' }
+  try {
+    const r = await proximRequest<{
+      orderId?: string; status?: string; estimatedUsdc?: number; rate?: number; sandbox?: boolean
+      virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; amountNgn?: number; expiresAt?: string }
+    }>('/onramp/bank-transfer', { method: 'POST', body: { userId: a.userId, amountNgn } })
+    const d = r.data, va = d.virtualAccount
+    if (!d.orderId || !ORDER_ID.test(d.orderId) || !va?.accountNumber) return { ok: false, status: 502, code: 'bad_partner_reply', error: 'The payment partner sent an unexpected answer. Please try again.' }
+    const now = Date.now()
+    const order: StoredOrder = {
+      id: d.orderId, address: a.address, amountNgn: Number(va.amountNgn) || amountNgn, estimatedUsdc: Number(d.estimatedUsdc) || 0, rate: Number(d.rate) || 0,
+      bankName: va.bankName ?? '', accountNumber: va.accountNumber, accountName: va.accountName ?? '', expiresAt: va.expiresAt ?? '',
+      phase: phaseOf(d.status), sandbox: d.sandbox === true, createdAt: now, updatedAt: now,
+    }
+    await kv.set(`proxim:onramp:${order.id}`, JSON.stringify(order), { ex: ORDER_TTL })
+    return { ok: true, order: publicOrder(order) }
+  } catch (e) { return onrampFail(e) }
+}
+
+/** One of this person's orders, re-read from Proxim while it is still open. Null when it is not theirs or does not exist. */
+export async function readAccountOnramp(id: string, address: string): Promise<ReturnType<typeof publicOrder> | null> {
+  if (!ORDER_ID.test(id)) return null
+  const o = await loadOrder(id)
+  if (!o || o.address.toLowerCase() !== address.toLowerCase()) return null
+  if (o.phase !== 'awaiting_payment') return publicOrder(o)
+  try { return publicOrder(await refreshOnramp(o)) } catch { return publicOrder(o) }
+}
+
 export async function handleProximOnramp(req: VercelRequest, res: VercelResponse) {
   const action = String(req.query.action ?? '')
-  const body = (req.body ?? {}) as Record<string, unknown>
-  const ip = String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
 
   if (action === 'status') {
     if (!proximConfigured()) return res.status(200).json({ success: true, configured: false })
@@ -130,36 +163,8 @@ export async function handleProximOnramp(req: VercelRequest, res: VercelResponse
   const kv = getRedis()
   if (!kv) return fail(res, 503, 'storage_not_configured', 'Naira bank transfer is temporarily unavailable. Please try again later.')
 
-  if (action === 'create') {
-    if (req.method !== 'POST') return fail(res, 405, 'method_not_allowed', 'POST only')
-    const address = typeof body.address === 'string' ? body.address.trim() : ''
-    const amountNgn = Math.round(Number(body.amountNgn))
-    if (!ADDR.test(address)) return fail(res, 400, 'bad_address', 'We could not find your wallet address. Please sign in again.')
-    if (!Number.isFinite(amountNgn) || amountNgn < MIN_NGN()) return fail(res, 400, 'amount_too_small', `The smallest amount is ₦${MIN_NGN().toLocaleString('en')}.`)
-    if (amountNgn > MAX_NGN()) return fail(res, 400, 'amount_too_large', `The largest amount for one transfer is ₦${MAX_NGN().toLocaleString('en')}.`)
-    if (!(await allow(`addr:${address.toLowerCase()}`, 5, 3600)) || !(await allow(`ip:${ip}`, 20, 3600))) {
-      res.setHeader('Retry-After', '3600')
-      return fail(res, 429, 'rate_limited', 'Too many requests. Please try again later.', { retryAfterSeconds: 3600 })
-    }
-    try {
-      const r = await proximRequest<{
-        orderId?: string; status?: string; estimatedUsdc?: number; rate?: number; sandbox?: boolean
-        virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; amountNgn?: number; expiresAt?: string }
-      }>('/onramp/bank-transfer', { method: 'POST', body: { amountNgn, recipientAddress: address } })
-      const d = r.data, va = d.virtualAccount
-      if (!d.orderId || !ORDER_ID.test(d.orderId) || !va?.accountNumber) return fail(res, 502, 'bad_partner_reply', 'The payment partner sent an unexpected answer. Please try again.')
-      const now = Date.now()
-      const order: StoredOrder = {
-        id: d.orderId, address, amountNgn: Number(va.amountNgn) || amountNgn, estimatedUsdc: Number(d.estimatedUsdc) || 0, rate: Number(d.rate) || 0,
-        bankName: va.bankName ?? '', accountNumber: va.accountNumber, accountName: va.accountName ?? '', expiresAt: va.expiresAt ?? '',
-        phase: phaseOf(d.status), sandbox: d.sandbox === true, createdAt: now, updatedAt: now,
-      }
-      await kv.set(`proxim:onramp:${order.id}`, JSON.stringify(order), { ex: ORDER_TTL })
-      await kv.lpush(`proxim:onramp:list:${address.toLowerCase()}`, order.id)
-      await kv.ltrim(`proxim:onramp:list:${address.toLowerCase()}`, 0, 19)
-      return res.status(200).json({ success: true, order: publicOrder(order) })
-    } catch (e) { return proximFail(res, e) }
-  }
+  // Orders are made from a signed-in NAN account (see createAccountOnramp), so the money is credited to that account's balance.
+  if (action === 'create') return fail(res, 410, 'use_account', 'Add money from your NAN account. Open Add money and choose Bank transfer.')
 
   if (action === 'order') {
     const id = String(req.query.id ?? '')

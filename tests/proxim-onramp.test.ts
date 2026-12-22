@@ -12,7 +12,7 @@ const fakeKv = {
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
 
-const { handleProximOnramp, phaseOf } = await import('../api/_proxim-onramp')
+const { handleProximOnramp, phaseOf, createAccountOnramp, readAccountOnramp } = await import('../api/_proxim-onramp')
 const realFetch = globalThis.fetch
 const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
 let upstream: string[] = []
@@ -42,27 +42,33 @@ test('phaseOf maps partner words', () => {
   expect(phaseOf('expired')).toBe('expired'); expect(phaseOf('failed')).toBe('failed')
 })
 
-test('create validates address and amount limits before calling Proxim', async () => {
-  expect((await call({ action: 'create' }, { address: 'nope', amountNgn: 5000 })).body?.code).toBe('bad_address')
-  expect((await call({ action: 'create' }, { address: ME, amountNgn: 10 })).body?.code).toBe('amount_too_small')
-  expect((await call({ action: 'create' }, { address: ME, amountNgn: 9_000_000 })).body?.code).toBe('amount_too_large')
+test('the open create route is retired: orders come from a signed-in account', async () => {
+  const r = await call({ action: 'create' }, { address: ME, amountNgn: 5000 })
+  expect(r.code).toBe(410); expect(r.body?.code).toBe('use_account')
   expect(upstream.length).toBe(0)
 })
 
-test('create stores the order; only its owner can read it; paid state comes from Proxim', async () => {
-  const c = await call({ action: 'create' }, { address: ME, amountNgn: 5000 })
-  expect(c.code).toBe(200); expect(c.body?.order?.accountNumber).toBe('9009876543')
-  expect(upstream.some(u => u.startsWith('POST') && u.endsWith('/onramp/bank-transfer'))).toBe(true)
-
-  const other = await call({ action: 'order', id: 'onramp_test_1', address: '0x0000000000000000000000000000000000000001' })
-  expect(other.code).toBe(404)
-  expect((await call({ action: 'order', id: 'onramp_test_1', address: ME })).body?.order?.phase).toBe('awaiting_payment')
-
-  statusWord = 'completed'
-  expect((await call({ action: 'order', id: 'onramp_test_1', address: ME })).body?.order?.phase).toBe('paid')
+test('an account order checks the amount limits before calling Proxim', async () => {
+  const small = await createAccountOnramp({ address: ME, userId: -104281, amountNgn: 10 })
+  const big = await createAccountOnramp({ address: ME, userId: -104281, amountNgn: 9_000_000 })
+  expect(small.ok === false && small.code).toBe('amount_too_small'); expect(big.ok === false && big.code).toBe('amount_too_large')
+  expect(upstream.length).toBe(0)
 })
 
-test('rate limit: 6th order for one address in an hour is refused', async () => {
-  for (let i = 0; i < 5; i++) expect((await call({ action: 'create' }, { address: ME, amountNgn: 5000 })).code).toBe(200)
-  expect((await call({ action: 'create' }, { address: ME, amountNgn: 5000 })).code).toBe(429)
+test('an account order is credited to the person (userId), only its owner can read it, and paid comes from Proxim', async () => {
+  const c = await createAccountOnramp({ address: ME, userId: -104281, amountNgn: 5000 })
+  expect(c.ok).toBe(true)
+  expect(c.ok && c.order.accountNumber).toBe('9009876543')
+  const sent = upstream.find(u => u.startsWith('POST') && u.endsWith('/onramp/bank-transfer'))
+  expect(sent).toBeDefined()
+  expect((await readAccountOnramp('onramp_test_1', '0x0000000000000000000000000000000000000001'))).toBeNull()
+  expect((await readAccountOnramp('onramp_test_1', ME))?.phase).toBe('awaiting_payment')
+  statusWord = 'completed'
+  expect((await readAccountOnramp('onramp_test_1', ME))?.phase).toBe('paid')
+})
+
+test('rate limit: the 11th order for one account in an hour is refused', async () => {
+  for (let i = 0; i < 10; i++) expect((await createAccountOnramp({ address: ME, userId: -104281, amountNgn: 5000 })).ok).toBe(true)
+  const last = await createAccountOnramp({ address: ME, userId: -104281, amountNgn: 5000 })
+  expect(last.ok === false && last.status).toBe(429)
 })

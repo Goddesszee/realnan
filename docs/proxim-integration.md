@@ -19,3 +19,13 @@ Idempotency-Key is sent on every money-moving POST in Proxim's list (transfers, 
 
 Not built because Proxim's docs give no request body: creating payment links and the sole-trader business category lookup.
 Not built on purpose: rotating a customer PIN (`/wallets/:id/pin`), because NAN cannot prove who is asking without the old PIN.
+
+## One flow for money in and out (22 Dec 2026)
+
+The NAN account (a Proxim customer account) is the only place money is held for naira in and out. Every screen reads the same balance.
+
+- **Balance:** `NanBalanceCard` shows the naira, dollar and euro-coin balance on Add money and Send to bank. Home shows the same figure in `NanAccountStrip` with Add money and Send to bank buttons.
+- **Money in:** your own naira account number (any bank, any time), or a one-time bank transfer for an exact amount (`POST /onramp/bank-transfer` with `userId`, so Proxim credits the account balance), or USDC sent from your wallet.
+- **Money out:** bank and account, name check, amount, PIN. Proxim pays the bank from the balance (`POST /offramp/bank-transfer` with `userId` and `pin`). Nothing is converted and no wallet signs.
+- **Retired:** the open on-ramp and off-ramp routes that took only a wallet address. `create` on `/api/proxim-onramp` and `/api/naira-ramp` now answers 410 `use_account`.
+- **Sign-in step:** a person with no NAN account is taken through creating the PIN on the same screen (`AccountGate`).

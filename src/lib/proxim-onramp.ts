@@ -1,4 +1,4 @@
-/** Client for "Add money with naira" through Proxim (server: api/_proxim-onramp.ts). */
+/** Client for "Add money with naira" through the person's NAN account (server: api/_proxim-onramp.ts and api/_proxim-customer.ts). */
 
 export type OnrampPhase = 'awaiting_payment' | 'paid' | 'expired' | 'failed'
 
@@ -44,11 +44,14 @@ export async function fetchOnrampStatus(): Promise<ProximOnrampStatus> {
   } catch { return { configured: false, minNgn: 1000, maxNgn: 500_000, rate: null } }
 }
 
+import { callCustomer } from './proxim-customer'
+
+/** A one-time naira transfer that Proxim credits to the person's own NAN account. */
 export const createOnrampOrder = async (address: string, amountNgn: number): Promise<ProximOnrampOrder> =>
-  (await call<{ order: ProximOnrampOrder }>('/api/proxim-onramp?action=create', { address, amountNgn })).order
+  (await callCustomer<{ order: ProximOnrampOrder }>(address, 'onramp-create', { amountNgn })).order
 
 export const fetchOnrampOrder = async (id: string, address: string): Promise<ProximOnrampOrder> =>
-  (await call<{ order: ProximOnrampOrder }>(`/api/proxim-onramp?action=order&id=${encodeURIComponent(id)}&address=${encodeURIComponent(address)}`)).order
+  (await callCustomer<{ order: ProximOnrampOrder }>(address, 'onramp-order', { id })).order
 
 export const isFinalOnramp = (p: OnrampPhase): boolean => p !== 'awaiting_payment'
 
