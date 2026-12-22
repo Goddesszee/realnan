@@ -12,6 +12,8 @@ export function useProximAccounts(address: string) {
   const [live, setLive] = useState(false)
   /** True once the person's identity check for the global accounts is approved. */
   const [verified, setVerified] = useState(false)
+  /** Dollars held in the Proxim balance (where naira and global deposits land). Null until it has been read. */
+  const [balanceUsd, setBalanceUsd] = useState<number | null>(null)
   /** Bumped by reload() so a freshly created account shows up without leaving the page. */
   const [tick, setTick] = useState(0)
 
@@ -35,5 +37,20 @@ export function useProximAccounts(address: string) {
     return () => { on = false; clearTimeout(t) }
   }, [address, tick])
 
-  return { byCode, live, verified, reload: () => setTick(t => t + 1) }
+  // The Proxim balance: naira and global deposits all settle into this one dollar balance, so a naira deposit shows up here.
+  useEffect(() => {
+    if (!address) return
+    let on = true
+    const read = async () => {
+      const s = await fetchCustomerStatus()
+      if (!on || !s.configured || !getToken(address)) return
+      const r = await callCustomer<{ arcUsdc?: number }>(address, 'balance').catch(() => null)
+      if (on && r && Number.isFinite(Number(r.arcUsdc))) setBalanceUsd(Number(r.arcUsdc))
+    }
+    const t = setTimeout(() => { void read() }, 0)
+    const id = setInterval(() => { void read() }, 30_000)
+    return () => { on = false; clearTimeout(t); clearInterval(id) }
+  }, [address, tick])
+
+  return { byCode, live, verified, balanceUsd, reload: () => setTick(t => t + 1) }
 }

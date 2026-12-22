@@ -114,12 +114,19 @@ export function HomePage() {
     query: { enabled: !!address && !!usdcFact, refetchInterval: 30_000 },
   })
 
+  let proxAddress = ''
+  try { proxAddress = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
+  const prox = useProximAccounts(proxAddress)
+
   const portfolio = usePortfolioBalances(address)
   const localCcy  = useDisplayCurrency()
   const ngnPerUsd = useFxRate('NGN')
 
-  const displayTotal     = portfolio.totalUsd
-  const totalUsdNum      = Number(String(displayTotal).replace(/[^0-9.-]/g, ''))
+  // Money sitting in the bank balance (naira and global deposits land there) counts toward the unified total.
+  const bankUsd = prox.balanceUsd ?? 0
+  const walletUsdNum = Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
+  const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
+  const displayTotal = bankUsd > 0 ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
   const totalLocalNumber = localCcy.code !== 'USD' ? localCcy.localNumber(totalUsdNum) : null
   // Account card: the chosen display currency, otherwise NGN from its live rate. Never invented.
   const localCard = totalLocalNumber
@@ -142,9 +149,6 @@ export function HomePage() {
   const [accountsOpen, setAccountsOpen] = useState(false)
   // Bank accounts (naira, USD, EUR, GBP, CAD, AED): a strip above the balance, 'wallet' being the NAN wallet total.
   const [bank, setBank] = useState('wallet')
-  let proxAddress = ''
-  try { proxAddress = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
-  const prox = useProximAccounts(proxAddress)
   const [addMoneyOpen, setAddMoneyOpen] = useState(false)
   /** Inside Add money: true while the bank transfer currency list is showing. */
   const [addBank, setAddBank] = useState(false)
@@ -238,7 +242,9 @@ export function HomePage() {
   const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   // A bank tab shows that currency's balance, or zero when there is nothing yet. Account numbers live under Add money, Bank transfer.
   const bankSymbol = currencySymbol(bank) || `${bank} `
-  const bankText = fmt2(bankAcct?.balance ?? 0)
+  // Naira deposits settle into the dollar bank balance, so naira is that balance at today's rate unless the account reports its own figure.
+  const nairaFromBank = bank === 'NGN' && prox.balanceUsd !== null && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined
+  const bankText = fmt2(bankAcct?.balance ?? nairaFromBank ?? 0)
   // The big balance below shows the selected currency, so the strip only needs the codes.
   const strip = [
     { id: 'wallet', label: 'Unified' },
