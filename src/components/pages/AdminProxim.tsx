@@ -3,7 +3,10 @@
  * session, a webhook test ping and the webhook events the site has received. Nothing here sends a payout.
  */
 import { useCallback, useEffect, useState } from 'react'
+import { useAccount } from 'wagmi'
 import { adminJson } from '../../lib/admin-api'
+import { payerAddress } from '../../lib/ramp-fund'
+import { setToken } from '../../lib/proxim-customer'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const S = 'var(--nan-surface)', B = 'var(--nan-bdr)'
@@ -36,6 +39,10 @@ export function AdminProxim() {
   const [amount, setAmount] = useState('25000')
   const [session, setSession] = useState<{ sessionId?: string; checkoutUrl?: string; status?: string } | null>(null)
   const [events, setEvents] = useState<Evt[]>([])
+  const [ownerId, setOwnerId] = useState('')
+  const [ownerInfo, setOwnerInfo] = useState('')
+  const { address: wagmiAddress } = useAccount()
+  const ownerAddress = () => { try { return payerAddress({ address: wagmiAddress }) } catch { return '' } }
 
   const run = async (name: string, fn: () => Promise<void>) => { setBusy(name); setMsg(null); await fn(); setBusy('') }
   const fail = (r: Reply) => setMsg({ ok: false, text: problem(r) })
@@ -89,6 +96,37 @@ export function AdminProxim() {
       </div>
 
       {msg && <div role="alert" style={{ ...card, fontSize: 13, color: msg.ok ? '#10B981' : '#EF4444' }}>{msg.text}</div>}
+
+      <div style={card}>
+        <div style={h}>Use the business account as my NAN account</div>
+        <div style={{ ...muted, marginBottom: 10, lineHeight: 1.5 }}>
+          For the wallet you are signed in with: NAN uses the Proxim account that owns this API key, and counts you as verified when Proxim's own record of that account shows it. Everyone else still verifies normally. Sending money out of that account still needs its Proxim PIN.
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <input style={{ ...input, width: 190 }} value={ownerId} onChange={e => setOwnerId(e.target.value.replace(/[^\d.-]/g, ''))} placeholder="Proxim user id (optional)" />
+          <button style={btn} disabled={busy === 'owner'} onClick={() => void run('owner', async () => {
+            const address = ownerAddress(); if (!address) return setMsg({ ok: false, text: 'Sign in with your own wallet first.' })
+            const r = await call('link-owner', { address, userId: ownerId.replace(/\.0+$/, '') })
+            if (!r.success || typeof r.token !== 'string') { setOwnerInfo(Array.isArray(r.ids) ? `Ids Proxim shows: ${(r.ids as string[]).join(', ') || 'none'}` : ''); return fail(r) }
+            setToken(address, r.token)
+            setMsg({ ok: true, text: `Linked to Proxim account ${String(r.userId)}. Open the NGN account or Cards page.` })
+          })}>Link this wallet</button>
+          <button style={btn} disabled={busy === 'ownercheck'} onClick={() => void run('ownercheck', async () => {
+            const address = ownerAddress(); if (!address) return setMsg({ ok: false, text: 'Sign in with your own wallet first.' })
+            const r = await call('owner-check', { address })
+            if (!r.success) return fail(r)
+            setOwnerInfo(r.linked === false ? 'This wallet is not linked.' : JSON.stringify({ savedUserId: r.userId, ownerLink: r.owner, compliance: r.compliance, naira: r.naira, balance: r.balance }, null, 1))
+          })}>What does Proxim say?</button>
+          <button style={btn} disabled={busy === 'unlink'} onClick={() => void run('unlink', async () => {
+            const address = ownerAddress(); if (!address) return setMsg({ ok: false, text: 'Sign in with your own wallet first.' })
+            const r = await call('unlink-owner', { address })
+            if (!r.success) return fail(r)
+            setToken(address, ''); setOwnerInfo('')
+            setMsg({ ok: true, text: 'Unlinked. Open the NGN account page to set up as a normal customer.' })
+          })}>Unlink</button>
+        </div>
+        {ownerInfo && <pre style={{ ...muted, marginTop: 10, whiteSpace: 'pre-wrap', wordBreak: 'break-word', userSelect: 'text' }}>{ownerInfo}</pre>}
+      </div>
 
       <div style={card}>
         <div style={h}>Bank lookup</div>

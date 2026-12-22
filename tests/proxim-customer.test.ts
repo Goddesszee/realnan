@@ -380,3 +380,29 @@ test('the global identity status is read whatever Proxim calls the field, and a 
   reply({ success: true }); expect(await statusOf()).toBe('none')
   reply({ success: false, code: 'http_404', error: 'No KYC record' }, 404); expect(await statusOf()).toBe('none')
 })
+
+test('an owner-linked wallet is counted as verified only when Proxim says the business account is, and others are not', async () => {
+  const token = await activate()
+  const key = [...store.keys()].find(k => k.startsWith('proxim:cust:') && !k.includes(':rl:')) as string
+  const rec = JSON.parse(String(store.get(key))) as Record<string, unknown>
+  const setComp = (compliance: unknown) => {
+    globalThis.fetch = (async (url: string) => {
+      const u = String(url)
+      const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json' } })
+      if (u.endsWith('/auth/me')) return json({ success: true, compliance })
+      if (u.includes('/naira/kyc/status/')) return json({ success: false, code: 'http_404', error: 'not found' }, 404)
+      if (u.includes('/global/kyc/')) return json({ success: false, code: 'http_404', error: 'not found' }, 404)
+      return json({ success: true, accounts: [] })
+    }) as unknown as typeof fetch
+  }
+  // an ordinary customer is never auto-verified
+  setComp({ businessKybStatus: 'approved', nairaKycStatus: 'verified' })
+  expect(((await call({ action: 'naira-status', address: ME, token })).body as { verified?: boolean }).verified).not.toBe(true)
+  // the owner link follows Proxim's own record
+  store.set(key, JSON.stringify({ ...rec, owner: true, externalId: 'owner-link' }))
+  expect(((await call({ action: 'naira-status', address: ME, token })).body as { verified?: boolean }).verified).toBe(true)
+  expect(((await call({ action: 'global-status', address: ME, token })).body?.kyc as { status?: string }).status).toBe('approved')
+  setComp({ businessKybStatus: 'pending', nairaKycStatus: 'none' })
+  expect(((await call({ action: 'naira-status', address: ME, token })).body as { verified?: boolean }).verified).not.toBe(true)
+  expect(((await call({ action: 'global-status', address: ME, token })).body?.kyc as { status?: string }).status).toBe('none')
+})

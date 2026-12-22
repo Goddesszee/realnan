@@ -7,6 +7,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import type { Redis } from '@upstash/redis'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
+import { linkOwnerWallet, linkedUserId, unlinkWallet } from './_proxim-customer.js'
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
@@ -29,6 +30,43 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
     }
     if (action === 'me') {
       return res.status(200).json((await proximRequest('/auth/me')).data)
+    }
+    if (action === 'link-owner' || action === 'unlink-owner' || action === 'owner-check') {
+      // Use the business owner's own Proxim account for one NAN wallet. The admin session has already been checked.
+      const address = str(b.address, 42)
+      if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return res.status(400).json({ success: false, code: 'bad_address', error: 'Sign in with your own wallet first.' })
+      if (action === 'unlink-owner') { await unlinkWallet(kv, address); return res.status(200).json({ success: true }) }
+      const probe = async (path: string) => { try { return (await proximRequest(path)).data } catch (e) { return { error: e instanceof ProximError ? `${e.status} ${e.code}: ${e.message.slice(0, 140)}` : 'failed' } } }
+      const idsOf = (o: unknown) => {
+        const out: Array<[string, number]> = []
+        const walk = (v: unknown, path: string, d: number) => {
+          if (!v || typeof v !== 'object' || d > 2) return
+          for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+            if (typeof x === 'number' && Number.isSafeInteger(x) && x !== 0 && /id$/i.test(k)) out.push([`${path}${k}`, x])
+            else if (x && typeof x === 'object' && !Array.isArray(x)) walk(x, `${path}${k}.`, d + 1)
+          }
+        }
+        walk(o, '', 0)
+        return out
+      }
+      if (action === 'owner-check') {
+        const saved = await linkedUserId(address)
+        if (!saved) return res.status(200).json({ success: true, linked: false })
+        const [naira, balance] = await Promise.all([probe(`/naira/kyc/status/${saved.userId}`), probe(`/wallets/${saved.userId}/balance`)])
+        const me = (await probe('/auth/me')) as Record<string, unknown>
+        return res.status(200).json({ success: true, linked: true, owner: saved.owner, userId: saved.userId, compliance: me.compliance ?? null, naira, balance })
+      }
+      // link-owner: use the id typed in (a trailing ".0" is the same number), or the one Proxim names for the key.
+      const typed = str(b.userId, 24).replace(/\.0+$/, '')
+      const me = (await proximRequest<Record<string, unknown>>('/auth/me')).data
+      const found = idsOf(me).filter(([k]) => /(^|\.)(user|owner|account|wallet)?id$/i.test(k) && !/key/i.test(k)).map(([, v]) => v)
+      const userId = /^-?\d+$/.test(typed) ? Number(typed) : found[0]
+      if (!Number.isSafeInteger(userId) || userId === 0) return res.status(400).json({ success: false, code: 'user_id_needed', error: 'Proxim did not say which account owns this key. Type your Proxim user id and try again.', ids: idsOf(me).map(([k, v]) => `${k}=${v}`) })
+      // Only link an id Proxim can actually read for this key.
+      const bal = (await probe(`/wallets/${userId}/balance`)) as Record<string, unknown>
+      if (typeof bal.error === 'string') return res.status(400).json({ success: false, code: 'not_your_account', error: `Proxim does not let this key use account ${userId} (${bal.error}). Check the id.`, ids: idsOf(me).map(([k, v]) => `${k}=${v}`) })
+      const { token } = await linkOwnerWallet(kv, address, userId)
+      return res.status(200).json({ success: true, token, userId })
     }
     if (action === 'rates') {
       return res.status(200).json((await proximRequest('/offramp/rates')).data)

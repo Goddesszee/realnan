@@ -20,7 +20,7 @@ const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
 /** The partner's wallet id. It is a number on some replies and text on others, so both are kept as they came. */
-interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** The name the wallet was created under. */ externalId?: string; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number }
+interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
 // A wallet made with a sandbox key does not exist for the live key (Proxim isolates them), so each mode keeps its own records.
@@ -200,6 +200,33 @@ async function authenticate(address: string, token: string): Promise<Customer | 
   return a.length === b.length && crypto.timingSafeEqual(a, b) ? c : null
 }
 
+/** What Proxim says about the owner's own account: the naira check and the business check. Used only for an owner-linked wallet. */
+async function ownerCompliance(): Promise<{ naira: boolean; business: boolean }> {
+  try {
+    const me = (await proximRequest<Record<string, unknown>>('/auth/me')).data
+    const c = isObj(me.compliance) ? me.compliance : {}
+    const ok = (v: unknown) => typeof v === 'string' && /^(approved|verified|active)$/i.test(v)
+    return { naira: ok(c.nairaKycStatus), business: ok(c.businessKybStatus) }
+  } catch { return { naira: false, business: false } }
+}
+
+/**
+ * Link one NAN wallet to the business owner's own Proxim account. Only the admin page calls this (the admin session is checked first).
+ * Returns the device token once. Proxim still decides what the account can do.
+ */
+export async function linkOwnerWallet(kv: { set: (k: string, v: string) => Promise<unknown> }, address: string, userId: number): Promise<{ token: string }> {
+  const token = crypto.randomBytes(32).toString('hex')
+  const c: Customer = { userId, arc: '', tokenHash: sha(token), createdAt: Date.now(), externalId: 'owner-link', owner: true }
+  await kv.set(ckey(address), JSON.stringify(c))
+  return { token }
+}
+export async function unlinkWallet(kv: { del: (k: string) => Promise<unknown> }, address: string): Promise<void> { await kv.del(ckey(address)) }
+/** The Proxim user id a wallet is saved against (admin diagnostics). */
+export async function linkedUserId(address: string): Promise<{ userId: number | string; owner: boolean } | null> {
+  const c = await load(address)
+  return c ? { userId: c.userId, owner: c.owner === true } : null
+}
+
 export async function handleProximCustomer(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return fail(res, 405, 'method_not_allowed', 'POST only')
@@ -279,7 +306,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
 
       // naira: identity (BVN / NIN) and the dedicated account
       case 'naira-status': {
-        const st = await get<Record<string, unknown>>(`/naira/kyc/status/${uid}`)
+        let st: Record<string, unknown>
+        if (c.owner) {
+          // The owner's own account: Proxim's record of the business (naira check or approved business verification) decides.
+          const [fromStatus, comp] = await Promise.all([get<Record<string, unknown>>(`/naira/kyc/status/${uid}`).catch(() => ({} as Record<string, unknown>)), ownerCompliance()])
+          st = comp.naira || comp.business ? { ...fromStatus, verified: true, kycStatus: 'verified' } : fromStatus
+        } else st = await get<Record<string, unknown>>(`/naira/kyc/status/${uid}`)
         const va = isObj(st.virtualAccount) ? st.virtualAccount : null
         // The status says an account exists but not its number: read it from the account endpoint.
         if ((st.hasVirtualAccount === true || va) && !(va && typeof va.accountNumber === 'string')) {
@@ -331,7 +363,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           get(`/global/kyc/${uid}`).catch((e: unknown) => ({ success: false, status: 'none', error: e instanceof ProximError ? e.code : 'error' })),
           get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => ({ accounts: [] })),
         ])
-        return res.status(200).json({ success: true, kyc: normaliseKyc(kyc), accounts: (accounts as { accounts?: unknown[] }).accounts ?? [] })
+        let norm = normaliseKyc(kyc)
+        if (c.owner && (await ownerCompliance()).business) norm = { ...norm, status: 'approved' }
+        return res.status(200).json({ success: true, kyc: norm, accounts: (accounts as { accounts?: unknown[] }).accounts ?? [] })
       }
       case 'global-kyc-submit': {
         const a = (b.address2 && typeof b.address2 === 'object' ? b.address2 : {}) as Record<string, unknown>
