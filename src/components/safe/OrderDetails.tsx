@@ -1,9 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
-import { ArrowLeft, Copy, Info } from 'lucide-react'
+import { ArrowLeft, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, cardBox, shortName } from '../home/shared'
-import { CANCEL_WINDOW_S, REFUND_AFTER_DISPUTE_S, RELEASE_AFTER_S, money, orderRef, type ChainOrder } from '../../lib/escrow'
+import { money, orderRef, type ChainOrder } from '../../lib/escrow'
 import { fmtDate, orderTimeline, type Role, type StatusInfo } from '../../lib/escrow-ui'
 import { StatusPill, Timeline } from './kit'
 
@@ -21,7 +21,6 @@ interface Props {
   party?: ReactNode
 }
 
-const days = (s: number) => Math.ceil(s / 86400)
 
 /** One order in full: amounts, the escrow timeline built from the chain, who is involved, and the rules. */
 export function OrderDetails({ C, order, note, role, status, onClose, notices, actions, party }: Props) {
@@ -81,17 +80,6 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
           {party && <div style={{ padding: '4px 0 14px' }}>{party}</div>}
         </section>
 
-        <section style={{ ...cardBox(C), padding: '18px 20px' }}>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}><Info size={17} color={C.blue} /> How payment is released</h2>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, color: C.t2, lineHeight: 1.65 }}>
-            <li>The buyer pays into escrow. The seller cannot spend the money yet.</li>
-            <li>The buyer can cancel for a full refund within {Math.round(CANCEL_WINDOW_S / 3600)} hour of paying.</li>
-            <li>When the buyer taps <strong style={{ color: C.text }}>I got my item</strong>, the seller is paid right away.</li>
-            <li>If nobody reports a problem, the seller can be paid automatically after {days(RELEASE_AFTER_S)} days.</li>
-            <li>If the buyer reports a problem, the money stays held while NAN reviews it and pays the right person.</li>
-            <li>If there is no decision, the buyer can claim a refund after {days(REFUND_AFTER_DISPUTE_S)} days.</li>
-          </ul>
-        </section>
       </div>
     </div>
   )

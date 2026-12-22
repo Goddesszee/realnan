@@ -90,7 +90,7 @@ export function ProfilePage() {
   }
 
   const iconCircle = (icon: React.ReactElement<{ size?: number; color?: string }>, danger = false, accent = false) => (
-    <div style={{ width: 36, height: 36, borderRadius: 18, border: `1px solid ${danger ? 'rgba(239,68,68,0.25)' : C.bdr}`, boxSizing: 'border-box', background: danger ? 'rgba(239,68,68,0.10)' : accent ? 'rgba(22,119,255,0.10)' : C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+    <div style={{ width: 36, height: 36, borderRadius: 18, border: `1px solid ${danger ? 'rgba(239,68,68,0.25)' : C.bdr}`, boxSizing: 'border-box', background: danger ? 'rgba(239,68,68,0.10)' : accent ? 'rgba(11,79,224,0.10)' : C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
       {React.cloneElement(icon, { size: 17, color: danger ? '#EF4444' : C.blue })}
     </div>
   )
@@ -144,7 +144,7 @@ export function ProfilePage() {
             <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
               style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${C.bdr}` }} />
           ) : (
-            <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 700, color: C.blue }}>
+            <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(11,79,224,0.10)', border: '1px solid rgba(11,79,224,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 700, color: C.blue }}>
               {avatarLetter}
             </div>
           )}

@@ -103,10 +103,6 @@ export function DisputesTab({ C, address, isOwner, orders, loading, error, reloa
 
   return (
     <section aria-label="Disputes">
-      <div style={{ ...cardBox(C), padding: 16, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-        <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 13, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={20} /></span>
-        <p style={{ margin: 0, fontSize: 13.5, color: C.t2, lineHeight: 1.55 }}>If something goes wrong, report it on the order. The money stays held while NAN reviews, then goes to the right person. If there is no decision, the buyer can claim a refund after 15 days.</p>
-      </div>
 
       {error && <div role="alert" style={{ ...cardBox(C), fontSize: 13.5, color: C.red }}>{error} <button onClick={reload} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13.5, fontWeight: 600, padding: 0, minHeight: 0 }}>Retry</button></div>}
       {txError && <div role="alert" style={{ ...cardBox(C), fontSize: 13.5, color: C.red }}>{txError}</div>}

@@ -37,14 +37,6 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
       {sale.x && <div style={{ marginTop: 8, fontSize: 13.5, color: C.text, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{sale.x}</div>}
       {sale.v && <div style={{ marginTop: 6, fontSize: 13, color: C.t2, lineHeight: 1.5, overflowWrap: 'anywhere' }}><strong style={{ color: C.text, fontWeight: 600 }}>Delivery:</strong> {sale.v}</div>}
 
-      <ol style={{ margin: '14px 0', padding: '12px 14px 12px 30px', borderRadius: 12, background: C.surf2, fontSize: 13, lineHeight: 1.6, color: C.t2 }}>
-        <li>You pay. The money is held safely and the seller can't touch it yet.</li>
-        <li>The seller gives you the item.</li>
-        <li>You tap <strong style={{ color: C.text }}>I got my item</strong> and the seller is paid.</li>
-      </ol>
-      <p style={{ margin: '0 0 14px', fontSize: 12.5, lineHeight: 1.5, color: C.t3 }}>
-        Something wrong? You can cancel for a full refund in the first hour, or report a problem any time before the seller is paid. If you do nothing, the seller is paid after 3 days.
-      </p>
 
       {error && <div role="alert" style={{ marginBottom: 10, fontSize: 13, color: C.red }}>{error}</div>}
       {!escrowEnabled ? (
@@ -71,7 +63,6 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
           {cardOpen && (
             <div style={{ marginTop: 8 }}>
               <OnrampCardPanel toAddress={address} amount={usd} recipientLabel="your NAN wallet" />
-              <div style={{ marginTop: 8, fontSize: 12, color: C.t3, lineHeight: 1.5 }}>The money goes to your own wallet first. Come back here and tap Pay when it arrives.</div>
             </div>
           )}
         </>

@@ -65,3 +65,35 @@ test('wrong PIN and short balance get plain messages', async () => {
   const empty = await createAccountWithdrawal({ ...base, attempt: attempt() })
   expect(empty.ok === false && empty.error).toBe('Your naira account does not hold enough for this payout.')
 })
+
+test('a 401 from Proxim on the payout is a wrong PIN, not "temporarily unavailable"', async () => {
+  mockProxim({ status: 401, body: { success: false, code: 'unauthorized', error: 'Unauthorized' } })
+  const out = await createAccountWithdrawal({ ...base, attempt: attempt() })
+  expect(out.ok).toBe(false)
+  if (!out.ok) { expect(out.code).toBe('bad_pin'); expect(out.error).toBe('That PIN is not right.') }
+})
+
+test('a refusal about our own key is still "unavailable", and a 403 shows its own reason', async () => {
+  mockProxim({ status: 401, body: { success: false, code: 'invalid_api_key', error: 'revoked' } })
+  const key = await createAccountWithdrawal({ ...base, attempt: attempt() })
+  expect(!key.ok && key.status).toBe(503)
+  mockProxim({ status: 403, body: { success: false, code: 'account_frozen', error: 'This account is frozen.' } })
+  const frozen = await createAccountWithdrawal({ ...base, attempt: attempt() })
+  expect(!frozen.ok && frozen.error).toBe('This account is frozen.')
+})
+
+test('a refused markup field is retried once without it', async () => {
+  let n = 0
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+    if (url.endsWith('/naira/banks/resolve')) return json(200, { accountName: 'ZARA FATOLU' })
+    if (url.endsWith('/payouts/naira')) {
+      n++
+      return JSON.parse(String(init.body)).markupBps ? json(403, { success: false, code: 'markup_not_allowed', error: 'markupBps is not allowed for this key' }) : json(200, { success: true, reference: 'wd_1', status: 'processing' })
+    }
+    return json(404, {})
+  }) as unknown as typeof fetch
+  const out = await createAccountWithdrawal({ ...base, attempt: attempt() })
+  expect(out.ok).toBe(true)
+  expect(n).toBe(2)
+})

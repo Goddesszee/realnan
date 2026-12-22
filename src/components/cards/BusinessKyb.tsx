@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { callCustomer } from '../../lib/proxim-customer'
 import { fullPhone } from '../../lib/countries'
 import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
-import { Btn, Card, Err, F, T2, T3, errText, field, label } from './ui'
+import { Btn, Card, Err, T3, errText, field, label } from './ui'
 import { CountrySelect } from './CountrySelect'
 import { DobSelect } from './DobSelect'
 import { PickerField } from './PickerField'
@@ -81,7 +81,6 @@ export function BusinessKyb({ address, onSubmitted }: { address: string; onSubmi
   return (
     <Card>
       <div style={label}>Business verification</div>
-      <div style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.45, fontFamily: F }}>Tell us about your company and one director. We check it once, then you can open bank accounts and cards for the business.</div>
       {head('Company')}
       <div style={{ marginBottom: 8 }}><CountrySelect value={f.country} onChange={set('country')} label="Country where the company is registered" /></div>
       {text('legalName', 'Registered company name')}

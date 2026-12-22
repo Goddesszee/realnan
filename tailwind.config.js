@@ -18,11 +18,11 @@ export default {
           surface:     '#111827',
           'surface-2': '#1A2235',
           'surface-3': '#202C42',
-          // ── Brand blue — single source of truth: #1677FF ──
-          blue:        '#1677FF',
-          'blue-hover':'#1677FF',
-          'blue-dim':  'rgba(22,119,255,0.10)',
-          'blue-glow': 'rgba(22,119,255,0.22)',
+          // ── Brand blue — single source of truth: #0B4FE0 ──
+          blue:        '#0B4FE0',
+          'blue-hover':'#0B4FE0',
+          'blue-dim':  'rgba(11,79,224,0.10)',
+          'blue-glow': 'rgba(11,79,224,0.22)',
           // ── Text ──
           text:        '#F9FAFB',
           'text-2':    '#9CA3AF',
@@ -58,9 +58,9 @@ export default {
         'nan-shimmer': { '0%': { backgroundPosition: '200% 0' }, '100%': { backgroundPosition: '-200% 0' } },
       },
       backgroundImage: {
-        'nan-glow': 'radial-gradient(ellipse 900px 500px at 22% -10%, rgba(22,119,255,0.12), transparent 60%), radial-gradient(ellipse 700px 500px at 85% 15%, rgba(22,119,255,0.06), transparent 60%)',
+        'nan-glow': 'radial-gradient(ellipse 900px 500px at 22% -10%, rgba(11,79,224,0.12), transparent 60%), radial-gradient(ellipse 700px 500px at 85% 15%, rgba(11,79,224,0.06), transparent 60%)',
         'nan-card': 'linear-gradient(145deg, #0F1520 0%, #111827 55%, #0B0F19 100%)',
-        'nan-cta':  'linear-gradient(135deg, rgba(22,119,255,0.12), rgba(22,119,255,0.04))',
+        'nan-cta':  'linear-gradient(135deg, rgba(11,79,224,0.12), rgba(11,79,224,0.04))',
       },
     },
   },

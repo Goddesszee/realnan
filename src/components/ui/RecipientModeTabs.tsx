@@ -42,9 +42,6 @@ export function BankTransferPanel({ onContinue }: { onContinue: () => void }) {
   return (
     <div style={{ padding: '4px 2px 2px' }}>
       <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Send to a bank account</div>
-      <p style={{ fontSize: 13, color: 'var(--nan-text3)', lineHeight: 1.5, margin: '6px 0 14px' }}>
-        Pay a bank account in any supported currency. Your USDC is converted and paid out for you.
-      </p>
       <button
         onClick={onContinue}
         style={{
@@ -63,9 +60,6 @@ export function CryptoTransferPanel({ onContinue }: { onContinue: () => void }) 
   return (
     <div style={{ padding: '4px 2px 2px' }}>
       <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Send to another network</div>
-      <p style={{ fontSize: 13, color: 'var(--nan-text3)', lineHeight: 1.5, margin: '6px 0 14px' }}>
-        Withdraw USDC to a wallet on Base, Arbitrum, Ethereum, Solana and more. You choose the network next.
-      </p>
       <button
         onClick={onContinue}
         style={{

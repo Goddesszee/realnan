@@ -126,7 +126,6 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
 
       {st !== null && !approved && !waiting && (
         <>
-          <div style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.45 }}>Verify your identity once to open accounts in other currencies, send money abroad and get a virtual card. It takes a few minutes.</div>
           <Btn onClick={() => useAppStore.getState().setActiveView('verify')}>Start verification</Btn>
         </>
       )}

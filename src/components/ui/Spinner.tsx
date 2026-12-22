@@ -46,7 +46,7 @@ export function PageLoader() {
         background: 'var(--nan-blue)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: 20, fontWeight: 700, color: '#fff',
-        boxShadow: '0 8px 24px rgba(22,119,255,0.30)',
+        boxShadow: '0 8px 24px rgba(11,79,224,0.30)',
         marginBottom: 4,
       }}>N</div>
       <Spinner size={22} />

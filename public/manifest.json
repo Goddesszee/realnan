@@ -5,7 +5,7 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#08090B",
-  "theme_color": "#0066FF",
+  "theme_color": "#0B4FE0",
   "orientation": "portrait-primary",
   "categories": ["finance", "utilities"],
   "icons": [

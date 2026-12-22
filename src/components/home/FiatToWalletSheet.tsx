@@ -92,7 +92,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '10px 0 0', scrollbarWidth: 'none' }}>
           {held.map(h => (
             <button key={h.code} onClick={() => pick(h.code)} aria-pressed={h.code === row.code}
-              style={{ flexShrink: 0, height: 34, padding: '0 12px', borderRadius: 17, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, border: `1px solid ${h.code === row.code ? BLUE : BDR}`, background: h.code === row.code ? 'rgba(22,119,255,0.10)' : 'transparent', color: h.code === row.code ? BLUE : T2 }}>
+              style={{ flexShrink: 0, height: 34, padding: '0 12px', borderRadius: 17, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, border: `1px solid ${h.code === row.code ? BLUE : BDR}`, background: h.code === row.code ? 'rgba(11,79,224,0.10)' : 'transparent', color: h.code === row.code ? BLUE : T2 }}>
               {currencyFlag(h.code)} {h.code}
             </button>
           ))}

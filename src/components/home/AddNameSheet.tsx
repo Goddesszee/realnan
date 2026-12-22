@@ -28,9 +28,6 @@ export function AddNameSheet({ C, onClose }: { C: NanTheme; onClose: () => void 
   return (
     <AccountsSheet C={C} title="What should we call you?" onClose={onClose}>
       <form onSubmit={e => { e.preventDefault(); void save() }} style={{ fontFamily: F, paddingBottom: 8 }}>
-        <p style={{ margin: '0 0 12px', fontSize: 13.5, lineHeight: 1.5, color: C.t2 }}>
-          This is the name you will see on Home. When you claim a NAN name, that name is shown instead.
-        </p>
         <input
           autoFocus
           value={value}

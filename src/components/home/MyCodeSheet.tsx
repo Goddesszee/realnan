@@ -32,7 +32,6 @@ export function MyCodeSheet({ C, address, nanHandle, onClose }: { C: NanTheme; a
             </div>
             {handle && <div style={{ marginTop: 14, fontSize: 18, fontWeight: 700, color: C.blue, letterSpacing: '-0.01em' }}>{handle}</div>}
             <div style={{ marginTop: handle ? 2 : 14, fontFamily: MONO, fontSize: 13, color: C.t2 }}>{shortName(address)}</div>
-            <p style={{ margin: '10px 0 14px', fontSize: 12.5, lineHeight: 1.5, color: C.t2 }}>Anyone can scan this to pay you USDC or EURC on the Arc network.</p>
             <button
               onClick={copy}
               className="nan-home-hit"

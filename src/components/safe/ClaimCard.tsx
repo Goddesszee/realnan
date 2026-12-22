@@ -36,7 +36,6 @@ export function ClaimCard({ C, address, onClaimed }: { C: NanTheme; address?: st
         <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Wallet size={22} /></span>
         <div style={{ minWidth: 0 }}>
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.text, fontFamily: F }}>${amount} ready to collect</h2>
-          <p style={{ margin: '2px 0 0', fontSize: 13.5, color: C.t2, fontFamily: F }}>Confirmed sales are credited to you. Collect them to your wallet.</p>
         </div>
       </div>
       {other && (

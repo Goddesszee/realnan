@@ -7,7 +7,7 @@ import { unlockThisDevice } from '../../lib/proxim-customer'
 import { signWithPasskeyWallet } from '../CirclePasskeyLogin'
 import { getClientKey } from '../../lib/circle-session'
 import { useAppStore } from '../../store/appStore'
-import { Btn, Err, F, T2, TEXT, errText } from './ui'
+import { Btn, Err, F, TEXT, errText } from './ui'
 
 /** A short name for this device, shown in the list of devices. */
 function deviceLabel(): string {
@@ -51,7 +51,6 @@ export function UnlockDevice({ onDone }: { onDone: () => Promise<void> | void })
         <ShieldCheck size={22} color="var(--nan-blue)" />
         <div style={{ fontSize: 16, fontWeight: 700, color: TEXT }}>Use this device</div>
       </div>
-      <div style={{ fontSize: 14, color: T2, marginBottom: 14, lineHeight: 1.45 }}>Your cards and accounts were opened on another device. Confirm it is you and this device can use them too.</div>
       <Btn onClick={() => void go()} disabled={busy}>{busy ? 'Confirming…' : 'Confirm it is me'}</Btn>
     </div>
   )

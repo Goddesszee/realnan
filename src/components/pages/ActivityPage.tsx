@@ -49,8 +49,8 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function typeIcon(type: string, sign: string, agentInitiated?: boolean) {
-  if (agentInitiated)                                         return { icon: <Bot size={16} color={BLUE} />,            bg: 'rgba(22,119,255,0.1)',  border: 'rgba(22,119,255,0.2)'  }
-  if (type === 'bridge')                                      return { icon: <ArrowLeftRight size={16} color={BLUE} />, bg: 'rgba(22,119,255,0.1)',  border: 'rgba(22,119,255,0.2)'  }
+  if (agentInitiated)                                         return { icon: <Bot size={16} color={BLUE} />,            bg: 'rgba(11,79,224,0.1)',  border: 'rgba(11,79,224,0.2)'  }
+  if (type === 'bridge')                                      return { icon: <ArrowLeftRight size={16} color={BLUE} />, bg: 'rgba(11,79,224,0.1)',  border: 'rgba(11,79,224,0.2)'  }
   if (type === 'purchase' || type === 'agent_purchase')       return { icon: <ShoppingBag size={16} color={GOLD} />,    bg: 'rgba(245,158,11,0.1)',  border: 'rgba(245,158,11,0.2)'  }
   if (sign === '+')                                           return { icon: <ArrowDownLeft size={16} color={GREEN} />, bg: 'rgba(16,185,129,0.1)',   border: 'rgba(16,185,129,0.2)'   }
   return                                                             { icon: <ArrowUpRight size={16} color={RED} />,    bg: 'rgba(239,68,68,0.1)',  border: 'rgba(239,68,68,0.2)'  }
@@ -164,7 +164,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
               <span style={{ fontSize: 12, color: C.t3, flexShrink: 0, paddingTop: 1 }}>{label}</span>
               {label === 'Tx Hash' ? (
                 <button onClick={() => { void copyText(value, 'Transaction hash copied') }} aria-label="Copy transaction hash"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 10px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, fontFamily: "'JetBrains Mono', Menlo, monospace" }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 10px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(11,79,224,0.08)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, fontFamily: "'JetBrains Mono', Menlo, monospace" }}>
                   {shortHash(value)} <Copy size={14} />
                 </button>
               ) : (
@@ -178,7 +178,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             <a href={txUrl} target="_blank" rel="noreferrer" style={{
               display: 'flex', alignItems: 'center', gap: 6, marginTop: 12,
               padding: '10px 14px', borderRadius: 10,
-              background: 'rgba(22,119,255,0.07)', border: '1px solid rgba(22,119,255,0.15)',
+              background: 'rgba(11,79,224,0.07)', border: '1px solid rgba(11,79,224,0.15)',
               color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, textDecoration: 'none',
             }}>
               <ExternalLink size={13} /> View on Explorer
@@ -193,7 +193,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             padding: '13px', borderRadius: 12,
             background: 'var(--nan-blue)', border: 'none', color: '#fff',
             fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
-            boxShadow: '0 4px 16px rgba(22,119,255,0.28)',
+            boxShadow: '0 4px 16px rgba(11,79,224,0.28)',
           }}>
             <Download size={15} /> Download
           </button>
@@ -295,9 +295,6 @@ export function ActivityPage() {
           {refreshing ? 'Syncing…' : 'Refresh'}
         </button>
       </div>
-      <p style={{ fontSize: 12, color: C.t3, marginBottom: 16 }}>
-        Your NAN wallet transactions. Agent Wallet activity is in the Agent Wallet tab.
-      </p>
 
       {/* Search */}
       <div style={{ position: 'relative', marginBottom: 14 }}>
@@ -456,7 +453,7 @@ export function ActivityPage() {
                                 fontSize: 11, color: BLUE, fontFamily: MONO,
                                 display: 'flex', alignItems: 'center', gap: 3,
                                 textDecoration: 'none', fontWeight: 600,
-                                background: 'rgba(22,119,255,0.08)',
+                                background: 'rgba(11,79,224,0.08)',
                                 padding: '3px 7px', borderRadius: 6,
                               }}
                             >

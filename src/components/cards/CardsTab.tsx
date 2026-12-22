@@ -1,7 +1,8 @@
 /** Virtual card tab: the card, its number, the action buttons, and the card wallet. */
 import { useCallback, useEffect, useRef, useState, type ElementType } from 'react'
-import { ArrowDownToLine, ChevronRight, CircleDollarSign, CirclePlus, CreditCard, Plus, ReceiptText, Snowflake, Trash2 } from 'lucide-react'
-import { callCustomer, CustomerError, money, type VirtualCard } from '../../lib/proxim-customer'
+import { ArrowDownToLine, CircleDollarSign, CirclePlus, Copy, CreditCard, EyeOff, Plus, ReceiptText, Snowflake, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { callCustomer, CustomerError, money, type CardDetails, type VirtualCard } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
 import { GlobalAccounts } from './GlobalAccounts'
 import { CardVisual } from './CardVisual'
@@ -9,7 +10,7 @@ import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet, UnloadSheet } from 
 import { Sheet } from './Sheet'
 import { FundSheet, NewCardSheet } from './WalletSheets'
 import { DevicesList } from './DevicesList'
-import { Err, F, MONO, T2, T3, TEXT, errText } from './ui'
+import { Err, F, T2, TEXT, errText } from './ui'
 import type { CardPinMode } from './PinInput'
 
 type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund'
@@ -18,8 +19,8 @@ const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', t
 function Action({ Icon, label, onClick, disabled }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button onClick={onClick} disabled={disabled} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: '4px 2px', border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.6 : 1, fontFamily: F }}>
-      <span style={{ width: 46, height: 46, borderRadius: 23, background: 'var(--nan-surface2)', color: 'var(--nan-blue)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.9} /></span>
-      <span style={{ fontSize: 12.5, color: T2, textAlign: 'center', lineHeight: 1.2 }}>{label}</span>
+      <span style={{ width: 42, height: 42, borderRadius: 21, background: 'var(--nan-surface2)', color: 'var(--nan-blue)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} strokeWidth={1.9} /></span>
+      <span style={{ fontSize: 11.5, color: T2, textAlign: 'center', lineHeight: 1.2 }}>{label}</span>
     </button>
   )
 }
@@ -34,6 +35,9 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   /** Cards need the person's own identity check first. */
   const [needsVerify, setNeedsVerify] = useState(false)
   const [open, setOpen] = useState<Open>(null)
+  /** The card whose details are showing on its face, after the PIN. Kept in memory only and hidden again after a minute. */
+  const [shown, setShown] = useState<CardDetails | null>(null)
+  const displayName = useAppStore(s => s.profile.displayName)
   const [busy, setBusy] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
 
@@ -49,6 +53,12 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
   const list = cards ?? []
   const card = list[Math.min(index, Math.max(0, list.length - 1))]
+  useEffect(() => { if (!shown) return; const t = setTimeout(() => setShown(null), 60_000); return () => clearTimeout(t) }, [shown])
+  // Another card, or none, never shows the first card's number.
+  useEffect(() => { const t = setTimeout(() => setShown(s => (s && s.cardId !== card?.cardId ? null : s)), 0); return () => clearTimeout(t) }, [card?.cardId])
+  const holderOf = (c?: VirtualCard) => (c?.cardholderName || shown?.cardholderName || displayName || '').trim()
+  const faceOf = (c: VirtualCard) => (shown && shown.cardId === c.cardId ? { number: shown.number, cvv: shown.cvv, expiry: shown.expirationMonth && shown.expirationYear ? `${shown.expirationMonth}/${String(shown.expirationYear).slice(-2)}` : undefined } : null)
+  const copy = (v: string | undefined, what: string) => { if (v) navigator.clipboard.writeText(v).then(() => toast.success(`${what} copied`), () => toast.error('Could not copy')) }
   const frozen = (c?: VirtualCard) => /block|freez|frozen/i.test(c?.status ?? '')
   const done = () => { setOpen(null); void load() }
   /** A card was just made: show it (the new one is picked when it can be told apart), and open its details when asked. */
@@ -79,20 +89,19 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       {needsVerify && (
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Verify your identity to get a card</div>
-          <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>One quick check. After it is approved you can create your card here.</div>
           <GlobalAccounts address={address} onChanged={() => void load()} />
         </div>
       )}
 
       {/* The card */}
       {list.length > 0 ? (
-        <div ref={scroller} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', gap: 16, margin: '0 -8px', padding: '2px 8px 16px' }}>
+        <div ref={scroller} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', gap: 16, margin: '0 -8px', padding: '2px 8px 8px' }}>
           {list.map(c => (
-            <div key={c.cardId} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}><div style={{ maxWidth: 320, margin: '0 auto' }}><CardVisual single={c.cardType === 'disposable'} frozen={frozen(c)} /></div></div>
+            <div key={c.cardId} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}><div style={{ maxWidth: 300, margin: '0 auto' }}><CardVisual single={c.cardType === 'disposable'} frozen={frozen(c)} holder={holderOf(c)} last4={c.last4} reveal={faceOf(c)} /></div></div>
           ))}
         </div>
       ) : (
-        <div style={{ padding: '2px 0 8px' }}><div style={{ maxWidth: 320, margin: '0 auto' }}><CardVisual muted /></div></div>
+        <div style={{ padding: '2px 0 8px' }}><div style={{ maxWidth: 320, margin: '0 auto' }}><CardVisual muted holder={holderOf()} /></div></div>
       )}
       {list.length > 1 && (
         <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
@@ -100,14 +109,16 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         </div>
       )}
 
-      {/* Number pill: tap to see the full details */}
       {card ? (
-        <>
-          <button onClick={() => setOpen('details')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '4px auto 0', padding: '9px 20px', borderRadius: 14, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: TEXT, fontFamily: MONO, fontSize: 16, letterSpacing: '0.06em', cursor: 'pointer' }}>
-            •••• •••• •••• {card.last4 ?? '••••'} <ChevronRight size={16} color={T3} />
-          </button>
-          <div style={{ textAlign: 'center', fontSize: 12.5, color: T2, margin: '8px 0 12px', fontFamily: F }}>{money(card.availableUsd)} available{card.cardName ? ` · ${card.cardName}` : ''}</div>
-        </>
+        shown && shown.cardId === card.cardId ? (
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, margin: '2px 0 10px', flexWrap: 'wrap' }}>
+            {([[Copy, 'Number', () => copy(shown.number, 'Card number')], [Copy, 'CVV', () => copy(shown.cvv, 'CVV')], [EyeOff, 'Hide', () => setShown(null)]] as const).map(([Icon, label, fn]) => (
+              <button key={label} onClick={fn} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: TEXT, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}><Icon size={14} />{label}</button>
+            ))}
+          </div>
+        ) : (
+          <div style={{ textAlign: 'center', fontSize: 13, color: T2, margin: '2px 0 10px', fontFamily: F }}>{money(card.availableUsd)} available{card.cardName ? ` · ${card.cardName}` : ''}</div>
+        )
       ) : (
         cards !== null && (
           <div style={{ textAlign: 'center', margin: '8px 0 12px' }}>
@@ -117,7 +128,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       )}
 
       {/* Actions */}
-      <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: '10px 8px 8px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', rowGap: 6, marginBottom: 12 }}>
+      <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: '8px 4px 6px', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', rowGap: 4, marginBottom: 10 }}>
         {/* Each button does its own job. Without a card, only "New card" is available. */}
         <Action Icon={CreditCard} label="Details" onClick={() => setOpen('details')} disabled={!card} />
         <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
@@ -129,7 +140,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       </div>
 
       {/* Card wallet */}
-      <button onClick={() => setOpen('fund')} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 20, border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: F, color: '#fff', background: 'linear-gradient(120deg, #0B5FFF 0%, #1677FF 55%, #5AA2FF 100%)' }}>
+      <button onClick={() => setOpen('fund')} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 20, border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: F, color: '#fff', background: 'linear-gradient(120deg, #0B4FE0 0%, #0B4FE0 55%, #3E78F0 100%)' }}>
         <span style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><CircleDollarSign size={21} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 13, opacity: 0.85 }}>Card wallet</span>
@@ -142,7 +153,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
       {open && (
         <Sheet title={TITLES[open]} onClose={() => setOpen(null)}>
-          {open === 'details' && card && <DetailsSheet address={address} card={card} pinMode={pinMode} />}
+          {open === 'details' && card && <DetailsSheet address={address} card={card} pinMode={pinMode} onReveal={d => { setShown({ ...d, cardId: card.cardId }); setOpen(null) }} />}
           {open === 'topup' && card && <TopUpSheet address={address} arc={arc} card={card} pinMode={pinMode} onDone={done} />}
           {open === 'unload' && card && <UnloadSheet address={address} card={card} pinMode={pinMode} onDone={done} />}
           {open === 'history' && card && <HistorySheet address={address} card={card} />}

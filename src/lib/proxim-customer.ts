@@ -10,7 +10,7 @@ export class CustomerError extends Error {
   canLinkWithOtp?: boolean
 }
 
-export interface VirtualCard { cardId: string; cardName?: string; cardType?: string; last4?: string; status?: string; availableUsd?: number }
+export interface VirtualCard { cardId: string; cardName?: string; cardholderName?: string; cardType?: string; last4?: string; status?: string; availableUsd?: number }
 export interface CardDetails {
   cardId: string; name?: string; status?: string; number?: string; cvv?: string
   expirationMonth?: string; expirationYear?: string; cardholderName?: string; availableUsd?: number

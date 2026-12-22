@@ -56,7 +56,7 @@ export function AccountsPage() {
   return (
     <div style={{ ...themeVars(C), fontFamily: F, margin: '-12px calc(-1 * max(16px, env(safe-area-inset-left))) 0' }}>
       {/* Header: currency strip, balance, actions */}
-      <div style={{ background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)', color: '#fff', padding: '14px 16px 26px', borderRadius: '0 0 28px 28px' }}>
+      <div style={{ background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)', color: '#fff', padding: '14px 16px 26px', borderRadius: '0 0 28px 28px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 }}>
           <button onClick={goBack} aria-label="Back" style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: 'rgba(255,255,255,0.14)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: 18, overflowX: 'auto', scrollbarWidth: 'none' }}>
@@ -82,7 +82,7 @@ export function AccountsPage() {
         <div style={{ display: 'flex', justifyContent: 'center', gap: 70, marginTop: 28 }}>
           {([['Fund', Plus, 'fund'], ['All accounts', LayoutList, 'all']] as const).map(([label, Icon, to]) => (
             <button key={label} onClick={() => setOpen(to)} disabled={state !== 'ready' || (to === 'fund' && !cur)} style={{ border: 'none', background: 'transparent', color: '#fff', fontFamily: F, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, opacity: state !== 'ready' || (to === 'fund' && !cur) ? 0.5 : 1 }}>
-              <span style={{ width: 62, height: 62, borderRadius: 31, background: 'linear-gradient(145deg, #2D8CFF, #1677FF)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={26} /></span>
+              <span style={{ width: 62, height: 62, borderRadius: 31, background: 'linear-gradient(145deg, #2D8CFF, #0B4FE0)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={26} /></span>
               <span style={{ fontSize: 15, opacity: 0.85 }}>{label}</span>
             </button>
           ))}

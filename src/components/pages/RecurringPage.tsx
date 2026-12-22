@@ -387,7 +387,7 @@ export function RecurringPage() {
   // ── Button base ──────────────────────────────────────────────────────────
   const btnPrimary: React.CSSProperties = {
     flex: 1, height: 50, background: BLUE, color: '#fff',
-    border: 'none', borderRadius: 25, fontSize: 15, fontWeight: 600, boxShadow: '0 8px 20px rgba(22,119,255,0.28)',
+    border: 'none', borderRadius: 25, fontSize: 15, fontWeight: 600, boxShadow: '0 8px 20px rgba(11,79,224,0.28)',
     cursor: 'pointer', fontFamily: F, display: 'flex',
     alignItems: 'center', justifyContent: 'center', gap: 6,
   }
@@ -407,7 +407,7 @@ export function RecurringPage() {
 
       {/* ── Wrong chain banner ──────────────────────────────────────────── */}
       {isWrongChain && (
-        <div style={{ background: 'rgba(22,119,255,0.06)', border: `1px solid rgba(22,119,255,0.12)`, borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+        <div style={{ background: 'rgba(11,79,224,0.06)', border: `1px solid rgba(11,79,224,0.12)`, borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <AlertCircle size={14} color={BLUE} style={{ flexShrink: 0 }} />
           <span style={{ fontSize: 12, color: TEXT, flex: 1 }}>Switch to Arc to run payments.</span>
           <button onClick={() => switchChain({ chainId: ARC })} style={{ fontSize: 12, fontWeight: 600, color: '#fff', background: BLUE, border: 'none', borderRadius: 8, padding: '5px 12px', cursor: 'pointer', fontFamily: F }}>Switch</button>
@@ -503,12 +503,12 @@ export function RecurringPage() {
               {FREQ_OPTIONS.map(opt => (
                 <button key={opt.value} onClick={() => setNewFreq(opt.value)} style={{
                   padding: '10px 12px', border: `1px solid ${newFreq === opt.value ? BLUE : BDR}`,
-                  borderRadius: 10, background: newFreq === opt.value ? 'rgba(22,119,255,0.10)' : SURF2,
+                  borderRadius: 10, background: newFreq === opt.value ? 'rgba(11,79,224,0.10)' : SURF2,
                   color: newFreq === opt.value ? BLUE : T2, fontFamily: F, fontSize: 13, fontWeight: 600,
                   cursor: 'pointer', textAlign: 'left',
                 }}>
                   <div>{opt.label}</div>
-                  <div style={{ fontSize: 10, fontWeight: 400, color: newFreq === opt.value ? 'rgba(22,119,255,0.7)' : T3, marginTop: 2 }}>{opt.sub}</div>
+                  <div style={{ fontSize: 10, fontWeight: 400, color: newFreq === opt.value ? 'rgba(11,79,224,0.7)' : T3, marginTop: 2 }}>{opt.sub}</div>
                 </button>
               ))}
             </div>
@@ -784,7 +784,7 @@ export function RecurringPage() {
             <button onClick={openForm} style={{
               width: '100%', height: 44, marginTop: 8,
               background: 'transparent', color: BLUE,
-              border: `1px dashed rgba(22,119,255,0.30)`,
+              border: `1px dashed rgba(11,79,224,0.30)`,
               borderRadius: 12, fontSize: 13, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,

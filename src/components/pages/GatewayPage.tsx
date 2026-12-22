@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { ArrowLeft, RefreshCw, ArrowDownToLine, ArrowLeftRight, ExternalLink, Check, AlertCircle, Copy, Info, ChevronDown } from 'lucide-react'
+import { ArrowLeft, RefreshCw, ArrowDownToLine, ArrowLeftRight, ExternalLink, Check, AlertCircle, Copy, ChevronDown } from 'lucide-react'
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useReadContract } from 'wagmi'
 import { erc20Abi, parseUnits, formatUnits, zeroAddress } from 'viem'
 import { toast } from 'sonner'
@@ -16,8 +16,8 @@ const SURF = 'var(--nan-surface)'
 const SURF2= 'var(--nan-surface2)'
 const BDR  = 'var(--nan-bdr)'
 const BLUE = 'var(--nan-blue)'
-const BLUE_DIM = 'rgba(22,119,255,0.10)'
-const BLUE_BD  = 'rgba(22,119,255,0.18)'
+const BLUE_DIM = 'rgba(11,79,224,0.10)'
+const BLUE_BD  = 'rgba(11,79,224,0.18)'
 const TEXT = 'var(--nan-text)'
 const T2   = 'var(--nan-text2)'
 const T3   = 'var(--nan-text3)'
@@ -304,13 +304,13 @@ export function GatewayPage() {
   const hasPending = parseFloat(pending) > 0
   const handleBack = () => { refetchAll(); setTab('balance') }
 
-  const pageBg = themeC.isDark ? themeC.bg : '#F1F4F9'
+  const pageBg = themeC.isDark ? themeC.bg : '#F7F6F2'
   const white = (a: number) => `rgba(255,255,255,${a})`
   return (
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg }}>
 
       {/* ── Blue header with the unified balance ── */}
-      <div style={{ padding: '10px 16px clamp(32px, 4.4dvh, 40px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+      <div style={{ padding: '10px 16px clamp(32px, 4.4dvh, 40px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)' }}>
         <div style={{ maxWidth: 520, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: white(0.2), border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
@@ -364,13 +364,13 @@ export function GatewayPage() {
       <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
         <button
           onClick={() => setTab(tab === 'deposit' ? 'balance' : 'deposit')}
-          style={{ flex: 1, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, border: 'none', background: tab === 'deposit' ? BLUE : SURF, color: tab === 'deposit' ? '#fff' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: tab === 'deposit' ? '0 8px 20px rgba(22,119,255,0.28)' : '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)' }}>
+          style={{ flex: 1, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, border: 'none', background: tab === 'deposit' ? BLUE : SURF, color: tab === 'deposit' ? '#fff' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: tab === 'deposit' ? '0 8px 20px rgba(11,79,224,0.28)' : '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)' }}>
           <ArrowDownToLine size={17} />
           Deposit
         </button>
         <button
           onClick={() => setTab(tab === 'transfer' ? 'balance' : 'transfer')}
-          style={{ flex: 1, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, border: 'none', background: tab === 'transfer' ? BLUE : SURF, color: tab === 'transfer' ? '#fff' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: tab === 'transfer' ? '0 8px 20px rgba(22,119,255,0.28)' : '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)' }}>
+          style={{ flex: 1, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, border: 'none', background: tab === 'transfer' ? BLUE : SURF, color: tab === 'transfer' ? '#fff' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: tab === 'transfer' ? '0 8px 20px rgba(11,79,224,0.28)' : '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)' }}>
           <ArrowLeftRight size={17} />
           Transfer
         </button>
@@ -404,9 +404,6 @@ export function GatewayPage() {
           </button>
           {infoOpen && (
             <div style={{ padding:'0 16px 16px', borderTop:`1px solid ${BDR}` }}>
-              <div style={{ fontSize:13, color:T2, lineHeight:1.65, paddingTop:12 }}>
-                Circle Gateway holds a unified USDC balance across multiple chains. Deposit on any supported chain and transfer instantly to any other. No CCTP wait time, no destination-chain gas required.
-              </div>
               <div style={{ marginTop:12, display:'flex', gap:6, flexWrap:'wrap' }}>
                 {['Arc', 'Ethereum', 'Base', 'Arbitrum', 'Polygon', 'OP', 'Avalanche', 'Unichain'].map(c => (
                   <span key={c} style={{ fontSize:11, fontWeight:600, color:BLUE, background:BLUE_DIM, border:`1px solid ${BLUE_BD}`, borderRadius:20, padding:'3px 10px' }}>{c}</span>
@@ -506,12 +503,6 @@ function DepositTab({ address, walletBalance, usdcFact, onSuccess }: {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-      <div style={{ background:BLUE_DIM, border:`1px solid ${BLUE_BD}`, borderRadius:12, padding:'11px 14px', display:'flex', gap:8, alignItems:'flex-start' }}>
-        <Info size={13} color={BLUE} style={{ flexShrink:0, marginTop:1 }} />
-        <div style={{ fontSize:12, color:T2, lineHeight:1.55 }}>
-          Approves USDC spend then calls <strong style={{ color:TEXT }}>GatewayWallet.deposit</strong>. Credits your unified cross-chain balance.
-        </div>
-      </div>
 
       <div>
         <div style={{ fontSize:11, fontWeight:600, color:T3, marginBottom:7, textTransform:'uppercase', letterSpacing:'0.07em' }}>Amount</div>
@@ -563,7 +554,7 @@ function DepositTab({ address, walletBalance, usdcFact, onSuccess }: {
         <button onClick={reset} style={{ width:'100%', padding:'14px 0', background:SURF, border:`1px solid ${BDR}`, borderRadius:14, fontSize:14, fontWeight:600, color:TEXT, cursor:'pointer', fontFamily:F }}>Deposit again</button>
       ) : (
         <button onClick={() => void handleDeposit()} disabled={!amount || parseFloat(amount)<=0 || phase!=='idle'}
-          style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight:700, border:'none', fontFamily:F, cursor:(!amount||phase!=='idle') ? 'not-allowed' : 'pointer', background:(!amount||phase!=='idle') ? SURF : BLUE, color:(!amount||phase!=='idle') ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||phase!=='idle') ? 'none' : `0 4px 16px rgba(22,119,255,0.28)` }}>
+          style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight:700, border:'none', fontFamily:F, cursor:(!amount||phase!=='idle') ? 'not-allowed' : 'pointer', background:(!amount||phase!=='idle') ? SURF : BLUE, color:(!amount||phase!=='idle') ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||phase!=='idle') ? 'none' : `0 4px 16px rgba(11,79,224,0.28)` }}>
           {phase==='approving' ? 'Approving…' : phase==='depositing' ? 'Depositing…' : `Deposit ${amount||'0.00'} USDC`}
         </button>
       )}
@@ -720,12 +711,6 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-      <div style={{ background:BLUE_DIM, border:`1px solid ${BLUE_BD}`, borderRadius:12, padding:'11px 14px', display:'flex', gap:8, alignItems:'flex-start' }}>
-        <Info size={13} color={BLUE} style={{ flexShrink:0, marginTop:1 }} />
-        <div style={{ fontSize:12, color:T2, lineHeight:1.55 }}>
-          Approve + deposit batched into <strong style={{ color:TEXT }}>one user operation</strong>. A single passkey prompt covers both steps.
-        </div>
-      </div>
       <div>
         <div style={{ fontSize:11, fontWeight:600, color:T3, marginBottom:7, textTransform:'uppercase', letterSpacing:'0.07em' }}>Amount</div>
         <div style={{ position:'relative' }}>
@@ -755,7 +740,7 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
         <button onClick={reset} style={{ width:'100%', padding:'14px 0', background:SURF, border:`1px solid ${BDR}`, borderRadius:14, fontSize:14, fontWeight:600, color:TEXT, cursor:'pointer', fontFamily:F }}>Deposit again</button>
       ) : (
         <button onClick={() => void handleDeposit()} disabled={!amount || parseFloat(amount)<=0 || busy}
-          style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight:700, border:'none', fontFamily:F, cursor:(!amount||busy) ? 'not-allowed' : 'pointer', background:(!amount||busy) ? SURF : BLUE, color:(!amount||busy) ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||busy) ? 'none' : `0 4px 16px rgba(22,119,255,0.28)` }}>
+          style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight:700, border:'none', fontFamily:F, cursor:(!amount||busy) ? 'not-allowed' : 'pointer', background:(!amount||busy) ? SURF : BLUE, color:(!amount||busy) ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||busy) ? 'none' : `0 4px 16px rgba(11,79,224,0.28)` }}>
           {busy ? 'Processing…' : `Deposit ${amount||'0.00'} USDC`}
         </button>
       )}
@@ -816,10 +801,6 @@ function W3SDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-      <div style={{ background:BLUE_DIM, border:`1px solid ${BLUE_BD}`, borderRadius:12, padding:'11px 14px', display:'flex', gap:8, alignItems:'flex-start' }}>
-        <Info size={13} color={BLUE} style={{ flexShrink:0, marginTop:1 }} />
-        <div style={{ fontSize:12, color:T2, lineHeight:1.55 }}>Two Circle approvals required: first USDC spending, then the deposit.</div>
-      </div>
       <div>
         <div style={{ fontSize:11, fontWeight:600, color:T3, marginBottom:7, textTransform:'uppercase', letterSpacing:'0.07em' }}>Amount</div>
         <div style={{ position:'relative' }}>
@@ -839,7 +820,7 @@ function W3SDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
       {error && <div style={{ background:'rgba(239,68,68,0.08)', border:'1px solid rgba(239,68,68,0.22)', borderRadius:10, padding:'10px 14px', fontSize:12, color:'#EF4444' }}>{error}</div>}
       {busy && <div style={{ fontSize:13, color:T2, display:'flex', alignItems:'center', gap:7 }}><div style={{ width:11, height:11, borderRadius:'50%', border:`2px solid ${BLUE}`, borderTopColor:'transparent', animation:'nan-spin 0.8s linear infinite', flexShrink:0 }} />{status === 'approving' ? 'Approve in Circle popup…' : status === 'polling' ? 'Confirming on-chain…' : 'Preparing…'}</div>}
       <button onClick={() => void handleDeposit()} disabled={!amount || parseFloat(amount)<=0 || busy}
-        style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight:700, border:'none', fontFamily:F, cursor:(!amount||busy) ? 'not-allowed' : 'pointer', background:(!amount||busy) ? SURF : BLUE, color:(!amount||busy) ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||busy) ? 'none' : `0 4px 16px rgba(22,119,255,0.28)` }}>
+        style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight:700, border:'none', fontFamily:F, cursor:(!amount||busy) ? 'not-allowed' : 'pointer', background:(!amount||busy) ? SURF : BLUE, color:(!amount||busy) ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||busy) ? 'none' : `0 4px 16px rgba(11,79,224,0.28)` }}>
         {busy ? 'Processing…' : `Deposit ${amount||'0.00'} USDC`}
       </button>
     </div>
@@ -1088,12 +1069,6 @@ function TransferTab({ address, gatewayBalance, onSuccess }: {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-      <div style={{ background:BLUE_DIM, border:`1px solid ${BLUE_BD}`, borderRadius:12, padding:'11px 14px', display:'flex', gap:8, alignItems:'flex-start' }}>
-        <Info size={13} color={BLUE} style={{ flexShrink:0, marginTop:1 }} />
-        <div style={{ fontSize:12, color:T2, lineHeight:1.55 }}>
-          Signs a <strong style={{ color:TEXT }}>Gateway BurnIntent</strong> on Arc. Circle's Forwarding Service mints on the destination. <strong style={{ color:TEXT }}>no dest-chain gas needed</strong>.
-        </div>
-      </div>
 
       {/* From / To route card */}
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, overflow:'hidden' }}>
@@ -1171,7 +1146,7 @@ function TransferTab({ address, gatewayBalance, onSuccess }: {
         <button onClick={reset} style={{ width:'100%', padding:'14px 0', background:SURF, border:`1px solid ${BDR}`, borderRadius:14, fontSize:14, fontWeight:600, color:TEXT, cursor:'pointer', fontFamily:F }}>Transfer again</button>
       ) : (
         <button onClick={() => void handleTransfer()} disabled={!amount || parseFloat(amount)<=0 || phase!=='idle' || gwBal<=0}
-          style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight:700, border:'none', fontFamily:F, cursor:(!amount||phase!=='idle'||gwBal<=0) ? 'not-allowed' : 'pointer', background:(!amount||phase!=='idle'||gwBal<=0) ? SURF : BLUE, color:(!amount||phase!=='idle'||gwBal<=0) ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||phase!=='idle'||gwBal<=0) ? 'none' : `0 4px 16px rgba(22,119,255,0.28)` }}>
+          style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight:700, border:'none', fontFamily:F, cursor:(!amount||phase!=='idle'||gwBal<=0) ? 'not-allowed' : 'pointer', background:(!amount||phase!=='idle'||gwBal<=0) ? SURF : BLUE, color:(!amount||phase!=='idle'||gwBal<=0) ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||phase!=='idle'||gwBal<=0) ? 'none' : `0 4px 16px rgba(11,79,224,0.28)` }}>
           {phase==='estimating' ? 'Estimating fees…' : phase==='signing' ? 'Sign in wallet…' : phase==='submitting' ? 'Submitting…' : phase==='forwarding' ? 'Forwarding…' : `Transfer ${amount||'0.00'} USDC to ${destChain?.name ?? '…'}`}
         </button>
       )}
@@ -1389,12 +1364,6 @@ function CircleTransferTab({ address, gatewayBalance, onSuccess }: {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-      <div style={{ background:BLUE_DIM, border:`1px solid ${BLUE_BD}`, borderRadius:12, padding:'11px 14px', display:'flex', gap:8, alignItems:'flex-start' }}>
-        <Info size={13} color={BLUE} style={{ flexShrink:0, marginTop:1 }} />
-        <div style={{ fontSize:12, color:T2, lineHeight:1.55 }}>
-          Signs a <strong style={{ color:TEXT }}>Gateway BurnIntent</strong> using your {isPasskey ? 'passkey' : 'Circle wallet'}. Circle mints on the destination. <strong style={{ color:TEXT }}>no dest-chain gas needed</strong>.
-        </div>
-      </div>
 
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, overflow:'hidden' }}>
         <div style={{ padding:'12px 16px', borderBottom:`1px solid ${BDR}`, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
@@ -1469,7 +1438,7 @@ function CircleTransferTab({ address, gatewayBalance, onSuccess }: {
         <button onClick={reset} style={{ width:'100%', padding:'14px 0', background:SURF, border:`1px solid ${BDR}`, borderRadius:14, fontSize:14, fontWeight:600, color:TEXT, cursor:'pointer', fontFamily:F }}>Transfer again</button>
       ) : (
         <button onClick={() => void handleTransfer()} disabled={!amount || parseFloat(amount)<=0 || phase!=='idle' || gwBal<=0}
-          style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight:700, border:'none', fontFamily:F, cursor:(!amount||phase!=='idle'||gwBal<=0) ? 'not-allowed' : 'pointer', background:(!amount||phase!=='idle'||gwBal<=0) ? SURF : BLUE, color:(!amount||phase!=='idle'||gwBal<=0) ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||phase!=='idle'||gwBal<=0) ? 'none' : `0 4px 16px rgba(22,119,255,0.28)` }}>
+          style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight:700, border:'none', fontFamily:F, cursor:(!amount||phase!=='idle'||gwBal<=0) ? 'not-allowed' : 'pointer', background:(!amount||phase!=='idle'||gwBal<=0) ? SURF : BLUE, color:(!amount||phase!=='idle'||gwBal<=0) ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||phase!=='idle'||gwBal<=0) ? 'none' : `0 4px 16px rgba(11,79,224,0.28)` }}>
           {phase==='signing' ? 'Sign in wallet…' : phase==='submitting' ? 'Submitting…' : phase==='minting' ? 'Minting on destination…' : `Transfer ${amount||'0.00'} USDC to ${destChain?.name ?? '…'}`}
         </button>
       )}

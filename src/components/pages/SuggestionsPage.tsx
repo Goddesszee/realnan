@@ -16,7 +16,7 @@ const CATEGORIES = [
 ]
 
 const STATUS_COLORS: Record<string, { bg: string; color: string; label: string }> = {
-  new:         { bg: 'rgba(22,119,255,0.08)',   color: 'var(--nan-blue)', label: 'New' },
+  new:         { bg: 'rgba(11,79,224,0.08)',   color: 'var(--nan-blue)', label: 'New' },
   reviewing:   { bg: 'rgba(245,158,11,0.08)',   color: '#F59E0B', label: 'Reviewing' },
   planned:     { bg: 'rgba(16,185,129,0.08)',    color: '#10B981', label: 'Planned' },
   implemented: { bg: 'rgba(16,185,129,0.12)',    color: '#10B981', label: '✓ Implemented' },
@@ -80,9 +80,6 @@ export function SuggestionsPage() {
         <CheckCircle size={28} color="#10B981" />
       </div>
       <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', marginBottom: 8 }}>Suggestion submitted!</div>
-      <div style={{ fontSize: 14, color: C.t2, textAlign: 'center', maxWidth: 280, lineHeight: 1.6, marginBottom: 32 }}>
-        We review every suggestion and use them to prioritize future improvements.
-      </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={() => { setDone(false); setView('list'); setTitle(''); setDescription(''); setCategory('feature') }}
           style={{ padding: '12px 20px', borderRadius: 12, background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer' }}>
@@ -125,8 +122,8 @@ export function SuggestionsPage() {
       {view === 'list' ? (
         <div>
           {/* Hero card */}
-          <div style={{ background: 'linear-gradient(135deg, rgba(22,119,255,0.10) 0%, rgba(22,119,255,0.06) 100%)', border: '1px solid rgba(22,119,255,0.12)', borderRadius: 16, padding: '20px', marginBottom: 16, display: 'flex', gap: 16, alignItems: 'center' }}>
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(22,119,255,0.10)', border: '1px solid rgba(22,119,255,0.20)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <div style={{ background: 'linear-gradient(135deg, rgba(11,79,224,0.10) 0%, rgba(11,79,224,0.06) 100%)', border: '1px solid rgba(11,79,224,0.12)', borderRadius: 16, padding: '20px', marginBottom: 16, display: 'flex', gap: 16, alignItems: 'center' }}>
+            <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(11,79,224,0.10)', border: '1px solid rgba(11,79,224,0.20)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Lightbulb size={20} color="var(--nan-blue)" />
             </div>
             <div>
@@ -177,7 +174,7 @@ export function SuggestionsPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {CATEGORIES.map(cat => (
                 <button key={cat.id} onClick={() => setCategory(cat.id)}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, border: `1px solid ${category === cat.id ? 'var(--nan-blue)' : C.bdr}`, background: category === cat.id ? 'rgba(22,119,255,0.08)' : C.surf2, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, border: `1px solid ${category === cat.id ? 'var(--nan-blue)' : C.bdr}`, background: category === cat.id ? 'rgba(11,79,224,0.08)' : C.surf2, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
                   <span style={{ fontSize: 13, fontWeight: 600, color: category === cat.id ? 'var(--nan-blue)' : C.text }}>{cat.label}</span>
                   {category === cat.id && <ChevronRight size={14} color="var(--nan-blue)" />}
                 </button>

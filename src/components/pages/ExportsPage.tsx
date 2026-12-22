@@ -117,7 +117,7 @@ function RecordRow({ rec, last }: { rec: ExportRecord; last: boolean }) {
     }}>
       <div style={{
         width: 34, height: 34, borderRadius: 9, flexShrink: 0,
-        background: isIn ? 'rgba(16,185,129,0.08)' : rec.sign === '-' ? 'rgba(239,68,68,0.08)' : 'rgba(22,119,255,0.08)',
+        background: isIn ? 'rgba(16,185,129,0.08)' : rec.sign === '-' ? 'rgba(239,68,68,0.08)' : 'rgba(11,79,224,0.08)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
         <RowIcon size={15} color={color} />
@@ -188,7 +188,7 @@ function Dropdown<T extends string>({
                 onClick={() => { onChange(o.value); setOpen(false) }}
                 style={{
                   width: '100%', textAlign: 'left', padding: '10px 14px',
-                  background: o.value === value ? 'rgba(22,119,255,0.08)' : 'transparent',
+                  background: o.value === value ? 'rgba(11,79,224,0.08)' : 'transparent',
                   border: 'none',
                   borderBottom: i < options.length - 1 ? `1px solid ${C.bdr}` : 'none',
                   color: o.value === value ? 'var(--nan-blue)' : C.text,
@@ -460,9 +460,6 @@ export function ExportsPage() {
         <h1 style={{ fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', margin: '0 0 4px' }}>
           Generate Statement
         </h1>
-        <p style={{ fontSize: 13, color: C.t3, margin: 0 }}>
-          Download your full transaction history across all NAN features as CSV or JSON.
-        </p>
       </div>
 
       {/* Filters */}

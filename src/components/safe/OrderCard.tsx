@@ -131,9 +131,8 @@ export function OrderLookup({ C, address }: { C: NanTheme; address?: string }) {
   return (
     <section style={{ ...cardBox(C), padding: 20, marginTop: 12 }}>
       <h2 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700, color: C.text }}>Find an order</h2>
-      <p style={{ margin: '0 0 14px', fontSize: 13.5, color: C.t2, lineHeight: 1.5 }}>Look up any order by its reference (like NAN-000012), including older ones that are not in your list.</p>
       <form onSubmit={e => { e.preventDefault(); if (parsed !== null) setId(BigInt(parsed)) }} style={{ display: 'flex', gap: 8 }}>
-        <input value={value} onChange={e => { setValue(e.target.value.replace(/[^0-9a-zA-Z# -]/g, '')); setId(null) }} placeholder="e.g. NAN-000012" aria-label="Order number" style={{ flex: 1, minWidth: 0, height: 48, padding: '0 16px', borderRadius: 14, border: '1px solid transparent', background: C.isDark ? C.surf2 : 'rgba(22,119,255,0.06)', color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }} />
+        <input value={value} onChange={e => { setValue(e.target.value.replace(/[^0-9a-zA-Z# -]/g, '')); setId(null) }} placeholder="e.g. NAN-000012" aria-label="Order number" style={{ flex: 1, minWidth: 0, height: 48, padding: '0 16px', borderRadius: 14, border: '1px solid transparent', background: C.isDark ? C.surf2 : 'rgba(11,79,224,0.06)', color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }} />
         <button type="submit" disabled={!valid} style={{ height: 48, minHeight: 0, padding: '0 18px', borderRadius: 24, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600, opacity: valid ? 1 : 0.45, display: 'flex', alignItems: 'center', gap: 6 }}><Search size={16} /> Find</button>
       </form>
       {id !== null && address && escrowEnabled && <div style={{ marginTop: 14 }}><OrderCard C={C} id={id} me={address} /></div>}

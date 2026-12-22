@@ -46,17 +46,17 @@ export function SafeSalePage() {
   const saleCount = orders.filter(o => o.merchant.toLowerCase() === me && o.buyer.toLowerCase() !== me && needsAction(o, address)).length
 
   const tabBtn = (t: Tab, label: string, count = 0) => (
-    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, minWidth: 0, height: 42, minHeight: 0, padding: '0 6px', borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: tab === t ? C.blue : 'transparent', color: tab === t ? '#fff' : C.t2, boxShadow: tab === t ? '0 4px 12px rgba(22,119,255,0.28)' : 'none', transition: 'background .15s, color .15s' }}>
+    <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ flex: 1, minWidth: 0, height: 42, minHeight: 0, padding: '0 6px', borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: tab === t ? C.blue : 'transparent', color: tab === t ? '#fff' : C.t2, boxShadow: tab === t ? '0 4px 12px rgba(11,79,224,0.28)' : 'none', transition: 'background .15s, color .15s' }}>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       {count > 0 && <span aria-label={`${count} need attention`} style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9, background: tab === t ? '#fff' : C.red, color: tab === t ? C.blue : '#fff', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontVariantNumeric: 'tabular-nums' }}>{count > 9 ? '9+' : count}</span>}
     </button>
   )
-  const pageBg = C.isDark ? C.bg : '#F1F4F9'
+  const pageBg = C.isDark ? C.bg : '#F7F6F2'
 
   return (
     <div style={{ background: pageBg, margin: '-12px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue header, the same family as Home */}
-      <div style={{ padding: '10px 16px clamp(30px, 4dvh, 36px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+      <div style={{ padding: '10px 16px clamp(30px, 4dvh, 36px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, minHeight: 0, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ minWidth: 0 }}>

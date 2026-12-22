@@ -78,21 +78,40 @@ test('the user id comes from the server, never from the browser', async () => {
 test('card actions on a card that is not yours are refused on a live key', async () => {
   const token = await activate()
   expect((await call({ action: 'card-freeze', address: ME, token, cardId: 'card_someone_else' })).code).toBe(404)
-  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine' })).code).toBe(200)
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '4829' })).code).toBe(200)
 })
 
-test('a customer wallet sends no PIN on card details, issue or top-up, whatever the browser sends, and a refusal is not blamed on the PIN', async () => {
+test('a customer wallet sends no PIN on card issue or top-up, whatever the browser sends', async () => {
   const token = await activate()
   expect((await call({ action: 'cards', address: ME, token })).body?.pinMode).toBe('none')
-  await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '482910' })
-  expect(calls.filter(c => c.url.endsWith('/details')).at(-1)?.body).toEqual({ userId: -777 })
-  await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'b'.repeat(20), pin: '482910' })
+  await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'b'.repeat(20), pin: '4829' })
   expect(calls.filter(c => c.url.endsWith('/global/cards/issue')).at(-1)?.body).toEqual({ userId: -777, cardType: 'virtual', loadAmountUsd: 3 })
-  await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'c'.repeat(20), pin: '482910' })
+  await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'c'.repeat(20), pin: '4829' })
   expect(calls.filter(c => c.url.endsWith('/topup')).at(-1)?.body).toEqual({ userId: -777, amountUsd: 5 })
+})
+
+test('card details always need the PIN: NAN checks it for a customer wallet and sends none to Proxim', async () => {
+  const token = await activate()
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine' })).code).toBe(400)
+  const before = calls.length
+  const bad = await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '0000' })
+  expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
+  expect(calls.slice(before).some(c => c.url.endsWith('/details'))).toBe(false)
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '4829' })).code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/details')).at(-1)?.body).toEqual({ userId: -777 })
+})
+
+test('a wallet made before NAN kept a PIN record passes the PIN to Proxim once, then NAN keeps a record', async () => {
+  const token = await activate()
+  const key = [...store.entries()].find(([, v]) => typeof v === 'string' && v.includes('tokenHash'))![0]
+  const rec = JSON.parse(String(store.get(key))) as Record<string, unknown>
+  delete rec.pinHash; store.set(key, JSON.stringify(rec))
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '4829' })).code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/details')).at(-1)?.body).toEqual({ userId: -777, pin: '4829' })
+  expect(JSON.parse(String(store.get(key))).pinHash).toBeTruthy()
   pinStatus = 401
-  const bad = await call({ action: 'card-details', address: ME, token, cardId: 'card_mine' })
-  expect(bad.code).toBe(503); expect(bad.body?.code).not.toBe('wrong_pin')
+  const bad = await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '1111' })
+  expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
 })
 
 test('the business owner account uses its four-digit Proxim PIN on card details, issue and top-up', async () => {
@@ -118,17 +137,17 @@ test('a refused API key on a non-PIN action is not blamed on the PIN', async () 
 
 test('card numbers are not kept anywhere', async () => {
   const token = await activate()
-  await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '482910' })
+  await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '4829' })
   expect(JSON.stringify([...store.values()])).not.toContain('4111111111111111')
 })
 
 test('a payout is sent with the server user id, a stable Idempotency-Key and only clean recipient details', async () => {
   const token = await activate()
-  const base = { action: 'payout-send', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'gbp', targetAmountMajor: '50', pin: '482910', attemptId: 'a'.repeat(20), narration: 'Rent <b>', recipientDetails: { account_holder_name: 'Jane Doe', sort_code: '040075', account_number: '12345678' }, userId: 5 }
+  const base = { action: 'payout-send', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'gbp', targetAmountMajor: '50', pin: '4829', attemptId: 'a'.repeat(20), narration: 'Rent <b>', recipientDetails: { account_holder_name: 'Jane Doe', sort_code: '040075', account_number: '12345678' }, userId: 5 }
   const r = await call(base)
   expect(r.code).toBe(200)
   const sent = calls.filter(c => c.url.endsWith('/global/payouts')).at(-1)
-  expect(sent?.body).toMatchObject({ userId: -777, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: 50, pin: '482910' })
+  expect(sent?.body).toMatchObject({ userId: -777, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: 50 })
   expect(sent?.body?.narration).toBe('Rent b')
   // the same attempt can be sent again (the key is derived from the user id and attempt id, so Proxim treats it as one payout)
   await call(base)
@@ -138,7 +157,7 @@ test('a payout is sent with the server user id, a stable Idempotency-Key and onl
 
 test('a payout with a bad amount, bad field name, missing PIN or missing details is refused before Proxim is called', async () => {
   const token = await activate()
-  const ok = { action: 'payout-send', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: '50', pin: '482910', attemptId: 'b'.repeat(20), recipientDetails: { account_number: '1' } }
+  const ok = { action: 'payout-send', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: '50', pin: '4829', attemptId: 'b'.repeat(20), recipientDetails: { account_number: '1' } }
   const before = calls.length
   expect((await call({ ...ok, targetAmountMajor: '-5' })).code).toBe(400)
   expect((await call({ ...ok, targetAmountMajor: '1.234' })).code).toBe(400)
@@ -151,7 +170,7 @@ test('a payout with a bad amount, bad field name, missing PIN or missing details
 
 test('only the sender can follow a payout', async () => {
   const token = await activate()
-  await call({ action: 'payout-send', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: '50', pin: '482910', attemptId: 'c'.repeat(20), recipientDetails: { account_number: '1' } })
+  await call({ action: 'payout-send', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: '50', pin: '4829', attemptId: 'c'.repeat(20), recipientDetails: { account_number: '1' } })
   expect((await call({ action: 'payout-status', address: ME, token, reference: 'pay_abc123' })).code).toBe(200)
   expect((await call({ action: 'payout-status', address: ME, token, reference: 'pay_other' })).code).toBe(404)
   const quote = await call({ action: 'payout-quote', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: 50 })
@@ -160,17 +179,17 @@ test('only the sender can follow a payout', async () => {
 
 test('a withdrawal to another network is bridged with the server user id, and Arc goes by transfer', async () => {
   const token = await activate()
-  const base = { action: 'net-withdraw', address: ME, token, destinationAddress: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e', amountUsdc: '12.5', pin: '482910', attemptId: 'd'.repeat(20), userId: 5 }
+  const base = { action: 'net-withdraw', address: ME, token, destinationAddress: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e', amountUsdc: '12.5', pin: '4829', attemptId: 'd'.repeat(20), userId: 5 }
   expect((await call({ ...base, chain: 'Base' })).code).toBe(200)
   const bridge = calls.filter(c => c.url.endsWith('/bridge/transfer')).at(-1)
-  expect(bridge?.body).toMatchObject({ userId: -777, destinationChain: 'Base', amountUsdc: 12.5, pin: '482910' })
+  expect(bridge?.body).toMatchObject({ userId: -777, destinationChain: 'Base', amountUsdc: 12.5 })
   expect((await call({ ...base, chain: 'Arc', attemptId: 'e'.repeat(20) })).code).toBe(200)
   expect(calls.filter(c => c.url.endsWith('/transfers')).at(-1)?.body).toMatchObject({ fromUserId: -777, amountUsdc: 12.5 })
 })
 
 test('a withdrawal with a wrong address, a tiny amount, no PIN or an odd chain is refused before Proxim is called', async () => {
   const token = await activate()
-  const ok = { action: 'net-withdraw', address: ME, token, chain: 'Base', destinationAddress: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e', amountUsdc: '5', pin: '482910', attemptId: 'f'.repeat(20) }
+  const ok = { action: 'net-withdraw', address: ME, token, chain: 'Base', destinationAddress: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e', amountUsdc: '5', pin: '4829', attemptId: 'f'.repeat(20) }
   const before = calls.length
   expect((await call({ ...ok, destinationAddress: 'not-an-address' })).code).toBe(400)
   expect((await call({ ...ok, chain: 'Solana' })).code).toBe(400)
@@ -578,4 +597,22 @@ test('a new device signs a one-time message, gets its own code, and every device
 
 test('a device challenge needs a wallet that is already set up', async () => {
   expect((await call({ action: 'device-challenge', address: OTHER })).code).toBe(404)
+})
+
+test('spending: a customer wallet is checked by NAN and sends no PIN to Proxim; a wrong PIN stops before Proxim hears of it', async () => {
+  const token = await activate()
+  const before = calls.length
+  const bad = await call({ action: 'convert-held', address: ME, token, currency: 'USD', amountMajor: 5, pin: '0000', attemptId: 'z'.repeat(20) })
+  expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
+  expect(calls.slice(before).some(c => c.url.endsWith('/convert'))).toBe(false)
+  const ok = await call({ action: 'convert-held', address: ME, token, currency: 'USD', amountMajor: 5, pin: '4829', attemptId: 'y'.repeat(20) })
+  expect(ok.code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/convert')).at(-1)?.body).not.toHaveProperty('pin')
+})
+
+test('spending: the business owner account sends its 4-digit Proxim PIN on payouts', async () => {
+  const { token } = await linkOwnerWallet(fakeKv as never, ME, -2430174323)
+  const r = await call({ action: 'convert-held', address: ME, token, currency: 'USD', amountMajor: 5, pin: '1234', attemptId: 'x'.repeat(20) })
+  expect(r.code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/convert')).at(-1)?.body).toMatchObject({ pin: '1234' })
 })

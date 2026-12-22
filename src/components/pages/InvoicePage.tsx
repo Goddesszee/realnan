@@ -36,8 +36,8 @@ const cardLook = (dark: boolean, bdr: string): React.CSSProperties => ({
   boxShadow: dark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)',
   borderRadius: 20,
 })
-const fieldFill = (dark: boolean, surf2: string) => (dark ? surf2 : 'rgba(22,119,255,0.06)')
-const HERO_BG = 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)'
+const fieldFill = (dark: boolean, surf2: string) => (dark ? surf2 : 'rgba(11,79,224,0.06)')
+const HERO_BG = 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)'
 
 function RoundBack({ onClick, bg, border, color }: { onClick: () => void; bg: string; border: string; color: string }) {
   return (
@@ -82,8 +82,8 @@ function computeTotals(items: InvoiceLineItem[]) {
 function makeStatusMeta(blue: string, green: string, red: string, t3: string, surf2: string): Record<InvoiceStatus, { label: string; color: string; bg: string }> {
   return {
     draft:          { label: 'Draft',     color: t3,    bg: surf2 },
-    sent:           { label: 'Sent',      color: blue,  bg: 'rgba(22,119,255,0.10)' },
-    viewed:         { label: 'Viewed',    color: blue,  bg: 'rgba(22,119,255,0.10)' },
+    sent:           { label: 'Sent',      color: blue,  bg: 'rgba(11,79,224,0.10)' },
+    viewed:         { label: 'Viewed',    color: blue,  bg: 'rgba(11,79,224,0.10)' },
     partially_paid: { label: 'Partial',   color: AMBER, bg: 'rgba(245,158,11,0.10)' },
     paid:           { label: 'Paid',      color: green, bg: 'rgba(34,197,94,0.10)' },
     overdue:        { label: 'Overdue',   color: red,   bg: 'rgba(239,68,68,0.10)' },
@@ -129,7 +129,7 @@ function CurrencyPicker({ value, onChange }: { value: string; onChange: (v: stri
             <div style={{ height: 1, background: 'var(--nan-border)' }} />
             {CURRENCIES.map(c => (
               <button key={c} type="button" onClick={() => { onChange(c); setOpen(false) }}
-                style={{ width: '100%', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 12, background: c === value ? 'rgba(22,119,255,0.08)' : 'transparent', border: 'none', borderBottom: '1px solid var(--nan-border)', cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
+                style={{ width: '100%', padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 12, background: c === value ? 'rgba(11,79,224,0.08)' : 'transparent', border: 'none', borderBottom: '1px solid var(--nan-border)', cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
                 <TokenLogo symbol={c} size={24} />
                 <span style={{ fontSize: 15, fontWeight: 600, color: c === value ? 'var(--nan-blue)' : 'var(--nan-text)', flex: 1, textAlign: 'left' }}>{c}</span>
                 {c === value && <Check size={16} color="var(--nan-blue)" />}
@@ -173,8 +173,8 @@ function AutopayToggle({ invoice, recurringTasks, addRecurringTask, updateRecurr
   }, [autopayTask, isEnabled, invoice, addRecurringTask, updateRecurringTask])
 
   return (
-    <div style={{ background: surf, border: `1px solid ${isEnabled ? 'rgba(22,119,255,0.3)' : bdr}`, borderRadius: 14, padding: '14px 16px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
-      <div style={{ width: 38, height: 38, borderRadius: 11, background: isEnabled ? 'rgba(22,119,255,0.08)' : surf2, border: `1px solid ${isEnabled ? 'rgba(22,119,255,0.2)' : bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+    <div style={{ background: surf, border: `1px solid ${isEnabled ? 'rgba(11,79,224,0.3)' : bdr}`, borderRadius: 14, padding: '14px 16px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ width: 38, height: 38, borderRadius: 11, background: isEnabled ? 'rgba(11,79,224,0.08)' : surf2, border: `1px solid ${isEnabled ? 'rgba(11,79,224,0.2)' : bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         <RefreshCw size={17} color={isEnabled ? blue : t3} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -295,19 +295,19 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
       <div style={{ background: C.SURF, ...look, padding: '4px 16px', marginBottom: 16 }}>
         {created.splits.map((s2, i) => (
           <div key={s2.id} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, borderTop: i === 0 ? 'none' : `1px solid ${C.BDR}` }}>
-            <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(22,119,255,0.10)', color: C.BLUE, fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{(s2.name[0] ?? '?').toUpperCase()}</span>
+            <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(11,79,224,0.10)', color: C.BLUE, fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{(s2.name[0] ?? '?').toUpperCase()}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 15, fontWeight: 600, color: C.TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s2.name}</div>
               <div style={{ fontSize: 13, color: C.T2, fontVariantNumeric: 'tabular-nums' }}>{s2.amount.toFixed(2)} {currency}</div>
             </div>
             <button onClick={() => { void navigator.clipboard.writeText(buildPayLink({ id: s2.id, amount: String(s2.amount) }, s2.uniqueToken)).then(() => toast.success(`${s2.name}'s link copied`)).catch(() => toast.error('Could not copy the link')) }}
-              style={{ height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(22,119,255,0.10)', border: 'none', fontSize: 13, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
+              style={{ height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(11,79,224,0.10)', border: 'none', fontSize: 13, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
               Copy link
             </button>
           </div>
         ))}
       </div>
-      <button onClick={copyAll} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(22,119,255,0.28)' }}>
+      <button onClick={copyAll} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(11,79,224,0.28)' }}>
         Copy all links
       </button>
     </div>
@@ -336,7 +336,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 4px 10px' }}>
         <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: C.TEXT }}>People <span style={{ color: C.T3, fontWeight: 500 }}>{splits.length}</span></h2>
-        <button onClick={addSplit} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(22,119,255,0.10)', border: 'none', fontSize: 13.5, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
+        <button onClick={addSplit} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(11,79,224,0.10)', border: 'none', fontSize: 13.5, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
           <Plus size={14} /> Add person
         </button>
       </div>
@@ -358,7 +358,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
         <span style={{ fontSize: 20, fontWeight: 700, color: C.TEXT, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{total.toFixed(2)} <span style={{ fontSize: 13, fontWeight: 600, color: C.T2 }}>{currency}</span></span>
       </div>
 
-      <button onClick={handleCreate} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(22,119,255,0.28)' }}>
+      <button onClick={handleCreate} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(11,79,224,0.28)' }}>
         Create split bill
       </button>
     </div>
@@ -390,7 +390,7 @@ export function InvoicePage() {
   const btnPrimary: React.CSSProperties = {
     flex: 1, height: 52, background: BLUE, color: '#fff',
     border: 'none', borderRadius: 26, fontSize: 15, fontWeight: 600,
-    boxShadow: '0 8px 20px rgba(22,119,255,0.28)',
+    boxShadow: '0 8px 20px rgba(11,79,224,0.28)',
     cursor: 'pointer', fontFamily: F, display: 'flex',
     alignItems: 'center', justifyContent: 'center', gap: 6,
   }
@@ -608,7 +608,7 @@ export function InvoicePage() {
     { id: 'overdue', label: 'Overdue', n: stats.overdue },
     { id: 'draft',   label: 'Drafts',  n: invoices.filter(i => i.status === 'draft').length },
   ]
-  const pageBg = C.isDark ? C.bg : '#F1F4F9'
+  const pageBg = C.isDark ? C.bg : '#F7F6F2'
   const startQuick = () => { openNew(); setNewMode('quick') }
   const startFull = () => { openNew(); setNewMode('full') }
   const action = (Icon: React.ElementType, label: string, sub: string, onClick: () => void) => (
@@ -715,7 +715,7 @@ export function InvoicePage() {
                 {/* Name + ref + type pill */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                    <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: isQuick ? 'rgba(16,185,129,0.10)' : 'rgba(22,119,255,0.08)', color: isQuick ? 'var(--nan-green)' : BLUE, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                    <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: isQuick ? 'rgba(16,185,129,0.10)' : 'rgba(11,79,224,0.08)', color: isQuick ? 'var(--nan-green)' : BLUE, whiteSpace: 'nowrap', flexShrink: 0 }}>
                       {isQuick ? 'REQUEST' : 'INVOICE'}
                     </span>
                   </div>
@@ -816,7 +816,7 @@ export function InvoicePage() {
           )
         })()}
 
-        <div style={{ background: 'rgba(22,119,255,0.06)', border: `1px solid rgba(22,119,255,0.12)`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
+        <div style={{ background: 'rgba(11,79,224,0.06)', border: `1px solid rgba(11,79,224,0.12)`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 8 }}>Payment link</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ flex: 1, fontSize: 12, color: T2, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{payLink}</div>

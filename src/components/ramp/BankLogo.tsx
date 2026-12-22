@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useBankLogos } from '../../lib/bank-logos'
 
-const COLORS = ['#1677FF', '#0EA5A4', '#7C3AED', '#E11D48', '#D97706', '#16A34A', '#475569']
+const COLORS = ['#0B4FE0', '#0EA5A4', '#7C3AED', '#E11D48', '#D97706', '#16A34A', '#475569']
 const colorFor = (name: string) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length] }
 
 export function BankLogo({ name, src, size = 40 }: { name: string; src?: string; size?: number }) {

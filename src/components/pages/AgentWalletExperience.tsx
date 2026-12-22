@@ -179,7 +179,6 @@ function ManagePolicyModal({ onClose, onSaved, C }: { onClose: () => void; onSav
           </button>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.03em' }}>Spending limits</h1>
         </div>
-        <div style={{ fontSize: 14, color: C.t2, marginBottom: 18, lineHeight: 1.45 }}>Your agent will never spend more than this. Leave a box empty for no limit.</div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 14 }}>
           {fields.map(f => (
@@ -209,9 +208,6 @@ function ManagePolicyModal({ onClose, onSaved, C }: { onClose: () => void; onSav
           {saved ? <><Check size={18} /> Saved</> : saving ? 'Saving...' : 'Save limits'}
         </button>
 
-        <div style={{ marginTop: 12, fontSize: 12.5, color: C.t3, textAlign: 'center', lineHeight: 1.5 }}>
-          Saved to your account, so they follow you to any device. They apply to everything your agent pays or sends through NAN.
-        </div>
       </div>
     </div>,
     document.body,
@@ -250,7 +246,7 @@ function ActionDrawer({ view, onClose, C }: {
             return (
               <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '13px 0', borderBottom: `1px solid ${C.bdr}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{ width: 34, height: 34, borderRadius: 10, background: enabled ? 'rgba(22,119,255,0.10)' : C.surf2, border: `1px solid ${enabled ? 'rgba(22,119,255,0.2)' : C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>
+                  <div style={{ width: 34, height: 34, borderRadius: 10, background: enabled ? 'rgba(11,79,224,0.10)' : C.surf2, border: `1px solid ${enabled ? 'rgba(11,79,224,0.2)' : C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>
                     {icon}
                   </div>
                   <div>
@@ -393,9 +389,6 @@ function AgentSettingsPage({ C, onClose, onLimits, onCapabilities, onDisconnect,
           <AlertTriangle size={15} color={RED} strokeWidth={2} />
           Disconnect Agent Wallet
         </button>
-        <div style={{ fontSize: 12.5, color: C.t3, textAlign: 'center', lineHeight: 1.5 }}>
-          Your wallet and funds remain safe. Reconnect any time by logging in again.
-        </div>
       </div>
     </div>,
     document.body,
@@ -462,7 +455,6 @@ function AgentWelcome({ C, onClose, onFund, onLimits }: { C: ReturnType<typeof u
         <div style={{ margin: '0 auto 6px', width: 40, height: 4, borderRadius: 2, background: C.bdr }} />
         <div style={{ margin: '10px 0 2px' }}><AgentRobot size={120} mood="wave" label="NAN AI robot waving hello" /></div>
         <div style={{ fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Hi! I'm NAN AI.</div>
-        <div style={{ fontSize: 15, color: C.t2, margin: '6px 0 18px', lineHeight: 1.45 }}>Your Agent Wallet is ready. I'm your assistant. I can pay and send for you, always inside the limits you choose.</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left', marginBottom: 20 }}>
           {steps.map(st => (
             <div key={st.n} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -629,10 +621,10 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
     : null
 
   return (
-    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.isDark ? C.bg : '#F1F4F9' }}>
+    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.isDark ? C.bg : '#F7F6F2' }}>
 
       {/* ── Blue header: back, title, settings ───────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px 34px', minHeight: 60, flexShrink: 0, color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px 34px', minHeight: 60, flexShrink: 0, color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)' }}>
         <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
           <ArrowLeft size={18} color="#fff" />
         </button>
@@ -674,7 +666,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {/* ── Scrollable content ──────────────────────────────────────────────── */}
       <div style={{
-        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', marginTop: -22, borderRadius: '28px 28px 0 0', background: C.isDark ? C.bg : '#F1F4F9',
+        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', marginTop: -22, borderRadius: '28px 28px 0 0', background: C.isDark ? C.bg : '#F7F6F2',
         padding: '8px 16px 0',
         paddingBottom: 'max(120px, calc(env(safe-area-inset-bottom) + 100px))',
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',
@@ -786,7 +778,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                         return (
                           <div key={row.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', borderBottom: isLast ? 'none' : `1px solid ${C.bdr}` }}>
                             {/* Icon */}
-                            <div style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, background: 'rgba(22,119,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <div style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, background: 'rgba(11,79,224,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               <Coins size={13} color={BLUE} />
                             </div>
 
@@ -928,7 +920,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                     const nextDate = t.nextRunAt ? new Date(t.nextRunAt).toLocaleDateString('en', { month: 'short', day: 'numeric' }) : '-'
                     return (
                       <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: isLast ? 'none' : `1px solid ${C.bdr}` }}>
-                        <div style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, background: 'rgba(22,119,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, background: 'rgba(11,79,224,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <Repeat size={13} color={BLUE} />
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -1302,7 +1294,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
       <div style={{ width: '100%', minHeight: '100%', padding: 0, fontFamily: F, boxSizing: 'border-box', background: C.bg }}>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 320 }}>
           <svg width="28" height="28" viewBox="0 0 28 28" style={{ animation: 'aw-spin 0.9s linear infinite' }}>
-            <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(22,119,255,0.2)" strokeWidth="3" />
+            <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(11,79,224,0.2)" strokeWidth="3" />
             <path d="M14 3 A11 11 0 0 1 25 14" fill="none" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
           </svg>
         </div>
@@ -1351,8 +1343,8 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
           to   { transform: rotate(360deg); }
         }
         @keyframes aw-pulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(22,119,255,0.22); }
-          50%       { box-shadow: 0 0 0 16px rgba(22,119,255,0); }
+          0%, 100% { box-shadow: 0 0 0 0 rgba(11,79,224,0.22); }
+          50%       { box-shadow: 0 0 0 16px rgba(11,79,224,0); }
         }
         @keyframes drawer-up {
           from { transform: translateY(100%); opacity: 0.7; }

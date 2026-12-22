@@ -50,7 +50,7 @@ function Upload({ file, onFile, cta }: { file: File | null; onFile: (f: File | n
     <div style={{ background: SURF2, borderRadius: 14, minHeight: 120, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 12 }}>
       {file ? <Check size={30} color={GREEN} /> : <Camera size={30} color={TEXT} />}
       {file && <div style={{ fontSize: 13.5, color: T2, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</div>}
-      <button type="button" onClick={() => ref.current?.click()} style={{ padding: '10px 20px', borderRadius: 22, border: 'none', background: 'rgba(22,119,255,0.12)', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
+      <button type="button" onClick={() => ref.current?.click()} style={{ padding: '10px 20px', borderRadius: 22, border: 'none', background: 'rgba(11,79,224,0.12)', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
         {file ? 'Change file' : cta}
       </button>
       <input className="nan-fld" ref={ref} type="file" accept={DOC_ACCEPT} aria-label={cta} onChange={e => onFile(e.target.files?.[0] ?? null)} style={{ display: 'none' }} />
@@ -190,7 +190,6 @@ export function VerifyIdentityPage() {
     <div style={{ textAlign: 'center', padding: '36px 8px' }}>
       <BadgeCheck size={64} color={GREEN} />
       <div style={{ fontSize: 22, fontWeight: 700, margin: '14px 0 6px' }}>You are verified</div>
-      <div style={{ fontSize: 14.5, color: T2, lineHeight: 1.5, marginBottom: 22 }}>Open your accounts from the Accounts list to get each account number. Cards and payouts abroad are open to you too.</div>
       <button onClick={() => setActiveView('home')} style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Open my accounts</button>
     </div>,
   )
@@ -268,7 +267,7 @@ export function VerifyIdentityPage() {
           )}
         </Block>
         <Block title="Proof of address" required>
-          <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>A utility bill or bank statement dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>
+          <div style={{ fontSize: 13, color: T2, background: 'rgba(11,79,224,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>A utility bill or bank statement dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>
           <Upload file={proofFile} onFile={pickProof} cta="Add proof of address" />
         </Block>
       </>)}

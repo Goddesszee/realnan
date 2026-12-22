@@ -26,6 +26,19 @@ const MIN_NGN = () => envNum('RAMP_MIN_NGN', 1000)
 const MAX_USDC = () => envNum('RAMP_MAX_USDC', 50_000)
 const DAILY_USDC = () => envNum('RAMP_DAILY_USDC', 250_000)
 const QUOTE_MINUTES = () => envNum('RAMP_QUOTE_MINUTES', 15)
+/**
+ * What a payout refusal from Proxim means for the person. Proxim answers 401 for a wrong PIN on an outbound route (a 401 about our own key says
+ * invalid_api_key), so that is a wrong PIN. A 403 names its reason, which is shown; only a problem with our own key or an unapproved partner account
+ * is "unavailable".
+ */
+function refused(e: ProximError, what: string): { ok: false; status: number; error: string; code?: string } {
+  if (e.status === 401 && e.code !== 'invalid_api_key') return { ok: false, status: 403, error: 'That PIN is not right.', code: 'bad_pin' }
+  if (e.status === 403 && !/^developer_|invalid_api_key|forbidden$/i.test(e.code) && e.message && !/^The payment service/.test(e.message)) {
+    return { ok: false, status: 403, error: /kyc|verif|compliance/i.test(`${e.code} ${e.message}`) ? 'Identity verification is needed first.' : e.message.slice(0, 160), code: e.code }
+  }
+  return { ok: false, status: 503, error: `${what} is temporarily unavailable. Please try again later.`, code: e.code }
+}
+
 /** Proxim's own minimum for a bank payout. */
 const PROXIM_MIN_USDC = 0.5
 
@@ -434,7 +447,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
     const r = await withMarkup(nairaMarkupBps(estNgn), (markupBps, sfx) => proximRequest<{ orderId?: string; mode?: string; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
       method: 'POST',
       idempotencyKey: `ngn_nan_${a.userId}_${a.attempt}${sfx}`,
-      body: { userId: a.userId, pin: a.pin, amountUsdc, bankCode: a.institution, accountNumber: a.account, accountName: finalName, narration: memo || 'NAN payout', ...(a.autoConvert === true ? { autoConvert: true } : {}), ...(markupBps ? { markupBps } : {}) },
+      body: { userId: a.userId, ...(a.pin ? { pin: a.pin } : {}), amountUsdc, bankCode: a.institution, accountNumber: a.account, accountName: finalName, narration: memo || 'NAN payout', ...(a.autoConvert === true ? { autoConvert: true } : {}), ...(markupBps ? { markupBps } : {}) },
     }))
     const p = r.data
     if (!p.orderId || !ORDER_ID.test(p.orderId)) { console.warn('[proxim-offramp] custodial payout without an order id'); return bad(502, 'We could not confirm the payout. Check History before trying again.') }
@@ -468,7 +481,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
       if (e.status === 0) return bad(504, 'The payment partner took too long to answer. Check History before trying again.', e.code)
       if (e.code !== 'invalid_api_key' && /\bpin\b/i.test(`${e.code} ${e.message}`.replace(/_/g, ' '))) return bad(403, 'That PIN is not right.', 'bad_pin')
       if (/insufficient|balance/i.test(`${e.code} ${e.message}`)) return bad(402, 'Your NAN balance is not enough for this payout.', 'insufficient_balance')
-      if (e.status === 401 || e.status === 403) { console.warn(`[proxim-offramp] ${e.status} ${e.code}: ${e.message}`); return bad(503, 'Sending to a bank is temporarily unavailable. Please try again later.', e.code) }
+      if (e.status === 401 || e.status === 403) { console.warn(`[proxim-offramp] ${e.status} ${e.code}: ${e.message}`); return refused(e, 'Sending to a bank') }
       return bad(e.status >= 400 && e.status < 500 ? e.status : 502, e.message || 'The payout could not be created. Please try again.', e.code)
     }
     throw e
@@ -586,7 +599,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
     const r = await withMarkup(nairaMarkupBps(amountNgn), (markupBps, sfx) => proximRequest<Record<string, unknown>>('/payouts/naira', {
       method: 'POST',
       idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}${sfx}`,
-      body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, accountName: finalName, preferRail, pin: a.pin, ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) },
+      body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, accountName: finalName, preferRail, ...(a.pin ? { pin: a.pin } : {}), ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) },
     }))
     const p = r.data
     const inner = p.withdrawal && typeof p.withdrawal === 'object' ? p.withdrawal as Record<string, unknown> : p.payout && typeof p.payout === 'object' ? p.payout as Record<string, unknown> : p
@@ -625,7 +638,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
       if (e.status === 0) return bad(504, 'The payment partner took too long to answer. Check your balance before trying again.', e.code)
       if (e.code !== 'invalid_api_key' && /\bpin\b/i.test(`${e.code} ${e.message}`.replace(/_/g, ' '))) return bad(403, 'That PIN is not right.', 'bad_pin')
       if (/insufficient|balance/i.test(`${e.code} ${e.message}`)) return bad(402, 'Your naira account does not hold enough for this payout.', 'insufficient_balance')
-      if (e.status === 401 || e.status === 403) { console.warn(`[proxim-offramp] withdraw ${e.status} ${e.code}: ${e.message}`); return bad(503, 'Paying from your naira account is temporarily unavailable. Please try again later.', e.code) }
+      if (e.status === 401 || e.status === 403) { console.warn(`[proxim-offramp] withdraw ${e.status} ${e.code}: ${e.message}`); return refused(e, 'Paying from your naira account') }
       return bad(e.status >= 400 && e.status < 500 ? e.status : 502, e.message || 'The payout could not be created. Please try again.', e.code)
     }
     throw e

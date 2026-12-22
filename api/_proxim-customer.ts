@@ -29,9 +29,17 @@ const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
 /** The partner's wallet id. It is a number on some replies and text on others, so both are kept as they came. */
-interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** Devices added after the first one: each has its own code. */ devices?: Device[]; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind }
+interface Customer { userId: number | string; arc: string; tokenHash: string; createdAt: number; /** Devices added after the first one: each has its own code. */ devices?: Device[]; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind; /** Salted hash of the wallet PIN, checked before card details are shown. Older wallets get one the first time the right PIN passes. */ pinHash?: string }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
+/** A salted hash of the person's PIN, kept so NAN can ask for the PIN itself before it shows card details. The PIN is never stored. */
+const hashPin = (pin: string): string => { const salt = crypto.randomBytes(16).toString('hex'); return `${salt}:${crypto.scryptSync(pin, salt, 32).toString('hex')}` }
+const checkPin = (pin: string, stored: string): boolean => {
+  const [salt, hash] = stored.split(':')
+  if (!salt || !hash) return false
+  const got = crypto.scryptSync(pin, salt, 32), want = Buffer.from(hash, 'hex')
+  return got.length === want.length && crypto.timingSafeEqual(got, want)
+}
 // A wallet made with a sandbox key does not exist for the live key (Proxim isolates them), so each mode keeps its own records.
 // The personal record keeps the key it always had, so nobody is migrated. The business record sits beside it.
 const ckey = (address: string, kind: Kind = 'personal') => `proxim:cust:${proximEnvironment()}:${address.toLowerCase()}${kind === 'business' ? ':business' : ''}`
@@ -376,7 +384,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
       // The business account shares the personal account's device token, so one unlock opens both. Only a new personal account gets a new token.
       const token = owner ? '' : crypto.randomBytes(32).toString('hex')
-      const c: Customer = { userId: w.userId, arc: w.arc ?? '', tokenHash: owner ? owner.tokenHash : sha(token), createdAt: Date.now(), externalId: usedId, ...(kind === 'business' ? { kind } : {}) }
+      const c: Customer = { userId: w.userId, arc: w.arc ?? '', tokenHash: owner ? owner.tokenHash : sha(token), createdAt: Date.now(), externalId: usedId, pinHash: hashPin(pin), ...(kind === 'business' ? { kind } : {}) }
       // NX: two tabs activating at once cannot both win.
       const won = await kv.set(ckey(address, kind), JSON.stringify(c), { nx: true })
       if (!won) return fail(res, 409, 'already_activated', 'This wallet is already set up on another device.')
@@ -425,6 +433,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   // Cards on the business owner's own Proxim account need that account's 4-digit PIN. A customer wallet made through POST /wallets is authorised by
   // NAN's own key on the server, so card calls for it carry no PIN at all.
   const ownerPin = c.owner === true || String(gid) !== String(uid)
+  /**
+   * The PIN check for anything that spends. The business owner's account sends its 4-digit Proxim PIN. A customer wallet (made through POST /wallets) is
+   * authorised by NAN's own key, so NAN checks the PIN against its own record and sends none to Proxim. A wallet made before NAN kept a record sends the
+   * PIN to Proxim once (Proxim checks it) and NAN saves a record when the payment goes through (`done`).
+   */
+  const pinGate = async (pin: string): Promise<{ ok: true; send: string; done: () => Promise<void> } | { ok: false }> => {
+    const nothing = async () => undefined
+    if (ownerPin) return { ok: true, send: pin, done: nothing }
+    if (c.pinHash) return checkPin(pin, c.pinHash) ? { ok: true, send: '', done: nothing } : { ok: false }
+    return { ok: true, send: pin, done: async () => { c.pinHash = hashPin(pin); await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined) } }
+  }
   // BVN / NIN checks and the naira account are for a person. A company gets its NGN account through its business check instead.
   if (kind === 'business' && /^naira-(kyc|account)/.test(action)) return fail(res, 400, 'personal_only', 'A business account opens its naira account after the business check.')
   // A wallet that was only linked by email (`linkedIdentity`, scope accounts_read) shows balances but can never be debited: stop before asking Proxim.
@@ -874,10 +893,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!other) return fail(res, 404, 'other_not_set_up', 'Open your other account first.')
         const target = await upgradeId(kv, address, other)
         if (!(await allow(`mv:${uid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many transfers. Please try again later.')
+        const gate = await pinGate(pin)
+        if (!gate.ok) return fail(res, 401, 'wrong_pin', 'That PIN is not right.')
         // Between two of the person's own accounts no address is needed: Proxim moves it internally by `toUserId`. With autoConvert, held fiat covers
         // what the on-chain balance cannot (Proxim may answer 202 bridge_settling while it converts; the app tries again shortly).
         // One attempt id is one Idempotency-Key, so a retried tap can never move the money twice.
-        return res.status(200).json(await post('/transfers', { fromUserId: uid, toUserId: target.userId, amountUsdc: Number(rawAmt), autoConvert: true, pin, narration: 'NAN own accounts' }, `move_nan_${uid}_${attempt}`))
+        const moved = await post('/transfers', { fromUserId: uid, toUserId: target.userId, amountUsdc: Number(rawAmt), autoConvert: true, ...(gate.send ? { pin: gate.send } : {}), narration: 'NAN own accounts' }, `move_nan_${uid}_${attempt}`)
+        await gate.done()
+        return res.status(200).json(moved)
       }
 
       // deposits from, and withdrawals to, other networks
@@ -892,10 +915,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (rawAmt && (!/^\d{1,9}(\.\d{1,2})?$/.test(rawAmt) || !(Number(rawAmt) > 0))) return fail(res, 400, 'bad_request', 'Enter an amount.')
         if (rawAmt && !currency) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`cv:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        const gate = await pinGate(pin)
+        if (!gate.ok) return fail(res, 401, 'wrong_pin', 'That PIN is not right.')
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never convert twice.
         // NAN's fee rides on the conversion as Proxim's markup: 3% on another currency, 0.6% (at most N1,000) on naira. Converting "everything" carries none.
         const bps = !currency ? 0 : currency === 'NGN' ? nairaMarkupBps(Number(rawAmt) || 0) : intlMarkupBps()
-        return res.status(200).json(await withMarkup(bps, (markupBps, sfx) => post(`/wallets/${gid}/convert`, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), accountType: kind, pin, ...(markupBps ? { markupBps } : {}) }, `conv_nan_${gid}_${attempt}${sfx}`)))
+        const converted = await withMarkup(bps, (markupBps, sfx) => post(`/wallets/${gid}/convert`, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), accountType: kind, ...(gate.send ? { pin: gate.send } : {}), ...(markupBps ? { markupBps } : {}) }, `conv_nan_${gid}_${attempt}${sfx}`))
+        await gate.done()
+        return res.status(200).json(converted)
       }
 
       // Turn money held in the person's fiat accounts into USDC in their OWN wallet on Arc. One transfer with autoConvert: if the on-chain balance is short,
@@ -908,8 +935,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!/^\d{1,7}(\.\d{1,2})?$/.test(rawAmt) || Number(rawAmt) < 0.5 || Number(rawAmt) > 100_000) return fail(res, 400, 'bad_request', 'The smallest amount is 0.50 USDC.')
         if (!ADDR.test(address)) return fail(res, 400, 'bad_request', 'Your wallet address is not ready. Please sign in again.')
         if (!(await allow(`fw:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        const gate = await pinGate(pin)
+        if (!gate.ok) return fail(res, 401, 'wrong_pin', 'That PIN is not right.')
         // The destination is always the signed-in person's own wallet: it is never taken from the request.
-        return res.status(200).json(await post('/transfers', { fromUserId: gid, toAddress: address, amountUsdc: Number(rawAmt), autoConvert: true, pin, narration: 'NAN to wallet' }, `f2w_nan_${gid}_${attempt}`))
+        const sent = await post('/transfers', { fromUserId: gid, toAddress: address, amountUsdc: Number(rawAmt), autoConvert: true, ...(gate.send ? { pin: gate.send } : {}), narration: 'NAN to wallet' }, `f2w_nan_${gid}_${attempt}`)
+        await gate.done()
+        return res.status(200).json(sent)
       }
 
       case 'net-deposit-info': {
@@ -935,12 +966,18 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
         if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
         if (!(await allow(`nw:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many withdrawals. Please try again later.')
+        const gate = await pinGate(pin)
+        if (!gate.ok) return fail(res, 401, 'wrong_pin', 'That PIN is not right.')
         const amountUsdc = Number(rawAmt)
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
         if (/^arc$/i.test(chain)) {
-          return res.status(200).json(await post('/transfers', { fromUserId: uid, toAddress: to, amountUsdc, pin }, `xfer_nan_${uid}_${attempt}`))
+          const out = await post('/transfers', { fromUserId: uid, toAddress: to, amountUsdc, ...(gate.send ? { pin: gate.send } : {}) }, `xfer_nan_${uid}_${attempt}`)
+          await gate.done()
+          return res.status(200).json(out)
         }
-        return res.status(200).json(await post('/bridge/transfer', { userId: uid, pin, destinationChain: chain, destinationAddress: to, amountUsdc }, `bridge_nan_${uid}_${attempt}`))
+        const bridged = await post('/bridge/transfer', { userId: uid, ...(gate.send ? { pin: gate.send } : {}), destinationChain: chain, destinationAddress: to, amountUsdc }, `bridge_nan_${uid}_${attempt}`)
+        await gate.done()
+        return res.status(200).json(bridged)
       }
 
       // international payouts in every currency Proxim supports (paid from the person's Proxim wallet)
@@ -950,8 +987,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
         if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
         if (!(await allow(`np:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
+        const gate = await pinGate(pin)
+        if (!gate.ok) return fail(res, 401, 'wrong_pin', 'That PIN is not right.')
         const out = await createCustodialPayout({
-          address, kind, userId: gid, pin, attempt,
+          address, kind, userId: gid, pin: gate.send, attempt,
           institution: str(b.institution, 16), account: str(b.accountIdentifier, 10), bankName: str(b.bankName, 60),
           typedName: str(b.accountName, 60), memo: str(b.memo, 40),
           amountUsdc: typeof b.amountUsdc === 'number' ? b.amountUsdc : undefined,
@@ -959,6 +998,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           autoConvert: b.autoConvert === true,
         })
         if (!out.ok) return fail(res, out.status, out.code ?? 'payout_failed', out.error, out.code === 'bridge_settling' ? { retryAfterSeconds: 20 } : {})
+        await gate.done()
         return res.status(200).json({ success: true, order: out.order })
       }
       // Naira held in the person's own naira account, paid to any Nigerian bank (needs PROXIM_VA_WITHDRAW=on, see docs/proxim-held-balances.md).
@@ -967,12 +1007,15 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
         if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
         if (!(await allow(`nw2:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
+        const gate = await pinGate(pin)
+        if (!gate.ok) return fail(res, 401, 'wrong_pin', 'That PIN is not right.')
         const out = await createAccountWithdrawal({
-          address, kind, userId: gid, pin, attempt,
+          address, kind, userId: gid, pin: gate.send, attempt,
           institution: str(b.institution, 16), account: str(b.accountIdentifier, 10), bankName: str(b.bankName, 60),
           typedName: str(b.accountName, 60), memo: str(b.memo, 40), amountNgn: typeof b.amountNgn === 'number' ? b.amountNgn : NaN,
         })
         if (!out.ok) return fail(res, out.status, out.code ?? 'payout_failed', out.error, out.code === 'bridge_settling' ? { retryAfterSeconds: 20 } : {})
+        await gate.done()
         return res.status(200).json({ success: true, order: out.order })
       }
       case 'payout-corridors': return res.status(200).json(await get('/global/corridors'))
@@ -997,10 +1040,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (Object.keys(recipientDetails).length === 0) return fail(res, 400, 'bad_request', 'Enter the recipient details.')
         const narration = str(b.narration, 80).replace(/[^\w .,'#-]/g, '')
         if (!(await allow(`ps:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
+        const gate = await pinGate(pin)
+        if (!gate.ok) return fail(res, 401, 'wrong_pin', 'That PIN is not right.')
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
         // NAN's fee rides on the payout as Proxim's markup: 3% on another currency, 0.6% (at most N1,000) on naira.
         const payBps = p.targetCurrency === 'NGN' ? nairaMarkupBps(p.targetAmountMajor) : intlMarkupBps()
-        const r = await withMarkup(payBps, (markupBps, sfx) => post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', { userId: gid, pin, ...p, recipientDetails, ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) }, `payout_nan_${gid}_${attempt}${sfx}`))
+        const r = await withMarkup(payBps, (markupBps, sfx) => post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', { userId: gid, ...(gate.send ? { pin: gate.send } : {}), ...p, recipientDetails, ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) }, `payout_nan_${gid}_${attempt}${sfx}`))
+        await gate.done()
         const reference = String(r.reference ?? r.payout?.reference ?? '')
         if (ID.test(reference)) await kv.set(`proxim:payout:${reference}`, String(gid), { ex: 60 * 60 * 24 * 90 })
         return res.status(200).json(r)
@@ -1067,11 +1113,20 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(await post(`/global/cards/${cardId}/topup`, { userId: gid, ...(pin ? { pin } : {}), amountUsd: amount }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `topup_nan_${gid}_${attempt}` : `topup_nan_${gid}_${crypto.randomUUID()}`))
       }
       case 'card-details': {
-        const pin = ownerPin ? str(b.pin, 12) : ''
-        if (ownerPin && !PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your business account PIN.')
+        // Card details always need the PIN. The owner's account uses its Proxim PIN; a customer wallet is checked against NAN's own record of the PIN.
+        const pin = str(b.pin, 12)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', ownerPin ? 'Enter your business account PIN.' : 'Enter your PIN.')
         if (!(await allow(`cd:${gid}`, 10, 600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        let sendPin = ownerPin
+        if (!ownerPin) {
+          if (c.pinHash) { if (!checkPin(pin, c.pinHash)) return fail(res, 401, 'wrong_pin', 'That PIN is not right.') }
+          // A wallet made before NAN kept a record: Proxim checks the PIN it holds, and NAN saves a record once it passes.
+          else sendPin = true
+        }
         // Straight through to the browser. Never stored, never logged.
-        return res.status(200).json(await post(`/global/cards/${cardId}/details`, { userId: gid, ...(pin ? { pin } : {}) }))
+        const shown = await post(`/global/cards/${cardId}/details`, { userId: gid, ...(sendPin ? { pin } : {}) })
+        if (!ownerPin && !c.pinHash) { c.pinHash = hashPin(pin); await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined) }
+        return res.status(200).json(shown)
       }
       case 'card-unload': {
         // Moves the unused dollars back to the person's balance without closing the card.
@@ -1092,7 +1147,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       return fail(res, 404, 'wallet_not_found', `We could not find your payments account (id: ${typeof uid}, ${String(uid).length} characters). Please try again, or contact support.`)
     }
     // A card call for a customer wallet carries no PIN, so a 401 there is never "wrong PIN".
-    const cardNoPin = /^card-/.test(action) && !ownerPin
+    const cardNoPin = /^card-/.test(action) && !ownerPin && action !== 'card-details'
     return proximFail(res, e, !cardNoPin && ['card-issue', 'card-topup', 'card-unload', 'card-details', 'payout-send', 'naira-withdraw', 'convert-held', 'fiat-to-wallet', 'move', 'net-withdraw'].includes(action), ownerPin)
   }
 }

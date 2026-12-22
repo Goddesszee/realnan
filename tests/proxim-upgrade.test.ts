@@ -88,21 +88,21 @@ test('a linked, read-only account shows balances but every outbound action is re
   balance = { ...balance, linkedIdentity: true }
   expect((await call({ action: 'balance', address: ME, token })).body?.readOnly).toBe(true)
   const before = calls.length
-  const r = await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '482910', attemptId: 'a1b2c3d4e5f60718' })
+  const r = await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '4829', attemptId: 'a1b2c3d4e5f60718' })
   expect(r.code).toBe(403); expect(r.body?.code).toBe('linked_read_only')
   expect(calls.length).toBe(before)
   balance = { ...balance, linkedIdentity: false }
   await call({ action: 'balance', address: ME, token })
-  expect((await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '482910', attemptId: 'a1b2c3d4e5f60718' })).code).not.toBe(403)
+  expect((await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '4829', attemptId: 'a1b2c3d4e5f60718' })).code).not.toBe(403)
 })
 
 test('held naira in the dedicated naira account is paid with the single naira payout route, never /offramp', async () => {
   process.env.PROXIM_VA_WITHDRAW = 'on'
   const token = await activate()
-  const r = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '482910', attemptId: 'a1b2c3d4e5f60718' })
+  const r = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '4829', attemptId: 'a1b2c3d4e5f60718' })
   expect(r.code).toBe(200)
   const w = calls.find(c => c.url.endsWith('/payouts/naira'))
-  expect(w?.body).toMatchObject({ userId: -777, amountNgn: 5000, bankCode: '058', accountNumber: '0123456789', preferRail: 'naira_virtual_account', pin: '482910' })
+  expect(w?.body).toMatchObject({ userId: -777, amountNgn: 5000, bankCode: '058', accountNumber: '0123456789', preferRail: 'naira_virtual_account' })
   expect(w?.headers['Idempotency-Key']).toBe('vaw_nan_-777_a1b2c3d4e5f60718')
   expect(calls.some(c => c.url.includes('/offramp/bank-transfer'))).toBe(false)
   expect(JSON.stringify(calls.map(c => c.body))).not.toContain('customerId')
@@ -113,7 +113,7 @@ test('naira held in a global NGN account is paid through the same route with the
   balance = { ...balance, fiatBalances: [{ currency: 'NGN', available: 90000, pending: 0, accountType: 'personal', accountRail: 'global' }] }
   respond = url => (url.endsWith('/payouts/naira') ? json({ success: true, reference: 'gp_ref_1', status: 'processing' }) : null)
   const token = await activate()
-  const r = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '482910', attemptId: 'b1b2c3d4e5f60718' })
+  const r = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '4829', attemptId: 'b1b2c3d4e5f60718' })
   expect(r.code).toBe(200)
   const pay = calls.find(c => c.url.endsWith('/payouts/naira') && c.method === 'POST')
   expect(pay?.body).toMatchObject({ userId: -777, amountNgn: 5000, preferRail: 'global_held_fiat' })
@@ -126,7 +126,7 @@ test('naira held in a global NGN account is paid through the same route with the
 test('a payout bigger than everything held in naira is stopped before it reaches Proxim', async () => {
   process.env.PROXIM_VA_WITHDRAW = 'on'
   const token = await activate()
-  const r = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 900000, pin: '482910', attemptId: 'c1b2c3d4e5f60718' })
+  const r = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 900000, pin: '4829', attemptId: 'c1b2c3d4e5f60718' })
   expect(r.code).toBe(402); expect(r.body?.code).toBe('insufficient_balance')
   expect(calls.some(c => c.url.endsWith('/payouts/naira'))).toBe(false)
 })
@@ -134,7 +134,7 @@ test('a payout bigger than everything held in naira is stopped before it reaches
 test('USDC payout: no customerId, an Idempotency-Key, autoConvert only when asked, and 202 bridge_settling is "try again", not a failure', async () => {
   const token = await activate()
   respond = url => (url.endsWith('/offramp/bank-transfer') ? json({ success: false, code: 'bridge_settling', error: 'Converting held fiat' }, 202) : null)
-  const r = await call({ action: 'naira-payout', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountUsdc: 10, pin: '482910', autoConvert: true, attemptId: 'd1b2c3d4e5f60718' })
+  const r = await call({ action: 'naira-payout', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountUsdc: 10, pin: '4829', autoConvert: true, attemptId: 'd1b2c3d4e5f60718' })
   expect(r.code).toBe(202); expect(r.body?.code).toBe('bridge_settling'); expect(r.body?.retryAfterSeconds).toBe(20)
   const sent = calls.find(c => c.url.endsWith('/offramp/bank-transfer'))
   expect(sent?.body).toMatchObject({ userId: -777, amountUsdc: 10, autoConvert: true })
@@ -142,7 +142,7 @@ test('USDC payout: no customerId, an Idempotency-Key, autoConvert only when aske
   expect(sent?.headers['Idempotency-Key']).toBe('ngn_nan_-777_d1b2c3d4e5f60718')
   calls = []
   respond = () => null
-  await call({ action: 'naira-payout', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountUsdc: 10, pin: '482910', attemptId: 'e1b2c3d4e5f60718' })
+  await call({ action: 'naira-payout', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountUsdc: 10, pin: '4829', attemptId: 'e1b2c3d4e5f60718' })
   expect(calls.find(c => c.url.endsWith('/offramp/bank-transfer'))?.body).not.toHaveProperty('autoConvert')
 })
 
@@ -206,12 +206,12 @@ test('webhook: a payout from held naira is moved to the state Proxim signed, and
   respond = url => (url.endsWith('/payouts/naira') ? json({ success: true, reference: 'gp_ref_9' }) : null)
   balance = { ...balance, fiatBalances: [{ currency: 'NGN', available: 90000, pending: 0, accountType: 'personal', accountRail: 'global' }] }
   const token = await activate()
-  const paid = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '482910', attemptId: 'f1b2c3d4e5f60718' })
+  const paid = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '4829', attemptId: 'f1b2c3d4e5f60718' })
   const id = (paid.body?.order as { id: string }).id
   expect((paid.body?.order as { phase: string }).phase).toBe('processing')
   expect((await hook(envelope('payout.completed', { userId: -777, reference: 'gp_ref_9', status: 'completed' }))).code).toBe(200)
   expect((JSON.parse(String(store.get(`proxim:payout:${id}`))) as { phase: string }).phase).toBe('paid')
-  const second = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '482910', attemptId: 'f2b2c3d4e5f60718' })
+  const second = await call({ action: 'naira-withdraw', address: ME, token, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountNgn: 5000, pin: '4829', attemptId: 'f2b2c3d4e5f60718' })
   respond = () => null
   const id2 = (second.body?.order as { id: string }).id
   store.set('proxim:vawref:gp_ref_9', id2)
@@ -230,14 +230,14 @@ test('the changes question needs no call to Proxim', async () => {
 
 test('convert held: one idempotency key per attempt, the account type named, the PIN passed, and a wrong PIN says so', async () => {
   const token = await activate()
-  const r = await call({ action: 'convert-held', address: ME, token, currency: 'usd', amountMajor: 25.5, pin: '482910', attemptId: 'g1b2c3d4e5f60718' })
+  const r = await call({ action: 'convert-held', address: ME, token, currency: 'usd', amountMajor: 25.5, pin: '4829', attemptId: 'g1b2c3d4e5f60718' })
   expect(r.code).toBe(200)
   const c = calls.find(x => x.url.endsWith('/wallets/-777/convert'))
-  expect(c?.body).toEqual({ currency: 'USD', amountMajor: 25.5, accountType: 'personal', pin: '482910', markupBps: 300 })
+  expect(c?.body).toEqual({ currency: 'USD', amountMajor: 25.5, accountType: 'personal', markupBps: 300 })
   expect(c?.headers['Idempotency-Key']).toBe('conv_nan_-777_g1b2c3d4e5f60718')
   // No currency means everything held is converted; an amount without a currency is refused before Proxim is asked.
   calls = []
-  expect((await call({ action: 'convert-held', address: ME, token, amountMajor: 5, pin: '482910', attemptId: 'g2b2c3d4e5f60718' })).code).toBe(400)
+  expect((await call({ action: 'convert-held', address: ME, token, amountMajor: 5, pin: '4829', attemptId: 'g2b2c3d4e5f60718' })).code).toBe(400)
   expect(calls.length).toBe(0)
   respond = url => (url.endsWith('/convert') ? json({ success: false, code: 'invalid_pin', error: 'Invalid PIN' }, 401) : null)
   const bad = await call({ action: 'convert-held', address: ME, token, pin: '000000', attemptId: 'g3b2c3d4e5f60718' })
@@ -289,18 +289,18 @@ test('the one-time naira transfer sends the USDC to the person\'s own wallet, no
 test('fiat to wallet: one transfer with autoConvert to the signed-in wallet, never an address from the request', async () => {
   const token = await activate()
   calls = []
-  const r = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 25, pin: '482910', attemptId: 'h1b2c3d4e5f60718', toAddress: '0x9999999999999999999999999999999999999999' })
+  const r = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 25, pin: '4829', attemptId: 'h1b2c3d4e5f60718', toAddress: '0x9999999999999999999999999999999999999999' })
   expect(r.code).toBe(200)
   const t = calls.find(c => c.url.endsWith('/transfers'))
-  expect(t?.body).toEqual({ fromUserId: -777, toAddress: ME, amountUsdc: 25, autoConvert: true, pin: '482910', narration: 'NAN to wallet' })
+  expect(t?.body).toEqual({ fromUserId: -777, toAddress: ME, amountUsdc: 25, autoConvert: true, narration: 'NAN to wallet' })
   expect(t?.headers['Idempotency-Key']).toBe('f2w_nan_-777_h1b2c3d4e5f60718')
   calls = []
-  expect((await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 0.1, pin: '482910', attemptId: 'h2b2c3d4e5f60718' })).code).toBe(400)
+  expect((await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 0.1, pin: '4829', attemptId: 'h2b2c3d4e5f60718' })).code).toBe(400)
   respond = url => (url.endsWith('/transfers') ? json({ success: false, code: 'invalid_pin', error: 'Invalid PIN' }, 401) : null)
   const bad = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 5, pin: '000000', attemptId: 'h3b2c3d4e5f60718' })
   expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
   respond = url => (url.endsWith('/transfers') ? json({ success: false, code: 'bridge_settling', error: 'x', retryAfterSeconds: 20 }, 202) : null)
-  const wait = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 5, pin: '482910', attemptId: 'h4b2c3d4e5f60718' })
+  const wait = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 5, pin: '4829', attemptId: 'h4b2c3d4e5f60718' })
   expect(wait.code).toBe(202); expect(wait.body?.code).toBe('bridge_settling')
 })
 

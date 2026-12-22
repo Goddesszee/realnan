@@ -91,7 +91,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
   const startOver = () => { setLink(''); setItem(''); setDesc(''); setDelivery(''); setAmount(''); setTouched(false) }
 
   const label = { display: 'block', fontSize: 13, fontWeight: 500, color: C.t2, marginBottom: 8 } as const
-  const field = (invalid = false) => ({ width: '100%', boxSizing: 'border-box', minHeight: 50, padding: '0 16px', borderRadius: 14, border: `1px solid ${invalid ? C.red : 'transparent'}`, background: C.isDark ? C.surf2 : 'rgba(22,119,255,0.06)', color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }) as const
+  const field = (invalid = false) => ({ width: '100%', boxSizing: 'border-box', minHeight: 50, padding: '0 16px', borderRadius: 14, border: `1px solid ${invalid ? C.red : 'transparent'}`, background: C.isDark ? C.surf2 : 'rgba(11,79,224,0.06)', color: C.text, fontFamily: F, fontSize: 16, outline: 'none' }) as const
   const help = (text: string, tone: 'err' | 'hint' = 'hint') => text ? <div role={tone === 'err' ? 'alert' : undefined} style={{ marginTop: 6, fontSize: 12.5, color: tone === 'err' ? C.red : C.t3, lineHeight: 1.45 }}>{text}</div> : null
   const pill = (c: Cur, text: string) => (
     <button type="button" onClick={() => { setCur(c); reset() }} aria-pressed={cur === c} style={{ height: 28, minHeight: 0, padding: '0 12px', borderRadius: 14, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 600, background: cur === c ? C.surf : 'transparent', color: cur === c ? C.blue : C.t2, boxShadow: cur === c ? '0 1px 2px rgba(16,24,40,0.1)' : 'none' }}>{text}</button>
@@ -110,7 +110,6 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
           <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={22} /></span>
           <div>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>Create a secure sale</h2>
-            <p style={{ margin: '4px 0 0', fontSize: 13.5, color: C.t2, lineHeight: 1.5 }}>Create a payment link, receive payment securely and get paid after buyer confirmation.</p>
           </div>
         </div>
 
@@ -165,7 +164,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
             <div style={{ marginTop: 4, fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Send it to your buyer. Nothing is charged until they pay.</div>
           </div>
         ) : (
-          <button onClick={make} disabled={rateLoading || (touched && !valid) || !address} style={{ marginTop: 20, width: '100%', height: 52, minHeight: 0, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 8px 20px rgba(22,119,255,0.28)', opacity: (rateLoading || (touched && !valid) || !address) ? 0.45 : 1 }}>
+          <button onClick={make} disabled={rateLoading || (touched && !valid) || !address} style={{ marginTop: 20, width: '100%', height: 52, minHeight: 0, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 8px 20px rgba(11,79,224,0.28)', opacity: (rateLoading || (touched && !valid) || !address) ? 0.45 : 1 }}>
             {rateLoading ? <><Spin /> Loading rate…</> : <><Link2 size={18} /> Create secure payment link</>}
           </button>
         )}

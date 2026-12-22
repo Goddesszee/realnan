@@ -72,7 +72,7 @@ export function MoreMenu({ active, onSelect, onClose }: {
               style={{
                 width: '100%', display: 'flex', alignItems: 'center', gap: 10,
                 padding: '11px 16px', border: 'none',
-                background: isActive ? 'rgba(22,119,255,0.08)' : 'transparent',
+                background: isActive ? 'rgba(11,79,224,0.08)' : 'transparent',
                 cursor: 'pointer', fontFamily: F, textAlign: 'left',
                 borderBottom: `1px solid ${BDR}`,
               }}
@@ -130,7 +130,7 @@ export function PaymentConfirmCard({ serviceName, provider, costUsdc, agentBalan
         <button
           onClick={onConfirm}
           disabled={insufficient}
-          style={{ flex: 1, height: 40, background: insufficient ? 'rgba(22,119,255,0.30)' : BLUE, color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: insufficient ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+          style={{ flex: 1, height: 40, background: insufficient ? 'rgba(11,79,224,0.30)' : BLUE, color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: insufficient ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
         >
           <Check size={13} /> Continue
         </button>
@@ -211,7 +211,7 @@ export function ActionConfirmCard({ action, onConfirm, onCancel, executing, resu
       {!result && (
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           <button onClick={onConfirm} disabled={executing}
-            style={{ flex: 1, height: 40, background: executing ? 'rgba(22,119,255,0.30)' : BLUE, color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: executing ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            style={{ flex: 1, height: 40, background: executing ? 'rgba(11,79,224,0.30)' : BLUE, color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: executing ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             {executing ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <Check size={13} />}
             {executing ? 'Working…' : 'Confirm'}
           </button>
@@ -334,7 +334,7 @@ export function ServiceExecutionFlow({ state, onConfirm, onCancel }: {
           <button
             onClick={onConfirm}
             disabled={insufficient}
-            style={{ flex:1, height:40, background:insufficient?'rgba(22,119,255,0.30)':BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:13, fontWeight:700, cursor:insufficient?'not-allowed':'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}
+            style={{ flex:1, height:40, background:insufficient?'rgba(11,79,224,0.30)':BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:13, fontWeight:700, cursor:insufficient?'not-allowed':'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}
           >
             <Check size={13} /> Continue
           </button>
@@ -767,7 +767,7 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
         <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
           <div style={{ fontSize:10, color:TEXT3 }}>{formatRelativeTime(msg.timestamp)}</div>
           {msg.serviceSource && (
-            <div style={{ fontSize:10, fontWeight:600, color:'var(--nan-blue)', background:'rgba(22,119,255,0.08)', border:'1px solid rgba(22,119,255,0.2)', borderRadius:6, padding:'1px 7px', display:'flex', alignItems:'center', gap:3 }}>
+            <div style={{ fontSize:10, fontWeight:600, color:'var(--nan-blue)', background:'rgba(11,79,224,0.08)', border:'1px solid rgba(11,79,224,0.2)', borderRadius:6, padding:'1px 7px', display:'flex', alignItems:'center', gap:3 }}>
               <Zap size={9} color='var(--nan-blue)' /> {msg.serviceSource}
             </div>
           )}

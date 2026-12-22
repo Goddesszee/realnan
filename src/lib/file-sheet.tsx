@@ -24,7 +24,7 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
   const btn = (primary: boolean): React.CSSProperties => ({
     flex: 1, minHeight: 50, borderRadius: 25, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none',
     border: primary ? 'none' : '1px solid var(--nan-bdr, rgba(0,0,0,0.12))', cursor: 'pointer', fontFamily: F, fontSize: 15, fontWeight: 600,
-    background: primary ? '#1677FF' : 'transparent', color: primary ? '#fff' : 'var(--nan-text, #111827)',
+    background: primary ? '#0B4FE0' : 'transparent', color: primary ? '#fff' : 'var(--nan-text, #111827)',
   })
 
   return (
@@ -36,7 +36,7 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
           <button onClick={close} aria-label="Close" style={{ background: 'none', border: 'none', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: 'var(--nan-text3, #9CA3AF)', minWidth: 40, minHeight: 40 }}>×</button>
         </div>
         <div style={{ fontSize: 13, color: 'var(--nan-text2, #6B7280)', marginBottom: 14, wordBreak: 'break-all' }}>{filename}</div>
-        {isImage && <img src={url} alt="Receipt preview" style={{ width: '100%', maxHeight: '48dvh', objectFit: 'contain', borderRadius: 14, background: 'var(--nan-surface2, #F1F4F9)', marginBottom: 14 }} />}
+        {isImage && <img src={url} alt="Receipt preview" style={{ width: '100%', maxHeight: '48dvh', objectFit: 'contain', borderRadius: 14, background: 'var(--nan-surface2, #F7F6F2)', marginBottom: 14 }} />}
         <div style={{ display: 'flex', gap: 10 }}>
           {canShare && <button onClick={() => { void share() }} style={btn(false)}>Share</button>}
           <a href={url} download={filename} style={btn(true)}>Download</a>

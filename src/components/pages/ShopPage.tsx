@@ -4,7 +4,7 @@
  * until the buyer confirms they got it.
  */
 import { useMemo } from 'react'
-import { ShieldCheck, ShoppingBag } from 'lucide-react'
+import { ShoppingBag } from 'lucide-react'
 import { NanLogo } from '../NanLogo'
 import { SellerBadge } from '../safe/SellerBadge'
 import { usePublicPage } from '../../hooks/usePublicPage'
@@ -19,7 +19,7 @@ export function ShopPage({ shop: payload }: { shop: string }) {
   const C = useNanTheme()
   const shop = useMemo(() => decodeShop(payload), [payload])
   const perUsd = useFxRate('NGN')
-  const bg = C.isDark ? C.bg : '#F1F4F9'
+  const bg = C.isDark ? C.bg : '#F7F6F2'
 
   const usdOf = (it: ShopItem): number | null => (it.c === 'USD' ? it.p : perUsd ? it.p / perUsd : null)
   const priceText = (it: ShopItem) => (it.c === 'NGN' ? `₦${Math.round(it.p).toLocaleString('en')}` : `$${it.p.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
@@ -60,10 +60,6 @@ export function ShopPage({ shop: payload }: { shop: string }) {
             </div>
             <div style={{ marginBottom: 14 }}><SellerBadge C={C} merchant={shop.m} /></div>
 
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, ...cardBox(C), padding: '12px 14px', marginBottom: 12, fontSize: 13, color: C.t2, lineHeight: 1.5 }}>
-              <ShieldCheck size={18} color={C.green} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>When you buy, your money is held safely. The seller is paid only after you confirm you got your item.</span>
-            </div>
 
             {!escrowEnabled && <div role="status" style={{ ...cardBox(C), marginBottom: 12, fontSize: 13.5, color: C.t2 }}>Safe payments are not switched on yet, so nothing can be bought right now.</div>}
 

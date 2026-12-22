@@ -34,7 +34,7 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 // ── Constants ──────────────────────────────────────────────────────────────────
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
-const BLUE  = '#1677FF'
+const BLUE  = '#0B4FE0'
 const BG    = '#F3F4F6'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
@@ -245,7 +245,7 @@ function WalletPayPanel({
           color: (busy || noAmt) ? TEXT3 : '#fff',
           fontSize: 16, fontWeight: 700, cursor: (busy || noAmt) ? 'not-allowed' : 'pointer',
           fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          boxShadow: (busy || noAmt) ? 'none' : `0 4px 16px rgba(22,119,255,0.3)`,
+          boxShadow: (busy || noAmt) ? 'none' : `0 4px 16px rgba(11,79,224,0.3)`,
           transition: 'all 0.15s' }}>
         {switching ? 'Switching to Arc…'
           : isPending ? 'Approve in wallet…'
@@ -596,7 +596,7 @@ function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; 
             style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none',
               color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              boxShadow: '0 4px 16px rgba(22,119,255,0.25)' }}>
+              boxShadow: '0 4px 16px rgba(11,79,224,0.25)' }}>
             <Share2 size={14} />Share receipt
           </button>
           <button onClick={copyLink}
@@ -670,7 +670,6 @@ function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: Paymen
             {copied ? <Check size={16} /> : <Copy size={16} />}
           </button>
         </div>
-        <p style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5, margin: '14px 0 0' }}>Anyone with the proof link can open it and see this check again.</p>
         <div style={{ marginTop: 20 }}>
           <a href="https://nanarc.xyz" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none', fontFamily: F }}>
             Get your own NAN name

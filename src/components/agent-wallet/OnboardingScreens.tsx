@@ -59,11 +59,11 @@ export function BackButton({ onBack, C }: { onBack: () => void; C: ReturnType<ty
 export function WalletIllustration({ size = 80 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 80 80" fill="none" aria-hidden="true">
-      <circle cx="40" cy="40" r="40" fill="rgba(22,119,255,0.10)" />
-      <rect x="16" y="26" width="48" height="32" rx="8" fill="rgba(22,119,255,0.20)" stroke={BLUE} strokeWidth="1.5" />
-      <rect x="16" y="26" width="48" height="12" rx="8" fill="rgba(22,119,255,0.30)" />
+      <circle cx="40" cy="40" r="40" fill="rgba(11,79,224,0.10)" />
+      <rect x="16" y="26" width="48" height="32" rx="8" fill="rgba(11,79,224,0.20)" stroke={BLUE} strokeWidth="1.5" />
+      <rect x="16" y="26" width="48" height="12" rx="8" fill="rgba(11,79,224,0.30)" />
       <rect x="44" y="38" width="14" height="8" rx="4" fill={BLUE} opacity="0.85" />
-      <circle cx="58" cy="24" r="9" fill="rgba(22,119,255,0.12)" />
+      <circle cx="58" cy="24" r="9" fill="rgba(11,79,224,0.12)" />
       <path d="M58 19 L59.2 22.8 L63 24 L59.2 25.2 L58 29 L56.8 25.2 L53 24 L56.8 22.8 Z" fill={BLUE} opacity="0.9" />
     </svg>
   )
@@ -75,7 +75,7 @@ export function FeatureCard({ Icon, title, body, C }: {
 }) {
   return (
     <div style={{ display: 'flex', gap: 12, padding: '14px 16px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16 }}>
-      <div style={{ width: 38, height: 38, borderRadius: 11, flexShrink: 0, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 38, height: 38, borderRadius: 11, flexShrink: 0, background: 'rgba(11,79,224,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Icon size={17} color={BLUE} strokeWidth={1.8} />
       </div>
       <div>
@@ -96,11 +96,11 @@ export function PrimaryBtn({ label, onClick, disabled, loading, C: _C }: {
       disabled={disabled || loading}
       style={{
         width: '100%', height: 54,
-        background: disabled || loading ? 'rgba(22,119,255,0.45)' : BLUE,
+        background: disabled || loading ? 'rgba(11,79,224,0.45)' : BLUE,
         border: 'none', borderRadius: 16,
         fontSize: 15, fontWeight: 700, color: '#fff',
         fontFamily: F, cursor: disabled || loading ? 'not-allowed' : 'pointer',
-        boxShadow: disabled || loading ? 'none' : '0 6px 22px rgba(22,119,255,0.40)',
+        boxShadow: disabled || loading ? 'none' : '0 6px 22px rgba(11,79,224,0.40)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         WebkitTapHighlightColor: 'transparent', transition: 'opacity 0.2s',
       }}
@@ -181,7 +181,7 @@ export function EmailScreen({ onBack, onSend, C }: {
             borderRadius: 12, fontSize: 15, fontFamily: F,
             color: C.text, background: C.surf, outline: 'none',
             boxSizing: 'border-box', transition: 'border-color 0.2s',
-            boxShadow: focused ? `0 0 0 3px rgba(22,119,255,0.12)` : 'none',
+            boxShadow: focused ? `0 0 0 3px rgba(11,79,224,0.12)` : 'none',
           }}
         />
       </div>
@@ -205,7 +205,7 @@ export function EmailScreen({ onBack, onSend, C }: {
           borderRadius: 16, fontSize: 15, fontWeight: 700,
           cursor: canSubmit ? 'pointer' : 'not-allowed',
           fontFamily: F,
-          boxShadow: canSubmit ? '0 6px 22px rgba(22,119,255,0.32)' : 'none',
+          boxShadow: canSubmit ? '0 6px 22px rgba(11,79,224,0.32)' : 'none',
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           WebkitTapHighlightColor: 'transparent', transition: 'all 0.2s',
         }}
@@ -250,13 +250,13 @@ export function OtpSentScreen({ email, onVerify, onResend, onChangeEmail, C }: {
         Tap the button below. A popup will open where you enter the code.
       </p>
 
-      <div style={{ background: 'rgba(22,119,255,0.08)', border: '1px solid rgba(22,119,255,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
+      <div style={{ background: 'rgba(11,79,224,0.08)', border: '1px solid rgba(11,79,224,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
         Code sent. Check your inbox and spam folder.
       </div>
 
       <button
         onClick={onVerify}
-        style={{ width: '100%', padding: '13px 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 16px rgba(22,119,255,0.28)', WebkitTapHighlightColor: 'transparent' }}
+        style={{ width: '100%', padding: '13px 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 16px rgba(11,79,224,0.28)', WebkitTapHighlightColor: 'transparent' }}
       >
         Enter verification code →
       </button>
@@ -314,9 +314,6 @@ export function EduScreen({ onSetup, C }: { onSetup: () => void; C: ReturnType<t
           <Shield size={16} color={GREEN} strokeWidth={2} />
           <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Your money stays under your control</span>
         </div>
-        <p style={{ fontSize: 12, color: C.t2, lineHeight: 1.6, margin: 0 }}>
-          Your Agent Wallet is separate from your main NAN balance. You decide how much money to provide and what your agent is allowed to spend.
-        </p>
       </div>
 
       <PrimaryBtn label="Set Up Agent Wallet" onClick={onSetup} C={C} />
@@ -333,9 +330,6 @@ export function SetupScreen({ onCreate, C }: { onCreate: () => void; C: ReturnTy
         <h2 style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', margin: '0 0 8px' }}>
           Create your wallet
         </h2>
-        <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.6, margin: 0 }}>
-          NAN will create a dedicated wallet for your AI agent. You can fund it later and control its spending permissions.
-        </p>
       </div>
 
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '4px 18px', marginBottom: 20 }}>
@@ -350,7 +344,7 @@ export function SetupScreen({ onCreate, C }: { onCreate: () => void; C: ReturnTy
         </div>
       </div>
 
-      <div style={{ background: 'rgba(22,119,255,0.06)', border: '1px solid rgba(22,119,255,0.15)', borderRadius: 14, padding: '14px 16px', marginBottom: 28 }}>
+      <div style={{ background: 'rgba(11,79,224,0.06)', border: '1px solid rgba(11,79,224,0.15)', borderRadius: 14, padding: '14px 16px', marginBottom: 28 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
           <Wallet size={16} color={BLUE} style={{ flexShrink: 0, marginTop: 1 }} />
           <div>
@@ -386,7 +380,7 @@ export function CreatingScreen({ C, statusMsg }: { C: ReturnType<typeof useNanTh
 
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 32 }}>
-      <div style={{ width: 88, height: 88, borderRadius: 28, background: 'rgba(22,119,255,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 28, animation: 'aw-pulse 1.6s ease-in-out infinite' }}>
+      <div style={{ width: 88, height: 88, borderRadius: 28, background: 'rgba(11,79,224,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 28, animation: 'aw-pulse 1.6s ease-in-out infinite' }}>
         <Wallet size={38} color={BLUE} strokeWidth={1.5} />
       </div>
       <h2 style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', marginBottom: 6, textAlign: 'center' }}>
@@ -403,14 +397,14 @@ export function CreatingScreen({ C, statusMsg }: { C: ReturnType<typeof useNanTh
             <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{
                 width: 28, height: 28, borderRadius: 9, flexShrink: 0,
-                background: done ? 'rgba(16,185,129,0.12)' : current ? 'rgba(22,119,255,0.10)' : C.surf2,
+                background: done ? 'rgba(16,185,129,0.12)' : current ? 'rgba(11,79,224,0.10)' : C.surf2,
                 border: `1.5px solid ${done ? GREEN : current ? BLUE : C.bdr}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.3s',
               }}>
                 {done
                   ? <Check size={13} color={GREEN} strokeWidth={2.5} />
                   : current
-                    ? <svg width="14" height="14" viewBox="0 0 14 14" style={{ animation: 'aw-spin 0.9s linear infinite' }}><circle cx="7" cy="7" r="5" fill="none" stroke="rgba(22,119,255,0.22)" strokeWidth="2" /><path d="M7 2 A5 5 0 0 1 12 7" fill="none" stroke={BLUE} strokeWidth="2" strokeLinecap="round" /></svg>
+                    ? <svg width="14" height="14" viewBox="0 0 14 14" style={{ animation: 'aw-spin 0.9s linear infinite' }}><circle cx="7" cy="7" r="5" fill="none" stroke="rgba(11,79,224,0.22)" strokeWidth="2" /><path d="M7 2 A5 5 0 0 1 12 7" fill="none" stroke={BLUE} strokeWidth="2" strokeLinecap="round" /></svg>
                     : <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.t3 }} />}
               </div>
               <span style={{ fontSize: 13, fontWeight: done ? 600 : current ? 700 : 500, color: done ? C.t2 : current ? C.text : C.t3, transition: 'color 0.3s' }}>
@@ -452,7 +446,7 @@ export function SuccessScreen({ address, walletId, onDashboard, C }: {
       </div>
 
       <div style={{ background: 'linear-gradient(135deg, #0055e0 0%, #0044bb 100%)', border: '1px solid rgba(0,68,187,0.6)', borderRadius: 22, padding: '20px 20px 16px', marginBottom: 20, position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(22,119,255,0.12)', filter: 'blur(40px)', pointerEvents: 'none' }} />
+        <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(11,79,224,0.12)', filter: 'blur(40px)', pointerEvents: 'none' }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
           <div>
             <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>Agent Wallet</div>

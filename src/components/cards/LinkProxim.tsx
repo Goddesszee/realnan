@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { callCustomer } from '../../lib/proxim-customer'
 import { notifyLinked } from '../../lib/notify'
-import { Btn, Err, F, T2, T3, BLUE, errText, field } from './ui'
+import { Btn, Err, F, T2, BLUE, errText, field } from './ui'
 
 export function LinkProxim({ address, onChanged }: { address: string; onChanged?: () => void }) {
   const [open, setOpen] = useState(false)
@@ -37,9 +37,6 @@ export function LinkProxim({ address, onChanged }: { address: string; onChanged?
   }
   return (
     <div style={{ fontFamily: F, marginTop: 6 }}>
-      <div style={{ fontSize: 13, color: T3, marginBottom: 10, lineHeight: 1.45 }}>
-        Use the email on your Proxim account. We send a 6-digit code there, then show your account numbers. This is read-only: it never lets NAN spend, and nothing is submitted again.
-      </div>
       {error && <Err text={error} />}
       {!session ? (
         <>

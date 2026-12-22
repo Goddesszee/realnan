@@ -74,7 +74,7 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             {(['BVN', 'NIN'] as const).map(t => (
               <button key={t} onClick={() => setIdType(t)} aria-pressed={idType === t}
-                style={{ height: 40, borderRadius: 10, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, border: `1px solid ${idType === t ? BLUE : BDR}`, background: idType === t ? 'rgba(22,119,255,0.10)' : 'transparent', color: idType === t ? BLUE : T2 }}>{t}</button>
+                style={{ height: 40, borderRadius: 10, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, border: `1px solid ${idType === t ? BLUE : BDR}`, background: idType === t ? 'rgba(11,79,224,0.10)' : 'transparent', color: idType === t ? BLUE : T2 }}>{t}</button>
             ))}
           </div>
           <input value={idNumber} onChange={e => setIdNumber(e.target.value.replace(/\D/g, '').slice(0, 11))} inputMode="numeric" placeholder={`${idType} (11 digits)`} aria-label={idType} autoComplete="off" style={field} />

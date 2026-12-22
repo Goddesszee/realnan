@@ -39,14 +39,14 @@ export function nairaMarkupBps(amountNgn: number): number {
 export const intlMarkupBps = () => (feesOn() ? Math.min(INTL_FEE_BPS, MAX_BPS) : 0)
 
 /**
- * Runs a Proxim request with the markup. If Proxim rejects the request as malformed (400 or 422) and names the markup, nothing happened yet,
+ * Runs a Proxim request with the markup. If Proxim refuses the request (any 4xx but 429) and names the markup, nothing happened yet,
  * so it is sent once more without it under a different Idempotency-Key suffix, and the person's payment is never blocked by fee setup.
  * `run` gets the markup (or undefined) and a suffix to add to its Idempotency-Key.
  */
 export async function withMarkup<T>(bps: number, run: (markupBps: number | undefined, keySuffix: string) => Promise<T>): Promise<T> {
   if (!(bps > 0)) return run(undefined, '')
   try { return await run(bps, '') } catch (e) {
-    if (e instanceof ProximError && (e.status === 400 || e.status === 422) && /markup/i.test(`${e.code} ${e.message} ${(e.fields ?? []).join(' ')}`)) {
+    if (e instanceof ProximError && e.status >= 400 && e.status < 500 && e.status !== 429 && /markup/i.test(`${e.code} ${e.message} ${(e.fields ?? []).join(' ')}`)) {
       console.warn('[nan-fees] Proxim refused markupBps, retrying without it:', e.message)
       return run(undefined, '_nm')
     }

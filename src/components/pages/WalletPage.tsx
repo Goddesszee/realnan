@@ -156,8 +156,8 @@ export function QRScanModal({ onScan, onClose }: { onScan: (addr: string) => voi
                 position: 'absolute', width: 28, height: 28,
                 top: pos.startsWith('t') ? 16 : undefined, bottom: pos.startsWith('b') ? 16 : undefined,
                 left: pos.endsWith('l') ? 16 : undefined, right: pos.endsWith('r') ? 16 : undefined,
-                borderTop: pos.startsWith('t') ? '3px solid #1677FF' : 'none', borderBottom: pos.startsWith('b') ? '3px solid #1677FF' : 'none',
-                borderLeft: pos.endsWith('l') ? '3px solid #1677FF' : 'none', borderRight: pos.endsWith('r') ? '3px solid #1677FF' : 'none',
+                borderTop: pos.startsWith('t') ? '3px solid #0B4FE0' : 'none', borderBottom: pos.startsWith('b') ? '3px solid #0B4FE0' : 'none',
+                borderLeft: pos.endsWith('l') ? '3px solid #0B4FE0' : 'none', borderRight: pos.endsWith('r') ? '3px solid #0B4FE0' : 'none',
               }} />
             ))}
             <div style={{ position: 'absolute', bottom: 12, left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>{hint}</div>
@@ -288,7 +288,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
   if (!hydrated) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 240 }}>
-        <div style={{ width: 32, height: 32, border: '3px solid rgba(22,119,255,0.2)', borderTopColor: 'var(--nan-blue)', borderRadius: '50%', animation: 'nan-spin 0.8s linear infinite' }} />
+        <div style={{ width: 32, height: 32, border: '3px solid rgba(11,79,224,0.2)', borderTopColor: 'var(--nan-blue)', borderRadius: '50%', animation: 'nan-spin 0.8s linear infinite' }} />
       </div>
     )
   }
@@ -300,7 +300,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
       // Circle user logged in but wallet not yet loaded — show loading
       return (
         <div style={{ width: '100%', padding: '48px 24px', textAlign: 'center', fontFamily: SANS }}>
-          <div style={{ width: 48, height: 48, border: '3px solid rgba(22,119,255,0.2)', borderTopColor: 'var(--nan-blue)', borderRadius: '50%', animation: 'nan-spin 0.8s linear infinite', margin: '0 auto 20px' }} />
+          <div style={{ width: 48, height: 48, border: '3px solid rgba(11,79,224,0.2)', borderTopColor: 'var(--nan-blue)', borderRadius: '50%', animation: 'nan-spin 0.8s linear infinite', margin: '0 auto 20px' }} />
           <p style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Loading your wallet…</p>
         </div>
       )
@@ -425,7 +425,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
           </button>
         </div>
         <div className="mt-3 flex items-center gap-2 text-xs text-nan2">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#1677FF]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#0B4FE0]" />
           Connected to {chain.name}
           <a
             href={`${chain.explorerBase}/address/${address}`}
@@ -853,7 +853,7 @@ function SendFlow({
           background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
-          <div style={{ width: 28, height: 28, border: '2px solid #1677FF', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+          <div style={{ width: 28, height: 28, border: '2px solid #0B4FE0', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
         </div>
         <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--nan-text)', margin: 0 }}>
           {isCircleUser
@@ -977,14 +977,14 @@ function SendFlow({
                   style={{
                     width: '100%', padding: '14px 16px', borderRadius: 12,
                     background: 'var(--nan-surface2)',
-                    border: `1px solid ${recipientError ? '#EF4444' : resolvedName ? 'rgba(16,185,129,0.5)' : recipient.startsWith('@') ? 'rgba(22,119,255,0.35)' : 'var(--nan-bdr)'}`,
+                    border: `1px solid ${recipientError ? '#EF4444' : resolvedName ? 'rgba(16,185,129,0.5)' : recipient.startsWith('@') ? 'rgba(11,79,224,0.35)' : 'var(--nan-bdr)'}`,
                     color: 'var(--nan-text)', fontSize: 14, fontFamily: 'JetBrains Mono, monospace',
                     outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s',
                   }}
                 />
                 {nameResolving && (
                   <div style={{ position: 'absolute', right: 50, top: '50%', transform: 'translateY(-50%)' }}>
-                    <div style={{ width: 16, height: 16, border: '2px solid #1677FF', borderTopColor: 'transparent', borderRadius: '50%', animation: 'nan-spin 0.7s linear infinite' }} />
+                    <div style={{ width: 16, height: 16, border: '2px solid #0B4FE0', borderTopColor: 'transparent', borderRadius: '50%', animation: 'nan-spin 0.7s linear infinite' }} />
                   </div>
                 )}
                 {resolvedName && !nameResolving && (
@@ -1070,7 +1070,7 @@ function SendFlow({
                 border: 'none', cursor: canProceedAmount && recipient ? 'pointer' : 'not-allowed',
                 color: canProceedAmount && recipient ? '#fff' : 'var(--nan-text3)',
                 fontSize: 16, fontWeight: 700, fontFamily: SANS,
-                boxShadow: canProceedAmount && recipient ? '0 4px 20px rgba(22,119,255,0.30)' : 'none',
+                boxShadow: canProceedAmount && recipient ? '0 4px 20px rgba(11,79,224,0.30)' : 'none',
                 transition: 'all 0.15s',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               }}
@@ -1162,7 +1162,7 @@ function SendFlow({
                   cursor: 'pointer', fontFamily: SANS, WebkitTapHighlightColor: 'transparent',
                 }}
               >
-                <span style={{ width: 56, height: 56, borderRadius: 16, flexShrink: 0, background: 'rgba(22,119,255,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ width: 56, height: 56, borderRadius: 16, flexShrink: 0, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Icon size={26} aria-hidden />
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
@@ -1188,8 +1188,8 @@ function SendFlow({
                 <button key={tok.symbol} onClick={() => setSelectedToken(tok)} style={{
                   flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                   padding: '8px 12px', borderRadius: 12,
-                  background: selectedToken.symbol === tok.symbol ? 'rgba(22,119,255,0.10)' : 'var(--nan-surface2)',
-                  border: `1.5px solid ${selectedToken.symbol === tok.symbol ? 'rgba(22,119,255,0.35)' : 'var(--nan-bdr)'}`,
+                  background: selectedToken.symbol === tok.symbol ? 'rgba(11,79,224,0.10)' : 'var(--nan-surface2)',
+                  border: `1.5px solid ${selectedToken.symbol === tok.symbol ? 'rgba(11,79,224,0.35)' : 'var(--nan-bdr)'}`,
                   cursor: 'pointer', fontFamily: SANS,
                 }}>
                   <TokenLogo symbol={tok.symbol} size={20} radius={6} />
@@ -1215,14 +1215,14 @@ function SendFlow({
               style={{
                 width: '100%', padding: '14px 44px 14px 16px', borderRadius: 12, boxSizing: 'border-box',
                 background: 'var(--nan-surface2)',
-                border: `1.5px solid ${recipientError ? '#EF4444' : resolvedName ? 'rgba(16,185,129,0.5)' : recipient.startsWith('@') ? 'rgba(22,119,255,0.35)' : 'var(--nan-bdr)'}`,
+                border: `1.5px solid ${recipientError ? '#EF4444' : resolvedName ? 'rgba(16,185,129,0.5)' : recipient.startsWith('@') ? 'rgba(11,79,224,0.35)' : 'var(--nan-bdr)'}`,
                 color: 'var(--nan-text)', fontSize: 14, fontFamily: 'JetBrains Mono, monospace', outline: 'none',
                 transition: 'border-color 0.15s',
               }}
             />
             {nameResolving && (
               <div style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)' }}>
-                <div style={{ width: 16, height: 16, border: '2px solid #1677FF', borderTopColor: 'transparent', borderRadius: '50%', animation: 'nan-spin 0.7s linear infinite' }} />
+                <div style={{ width: 16, height: 16, border: '2px solid #0B4FE0', borderTopColor: 'transparent', borderRadius: '50%', animation: 'nan-spin 0.7s linear infinite' }} />
               </div>
             )}
             {resolvedName && !nameResolving && (

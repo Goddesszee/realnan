@@ -38,7 +38,7 @@ const GREEN = { light: { icon: '#159B59', bg: '#E5F7ED', fg: '#159B59', soft: 'r
 const RED = { light: { icon: '#DC4652', bg: '#FCEAEC', fg: '#DC4652', soft: 'rgba(220,70,82,0.82)' }, dark: { icon: '#FF7A85', bg: 'rgba(239,68,68,0.14)', fg: '#FF7A85', soft: 'rgba(255,122,133,0.85)' } }
 const GREEN_DEEP = { light: { icon: '#0F7A44', bg: '#CDEFDC', fg: '#0F7A44', soft: 'rgba(15,122,68,0.85)' }, dark: { icon: '#2FBF7A', bg: 'rgba(34,197,94,0.22)', fg: '#2FBF7A', soft: 'rgba(47,191,122,0.85)' } }
 const RED_DEEP = { light: { icon: '#B3303C', bg: '#F7D3D7', fg: '#B3303C', soft: 'rgba(179,48,60,0.85)' }, dark: { icon: '#F0525F', bg: 'rgba(239,68,68,0.22)', fg: '#F0525F', soft: 'rgba(240,82,95,0.85)' } }
-const BLUE = { light: { icon: '#1677FF', bg: '#E8F1FF', fg: '#1677FF', soft: 'rgba(22,119,255,0.82)' }, dark: { icon: '#5AA2FF', bg: 'rgba(22,119,255,0.16)', fg: '#5AA2FF', soft: 'rgba(90,162,255,0.85)' } }
+const BLUE = { light: { icon: '#0B4FE0', bg: '#E8F1FF', fg: '#0B4FE0', soft: 'rgba(11,79,224,0.82)' }, dark: { icon: '#3E78F0', bg: 'rgba(11,79,224,0.16)', fg: '#3E78F0', soft: 'rgba(90,162,255,0.85)' } }
 const TONES: Record<InsightTone, Tone> = {
   income: { Icon: ArrowDownLeft, ...GREEN },
   from:   { Icon: User,          ...GREEN_DEEP },

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════
    NAN DESIGN SYSTEM — v6.0
-   Midnight #090B10 · Graphite #171B24 · Electric Blue #1677FF
+   Midnight #090B10 · Graphite #171B24 · Electric Blue #0B4FE0
    White #FFFFFF · Soft #F5F7FA · Grey #929BAA · Border #E7EAF0
    Black and white are the foundation. Blue is for actions and active states.
 ═══════════════════════════════════════════════════════ */
@@ -18,10 +18,10 @@
   --nan-border-2:  #363C4A;
 
   /* ── Brand blue — single source of truth ── */
-  --nan-blue:       #1677FF;
-  --nan-blue-dim:   rgba(22,119,255,0.12);
-  --nan-blue-glow:  rgba(22,119,255,0.24);
-  --nan-blue-hover: #0F68E8;
+  --nan-blue:       #0B4FE0;
+  --nan-blue-dim:   rgba(11,79,224,0.12);
+  --nan-blue-glow:  rgba(11,79,224,0.24);
+  --nan-blue-hover: #083FB8;
 
   /* ── Text ── */
   --nan-white:  #FFFFFF;
@@ -58,17 +58,17 @@
 
 /* ── Light mode ── */
 [data-theme="light"] {
-  --nan-bg:        #F5F7FA;
-  --nan-bg-2:      #ECEFF4;
+  --nan-bg:        #F7F6F2;
+  --nan-bg-2:      #EFEEE9;
   --nan-surface:   #FFFFFF;
-  --nan-surface-2: #F0F2F6;
-  --nan-surface-3: #E7EAF0;
-  --nan-border:    #E7EAF0;
-  --nan-border-2:  #D7DCE5;
-  --nan-blue:       #1677FF;
-  --nan-blue-dim:   rgba(22,119,255,0.08);
-  --nan-blue-glow:  rgba(22,119,255,0.18);
-  --nan-blue-hover: #0F68E8;
+  --nan-surface-2: #F1F0EB;
+  --nan-surface-3: #E7E5DF;
+  --nan-border:    #E7E5DF;
+  --nan-border-2:  #D7D4CC;
+  --nan-blue:       #0B4FE0;
+  --nan-blue-dim:   rgba(11,79,224,0.08);
+  --nan-blue-glow:  rgba(11,79,224,0.18);
+  --nan-blue-hover: #083FB8;
   --nan-text:   #090B10;
   --nan-text-2: #5B6472;
   --nan-text-3: #929BAA;
@@ -79,10 +79,10 @@
   --nan-gold:      #D97706;
   --nan-gold-dim:  rgba(217,119,6,0.09);
   /* v3 no-dash aliases */
-  --nan-bdr:      #E7EAF0;
-  --nan-bdr2:     #D7DCE5;
-  --nan-surface2: #F0F2F6;
-  --nan-surface3: #E7EAF0;
+  --nan-bdr:      #E7E5DF;
+  --nan-bdr2:     #D7D4CC;
+  --nan-surface2: #F1F0EB;
+  --nan-surface3: #E7E5DF;
   --nan-text2:    #5B6472;
   --nan-text3:    #929BAA;
 }
@@ -226,11 +226,11 @@ html, body, #root {
 
 .nan-btn-primary {
   background: var(--nan-blue); color: #fff;
-  box-shadow: 0 2px 12px rgba(22,119,255,0.28);
+  box-shadow: 0 2px 12px rgba(11,79,224,0.28);
 }
 .nan-btn-primary:hover:not(:disabled) {
   background: var(--nan-blue-hover);
-  box-shadow: 0 4px 20px rgba(22,119,255,0.38);
+  box-shadow: 0 4px 20px rgba(11,79,224,0.38);
 }
 
 .nan-btn-secondary {
@@ -399,7 +399,7 @@ html, body, #root {
 }
 .nan-action-btn:hover { background: var(--nan-surface-2); border-color: var(--nan-border-2); transform: translateY(-1px); }
 .nan-action-btn.primary-action { background: var(--nan-blue-dim); border-color: var(--nan-blue-glow); }
-.nan-action-btn.primary-action:hover { background: rgba(22,119,255,0.16); }
+.nan-action-btn.primary-action:hover { background: rgba(11,79,224,0.16); }
 .nan-action-icon {
   width: 36px; height: 36px; border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
@@ -567,4 +567,4 @@ input.nan-bare-input,
   box-shadow: none !important;
   padding: 0 !important;
 }
-.nan-bare-wrap:focus-within { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 3px rgba(22,119,255,0.15); }
+.nan-bare-wrap:focus-within { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 3px rgba(11,79,224,0.15); }

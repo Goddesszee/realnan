@@ -39,7 +39,7 @@ export function CurrencyConverterPage() {
   const theme = useNanTheme()
   const goBack = useGoBack('converter')
   const card = cardStyle(theme)
-  const fill = theme.isDark ? theme.surf2 : 'rgba(22,119,255,0.06)'
+  const fill = theme.isDark ? theme.surf2 : 'rgba(11,79,224,0.06)'
   const { rates, updatedAt, sourceAt } = useFxRates()
   const [[from, to], setPair] = useState<[string, string]>(loadPair)
   const [amount, setAmount] = useState('100')

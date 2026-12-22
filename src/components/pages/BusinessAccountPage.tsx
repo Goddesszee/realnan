@@ -17,13 +17,11 @@ import { UnlockDevice } from '../cards/UnlockDevice'
 import { GlobalAccounts } from '../cards/GlobalAccounts'
 import { Setup } from '../cards/Setup'
 import { useNanBalance } from '../ramp/NanBalanceCard'
-import { Card, Err, F, T2, T3, TEXT, label } from '../cards/ui'
+import { Card, Err, F, T2, T3, TEXT } from '../cards/ui'
 
 function Body({ address }: { address: string }) {
   const { state, offReason, error, ready, reload } = useCustomer()
   const balance = useNanBalance(address)
-
-  const note = (text: string) => <div style={{ fontFamily: F, fontSize: 14, color: T2, margin: '0 2px 12px', lineHeight: 1.5 }}>{text}</div>
 
   if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color="var(--nan-text3)" style={{ animation: 'spin 1s linear infinite' }} /></div>
   if (state === 'off') return <Card><div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>Not available right now</div><div style={{ fontSize: 13, color: T3, marginTop: 4 }}>{offReason === 'no_key' ? 'The payment connection is not set up on this server.' : offReason === 'no_storage' ? 'The server storage (Redis) is not connected.' : 'Please try again later.'}</div></Card>
@@ -32,7 +30,6 @@ function Body({ address }: { address: string }) {
     return (
       <>
         {error && <Err text={error} />}
-        {note('First, create the PIN for your personal NAN account. Your business account is opened right after, with its own PIN.')}
         <Setup address={address} onDone={() => { void reload() }} />
       </>
     )
@@ -40,7 +37,6 @@ function Body({ address }: { address: string }) {
   if (state === 'business-setup') {
     return (
       <>
-        {note('Open a business account to keep company money apart from your own. It has its own PIN, balance and bank accounts, and a quick company check unlocks USD, GBP, EUR and naira accounts.')}
         <Setup address={address} kind="business" onDone={a => ready(a)} />
       </>
     )
@@ -48,7 +44,6 @@ function Body({ address }: { address: string }) {
 
   return (
     <>
-      <div style={{ ...label, margin: '4px 2px 8px' }}>Company check and bank accounts</div>
       <GlobalAccounts address={address} onChanged={balance.reload} />
 
     </>
@@ -72,7 +67,7 @@ export function BusinessAccountPage() {
 
   return (
     <div style={{ ...themeVars(C), width: '100%', fontFamily: F, color: C.text, paddingBottom: 96 }}>
-      <PageShell title="Business account" subtitle="Company balance, verification and bank accounts" onBack={goBack} hideInnerTitle>
+      <PageShell title="Business account" onBack={goBack} hideInnerTitle>
         {!address
           ? <Card><div style={{ fontSize: 14, color: T2 }}>Sign in to open a business account.</div></Card>
           : on ? <Body address={address} /> : null}

@@ -314,7 +314,7 @@ function SendFlow({ address }: { address: string }) {
         <Card>
           <ReceiptBrand label="Receipt" />
           <div style={{ textAlign: 'center', padding: '8px 0 14px' }}>
-            <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: done ? 'rgba(16,185,129,0.12)' : bad ? 'rgba(239,68,68,0.10)' : 'rgba(22,119,255,0.10)' }}>
+            <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: done ? 'rgba(16,185,129,0.12)' : bad ? 'rgba(239,68,68,0.10)' : 'rgba(11,79,224,0.10)' }}>
               {done ? <Check size={28} color={GREEN} /> : bad ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
             </div>
             <div style={{ fontSize: 20, fontWeight: 700, color: TEXT }}>₦{fmt(parseFloat(order.naira), 0)}</div>
@@ -366,7 +366,6 @@ function SendFlow({ address }: { address: string }) {
             </>}
         </Card>
         {stage === 'review' && order.network === 'ngn' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}
-        {stage === 'review' && order.network !== 'ngn' && <div style={{ fontSize: 13, color: T2, margin: '0 2px 12px' }}>You confirm the payment in your wallet. USDC is taken from your wallet on Arc.</div>}
         {error && <Err text={error} />}
         {stage === 'paying' && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress || 'Paying the bank…'}</div>}
         <Btn onClick={() => void pay()} disabled={busy || stage === 'paying' || (order.network === 'ngn' && pin.length < PIN_LENGTH)}>{stage === 'paying' ? 'Paying…' : `Pay ₦${fmt(parseFloat(order.naira), 0)}`}</Btn>
@@ -414,7 +413,7 @@ function SendFlow({ address }: { address: string }) {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 {([['balance', 'Wallet (USDC)', walletReady ? (balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`) : '…'], ['account', 'Naira account', `₦${fmt(balance.heldNgn, 0)}`]] as const).map(([id, name, held]) => (
                   <button key={id} onClick={() => { setSource(id); if (id === 'account') { setMode('ngn'); setAmount('') } }} aria-pressed={source === id}
-                    style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer', fontFamily: F, border: `1px solid ${source === id ? BLUE : BDR}`, background: source === id ? 'rgba(22,119,255,0.10)' : 'transparent' }}>
+                    style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer', fontFamily: F, border: `1px solid ${source === id ? BLUE : BDR}`, background: source === id ? 'rgba(11,79,224,0.10)' : 'transparent' }}>
                     <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: TEXT }}>{name}</span>
                     <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 2 }}>{held}</span>
                   </button>

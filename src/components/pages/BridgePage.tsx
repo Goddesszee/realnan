@@ -1368,7 +1368,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             aria-label="Swap source and destination chains"
             style={{
               width: 40, height: 40, borderRadius: 20, flexShrink: 0,
-              background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)', border: 'none',
+              background: c.isDark ? c.surf2 : 'rgba(11,79,224,0.06)', border: 'none',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
               boxShadow: 'none',
@@ -1451,7 +1451,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
                   flex: 1, height: 34, padding: 0,
                   border: 'none',
                   borderRadius: 17,
-                  background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)',
+                  background: c.isDark ? c.surf2 : 'rgba(11,79,224,0.06)',
                   color: label === 'Max' ? c.blue : c.t2,
                   fontSize: 13, fontWeight: 600, cursor: 'pointer',
                   fontFamily: F, transition: 'all 0.12s',
@@ -1615,7 +1615,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             fontFamily: F,
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             transition: 'all 0.15s',
-            boxShadow: canBridge ? '0 4px 20px rgba(22,119,255,0.25)' : 'none',
+            boxShadow: canBridge ? '0 4px 20px rgba(11,79,224,0.25)' : 'none',
             WebkitTapHighlightColor: 'transparent',
           }}>
           {status === 'bridging'

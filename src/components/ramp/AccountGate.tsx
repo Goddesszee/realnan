@@ -22,7 +22,6 @@ export function AccountGate({ children, wrap }: { children: (address: string, ar
     return frame(
       <>
         {error && <Err text={error} />}
-        <div style={{ fontFamily: F, fontSize: 14, color: T2, margin: '0 2px 12px' }}>One quick step: create the PIN for your NAN account. It holds your balance and approves every payment.</div>
         <Setup address={address} onDone={a => { ready(a); setTick(t => t + 1) }} />
       </>
     )

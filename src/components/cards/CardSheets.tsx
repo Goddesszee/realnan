@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { attemptIsOpen, callCustomer, money, newAttemptId, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
-import { Btn, Err, F, Line, MONO, T2, T3, TEXT, errText, field } from './ui'
+import { Btn, Err, F, MONO, T2, T3, TEXT, errText, field } from './ui'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { useWalletFunding } from './useWalletFunding'
 
@@ -18,29 +18,17 @@ const useRun = () => {
 }
 const act = <T,>(address: string, card: VirtualCard, action: string, extra: Record<string, unknown> = {}) => callCustomer<T>(address, action, { cardId: card.cardId, ...extra })
 
-/** Card number, expiry and CVV. Kept in memory only and hidden again after a minute. */
-export function DetailsSheet({ address, card, pinMode }: P) {
+/** Asks for the PIN, then hands the card number, expiry and CVV to the Cards page, which draws them on the card. Nothing is kept here. */
+export function DetailsSheet({ address, card, pinMode, onReveal }: P & { onReveal: (d: CardDetails) => void }) {
   const [pin, setPin] = useState('')
-  const [d, setD] = useState<CardDetails | null>(null)
   const { busy, error, run } = useRun()
-  useEffect(() => { if (!d) return; const t = setTimeout(() => setD(null), 60_000); return () => clearTimeout(t) }, [d])
-  if (d) {
-    return (
-      <div>
-        <Line k="Card number" v={d.number?.replace(/(.{4})/g, '$1 ').trim()} mono copy />
-        <Line k="Expires" v={d.expirationMonth && d.expirationYear ? `${d.expirationMonth}/${d.expirationYear}` : undefined} mono />
-        <Line k="CVV" v={d.cvv} mono copy />
-        <Line k="Name" v={d.cardholderName} />
-        <Line k="Billing address" v={[d.billing?.line1, d.billing?.city, d.billing?.state, d.billing?.postalCode, d.billing?.country].filter(Boolean).join(', ')} />
-        <div style={{ fontSize: 12, color: T3, marginTop: 8 }}>Hides in a minute</div>
-      </div>
-    )
-  }
+  // The PIN is always asked for. The business owner's Proxim PIN is exactly four digits; a wallet PIN may be an older six.
+  const owner = pinMode === 'owner'
   return (
     <div>
       {error && <Err text={error} />}
-      {pinInput(pinMode, pin, setPin)}
-      <Btn onClick={() => void run(async () => { setD((await act<{ card: CardDetails }>(address, card, 'card-details', pinMode === 'owner' ? { pin } : {})).card); setPin('') })} disabled={busy || !pinReady(pinMode, pin)}>{busy ? 'Checking…' : 'Show card details'}</Btn>
+      <PinInput value={pin} onChange={setPin} label={owner ? 'Business account PIN' : 'Enter your PIN'} length={4} exact={owner} autoFocus />
+      <Btn onClick={() => void run(async () => { const r = await act<{ card: CardDetails }>(address, card, 'card-details', { pin }); setPin(''); onReveal(r.card) })} disabled={busy || pin.length < 4}>{busy ? 'Checking…' : 'Show card details'}</Btn>
     </div>
   )
 }
@@ -80,7 +68,6 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
   return (
     <div>
       {error && <Err text={error} />}
-      <div style={{ fontFamily: F, fontSize: 14, color: T2, margin: '0 2px 12px' }}>Move the unused dollars on this card back to your balance. The card stays open.</div>
       {pinInput(pinMode, pin, setPin)}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
@@ -115,7 +102,6 @@ export function CloseSheet({ address, card, onDone }: Omit<P, 'pinMode'> & { onD
   return (
     <div>
       {error && <Err text={error} />}
-      <div style={{ fontSize: 14, color: T2, marginBottom: 14 }}>This closes the card for good. What is left on it goes back to your card wallet.</div>
       <Btn onClick={() => void run(async () => { await act(address, card, 'card-close'); toast.success('Card closed'); onDone() })} disabled={busy}>{busy ? 'Closing…' : 'Close card'}</Btn>
     </div>
   )

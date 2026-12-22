@@ -121,19 +121,19 @@ test('the business check sends the company and director to Proxim for the busine
 test('moving money goes from the open account to the other account by its user id (no address), converting held fiat if needed, with one key per attempt', async () => {
   const token = await setup(); await openBusiness(token)
   const attemptId = 'a1b2c3d4e5f60718'
-  const r = await call({ action: 'move', address: ME, token, accountKind: 'personal', amountUsdc: 25, pin: '482910', attemptId })
+  const r = await call({ action: 'move', address: ME, token, accountKind: 'personal', amountUsdc: 25, pin: '4829', attemptId })
   expect(r.code).toBe(200)
   const sent = calls.filter(c => c.url.endsWith('/transfers')).at(-1)
-  expect(sent?.body).toMatchObject({ fromUserId: -777, toUserId: -888, amountUsdc: 25, autoConvert: true, pin: '482910' })
+  expect(sent?.body).toMatchObject({ fromUserId: -777, toUserId: -888, amountUsdc: 25, autoConvert: true })
   expect(sent?.headers['Idempotency-Key']).toBe('move_nan_-777_a1b2c3d4e5f60718')
-  const back = await call({ action: 'move', address: ME, token, accountKind: 'business', amountUsdc: 5, pin: '135790', attemptId: 'ffffffffffffffff' })
+  const back = await call({ action: 'move', address: ME, token, accountKind: 'business', amountUsdc: 5, pin: '1357', attemptId: 'ffffffffffffffff' })
   expect(back.code).toBe(200)
   expect(calls.filter(c => c.url.endsWith('/transfers')).at(-1)?.body).toMatchObject({ fromUserId: -888, toUserId: -777 })
-  expect((await call({ action: 'move', address: ME, token, amountUsdc: 0.1, pin: '482910', attemptId })).code).toBe(400)
+  expect((await call({ action: 'move', address: ME, token, amountUsdc: 0.1, pin: '4829', attemptId })).code).toBe(400)
 })
 
 test('moving money needs the other account to exist', async () => {
   const token = await setup()
-  const r = await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '482910', attemptId: 'a1b2c3d4e5f60718' })
+  const r = await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '4829', attemptId: 'a1b2c3d4e5f60718' })
   expect(r.code).toBe(404); expect(r.body?.code).toBe('other_not_set_up')
 })

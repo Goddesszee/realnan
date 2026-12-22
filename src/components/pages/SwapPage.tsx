@@ -63,7 +63,7 @@ function TokenPill({ token, onClick, c }: { token: Token; onClick: () => void; c
       aria-label={`Select token, current: ${token}`}
       style={{
         display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '0 14px',
-        background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)', border: 'none',
+        background: c.isDark ? c.surf2 : 'rgba(11,79,224,0.06)', border: 'none',
         borderRadius: 24, cursor: 'pointer', color: c.text,
         fontFamily: "'DM Sans', -apple-system, sans-serif", flexShrink: 0, WebkitTapHighlightColor: 'transparent',
       }}>
@@ -501,7 +501,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             {txHash.slice(0, 14)}… <ExternalLink size={10} />
           </a>
         )}
-        <button onClick={reset} style={{ width: '100%', height: 46, background: c.blue, color: '#fff', border: 'none', borderRadius: 13, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)' }}>
+        <button onClick={reset} style={{ width: '100%', height: 46, background: c.blue, color: '#fff', border: 'none', borderRadius: 13, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(11,79,224,0.25)' }}>
           Swap again
         </button>
       </div>
@@ -566,7 +566,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             const pct = i === 0 ? 25 : i === 1 ? 50 : 'max' as const
             return (
               <button key={label} onClick={() => applyPct(pct)} aria-label={`Set amount to ${label}`}
-                style={{ flex: 1, height: 34, border: 'none', borderRadius: 17, background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)', color: label === 'Max' ? c.blue : c.t2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
+                style={{ flex: 1, height: 34, border: 'none', borderRadius: 17, background: c.isDark ? c.surf2 : 'rgba(11,79,224,0.06)', color: label === 'Max' ? c.blue : c.t2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
                 {label}
               </button>
             )
@@ -576,7 +576,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '16px 0' }}>
           <div style={{ flex: 1, height: 1, background: c.bdr }} />
           <button onClick={flipTokens} aria-label="Flip tokens"
-            style={{ width: 40, height: 40, borderRadius: 20, border: 'none', background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+            style={{ width: 40, height: 40, borderRadius: 20, border: 'none', background: c.isDark ? c.surf2 : 'rgba(11,79,224,0.06)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
             <ArrowUpDown size={16} color={c.blue} />
           </button>
           <div style={{ flex: 1, height: 1, background: c.bdr }} />
@@ -668,7 +668,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             </button>
             <button
               onClick={() => void executeSwap()}
-              style={{ flex: 1, height: 52, borderRadius: 26, border: 'none', background: c.blue, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)', WebkitTapHighlightColor: 'transparent' }}>
+              style={{ flex: 1, height: 52, borderRadius: 26, border: 'none', background: c.blue, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(11,79,224,0.25)', WebkitTapHighlightColor: 'transparent' }}>
               Confirm swap
             </button>
           </div>
@@ -685,7 +685,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
               cursor: canReview ? 'pointer' : 'not-allowed',
               fontFamily: F, transition: 'all 0.15s',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-              boxShadow: canReview && phase === 'idle' ? '0 4px 20px rgba(22,119,255,0.26)' : 'none',
+              boxShadow: canReview && phase === 'idle' ? '0 4px 20px rgba(11,79,224,0.26)' : 'none',
               WebkitTapHighlightColor: 'transparent',
             }}>
             {phase === 'estimating'

@@ -126,7 +126,6 @@ export function PolicyTab() {
         {row('Per service call', 'Max per API/service call (0 = off)', perSvc, setPerSvc, 'USDC')}
         {row('Auto-approve under', 'Skip confirmation below this', autoApprove, setAutoApprove, 'USDC')}
         {row('Always ask above', 'Require approval above this', approvalAbove, setApprovalAbove, 'USDC')}
-        <div style={{ padding:'10px 0', fontSize:11, color:TEXT3 }}>All five limits are enforced simultaneously. The strictest one wins. Set to 0 to disable a limit.</div>
       </div>
 
       {/* Require approval */}
@@ -180,13 +179,10 @@ export function NetworkTab() {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
       {/* Header */}
-      <div style={{ background:'rgba(22,119,255,0.08)', border:'1px solid rgba(22,119,255,0.15)', borderRadius:14, padding:14 }}>
+      <div style={{ background:'rgba(11,79,224,0.08)', border:'1px solid rgba(11,79,224,0.15)', borderRadius:14, padding:14 }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:4 }}>
           <Network size={14} color={BLUE} />
           <span style={{ fontSize:13, fontWeight:700, color:TEXT }}>NAN Agent Network</span>
-        </div>
-        <div style={{ fontSize:12, color:TEXT2, lineHeight:1.5 }}>
-          Discover, pay, and coordinate specialized agents. NAN is an AI-native financial and execution layer for agentic commerce.
         </div>
         <div style={{ display:'flex', gap:12, marginTop:10 }}>
           {[
@@ -262,7 +258,7 @@ function AgentMarketplace() {
         <button key={agent.agent_id} onClick={() => setSelected(agent)}
           style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14, textAlign:'left', cursor:'pointer', width:'100%' }}>
           <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
-            <div style={{ width:38, height:38, borderRadius:10, background:'rgba(22,119,255,0.1)', border:'1px solid rgba(22,119,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+            <div style={{ width:38, height:38, borderRadius:10, background:'rgba(11,79,224,0.1)', border:'1px solid rgba(11,79,224,0.15)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
               <Bot size={17} color={BLUE} />
             </div>
             <div style={{ flex:1, minWidth:0 }}>
@@ -316,7 +312,7 @@ function AgentDetail({ agent, onBack }: { agent: NetworkAgent; onBack: () => voi
       </button>
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:16 }}>
         <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:12 }}>
-          <div style={{ width:44, height:44, borderRadius:12, background:'rgba(22,119,255,0.1)', border:'1px solid rgba(22,119,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+          <div style={{ width:44, height:44, borderRadius:12, background:'rgba(11,79,224,0.1)', border:'1px solid rgba(11,79,224,0.15)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
             <Bot size={20} color={BLUE} />
           </div>
           <div style={{ flex:1, minWidth:0 }}>
@@ -370,7 +366,7 @@ function AgentDetail({ agent, onBack }: { agent: NetworkAgent; onBack: () => voi
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
         <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
           {agent.payment_methods.map(m => (
-            <span key={m} style={{ fontSize:11, fontWeight:600, color:BLUE, background:'rgba(22,119,255,0.08)', border:'1px solid rgba(22,119,255,0.15)', borderRadius:8, padding:'3px 8px' }}>{m}</span>
+            <span key={m} style={{ fontSize:11, fontWeight:600, color:BLUE, background:'rgba(11,79,224,0.08)', border:'1px solid rgba(11,79,224,0.15)', borderRadius:8, padding:'3px 8px' }}>{m}</span>
           ))}
           {agent.supported_networks.map(n => (
             <span key={n} style={{ fontSize:11, fontWeight:500, color:TEXT2, background:SURF2, border:`1px solid ${BDR}`, borderRadius:8, padding:'3px 8px' }}>{n}</span>
@@ -504,11 +500,8 @@ function MultiAgentOrchestrator() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-      <div style={{ background:'rgba(22,119,255,0.06)', border:'1px solid rgba(22,119,255,0.12)', borderRadius:12, padding:12 }}>
+      <div style={{ background:'rgba(11,79,224,0.06)', border:'1px solid rgba(11,79,224,0.12)', borderRadius:12, padding:12 }}>
         <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Multi-Agent Orchestration</div>
-        <div style={{ fontSize:11, color:TEXT2, lineHeight:1.5 }}>
-          Describe a complex task. NAN will decompose it, discover the right agents, estimate the cost, check your policy, and coordinate execution.
-        </div>
       </div>
 
       <textarea value={request} onChange={e => setRequest(e.target.value)}
@@ -531,7 +524,7 @@ function MultiAgentOrchestrator() {
           <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
             {subtasks.map((st, i) => (
               <div key={st.id} style={{ display:'flex', alignItems:'flex-start', gap:10, paddingBottom: i < subtasks.length-1 ? 8 : 0, borderBottom: i < subtasks.length-1 ? `1px solid ${BDR}` : 'none' }}>
-                <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(22,119,255,0.1)', border:'1px solid rgba(22,119,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:10, fontWeight: 700, color:BLUE }}>{i+1}</div>
+                <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(11,79,224,0.1)', border:'1px solid rgba(11,79,224,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:10, fontWeight: 700, color:BLUE }}>{i+1}</div>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>{st.label}</div>
                   {st.agentRef && <div style={{ fontSize:11, color:TEXT2, marginTop:1 }}>→ {st.agentRef.capabilityName}</div>}
@@ -698,7 +691,7 @@ function RegisterAgentForm() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-      <div style={{ background:'rgba(22,119,255,0.06)', border:'1px solid rgba(22,119,255,0.12)', borderRadius:12, padding:12 }}>
+      <div style={{ background:'rgba(11,79,224,0.06)', border:'1px solid rgba(11,79,224,0.12)', borderRadius:12, padding:12 }}>
         <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Register an Agent</div>
         <div style={{ fontSize:11, color:TEXT2, lineHeight:1.5 }}>
           Register your agent or service so NAN can discover and pay for its capabilities. New agents are marked as <strong>pending</strong> until reviewed.
@@ -781,11 +774,8 @@ function ProviderDashboard() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-      <div style={{ background:'rgba(22,119,255,0.06)', border:'1px solid rgba(22,119,255,0.12)', borderRadius:12, padding:12 }}>
+      <div style={{ background:'rgba(11,79,224,0.06)', border:'1px solid rgba(11,79,224,0.12)', borderRadius:12, padding:12 }}>
         <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Provider Activity</div>
-        <div style={{ fontSize:11, color:TEXT2, lineHeight:1.5 }}>
-          Transparent record of all agent economic activity. Services used, payments made, and task results.
-        </div>
       </div>
 
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
@@ -910,7 +900,7 @@ export function ExecutionLogTab() {
           {agentExecutionLog.map(entry => (
             <div key={entry.id} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14 }}>
               <div style={{ display:'flex', alignItems:'flex-start', gap:10 }}>
-                <div style={{ width:32, height:32, borderRadius:9, background:'rgba(22,119,255,0.1)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                <div style={{ width:32, height:32, borderRadius:9, background:'rgba(11,79,224,0.1)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
                   <Bot size={14} color={BLUE} />
                 </div>
                 <div style={{ flex:1, minWidth:0 }}>

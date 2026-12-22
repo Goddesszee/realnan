@@ -2,7 +2,7 @@
 import { Snowflake } from 'lucide-react'
 import NanLogo from '../ui/Logo'
 
-const NAN_BLUE = '#1677FF'
+const NAN_BLUE = '#0B4FE0'
 
 /** Mastercard mark: two overlapping circles. The network shown on the card; change here if the issuer is different. */
 export function Mastercard({ width = 54 }: { width?: number }) {
@@ -15,7 +15,16 @@ export function Mastercard({ width = 54 }: { width?: number }) {
   )
 }
 
-export function CardVisual({ single, frozen }: { single?: boolean; frozen?: boolean; /** Kept for callers; the card looks the same either way. */ muted?: boolean }) {
+/** What a revealed card shows on its face. Kept in memory only. */
+export interface CardFace { number?: string; expiry?: string; cvv?: string }
+
+/**
+ * The virtual card. It always shows the holder's name and the last four digits. The full number, expiry and CVV are drawn on the face only
+ * while `reveal` is set, which the Cards page does after the person enters their PIN.
+ */
+export function CardVisual({ single, frozen, holder, last4, reveal }: { single?: boolean; frozen?: boolean; /** Kept for callers; the card looks the same either way. */ muted?: boolean; holder?: string; last4?: string; reveal?: CardFace | null }) {
+  const spaced = reveal?.number ? reveal.number.replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim() : ''
+  const mono = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
   return (
     <div style={{
       position: 'relative', overflow: 'hidden', width: '100%', aspectRatio: '1.586', borderRadius: 22, boxSizing: 'border-box', color: '#fff',
@@ -28,7 +37,7 @@ export function CardVisual({ single, frozen }: { single?: boolean; frozen?: bool
           <linearGradient id="nan-sweep" x1="0" y1="1" x2="1" y2="0">
             <stop offset="0" stopColor={NAN_BLUE} stopOpacity="0" />
             <stop offset="0.55" stopColor={NAN_BLUE} stopOpacity="0.55" />
-            <stop offset="1" stopColor="#5AA2FF" stopOpacity="0.9" />
+            <stop offset="1" stopColor="#3E78F0" stopOpacity="0.9" />
           </linearGradient>
         </defs>
         <path d="M0 202 C90 190 190 120 320 20 L320 110 C230 170 120 205 0 202 Z" fill="url(#nan-sweep)" opacity="0.5" />
@@ -37,8 +46,20 @@ export function CardVisual({ single, frozen }: { single?: boolean; frozen?: bool
       <div style={{ position: 'absolute', left: 22, top: 20 }}>
         <NanLogo size={30} color={NAN_BLUE} textColor="#FFFFFF" />
       </div>
-      <div style={{ position: 'absolute', left: 22, bottom: 20, fontSize: 15, fontStyle: 'italic', fontWeight: 600, letterSpacing: '0.01em', color: 'rgba(255,255,255,0.9)' }}>
-        {single ? 'Single use card' : 'Virtual Card'}
+      {single && <div style={{ position: 'absolute', right: 20, top: 24, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.8)' }}>Single use</div>}
+      {reveal ? (
+        <div style={{ position: 'absolute', left: 22, right: 22, top: '40%' }}>
+          <div style={{ fontFamily: mono, fontSize: 'clamp(16px, 5.4vw, 21px)', fontWeight: 600, letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>{spaced || '•••• •••• •••• ••••'}</div>
+          <div style={{ display: 'flex', gap: 26, marginTop: 8, fontFamily: mono, fontSize: 14 }}>
+            <span><span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, letterSpacing: '0.1em', opacity: 0.65, marginRight: 6 }}>EXP</span>{reveal.expiry || '--/--'}</span>
+            <span><span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, letterSpacing: '0.1em', opacity: 0.65, marginRight: 6 }}>CVV</span>{reveal.cvv || '---'}</span>
+          </div>
+        </div>
+      ) : last4 ? (
+        <div style={{ position: 'absolute', left: 22, top: '42%', fontFamily: mono, fontSize: 17, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.92)' }}>•••• •••• •••• {last4}</div>
+      ) : null}
+      <div style={{ position: 'absolute', left: 22, right: 96, bottom: 20, fontSize: 14, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.92)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {holder || (single ? 'Single use card' : 'Virtual Card')}
       </div>
       <div style={{ position: 'absolute', right: 20, bottom: 16 }}><Mastercard /></div>
       {frozen && (

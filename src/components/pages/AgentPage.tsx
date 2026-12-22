@@ -170,8 +170,8 @@ export function AgentPage() {
             style={{
               display: 'flex', alignItems: 'center', gap: 4,
               height: 28, padding: '0 10px',
-              background: 'rgba(22,119,255,0.1)',
-              border: '1px solid rgba(22,119,255,0.22)',
+              background: 'rgba(11,79,224,0.1)',
+              border: '1px solid rgba(11,79,224,0.22)',
               borderRadius: 20, cursor: 'pointer',
               fontSize: 11, fontWeight: 600, color: BLUE,
               fontFamily: F, flexShrink: 0,
@@ -186,7 +186,7 @@ export function AgentPage() {
           onClick={() => setMenuOpen(v => !v)}
           style={{
             width: 36, height: 36, borderRadius: '50%',
-            background: menuOpen ? 'rgba(22,119,255,0.08)' : 'transparent',
+            background: menuOpen ? 'rgba(11,79,224,0.08)' : 'transparent',
             border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
@@ -1240,7 +1240,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
             fontSize: 12, fontWeight: 700,
             cursor: 'pointer',
             fontFamily: F,
-            boxShadow: '0 4px 16px rgba(22,119,255,0.35)',
+            boxShadow: '0 4px 16px rgba(11,79,224,0.35)',
             zIndex: 10,
             whiteSpace: 'nowrap',
           }}
@@ -1317,7 +1317,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
             cursor: input.trim() && !typing ? 'pointer' : 'default',
             flexShrink: 0,
             transition: 'background 0.15s, border-color 0.15s',
-            boxShadow: input.trim() && !typing && !x402Paying ? '0 2px 12px rgba(22,119,255,0.30)' : 'none',
+            boxShadow: input.trim() && !typing && !x402Paying ? '0 2px 12px rgba(11,79,224,0.30)' : 'none',
           }}
         >
           <Send size={16} color={input.trim() && !typing && !x402Paying ? '#fff' : TEXT3} style={{ marginLeft: 2 }} />

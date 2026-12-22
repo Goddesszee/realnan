@@ -59,14 +59,14 @@ interface Props {
 }
 
 /** Page background that fills the shell's side padding so the white cards stand out. */
-const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F1F4F9')
+const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F7F6F2')
 
 /** A round action that sits on the blue header: translucent white, with the main one solid white. */
 function Round({ Icon, label, onClick, primary }: { Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {
   const size = 'clamp(46px, 12.5vw, 52px)'
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? '#fff' : 'rgba(255,255,255,0.2)', color: primary ? '#0B5BE0' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? '#fff' : 'rgba(255,255,255,0.28)'}`, boxShadow: primary ? '0 6px 16px rgba(4,30,90,0.28)' : 'none' }}>
+      <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? '#fff' : 'rgba(255,255,255,0.2)', color: primary ? '#0839B5' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? '#fff' : 'rgba(255,255,255,0.28)'}`, boxShadow: primary ? '0 6px 16px rgba(4,30,90,0.28)' : 'none' }}>
         <Icon size={22} strokeWidth={1.9} />
       </span>
       <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.005em', color: '#fff', whiteSpace: 'nowrap' }}>{label}</span>
@@ -85,7 +85,7 @@ export function HomeCalm(p: Props) {
   return (
     <div style={{ background: pageBg(C), margin: '-6px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box', transition: 'background-color .25s ease' }}>
       {/* Blue hero: greeting and total balance */}
-      <div style={{ padding: '10px 16px clamp(38px, 5.4dvh, 48px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)`, color: '#fff' }}>
+      <div style={{ padding: '10px 16px clamp(38px, 5.4dvh, 48px)', background: `radial-gradient(120% 90% at 88% -10%, ${HERO}0.20) 0%, ${HERO}0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)`, color: '#fff' }}>
         <HomeHeader C={C} onBlue name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} center={
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Supported currencies" style={{ flexShrink: 0, minHeight: 0, width: 36, height: 36, padding: 0, borderRadius: 18, border: 'none', background: `${HERO}0.18)`, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -138,7 +138,7 @@ export function HomeCalm(p: Props) {
         )}
         {p.hideActions && p.bankAction && (
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'clamp(14px, 2dvh, 18px)' }}>
-            <button onClick={p.bankAction.onClick} className="nan-home-hit" style={{ minHeight: 44, padding: '0 22px', borderRadius: 22, border: 'none', background: '#fff', color: '#0B5BE0', fontFamily: F, fontSize: 15, fontWeight: 700, boxShadow: '0 6px 16px rgba(4,30,90,0.28)' }}>{p.bankAction.label}</button>
+            <button onClick={p.bankAction.onClick} className="nan-home-hit" style={{ minHeight: 44, padding: '0 22px', borderRadius: 22, border: 'none', background: '#fff', color: '#0839B5', fontFamily: F, fontSize: 15, fontWeight: 700, boxShadow: '0 6px 16px rgba(4,30,90,0.28)' }}>{p.bankAction.label}</button>
           </div>
         )}
       </div>
@@ -149,7 +149,7 @@ export function HomeCalm(p: Props) {
       {p.nanHandle ? (
         <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
       ) : (
-        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: 'clamp(8px, 1.2dvh, 12px) 10px clamp(8px, 1.2dvh, 12px) 14px', marginTop: 0, background: 'linear-gradient(120deg, #1677FF 0%, #4C9AFF 100%)', border: 'none', boxShadow: '0 6px 18px rgba(22,119,255,0.28)' }}>
+        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your NAN name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: 'clamp(8px, 1.2dvh, 12px) 10px clamp(8px, 1.2dvh, 12px) 14px', marginTop: 0, background: 'linear-gradient(120deg, #0B4FE0 0%, #4C9AFF 100%)', border: 'none', boxShadow: '0 6px 18px rgba(11,79,224,0.28)' }}>
           <span style={{ width: 32, height: 32, borderRadius: 10, flexShrink: 0, background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, color: '#fff' }}>Claim your NAN name</span>

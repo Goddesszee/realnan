@@ -116,7 +116,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
         {([['virtual', 'Reusable'], ['disposable', 'Single use']] as const).map(([id, name]) => (
           <button key={id} onClick={() => setForm(f => ({ ...f, type: id }))} aria-pressed={form.type === id}
-            style={{ height: 42, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${form.type === id ? BLUE : BDR}`, background: form.type === id ? 'rgba(22,119,255,0.14)' : 'transparent', color: form.type === id ? BLUE : T2 }}>{name}</button>
+            style={{ height: 42, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${form.type === id ? BLUE : BDR}`, background: form.type === id ? 'rgba(11,79,224,0.14)' : 'transparent', color: form.type === id ? BLUE : T2 }}>{name}</button>
         ))}
       </div>
       <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />
