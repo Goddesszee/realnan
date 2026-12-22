@@ -37,7 +37,26 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       // The owner's own verified accounts (Proxim: GET /accounts/me), saved for this wallet so NAN shows them. Nothing is re-submitted.
       const address = str(b.address, 42)
       if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return res.status(400).json({ success: false, code: 'bad_address', error: 'Sign in with your own wallet first.' })
-      const data = (await proximRequest<Record<string, unknown>>('/accounts/me')).data
+      // Proxim's own guide lists several ways to read the key owner's verified accounts. Try them in turn, so one that answers badly
+      // (an error, or a reply that is not JSON) does not stop the pull.
+      const tried: string[] = []
+      const grab = async (path: string): Promise<Record<string, unknown> | null> => {
+        try {
+          const out = (await proximRequest<Record<string, unknown>>(path)).data
+          if (out && typeof out === 'object' && !Array.isArray(out)) return out
+          tried.push(`${path}: not a JSON object`)
+        } catch (e) { tried.push(`${path}: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'failed'}`) }
+        return null
+      }
+      let source = '/accounts/me'
+      let data = await grab('/accounts/me')
+      if (!data) { source = '/auth/me'; data = await grab('/auth/me') }
+      if (!data) {
+        source = '/naira/virtual-account/me + /global/accounts/me'
+        const [n, g] = await Promise.all([grab('/naira/virtual-account/me'), grab('/global/accounts/me')])
+        if (n || g) data = { naira: n, global: Array.isArray(g?.accounts) ? g.accounts : Array.isArray(g) ? g : [] }
+      }
+      if (!data) return res.status(502).json({ success: false, code: 'accounts_unavailable', error: `Proxim did not give your accounts. ${tried.join('; ')}` })
       // The business account's own id is what lets this wallet open accounts, send money and issue cards without a second verification.
       // Proxim's /accounts/me names it; if it does not, use the one typed in the admin box.
       const typed = Number(String(b.userId ?? '').trim().replace(/\.0+$/, ''))
@@ -66,7 +85,7 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
           ...describeShape(meBalance, 'wallets/me/balance'),
         ]
       } catch (e) { shape = [`outline failed: ${e instanceof Error ? e.message.slice(0, 120) : 'unknown'}`] }
-      return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id, balance, held, shape })
+      return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id, balance, held, shape, source, tried })
     }
     if (action === 'link-owner' || action === 'unlink-owner' || action === 'owner-check') {
       // Use the business owner's own Proxim account for one NAN wallet. The admin session has already been checked.
