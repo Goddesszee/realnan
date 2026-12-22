@@ -9,7 +9,7 @@ const fakeKv = {
   del: async (k: string) => { store.delete(k); return 1 },
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
-const { handleProximCustomer } = await import('../api/_proxim-customer')
+const { handleProximCustomer, normaliseLinked } = await import('../api/_proxim-customer')
 
 const realFetch = globalThis.fetch
 const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
@@ -405,4 +405,40 @@ test('an owner-linked wallet is counted as verified only when Proxim says the bu
   setComp({ businessKybStatus: 'pending', nairaKycStatus: 'none' })
   expect(((await call({ action: 'naira-status', address: ME, token })).body as { verified?: boolean }).verified).not.toBe(true)
   expect(((await call({ action: 'global-status', address: ME, token })).body?.kyc as { status?: string }).status).toBe('none')
+})
+
+test('linked Proxim accounts are read whatever the field spelling is', () => {
+  const l = normaliseLinked({ success: true, accounts: { naira: { bankName: 'Wema', account_number: '0123456789', accountName: 'Ada' }, global: [{ currency: 'usd', bank: 'Lead', accountNumber: '111', routing_number: '026', accountName: 'Ada O' }, { code: 'EUR', iban: 'DE89', bic: 'ABCD' }, { currency: 'xx' }] } })
+  expect(l?.naira?.accountNumber).toBe('0123456789')
+  expect(l?.global.map(a => a.currency)).toEqual(['USD', 'EUR'])
+  expect(l?.global[0]).toMatchObject({ bankName: 'Lead', accountNumber: '111', routingNumber: '026', beneficiaryName: 'Ada O' })
+  expect(normaliseLinked({ success: true })).toBeNull()
+})
+
+test('linking an existing Proxim user by email code shows their accounts, read-only, and a bad code or email is refused first', async () => {
+  const token = await activate()
+  const seen: Array<{ url: string; body?: Record<string, unknown> }> = []
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url)
+    seen.push({ url: u, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+    const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json' } })
+    if (u.endsWith('/kyc/link/start')) return json({ success: true, linkSessionId: 'lnk_123' })
+    if (u.endsWith('/kyc/link/verify')) return json({ success: true, accounts: { naira: { bankName: 'Wema', accountNumber: '0123456789', accountName: 'Ada' }, global: [{ currency: 'USD', accountNumber: '111', bankName: 'Lead' }] } })
+    if (u.includes('/naira/kyc/status/')) return json({ success: true, verified: false })
+    if (u.includes('/global/kyc/')) return json({ success: false, code: 'http_404', error: 'none' }, 404)
+    return json({ success: true, accounts: [] })
+  }) as unknown as typeof fetch
+  expect((await call({ action: 'link-start', address: ME, token, email: 'nope' })).code).toBe(400)
+  const s = await call({ action: 'link-start', address: ME, token, email: 'ada@example.com' })
+  expect(s.body?.linkSessionId).toBe('lnk_123')
+  expect(seen.find(x => x.url.endsWith('/kyc/link/start'))?.body).toMatchObject({ email: 'ada@example.com', customerUserId: -777 })
+  expect((await call({ action: 'link-verify', address: ME, token, linkSessionId: 'lnk_123', otp: 'abc' })).code).toBe(400)
+  const v = await call({ action: 'link-verify', address: ME, token, linkSessionId: 'lnk_123', otp: '123456' })
+  expect(v.body).toMatchObject({ linked: true, naira: true, currencies: ['USD'] })
+  const n = (await call({ action: 'naira-status', address: ME, token })).body as { verified?: boolean; virtualAccount?: { accountNumber?: string } }
+  expect(n.verified).toBe(true); expect(n.virtualAccount?.accountNumber).toBe('0123456789')
+  const g = (await call({ action: 'global-status', address: ME, token })).body as { kyc?: { status?: string }; accounts?: Array<{ currency: string }> }
+  expect(g.kyc?.status).toBe('approved'); expect(g.accounts?.map(a => a.currency)).toEqual(['USD'])
+  expect((await call({ action: 'link-remove', address: ME, token })).code).toBe(200)
+  expect(((await call({ action: 'naira-status', address: ME, token })).body as { verified?: boolean }).verified).not.toBe(true)
 })

@@ -22,6 +22,11 @@ export function notifyNairaReady(v: { bankName?: string; accountNumber?: string;
   add('Your NGN account is ready', `${lines([['Account name', v.accountName], ['Bank', v.bankName], ['Account number', v.accountNumber]])}\n\nReceive naira into this account.`)
 }
 
+export function notifyLinked(currencies: string[], naira: boolean): void {
+  const names = [...(naira ? ['NGN'] : []), ...currencies]
+  add('Proxim accounts linked', names.length ? `Your verified Proxim accounts are linked: ${names.join(', ')}.\nOpen your Accounts list to see each account number. This link is read-only.` : 'Your Proxim account is linked. This link is read-only.')
+}
+
 export const notifyIdentitySent = (): void => add('Identity check sent', 'We sent your details for checking. Your progress is saved, and we will tell you here when you are approved.')
 
 /** Tells the person once per wallet when their identity check is approved. */

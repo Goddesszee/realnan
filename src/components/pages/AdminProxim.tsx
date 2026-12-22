@@ -111,6 +111,14 @@ export function AdminProxim() {
             setToken(address, r.token)
             setMsg({ ok: true, text: `Linked to Proxim account ${String(r.userId)}. Open the NGN account or Cards page.` })
           })}>Link this wallet</button>
+          <button style={btn} disabled={busy === 'myaccts'} onClick={() => void run('myaccts', async () => {
+            const address = ownerAddress(); if (!address) return setMsg({ ok: false, text: 'Sign in with your own wallet first.' })
+            const r = await call('my-accounts', { address })
+            if (!r.success) return fail(r)
+            const cur = (r.currencies as string[] | undefined) ?? []
+            setOwnerInfo(JSON.stringify({ developerUserId: r.developerUserId, compliance: r.compliance, naira: r.naira, global: cur }, null, 1))
+            setMsg(r.saved ? { ok: true, text: `Saved your verified accounts for this wallet${r.naira ? ': naira' : ''}${cur.length ? `, ${cur.join(', ')}` : ''}. Open your Accounts list.` } : { ok: false, text: 'Proxim returned no account numbers for this key yet.' })
+          })}>Pull my verified accounts</button>
           <button style={btn} disabled={busy === 'ownercheck'} onClick={() => void run('ownercheck', async () => {
             const address = ownerAddress(); if (!address) return setMsg({ ok: false, text: 'Sign in with your own wallet first.' })
             const r = await call('owner-check', { address })

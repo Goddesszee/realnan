@@ -7,7 +7,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import type { Redis } from '@upstash/redis'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
-import { linkOwnerWallet, linkedUserId, unlinkWallet } from './_proxim-customer.js'
+import { linkOwnerWallet, linkedUserId, storeLinkedAccounts, unlinkWallet } from './_proxim-customer.js'
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
@@ -30,6 +30,14 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
     }
     if (action === 'me') {
       return res.status(200).json((await proximRequest('/auth/me')).data)
+    }
+    if (action === 'my-accounts') {
+      // The owner's own verified accounts (Proxim: GET /accounts/me), saved for this wallet so NAN shows them. Nothing is re-submitted.
+      const address = str(b.address, 42)
+      if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return res.status(400).json({ success: false, code: 'bad_address', error: 'Sign in with your own wallet first.' })
+      const data = (await proximRequest<Record<string, unknown>>('/accounts/me')).data
+      const stored = await storeLinkedAccounts(kv, address, data)
+      return res.status(200).json({ success: true, saved: !!stored, naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: data.developerUserId ?? null })
     }
     if (action === 'link-owner' || action === 'unlink-owner' || action === 'owner-check') {
       // Use the business owner's own Proxim account for one NAN wallet. The admin session has already been checked.

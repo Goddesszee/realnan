@@ -137,6 +137,47 @@ function readWallet(r: Record<string, unknown>): { userId: number | string | nul
   return { userId: asId(root.userId ?? root.id ?? r.userId), arc: readArc(r) }
 }
 
+/**
+ * Accounts Proxim reports for a person who is already verified on Proxim (OTP link, or the owner's own /accounts/me): read-only.
+ * Proxim's field names are tried in their usual spellings, and anything missing is simply left out.
+ */
+interface LinkedAccounts { at: number; naira?: { bankName?: string; accountNumber?: string; accountName?: string }; global: Array<Record<string, unknown>> }
+const pick = (o: Record<string, unknown>, ...keys: string[]): string | undefined => {
+  for (const k of keys) { const v = o[k]; if (typeof v === 'string' && v.trim()) return v.trim(); if (typeof v === 'number' && Number.isFinite(v)) return String(v) }
+  return undefined
+}
+export function normaliseLinked(raw: unknown): LinkedAccounts | null {
+  if (!isObj(raw)) return null
+  const root = isObj(raw.accounts) ? raw.accounts : raw
+  const nRaw = isObj(root.naira) ? root.naira : isObj(raw.naira) ? raw.naira : isObj(raw.virtualAccount) ? raw.virtualAccount : null
+  const nVa = nRaw && isObj(nRaw.virtualAccount) ? nRaw.virtualAccount : nRaw
+  const naira = nVa && pick(nVa, 'accountNumber', 'account_number', 'number')
+    ? { bankName: pick(nVa, 'bankName', 'bank', 'bank_name'), accountNumber: pick(nVa, 'accountNumber', 'account_number', 'number'), accountName: pick(nVa, 'accountName', 'account_name', 'name') }
+    : undefined
+  const list = Array.isArray(root.global) ? root.global : Array.isArray(raw.global) ? raw.global : Array.isArray(root) ? root : []
+  const global = list.filter(isObj).map((a, i) => ({
+    id: pick(a, 'id', 'accountId', 'account_id') ?? `linked_${i}`,
+    currency: (pick(a, 'currency', 'ccy', 'code') ?? '').toUpperCase(),
+    bankName: pick(a, 'bankName', 'bank', 'bank_name'), beneficiaryName: pick(a, 'beneficiaryName', 'accountName', 'account_name', 'name', 'beneficiary'),
+    accountNumber: pick(a, 'accountNumber', 'account_number', 'number'), routingNumber: pick(a, 'routingNumber', 'routing_number', 'routing', 'abaRoutingNumber'),
+    sortCode: pick(a, 'sortCode', 'sort_code'), iban: pick(a, 'iban', 'IBAN'), swiftCode: pick(a, 'swiftCode', 'swift', 'bic', 'swiftBic', 'swift_code'),
+    status: pick(a, 'status'),
+  })).filter(a => /^[A-Z]{3}$/.test(a.currency))
+  return naira || global.length ? { at: Date.now(), ...(naira ? { naira } : {}), global } : null
+}
+const lkey = (address: string) => `proxim:linked:${proximEnvironment()}:${address.toLowerCase()}`
+export async function storeLinkedAccounts(kv: { set: (k: string, v: string) => Promise<unknown> }, address: string, raw: unknown): Promise<LinkedAccounts | null> {
+  const l = normaliseLinked(raw)
+  if (l) await kv.set(lkey(address), JSON.stringify(l))
+  return l
+}
+async function loadLinked(address: string): Promise<LinkedAccounts | null> {
+  const kv = getRedis(); if (!kv) return null
+  const raw = await kv.get<unknown>(lkey(address))
+  if (!raw) return null
+  try { return (typeof raw === 'string' ? JSON.parse(raw) : raw) as LinkedAccounts } catch { return null }
+}
+
 /** How long to wait before looking for a wallet's numeric id again after a miss. */
 const ID_RETRY_MS = 60_000
 
@@ -319,6 +360,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           const found = full && (isObj(full.virtualAccount) ? full.virtualAccount : isObj(full.account) ? full.account : full)
           if (found && typeof (found as Record<string, unknown>).accountNumber === 'string') return res.status(200).json({ ...st, virtualAccount: { ...(va ?? {}), ...found } })
         }
+        // Someone already verified on Proxim and linked by email code: show their account number, read-only.
+        const lk = await loadLinked(address)
+        if (lk?.naira && !(va && typeof va.accountNumber === 'string')) return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: lk.naira })
         return res.status(200).json(st)
       }
       case 'naira-kyc-start': {
@@ -368,7 +412,15 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         ])
         let norm = normaliseKyc(kyc)
         if (c.owner && (await ownerCompliance()).business) norm = { ...norm, status: 'approved' }
-        return res.status(200).json({ success: true, kyc: norm, accounts: (accounts as { accounts?: unknown[] }).accounts ?? [] })
+        let list = (accounts as { accounts?: unknown[] }).accounts ?? []
+        const lk = await loadLinked(address)
+        if (lk && lk.global.length) {
+          // Linked accounts count as verified and are added to the list, without repeating a currency Proxim already gave.
+          const have = new Set(list.map(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
+          list = [...list, ...lk.global.filter(a => !have.has(String(a.currency)))]
+          if (/^(none|)$/.test(String(norm.status))) norm = { ...norm, status: 'approved' }
+        }
+        return res.status(200).json({ success: true, kyc: norm, accounts: list })
       }
       case 'global-kyc-submit': {
         const a = (b.address2 && typeof b.address2 === 'object' ? b.address2 : {}) as Record<string, unknown>
@@ -406,6 +458,29 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!['USD', 'GBP', 'EUR', 'CAD', 'AED'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`ga:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         return res.status(200).json(await post('/global/accounts', { userId: uid, currency }))
+      }
+      // Already verified on Proxim: prove it with an emailed code, then show the account numbers (read-only, no spending).
+      case 'link-start': {
+        const email = str(b.email, 120)
+        if (!/^\S+@\S+\.\S+$/.test(email)) return fail(res, 400, 'bad_request', 'Enter the email you use on Proxim.')
+        if (!(await allow(`lk:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        const r = await post<Record<string, unknown>>('/kyc/link/start', { email, customerUserId: uid })
+        // The email can belong to the business owner's own account: Proxim then returns the accounts straight away.
+        const owned = r.alreadyOwned === true ? await storeLinkedAccounts(kv, address, r) : null
+        return res.status(200).json({ success: true, alreadyOwned: r.alreadyOwned === true, linked: !!owned, linkSessionId: typeof r.linkSessionId === 'string' ? r.linkSessionId : undefined })
+      }
+      case 'link-verify': {
+        const otp = str(b.otp, 8), linkSessionId = str(b.linkSessionId, 128)
+        if (!/^\d{4,8}$/.test(otp) || !ID.test(linkSessionId)) return fail(res, 400, 'bad_request', 'Enter the code from your email.')
+        if (!(await allow(`lv:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        const r = await post<Record<string, unknown>>('/kyc/link/verify', { linkSessionId, otp })
+        const stored = await storeLinkedAccounts(kv, address, r)
+        return res.status(200).json({ success: true, linked: !!stored, naira: stored?.naira ? true : false, currencies: (stored?.global ?? []).map(a => a.currency) })
+      }
+      case 'link-remove': {
+        await proximRequest(`/kyc/link/${uid}`, { method: 'DELETE' }).catch(() => null)
+        await kv.del(lkey(address))
+        return res.status(200).json({ success: true })
       }
       case 'global-kyc-doc': {
         const key = str(b.key, 30), fileType = str(b.fileType, 80), fileBase64 = typeof b.fileBase64 === 'string' ? b.fileBase64 : ''

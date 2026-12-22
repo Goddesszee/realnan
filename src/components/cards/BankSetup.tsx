@@ -2,6 +2,7 @@
 import { Loader2 } from 'lucide-react'
 import { Err, T2 } from './ui'
 import { GlobalAccounts } from './GlobalAccounts'
+import { LinkProxim } from './LinkProxim'
 import { NairaAccount } from './NairaAccount'
 import { Setup } from './Setup'
 import { useCustomer } from './useCustomer'
@@ -21,6 +22,7 @@ export function BankSetup({ code, onChanged }: { code: string; onChanged: () => 
       {state === 'ready' && (code === 'NGN'
         ? <NairaAccount address={address} onChanged={onChanged} />
         : <GlobalAccounts address={address} currency={code} onChanged={onChanged} />)}
+      {state === 'ready' && <LinkProxim address={address} onChanged={onChanged} />}
     </>
   )
 }

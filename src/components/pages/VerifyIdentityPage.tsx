@@ -152,7 +152,7 @@ export function VerifyIdentityPage() {
         await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: docType(proofFile), fileBase64: await toBase64(proofFile), submit: false })
         await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: docType(idFile), fileBase64: await toBase64(idFile), ...(idBack ? { fileBackBase64: await toBase64(idBack) } : {}), submit: true })
       } catch (e) {
-        if (existing && !hasRecord) throw new Error(`This BVN, NIN or ID is already registered with our banking partner under another account, so these documents could not be added (${errText(e)}). Please contact support so we can link it.`)
+        if (existing && !hasRecord) throw new Error(`This BVN, NIN or ID is already registered with our banking partner under another account, so these documents could not be added (${errText(e)}). If you are already verified on Proxim, open an account in your Accounts list and choose "Already verified on Proxim? Link your account". Otherwise please contact support.`)
         throw e
       }
       await clearDraft(address)
