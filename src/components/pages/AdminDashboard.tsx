@@ -757,8 +757,8 @@ type InfraItem = { name: string; status: 'live' | 'ready' | 'pending'; desc: str
 
 function InfraCard({ name, status, desc, icon }: InfraItem) {
   const label = status === 'live' ? 'Live' : status === 'ready' ? 'Ready' : 'Needs key'
-  const badgeColor = status === 'live' ? '#ffffff' : 'var(--nan-text3)'
-  const badgeBg = status === 'live' ? 'var(--nan-surface)' : 'var(--nan-surface)'
+  const badgeColor = status === 'live' ? 'var(--nan-green)' : status === 'ready' ? 'var(--nan-blue)' : 'var(--nan-text3)'
+  const badgeBg = status === 'live' ? 'var(--nan-green-dim)' : status === 'ready' ? 'var(--nan-blue-dim)' : 'var(--nan-surface2)'
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 12, marginBottom: 8 }}>
       <div style={{ width: 36, height: 36, borderRadius: 9, background: S, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1047,7 +1047,7 @@ function AdminDashboardInner() {
 
   const CIRCLE_INFRA: InfraItem[] = [
     { name: 'Arc RPC', status: 'live', desc: 'USDC as native gas · sub-second finality', icon: <Globe size={16} /> },
-    { name: 'USDC ERC-20 Contract', status: 'live', desc: '0x3600...0000 · balances + transfers', icon: <CheckCircle size={16} color="#ffffff" /> },
+    { name: 'USDC ERC-20 Contract', status: 'live', desc: '0x3600...0000 · balances + transfers', icon: <CheckCircle size={16} color="var(--nan-green)" /> },
     { name: 'CCTP V2 Bridge', status: 'live', desc: 'Arc ↔ Base ↔ Arbitrum ↔ Ethereum', icon: <ArrowUpRight size={16} /> },
     { name: 'Circle AppKit Swap', status: 'live', desc: 'USDC ↔ tokens via Circle swap routes', icon: <RefreshCw size={16} /> },
     { name: 'x402 Micropayments', status: hasX402 ? 'live' : 'ready', desc: 'Per-call USDC payments for AI agent API', icon: <Zap size={16} /> },
@@ -1077,39 +1077,46 @@ function AdminDashboardInner() {
   return (
     <div style={{ height: '100dvh', background: 'var(--nan-bg)', fontFamily: SANS, color: 'var(--nan-text)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       {/* Header */}
-      <div style={{ background: 'var(--nan-surface2)', borderBottom: '1px solid var(--nan-bdr)', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 50 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ background: S, borderBottom: `1px solid ${B}`, padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, position: 'sticky', top: 0, zIndex: 50, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <button
             onClick={() => setActiveView('home')}
             aria-label="Back to app"
-            style={{ background: S, border: `1px solid ${B}`, borderRadius: 9, width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
+            style={{ background: 'var(--nan-surface2)', border: `1px solid ${B}`, borderRadius: 12, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
           >
-            <ArrowLeft size={16} color='var(--nan-text)' />
+            <ArrowLeft size={17} color='var(--nan-text)' />
           </button>
-          <span style={{fontWeight:700,fontSize:18,letterSpacing:"-0.02em",color:"var(--nan-text)",fontFamily:"Inter,sans-serif"}}>NAN</span>
-          <div style={{ width: 1, height: 20, background: B }} />
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text2)' }}>Admin Dashboard</span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 700, fontSize: 17, lineHeight: 1.2, letterSpacing: '-0.02em', color: 'var(--nan-text)', whiteSpace: 'nowrap' }}>NAN Admin</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--nan-text2)', lineHeight: 1.3 }}>
+              <span aria-hidden style={{ width: 7, height: 7, borderRadius: 4, background: 'var(--nan-green)', flexShrink: 0 }} />
+              <span style={{ whiteSpace: 'nowrap' }}>Live dashboard</span>
+            </div>
+          </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={adminLogout} style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text2)', background: S, border: `1px solid ${B}`, borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontFamily: SANS }}>Sign out</button>
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', padding: '2px 8px', borderRadius: 20 }}>● Live</span>
-        </div>
+        <button onClick={adminLogout} style={{ flexShrink: 0, minHeight: 38, fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', border: `1px solid ${B}`, borderRadius: 12, padding: '0 14px', cursor: 'pointer', fontFamily: SANS, whiteSpace: 'nowrap' }}>Sign out</button>
       </div>
 
       {/* Tab bar */}
-      <div style={{ background: 'var(--nan-surface2)', borderBottom: '1px solid var(--nan-bdr)', display: 'flex', overflowX: 'auto', padding: '0 20px', flexShrink: 0 }}>
-        {tabs.map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)} style={{
-            padding: '12px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', background: 'none',
-            border: 'none', fontFamily: SANS, whiteSpace: 'nowrap',
-            color: tab === t.id ? '#ffffff' : 'var(--nan-text2)',
-            borderBottom: `2px solid ${tab === t.id ? '#ffffff' : 'transparent'}`,
-          }}>{t.label}</button>
-        ))}
+      <div role="tablist" aria-label="Admin sections" style={{ background: 'var(--nan-bg)', borderBottom: `1px solid ${B}`, display: 'flex', gap: 8, overflowX: 'auto', padding: '10px 16px', flexShrink: 0, scrollbarWidth: 'none' }}>
+        {tabs.map(t => {
+          const on = tab === t.id
+          return (
+            <button key={t.id} role="tab" aria-selected={on}
+              onClick={e => { setTab(t.id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }}
+              style={{
+                flexShrink: 0, minHeight: 38, padding: '0 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                borderRadius: 19, fontFamily: SANS, whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent',
+                border: `1px solid ${on ? 'var(--nan-blue)' : B}`,
+                background: on ? 'var(--nan-blue)' : S,
+                color: on ? '#fff' : 'var(--nan-text2)',
+              }}>{t.label}</button>
+          )
+        })}
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
-      <div style={{ padding: '20px', maxWidth: 900, margin: '0 auto' }}>
+      <div style={{ padding: '16px 16px 40px', maxWidth: 900, margin: '0 auto' }}>
 
         {/* ── OVERVIEW ── */}
         {tab === 'overview' && <AdminOverviewPanel goTo={(t) => setTab(t as typeof tab)} />}
@@ -1191,8 +1198,8 @@ function AdminDashboardInner() {
                     <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{desc}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 12 }}>
-                    {set ? <CheckCircle size={14} color="#ffffff" /> : <XCircle size={14} color="var(--nan-text3)" />}
-                    <span style={{ fontSize: 11, fontWeight: 600, color: set ? '#ffffff' : 'var(--nan-text3)' }}>{set ? 'Set' : 'Not set'}</span>
+                    {set ? <CheckCircle size={14} color="var(--nan-green)" /> : <XCircle size={14} color="var(--nan-text3)" />}
+                    <span style={{ fontSize: 11, fontWeight: 600, color: set ? 'var(--nan-green)' : 'var(--nan-text3)' }}>{set ? 'Set' : 'Not set'}</span>
                   </div>
                 </div>
               ))}
