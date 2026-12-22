@@ -17,6 +17,8 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { HistoryPage } from './HistoryPage'
 import { HeroButton, PageShell } from '../ui/PageShell'
 import { RecipientStep } from './RecipientStep'
+import { BankLogo } from './BankLogo'
+import { useBankLogos } from '../../lib/bank-logos'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { useFxRate } from '../../lib/display-currency'
@@ -70,6 +72,7 @@ export function SendToBank() {
   const [source, setSource] = useState<'main' | 'agent'>('main')
   const balance = source === 'agent' ? agentBalance : mainBalance
   const fxRate = useFxRate('NGN')
+  const logoOf = useBankLogos()
   const [refRate, setRefRate] = useState<{ rate: number; source: 'partner' | 'market'; at: number } | null>(null)
   const [tick, setTick] = useState(0)
   const circleTx = useCircleTransaction()
@@ -360,7 +363,8 @@ export function SendToBank() {
         <>
           <Card>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              <span style={{ minWidth: 0 }}>
+              {bank && <BankLogo name={bank.name} src={logoOf(bank)} size={40} />}
+              <span style={{ minWidth: 0, flex: 1 }}>
                 <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameShown || 'Recipient'}</span>
                 <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2 }}>{spaced(acct)} | {bank?.name ?? ''}</span>
               </span>
