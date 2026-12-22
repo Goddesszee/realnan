@@ -34,7 +34,7 @@ const fail = (res: VercelResponse, status: number, code: string, error: string, 
   res.status(status).json({ success: false, code, error, ...extra })
 
 /** Customer-safe reply for a Proxim failure. 401 / 403 about OUR key or its scopes are logged, not shown as-is. */
-function proximFail(res: VercelResponse, e: unknown, pinAction = false) {
+function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLinked = false) {
   const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', 'Unexpected error.')
   if (err.status === 429) {
     res.setHeader('Retry-After', String(err.retryAfterSeconds ?? 1))
@@ -42,7 +42,8 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false) {
   }
   if (err.status === 401) {
     // Proxim answers 401 for a wrong wallet PIN. On any other action it means our own key was refused.
-    if (pinAction) return fail(res, 401, 'wrong_pin', 'That PIN is not right.')
+    // A wallet linked to the business owner's own Proxim account is spent with that account's PIN (set on Proxim), not a NAN PIN.
+    if (pinAction) return fail(res, 401, 'wrong_pin', ownerLinked ? 'That PIN is not right. This wallet is linked to your business Proxim account, so enter your Proxim account PIN.' : 'That PIN is not right.')
     console.warn(`[proxim-customer] 401 ${err.code}: ${err.message}`)
     return fail(res, 503, err.code, 'This feature is temporarily unavailable. Please try again later.')
   }
@@ -691,6 +692,6 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       console.warn(`[proxim-customer] wallet not found for ${action}; id is ${typeof uid}, ${String(uid).length} chars`)
       return fail(res, 404, 'wallet_not_found', `We could not find your payments account (id: ${typeof uid}, ${String(uid).length} characters). Please try again, or contact support.`)
     }
-    return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'net-withdraw'].includes(action))
+    return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'net-withdraw'].includes(action), c.owner === true)
   }
 }
