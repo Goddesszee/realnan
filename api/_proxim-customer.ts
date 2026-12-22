@@ -98,6 +98,20 @@ const get = async <T>(path: string) => (await proximRequest<T>(path)).data
 const post = async <T>(path: string, body: unknown, idempotencyKey?: string) => (await proximRequest<T>(path, { method: 'POST', body, idempotencyKey })).data
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/**
+ * The person's global identity check as one shape: { status, onboardingProgress }. Proxim may name the status field differently, so the
+ * usual names are tried. A reply that says nothing about the person (or is an error) counts as "none"; a reply with details but no
+ * recognisable status counts as "submitted", so a record that already exists is never registered twice.
+ */
+function normaliseKyc(raw: unknown): Record<string, unknown> {
+  if (!isObj(raw) || raw.success === false || typeof raw.error === 'string') return { ...(isObj(raw) ? raw : {}), status: 'none' }
+  const nested = isObj(raw.kyc) ? raw.kyc : {}
+  const prog = isObj(raw.onboardingProgress) ? raw.onboardingProgress : isObj(nested.onboardingProgress) ? nested.onboardingProgress : {}
+  const named = [raw.status, raw.kycStatus, raw.kyc_status, raw.state, raw.verificationStatus, raw.onboardingStatus, nested.status, prog.status].find((v): v is string => typeof v === 'string' && v.trim() !== '')
+  const hasDetails = Object.keys(raw).some(k => k !== 'success' && k !== 'userId')
+  return { ...raw, ...(Object.keys(prog).length ? { onboardingProgress: prog } : {}), status: named ?? (hasDetails ? 'submitted' : 'none') }
+}
 /** The Arc address, wherever the reply keeps it. */
 function readArc(r: Record<string, unknown>): string | null {
   const root = isObj(r.wallet) ? r.wallet : isObj(r.data) ? r.data : r
@@ -317,7 +331,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           get(`/global/kyc/${uid}`).catch((e: unknown) => ({ success: false, status: 'none', error: e instanceof ProximError ? e.code : 'error' })),
           get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => ({ accounts: [] })),
         ])
-        return res.status(200).json({ success: true, kyc, accounts: (accounts as { accounts?: unknown[] }).accounts ?? [] })
+        return res.status(200).json({ success: true, kyc: normaliseKyc(kyc), accounts: (accounts as { accounts?: unknown[] }).accounts ?? [] })
       }
       case 'global-kyc-submit': {
         const a = (b.address2 && typeof b.address2 === 'object' ? b.address2 : {}) as Record<string, unknown>

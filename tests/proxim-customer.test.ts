@@ -362,3 +362,21 @@ test('when the naira partner has no customer but the global check is approved, t
   expect(r.code).toBe(200)
   expect(posted.length).toBe(1)
 }, 15000)
+
+test('the global identity status is read whatever Proxim calls the field, and a person with no record is "none"', async () => {
+  const token = await activate()
+  const reply = (body: unknown, status = 200) => {
+    globalThis.fetch = (async (url: string) => {
+      const u = String(url)
+      const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json' } })
+      if (u.endsWith('/global/kyc/-777')) return json(body, status)
+      return json({ success: true, accounts: [] })
+    }) as unknown as typeof fetch
+  }
+  const statusOf = async () => ((await call({ action: 'global-status', address: ME, token })).body?.kyc as { status?: string }).status
+  reply({ success: true, kycStatus: 'draft', userId: -777 }); expect(await statusOf()).toBe('draft')
+  reply({ success: true, status: 'approved' }); expect(await statusOf()).toBe('approved')
+  reply({ success: true, userId: -777, firstName: 'Ada' }); expect(await statusOf()).toBe('submitted')
+  reply({ success: true }); expect(await statusOf()).toBe('none')
+  reply({ success: false, code: 'http_404', error: 'No KYC record' }, 404); expect(await statusOf()).toBe('none')
+})

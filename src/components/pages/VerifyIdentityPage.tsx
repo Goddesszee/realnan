@@ -80,7 +80,7 @@ export function VerifyIdentityPage() {
   useEffect(() => { if (state === 'ready') { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) } }, [state, load])
 
   // While Proxim is reviewing, check again every 20 seconds so an approval shows up without leaving the page.
-  const reviewing = !!st && /pending|review|submitted|progress/.test(String(st.kyc?.status ?? '').toLowerCase())
+  const reviewing = !!st && !/^(none|not_started|)$/.test(String(st.kyc?.status ?? '').toLowerCase()) && !/approved|verified|active|reject|declin|fail/.test(String(st.kyc?.status ?? '').toLowerCase())
   useEffect(() => {
     if (!reviewing) return
     const t = setInterval(() => { void load() }, 20_000)
@@ -104,9 +104,13 @@ export function VerifyIdentityPage() {
 
   const status = String(st?.kyc?.status ?? 'none').toLowerCase()
   const approved = /approved|verified|active/.test(status)
-  const waiting = /pending|review|submitted|progress/.test(status)
+  const rejected = /reject|declin|fail/.test(status)
+  // Any status other than "none", approved or rejected means Proxim already has this person's check, so never register them again.
+  const waiting = !/^(none|not_started|)$/.test(status) && !approved && !rejected
   const missing = (st?.kyc?.onboardingProgress?.missingDocuments ?? []).map(m => ({ name: m, key: m.toLowerCase().replace(/[\s-]+/g, '_') }))
-  const uploadable = missing.filter(m => m.key === 'identity' || m.key === 'proof_of_address')
+  const listed = missing.filter(m => m.key === 'identity' || m.key === 'proof_of_address')
+  // Proxim has the person but has not said which documents it still needs and is not reviewing yet: offer both so nothing gets stuck.
+  const uploadable = listed.length || /pending|review|submitted|progress|processing/.test(status) ? listed : [{ name: 'identity', key: 'identity' }, { name: 'proof_of_address', key: 'proof_of_address' }]
   const since = new Date(); since.setMonth(since.getMonth() - 3)
   const isNg = f.countryCode === 'NG'
 
@@ -126,7 +130,8 @@ export function VerifyIdentityPage() {
       if (idFile.size > MAX_BYTES || proofFile.size > MAX_BYTES) throw new Error('A file is too large. Use files under 3 MB.')
       // A record may already exist from an earlier try: then go straight to the documents instead of registering the person twice.
       const current = await callCustomer<Status>(address, 'global-status').catch(() => null)
-      const hasRecord = !!current && !/^(none|not_started|)$/.test(String(current.kyc?.status ?? 'none').toLowerCase())
+      const hasRecord = !!current && !/^(none|not_started|)$/.test(String(current.kyc?.status ?? 'none').toLowerCase()) && !/reject|declin|fail/.test(String(current.kyc?.status ?? '').toLowerCase())
+      let existing = hasRecord
       if (!hasRecord) {
         try {
           await callCustomer(address, 'global-kyc-submit', {
@@ -135,12 +140,19 @@ export function VerifyIdentityPage() {
             gender: f.gender, ...(isNg ? { bvn: f.bvn, nin: f.nin } : {}),
           })
         } catch (e) {
-          if (/already exists/i.test(errText(e))) throw new Error('This BVN or ID is already registered with our banking partner under another account. Please contact support so we can link it.')
-          throw e
+          // Proxim says this person is already on file. If that record is this wallet's own, the documents go through below; if it belongs
+          // to another account, uploading is refused and the person is told so.
+          if (/already exists/i.test(errText(e))) existing = true
+          else throw e
         }
       }
-      await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: docType(proofFile), fileBase64: await toBase64(proofFile), submit: false })
-      await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: docType(idFile), fileBase64: await toBase64(idFile), ...(idBack ? { fileBackBase64: await toBase64(idBack) } : {}), submit: true })
+      try {
+        await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: docType(proofFile), fileBase64: await toBase64(proofFile), submit: false })
+        await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: docType(idFile), fileBase64: await toBase64(idFile), ...(idBack ? { fileBackBase64: await toBase64(idBack) } : {}), submit: true })
+      } catch (e) {
+        if (existing && !hasRecord) throw new Error(`This BVN, NIN or ID is already registered with our banking partner under another account, so these documents could not be added (${errText(e)}). Please contact support so we can link it.`)
+        throw e
+      }
       await clearDraft(address)
       await load()
     } catch (e) { setError(errText(e)) }
@@ -193,6 +205,7 @@ export function VerifyIdentityPage() {
     <>
       <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>{STEPS.map((_, i) => <div key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i <= step ? BLUE : SURF2, transition: 'background 0.25s' }} />)}</div>
       <div style={{ fontSize: 12.5, color: T3, marginBottom: 12 }}>Step {step + 1} of {STEPS.length} · {STEPS[step]}</div>
+      {rejected && <Err text="Your last identity check was not approved. Check your details and send them again." />}
       {error && <Err text={error} />}
 
       {step === 0 && (<>
