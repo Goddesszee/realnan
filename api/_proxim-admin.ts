@@ -50,7 +50,14 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       if (id !== null) { try { balance = (await proximRequest(`/wallets/${id}/balance`)).data } catch (e) { balance = { error: e instanceof ProximError ? `${e.status} ${e.code}: ${e.message.slice(0, 140)}` : 'failed' } } }
       // An outline of what Proxim sent for the naira account and the first global one (digits hidden), to see where a balance is kept.
       const accs = (data.accounts && typeof data.accounts === 'object' ? data.accounts : data) as Record<string, unknown>
-      const shape = [...describeShape(accs.naira, 'naira'), ...describeShape(Array.isArray(accs.global) ? accs.global[0] : undefined, 'global[0]')]
+      // The key owner's profile and a balance read by the word "me" are listed too: the dashboard balance may be kept there, not in the wallet balance.
+      const meProfile = await proximRequest<Record<string, unknown>>('/auth/me').then(r => r.data).catch(() => null)
+      const meBalance = await proximRequest('/wallets/me/balance').then(r => r.data).catch((e: unknown) => ({ error: e instanceof ProximError ? `${e.status} ${e.code}` : 'failed' }))
+      const shape = [
+        ...describeShape(accs.naira, 'naira'), ...describeShape(Array.isArray(accs.global) ? accs.global[0] : undefined, 'global[0]'),
+        ...describeShape(meProfile && typeof meProfile === 'object' ? { ...meProfile, accounts: undefined, compliance: undefined } : null, 'me'),
+        ...describeShape(meBalance, 'wallets/me/balance'),
+      ]
       return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id, balance, held: { naira: stored?.naira?.balanceNgn ?? null, global: Object.fromEntries((stored?.global ?? []).filter(a => typeof a.balance === 'number').map(a => [String(a.currency), a.balance])) }, shape })
     }
     if (action === 'link-owner' || action === 'unlink-owner' || action === 'owner-check') {
