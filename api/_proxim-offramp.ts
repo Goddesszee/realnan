@@ -130,6 +130,11 @@ function proximFail(res: VercelResponse, e: unknown, fallback: string) {
     return fail(res, 503, 'Sending to a bank is temporarily unavailable. Please try again later.', { code: err.code })
   }
   if (err.status === 0) return fail(res, 504, 'The payment partner took too long to answer. Please try again.', { code: err.code })
+  // A rejected request body ("property x should not exist") is a fault between NAN and the partner, never something the person typed wrong.
+  if (err.status >= 400 && err.status < 500 && /should not exist|should not be empty|must be (a|an|one of)|\bproperty\b/i.test(err.message)) {
+    console.warn(`[proxim-offramp] request rejected ${err.status} ${err.code}: ${err.message.slice(0, 300)}`)
+    return fail(res, 502, 'The payout service could not accept this payment. Nothing was sent. Please try again later or contact support.', { code: err.code })
+  }
   if (err.status >= 400 && err.status < 500) return fail(res, err.status === 404 ? 422 : err.status, err.message, { code: err.code })
   return fail(res, 502, fallback, { code: err.code })
 }
