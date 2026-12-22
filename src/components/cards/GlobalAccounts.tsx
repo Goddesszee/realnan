@@ -29,7 +29,9 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
 
   const status = String(st?.kyc?.status ?? 'none').toLowerCase()
   const approved = /approved|verified|active/.test(status)
-  const waiting = /pending|review|submitted|progress/.test(status)
+  const rejected = /reject|declin|fail/.test(status)
+  // Same rule as the Verify page: any status other than "none", approved or rejected means Proxim already has the person's check.
+  const waiting = !/^(none|not_started|)$/.test(status) && !approved && !rejected
   const missing = st?.kyc?.onboardingProgress?.missingDocuments ?? []
   // Documents Proxim still asks for after the first submit, such as a proof of address.
   const wanted = missing.map(m => ({ name: m, key: m.toLowerCase().replace(/[\s-]+/g, '_') }))
