@@ -16,7 +16,7 @@
  * - "Bridge again" success state matches SwapPage success screen.
  * - inCard padding tokens brought in line with SwapPage (14 px side gutter).
  */
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useAccount, useChainId, useSwitchChain } from 'wagmi'
 import { AppKit } from '@circle-fin/app-kit'
@@ -37,6 +37,7 @@ import { bridgeFee, BRIDGE_FEE_BPS, bpsToPercent } from '../../lib/fees'
 import { getClientKey, ensureCircleCreds, SESSION_EXPIRED_MSG } from '../../lib/circle-session'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useMultiChainBalances } from '../../hooks/useMultiChainBalances'
+import { NetworkLogo } from '../ui/NetworkLogo'
 
 // ── Typed wrappers for App Kit bridge result ──────────────────────────────────
 interface BridgeStep { name: string; state: string; txHash?: string; explorerUrl?: string; error?: string; message?: string; reason?: string }
@@ -270,7 +271,7 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
   )
 }
 
-// ── Chain selector dropdown ───────────────────────────────────────────────────
+// ── Chain selector: a button that opens a bottom sheet, like the token picker ─
 function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly = false }: {
   value: number
   onChange: (i: number) => void
@@ -281,95 +282,82 @@ function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly =
   ucwOnly?: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
   const F = 'var(--nan-font)'
 
   useEffect(() => {
     if (!open) return
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
   }, [open])
 
   const selected = CHAINS[value]
   return (
-    <div style={{ flex: 1 }}>
+    <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ fontSize: 10, fontWeight: 700, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: 5 }}>
         {fieldLabel}
       </div>
-      <div ref={ref} style={{ position: 'relative' as const, zIndex: open ? 100 : 1 }}>
-        <button
-          type="button"
-          onClick={() => setOpen(o => !o)}
-          aria-label={`Select ${fieldLabel} chain`}
-          aria-expanded={open}
-          style={{
-            width: '100%', padding: '9px 11px',
-            border: `1px solid ${open ? c.blue : c.bdr2}`,
-            borderRadius: 11,
-            background: c.surf,
-            color: c.text, fontSize: 13, fontWeight: 700, fontFamily: F,
-            cursor: 'pointer', outline: 'none',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            textAlign: 'left' as const,
-            WebkitTapHighlightColor: 'transparent',
-            transition: 'border-color 0.15s',
-            boxShadow: open ? `0 0 0 3px ${c.blueDim}` : 'none',
-          }}
-        >
-          <span>{selected.label}</span>
-          <ChevronDown
-            size={13}
-            color={c.t3}
-            style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s', flexShrink: 0 }}
-          />
-        </button>
-        {open && (
-          <div style={{
-            position: 'absolute' as const, top: 'calc(100% + 4px)', left: 0, right: 0,
-            background: c.surf, border: `1px solid ${c.bdr2}`,
-            borderRadius: 12, overflow: 'hidden',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.35)',
-            maxHeight: 256, overflowY: 'auto' as const, zIndex: 200,
-          }}>
-            {CHAINS.map((ch, i) => {
-              const ucwBlocked = ucwOnly && !ch.ucwSupported
-              const disabled = ch.cctpDomain < 0 || i === exclude || ucwBlocked
-              const isSelected = i === value
-              return (
-                <button
-                  key={ch.kitName}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => { if (!disabled) { onChange(i); setOpen(false) } }}
-                  style={{
-                    width: '100%', padding: '10px 14px',
-                    background: isSelected ? c.blueDim : 'transparent',
-                    color: disabled ? c.t3 : isSelected ? c.blue : c.text,
-                    fontSize: 12, fontWeight: isSelected ? 700 : 500,
-                    fontFamily: F, border: 'none',
-                    borderBottom: `1px solid ${c.bdr}`,
-                    cursor: disabled ? 'not-allowed' : 'pointer',
-                    textAlign: 'left' as const,
-                    opacity: disabled ? 0.4 : 1,
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    WebkitTapHighlightColor: 'transparent',
-                  }}
-                >
-                  <span>
-                    {ch.label}
-                    {ch.cctpDomain < 0 ? ' (no CCTP)' : ''}
-                    {ucwBlocked ? ' (browser wallet only)' : ''}
-                  </span>
-                  {isSelected && <CheckCircle size={12} color={c.blue} />}
-                </button>
-              )
-            })}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={`Select ${fieldLabel} chain`}
+        aria-haspopup="dialog"
+        style={{
+          width: '100%', minHeight: 48, padding: '6px 10px', boxSizing: 'border-box',
+          border: `1px solid ${c.bdr2}`, borderRadius: 14, background: c.surf,
+          color: c.text, fontSize: 14, fontWeight: 700, fontFamily: F,
+          cursor: 'pointer', outline: 'none', display: 'flex', alignItems: 'center', gap: 8,
+          textAlign: 'left' as const, WebkitTapHighlightColor: 'transparent',
+        }}
+      >
+        <NetworkLogo name={selected.label} size={26} />
+        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{selected.label}</span>
+        <ChevronDown size={14} color={c.t3} style={{ flexShrink: 0 }} />
+      </button>
+      {open && (
+        <div role="dialog" aria-modal="true" aria-label={`Select ${fieldLabel} chain`} onClick={() => setOpen(false)}
+          style={{ position: 'fixed', inset: 0, zIndex: 1200, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <div onClick={e => e.stopPropagation()}
+            style={{ width: '100%', maxWidth: 480, maxHeight: '88vh', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', background: 'var(--nan-bg, var(--nan-surface))', color: c.text, borderRadius: '22px 22px 0 0', padding: '18px 18px 0', fontFamily: F, boxShadow: '0 -8px 30px rgba(0,0,0,0.25)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <div style={{ fontSize: 18, fontWeight: 700 }}>Select network</div>
+              <button onClick={() => setOpen(false)} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: c.surf2, color: c.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><X size={17} /></button>
+            </div>
+            <div style={{ overflowY: 'auto', flex: 1, margin: '0 -18px', padding: '0 18px max(22px, env(safe-area-inset-bottom))' }}>
+              <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 18, overflow: 'hidden' }}>
+                {CHAINS.map((ch, i) => {
+                  const ucwBlocked = ucwOnly && !ch.ucwSupported
+                  const disabled = ch.cctpDomain < 0 || i === exclude || ucwBlocked
+                  const isSelected = i === value
+                  const note = ch.cctpDomain < 0 ? 'No CCTP' : ucwBlocked ? 'Browser wallet only' : i === exclude ? 'Already selected on the other side' : ''
+                  return (
+                    <button
+                      key={ch.kitName}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => { if (!disabled) { onChange(i); setOpen(false) } }}
+                      style={{
+                        width: '100%', minHeight: 64, boxSizing: 'border-box', padding: '10px 16px',
+                        display: 'flex', alignItems: 'center', gap: 12,
+                        background: isSelected ? c.blueDim : 'transparent', border: 'none', borderTop: i ? `1px solid ${c.bdr}` : 'none',
+                        cursor: disabled ? 'not-allowed' : 'pointer', textAlign: 'left' as const, fontFamily: F, opacity: disabled ? 0.45 : 1,
+                        WebkitTapHighlightColor: 'transparent',
+                      }}
+                    >
+                      <NetworkLogo name={ch.label} size={40} />
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: 'block', fontSize: 16, fontWeight: 700, lineHeight: 1.3, color: isSelected ? c.blue : c.text }}>{ch.label}</span>
+                        <span style={{ display: 'block', fontSize: 13, lineHeight: 1.3, color: c.t2 }}>{note || `Gas in ${ch.gasToken}`}</span>
+                      </span>
+                      {isSelected && <CheckCircle size={18} color={c.blue} style={{ flexShrink: 0 }} />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -15,29 +15,30 @@ import { swapFee, SWAP_FEE_BPS, bpsToPercent } from '../../lib/fees'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { getClientKey } from '../../lib/circle-session'
+import { TokenLogo } from '../ui/TokenLogo'
 
 const CHAIN_ID  = 5042
 const CHAIN_KEY = 'Arc'
 
 // ── Token registry with logos + addresses ─────────────────────────────────────
 // Addresses on Arc Mainnet (chainId 5042). null = native/no ERC-20 on this chain.
-const TOKEN_META: Record<string, { label: string; color: string; address: `0x${string}` | null; decimals: number; logo: string; arcUnsupported?: boolean }> = {
-  USDC:  { label: 'USD Coin',        color: '#2775CA', address: '0x3600000000000000000000000000000000000000', decimals: 6,  logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png' },
-  EURC:  { label: 'Euro Coin',        color: '#0099CC', address: '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1', decimals: 6,  logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c/logo.png' },
+const TOKEN_META: Record<string, { label: string; color: string; address: `0x${string}` | null; decimals: number; arcUnsupported?: boolean }> = {
+  USDC:  { label: 'USD Coin',        color: '#2775CA', address: '0x3600000000000000000000000000000000000000', decimals: 6 },
+  EURC:  { label: 'Euro Coin',        color: '#0099CC', address: '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1', decimals: 6 },
   // cirBTC is live on Arc — confirmed address from Circle docs
-  cirBTC:{ label: 'Circle Wrapped BTC', color: '#F7931A', address: '0x171A4217b86A807A64eB94757Db6849fb4bDbAA0', decimals: 8, logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599/logo.png' },
+  cirBTC:{ label: 'Circle Wrapped BTC', color: '#F7931A', address: '0x171A4217b86A807A64eB94757Db6849fb4bDbAA0', decimals: 8 },
   // Tokens below have no deployed contract on Arc — they are shown in
   // the selector for cross-chain awareness but flagged as unavailable on this chain.
-  USDT:  { label: 'Tether USD',       color: '#26A17B', address: null, decimals: 6,  logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xdAC17F958D2ee523a2206206994597C13D831ec7/logo.png',  arcUnsupported: true },
-  PYUSD: { label: 'PayPal USD',       color: '#0070BA', address: null, decimals: 6,  logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x6c3ea9036406852006290770BEdFcAbA0e23A0e8/logo.png',  arcUnsupported: true },
-  DAI:   { label: 'Dai',              color: '#F5A623', address: null, decimals: 18, logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png',  arcUnsupported: true },
-  USDE:  { label: 'Ethena USDe',      color: '#8B5CF6', address: null, decimals: 18, logo: 'https://assets.coingecko.com/coins/images/33613/small/usde.png',                                                                                   arcUnsupported: true },
-  WBTC:  { label: 'Wrapped Bitcoin',  color: '#F7931A', address: null, decimals: 8,  logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599/logo.png',  arcUnsupported: true },
-  WETH:  { label: 'Wrapped Ether',    color: '#627EEA', address: null, decimals: 18, logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png',  arcUnsupported: true },
-  WSOL:  { label: 'Wrapped SOL',      color: '#9945FF', address: null, decimals: 9,  logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/solana/info/logo.png',                                                    arcUnsupported: true },
-  WAVAX: { label: 'Wrapped AVAX',     color: '#E84142', address: null, decimals: 18, logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/avalanchec/info/logo.png',                                                arcUnsupported: true },
-  WPOL:  { label: 'Wrapped POL',      color: '#8247E5', address: null, decimals: 18, logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/info/logo.png',                                                   arcUnsupported: true },
-  NATIVE:{ label: 'Native Gas (USDC)',color: '#2775CA', address: null, decimals: 18, logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png' },
+  USDT:  { label: 'Tether USD',       color: '#26A17B', address: null, decimals: 6,  arcUnsupported: true },
+  PYUSD: { label: 'PayPal USD',       color: '#0070BA', address: null, decimals: 6,  arcUnsupported: true },
+  DAI:   { label: 'Dai',              color: '#F5A623', address: null, decimals: 18,  arcUnsupported: true },
+  USDE:  { label: 'Ethena USDe',      color: '#8B5CF6', address: null, decimals: 18,                                                                                   arcUnsupported: true },
+  WBTC:  { label: 'Wrapped Bitcoin',  color: '#F7931A', address: null, decimals: 8,  arcUnsupported: true },
+  WETH:  { label: 'Wrapped Ether',    color: '#627EEA', address: null, decimals: 18,  arcUnsupported: true },
+  WSOL:  { label: 'Wrapped SOL',      color: '#9945FF', address: null, decimals: 9,                                                    arcUnsupported: true },
+  WAVAX: { label: 'Wrapped AVAX',     color: '#E84142', address: null, decimals: 18,                                                arcUnsupported: true },
+  WPOL:  { label: 'Wrapped POL',      color: '#8247E5', address: null, decimals: 18,                                                   arcUnsupported: true },
+  NATIVE:{ label: 'Native Gas (USDC)',color: '#2775CA', address: null, decimals: 18 },
 }
 
 const TOKENS = Object.keys(TOKEN_META)
@@ -51,30 +52,6 @@ interface ReviewedSwap {
   amountIn: string
   slippageBps: number
   account: string | undefined
-}
-
-// ── Token logo circle ─────────────────────────────────────────────────────────
-function TokenLogo({ symbol, size = 24 }: { symbol: Token; size?: number }) {
-  const meta = TOKEN_META[symbol]
-  const [err, setErr] = useState(false)
-  if (!err) return (
-    <img
-      src={meta.logo}
-      alt={symbol}
-      onError={() => setErr(true)}
-      style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-    />
-  )
-  return (
-    <div style={{
-      width: size, height: size, borderRadius: '50%', flexShrink: 0,
-      background: meta.color + '22', border: `1.5px solid ${meta.color}44`,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: size * 0.28, fontWeight: 700, color: meta.color,
-    }}>
-      {symbol.slice(0, 2)}
-    </div>
-  )
 }
 
 // ── Token pill button ─────────────────────────────────────────────────────────
@@ -96,67 +73,58 @@ function TokenPill({ token, onClick, c }: { token: Token; onClick: () => void; c
   )
 }
 
-// ── Token selector modal ──────────────────────────────────────────────────────
+// ── Token selector sheet (same look as the other bottom sheets in the app) ────
 function TokenModal({ current, exclude, onSelect, onClose, c }: {
   current: Token; exclude: Token
   onSelect: (t: Token) => void; onClose: () => void
   c: ReturnType<typeof useNanTheme>
 }) {
   const [query, setQuery] = useState('')
-  const filtered = TOKENS.filter(t =>
-    t !== exclude &&
-    (t.toLowerCase().includes(query.toLowerCase()) ||
-     TOKEN_META[t].label.toLowerCase().includes(query.toLowerCase()))
-  )
+  const q = query.trim().toLowerCase()
+  const filtered = TOKENS.filter(t => t !== exclude && (!q || t.toLowerCase().includes(q) || TOKEN_META[t].label.toLowerCase().includes(q)))
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Select token"
-      style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 1200, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
       onClick={onClose}
     >
       <div
         onClick={e => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 480, background: c.surf, border: `1px solid ${c.bdr2}`, borderRadius: '20px 20px 0 0', padding: '0 0 32px', maxHeight: '78vh', display: 'flex', flexDirection: 'column' }}
+        style={{ width: '100%', maxWidth: 480, maxHeight: '88vh', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', background: 'var(--nan-bg, var(--nan-surface))', color: c.text, borderRadius: '22px 22px 0 0', padding: '18px 18px 0', fontFamily: 'var(--nan-font)', boxShadow: '0 -8px 30px rgba(0,0,0,0.25)' }}
       >
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 3px' }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: c.bdr2 }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <div style={{ fontSize: 18, fontWeight: 700 }}>Select token</div>
+          <button onClick={onClose} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: c.surf2, color: c.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><X size={17} /></button>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 16px 10px' }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: c.text }}>Select token</span>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: c.t2, padding: 4 }}><X size={16} /></button>
-        </div>
-        <div style={{ padding: '0 14px 8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 10, padding: '8px 11px' }}>
-            <Search size={13} color={c.t3} />
-            <input
-              autoFocus
-              placeholder="Search tokens…"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              aria-label="Search tokens"
-              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: c.text, fontSize: 13, fontFamily: 'var(--nan-font)' }}
-            />
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 48, padding: '0 14px', marginBottom: 12, borderRadius: 16, background: c.surf, border: `1px solid ${c.bdr}`, boxSizing: 'border-box' }}>
+          <Search size={17} color={c.t3} style={{ flexShrink: 0 }} />
+          <input
+            placeholder="Search tokens"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            aria-label="Search tokens"
+            autoComplete="off"
+            style={{ flex: 1, minWidth: 0, height: '100%', padding: 0, background: 'transparent', border: 'none', borderRadius: 0, outline: 'none', boxShadow: 'none', color: c.text, fontSize: 16, fontFamily: 'inherit' }}
+          />
+        </label>
+        <div style={{ overflowY: 'auto', flex: 1, margin: '0 -18px', padding: '0 18px max(22px, env(safe-area-inset-bottom))' }}>
+          <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 18, overflow: 'hidden' }}>
+            {filtered.map((t, i) => (
+              <button key={t} onClick={() => { onSelect(t); onClose() }}
+                style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 64, boxSizing: 'border-box', padding: '10px 16px', background: t === current ? c.blueDim : 'transparent', border: 'none', borderTop: i ? `1px solid ${c.bdr}` : 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', WebkitTapHighlightColor: 'transparent' }}>
+                <TokenLogo symbol={t} size={40} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 16, fontWeight: 700, lineHeight: 1.3, color: t === current ? c.blue : c.text }}>{t}</span>
+                  <span style={{ display: 'block', fontSize: 13, lineHeight: 1.3, color: c.t2 }}>{TOKEN_META[t].label}</span>
+                </span>
+                {TOKEN_META[t].arcUnsupported && <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 600, color: '#B45309', background: 'rgba(245,158,11,0.14)', borderRadius: 10, padding: '3px 8px' }}>Not on Arc</span>}
+                {t === current && <CheckCircle size={18} color={c.blue} style={{ flexShrink: 0 }} />}
+              </button>
+            ))}
+            {filtered.length === 0 && <div style={{ padding: 20, textAlign: 'center', fontSize: 14, color: c.t2 }}>No tokens match your search.</div>}
           </div>
-        </div>
-        <div style={{ overflowY: 'auto', flex: 1 }}>
-          {filtered.map(t => (
-            <button key={t} onClick={() => { onSelect(t); onClose() }}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '10px 16px', background: t === current ? c.blueDim : 'transparent', border: 'none', cursor: 'pointer', borderBottom: `1px solid ${c.bdr}`, transition: 'background 0.1s' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <TokenLogo symbol={t} size={34} />
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: t === current ? c.blue : c.text }}>{t}</div>
-                  <div style={{ fontSize: 11, color: c.t3 }}>
-                    {TOKEN_META[t].label}
-                    {TOKEN_META[t].arcUnsupported && <span style={{ marginLeft: 5, fontSize: 10, color: '#F59E0B', fontWeight: 600 }}>· Not on Arc</span>}
-                  </div>
-                </div>
-              </div>
-              {t === current && <CheckCircle size={14} color={c.blue} />}
-            </button>
-          ))}
         </div>
       </div>
     </div>
