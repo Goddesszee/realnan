@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { callCustomer, type NairaStatus } from '../../lib/proxim-customer'
 import { clearCodeSession, loadCodeSession, saveCodeSession } from '../../lib/kyc-draft'
+import { notifyNairaReady } from '../../lib/notify'
 import { BDR, BLUE, Btn, Card, Err, F, GREEN, Line, T2, T3, errText, field, label } from './ui'
 
 export function NairaAccount({ address, onChanged }: { address: string; onChanged?: () => void }) {
@@ -35,9 +36,11 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
     await callCustomer(address, 'naira-kyc-otp', { otp, sessionId })
     setSessionId(''); setOtp(''); clearCodeSession(address)
     await callCustomer(address, 'naira-account')
+    await announce()
     await load(); onChanged?.()
   })
-  const makeAccount = () => run(async () => { await callCustomer(address, 'naira-account'); await load(); onChanged?.() })
+  const announce = async () => { const s = await callCustomer<NairaStatus>(address, 'naira-status').catch(() => null); if (s?.virtualAccount) notifyNairaReady(s.virtualAccount) }
+  const makeAccount = () => run(async () => { await callCustomer(address, 'naira-account'); await announce(); await load(); onChanged?.() })
 
   const va = st?.virtualAccount
   const verified = !!st?.verified || /^(verified|approved|completed)$/i.test(st?.kycStatus ?? '')

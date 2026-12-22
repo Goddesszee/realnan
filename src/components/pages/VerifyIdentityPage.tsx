@@ -12,6 +12,7 @@ import { PickerField } from '../cards/PickerField'
 import { dialCode, fullPhone } from '../../lib/countries'
 import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
 import { clearDraft, loadDraft, loadDraftFile, saveDraft, saveDraftFile } from '../../lib/kyc-draft'
+import { notifyIdentityApproved, notifyIdentitySent } from '../../lib/notify'
 
 const MAX_BYTES = 3 * 1024 * 1024
 const ID_TYPES = [['passport', 'Passport'], ['national_id', 'National ID'], ['drivers_license', "Driver's licence"]] as const
@@ -105,6 +106,7 @@ export function VerifyIdentityPage() {
   const status = String(st?.kyc?.status ?? 'none').toLowerCase()
   const approved = /approved|verified|active/.test(status)
   const rejected = /reject|declin|fail/.test(status)
+  useEffect(() => { if (approved && address) notifyIdentityApproved(address) }, [approved, address])
   // Any status other than "none", approved or rejected means Proxim already has this person's check, so never register them again.
   const waiting = !/^(none|not_started|)$/.test(status) && !approved && !rejected
   const missing = (st?.kyc?.onboardingProgress?.missingDocuments ?? []).map(m => ({ name: m, key: m.toLowerCase().replace(/[\s-]+/g, '_') }))
@@ -154,6 +156,7 @@ export function VerifyIdentityPage() {
         throw e
       }
       await clearDraft(address)
+      notifyIdentitySent()
       await load()
     } catch (e) { setError(errText(e)) }
     setBusy(false)

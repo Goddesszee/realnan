@@ -539,9 +539,9 @@ export const useAppStore = create<AppState>()(
             const ok = item.status !== 'failed'
             get().addLocalNotification({
               type: 'payment',
-              title: ok ? `USDC ${v}` : 'Transaction failed',
+              title: ok ? (item.type === 'sent' ? 'Payment sent' : `USDC ${v}`) : 'Transaction failed',
               body: ok
-                ? `You ${v} ${amt.toFixed(2)} USDC${item.counterparty ? ` ${item.type === 'sent' ? 'to' : 'with'} ${item.counterparty}` : ''}.`
+                ? `Amount: ${amt.toFixed(2)} USDC${item.counterparty ? `\n${item.type === 'sent' ? 'To' : 'With'}: ${item.counterparty}` : ''}${item.description ? `\nDetails: ${item.description}` : ''}`
                 : (item.description || 'Your transaction did not go through.'),
             })
           }

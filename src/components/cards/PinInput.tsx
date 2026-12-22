@@ -51,7 +51,7 @@ export function PinInput({ value, onChange, label, kind = 'current', autoFocus, 
           })}
         </div>
         <input
-          ref={ref} id={id} value={value} autoFocus={autoFocus}
+          ref={ref} id={id} data-pin value={value} autoFocus={autoFocus}
           onChange={e => onChange(e.target.value.replace(/\D/g, '').slice(0, PIN_LENGTH))}
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
           type="password" inputMode="numeric" pattern="[0-9]*" maxLength={PIN_LENGTH}

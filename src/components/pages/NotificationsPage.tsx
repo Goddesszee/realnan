@@ -111,7 +111,7 @@ export function NotificationsPage() {
                   </div>
                   <span style={{ fontSize: 12, color: 'var(--nan-text3)', whiteSpace: 'nowrap', flexShrink: 0 }}>{timeAgo(n.createdAt)}</span>
                 </div>
-                <div style={{ fontSize: 14, color: 'var(--nan-text2)', lineHeight: 1.4, marginTop: 2 }}>{n.body}</div>
+                <div style={{ fontSize: 14, color: 'var(--nan-text2)', lineHeight: 1.5, marginTop: 3, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{n.body}</div>
                 {(n.type === 'invoice_paid' || n.type === 'invoice_claimed') && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600 }}>
                     View invoice <ChevronRight size={12} />

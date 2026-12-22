@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { callCustomer, type GlobalAccount } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
 import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
+import { notifyAccountReady } from '../../lib/notify'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
 
 const MAX_BYTES = 3 * 1024 * 1024
@@ -53,7 +54,14 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
 
   const openAccount = async (cur: string) => {
     setBusy(true); setError('')
-    try { await callCustomer(address, 'global-account-open', { currency: cur }); await load(); onChanged?.() } catch (e) { setError(errText(e)) }
+    try {
+      await callCustomer(address, 'global-account-open', { currency: cur })
+      // Tell the person, with the bank details, once the account is there.
+      const fresh = await callCustomer<GlobalStatus>(address, 'global-status').catch(() => null)
+      const made = (fresh?.accounts ?? []).find(a => String(a.currency).toUpperCase() === cur)
+      if (made) notifyAccountReady(made)
+      await load(); onChanged?.()
+    } catch (e) { setError(errText(e)) }
     setBusy(false)
   }
   const wantCur = (currency ?? '').toUpperCase()

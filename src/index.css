@@ -2007,3 +2007,29 @@ input[style*="fontSize:2"] {
 /* Form boxes: a soft blue ring when focused, so each box feels alive and clear. */
 .nan-fld { transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; outline: none; }
 .nan-fld:focus, .nan-fld:focus-visible { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 4px rgba(22,119,255,0.14); }
+
+/* ── Soft rounded fields everywhere ──
+   Same look as the rest of the app's friendly forms: filled, no hard border, a clear blue ring on focus.
+   Left alone on purpose: PIN boxes (data-pin), checkboxes, radios, sliders, files, and fields that draw their own
+   borderless or transparent look inside another control (big amount fields, search rows). */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([data-pin]):not(.amt-input):not(.swap-input):not([style*="background: transparent"]):not([style*="background: none"]):not([style*="border: none"]):not([style*="border:none"]),
+textarea:not([style*="background: transparent"]):not([style*="border: none"]),
+select:not([style*="background: transparent"]):not([style*="border: none"]) {
+  border-radius: 16px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--nan-surface2) !important;
+  box-shadow: none !important;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([data-pin]):not(.amt-input):not(.swap-input):not([style*="background: transparent"]):not([style*="background: none"]):not([style*="border: none"]):not([style*="border:none"]),
+select:not([style*="background: transparent"]):not([style*="border: none"]) {
+  min-height: 50px;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([data-pin]):not(.amt-input):not(.swap-input):not([style*="background: transparent"]):not([style*="border: none"]):focus,
+textarea:not([style*="background: transparent"]):not([style*="border: none"]):focus,
+select:not([style*="background: transparent"]):not([style*="border: none"]):focus {
+  border-color: var(--nan-blue) !important;
+  box-shadow: 0 0 0 4px rgba(22, 119, 255, 0.14) !important;
+  outline: none;
+}
+input:not([data-pin])::placeholder, textarea::placeholder { color: var(--nan-text3); opacity: 0.85; }

@@ -339,11 +339,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Issuing the account is idempotent per person on Proxim's side, so each try gets its own request key: a fixed key would replay
         // an earlier failure forever. Right after the BVN check Proxim's bank partner can need a moment to know the customer, so retry briefly.
         let last: unknown
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 2; i++) {
           try { return res.status(200).json(await post('/naira/virtual-account', { userId: uid }, `va_nan_${uid}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_'))) } catch (e) {
             last = e
-            if (!(e instanceof ProximError) || e.status !== 404 || !/customer not found/i.test(e.message) || i === 2) break
-            await new Promise(r => setTimeout(r, 2000))
+            if (!(e instanceof ProximError) || e.status !== 404 || !/customer not found/i.test(e.message) || i === 1) break
+            await new Promise(r => setTimeout(r, 1000))
           }
         }
         // The naira partner does not know this customer. A person with an approved global identity check can get their NGN account through
@@ -353,6 +353,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             const kyc = await get<{ status?: string }>(`/global/kyc/${uid}`)
             if (/approved|verified|active/i.test(String(kyc.status ?? ''))) return res.status(200).json(await post('/global/accounts', { userId: uid, currency: 'NGN' }))
           } catch { /* fall through to the original message */ }
+          // Still no account: say so plainly. The other currencies do not depend on this.
+          console.warn(`[proxim-customer] naira account not created: ${(last as ProximError).message.slice(0, 200)}`)
+          return fail(res, 503, 'naira_account_pending', 'Your naira account number is not ready yet. Our bank partner is still setting it up. Your other currency accounts are not affected. Please try again later.')
         }
         throw last
       }
