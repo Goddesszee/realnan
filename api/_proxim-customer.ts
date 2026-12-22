@@ -360,8 +360,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           })
         const byCurrency: Record<string, number> = {}
         for (const a of acc?.global ?? []) { const code = String(a.currency); if (typeof a.balance === 'number' && byCurrency[code] === undefined) byCurrency[code] = a.balance }
-        // The naira account's own figure wins over a global NGN entry, so one account is never counted twice.
-        if (typeof acc?.naira?.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
+        // What each active account really holds comes from its statement for this month (Proxim lists amounts in the smallest unit, so 490000
+        // is 4,900.00). The statement carries any earlier balance forward, so its closing figure is the balance now.
+        const codes = [...new Set((acc?.global ?? []).filter(a => !/pend/i.test(String(a.status ?? ''))).map(a => String(a.currency)))].filter(c => /^[A-Z]{3}$/.test(c)).slice(0, 8)
+        const today = new Date()
+        await Promise.all(codes.map(async code => {
+          const st = await get<{ statement?: { balances?: { closing_balance?: number } } }>(`/global/accounts/${gid}/statements?currency=${code}&year=${today.getUTCFullYear()}&month=${today.getUTCMonth() + 1}`).catch(() => null)
+          const v = Number(st?.statement?.balances?.closing_balance)
+          if (st && Number.isFinite(v)) byCurrency[code] = v / 100
+        }))
+        // The dedicated naira account's own figure is used only when no statement gave one, so one account is never counted twice.
+        if (byCurrency.NGN === undefined && typeof acc?.naira?.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
         // Every dollar Proxim lists for the account: the reported total, or the parts added up if that is larger. Euro coin is sent apart.
         const usdc = Math.max(Number(r.totalUsdc ?? 0), Number(r.arcUsdc ?? 0) + Number(r.solanaSplUsdc ?? 0) + Number(r.pendingBridgeUsdc ?? 0))
         return res.status(200).json({ success: true, arcUsdc: usdc, eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency })

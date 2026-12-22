@@ -130,6 +130,8 @@ export function HomePage() {
   // The dollar bank balance and the per-account figures describe the same money, so the larger one counts, never both added.
   const eurcUsd = eurPerUsd ? prox.balanceEurc / eurPerUsd : 0
   const bankUsd = Math.max((prox.balanceUsd ?? 0) + eurcUsd, heldUsd)
+  // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else (naira) the dollar balance in naira.
+  const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
 
   const walletUsdNum = Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
@@ -239,7 +241,7 @@ export function HomePage() {
     portfolio.networks.flatMap(n => n.positions.filter(p => p.symbol === sym))
 
   const onBank = bank !== 'wallet'
-  const bankAcct = onBank ? prox.byCode[bank] : undefined
+  const bankAcct = onBank ? banks[bank] : undefined
   const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   // A bank tab shows that currency's balance, or zero when there is nothing yet. Account numbers live under Add money, Bank transfer.
   const bankSymbol = currencySymbol(bank) || `${bank} `
@@ -248,7 +250,7 @@ export function HomePage() {
   const strip = [
     { id: 'wallet', label: 'Unified' },
     // Only the fiat currencies the person actually holds. The rest are opened from Add money, then Bank transfer.
-    ...BANK_CURRENCIES.filter(code => !!prox.byCode[code]).map(code => ({ id: code, label: code, flag: currencyFlag(code) })),
+    ...BANK_CURRENCIES.filter(code => !!banks[code]).map(code => ({ id: code, label: code, flag: currencyFlag(code) })),
   ]
 
   return (
@@ -323,7 +325,7 @@ export function HomePage() {
           {addBank ? (
             <>
               <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
-                <BankAccountsList C={C} byCode={prox.byCode} onChanged={prox.reload} verified={prox.verified} onOpen={setAcctDetail} />
+                <BankAccountsList C={C} byCode={banks} onChanged={prox.reload} verified={prox.verified} onOpen={setAcctDetail} />
               </div>
               {nairaRampVisible() && (
                 <button onClick={() => { setAddBank(false); setAddMoneyOpen(false); setActiveView('naira-in') }} className="nan-home-hit" style={{ width: '100%', marginTop: 12, minHeight: 48, borderRadius: 16, border: `1px solid ${C.bdr}`, background: C.surf, color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600 }}>
@@ -349,7 +351,7 @@ export function HomePage() {
             C={C}
             hidden={hidden}
             isLoading={portfolio.isLoading}
-            byCode={prox.byCode}
+            byCode={banks}
             verified={prox.verified}
             onOpenAccount={setAcctDetail}
             stables={[
@@ -376,7 +378,7 @@ export function HomePage() {
 
       {acctDetail && (
         <Sheet title={`${acctDetail} account`} onClose={() => setAcctDetail(null)} zIndex={1100}>
-          <BankAccountDetail C={C} code={acctDetail} acct={prox.byCode[acctDetail]} unavailable={!prox.byCode[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} />
+          <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} />
         </Sheet>
       )}
 

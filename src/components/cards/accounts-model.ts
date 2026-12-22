@@ -22,10 +22,10 @@ export function buildAccounts(naira: NairaStatus | null, global: GlobalAccount[]
       code, title: TITLES[code] ?? code, balance: typeof a.balance === 'number' ? a.balance : undefined, pending: pending || undefined,
       rows: rows([['Bank', a.bankName], ['Name', a.beneficiaryName], ['Account number', a.accountNumber], ['Routing number', a.routingNumber], ['Sort code', a.sortCode], ['IBAN', a.iban], ['SWIFT / BIC', a.swiftCode], ...(a.extra ?? []).map(([k, v]): [string, string] => [k, v]), ...(pending ? [['Status', 'Being set up by the bank. The details appear here once it is ready.'] as [string, string]] : [])]),
     }
-    // Two accounts for one currency (for example the naira account and a second NGN one): keep the one that has real details.
+    // Two accounts for one currency (for example the naira account and a second NGN one): an account with details replaces one without, and an empty one never replaces one with details.
     const at = out.findIndex(o => o.code === code)
     if (at === -1) out.push(entry)
-    else if (out[at].pending && !entry.pending) out[at] = entry
+    else if (hasDetails || out[at].pending) out[at] = entry
   }
   return out
 }
