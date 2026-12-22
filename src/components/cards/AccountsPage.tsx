@@ -99,7 +99,7 @@ export function AccountsPage() {
       {/* Below the header: set-up steps until every account exists */}
       <div style={{ padding: '18px 16px 110px', color: C.text }}>
         {state === 'loading' && <div style={{ display: 'flex', justifyContent: 'center', padding: 30 }}><Loader2 size={22} color={C.t3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
-        {state === 'off' && <div style={{ fontSize: 14, color: C.t2 }}>Launching soon.</div>}
+        {state === 'off' && <div style={{ fontSize: 14, color: C.t2 }}>Not available right now.</div>}
         {state === 'locked' && <Err text="This wallet was set up on another device. Open this page there." />}
         {error && <Err text={error} />}
         {!address && state !== 'loading' && <Err text="Sign in to use accounts." />}

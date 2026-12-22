@@ -7,8 +7,10 @@ const fakeKv = {
   set: async (k: string, v: unknown) => { store.set(k, v); return 'OK' },
   incr: async (k: string) => { const n = Number(store.get(k) ?? 0) + 1; store.set(k, n); return n },
   expire: async () => 1,
+  incrbyfloat: async (k: string, v: number) => { const n = Number(store.get(k) ?? 0) + v; store.set(k, n); return n },
   lpush: async () => 1,
   ltrim: async () => 'OK',
+  lrange: async () => [],
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
 
@@ -20,7 +22,7 @@ let statusWord = 'pending'
 
 beforeEach(() => {
   store.clear(); upstream = []; statusWord = 'pending'
-  process.env.PROXIM_API_KEY = 'prx_test_abc123'
+  process.env.PROXIM_API_KEY = 'prx_live_abc123'
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     upstream.push(`${init?.method ?? 'GET'} ${url}`)
     const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } })

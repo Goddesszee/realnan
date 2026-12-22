@@ -34,7 +34,7 @@ export async function runFundsChecks(): Promise<Row[]> {
   const off = await get('/api/naira-ramp?action=status')
   const env = text(off.body.environment, 'none')
   if (!off.ok) add('Bank payouts (off-ramp)', 'fail', `The payout service did not answer (HTTP ${off.status}).`)
-  else if (off.body.configured !== true) add('Bank payouts (off-ramp)', 'fail', 'PROXIM_API_KEY is not set on the server, so payouts run as a demo.')
+  else if (off.body.configured !== true) add('Bank payouts (off-ramp)', 'fail', 'PROXIM_API_KEY is not set on the server, so bank payouts are off.')
   else add('Bank payouts (off-ramp)', env === 'live' ? 'pass' : 'warn', env === 'live' ? `Live. Minimum ₦${fmt(num(off.body.minNgn))}, up to ${fmt(num(off.body.maxUsdc))} USDC each.` : 'Sandbox key: no real money moves. Use a prx_live_ key to go live.')
 
   const on = await get('/api/proxim-onramp?action=status')

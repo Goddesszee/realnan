@@ -34,7 +34,6 @@ export function SendAbroadPage() {
   const setActiveView = useAppStore(s => s.setActiveView)
   const [list, setList] = useState<PayoutCurrency[] | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [test, setTest] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
   const [stage, setStage] = useState<Stage>('pick')
   const [search, setSearch] = useState('')
@@ -71,7 +70,6 @@ export function SendAbroadPage() {
     callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
       .then(g => { if (on) setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0) })
       .catch(() => undefined)
-    callCustomer<{ environment?: string }>(address, 'me').then(me => { if (on) setTest(me.environment === 'test') }).catch(() => undefined)
     const t = setTimeout(refreshBalance, 0)
     return () => { on = false; clearTimeout(t) }
   }, [state, address, refreshBalance])
@@ -107,8 +105,7 @@ export function SendAbroadPage() {
   const amountOk = /^\d{1,9}(\.\d{1,2})?$/.test(amount) && Number(amount) > 0
   const missing = (rail?.fields ?? []).some(f => f.required && !values[f.key]?.trim())
   const total = quote?.totalDebitUsd ?? 0
-  // In test mode nothing real moves, so an empty test wallet must not block a trial payment.
-  const short = !test && balance !== null && quote !== null && balance < total
+  const short = balance !== null && quote !== null && balance < total
 
   const getQuote = async () => {
     if (!cur || !rail) return
@@ -148,7 +145,7 @@ export function SendAbroadPage() {
   )
 
   if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>
-  if (state === 'off') return <div style={{ fontFamily: F, fontSize: 14, color: T2 }}>Sending abroad is launching soon.</div>
+  if (state === 'off') return <div style={{ fontFamily: F, fontSize: 14, color: T2 }}>Sending abroad is not available right now.</div>
   if (!address) return <Err text="Sign in to send money abroad." />
   if (state === 'locked') return <Err text="This wallet was set up on another device. Open this page there." />
   if (state === 'setup') return <div style={{ fontFamily: F }}>{setupError && <Err text={setupError} />}<Setup address={address} onDone={a => ready(a)} /></div>
@@ -157,11 +154,6 @@ export function SendAbroadPage() {
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
       <AccountSwitch kind={kind} onChange={setKind} />
-      {test && (
-        <div role="status" style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 12, background: 'rgba(245,158,11,0.12)', color: T2, fontSize: 13, lineHeight: 1.45 }}>
-          Test mode: payments here are simulated. No real money moves.
-        </div>
-      )}
       {verified === false && stage !== 'status' && (
         <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: 'rgba(22,119,255,0.08)', display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ flex: 1, fontSize: 13.5, lineHeight: 1.4, color: T2 }}>Verify your identity once to send money abroad.</span>
@@ -290,7 +282,7 @@ export function SendAbroadPage() {
 
       {fundOpen && (
         <Sheet title="Add USDC to payout wallet" onClose={() => setFundOpen(false)}>
-          <FundSheet arc={arc} test={test} onDone={() => { setFundOpen(false); setTimeout(refreshBalance, 4000) }} />
+          <FundSheet arc={arc} onDone={() => { setFundOpen(false); setTimeout(refreshBalance, 4000) }} />
         </Sheet>
       )}
     </div>

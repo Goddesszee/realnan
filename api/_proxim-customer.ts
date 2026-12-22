@@ -10,7 +10,7 @@
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
-import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
+import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
@@ -118,6 +118,22 @@ function normaliseKyc(raw: unknown): Record<string, unknown> {
   const named = [raw.status, raw.kycStatus, raw.kyc_status, raw.state, raw.verificationStatus, raw.onboardingStatus, nested.status, prog.status].find((v): v is string => typeof v === 'string' && v.trim() !== '')
   const hasDetails = Object.keys(raw).some(k => k !== 'success' && k !== 'userId')
   return { ...raw, ...(Object.keys(prog).length ? { onboardingProgress: prog } : {}), status: named ?? (hasDetails ? 'submitted' : 'none') }
+}
+/**
+ * The money held in each currency, from a balance reply's `fiatBalances`. Proxim's own web app reads it as a list of { currency, available } in the
+ * currency's own units (it shows `available` as the amount and compares the naira one with the naira the person types). A map of code to number is
+ * read the same way. Anything else gives nothing, so a surprise shape never produces a made-up figure.
+ */
+export function readFiatBalances(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {}
+  const put = (code: unknown, v: unknown) => {
+    const c = typeof code === 'string' ? code.trim().toUpperCase() : ''
+    const n = isObj(v) ? Number(v.available) : Number(v)
+    if (/^[A-Z]{3}$/.test(c) && Number.isFinite(n) && n >= 0 && out[c] === undefined) out[c] = n
+  }
+  if (Array.isArray(raw)) for (const e of raw) { if (isObj(e)) put(e.currency, e.available) }
+  else if (isObj(raw)) for (const [k, v] of Object.entries(raw)) put(k, v)
+  return out
 }
 /** The Arc address, wherever the reply keeps it. */
 function readArc(r: Record<string, unknown>): string | null {
@@ -283,8 +299,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   // Which of the person's two accounts this call is for. Anything but "business" is personal, so older clients keep working.
   const kind: Kind = b.accountKind === 'business' ? 'business' : 'personal'
 
-  if (action === 'status') return res.status(200).json({ success: true, configured: proximConfigured(), environment: proximEnvironment() })
-  if (!proximConfigured()) return fail(res, 503, 'not_configured', 'This feature is launching soon.')
+  if (action === 'status') {
+    // Says why when it is off, so a missing key or missing storage on the server is named instead of looking like a broken app.
+    const reason = !proximConfigured() ? 'no_key' : !getRedis() ? 'no_storage' : undefined
+    return res.status(200).json({ success: true, configured: !reason, reason, environment: proximEnvironment() })
+  }
+  if (!proximConfigured()) return fail(res, 503, 'not_configured', 'This feature is not available right now. Please try again later.')
   const kv = getRedis()
   if (!kv) return fail(res, 503, 'storage_not_configured', 'This feature is temporarily unavailable. Please try again later.')
   if (!ADDR.test(address)) return fail(res, 400, 'bad_address', 'We could not find your wallet address. Please sign in again.')
@@ -363,7 +383,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'balance': {
         // Read the account the deposits actually land in: for a wallet using the owner's business account (accounts pulled from it), that is the
         // business account, the same one cards and payouts already use. Reading the wallet's own empty account here showed zero.
-        type Bal = { totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number; nairaVaBalanceNgn?: number; onchainUsdc?: number }
+        type Bal = { totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number; nairaVaBalanceNgn?: number; onchainUsdc?: number; fiatBalances?: unknown }
         const r = await get<Bal>(`/wallets/${gid}/balance`)
         // Proxim's newer balance reply names the on-chain dollars `onchainUsdc` (older replies say `arcUsdc` and `totalUsdc`). Read either, so a
         // change of spelling never turns a real balance into $0.
@@ -421,6 +441,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Proxim's own one-call balance also reports the naira held in the dedicated naira account (`nairaVaBalanceNgn`). It fills the naira figure
         // only when the account reads above gave none, so one account is never counted twice. (`fiatBalances`, the other held currencies, is not
         // used yet: Proxim's docs do not say its unit, and statements already give those figures.)
+        // Proxim's balance reply lists what is held in each currency. It fills only the currencies the account reads and statements gave nothing for.
+        for (const [code, v] of Object.entries(readFiatBalances(r.fiatBalances))) if (byCurrency[code] === undefined) byCurrency[code] = v
         if (byCurrency.NGN === undefined && r.nairaVaBalanceNgn !== undefined && Number.isFinite(Number(r.nairaVaBalanceNgn)) && Number(r.nairaVaBalanceNgn) >= 0) byCurrency.NGN = Number(r.nairaVaBalanceNgn)
         // arcUsdc is the USDC that is on Arc now, which is what a payout, a card or a withdrawal can spend. Money still on Solana or on its way over
         // is reported apart so it is shown as arriving and never counted as spendable. If Proxim sent no Arc figure it is the total minus those two.

@@ -15,7 +15,7 @@ function mockProxim(transfer: { status: number; body: unknown }) {
     return json(404, {})
   }) as unknown as typeof fetch
 }
-beforeEach(() => { calls = []; process.env.PROXIM_API_KEY = 'prx_test_abc123' })
+beforeEach(() => { calls = []; process.env.PROXIM_API_KEY = 'prx_live_abc123' })
 afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY })
 
 const base = { address: '0x1111111111111111111111111111111111111111', userId: -104281, pin: '482910', institution: '058', account: '0123456789', bankName: 'GTBank', attempt: 'a1b2c3d4e5f60718' }

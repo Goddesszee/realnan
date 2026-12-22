@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { ShieldCheck, CreditCard, ChevronDown, ChevronUp, Landmark } from 'lucide-react'
-import { toast } from 'sonner'
+import { ShieldCheck, CreditCard, ChevronDown, ChevronUp } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, cardBox, shortName } from '../home/shared'
 import { useEscrow } from '../../hooks/useEscrow'
@@ -16,7 +15,6 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
   const setAuth = useAppStore(s => s.setAuth)
   const perUsd = useFxRate('NGN')
   const [cardOpen, setCardOpen] = useState(false)
-  const [bankSoon, setBankSoon] = useState(false)
   const usd = Number(sale.a)
   const usdText = usd.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   // Naira first: the seller's own naira price when they set one, otherwise today's rate.
@@ -77,20 +75,6 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
             </div>
           )}
         </>
-      )}
-
-      {escrowEnabled && (
-        <div style={{ marginTop: 12 }}>
-          <button
-            onClick={() => { setBankSoon(true); toast.info('Naira bank transfer is coming soon') }}
-            aria-describedby={bankSoon ? 'bank-soon' : undefined}
-            style={{ width: '100%', minHeight: 0, height: 46, borderRadius: 23, border: `1px solid ${C.bdr2}`, background: C.surf, color: C.text, fontFamily: F, fontSize: 14.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-          >
-            <Landmark size={17} /> Pay with naira bank transfer
-            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10, background: C.blueDim, color: C.blue }}>Soon</span>
-          </button>
-          {bankSoon && <div id="bank-soon" role="status" style={{ marginTop: 8, fontSize: 13, color: C.t2, lineHeight: 1.5, textAlign: 'center' }}>Naira bank transfer is coming soon. For now, pay with your NAN wallet or add money with your card.</div>}
-        </div>
       )}
     </section>
   )

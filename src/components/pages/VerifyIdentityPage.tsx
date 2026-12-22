@@ -178,7 +178,7 @@ export function VerifyIdentityPage() {
 
   const wrap = (children: ReactNode) => <div style={{ fontFamily: F, color: TEXT, paddingBottom: 8 }}>{children}</div>
   if (state === 'loading' || (state === 'ready' && st === null)) return wrap(<div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>)
-  if (state === 'off') return wrap(<Banner>Identity checks are launching soon.</Banner>)
+  if (state === 'off') return wrap(<Banner>Identity checks are not available right now.</Banner>)
   if (state === 'locked') return wrap(<Err text="This wallet was set up on another device. Open this page there." />)
   if (state === 'setup') return wrap(<>{setupError && <Err text={setupError} />}<Banner>First choose a <Hi>PIN</Hi> for your wallet. Then you can verify your identity.</Banner><Setup address={address} onDone={a => ready(a)} /></>)
 

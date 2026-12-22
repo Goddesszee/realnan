@@ -113,7 +113,6 @@ export function ProximAddMoney({ address, amountNgn, limits, onPaid }: { address
               </div>
             </div>
           )}
-          {order.sandbox && <div style={{ fontSize: 12, color: T3, marginTop: 10 }}>Test mode</div>}
         </div>
         {done && <button onClick={reset} style={primary()}>{order.phase === 'paid' ? 'Add more' : 'Start again'}</button>}
       </div>

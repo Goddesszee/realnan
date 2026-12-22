@@ -14,6 +14,8 @@ export function useCustomer() {
   const [state, setState] = useState<CustomerState>('loading')
   const [arc, setArc] = useState('')
   const [error, setError] = useState('')
+  /** Why the features are off, when the server says (a missing key or storage on the server). */
+  const [offReason, setOffReason] = useState('')
 
   let address = ''
   try { address = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
@@ -23,7 +25,7 @@ export function useCustomer() {
     if (!address) { setState('setup'); return }
     setState('loading')
     const s = await fetchCustomerStatus()
-    if (!s.configured) { setState('off'); return }
+    if (!s.configured) { setOffReason(s.reason ?? ''); setState('off'); return }
     if (!getToken(address)) { setState('setup'); return }
     try {
       const me = await callCustomer<{ arcAddress: string }>(address, 'me', { accountKind: kind })
@@ -37,5 +39,5 @@ export function useCustomer() {
   }, [address, kind])
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
 
-  return { address, kind, setKind, state, arc, error, ready: (a: string) => { setArc(a); setState('ready') } }
+  return { address, kind, setKind, state, offReason, arc, error, ready: (a: string) => { setArc(a); setState('ready') } }
 }

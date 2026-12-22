@@ -42,7 +42,7 @@ beforeEach(() => {
 afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY })
 
 function call(query: Record<string, string>, body?: unknown) {
-  const res = { code: 0, body: undefined as { error?: string; order?: { id: string; phase: string; receiveAddress: string; amountToTransfer: string; sandbox: boolean; network: string }; orders?: unknown[] } | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
+  const res = { code: 0, body: undefined as { error?: string; order?: { id: string; phase: string; receiveAddress: string; amountToTransfer: string; network: string }; orders?: unknown[] } | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
   const req = { query, body, method: body === undefined ? 'GET' : 'POST', headers: { 'x-forwarded-for': '9.9.9.9' } }
   return handleProximOfframp(req as never, res as never).then(() => res)
 }
@@ -68,7 +68,7 @@ describe('payout status', () => {
 
 const seed = (o: Record<string, unknown>) => {
   const order = { id: 'offramp_1', address: ME.toLowerCase(), status: 'processing', phase: 'processing', network: 'arc', receiveAddress: '', validUntil: '', amountToTransfer: '20.000000', amountUsdc: '20',
-    naira: '30200', rate: '1510', institution: '058', bankName: 'GTBank', accountLast4: '6789', accountName: 'Ada Okafor', paymentReference: null, sandbox: false, createdAt: 1, updatedAt: 1, ...o }
+    naira: '30200', rate: '1510', institution: '058', bankName: 'GTBank', accountLast4: '6789', accountName: 'Ada Okafor', paymentReference: null, createdAt: 1, updatedAt: 1, ...o }
   store.set('proxim:payout:offramp_1', JSON.stringify(order)); lists.set(`proxim:payout:wallet:${ME.toLowerCase()}`, ['offramp_1'])
 }
 

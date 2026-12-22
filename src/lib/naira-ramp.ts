@@ -1,7 +1,7 @@
 /**
  * Naira on/off-ramp switch.
  * The screens are visible to everyone. Until a payout partner is connected on the server they show a
- * preview and cannot move money; they start working on their own once PROXIM_API_KEY is set.
+ * unavailable message; they start working on their own once a live PROXIM_API_KEY is set.
  * To hide them again, set the Vercel env var VITE_NAIRA_RAMP=off (or open the app with ?naira=0 on one device).
  */
 export function nairaRampVisible(): boolean {
@@ -16,13 +16,17 @@ export function nairaRampVisible(): boolean {
 
 export interface RampStatus { configured: boolean; minNgn: number; maxUsdc: number }
 
-/** Asks the server whether a ramp partner is connected. Failure means "not connected". */
+/** Asks the server whether the payout partner is connected. A slow or failed answer is tried again; only the server saying "off" counts as off. */
 export async function fetchRampStatus(): Promise<RampStatus> {
-  try {
-    const r = await fetch('/api/naira-ramp?action=status')
-    const j = await r.json() as { configured?: boolean; minNgn?: number; maxUsdc?: number }
-    return { configured: j.configured === true, minNgn: j.minNgn ?? 500, maxUsdc: j.maxUsdc ?? 50_000 }
-  } catch { return { configured: false, minNgn: 500, maxUsdc: 50_000 } }
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch('/api/naira-ramp?action=status')
+      const j = await r.json() as { configured?: boolean; minNgn?: number; maxUsdc?: number }
+      if (r.ok && typeof j.configured === 'boolean') return { configured: j.configured, minNgn: j.minNgn ?? 1000, maxUsdc: j.maxUsdc ?? 50_000 }
+    } catch { /* try again */ }
+    await new Promise(res => setTimeout(res, 400 * (i + 1)))
+  }
+  return { configured: true, minNgn: 1000, maxUsdc: 50_000 }
 }
 
 // ── "Send to bank": USDC in, naira in any Nigerian bank account out ───────────
@@ -48,8 +52,6 @@ export interface RampOrder {
   paymentReference: string | null
   /** "business" for a payout from the business account; absent for personal ones. */
   kind?: 'business'
-  /** True for a test order: the screen must not send any real USDC for it. */
-  sandbox?: boolean
   createdAt: number
   updatedAt: number
 }

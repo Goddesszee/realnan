@@ -15,7 +15,6 @@ export interface ProximOnrampOrder {
   accountNumber: string
   accountName: string
   expiresAt: string
-  sandbox: boolean
   createdAt: number
 }
 
@@ -36,12 +35,16 @@ async function call<T>(url: string, body?: unknown): Promise<T> {
   return j
 }
 
-/** Failure means "not connected": the screen stays in its preview mode. */
+/** A slow or failed answer is tried again; only the server saying "off" counts as off. */
 export async function fetchOnrampStatus(): Promise<ProximOnrampStatus> {
-  try {
-    const j = await call<{ configured?: boolean; minNgn?: number; maxNgn?: number; rate?: number | null }>('/api/proxim-onramp?action=status')
-    return { configured: j.configured === true, minNgn: j.minNgn ?? 1000, maxNgn: j.maxNgn ?? 500_000, rate: j.rate ?? null }
-  } catch { return { configured: false, minNgn: 1000, maxNgn: 500_000, rate: null } }
+  for (let i = 0; i < 3; i++) {
+    try {
+      const j = await call<{ configured?: boolean; minNgn?: number; maxNgn?: number; rate?: number | null }>('/api/proxim-onramp?action=status')
+      if (typeof j.configured === 'boolean') return { configured: j.configured, minNgn: j.minNgn ?? 1000, maxNgn: j.maxNgn ?? 500_000, rate: j.rate ?? null }
+    } catch { /* try again */ }
+    await new Promise(res => setTimeout(res, 400 * (i + 1)))
+  }
+  return { configured: true, minNgn: 1000, maxNgn: 500_000, rate: null }
 }
 
 import { callCustomer } from './proxim-customer'

@@ -9,6 +9,7 @@
  */
 import { normalizeCorridors } from '../src/lib/proxim-payouts'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from '../api/_proxim'
+import { describeShape } from '../api/_proxim-global'
 
 type Row = { name: string; ok: boolean; note: string }
 const rows: Row[] = []
@@ -53,6 +54,11 @@ if (proximConfigured()) {
   await probe('Scope: wallets', '/wallets/0/balance')
   await probe('Scope: naira on/off-ramp', '/offramp/rates')
   await probe('Scope: global payouts', '/global/corridors')
+  // The real shape of a balance reply, so nothing has to be guessed: field names and types only, long digit strings hidden.
+  await check('Balance reply fields (wallets/me/balance)', async () => {
+    const d = (await proximRequest<Record<string, unknown>>('/wallets/me/balance')).data
+    return describeShape(d).join('; ').slice(0, 600)
+  })
   await check('Off-ramp: live USDC to NGN rate', async () => { await proximRequest('/offramp/rates'); return '' })
   await check('Naira banks list (bank picker)', async () => {
     const d = (await proximRequest<{ banks?: unknown[] }>('/naira/banks?search=gt')).data

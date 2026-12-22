@@ -3,7 +3,6 @@
  * account number or a one-time bank transfer for an exact amount, and Send to bank pays out of the same balance.
  */
 import { useEffect, useState } from 'react'
-import { fetchCustomerStatus } from '../../lib/proxim-customer'
 import { FundSheet } from '../cards/WalletSheets'
 import { useFxRate } from '../../lib/display-currency'
 import { fetchOnrampStatus, type ProximOnrampStatus } from '../../lib/proxim-onramp'
@@ -27,19 +26,12 @@ function AddMoney({ address, arc }: { address: string; arc: string }) {
   const [limits, setLimits] = useState<ProximOnrampStatus | null>(null)
   const [amount, setAmount] = useState('')
   const [fromWallet, setFromWallet] = useState(false)
-  const [test, setTest] = useState(false)
-  useEffect(() => { let live = true; void fetchCustomerStatus().then(s => { if (live) setTest(s.environment === 'test') }); return () => { live = false } }, [])
   useEffect(() => { let live = true; void fetchOnrampStatus().then(s => { if (live) setLimits(s) }); return () => { live = false } }, [])
 
   const n = parseFloat(amount) || 0
   const usdRate = limits?.rate ?? rate
   return (
     <>
-      {test && (
-        <div role="status" style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 12, background: 'rgba(245,158,11,0.12)', color: T2, fontSize: 13, lineHeight: 1.45, fontFamily: F }}>
-          Test mode: the payment partner is on a test key, so account numbers and payments here are simulated and no real money moves. Switch the server to the live key to take real deposits.
-        </div>
-      )}
       <NanBalanceCard balance={balance} />
 
       <div style={{ ...label, margin: '4px 2px 8px' }}>Your naira account number</div>
@@ -61,13 +53,13 @@ function AddMoney({ address, arc }: { address: string; arc: string }) {
       </Card>
       {limits?.configured
         ? <ProximAddMoney address={address} amountNgn={n} limits={limits} onPaid={balance.reload} />
-        : <div style={{ fontFamily: F, fontSize: 14, color: T2, textAlign: 'center', padding: 10 }}>{limits === null ? 'Checking…' : 'Naira bank transfer is launching soon.'}</div>}
+        : <div style={{ fontFamily: F, fontSize: 14, color: T2, textAlign: 'center', padding: 10 }}>{limits === null ? 'Checking…' : 'Naira bank transfer is not available right now.'}</div>}
 
       <div style={{ ...label, margin: '18px 2px 8px' }}>Or add from your wallet</div>
       <Card>
         <div style={{ fontFamily: F, fontSize: 13, color: T2, marginBottom: 10 }}>Send USDC from your own wallet. It is added to your NAN balance, ready for bank payouts.</div>
         {fromWallet
-          ? <FundSheet arc={arc} test={test} onDone={() => { setFromWallet(false); setTimeout(balance.reload, 4000) }} />
+          ? <FundSheet arc={arc} onDone={() => { setFromWallet(false); setTimeout(balance.reload, 4000) }} />
           : <button onClick={() => setFromWallet(true)} style={{ width: '100%', height: 46, borderRadius: 14, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Add USDC from my wallet</button>}
       </Card>
     </>

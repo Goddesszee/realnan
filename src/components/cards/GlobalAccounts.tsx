@@ -19,7 +19,7 @@ const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
   r.readAsDataURL(file)
 })
 
-export function GlobalAccounts({ address, currency, onChanged }: { address: string; /** The currency page this is shown on, so the right account can be opened. */ currency?: string; onChanged?: () => void }) {
+export function GlobalAccounts({ address, currency, onChanged, compact }: { address: string; /** The currency page this is shown on, so the right account can be opened. */ currency?: string; onChanged?: () => void; /** On money screens: a short note and a link instead of the whole business check form. */ compact?: boolean }) {
   const [st, setSt] = useState<GlobalStatus | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -74,6 +74,14 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const wantCur = (currency ?? '').toUpperCase()
   const hasCur = (st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === wantCur)
 
+  if (business && compact && st !== null && !approved && !waiting) {
+    return (
+      <Card>
+        <div style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.45 }}>Verify your business once to get its naira account number. It takes a few minutes.</div>
+        <Btn onClick={() => useAppStore.getState().setActiveView('accounts')}>Verify my business</Btn>
+      </Card>
+    )
+  }
   if (business && st !== null && !approved && !waiting) return <><BusinessKyb address={address} onSubmitted={() => { void load(); onChanged?.() }} />{error && <Err text={error} />}</>
 
   return (

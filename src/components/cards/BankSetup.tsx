@@ -12,7 +12,7 @@ export function BankSetup({ code, onChanged }: { code: string; onChanged: () => 
 
   if (!address && state !== 'loading') return <Err text="Sign in to set up your accounts." />
   if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 20 }}><Loader2 size={20} color="var(--nan-text3)" style={{ animation: 'spin 1s linear infinite' }} /></div>
-  if (state === 'off') return <div style={{ fontSize: 14, color: T2, padding: '4px 0 8px' }}>Bank accounts are launching soon.</div>
+  if (state === 'off') return <div style={{ fontSize: 14, color: T2, padding: '4px 0 8px' }}>Bank accounts are not available right now.</div>
   if (state === 'locked') return <Err text="This wallet was set up on another device. Open this page there." />
 
   return (

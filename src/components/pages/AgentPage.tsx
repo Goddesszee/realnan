@@ -586,18 +586,20 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
 
     // Step 5 — execute via orchestrate()
     push({ label: `Executing ${svc.name}…`, status: 'running' })
-    let finalResult = `I searched for "${text}" using ${svc.name}. The service returned relevant results. To enable live results, add the ${svc.name} API key to your environment.`
+    // No made-up result: if the service gives nothing back, say so and record nothing as bought.
+    let finalResult = `${svc.name} did not return a result for "${text}". You were not charged.`
+    let delivered = false
     try {
       const orchResult = await orchestrate(text, policy, (update: OrchestrationUpdate) => {
         updateLast({ label: update.message, status: update.step === 'error' ? 'error' : 'running' })
       }, svc.service_id)
-      if (orchResult.result) finalResult = await resolveServiceSentinel(orchResult.result, text)
-    } catch { /* use default result */ }
+      if (orchResult.result) { finalResult = await resolveServiceSentinel(orchResult.result, text); delivered = true }
+    } catch { /* nothing came back: the message above stands */ }
 
-    updateLast({ label: 'Service complete', detail: finalResult.slice(0, 80), status: 'done' })
+    updateLast({ label: delivered ? 'Service complete' : 'No result', detail: finalResult.slice(0, 80), status: delivered ? 'done' : 'error' })
     const txRef = `nan-${Date.now().toString(36)}`
-    addExecutionLog({ taskId: `t-${Date.now()}`, userRequest: text, serviceId: svc.service_id, serviceName: svc.name, status: 'complete', cost: svc.price_usdc, result: finalResult })
-    if (svc.price_usdc > 0) {
+    addExecutionLog({ taskId: `t-${Date.now()}`, userRequest: text, serviceId: svc.service_id, serviceName: svc.name, status: delivered ? 'complete' : 'error', cost: delivered ? svc.price_usdc : 0, result: finalResult })
+    if (delivered && svc.price_usdc > 0) {
       addAgentSpend({ id: `spend-${Date.now()}`, service_id: svc.service_id, service_name: svc.name, amount_usdc: svc.price_usdc, txId: txRef, paid: true, timestamp: new Date().toISOString() })
       // Refresh agent wallet balance after a paid service call
       const { agentWallet: aw, setAgentWallet } = useAppStore.getState()

@@ -11,7 +11,7 @@ import { BDR, BLUE, Btn, Card, Err, F, GREEN, Line, T2, T3, errText, field, labe
 /** A person gets their naira account number with a BVN or NIN. A business gets its naira account after its business check, like its other accounts. */
 export function NairaAccount({ address, onChanged }: { address: string; onChanged?: () => void }) {
   const [kind] = useAccountKind(address)
-  return kind === 'business' ? <GlobalAccounts address={address} currency="NGN" onChanged={onChanged} /> : <PersonalNaira address={address} onChanged={onChanged} />
+  return kind === 'business' ? <GlobalAccounts address={address} currency="NGN" onChanged={onChanged} compact /> : <PersonalNaira address={address} onChanged={onChanged} />
 }
 
 function PersonalNaira({ address, onChanged }: { address: string; onChanged?: () => void }) {

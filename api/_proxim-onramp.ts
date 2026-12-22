@@ -11,7 +11,7 @@
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
-import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
+import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 
 const ORDER_ID = /^[A-Za-z0-9_:-]{1,128}$/
 const envNum = (name: string, fallback: number) => { const n = Number(process.env[name]); return Number.isFinite(n) && n > 0 ? n : fallback }
@@ -33,7 +33,6 @@ interface StoredOrder {
   expiresAt: string
   phase: OnrampPhase
   amountUsdc?: number
-  sandbox: boolean
   createdAt: number
   updatedAt: number
 }
@@ -64,15 +63,17 @@ async function allow(bucket: string, max: number, seconds: number): Promise<bool
 
 const publicOrder = (o: StoredOrder) => ({
   id: o.id, phase: o.phase, amountNgn: o.amountNgn, estimatedUsdc: o.estimatedUsdc, amountUsdc: o.amountUsdc, rate: o.rate,
-  bankName: o.bankName, accountNumber: o.accountNumber, accountName: o.accountName, expiresAt: o.expiresAt, sandbox: o.sandbox, createdAt: o.createdAt,
+  bankName: o.bankName, accountNumber: o.accountNumber, accountName: o.accountName, expiresAt: o.expiresAt, createdAt: o.createdAt,
 })
 
 async function loadOrder(id: string): Promise<StoredOrder | null> {
   const kv = getRedis(); if (!kv) return null
   const raw = await kv.get<StoredOrder | string>(`proxim:onramp:${id}`).catch(() => null)
   if (!raw) return null
-  if (typeof raw === 'string') { try { return JSON.parse(raw) as StoredOrder } catch { return null } }
-  return raw
+  let o: StoredOrder & { sandbox?: boolean }
+  if (typeof raw === 'string') { try { o = JSON.parse(raw) as StoredOrder } catch { return null } } else o = raw
+  // Orders kept from the old test key are not shown to anyone.
+  return o.sandbox === true ? null : o
 }
 
 /** Asks Proxim where an open order stands (with our own key) and saves the answer. Throws when Proxim cannot be reached. */
@@ -119,7 +120,7 @@ export async function createAccountOnramp(a: { address: string; userId: number |
   if (!(await allow(`acct:${String(a.userId)}`, 10, 3600))) return { ok: false, status: 429, code: 'rate_limited', error: 'Too many requests. Please try again later.' }
   try {
     const r = await proximRequest<{
-      orderId?: string; status?: string; estimatedUsdc?: number; rate?: number; sandbox?: boolean
+      orderId?: string; status?: string; estimatedUsdc?: number; rate?: number
       virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; amountNgn?: number; expiresAt?: string }
     }>('/onramp/bank-transfer', { method: 'POST', body: { userId: a.userId, amountNgn } })
     const d = r.data, va = d.virtualAccount
@@ -128,7 +129,7 @@ export async function createAccountOnramp(a: { address: string; userId: number |
     const order: StoredOrder = {
       id: d.orderId, address: a.address, amountNgn: Number(va.amountNgn) || amountNgn, estimatedUsdc: Number(d.estimatedUsdc) || 0, rate: Number(d.rate) || 0,
       bankName: va.bankName ?? '', accountNumber: va.accountNumber, accountName: va.accountName ?? '', expiresAt: va.expiresAt ?? '',
-      phase: phaseOf(d.status), sandbox: d.sandbox === true, createdAt: now, updatedAt: now,
+      phase: phaseOf(d.status), createdAt: now, updatedAt: now,
     }
     await kv.set(`proxim:onramp:${order.id}`, JSON.stringify(order), { ex: ORDER_TTL })
     return { ok: true, order: publicOrder(order) }
@@ -158,7 +159,7 @@ export async function handleProximOnramp(req: VercelRequest, res: VercelResponse
     return res.status(200).json({ success: true, configured: true, environment: proximEnvironment(), minNgn: MIN_NGN(), maxNgn: MAX_NGN(), rate })
   }
 
-  if (!proximConfigured()) return fail(res, 503, 'not_configured', 'Naira bank transfer is launching soon.')
+  if (!proximConfigured()) return fail(res, 503, 'not_configured', 'Naira bank transfer is not available right now. Please try again later.')
   const kv = getRedis()
   if (!kv) return fail(res, 503, 'storage_not_configured', 'Naira bank transfer is temporarily unavailable. Please try again later.')
 

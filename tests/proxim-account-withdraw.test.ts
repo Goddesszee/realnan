@@ -13,7 +13,7 @@ function mockProxim(withdraw: { status: number; body: unknown }) {
     return json(404, {})
   }) as unknown as typeof fetch
 }
-beforeEach(() => { calls = []; process.env.PROXIM_API_KEY = 'prx_test_abc123'; process.env.PROXIM_VA_WITHDRAW = 'on' })
+beforeEach(() => { calls = []; process.env.PROXIM_API_KEY = 'prx_live_abc123'; process.env.PROXIM_VA_WITHDRAW = 'on' })
 afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY; delete process.env.PROXIM_VA_WITHDRAW })
 
 // Each test gets its own attempt reference: tests in one process may share a fake store, and one attempt reaches Proxim only once.

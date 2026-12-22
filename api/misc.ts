@@ -170,8 +170,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   // ── naira-ramp: send USDC, the receiver gets naira in a Nigerian bank account ──
-  // Proxim pays the bank. Until PROXIM_API_KEY is set the status answer is "not configured" and
-  // the screens stay in demo mode. Logic lives in api/_proxim-offramp.ts.
+  // Proxim pays the bank. Until PROXIM_API_KEY is set the status answer is "not configured".
+  // Logic lives in api/_proxim-offramp.ts.
   if (route === 'naira-ramp') return handleProximOfframp(req, res)
 
   // ── proxim-onramp: add money with naira through Proxim (api/_proxim-onramp.ts) ──

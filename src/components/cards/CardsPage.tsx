@@ -33,7 +33,7 @@ export function CardsPage() {
           {state === 'locked' && <Err text="This wallet was set up on another device. Open this page there." />}
           {error && <Err text={error} />}
           {!address && <Err text="Sign in to use cards." />}
-          <LockedCards onStart={() => setSetupOpen(true)} label={state === 'off' ? 'Launching soon' : 'Get your card'} disabled={state !== 'setup' || !address} />
+          <LockedCards onStart={() => setSetupOpen(true)} label={state === 'off' ? 'Not available right now' : 'Get your card'} disabled={state !== 'setup' || !address} />
         </>
       )}
       {state === 'setup' && setupOpen && address && <Setup address={address} onDone={a => { setSetupOpen(false); ready(a) }} />}

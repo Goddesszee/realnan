@@ -9,7 +9,7 @@ import { attemptIsOpen, callCustomer, money, newAttemptId } from '../../lib/prox
 import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
 import { PinInput } from './PinInput'
 
-export function FundSheet({ arc, test, onDone }: { arc: string; test: boolean; onDone: () => void }) {
+export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) {
   const { address, chainId, connector } = useAccount()
   const { switchChainAsync } = useSwitchChain()
   const env: WagmiEnv = useMemo(() => ({ address, chainId, connector, switchChainAsync }), [address, chainId, connector, switchChainAsync])
@@ -18,7 +18,6 @@ export function FundSheet({ arc, test, onDone }: { arc: string; test: boolean; o
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
-  if (test) return <div style={{ fontSize: 14, color: T2 }}>Test mode: adding money is switched off.</div>
   if (!arc) return <div style={{ fontSize: 14, color: T2 }}>Your funding address is not ready yet. Close this and try again in a moment.</div>
   const go = async () => {
     setBusy(true); setError('')

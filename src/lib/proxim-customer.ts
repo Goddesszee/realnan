@@ -57,12 +57,27 @@ export async function callCustomer<T = Record<string, unknown>>(address: string,
   return j
 }
 
-export async function fetchCustomerStatus(): Promise<{ configured: boolean; environment: string }> {
-  try {
-    const r = await fetch('/api/proxim-customer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status' }) })
-    const j = await r.json() as { configured?: boolean; environment?: string }
-    return { configured: j.configured === true, environment: j.environment ?? 'none' }
-  } catch { return { configured: false, environment: 'none' } }
+export interface CustomerStatus { configured: boolean; environment: string; /** Why it is off, when the server says: "no_key" or "no_storage". Absent when it could not be reached. */ reason?: string; reachable: boolean }
+let statusCache: { at: number; value: CustomerStatus } | null = null
+/**
+ * Whether the payment features are switched on. One slow or failed answer must never read as "off": the check is tried up to three times, and a
+ * server that could not be reached at all is reported as `reachable: false` (the screens then let the person carry on and the real call decides).
+ */
+export async function fetchCustomerStatus(): Promise<CustomerStatus> {
+  if (statusCache && Date.now() - statusCache.at < 30_000 && statusCache.value.configured) return statusCache.value
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch('/api/proxim-customer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status' }) })
+      const j = await r.json() as { success?: boolean; configured?: boolean; environment?: string; reason?: string }
+      if (r.ok && typeof j.configured === 'boolean') {
+        const value: CustomerStatus = { configured: j.configured, environment: j.environment ?? 'none', reason: j.reason, reachable: true }
+        statusCache = { at: Date.now(), value }
+        return value
+      }
+    } catch { /* try again */ }
+    await new Promise(res => setTimeout(res, 400 * (i + 1)))
+  }
+  return { configured: true, environment: 'none', reachable: false }
 }
 
 /** Creates the Proxim wallet with the person's chosen PIN and keeps the device token. Returns the wallet's Arc address. */

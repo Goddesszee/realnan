@@ -98,7 +98,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
 
   const proximGate = (() => {
     if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>
-    if (state === 'off') return <div style={{ fontFamily: F, fontSize: 14, color: T2 }}>This is launching soon.</div>
+    if (state === 'off') return <div style={{ fontFamily: F, fontSize: 14, color: T2 }}>This is not available right now.</div>
     if (!address) return <Err text="Sign in to use other networks." />
     if (state === 'locked') return <Err text="This wallet was set up on another device. Open this page there." />
     if (state === 'setup') return <div style={{ fontFamily: F }}>{setupError && <Err text={setupError} />}<Setup address={address} onDone={a => ready(a)} /></div>

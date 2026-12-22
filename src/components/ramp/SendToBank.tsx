@@ -196,7 +196,7 @@ function SendFlow({ address }: { address: string }) {
     setOrder({
       id: `nan_${now}`, address, status: 'preview', phase: 'awaiting_deposit', network: fromAccount ? 'ngn' : 'arc', receiveAddress: '', validUntil: new Date(now + 15 * 60_000).toISOString(),
       amountToTransfer: usdcAmt.toFixed(6), amountUsdc: usdcAmt.toFixed(6), naira: String(ngnAmt), rate: String(rateVal), institution: bankCode,
-      bankName: bank?.name ?? '', accountLast4: acct.slice(-4), accountName: (holder || typedName || 'Account holder').trim(), paymentReference: null, sandbox: false, createdAt: now, updatedAt: now,
+      bankName: bank?.name ?? '', accountLast4: acct.slice(-4), accountName: (holder || typedName || 'Account holder').trim(), paymentReference: null, createdAt: now, updatedAt: now,
     })
     setRecents(saveRecent({ name: (holder || typedName).trim(), bankCode, bankName: bank?.name ?? '', account: acct }))
     setStage('review')
@@ -251,7 +251,7 @@ function SendFlow({ address }: { address: string }) {
               {done ? <Check size={28} color={GREEN} /> : bad ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
             </div>
             <div style={{ fontSize: 20, fontWeight: 700, color: TEXT }}>₦{fmt(parseFloat(order.naira), 0)}</div>
-            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{order.sandbox ? 'Test payment. No real money moved' : order.network === 'ngn' && order.phase === 'processing' ? 'Sent to your bank. It usually lands within minutes' : phaseLabel(order.phase)}</div>
+            <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{order.network === 'ngn' && order.phase === 'processing' ? 'Sent to your bank. It usually lands within minutes' : phaseLabel(order.phase)}</div>
           </div>
           {!bad && steps.map(s => (
             <div key={s.t} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 14, color: s.on ? TEXT : T3 }}>
@@ -318,7 +318,7 @@ function SendFlow({ address }: { address: string }) {
       {stage === 'recipient' ? (
         <>
           <NanBalanceCard balance={balance} />
-          {!limits.configured && <Card><div style={{ fontSize: 14, color: T2, fontFamily: F }}>Bank payouts are launching soon.</div></Card>}
+          {!limits.configured && <Card><div style={{ fontSize: 14, color: T2, fontFamily: F }}>Bank payouts are not available right now. Please try again later.</div></Card>}
           <RecipientStep
             banks={banks} acct={acct} setAcct={v => { setAcct(v); setPickedName('') }} bankCode={bankCode} setBankCode={setBankCode}
             holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}

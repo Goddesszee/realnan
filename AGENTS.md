@@ -137,7 +137,8 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 
 ## Add money and removed features (22 Dec 2026)
 - Add money keeps both routes: Proxim bank transfer (naira account number, exact-amount transfer) and the Circle card on-ramp ("Buy USDC"). Do not remove the Circle on-ramp.
-- Add money shows a "Test mode" notice when the server key is `prx_test_`. A sandbox key simulates account numbers and credits; real deposits need a `prx_live_` key.
+- The app is live and has no demo mode: no test labels, preview bank lists or "launching soon" screens. Proxim features run whenever `PROXIM_API_KEY` is set (any key). Orders left over from the old test key are never shown.
+- How Proxim's own web app does balances, deposits and Personal/Business is written up in `docs/proxim-own-app-findings.md`. NAN reads `fiatBalances` as Proxim's app does (list of `{ currency, available }`).
 - The balance read accepts Proxim's newer reply (`onchainUsdc`) as well as `arcUsdc`; a reply with no dollar figure answers "could not be read" instead of showing $0.
 - Savings vaults and Capital (fixed-return products) were removed from the Cards page and the server on request. Cards now shows cards only.
 

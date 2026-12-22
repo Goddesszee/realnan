@@ -479,3 +479,15 @@ test('the newer balance reply (onchainUsdc) is read, and a reply with no dollar 
   const none = await call({ action: 'balance', address: ME, token })
   expect(none.code).toBe(502); expect(none.body?.code).toBe('bad_partner_reply')
 })
+
+test('held balances in each currency are read from fiatBalances (a list of { currency, available }, or a map) and never invented', async () => {
+  const { readFiatBalances } = await import('../api/_proxim-customer')
+  expect(readFiatBalances([{ currency: 'NGN', available: 5000 }, { currency: 'usd', available: '12.5' }, { currency: 'EUR', available: 'x' }, { currency: 'USDX', available: 1 }])).toEqual({ NGN: 5000, USD: 12.5 })
+  expect(readFiatBalances({ GBP: 3, NGN: { available: 100 } })).toEqual({ GBP: 3, NGN: 100 })
+  expect(readFiatBalances('nope')).toEqual({}); expect(readFiatBalances(undefined)).toEqual({}); expect(readFiatBalances([{ currency: 'USD', available: -4 }])).toEqual({})
+  const token = await activate()
+  const base = globalThis.fetch
+  globalThis.fetch = (async (url: string, init?: RequestInit) => (String(url).endsWith('/wallets/-777/balance') ? new Response(JSON.stringify({ success: true, onchainUsdc: 10, fiatBalances: [{ currency: 'USD', available: 12.5 }, { currency: 'NGN', available: 5000 }] }), { status: 200, headers: { 'content-type': 'application/json' } }) : base(url, init))) as unknown as typeof fetch
+  const r = await call({ action: 'balance', address: ME, token })
+  expect(r.body?.byCurrency).toMatchObject({ USD: 12.5, NGN: 5000 })
+})

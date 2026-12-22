@@ -12,7 +12,7 @@
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
-import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
+import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const BANK_CODE = /^[A-Za-z0-9]{3,16}$/
@@ -48,8 +48,6 @@ export interface RampOrder {
   paymentReference: string | null
   /** Set to "business" for a payout from the person's business account. Left out for personal ones. */
   kind?: 'business'
-  /** True when Proxim answered from its sandbox: the screen must not send any real USDC. */
-  sandbox: boolean
   createdAt: number
   updatedAt: number
 }
@@ -75,7 +73,9 @@ async function loadOrder(id: string): Promise<RampOrder | null> {
   const kv = getRedis(); if (!kv) return null
   const raw = await kv.get<unknown>(key(id))
   if (!raw) return null
-  return (typeof raw === 'string' ? JSON.parse(raw) : raw) as RampOrder
+  const o = (typeof raw === 'string' ? JSON.parse(raw) : raw) as RampOrder & { sandbox?: boolean }
+  // Orders kept from the old test key are not shown to anyone.
+  return o.sandbox === true ? null : o
 }
 
 async function saveOrder(o: RampOrder): Promise<void> {
@@ -106,7 +106,7 @@ const maskedName = (o: RampOrder): RampOrder => {
 
 async function refresh(o: RampOrder): Promise<RampOrder> {
   // Payouts from the naira account have no /offramp/status record: asking for one would only fail, so they keep the state they were made with.
-  if (!OPEN.includes(o.phase) || o.sandbox || o.id.startsWith(ACCOUNT_ORDER_PREFIX)) return o
+  if (!OPEN.includes(o.phase) || o.id.startsWith(ACCOUNT_ORDER_PREFIX)) return o
   try {
     const r = await proximRequest<{ order?: { status?: string; reference?: string; bankReference?: string } }>(`/offramp/status/${encodeURIComponent(o.id)}`)
     const p = r.data.order
@@ -192,7 +192,6 @@ async function payoutRate(): Promise<number | null> {
   } catch { return null }
 }
 
-const PREVIEW_BANKS = ['Access Bank', 'Ecobank', 'Fidelity Bank', 'First Bank', 'FCMB', 'GTBank', 'Kuda', 'Moniepoint', 'OPay', 'PalmPay', 'Polaris Bank', 'Stanbic IBTC', 'Sterling Bank', 'UBA', 'Union Bank', 'Wema Bank', 'Zenith Bank']
 
 export async function handleProximOfframp(req: VercelRequest, res: VercelResponse) {
   const action = String(req.query.action ?? req.body?.action ?? '')
@@ -203,16 +202,11 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     return res.status(200).json({ success: true, configured, environment: proximEnvironment(), network: 'arc', minNgn: MIN_NGN(), maxUsdc: MAX_USDC() })
   }
 
-  // Until Proxim is connected, show the screen with a sample bank list and the live market rate so people can
-  // see what is coming. Nothing can be paid out in this state.
-  if (!configured && action === 'banks') {
-    const banks = PREVIEW_BANKS.map(name => ({ name, code: name.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) }))
-    return res.status(200).json({ success: true, banks, preview: true })
-  }
   if (action === 'quote') {
     const usdc = num(body.amountUsdc), ngn = num(body.amountNgn)
     if (!(usdc > 0) && !(ngn > 0)) return fail(res, 400, 'Enter an amount.')
-    const partnerRate = configured ? await payoutRate() : null
+    if (!configured) return fail(res, 503, 'Bank payouts are not available right now. Please try again later.')
+    const partnerRate = await payoutRate()
     const rate = partnerRate ?? await marketRate()
     if (!rate) return fail(res, 502, 'The exchange rate is not available right now. Please try again.')
     const amountUsdc = usdc > 0 ? usdc : ngn / rate
@@ -221,7 +215,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     return res.status(200).json({ success: true, rate, source: partnerRate ? 'partner' : 'market', at: Date.now(), amountUsdc: Number(amountUsdc.toFixed(6)), amountNgn: Math.round(amountNgn), minNgn: MIN_NGN(), maxUsdc: MAX_USDC() })
   }
 
-  if (!configured) return fail(res, 503, 'Sending to a bank is not switched on yet.')
+  if (!configured) return fail(res, 503, 'Sending to a bank is not available right now. Please try again later.')
 
   if (action === 'banks') {
     res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400')
@@ -338,7 +332,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
   const memo = String(a.memo ?? '').replace(/[^\w .,'-]/g, '').slice(0, 40)
 
   try {
-    const r = await proximRequest<{ orderId?: string; mode?: string; sandbox?: boolean; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
+    const r = await proximRequest<{ orderId?: string; mode?: string; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
       method: 'POST',
       idempotencyKey: `ngn_nan_${a.userId}_${a.attempt}`,
       body: { userId: a.userId, pin: a.pin, amountUsdc, bankCode: a.institution, accountNumber: a.account, accountName: finalName, narration: memo || 'NAN payout' },
@@ -347,7 +341,6 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
     if (!p.orderId || !ORDER_ID.test(p.orderId)) { console.warn('[proxim-offramp] custodial payout without an order id'); return bad(502, 'We could not confirm the payout. Check History before trying again.') }
     // "awaiting_funding" means Proxim did NOT take the money from the balance (for example the PIN was not applied). Never show that as paid.
     if (p.mode === 'awaiting_funding') { console.warn(`[proxim-offramp] custodial payout ${p.orderId} came back awaiting_funding`); return bad(502, 'The payout was not taken from your balance, so nothing was sent. Please try again.') }
-    const sandbox = p.sandbox === true || proximEnvironment() === 'test'
     const now = Date.now()
     // The money is already taken, so "waiting for a deposit" can never be right here: that state reads as processing.
     const seen = phaseOf(p.status ?? 'executed')
@@ -357,16 +350,14 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
       amountToTransfer: amountUsdc.toFixed(6), amountUsdc: String(amountUsdc),
       naira: String(Math.round(Number(p.estimatedNgn) > 0 ? Number(p.estimatedNgn) : estNgn)), rate: String(Number(p.rate) > 0 ? Number(p.rate) : rate),
       institution: a.institution, bankName: String(a.bankName ?? '').slice(0, 60), accountLast4: a.account.slice(-4), accountName: finalName,
-      paymentReference: null, ...(a.kind === 'business' ? { kind: 'business' as const } : {}), sandbox, createdAt: now, updatedAt: now,
+      paymentReference: null, ...(a.kind === 'business' ? { kind: 'business' as const } : {}), createdAt: now, updatedAt: now,
     }
     await saveOrder(order)
     if (kv) {
       await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
       await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)
-      if (!sandbox) {
-        await kv.incrbyfloat(dayKey, amountUsdc).catch(() => undefined)
-        await kv.expire(dayKey, 60 * 60 * 36).catch(() => undefined)
-      }
+      await kv.incrbyfloat(dayKey, amountUsdc).catch(() => undefined)
+      await kv.expire(dayKey, 60 * 60 * 36).catch(() => undefined)
     }
     return { ok: true, order }
   } catch (e) {
@@ -460,7 +451,6 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
     const ref = [inner.reference, inner.withdrawalId, inner.transactionId, inner.id, p.reference].find((v): v is string | number => (typeof v === 'string' && v.trim() !== '') || typeof v === 'number')
     const status = typeof inner.status === 'string' ? inner.status : typeof p.status === 'string' ? p.status : 'submitted'
     const seen = phaseOf(status)
-    const sandbox = p.sandbox === true || proximEnvironment() === 'test'
     const now = Date.now()
     const order: RampOrder = {
       // The same attempt always maps to the same id, so a replayed request overwrites its own record instead of adding a second one.
@@ -470,16 +460,14 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
       network: 'ngn', receiveAddress: '', validUntil: new Date(now + QUOTE_MINUTES() * 60_000).toISOString(),
       amountToTransfer: '0', amountUsdc: '0', naira: String(amountNgn), rate: '0',
       institution: a.institution, bankName: String(a.bankName ?? '').slice(0, 60), accountLast4: a.account.slice(-4), accountName: finalName,
-      paymentReference: ref !== undefined ? String(ref).slice(0, 80) : null, ...(a.kind === 'business' ? { kind: 'business' as const } : {}), sandbox, createdAt: now, updatedAt: now,
+      paymentReference: ref !== undefined ? String(ref).slice(0, 80) : null, ...(a.kind === 'business' ? { kind: 'business' as const } : {}), createdAt: now, updatedAt: now,
     }
     await saveOrder(order)
     if (kv) {
       await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
       await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)
-      if (!sandbox) {
-        await kv.incrbyfloat(dayKey, amountNgn).catch(() => undefined)
-        await kv.expire(dayKey, 60 * 60 * 36).catch(() => undefined)
-      }
+      await kv.incrbyfloat(dayKey, amountNgn).catch(() => undefined)
+      await kv.expire(dayKey, 60 * 60 * 36).catch(() => undefined)
     }
     return { ok: true, order }
   } catch (e) {

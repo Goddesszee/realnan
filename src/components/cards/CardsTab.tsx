@@ -23,7 +23,6 @@ function Action({ Icon, label, onClick, disabled }: { Icon: ElementType; label: 
 }
 
 export function CardsTab({ address, arc }: { address: string; arc: string }) {
-  const [test, setTest] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
   const [cards, setCards] = useState<VirtualCard[] | null>(null)
   const [index, setIndex] = useState(0)
@@ -35,7 +34,6 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const scroller = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
-    try { const me = await callCustomer<{ environment?: string }>(address, 'me'); setTest(me.environment === 'test') } catch { /* shown below */ }
     callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => setBalance(null))
     try { setCards((await callCustomer<{ cards?: VirtualCard[] }>(address, 'cards')).cards ?? []); setError(''); setNeedsVerify(false) } catch (e) {
       setCards([])
@@ -130,7 +128,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           {open === 'history' && card && <HistorySheet address={address} card={card} />}
           {open === 'close' && card && <CloseSheet address={address} card={card} onDone={() => { setIndex(0); done() }} />}
           {open === 'new' && <NewCardSheet address={address} onDone={done} />}
-          {open === 'fund' && <FundSheet arc={arc} test={test} onDone={() => { setOpen(null); setTimeout(() => { void load() }, 8000) }} />}
+          {open === 'fund' && <FundSheet arc={arc} onDone={() => { setOpen(null); setTimeout(() => { void load() }, 8000) }} />}
         </Sheet>
       )}
     </div>
