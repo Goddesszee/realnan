@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, Copy, KeyRound, Landmark, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
+import { NairaToUsdc } from '../ramp/NairaToUsdc'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { BankSetup } from '../cards/BankSetup'
@@ -25,16 +26,22 @@ function RateLine({ C, code }: { C: NanTheme; code: string }) {
   )
 }
 
-interface Props { C: NanTheme; code: string; acct?: Acct; unavailable?: boolean; onChanged: () => void }
+interface Props { C: NanTheme; code: string; acct?: Acct; unavailable?: boolean; onChanged: () => void; /** The person's wallet. With it, the naira page offers the one-time transfer that pays out as USDC. */ address?: string }
 
 /** One currency account on its own page: every deposit detail with a copy button, or the steps to open it. */
-export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Props) {
+export function BankAccountDetail({ C, code, acct, unavailable, onChanged, address }: Props) {
   const [copied, setCopied] = useState('')
   const copy = (v: string) => { void navigator.clipboard.writeText(v).then(() => { setCopied(v); setTimeout(() => setCopied(''), 1800) }).catch(() => toast.error('Could not copy')) }
 
   return (
     <div style={{ fontFamily: F }}>
       <RateLine C={C} code={code} />
+      {code === 'NGN' && address && (
+        <>
+          <NairaToUsdc address={address} />
+          {acct && <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '18px 2px 8px' }}>Or use your naira account number (held as naira)</div>}
+        </>
+      )}
       {acct && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
           <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}>{currencyFlag(code)}</span>

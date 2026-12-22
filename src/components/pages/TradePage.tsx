@@ -8,7 +8,7 @@
  * - Tab icons replaced with cleaner ArrowUpDown / ArrowRightLeft
  */
 import { Suspense, lazy, useState } from 'react'
-import { ArrowRightLeft, ArrowUpDown } from 'lucide-react'
+import { ArrowRightLeft, ArrowUpDown, Landmark } from 'lucide-react'
 import { useAccount } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
@@ -21,8 +21,11 @@ const SwapContent = lazy(() =>
 const BridgeContent = lazy(() =>
   import('./BridgePage').then(m => ({ default: m.BridgePage }))
 )
+const ConvertContent = lazy(() =>
+  import('../home/FiatConvertTab').then(m => ({ default: m.FiatConvertTab }))
+)
 
-type Tab = 'swap' | 'bridge'
+type Tab = 'swap' | 'bridge' | 'convert'
 
 function PageLoading() {
   return (
@@ -42,7 +45,7 @@ function TradeTabs({ tab, setTab, c, bridgeAvailable }: {
   c: ReturnType<typeof useNanTheme>
   bridgeAvailable: boolean
 }) {
-  const tabs = (['swap', 'bridge'] as Tab[]).filter(t => t !== 'bridge' || bridgeAvailable)
+  const tabs = (['swap', 'bridge', 'convert'] as Tab[]).filter(t => t !== 'bridge' || bridgeAvailable)
   if (tabs.length < 2) return null
   return (
     <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 26, marginBottom: 14, background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)' }}>
@@ -55,8 +58,8 @@ function TradeTabs({ tab, setTab, c, bridgeAvailable }: {
             boxShadow: tab === t ? '0 1px 6px rgba(0,0,0,0.10)' : 'none', transition: 'all 0.15s',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, WebkitTapHighlightColor: 'transparent',
           }}>
-          {t === 'swap' ? <ArrowUpDown size={15} strokeWidth={2.4} /> : <ArrowRightLeft size={15} strokeWidth={2.4} />}
-          {t === 'swap' ? 'Swap' : 'Bridge'}
+          {t === 'swap' ? <ArrowUpDown size={15} strokeWidth={2.4} /> : t === 'bridge' ? <ArrowRightLeft size={15} strokeWidth={2.4} /> : <Landmark size={15} strokeWidth={2.4} />}
+          {t === 'swap' ? 'Swap' : t === 'bridge' ? 'Bridge' : 'Convert'}
         </button>
       ))}
     </div>
@@ -170,7 +173,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 40px', fontFamily: 'var(--nan-font)' }}>
       <div style={{ fontSize: 13, color: c.t2, margin: '0 4px 14px', lineHeight: 1.5 }}>
-        {tab === 'swap' ? 'Exchange tokens on Arc at the live rate.' : 'Move USDC from one chain to another.'}
+        {tab === 'swap' ? 'Exchange tokens on Arc at the live rate.' : tab === 'bridge' ? 'Move USDC from one chain to another.' : 'Turn money held in your bank accounts into USDC on Arc.'}
       </div>
       <TradeTabs tab={tab} setTab={setTab} c={c} bridgeAvailable={bridgeAvailable} />
 
@@ -178,7 +181,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
       <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
         <ErrorBoundary key={tab}>
           <Suspense fallback={<PageLoading />}>
-            {tab === 'swap' ? <SwapInCard /> : <BridgeInCard />}
+            {tab === 'swap' ? <SwapInCard /> : tab === 'bridge' ? <BridgeInCard /> : <ConvertContent />}
           </Suspense>
         </ErrorBoundary>
       </div>

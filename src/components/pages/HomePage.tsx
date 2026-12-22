@@ -128,7 +128,8 @@ export function HomePage() {
   const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd])
   const heldUsd = Object.entries(prox.held).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   // The naira account's balance: what Proxim reports as held in naira. When it reports none, a naira deposit that settled into the dollar balance is shown in naira at today's rate, so a deposit never looks missing.
-  const nairaBalance = prox.held.NGN ?? (prox.balanceUsd !== null && prox.balanceUsd > 0 && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined)
+  const vaNgn = prox.portfolio?.nairaVaBalanceNgn
+  const nairaBalance = (prox.held.NGN !== undefined || vaNgn !== undefined ? Math.max(prox.held.NGN ?? 0, vaNgn ?? 0) : undefined) ?? (prox.balanceUsd !== null && prox.balanceUsd > 0 && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined)
   // Money held in each currency, in dollars.
   const fiatUsd = Object.entries(prox.fiatHeld).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   // The bank total is the money held in the fiat accounts only. USDC and EURC are shown from the wallet, never from the partner's balance.
@@ -394,7 +395,7 @@ export function HomePage() {
 
       {acctDetail && (
         <Sheet title={`${acctDetail} account`} onClose={() => setAcctDetail(null)} zIndex={1100}>
-          <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} />
+          <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} address={proxAddress} />
         </Sheet>
       )}
 

@@ -303,3 +303,11 @@ test('fiat to wallet: one transfer with autoConvert to the signed-in wallet, nev
   const wait = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 5, pin: '482910', attemptId: 'h4b2c3d4e5f60718' })
   expect(wait.code).toBe(202); expect(wait.body?.code).toBe('bridge_settling')
 })
+
+test('a zero naira pocket never hides naira held in the dedicated naira account', async () => {
+  balance = { ...balance, nairaVaBalanceNgn: 4900, fiatBalances: [{ currency: 'USD', available: 0, pending: 0, accountType: 'personal', accountRail: 'global' }, { currency: 'NGN', available: 0, pending: 0, accountType: 'personal', accountRail: 'global' }] }
+  const token = await activate()
+  const r = await call({ action: 'balance', address: ME, token })
+  expect((r.body?.byCurrency as Record<string, number>).NGN).toBe(4900)
+  expect((r.body?.fiatHeld as Record<string, number>).NGN).toBe(4900)
+})

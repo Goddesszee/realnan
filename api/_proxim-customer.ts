@@ -477,8 +477,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (byCurrency[code] !== undefined && Math.abs(byCurrency[code] - v) > 0.01) console.warn(`[proxim-customer] held ${code} differs between Proxim's balance and the account read; using Proxim's balance`)
           byCurrency[code] = v
         }
-        // Older replies report the naira held in the dedicated naira account as `nairaVaBalanceNgn`: used only when nothing above gave a naira figure.
-        if (byCurrency.NGN === undefined && r.nairaVaBalanceNgn !== undefined && Number.isFinite(Number(r.nairaVaBalanceNgn)) && Number(r.nairaVaBalanceNgn) >= 0) byCurrency.NGN = Number(r.nairaVaBalanceNgn)
+        // The naira held in the dedicated naira account is `nairaVaBalanceNgn`. Proxim's pockets can list a naira pocket of zero (for example a global naira account)
+        // beside it, and a zero must never hide naira that is held: the larger of the two is the figure shown, and it counts in the held total.
+        const vaNgn = known(r.nairaVaBalanceNgn) && Number(r.nairaVaBalanceNgn) >= 0 ? Number(r.nairaVaBalanceNgn) : undefined
+        if (vaNgn !== undefined && (byCurrency.NGN === undefined || vaNgn > byCurrency.NGN)) byCurrency.NGN = vaNgn
+        if (vaNgn !== undefined && vaNgn > (fiatHeld.NGN ?? 0)) fiatHeld.NGN = vaNgn
         // arcUsdc is the USDC that is on Arc now, which is what a payout, a card or a withdrawal can spend. Money still on Solana or on its way over
         // is reported apart so it is shown as arriving and never counted as spendable. If Proxim sent no Arc figure it is the total minus those two.
         const solana = Number(r.solanaSplUsdc ?? 0); const pending = Number(r.pendingBridgeUsdc ?? 0)

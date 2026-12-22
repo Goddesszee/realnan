@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Loader2 } from 'lucide-react'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, GREEN, BDR, SURF2, field, label, errText } from '../cards/ui'
+import { getToken } from '../../lib/proxim-customer'
 import {
   createOnrampOrder, fetchOnrampOrder, fetchOnrampStatus, isFinalOnramp, recallOnramp, rememberOnramp,
   type ProximOnrampOrder, type ProximOnrampStatus,
@@ -64,6 +65,8 @@ export function NairaToUsdc({ address, onPaid }: { address: string; onPaid?: () 
   const reset = () => { rememberOnramp(address, null); setOrder(null); setAmount(''); setError('') }
 
   if (status && !status.configured) return null
+  // The one-time transfer belongs to the person's NAN account, so the account has to exist first.
+  if (!getToken(address)) return <Card><div style={{ fontFamily: F, fontSize: 14, color: T2, lineHeight: 1.5 }}>Finish setting up your account below (payments PIN first) to add money with naira and receive USDC.</div></Card>
 
   if (order) {
     const paid = order.phase === 'paid', dead = order.phase === 'expired' || order.phase === 'failed'
