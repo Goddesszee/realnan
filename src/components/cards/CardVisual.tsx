@@ -22,7 +22,7 @@ export interface CardFace { number?: string; expiry?: string; cvv?: string }
  * The virtual card. It always shows the holder's name and the last four digits. The full number, expiry and CVV are drawn on the face only
  * while `reveal` is set, which the Cards page does after the person enters their PIN.
  */
-export function CardVisual({ single, frozen, holder, last4, reveal }: { single?: boolean; frozen?: boolean; /** Kept for callers; the card looks the same either way. */ muted?: boolean; holder?: string; last4?: string; reveal?: CardFace | null }) {
+export function CardVisual({ single, frozen, holder, last4, available, reveal }: { single?: boolean; frozen?: boolean; /** Kept for callers; the card looks the same either way. */ muted?: boolean; holder?: string; last4?: string; /** What can be spent on the card now, in dollars. */ available?: number; reveal?: CardFace | null }) {
   const spaced = reveal?.number ? reveal.number.replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim() : ''
   const mono = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
   return (
@@ -46,7 +46,13 @@ export function CardVisual({ single, frozen, holder, last4, reveal }: { single?:
       <div style={{ position: 'absolute', left: 22, top: 20 }}>
         <NanLogo size={30} color={NAN_BLUE} textColor="#FFFFFF" />
       </div>
-      {single && <div style={{ position: 'absolute', right: 20, top: 24, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.8)' }}>Single use</div>}
+      {/* the gold chip */}
+      <div aria-hidden style={{ position: 'absolute', right: 22, top: 20, width: 42, height: 32, borderRadius: 7, background: 'linear-gradient(135deg, #F6DD8B 0%, #D4A83A 45%, #F3D77C 100%)', border: '1px solid rgba(120,85,10,0.55)', boxSizing: 'border-box', overflow: 'hidden' }}>
+        <svg viewBox="0 0 42 32" width="42" height="32" style={{ display: 'block' }}>
+          <g stroke="rgba(110,76,8,0.55)" strokeWidth="1" fill="none"><path d="M0 11 H42 M0 21 H42 M15 0 V32 M27 0 V32" /><rect x="13" y="9" width="16" height="14" rx="3" /></g>
+        </svg>
+      </div>
+      {single && <div style={{ position: 'absolute', right: 74, top: 28, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.8)' }}>Single use</div>}
       {reveal ? (
         <div style={{ position: 'absolute', left: 22, right: 22, top: '40%' }}>
           <div style={{ fontFamily: mono, fontSize: 'clamp(16px, 5.4vw, 21px)', fontWeight: 600, letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>{spaced || '•••• •••• •••• ••••'}</div>
@@ -55,9 +61,17 @@ export function CardVisual({ single, frozen, holder, last4, reveal }: { single?:
             <span><span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, letterSpacing: '0.1em', opacity: 0.65, marginRight: 6 }}>CVV</span>{reveal.cvv || '---'}</span>
           </div>
         </div>
-      ) : last4 ? (
-        <div style={{ position: 'absolute', left: 22, top: '42%', fontFamily: mono, fontSize: 17, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.92)' }}>•••• •••• •••• {last4}</div>
-      ) : null}
+      ) : (
+        <>
+          {available !== undefined && (
+            <div style={{ position: 'absolute', left: 22, top: '33%' }}>
+              <div style={{ fontSize: 9.5, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.65)' }}>Available to spend</div>
+              <div style={{ fontSize: 'clamp(24px, 8vw, 30px)', fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>${available.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+            </div>
+          )}
+          {last4 && <div style={{ position: 'absolute', left: 22, ...(available !== undefined ? { bottom: 44 } : { top: '42%' }), fontFamily: mono, fontSize: 14, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.85)' }}>•••• •••• •••• {last4}</div>}
+        </>
+      )}
       <div style={{ position: 'absolute', left: 22, right: 96, bottom: 20, fontSize: 14, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.92)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {holder || (single ? 'Single use card' : 'Virtual Card')}
       </div>

@@ -97,7 +97,7 @@ export function readNairaVaTransactions(raw: unknown): WalletTx[] {
   return out
 }
 
-export interface CardRow { cardId: string; cardName?: string; cardholderName?: string; cardType?: string; last4?: string; status?: string; availableUsd?: number }
+export interface CardRow { /** Set when the card sits under the developer's own account ("me"), so card actions name that account. */ owner?: string; cardId: string; cardName?: string; cardholderName?: string; cardType?: string; last4?: string; status?: string; availableUsd?: number }
 /**
  * The cards in Proxim's list reply (GET /global/cards/:userId). The list may sit under `cards`, `items`, `data` or `virtualCards` (or be the reply itself), and a card
  * may name its id `cardId`, `id` or `card_id`, so a card made and funded never goes missing from the screen because of a spelling.
