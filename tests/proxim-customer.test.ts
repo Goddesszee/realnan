@@ -127,7 +127,7 @@ test('the business owner account uses its four-digit Proxim PIN on card details,
   pinStatus = 401
   const bad = await call({ action: 'card-details', address: ME, token, cardId: 'card_owner', pin: '0000' })
   expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
-  expect(String(bad.body?.error)).toContain('PIN of your Proxim account')
+  expect(String(bad.body?.error)).toContain('business account')
 })
 
 test('a refused API key on a non-PIN action is not blamed on the PIN', async () => {
