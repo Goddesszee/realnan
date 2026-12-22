@@ -44,7 +44,7 @@ export function CardVisual({ single, frozen, holder, last4, available, reveal }:
         <path d="M120 202 C200 185 270 130 320 70 L320 140 C275 175 215 200 150 202 Z" fill={NAN_BLUE} opacity="0.5" />
       </svg>
       <div style={{ position: 'absolute', left: 22, top: 20 }}>
-        <NanLogo size={30} color={NAN_BLUE} textColor="#FFFFFF" />
+        <NanLogo size={30} color={NAN_BLUE} textColor="#FFFFFF" word="NAN" />
       </div>
       {/* the gold chip */}
       <div aria-hidden style={{ position: 'absolute', right: 22, top: 20, width: 42, height: 32, borderRadius: 7, background: 'linear-gradient(135deg, #F6DD8B 0%, #D4A83A 45%, #F3D77C 100%)', border: '1px solid rgba(120,85,10,0.55)', boxSizing: 'border-box', overflow: 'hidden' }}>

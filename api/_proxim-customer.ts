@@ -29,7 +29,7 @@ const ID = /^[A-Za-z0-9_:-]{1,128}$/
 const TOKEN = /^[a-f0-9]{64}$/
 
 /** The partner's wallet id. It is a number on some replies and text on others, so both are kept as they came. */
-interface Customer { /** The field names of the last card-issue reply, to trace a card whose id was not found. */ lastIssue?: string; /** Ids of cards made here, kept so a card still shows if Proxim's list leaves it out. */ cardIds?: string[]; userId: number | string; arc: string; tokenHash: string; createdAt: number; /** Devices added after the first one: each has its own code. */ devices?: Device[]; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind; /** Salted hash of the wallet PIN, checked before card details are shown. Older wallets get one the first time the right PIN passes. */ pinHash?: string }
+interface Customer { /** Ids of cards added by hand that sit under the owner account ("me"). */ meCardIds?: string[]; /** The field names of the last card-issue reply, to trace a card whose id was not found. */ lastIssue?: string; /** Ids of cards made here, kept so a card still shows if Proxim's list leaves it out. */ cardIds?: string[]; userId: number | string; arc: string; tokenHash: string; createdAt: number; /** Devices added after the first one: each has its own code. */ devices?: Device[]; /** The name the wallet was created under. */ externalId?: string; /** Set when this wallet is the business owner's own Proxim account (linked from the admin page). */ owner?: boolean; /** When we last tried to find the partner's numeric id for this wallet (a miss is retried after a short wait). */ idTriedAt?: number; /** Which of the person's two accounts this is. Records saved before business accounts existed have none and are personal. */ kind?: Kind; /** Salted hash of the wallet PIN, checked before card details are shown. Older wallets get one the first time the right PIN passes. */ pinHash?: string }
 
 const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
 /** A salted hash of the person's PIN, kept so NAN can ask for the PIN itself before it shows card details. The PIN is never stored. */
@@ -462,13 +462,18 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             if (cards.length) return { cards, note: '' }
           } catch (e) { notes.push(`${path.split('?')[0]} ${e instanceof ProximError ? e.status : 'error'}`) }
         }
+        try {
+          const found = cardsFromHistory(await get<unknown>('/wallets/me/transactions?limit=100')).map(x => ({ ...x, owner: 'me' }))
+          notes.push(`me history ${found.length}`)
+          if (found.length) return { cards: found, note: '' }
+        } catch { notes.push('me history error') }
       }
       try {
         const fromHistory = cardsFromHistory(await get<unknown>(`/wallets/${gid}/transactions?limit=100`))
         notes.push(`history ${fromHistory.length}`)
         if (fromHistory.length) return { cards: fromHistory, note: '' }
       } catch { notes.push('history error') }
-      const mine = (c.cardIds ?? []).map(cardId => ({ cardId, status: 'active' }) as CardRow)
+      const mine = [...(c.cardIds ?? []).map(cardId => ({ cardId, status: 'active' }) as CardRow), ...(ownerPin ? (c.meCardIds ?? []).map(cardId => ({ cardId, status: 'active', owner: 'me' }) as CardRow) : [])]
       if (mine.length) return { cards: mine, note: '' }
       return { cards: [], note: [...notes, ...(c.lastIssue ? [`issued: ${c.lastIssue}`] : [])].join('; ').slice(0, 260) }
     }
@@ -1112,6 +1117,22 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const order = await readAccountOnramp(str(b.id, 128), address)
         if (!order) return fail(res, 404, 'not_found', 'We could not find that order.')
         return res.status(200).json({ success: true, order })
+      }
+
+      // Add a card that exists at Proxim but is missing from its list (for example one made on the Proxim site): prove it is this person's, then keep its id.
+      case 'card-link': {
+        const id = str(b.cardId, 128)
+        if (!ID.test(id)) return fail(res, 400, 'bad_request', 'Enter the card ID.')
+        if (!(await allow(`cl:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        let under: number | string | null = null
+        for (const who of ownerPin ? [gid, 'me'] : [gid]) {
+          try { await get<unknown>(`/global/cards/${id}/transactions?userId=${who}&limit=1`); under = who; break } catch { /* try the next account */ }
+        }
+        if (under === null) return fail(res, 404, 'not_found', 'We could not find that card on your account. Check the ID.')
+        if (under === 'me') c.meCardIds = [...(c.meCardIds ?? []).filter(x => x !== id), id].slice(-20)
+        else c.cardIds = [...(c.cardIds ?? []).filter(x => x !== id), id].slice(-20)
+        await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined)
+        return res.status(200).json({ success: true, cardId: id })
       }
 
       // Whether this wallet has a NAN PIN yet, so the screen says "Set PIN" or "Change PIN".

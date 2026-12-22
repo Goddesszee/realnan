@@ -116,6 +116,10 @@ export async function pinStatus(address: string): Promise<{ hasPin: boolean; own
   return { hasPin: !!r.hasPin, owner: !!r.owner }
 }
 
+export async function linkCard(address: string, cardId: string): Promise<void> {
+  await callCustomer(address, 'card-link', { cardId })
+}
+
 export async function changePin(address: string, newPin: string, currentPin?: string): Promise<void> {
   await callCustomer(address, 'pin-change', { newPin, ...(currentPin ? { currentPin } : {}) })
 }

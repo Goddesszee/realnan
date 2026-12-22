@@ -7,6 +7,7 @@ import { useAppStore } from '../../store/appStore'
 import { GlobalAccounts } from './GlobalAccounts'
 import { CardVisual } from './CardVisual'
 import { ChangePinSheet } from './ChangePin'
+import { LinkCardSheet } from './LinkCard'
 import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet, UnloadSheet } from './CardSheets'
 import { Sheet } from './Sheet'
 import { FundSheet, NewCardSheet } from './WalletSheets'
@@ -14,8 +15,8 @@ import { DevicesList } from './DevicesList'
 import { Err, F, T2, TEXT, errText } from './ui'
 import type { CardPinMode } from './PinInput'
 
-type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund' | 'pin'
-const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Withdraw from card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money', pin: 'Change PIN' }
+type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund' | 'pin' | 'link'
+const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Withdraw from card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money', pin: 'Change PIN', link: 'Add a card' }
 
 function Action({ Icon, label, onClick, disabled, accent }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean; accent?: boolean }) {
   return (
@@ -94,7 +95,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   return (
     <div>
       {error && <Err text={error} />}
-      {!error && !needsVerify && cards !== null && cards.length === 0 && note && <div style={{ fontSize: 12, color: T2, textAlign: 'center', margin: '0 0 8px', wordBreak: 'break-word' }}><b style={{ color: TEXT }}>No card on this account yet.</b> Tap New card to make one.<div style={{ fontSize: 10, opacity: 0.7, marginTop: 2 }}>{note}</div></div>}
+      {!error && !needsVerify && cards !== null && cards.length === 0 && note && <div style={{ fontSize: 12, color: T2, textAlign: 'center', margin: '0 0 8px', wordBreak: 'break-word' }}><b style={{ color: TEXT }}>No card on this account yet.</b> Tap New card to make one.<div style={{ fontSize: 10, opacity: 0.7, marginTop: 2 }}>{note}</div><button onClick={() => setOpen('link')} style={{ marginTop: 6, background: 'none', border: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: F }}>Add a card you already have</button></div>}
       {needsVerify && (
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Verify your identity to get a card</div>
@@ -166,6 +167,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           {open === 'history' && card && <HistorySheet address={address} card={card} />}
           {open === 'close' && card && <CloseSheet address={address} card={card} onDone={() => { setIndex(0); done() }} />}
           {open === 'new' && <NewCardSheet address={address} arc={arc} pinMode={pinMode} onDone={madeCard} />}
+          {open === 'link' && <LinkCardSheet address={address} onDone={() => { setOpen(null); void load() }} />}
           {open === 'pin' && <ChangePinSheet address={address} hasPin={hasPin} onDone={() => { setHasPin(true); setOpen(null) }} />}
           {open === 'fund' && <FundSheet arc={arc} onDone={() => { setOpen(null); setTimeout(() => { void load() }, 8000) }} />}
         </Sheet>

@@ -642,3 +642,14 @@ test('change PIN: an older wallet with no PIN on record can set one without a cu
   const r = await call({ action: 'pin-change', address: '0x0000000000000000000000000000000000000002', token: owner.token, newPin: '1234' })
   expect(r.code).toBe(400); expect(r.body?.code).toBe('owner_pin')
 })
+
+test('a card made elsewhere is added by its id only when Proxim shows it is this wallet\'s', async () => {
+  const token = await activate()
+  expect((await call({ action: 'card-link', address: ME, token, cardId: '' })).code).toBe(400)
+  expect((await call({ action: 'card-link', address: ME, token, cardId: 'card_site_1' })).code).toBe(200)
+  expect(calls.some(c => c.url.includes('/global/cards/card_site_1/transactions?userId=-777'))).toBe(true)
+  const real = globalThis.fetch
+  globalThis.fetch = (async () => new Response(JSON.stringify({ success: false, code: 'not_found', error: 'no' }), { status: 404, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch
+  expect((await call({ action: 'card-link', address: ME, token, cardId: 'card_other' })).code).toBe(404)
+  globalThis.fetch = real
+})
