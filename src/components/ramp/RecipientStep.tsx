@@ -3,9 +3,10 @@ import { useMemo, useState } from 'react'
 import { Check, ChevronRight, Loader2, Search, X } from 'lucide-react'
 import { spaced, type BankRecent } from '../../lib/bank-recents'
 import type { Bank } from '../../lib/naira-ramp'
+import { Btn, Card, field, label } from '../cards/ui'
 
 const F = "'DM Sans', -apple-system, sans-serif"
-const SURF = 'var(--nan-surface)', SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
+const SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 const RED = '#EF4444', GREEN = '#10B981'
 
@@ -53,44 +54,46 @@ export function RecipientStep(p: Props) {
 
   return (
     <div style={{ fontFamily: F }}>
-      <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 20, padding: '18px 18px 20px', marginBottom: 14 }}>
-        <div style={{ fontSize: 18, fontWeight: 700, color: TEXT, marginBottom: 14 }}>Recipient Account</div>
-        <input value={p.acct} onChange={e => p.setAcct(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder="Enter 10 digits Account Number" aria-label="Account number"
-          style={{ width: '100%', boxSizing: 'border-box', height: 52, border: 'none', borderBottom: `1px solid ${BDR}`, outline: 'none', background: 'transparent', color: TEXT, fontFamily: F, fontSize: 18, letterSpacing: p.acct ? '0.04em' : 0 }} />
-        <button onClick={() => setPicker(true)} aria-label="Select bank" style={{ width: '100%', height: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: 'none', borderBottom: `1px solid ${BDR}`, background: 'transparent', color: bank ? TEXT : T3, fontFamily: F, fontSize: 18, cursor: 'pointer', textAlign: 'left' }}>
-          <span>{bank ? bank.name : 'Select Bank'}</span><ChevronRight size={20} color={T3} />
+      <Card>
+        <div style={label}>Recipient account</div>
+        <input value={p.acct} onChange={e => p.setAcct(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder="10-digit account number" aria-label="Account number"
+          style={{ ...field, fontSize: 18, letterSpacing: p.acct ? '0.04em' : 0 }} />
+        <button onClick={() => setPicker(true)} aria-label="Select bank"
+          style={{ ...field, display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: bank ? TEXT : T3, cursor: 'pointer', textAlign: 'left' }}>
+          <span>{bank ? bank.name : 'Select bank'}</span><ChevronRight size={18} color={T3} />
         </button>
 
-        <div style={{ minHeight: 30, paddingTop: 10, fontSize: 14, fontWeight: 600, color: p.holderState === 'bad' ? RED : GREEN, display: 'flex', alignItems: 'center', gap: 6 }}>
-          {p.holderState === 'checking' && <span style={{ color: T3, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6 }}><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Checking account…</span>}
-          {p.holderState === 'ok' && <><Check size={15} /> {p.holder}</>}
-          {p.holderState === 'bad' && p.holderError}
-        </div>
+        {p.holderState !== 'idle' && (
+          <div style={{ minHeight: 24, marginBottom: 10, fontSize: 14, fontWeight: 600, color: p.holderState === 'bad' ? RED : GREEN, display: 'flex', alignItems: 'center', gap: 6 }}>
+            {p.holderState === 'checking' && <span style={{ color: T3, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6 }}><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Checking account…</span>}
+            {p.holderState === 'ok' && <><Check size={15} /> {p.holder}</>}
+            {p.holderState === 'bad' && p.holderError}
+          </div>
+        )}
         {p.holderState === 'manual' && (
-          <input value={p.typedName} onChange={e => p.setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name"
-            style={{ width: '100%', boxSizing: 'border-box', height: 48, border: 'none', borderBottom: `1px solid ${BDR}`, outline: 'none', background: 'transparent', color: TEXT, fontFamily: F, fontSize: 16, marginBottom: 6 }} />
+          <input value={p.typedName} onChange={e => p.setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={field} />
         )}
 
-        <button onClick={p.onNext} disabled={!p.canNext} style={{ width: '100%', height: 54, marginTop: 16, borderRadius: 27, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 17, fontWeight: 700, opacity: p.canNext ? 1 : 0.4, cursor: p.canNext ? 'pointer' : 'not-allowed' }}>Next</button>
-      </div>
+        <Btn onClick={p.onNext} disabled={!p.canNext}>Next</Btn>
+      </Card>
 
-      <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 20, padding: '4px 18px 6px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${BDR}`, minHeight: 56 }}>
+      <Card>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
           {searching ? (
-            <input autoFocus value={find} onChange={e => setFind(e.target.value)} placeholder="Search recents" aria-label="Search recents" style={{ flex: 1, height: 44, border: 'none', outline: 'none', background: 'transparent', color: TEXT, fontFamily: F, fontSize: 16 }} />
+            <input autoFocus value={find} onChange={e => setFind(e.target.value)} placeholder="Search recents" aria-label="Search recents" style={{ ...field, marginBottom: 0, flex: 1, minWidth: 0 }} />
           ) : (
-            <span style={{ fontSize: 17, fontWeight: 700, color: BLUE, padding: '16px 0 14px', borderBottom: `3px solid ${BLUE}`, marginBottom: -1 }}>Recents</span>
+            <span style={label}>Recents</span>
           )}
-          <button onClick={() => { setSearching(s => !s); setFind('') }} aria-label={searching ? 'Close search' : 'Search recents'} style={{ border: 'none', background: 'none', color: BLUE, display: 'flex', padding: 8, cursor: 'pointer' }}>{searching ? <X size={20} /> : <Search size={20} />}</button>
+          <button onClick={() => { setSearching(s => !s); setFind('') }} aria-label={searching ? 'Close search' : 'Search recents'} style={{ border: 'none', background: 'none', color: BLUE, display: 'flex', padding: 8, marginTop: searching ? 0 : -8, cursor: 'pointer', flexShrink: 0 }}>{searching ? <X size={20} /> : <Search size={20} />}</button>
         </div>
-        {shown.length === 0 && <div style={{ padding: '22px 0', fontSize: 14, color: T3 }}>{p.recents.length === 0 ? 'People you send money to will show up here.' : 'Nobody matches that search.'}</div>}
-        {shown.map(r => (
-          <button key={`${r.bankCode}-${r.account}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'block', textAlign: 'left', padding: '16px 0', border: 'none', borderBottom: `1px solid ${BDR}`, background: 'none', fontFamily: F, cursor: 'pointer' }}>
-            <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-            <span style={{ display: 'block', fontSize: 14, color: T2, marginTop: 3 }}>{spaced(r.account)} | {r.bankName}</span>
+        {shown.length === 0 && <div style={{ padding: '6px 0 10px', fontSize: 14, color: T3 }}>{p.recents.length === 0 ? 'People you send money to will show up here.' : 'Nobody matches that search.'}</div>}
+        {shown.map((r, i) => (
+          <button key={`${r.bankCode}-${r.account}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'block', textAlign: 'left', padding: '12px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, cursor: 'pointer' }}>
+            <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+            <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2 }}>{spaced(r.account)} | {r.bankName}</span>
           </button>
         ))}
-      </div>
+      </Card>
 
       {picker && <BankPicker banks={p.banks} onClose={() => setPicker(false)} onPick={b => { p.setBankCode(b.code); setPicker(false) }} />}
     </div>

@@ -1090,7 +1090,7 @@ function SendFlow({
 
   // ── MOBILE layout ─────────────────────────────────────────────────────────
   return (
-    <div style={{ width: '100%', padding: '0 16px 100px', fontFamily: SANS }}>
+    <div style={{ width: '100%', padding: '0 0 100px', fontFamily: SANS }}>
 
       {/* Header: the page header above already has the title and the back arrow */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
@@ -1099,14 +1099,14 @@ function SendFlow({
             Send {selectedToken.symbol}
           </div>
           <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 1 }}>
-            {displayStep === 'recipient' && (picked ? 'Step 1 of 4. Recipient' : 'Choose who to send to')}
+            {displayStep === 'recipient' && (picked ? (mode === 'bank' ? 'Send to a bank account' : 'Step 1 of 4. Recipient') : 'Choose who to send to')}
             {displayStep === 'amount' && 'Step 2 of 4. Amount'}
             {displayStep === 'note' && 'Step 3 of 4. Note'}
             {displayStep === 'review' && 'Step 4 of 4. Review'}
             {displayStep === 'error' && 'Transaction failed'}
           </div>
         </div>
-        {displayStep === 'recipient' && (
+        {displayStep === 'recipient' && mode !== 'bank' && (
           <button
             type="button"
             onClick={() => setShowQRScan(true)}
@@ -1168,9 +1168,9 @@ function SendFlow({
 
       {/* ── Step: recipient ── */}
       {displayStep === 'recipient' && picked && (
-        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '14px 16px' }}>
-          {/* Token selector */}
-          <div style={{ marginBottom: 12 }}>
+        <div style={mode === 'bank' ? undefined : { background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: 16 }}>
+          {/* Token selector. For a bank transfer it sits in its own card, so the cards below are not boxed inside another card. */}
+          <div style={mode === 'bank' ? { background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: 16, marginBottom: 14 } : { marginBottom: 12 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Token</div>
             <div style={{ display: 'flex', gap: 8 }}>
               {SEND_TOKENS.map(tok => (
