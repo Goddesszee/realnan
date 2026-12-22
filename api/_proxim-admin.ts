@@ -36,7 +36,7 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       const address = str(b.address, 42)
       if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return res.status(400).json({ success: false, code: 'bad_address', error: 'Sign in with your own wallet first.' })
       const data = (await proximRequest<Record<string, unknown>>('/accounts/me')).data
-      const stored = await storeLinkedAccounts(kv, address, data)
+      const stored = await storeLinkedAccounts(kv, address, data, true)
       return res.status(200).json({ success: true, saved: !!stored, naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: data.developerUserId ?? null })
     }
     if (action === 'link-owner' || action === 'unlink-owner' || action === 'owner-check') {

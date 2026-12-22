@@ -141,7 +141,7 @@ function readWallet(r: Record<string, unknown>): { userId: number | string | nul
  * Accounts Proxim reports for a person who is already verified on Proxim (OTP link, or the owner's own /accounts/me): read-only.
  * Proxim's field names are tried in their usual spellings, and anything missing is simply left out.
  */
-interface LinkedAccounts { at: number; naira?: { bankName?: string; accountNumber?: string; accountName?: string }; global: Array<Record<string, unknown>> }
+interface LinkedAccounts { at: number; ownerUserId?: number; naira?: { bankName?: string; accountNumber?: string; accountName?: string }; global: Array<Record<string, unknown>> }
 const pick = (o: Record<string, unknown>, ...keys: string[]): string | undefined => {
   for (const k of keys) { const v = o[k]; if (typeof v === 'string' && v.trim()) return v.trim(); if (typeof v === 'number' && Number.isFinite(v)) return String(v) }
   return undefined
@@ -166,9 +166,12 @@ export function normaliseLinked(raw: unknown): LinkedAccounts | null {
   return naira || global.length ? { at: Date.now(), ...(naira ? { naira } : {}), global } : null
 }
 const lkey = (address: string) => `proxim:linked:${proximEnvironment()}:${address.toLowerCase()}`
-export async function storeLinkedAccounts(kv: { set: (k: string, v: string) => Promise<unknown> }, address: string, raw: unknown): Promise<LinkedAccounts | null> {
+/** `asOwner`: the data is the business owner's own /accounts/me, so the owner's account id is kept and later used to open more accounts. */
+export async function storeLinkedAccounts(kv: { set: (k: string, v: string) => Promise<unknown> }, address: string, raw: unknown, asOwner = false): Promise<LinkedAccounts | null> {
   const l = normaliseLinked(raw)
-  if (l) await kv.set(lkey(address), JSON.stringify(l))
+  if (!l) return null
+  if (asOwner && isObj(raw)) { const id = asId(raw.developerUserId); if (typeof id === 'number') l.ownerUserId = id }
+  await kv.set(lkey(address), JSON.stringify(l))
   return l
 }
 async function loadLinked(address: string): Promise<LinkedAccounts | null> {
@@ -457,6 +460,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // NGN is left out on purpose: the naira account is its own flow, and Proxim warns against two NGN accounts for one person.
         if (!['USD', 'GBP', 'EUR', 'CAD', 'AED'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`ga:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        // The business owner's wallet opens accounts on the owner's own approved Proxim account, so no second verification is asked.
+        const linked = await loadLinked(address)
+        if (linked?.ownerUserId) {
+          const out = await post('/global/accounts', { userId: linked.ownerUserId, currency })
+          try { await storeLinkedAccounts(kv, address, (await proximRequest<Record<string, unknown>>('/accounts/me')).data, true) } catch { /* the list refreshes next time */ }
+          return res.status(200).json(out)
+        }
         return res.status(200).json(await post('/global/accounts', { userId: uid, currency }))
       }
       // Already verified on Proxim: prove it with an emailed code, then show the account numbers (read-only, no spending).

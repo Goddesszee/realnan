@@ -1359,9 +1359,9 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           so they read as a single cohesive form.
       ═══════════════════════════════════════════════════════ */}
       <div style={{
-        background: c.surf2, border: `1px solid ${c.bdr}`,
-        borderRadius: 14,
-        margin: inCard ? '10px 14px 0' : '0 0 10px',
+        background: 'transparent', border: 'none',
+        borderRadius: 0,
+        margin: inCard ? '6px 4px 0' : '0 0 10px',
         overflow: 'hidden',
       }}>
         {/* From / Swap arrow / To — one compact row */}
@@ -1379,11 +1379,11 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             onClick={() => { const f = fromIdx, t = toIdx; setFromIdx(t); setToIdx(f) }}
             aria-label="Swap source and destination chains"
             style={{
-              width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-              background: c.surf, border: `1px solid ${c.bdr2}`,
+              width: 40, height: 40, borderRadius: 20, flexShrink: 0,
+              background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)', border: 'none',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+              boxShadow: 'none',
               marginBottom: 0, alignSelf: 'flex-end',
               transition: 'border-color 0.15s',
             }}>
@@ -1439,9 +1439,9 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
               disabled={status === 'bridging'}
               style={{
                 flex: 1, border: 'none', background: 'transparent',
-                color: c.text, fontSize: 26, fontWeight: 700,
-                fontFamily: MONO, outline: 'none',
-                letterSpacing: '-0.02em', minWidth: 0,
+                color: c.text, fontSize: 26, fontWeight: 600,
+                fontFamily: F, outline: 'none', textAlign: 'right' as const,
+                letterSpacing: '-0.01em', minWidth: 0,
                 fontVariantNumeric: 'tabular-nums',
               }}
             />
@@ -1460,12 +1460,12 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
                 onClick={() => { const v = value(); if (parseFloat(v) > 0) setAmount(v) }}
                 aria-label={`Set amount to ${label}`}
                 style={{
-                  flex: 1, padding: '7px 0',
-                  border: `1px solid ${c.bdr2}`,
-                  borderRadius: 9,
-                  background: c.surf,
+                  flex: 1, height: 34, padding: 0,
+                  border: 'none',
+                  borderRadius: 17,
+                  background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)',
                   color: label === 'Max' ? c.blue : c.t2,
-                  fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                  fontSize: 13, fontWeight: 600, cursor: 'pointer',
                   fontFamily: F, transition: 'all 0.12s',
                   WebkitTapHighlightColor: 'transparent',
                 }}>
@@ -1617,11 +1617,11 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           disabled={!canBridge}
           aria-label={`Bridge ${amount || '0'} USDC from ${fromChain.label} to ${toChain.label}`}
           style={{
-            width: '100%', height: 46,
+            width: '100%', height: 52,
             background: canBridge ? c.blue : c.surf2,
             border: `1px solid ${canBridge ? c.blue : c.bdr}`,
-            borderRadius: 13,
-            fontSize: 14, fontWeight: 700,
+            borderRadius: 26,
+            fontSize: 15, fontWeight: 700,
             color: canBridge ? '#fff' : c.t3,
             cursor: canBridge ? 'pointer' : 'not-allowed',
             fontFamily: F,

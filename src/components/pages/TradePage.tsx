@@ -8,7 +8,7 @@
  * - Tab icons replaced with cleaner ArrowUpDown / ArrowRightLeft
  */
 import { Suspense, lazy, useState } from 'react'
-import { History, Settings2, ArrowRightLeft, ArrowUpDown } from 'lucide-react'
+import { ArrowRightLeft, ArrowUpDown } from 'lucide-react'
 import { useAccount } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
@@ -35,106 +35,30 @@ function PageLoading() {
   )
 }
 
-/** Card header — tab switcher + subtitle + icon actions all on one compact row */
-function TradeHeader({ tab, setTab, c, bridgeAvailable }: {
+/** Two big pills to switch between Swap and Bridge, like the rest of the app's simple pages. */
+function TradeTabs({ tab, setTab, c, bridgeAvailable }: {
   tab: Tab
   setTab: (t: Tab) => void
   c: ReturnType<typeof useNanTheme>
   bridgeAvailable: boolean
 }) {
-  const setActiveView = useAppStore(s => s.setActiveView)
-
+  const tabs = (['swap', 'bridge'] as Tab[]).filter(t => t !== 'bridge' || bridgeAvailable)
+  if (tabs.length < 2) return null
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      padding: '12px 14px 10px',
-      borderBottom: `1px solid ${c.bdr}`,
-    }}>
-      {/* Left: title + tab pills */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        {/* Compact title text — changes with tab */}
-        <div className="trade-sub">
-          <div style={{ fontSize: 15, fontWeight: 700, color: c.text, letterSpacing: '-0.03em', lineHeight: 1 }}>
-            {tab === 'swap' ? 'Swap' : 'Bridge'}
-          </div>
-          <div style={{ fontSize: 10, color: c.t3, marginTop: 2, lineHeight: 1 }}>
-            {tab === 'swap'
-              ? 'Exchange tokens on Arc'
-              : 'Move USDC across chains'}
-          </div>
-        </div>
-
-        {/* Tab pills */}
-        <div style={{
-          display: 'flex', gap: 2,
-          background: c.surf2,
-          borderRadius: 9,
-          padding: '2px 3px',
-          border: `1px solid ${c.bdr}`,
-          marginLeft: 4,
-        }}>
-          {(['swap', 'bridge'] as Tab[]).filter(t => t !== 'bridge' || bridgeAvailable).map(t => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              style={{
-                padding: '5px 12px',
-                borderRadius: 7,
-                border: 'none',
-                background: tab === t ? c.surf : 'transparent',
-                color: tab === t ? c.text : c.t2,
-                fontSize: 12,
-                fontWeight: tab === t ? 700 : 500,
-                cursor: 'pointer',
-                fontFamily: 'var(--nan-font)',
-                transition: 'all 0.15s',
-                letterSpacing: '-0.01em',
-                boxShadow: tab === t ? '0 1px 4px rgba(0,0,0,0.15)' : 'none',
-                WebkitTapHighlightColor: 'transparent',
-                display: 'flex', alignItems: 'center', gap: 4,
-              }}
-            >
-              {t === 'swap'
-                ? <><ArrowUpDown size={11} strokeWidth={2.5} />Swap</>
-                : <><ArrowRightLeft size={11} strokeWidth={2.5} />Bridge</>}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Right: icon actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-        <button
-          onClick={() => setActiveView('activity')}
-          title="History"
+    <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 26, marginBottom: 14, background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)' }}>
+      {tabs.map(t => (
+        <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
           style={{
-            width: 32, height: 32, borderRadius: 8,
-            border: `1px solid ${c.bdr}`,
-            background: 'transparent',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer', color: c.t2,
-            WebkitTapHighlightColor: 'transparent',
-            transition: 'background 0.12s',
-          }}
-        >
-          <History size={13} strokeWidth={2} />
+            flex: 1, minHeight: 44, borderRadius: 22, border: 'none', cursor: 'pointer',
+            background: tab === t ? c.surf : 'transparent', color: tab === t ? c.text : c.t2,
+            fontSize: 15, fontWeight: tab === t ? 700 : 500, fontFamily: 'var(--nan-font)',
+            boxShadow: tab === t ? '0 1px 6px rgba(0,0,0,0.10)' : 'none', transition: 'all 0.15s',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, WebkitTapHighlightColor: 'transparent',
+          }}>
+          {t === 'swap' ? <ArrowUpDown size={15} strokeWidth={2.4} /> : <ArrowRightLeft size={15} strokeWidth={2.4} />}
+          {t === 'swap' ? 'Swap' : 'Bridge'}
         </button>
-        <button
-          onClick={() => setActiveView('settings')}
-          title="Settings"
-          style={{
-            width: 32, height: 32, borderRadius: 8,
-            border: `1px solid ${c.bdr}`,
-            background: 'transparent',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer', color: c.t2,
-            WebkitTapHighlightColor: 'transparent',
-            transition: 'background 0.12s',
-          }}
-        >
-          <Settings2 size={13} strokeWidth={2} />
-        </button>
-      </div>
+      ))}
     </div>
   )
 }
@@ -152,10 +76,10 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
     s === 'confirmed' ? c.green : s === 'failed' ? c.red : c.gold
 
   return (
-    <div style={{ marginTop: 10 }}>
+    <div style={{ marginTop: 18 }}>
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        marginBottom: 6,
+        marginBottom: 10,
       }}>
         <span style={{ fontSize: 10, fontWeight: 700, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>
           Recent
@@ -178,14 +102,14 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
           No swap or bridge activity yet.
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 2 }}>
+        <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 8 }}>
           {recent.map((a, i) => (
             <div key={i} style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '8px 12px',
+              padding: '12px 14px',
               background: c.surf,
               border: `1px solid ${c.bdr}`,
-              borderRadius: 10,
+              borderRadius: 16,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div style={{
@@ -244,23 +168,14 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   const [tab, setTab] = useState<Tab>(initialTab === 'bridge' && !bridgeAvailable ? 'swap' : initialTab)
 
   return (
-    <div style={{
-      maxWidth: 620,
-      margin: '0 auto',
-      padding: '8px 0 40px',
-      fontFamily: 'var(--nan-font)',
-    }}>
-      {/* Unified card — header + content in one surface */}
-      <div style={{
-        background: c.surf,
-        border: `1px solid ${c.bdr2}`,
-        borderRadius: 20,
-        overflow: 'hidden',
-        boxShadow: c.isDark
-          ? '0 8px 40px rgba(0,0,0,0.40), 0 1px 0 rgba(255,255,255,0.03) inset'
-          : '0 4px 20px rgba(0,0,0,0.08)',
-      }}>
-        <TradeHeader tab={tab} setTab={setTab} c={c} bridgeAvailable={bridgeAvailable} />
+    <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 40px', fontFamily: 'var(--nan-font)' }}>
+      <div style={{ fontSize: 13, color: c.t2, margin: '0 4px 14px', lineHeight: 1.5 }}>
+        {tab === 'swap' ? 'Exchange tokens on Arc at the live rate.' : 'Move USDC from one chain to another.'}
+      </div>
+      <TradeTabs tab={tab} setTab={setTab} c={c} bridgeAvailable={bridgeAvailable} />
+
+      {/* One simple card, like the currency converter */}
+      <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
         <ErrorBoundary key={tab}>
           <Suspense fallback={<PageLoading />}>
             {tab === 'swap' ? <SwapInCard /> : <BridgeInCard />}
@@ -268,7 +183,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
         </ErrorBoundary>
       </div>
 
-      {/* Recent activity — compact strip below card */}
+      {/* Recent activity */}
       <RecentActivity c={c} />
     </div>
   )

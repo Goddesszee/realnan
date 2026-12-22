@@ -20,12 +20,12 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Pro
   return (
     <div style={{ fontFamily: F }}>
       {acct && (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-          <span style={{ width: 48, height: 48, borderRadius: 24, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26 }}>{currencyFlag(code)}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+          <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}>{currencyFlag(code)}</span>
           <span>
-            <span style={{ display: 'block', fontSize: 17, fontWeight: 700, color: C.text }}>{code} · {BANK_TITLES[code]}</span>
+            <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>{BANK_TITLES[code] ?? code}</span>
             <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>
-              {acct ? (acct.balance === undefined ? 'Account ready' : `Balance ${code} ${acct.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : 'Not set up'}
+              {acct.balance === undefined ? 'Account ready' : `Balance ${code} ${acct.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </span>
           </span>
         </div>
@@ -48,6 +48,13 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Pro
             </div>
           ))}
         </div>
+      )}
+
+      {acct && (
+        <button onClick={() => copy(acct.rows.map(([k, v]) => `${k}: ${v}`).join('\n'))} aria-label="Copy formatted bank details"
+          style={{ width: '100%', height: 52, marginTop: 14, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Copy size={16} /> Copy formatted bank details
+        </button>
       )}
 
       {!acct && (<>

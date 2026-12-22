@@ -5,7 +5,7 @@ import { useAccount, useChainId, useSwitchChain, useReadContract, useBalance } f
 import { AppKit, type SwapEstimate } from '@circle-fin/app-kit'
 import { createViemAdapterFromProvider } from '@circle-fin/adapter-viem-v2'
 import { erc20Abi, type EIP1193Provider } from 'viem'
-import { ArrowDown, Settings, CheckCircle, ExternalLink, RefreshCw, AlertCircle, X, Search } from 'lucide-react'
+import { ArrowUpDown, ChevronDown, Settings, CheckCircle, ExternalLink, RefreshCw, AlertCircle, X, Search } from 'lucide-react'
 import { safeJson } from '../../lib/safe-json'
 import { confirmWithRetry } from '../../lib/poll-confirm'
 import { useAppStore } from '../../store/appStore'
@@ -84,15 +84,14 @@ function TokenPill({ token, onClick, c }: { token: Token; onClick: () => void; c
       onClick={onClick}
       aria-label={`Select token, current: ${token}`}
       style={{
-        display: 'flex', alignItems: 'center', gap: 6,
-        padding: '6px 10px 6px 7px',
-        background: c.surf, border: `1px solid ${c.bdr2}`,
-        borderRadius: 100, cursor: 'pointer',
-        fontFamily: 'var(--nan-font)', transition: 'all 0.15s', flexShrink: 0,
+        display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '0 14px',
+        background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)', border: 'none',
+        borderRadius: 24, cursor: 'pointer', color: c.text,
+        fontFamily: "'DM Sans', -apple-system, sans-serif", flexShrink: 0, WebkitTapHighlightColor: 'transparent',
       }}>
-      <TokenLogo symbol={token} size={18} />
-      <span style={{ fontSize: 13, fontWeight: 700, color: c.text }}>{token}</span>
-      <span style={{ fontSize: 9, color: c.t3 }}>▾</span>
+      <TokenLogo symbol={token} size={22} />
+      <span style={{ fontSize: 15, fontWeight: 700, color: c.text }}>{token}</span>
+      <ChevronDown size={14} color={c.t3} />
     </button>
   )
 }
@@ -568,28 +567,16 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════
-          SELL PANEL
-      ═══════════════════════════════════════════════════════ */}
-      <div style={{
-        background: c.surf2,
-        border: `1px solid ${c.bdr}`,
-        borderRadius: 14,
-        padding: '12px 13px 10px',
-        margin: inCard ? '6px 14px 0' : '0 0 2px',
-      }}>
-        {/* Label + balance */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You pay</span>
+      {/* ═══ Same simple look as the currency converter: "You have" and "They get", pills, one swap button ═══ */}
+      <div style={{ padding: inCard ? '16px 16px 4px' : '0 0 4px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+          <span style={{ fontSize: 13, fontWeight: 500, color: c.t2 }}>You have</span>
           {(isConnected || isCircleUser || isPasskeyUser) && balIn !== '-' && (
-            <span style={{ fontSize: 11, color: c.t3 }}>
-              Balance: <span style={{ color: c.t2, fontWeight: 600 }}>{balIn} {tokenIn}</span>
-            </span>
+            <span style={{ fontSize: 12, color: c.t3 }}>Balance <span style={{ color: c.t2, fontWeight: 600 }}>{balIn} {tokenIn}</span></span>
           )}
         </div>
-
-        {/* Amount input + token pill */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <TokenPill token={tokenIn} onClick={() => setShowSellModal(true)} c={c} />
           <input
             type="text"
             inputMode="decimal"
@@ -598,72 +585,48 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             aria-label="Amount to swap"
             onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); if (v === '' || /^\d*\.?\d*$/.test(v)) { setAmountIn(v); setReviewed(null); setPhase('idle') } }}
             disabled={phase === 'swapping'}
-            style={{ flex: 1, fontSize: 28, fontWeight: 700, color: c.text, border: 'none', outline: 'none', background: 'transparent', fontFamily: MONO, minWidth: 0, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}
+            style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 26, fontWeight: 600, color: c.text, border: 'none', outline: 'none', background: 'transparent', fontFamily: F, fontVariantNumeric: 'tabular-nums' }}
           />
-          <TokenPill token={tokenIn} onClick={() => setShowSellModal(true)} c={c} />
         </div>
+        <div style={{ fontSize: 12, color: c.t3, marginTop: 6 }}>{TOKEN_META[tokenIn]?.label ?? tokenIn}</div>
 
-        {/* % quick-fill chips */}
-        <div style={{ display: 'flex', gap: 6 }}>
+        {/* quick amounts */}
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
           {(['25%', '50%', 'Max'] as const).map((label, i) => {
             const pct = i === 0 ? 25 : i === 1 ? 50 : 'max' as const
             return (
-              <button
-                key={label}
-                onClick={() => applyPct(pct)}
-                aria-label={`Set amount to ${label}`}
-                style={{ flex: 1, padding: '6px 0', border: `1px solid ${c.bdr2}`, borderRadius: 8, background: c.surf, color: label === 'Max' ? c.blue : c.t2, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: F, transition: 'all 0.12s', WebkitTapHighlightColor: 'transparent' }}>
+              <button key={label} onClick={() => applyPct(pct)} aria-label={`Set amount to ${label}`}
+                style={{ flex: 1, height: 34, border: 'none', borderRadius: 17, background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)', color: label === 'Max' ? c.blue : c.t2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
                 {label}
               </button>
             )
           })}
         </div>
-      </div>
 
-      {/* ── Token-switch button ── */}
-      <div style={{ display: 'flex', justifyContent: 'center', margin: '-1px 0', zIndex: 2, position: 'relative' as const }}>
-        <button
-          onClick={flipTokens}
-          aria-label="Flip tokens"
-          style={{
-            width: 32, height: 32, borderRadius: 10,
-            border: `1.5px solid ${c.bdr2}`,
-            background: c.surf,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer', transition: 'background 0.15s, border-color 0.15s',
-            WebkitTapHighlightColor: 'transparent',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
-          }}>
-          <ArrowDown size={13} color={c.blue} strokeWidth={2.5} />
-        </button>
-      </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '16px 0' }}>
+          <div style={{ flex: 1, height: 1, background: c.bdr }} />
+          <button onClick={flipTokens} aria-label="Flip tokens"
+            style={{ width: 40, height: 40, borderRadius: 20, border: 'none', background: c.isDark ? c.surf2 : 'rgba(22,119,255,0.06)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+            <ArrowUpDown size={16} color={c.blue} />
+          </button>
+          <div style={{ flex: 1, height: 1, background: c.bdr }} />
+        </div>
 
-      {/* ═══════════════════════════════════════════════════════
-          RECEIVE PANEL
-      ═══════════════════════════════════════════════════════ */}
-      <div style={{
-        background: c.surf2,
-        border: `1px solid ${c.bdr}`,
-        borderRadius: 14,
-        padding: '12px 13px 11px',
-        margin: inCard ? '0 14px 0' : '2px 0 10px',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>You receive</span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+          <span style={{ fontSize: 13, fontWeight: 500, color: c.t2 }}>You get</span>
           {(isConnected || isCircleUser || isPasskeyUser) && balOut !== '-' && (
-            <span style={{ fontSize: 11, color: c.t3 }}>
-              Balance: <span style={{ color: c.t2, fontWeight: 600 }}>{balOut} {tokenOut}</span>
-            </span>
+            <span style={{ fontSize: 12, color: c.t3 }}>Balance <span style={{ color: c.t2, fontWeight: 600 }}>{balOut} {tokenOut}</span></span>
           )}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ flex: 1, fontSize: 28, fontWeight: 700, color: estimatedOut ? c.green : c.t3, fontFamily: MONO, minWidth: 0, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <TokenPill token={tokenOut} onClick={() => setShowBuyModal(true)} c={c} />
+          <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 26, fontWeight: 600, color: estimatedOut ? c.text : c.t3, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }} aria-live="polite">
             {phase === 'estimating'
               ? <span style={{ display: 'inline-block', width: 90, height: 28, borderRadius: 7, background: c.surf3, animation: 'nan-pulse 1.2s ease-in-out infinite' }} />
               : estimatedOut ? estimatedOut.amount : '0.00'}
           </div>
-          <TokenPill token={tokenOut} onClick={() => setShowBuyModal(true)} c={c} />
         </div>
+        <div style={{ fontSize: 12, color: c.t3, marginTop: 6 }}>{TOKEN_META[tokenOut]?.label ?? tokenOut}</div>
       </div>
 
       {/* ── Pair warnings ── */}
@@ -735,7 +698,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             </button>
             <button
               onClick={() => void executeSwap()}
-              style={{ flex: 1, height: 46, borderRadius: 13, border: 'none', background: c.blue, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)', WebkitTapHighlightColor: 'transparent' }}>
+              style={{ flex: 1, height: 52, borderRadius: 26, border: 'none', background: c.blue, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(22,119,255,0.25)', WebkitTapHighlightColor: 'transparent' }}>
               Confirm swap
             </button>
           </div>
@@ -745,7 +708,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             disabled={!canReview || phase === 'estimating' || phase === 'swapping'}
             aria-label="Review swap"
             style={{
-              width: '100%', height: 46, borderRadius: 13, border: 'none',
+              width: '100%', height: 52, borderRadius: 26, border: 'none',
               background: canReview && phase !== 'estimating' && phase !== 'swapping' ? c.blue : c.surf2,
               color: canReview && phase !== 'estimating' && phase !== 'swapping' ? '#fff' : c.t3,
               fontSize: 14, fontWeight: 700,

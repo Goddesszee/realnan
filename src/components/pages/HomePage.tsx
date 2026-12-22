@@ -19,6 +19,7 @@ import { QRScanModal } from './WalletPage'
 import { AccountsSheet } from '../home/AccountsSheet'
 import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
+import { Sheet } from '../cards/Sheet'
 import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
@@ -361,9 +362,9 @@ export function HomePage() {
       )}
 
       {acctDetail && (
-        <AccountsSheet C={C} title={`${acctDetail} account`} onClose={() => setAcctDetail(null)}>
+        <Sheet title={`${acctDetail} account`} onClose={() => setAcctDetail(null)}>
           <BankAccountDetail C={C} code={acctDetail} acct={prox.byCode[acctDetail]} unavailable={!prox.byCode[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} />
-        </AccountsSheet>
+        </Sheet>
       )}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
