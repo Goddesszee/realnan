@@ -2033,3 +2033,26 @@ select:not([style*="background: transparent"]):not([style*="border: none"]):focu
   outline: none;
 }
 input:not([data-pin])::placeholder, textarea::placeholder { color: var(--nan-text3); opacity: 0.85; }
+
+/* ── Bottom sheets and pickers open as a floating card ──
+   Every pop-up list or panel that rises from the bottom (month and country pickers, share, select, payment sheets)
+   now sits inside the screen with space around it and rounded corners all round, instead of touching the edges. */
+@keyframes nan-card-rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: none; } }
+div[style*="position: fixed"][style*="align-items: flex-end"][style*="justify-content: center"] {
+  padding: 0 12px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+div[style*="position: fixed"][style*="align-items: flex-end"][style*="justify-content: center"] > div {
+  border-radius: 26px !important;
+  border: 1px solid var(--nan-bdr) !important;
+  box-shadow: 0 18px 50px rgba(8, 16, 40, 0.30) !important;
+  max-width: 520px !important;
+  max-height: min(84vh, calc(100dvh - 24px)) !important;
+  overflow-y: auto;
+  animation: nan-card-rise 0.24s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  div[style*="position: fixed"][style*="align-items: flex-end"][style*="justify-content: center"] > div { animation: none; }
+}
