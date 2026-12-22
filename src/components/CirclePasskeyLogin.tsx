@@ -19,7 +19,7 @@ import type { BundlerClient } from 'viem/account-abstraction'
 import { ArrowLeft, Fingerprint, LogIn } from 'lucide-react'
 import { getClientKey, clientKeyProblem, explainPasskeyError } from '../lib/circle-session'
 
-const F       = "'Inter', -apple-system, sans-serif"
+const F       = "'DM Sans', -apple-system, sans-serif"
 const BLUE    = 'var(--nan-blue)'
 const TEXT    = 'var(--nan-text)'
 const TEXT2   = '#8A8F9E'

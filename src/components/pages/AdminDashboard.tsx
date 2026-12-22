@@ -36,7 +36,7 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
   return (
     <div style={{
       position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'var(--nan-bg)', fontFamily: "'Inter', sans-serif", zIndex: 10,
+      background: 'var(--nan-bg)', fontFamily: "'DM Sans', sans-serif", zIndex: 10,
     }}>
       <div style={{
         width: 'min(360px, calc(100vw - 40px))',
@@ -64,26 +64,26 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
           style={{
             width: '100%', padding: '12px 14px', borderRadius: 11, boxSizing: 'border-box',
             background: 'var(--nan-surface2)', border: `1px solid ${error ? '#EF4444' : 'var(--nan-bdr)'}`,
-            color: 'var(--nan-text)', fontSize: 15, fontFamily: "'Inter', sans-serif", outline: 'none',
+            color: 'var(--nan-text)', fontSize: 15, fontFamily: "'DM Sans', sans-serif", outline: 'none',
             marginBottom: error ? 8 : 16,
           }}
         />
         {error && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 12, fontWeight: 500 }}>{error}</div>}
         <button
           onClick={() => void attempt()} disabled={busy}
-          style={{ width: '100%', padding: '12px', borderRadius: 11, background: 'var(--nan-blue)', color: '#fff', fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: "'Inter', sans-serif", marginBottom: 10 }}
+          style={{ width: '100%', padding: '12px', borderRadius: 11, background: 'var(--nan-blue)', color: '#fff', fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", marginBottom: 10 }}
         >
           {busy ? 'Checking…' : 'Unlock Dashboard'}
         </button>
         <button
           onClick={() => setActiveView('setup')}
-          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, border: '1px solid rgba(22,119,255,0.2)', cursor: 'pointer', fontFamily: "'Inter', sans-serif", marginBottom: 8 }}
+          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'rgba(22,119,255,0.08)', color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, border: '1px solid rgba(22,119,255,0.2)', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", marginBottom: 8 }}
         >
           Mainnet Setup Wizard
         </button>
         <button
           onClick={() => setActiveView('home')}
-          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'transparent', color: 'var(--nan-text2)', fontSize: 13, fontWeight: 500, border: '1px solid var(--nan-bdr)', cursor: 'pointer', fontFamily: "'Inter', sans-serif" }}
+          style={{ width: '100%', padding: '10px', borderRadius: 11, background: 'transparent', color: 'var(--nan-text2)', fontSize: 13, fontWeight: 500, border: '1px solid var(--nan-bdr)', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}
         >
           Cancel
         </button>
@@ -93,7 +93,7 @@ function AdminPasswordGate({ onUnlock }: { onUnlock: () => void }) {
 }
 
 
-const SANS = "'Inter', -apple-system, sans-serif"
+const SANS = "'DM Sans', -apple-system, sans-serif"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
 
@@ -405,7 +405,7 @@ function AdminFeedbackPanel() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
         <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>Customer Feedback</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 24, fontWeight: 800 }}>{avg}</span>
+          <span style={{ fontSize: 24, fontWeight: 700 }}>{avg}</span>
           <StarRow rating={Math.round(avg)} />
         </div>
       </div>
@@ -652,7 +652,7 @@ function AdminRewardsPanel() {
           {visible.map(c => (
             <div key={c.id} style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '14px 16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                <div style={{ fontSize: 18, fontWeight: 800 }}>${c.amount.toFixed(2)} <span style={{ fontSize: 12, color: 'var(--nan-text2)', fontWeight: 600 }}>USDC</span></div>
+                <div style={{ fontSize: 18, fontWeight: 700 }}>${c.amount.toFixed(2)} <span style={{ fontSize: 12, color: 'var(--nan-text2)', fontWeight: 600 }}>USDC</span></div>
                 <span style={{ fontSize: 11, fontWeight: 700, color: statusColor(c.status), textTransform: 'uppercase', letterSpacing: '0.05em' }}>{c.status}</span>
               </div>
               <div style={{ fontSize: 12, color: 'var(--nan-text2)', wordBreak: 'break-all', marginBottom: 4 }}>{c.handle ? `@${c.handle} · ` : ''}{c.wallet}</div>
@@ -856,7 +856,7 @@ function AdminTxPanel() {
         ].map(card => (
           <div key={card.label} style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px' }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{card.label}</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
             <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{card.sub}</div>
           </div>
         ))}
@@ -973,7 +973,7 @@ function AdminFeesPanel() {
         ].map(card => (
           <div key={card.label} style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px' }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{card.label}</div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: card.color, letterSpacing: '-0.03em' }}>{card.value}</div>
             <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{card.sub}</div>
           </div>
         ))}

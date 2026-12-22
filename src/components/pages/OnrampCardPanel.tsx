@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { CreditCard, Loader2, CheckCircle2 } from 'lucide-react'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const BLUE = '#1677FF'
 const GREEN = '#16A34A'
 const GREEN_L = '#DCFCE7'
@@ -78,7 +78,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
         display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
         <CheckCircle2 size={30} color={GREEN} />
       </div>
-      <div style={{ fontSize: 18, fontWeight: 800, color: '#111827', marginBottom: 6 }}>
+      <div style={{ fontSize: 18, fontWeight: 700, color: '#111827', marginBottom: 6 }}>
         Purchase submitted!
       </div>
       <div style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6 }}>

@@ -7,7 +7,7 @@ import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 type PerfPeriod = '24H' | '7D' | '1M' | '3M' | '1Y'
@@ -159,7 +159,7 @@ export function DashboardPage() {
 
       {/* ── Header row ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, gap: 16 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 800, color: C.text, letterSpacing: '-0.04em', margin: 0 }}>Dashboard</h1>
+        <h1 style={{ fontSize: 28, fontWeight: 700, color: C.text, letterSpacing: '-0.04em', margin: 0 }}>Dashboard</h1>
         <button
           onClick={() => setActiveView('onramp')}
           style={{
@@ -193,7 +193,7 @@ export function DashboardPage() {
             {isLoading ? (
               <div style={{ height: 44, width: 180, background: C.surf2, borderRadius: 8 }} />
             ) : (
-              <div style={{ fontSize: 40, fontWeight: 800, color: C.text, letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
+              <div style={{ fontSize: 40, fontWeight: 700, color: C.text, letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
                 {hidden ? '••••••' : `$${formatted}`}
               </div>
             )}
@@ -356,7 +356,7 @@ export function DashboardPage() {
                   <Clock size={12} color='#F59E0B' />
                   <span style={{ fontSize: 11, fontWeight: 700, color: '#F59E0B', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Pending</span>
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>{pending.length}</div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>{pending.length}</div>
                 <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{pendingAmt.toFixed(2)} USDC outstanding</div>
               </div>
               <div style={{ padding: '12px 14px', background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 10 }}>
@@ -364,7 +364,7 @@ export function DashboardPage() {
                   <CheckCircle2 size={12} color='#10B981' />
                   <span style={{ fontSize: 11, fontWeight: 700, color: '#10B981', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Paid</span>
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>{paid.length}</div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>{paid.length}</div>
                 <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{paidAmt.toFixed(2)} USDC received</div>
               </div>
             </div>
@@ -400,7 +400,7 @@ export function DashboardPage() {
             </button>
 
             {/* Title */}
-            <h2 style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 28, alignSelf: 'flex-start' }}>
+            <h2 style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', marginBottom: 28, alignSelf: 'flex-start' }}>
               Receive
             </h2>
 

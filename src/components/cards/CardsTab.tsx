@@ -118,7 +118,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         <span style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><CircleDollarSign size={21} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 13, opacity: 0.85 }}>Card wallet</span>
-          <span style={{ display: 'block', fontSize: 20, fontWeight: 800 }}>{balance === null ? '-' : money(balance)}</span>
+          <span style={{ display: 'block', fontSize: 20, fontWeight: 700 }}>{balance === null ? '-' : money(balance)}</span>
         </span>
         <span style={{ fontSize: 13, fontWeight: 700, background: '#000', borderRadius: 999, padding: '8px 14px' }}>Add money</span>
       </button>

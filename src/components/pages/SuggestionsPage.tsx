@@ -5,7 +5,7 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { InHeaderFrame } from '../ui/header-context'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 const API = (import.meta.env.VITE_RAILWAY_URL as string | undefined) ?? (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 const CATEGORIES = [
   { id: 'feature',       label: '✨ Feature Idea' },

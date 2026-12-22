@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { AlertTriangle, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 
-export const F = "'Inter', -apple-system, sans-serif"
+export const F = "'DM Sans', -apple-system, sans-serif"
 export const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 export const SURF = 'var(--nan-surface)', SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 export const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'

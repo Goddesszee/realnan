@@ -34,7 +34,7 @@ import { useNanName } from '../../hooks/useNanName'
 import { getClientKey } from '../../lib/circle-session'
 
 const ARC_ID = 5042
-const SANS = 'Inter, -apple-system, sans-serif'
+const SANS = 'DM Sans, -apple-system, sans-serif'
 
 // ── Supported send tokens ─────────────────────────────────────────────────────
 const SEND_TOKENS = [
@@ -799,7 +799,7 @@ function SendFlow({
           }}>
             <Check size={32} color="#10B981" />
           </div>
-          <h2 style={{ fontSize: 26, fontWeight: 800, color: 'var(--nan-text)', letterSpacing: '-0.03em', marginBottom: 6 }}>Sent!</h2>
+          <h2 style={{ fontSize: 26, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.03em', marginBottom: 6 }}>Sent!</h2>
           <p style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 20 }}>
             {formatUSDC(parseFloat(amount))} {selectedToken.symbol} sent to {formatAddress(recipient)}
           </p>
@@ -884,7 +884,7 @@ function SendFlow({
           }}>
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 32 }}>
-              <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--nan-text)', letterSpacing: '-0.03em', margin: 0 }}>Send</h2>
+              <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.03em', margin: 0 }}>Send</h2>
               <button onClick={onBack} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}>
                 <X size={20} color="var(--nan-text2)" />
               </button>
@@ -892,7 +892,7 @@ function SendFlow({
 
             {/* Amount display */}
             <div style={{ textAlign: 'center', marginBottom: 8 }}>
-              <div style={{ fontSize: 56, fontWeight: 800, color: amount ? 'var(--nan-text)' : 'rgba(255,255,255,0.2)', letterSpacing: '-0.04em', fontFamily: 'JetBrains Mono, monospace', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <div style={{ fontSize: 56, fontWeight: 700, color: amount ? 'var(--nan-text)' : 'rgba(255,255,255,0.2)', letterSpacing: '-0.04em', fontFamily: 'JetBrains Mono, monospace', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                 <span>{amount || '0'}</span>
                 <span style={{ fontSize: 28, color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>{selectedToken.symbol}</span>
               </div>
@@ -1095,7 +1095,7 @@ function SendFlow({
       {/* Header: the page header above already has the title and the back arrow */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
-          <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 800, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
+          <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
             Send {selectedToken.symbol}
           </div>
           <div style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 1 }}>
@@ -1329,7 +1329,7 @@ function SendFlow({
       {/* ── Step: review ── */}
       {displayStep === 'review' && (
         <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '14px 16px' }}>
-          <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--nan-text)', marginBottom: 16 }}>Review transaction</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 16 }}>Review transaction</div>
           {[
             { label: 'Token', value: selectedToken.symbol },
             { label: 'Recipient', value: formatAddress(recipient) },
@@ -1427,7 +1427,7 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
         }}>
           <X size={22} color="var(--nan-text)" />
         </button>
-        <h1 style={{ fontSize: 24, fontWeight: 800, color: 'var(--nan-text)', marginLeft: 12, letterSpacing: '-0.03em' }}>
+        <h1 style={{ fontSize: 21, fontWeight: 600, color: 'var(--nan-text)', marginLeft: 12, letterSpacing: '-0.02em' }}>
           Receive
         </h1>
       </div>

@@ -15,7 +15,7 @@ import { ArrowRight, ArrowLeftRight, CheckCircle2, ExternalLink, Loader2, AlertC
 import { useAppStore } from '../../store/appStore'
 import { executeWithGuard } from '../../lib/circle-execute'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'

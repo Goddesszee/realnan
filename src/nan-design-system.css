@@ -34,7 +34,7 @@
   --nan-gold-dim:  rgba(245,158,11,0.10);
 
   /* Font */
-  --nan-font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --nan-font: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --nan-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
 
   /* Radius */
@@ -251,8 +251,8 @@ input, select, textarea {
 }
 
 /* ── Typography scale ── */
-.nan-display  { font-size: clamp(32px, 8vw, 48px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
-.nan-h1       { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.nan-display  { font-size: clamp(32px, 8vw, 48px); font-weight:700; letter-spacing: -0.03em; line-height: 1.05; }
+.nan-h1       { font-size: 28px; font-weight:700; letter-spacing: -0.03em; line-height: 1.15; }
 .nan-h2       { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .nan-h3       { font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
 .nan-body     { font-size: 15px; font-weight: 400; line-height: 1.6; }

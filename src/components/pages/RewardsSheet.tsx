@@ -9,7 +9,7 @@ import { useAccount } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useReferral } from '../../hooks/useReferral'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 // ── Balloon confetti ───────────────────────────────────────────────────────────
@@ -195,13 +195,13 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
         boxSizing: 'border-box',
       }}>
         {/* Blue header, the same family as Home */}
-        <div style={{ padding: '10px max(16px, calc((100vw - 560px) / 2)) clamp(32px, 4.4dvh, 40px)', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
+        <div style={{ margin: '8px 16px 0', borderRadius: 24, padding: '12px 16px 16px', color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #1677FF 0%, #0B5BE0 100%)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
               <ArrowLeft size={18} />
             </button>
             <div style={{ minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: '#fff', letterSpacing: '-0.03em' }}>Rewards</h1>
+              <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600, color: '#fff', letterSpacing: '-0.02em' }}>Rewards</h1>
               <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Earn USDC by referring friends</div>
             </div>
           </div>
@@ -216,7 +216,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) max(16px, calc((100vw - 560px) / 2)) max(40px, env(safe-area-inset-bottom))', background: pageBg, borderRadius: '28px 28px 0 0', minHeight: 'calc(100% - 140px)', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', padding: '14px max(16px, calc((100vw - 560px) / 2)) max(40px, env(safe-area-inset-bottom))', background: pageBg, minHeight: 'calc(100% - 140px)', boxSizing: 'border-box' }}>
         {loading ? (
           <div style={{ textAlign: 'center', padding: '40px 0', color: C.t3, fontSize: 14 }}>Loading…</div>
         ) : claimed ? (
@@ -225,7 +225,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
             <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <CheckCircle2 size={36} color="#10B981" />
             </div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: C.text, marginBottom: 6, letterSpacing: '-0.03em' }}>
+            <div style={{ fontSize: 22, fontWeight: 700, color: C.text, marginBottom: 6, letterSpacing: '-0.03em' }}>
               ${claimed.amount} USDC requested
             </div>
             <div style={{ fontSize: 14, color: C.t2, marginBottom: 8, lineHeight: 1.5 }}>

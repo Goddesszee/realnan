@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 import { saveFile, shareFile } from '../../lib/files'
 import { buildStatementPdf } from '../../lib/statement-pdf'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 // ── helpers ────────────────────────────────────────────────────────────────────
@@ -89,7 +89,7 @@ function SummaryCard({ label, value, sub, color }: { label: string; value: strin
       padding: '12px 10px', minWidth: 0,
     }}>
       <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 18, fontWeight: 800, color: color ?? C.text, fontFamily: MONO, letterSpacing: '-0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
+      <div style={{ fontSize: 18, fontWeight: 700, color: color ?? C.text, fontFamily: MONO, letterSpacing: '-0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
       {sub && <div style={{ fontSize: 11, color: C.t3, marginTop: 3 }}>{sub}</div>}
     </div>
   )
@@ -457,7 +457,7 @@ export function ExportsPage() {
 
       {/* Header */}
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', margin: '0 0 4px' }}>
+        <h1 style={{ fontSize: 21, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', margin: '0 0 4px' }}>
           Generate Statement
         </h1>
         <p style={{ fontSize: 13, color: C.t3, margin: 0 }}>

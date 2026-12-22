@@ -34,7 +34,7 @@ import type { MarketplaceService } from '../../lib/agent-registry'
 
 // ── design tokens (match AgentWalletExperience) ──────────────────────────────
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'
@@ -303,7 +303,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
             <CategoryIcon cat={svc.category} size={20} color={BLUE} strokeWidth={1.7} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>{svc.name}</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>{svc.name}</div>
             <div style={{ fontSize: 12, color: C.t2, marginTop: 2 }}>
               {svc.category.charAt(0).toUpperCase() + svc.category.slice(1)}
             </div>
@@ -594,7 +594,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
           <Sparkles size={14} color={BLUE} />
-          <span style={{ fontSize: 14, fontWeight: 800, color: C.text }}>Services</span>
+          <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>Services</span>
           {!loading && (
             <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 600, color: C.t3 }}>
               {filtered.length} service{filtered.length !== 1 ? 's' : ''}

@@ -70,7 +70,7 @@ function TokenLogo({ symbol, size = 24 }: { symbol: Token; size?: number }) {
       width: size, height: size, borderRadius: '50%', flexShrink: 0,
       background: meta.color + '22', border: `1.5px solid ${meta.color}44`,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: size * 0.28, fontWeight: 800, color: meta.color,
+      fontSize: size * 0.28, fontWeight: 700, color: meta.color,
     }}>
       {symbol.slice(0, 2)}
     </div>
@@ -524,7 +524,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(16,185,129,0.10)', border: '1.5px solid rgba(16,185,129,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
           <CheckCircle size={22} color={c.green} strokeWidth={1.6} />
         </div>
-        <div style={{ fontSize: 18, fontWeight: 800, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Swap complete</div>
+        <div style={{ fontSize: 18, fontWeight: 700, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Swap complete</div>
         <div style={{ fontSize: 12, color: c.t2, marginBottom: 16 }}>Your tokens have been exchanged.</div>
         {txHash && (
           <a href={explorerUrl || `https://explorer.arc.io/tx/${txHash}`} target="_blank" rel="noreferrer"
@@ -546,7 +546,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       {/* ── Header row with slippage ── */}
       {!inCard && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0 12px' }}>
-          <div style={{ fontSize: 18, fontWeight: 800, color: c.text, letterSpacing: '-0.03em' }}>Swap</div>
+          <div style={{ fontSize: 18, fontWeight: 700, color: c.text, letterSpacing: '-0.03em' }}>Swap</div>
           <button
             onClick={() => setShowSlippage(true)}
             aria-label="Slippage settings"

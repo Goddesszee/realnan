@@ -30,7 +30,7 @@ const NAME_REGISTRY = ((import.meta.env.VITE_NAME_REGISTRY as string | undefined
 const USDC_ADDRESS  = '0x3600000000000000000000000000000000000000'
 const ARC_CHAIN_ID  = 5042
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 type Step = 'loading' | 'noWallet' | 'noRegistry' | 'lookup' | 'registered' | 'approving' | 'committing' | 'waitingBlocks' | 'registering' | 'success'
@@ -558,7 +558,7 @@ export function NanNamePage() {
         </button>
         </HideInFrame>
         <div>
-          <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>NAN Name</div>
+          <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>NAN Name</div>
           <div style={{ fontSize: 12, color: C.t3 }}>Your onchain identity handle</div>
         </div>
       </div>
@@ -700,7 +700,7 @@ export function NanNamePage() {
                     border: `1.5px solid ${duration === d.val ? 'var(--nan-blue)' : C.bdr}`,
                     transition: 'all 0.15s',
                   }}>
-                  <div style={{ fontSize: 13, fontWeight: 800, color: duration === d.val ? 'var(--nan-blue)' : C.text }}>{d.label}</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: duration === d.val ? 'var(--nan-blue)' : C.text }}>{d.label}</div>
                   <div style={{ fontSize: 12, fontWeight: 700, color: duration === d.val ? 'var(--nan-blue)' : C.t2, marginTop: 2 }}>{d.price}</div>
                   <div style={{ fontSize: 10, color: C.t3, marginTop: 1 }}>{d.sub}</div>
                 </button>

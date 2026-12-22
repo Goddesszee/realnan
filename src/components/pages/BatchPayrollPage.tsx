@@ -23,7 +23,7 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
 
 // ── Design tokens ────────────────────────────────────────────────────────────
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "'DM Sans', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
 const SURF2 = 'var(--nan-surface2)'
 const BDR   = 'var(--nan-bdr)'

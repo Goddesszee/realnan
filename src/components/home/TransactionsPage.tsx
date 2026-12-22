@@ -54,7 +54,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
     <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: F }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' }}>
         <OverlayHeader title="Transactions" onBack={onClose} backRef={backRef} />
-        <header style={{ padding: '14px 16px 8px', position: 'relative', marginTop: -24, background: C.bg, borderRadius: '28px 28px 0 0' }}>
+        <header style={{ padding: '14px 16px 8px', position: 'relative', marginTop: 0, background: C.bg }}>
 
           <label style={{ marginTop: 10, height: 42, borderRadius: R.control, background: C.surf2, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', color: C.t3 }}>
             <Search size={17} aria-hidden />

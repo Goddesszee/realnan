@@ -74,7 +74,7 @@ export function AdminTreasury() {
   return (
     <div style={card}>
       <div style={lbl}>NAN name treasury · withdraw</div>
-      <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', margin: '6px 0 2px' }}>{formatUnits(balance, 6)} USDC</div>
+      <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', margin: '6px 0 2px' }}>{formatUnits(balance, 6)} USDC</div>
       <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 12, wordBreak: 'break-all' }}>
         In contract {registry.slice(0, 8)}…{registry.slice(-6)} · owner {owner ? `${owner.slice(0, 6)}…${owner.slice(-4)}` : '…'}
       </div>

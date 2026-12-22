@@ -12,7 +12,7 @@ import { formatAddress } from '../../utils/format'
 import { toast } from 'sonner'
 import QRCode from 'qrcode'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 const BLUE = 'var(--nan-blue)'
 
 /** Canvas-based QR — no external API, works fully offline */
@@ -76,7 +76,7 @@ export function MerchantQRPage() {
           .biz { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
           .addr { font-size: 11px; color: #888; font-family: monospace; margin-bottom: 20px; }
           .qr img { border-radius: 12px; }
-          .amt { font-size: 22px; font-weight: 800; color: #1677FF; margin: 16px 0 4px; }
+          .amt { font-size: 22px; font-weight:700; color: #1677FF; margin: 16px 0 4px; }
           .note { font-size: 13px; color: #666; margin-bottom: 16px; }
           .url { font-size: 10px; color: #999; word-break: break-all; }
           @media print { body { -webkit-print-color-adjust: exact; } }
@@ -155,7 +155,7 @@ export function MerchantQRPage() {
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
           <QRCanvas value={payUrl} size={200} dark={C.isDark ? '#FFFFFF' : '#000000'} light={C.isDark ? '#1A1D24' : '#FFFFFF'} />
         </div>
-        {amount && <div style={{ fontSize: 20, fontWeight: 800, color: BLUE, marginBottom: 4 }}>{amount} USDC</div>}
+        {amount && <div style={{ fontSize: 20, fontWeight: 700, color: BLUE, marginBottom: 4 }}>{amount} USDC</div>}
         {note && <div style={{ fontSize: 12, color: C.t3, marginBottom: 8 }}>{note}</div>}
         <div style={{ fontSize: 10, color: C.t3, wordBreak: 'break-all' }}>{payUrl}</div>
       </div>

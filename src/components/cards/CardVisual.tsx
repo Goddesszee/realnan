@@ -20,7 +20,7 @@ export function CardVisual({ single, frozen }: { single?: boolean; frozen?: bool
     <div style={{
       position: 'relative', overflow: 'hidden', width: '100%', aspectRatio: '1.586', borderRadius: 22, boxSizing: 'border-box', color: '#fff',
       background: 'linear-gradient(140deg, #000000 0%, #07070A 50%, #101218 100%)',
-      border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 8px 16px rgba(0,0,0,0.28)', fontFamily: "'Inter', -apple-system, sans-serif",
+      border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 8px 16px rgba(0,0,0,0.28)', fontFamily: "'DM Sans', -apple-system, sans-serif",
     }}>
       {/* NAN blue light sweeping across the card */}
       <svg aria-hidden="true" viewBox="0 0 320 202" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>

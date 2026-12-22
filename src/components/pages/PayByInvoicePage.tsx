@@ -17,7 +17,7 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
 
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "'DM Sans', -apple-system, sans-serif"
 const MONO  = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
 const BLUE_L = 'rgba(22,119,255,0.08)'
@@ -172,14 +172,14 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             <div style={{ width: 28, height: 28, borderRadius: 8, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="10" height="15"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
             </div>
-            <span style={{ fontSize: 15, fontWeight: 800, color: '#111827', letterSpacing: '-0.02em' }}>NAN</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: '#111827', letterSpacing: '-0.02em' }}>NAN</span>
           </div>
 
           <div style={{ background: '#fff', borderRadius: 24, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', padding: '32px 28px', textAlign: 'center', marginBottom: 16 }}>
             <div style={{ width: 64, height: 64, borderRadius: '50%', background: isConfirmed ? GREEN_L : AMBER_L, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <CheckCircle2 size={32} color={isConfirmed ? GREEN : AMBER} />
             </div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: '#111827', marginBottom: 6, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#111827', marginBottom: 6, letterSpacing: '-0.02em' }}>
               {isConfirmed ? 'Payment confirmed!' : 'Payment claimed!'}
             </div>
             <div style={{ fontSize: 14, color: GREY, lineHeight: 1.5 }}>
@@ -242,7 +242,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
           <div style={{ width: 30, height: 30, borderRadius: 8, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="11" height="16"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
           </div>
-          <span style={{ fontSize: 15, fontWeight: 800, color: '#111827', letterSpacing: '-0.02em' }}>NAN</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: '#111827', letterSpacing: '-0.02em' }}>NAN</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: GREEN_L, borderRadius: 20, padding: '5px 12px' }}>
           <div style={{ width: 6, height: 6, borderRadius: '50%', background: GREEN }} />
@@ -263,7 +263,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
 
             {/* Sender avatar + name */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22, position: 'relative' }}>
-              <div style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0, background: `linear-gradient(135deg, ${c1}, ${c2})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: looksLikeAddr ? 13 : 20, fontWeight: 800, color: '#fff', border: '2px solid rgba(255,255,255,0.25)', boxShadow: `0 4px 16px -4px rgba(0,0,0,0.3)` }}>
+              <div style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0, background: `linear-gradient(135deg, ${c1}, ${c2})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: looksLikeAddr ? 13 : 20, fontWeight: 700, color: '#fff', border: '2px solid rgba(255,255,255,0.25)', boxShadow: `0 4px 16px -4px rgba(0,0,0,0.3)` }}>
                 {initial}
               </div>
               <div style={{ minWidth: 0 }}>
@@ -277,7 +277,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             <div style={{ position: 'relative' }}>
               <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Amount due</div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 'clamp(36px, 11vw, 48px)', fontWeight: 800, color: '#fff', letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{amountStr}</span>
+                <span style={{ fontSize: 'clamp(36px, 11vw, 48px)', fontWeight: 700, color: '#fff', letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{amountStr}</span>
                 <span style={{ fontSize: 16, fontWeight: 600, color: 'rgba(255,255,255,0.65)' }}>{invoice.currency}</span>
               </div>
               {invoice.dueDate && (
@@ -330,7 +330,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                 {/* Total due */}
                 <div style={{ borderTop: `2px solid ${BORDER}`, margin: '12px 0', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: 14, fontWeight: 700, color: '#111827' }}>Total due</span>
-                  <span style={{ fontSize: 18, fontWeight: 800, color: BLUE, fontFamily: MONO, letterSpacing: '-0.02em' }}>{fmtAmt(invoice.amountDue, invoice.currency)}</span>
+                  <span style={{ fontSize: 18, fontWeight: 700, color: BLUE, fontFamily: MONO, letterSpacing: '-0.02em' }}>{fmtAmt(invoice.amountDue, invoice.currency)}</span>
                 </div>
                 <div style={{ marginTop: -6, marginBottom: 12, textAlign: 'right' }}><LocalWorth amount={invoice.amountDue} token={invoice.currency} /></div>
 
@@ -498,7 +498,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, borderTop: `1px solid ${BORDER}` }}>
                         <div style={{ fontSize: 12, color: GREY }}>Amount</div>
-                        <div style={{ fontSize: 16, fontWeight: 800, color: BLUE }}>{fmtAmt(invoice.amountDue, invoice.currency)}</div>
+                        <div style={{ fontSize: 16, fontWeight: 700, color: BLUE }}>{fmtAmt(invoice.amountDue, invoice.currency)}</div>
                       </div>
                     </div>
 
@@ -561,7 +561,7 @@ function DetailRow({ label, value, mono, muted, last }: { label: string; value: 
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, padding: '10px 0', borderBottom: last ? 'none' : `1px solid ${BORDER}` }}>
       <span style={{ fontSize: 13, color: GREY, flexShrink: 0 }}>{label}</span>
-      <span style={{ fontSize: 13, fontWeight: muted ? 400 : 600, color: muted ? GREY : '#111827', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0, fontFamily: mono ? MONO : "'Inter', sans-serif" }}>{value}</span>
+      <span style={{ fontSize: 13, fontWeight: muted ? 400 : 600, color: muted ? GREY : '#111827', textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0, fontFamily: mono ? MONO : "'DM Sans', sans-serif" }}>{value}</span>
     </div>
   )
 }

@@ -51,7 +51,7 @@ function ChainLogo({ chainId, size = 34, hasQty, C }: {
   )
 }
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 const TOKEN_COLOR: Record<string, string> = {
@@ -138,12 +138,12 @@ export function TokenNetworkSheet({
               width: 40, height: 40, borderRadius: 13, flexShrink: 0,
               background: `${color}22`, border: `1.5px solid ${color}55`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 12, fontWeight: 800, color,
+              fontSize: 12, fontWeight: 700, color,
             }}>
               {symbol.slice(0, 2)}
             </div>
             <div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: C.text, letterSpacing: '-0.03em' }}>
+              <div style={{ fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.03em' }}>
                 {symbol}
               </div>
               <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>
@@ -197,7 +197,7 @@ export function TokenNetworkSheet({
 
                       {/* Amount */}
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 800, color: hasQty ? C.text : C.t3 }}>
+                        <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: hasQty ? C.text : C.t3 }}>
                           {hidden ? '••••' : `${isEurc ? '€' : '$'}${pos.quantity}`}
                         </div>
                         {!hidden && hasQty && isEurc && (

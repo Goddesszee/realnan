@@ -13,7 +13,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAccount } from 'wagmi'
 import { toast } from 'sonner'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 const BLUE = 'var(--nan-blue)'
 
 interface StatCardProps {
@@ -28,7 +28,7 @@ function StatCard({ label, value, sub, color = BLUE, C }: StatCardProps) {
   return (
     <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px', flex: 1 }}>
       <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 800, color, letterSpacing: '-0.02em', marginBottom: 2 }}>{value}</div>
+      <div style={{ fontSize: 22, fontWeight: 700, color, letterSpacing: '-0.02em', marginBottom: 2 }}>{value}</div>
       {sub && <div style={{ fontSize: 11, color: C.t3 }}>{sub}</div>}
     </div>
   )

@@ -7,7 +7,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useAppStore } from '../store/appStore'
 
 const MONO = "'JetBrains Mono', Menlo, monospace"
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 
 const FLOATERS = [
   { emoji: '🎈', x: 6,  y: 8,  size: 52, delay: 0.0, dur: 3.2 },
@@ -144,7 +144,7 @@ export function WelcomeBalloon() {
 
         {/* Welcome to NAN */}
         <div style={{
-          fontSize: 11, fontWeight: 800, color: 'rgba(255,255,255,0.45)',
+          fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.45)',
           textTransform: 'uppercase', letterSpacing: '0.14em',
           marginBottom: 6, fontFamily: F,
         }}>
@@ -208,7 +208,7 @@ export function WelcomeBalloon() {
             width: '100%', padding: '15px',
             background: 'linear-gradient(135deg, #1677FF 0%, #1677FF 100%)',
             border: 'none', borderRadius: 16,
-            color: '#fff', fontSize: 16, fontWeight: 800,
+            color: '#fff', fontSize: 16, fontWeight: 700,
             cursor: 'pointer', fontFamily: F,
             letterSpacing: '-0.02em',
             boxShadow: '0 10px 30px rgba(22,119,255,0.55)',

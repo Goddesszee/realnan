@@ -3,7 +3,7 @@ import { HelpCircle, Search, ChevronDown, ChevronUp } from 'lucide-react'
 import { BackButton } from '../ui/BackButton'
 import { FAQS as faqs } from '../../lib/about-faq-content'
 
-const SANS = "var(--nan-font, 'Inter', sans-serif)"
+const SANS = "var(--nan-font, 'DM Sans', sans-serif)"
 
 export function FAQPage() {
   const [search, setSearch] = useState('')

@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 
 function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: string; title: string; onClose: () => void }) {
   const [url] = useState(() => URL.createObjectURL(blob))

@@ -18,7 +18,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAccount } from 'wagmi'
 import { syncPrCreate, syncPrUpdate, syncPrDelete } from '../../hooks/useBackendSync'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'
@@ -169,7 +169,7 @@ function ListView({
       {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 0 16px' }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, margin: 0, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+          <h1 style={{ fontSize: 21, fontWeight: 600, color: C.text, margin: 0, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
             Payment Requests
           </h1>
           <p style={{ fontSize: 12, color: C.t3, marginTop: 3, marginBottom: 0 }}>
@@ -233,7 +233,7 @@ function ListView({
                             background: colors[i % colors.length],
                             border: `2px solid ${C.bg}`,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            fontSize: 10, fontWeight: 800,
+                            fontSize: 10, fontWeight: 700,
                             color: textColors[i % textColors.length],
                             zIndex: 3 - i,
                           }}>
@@ -242,14 +242,14 @@ function ListView({
                         )
                       })}
                       {g.splits.length > 3 && (
-                        <div style={{ position: 'absolute', left: 30, top: 18, width: 22, height: 22, borderRadius: '50%', background: C.surf2, border: `2px solid ${C.bg}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800, color: C.t2, zIndex: 0 }}>
+                        <div style={{ position: 'absolute', left: 30, top: 18, width: 22, height: 22, borderRadius: '50%', background: C.surf2, border: `2px solid ${C.bg}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 700, color: C.t2, zIndex: 0 }}>
                           +{g.splits.length - 3}
                         </div>
                       )}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                        <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: 'rgba(245,158,11,0.10)', color: GOLD, whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: 'rgba(245,158,11,0.10)', color: GOLD, whiteSpace: 'nowrap' }}>
                           SPLIT BILL
                         </span>
                       </div>
@@ -287,7 +287,7 @@ function ListView({
               borderRadius: 16, padding: '14px 12px', minWidth: 0,
             }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em', marginBottom: 6 }}>{s.label}</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: s.color, fontFamily: MONO, lineHeight: 1, marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.count}</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: s.color, fontFamily: MONO, lineHeight: 1, marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.count}</div>
               <div style={{ fontSize: 10, fontWeight: 600, color: C.t2, fontFamily: MONO, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.sub} USDC</div>
             </div>
           ))}
@@ -401,7 +401,7 @@ function ListView({
               {/* Info */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                  <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: 'rgba(22,119,255,0.08)', color: BLUE, whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: 'rgba(22,119,255,0.08)', color: BLUE, whiteSpace: 'nowrap' }}>
                     PAY LINK
                   </span>
                 </div>
@@ -417,7 +417,7 @@ function ListView({
 
               {/* Amount + status */}
               <div style={{ textAlign: 'right', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5 }}>
-                <div style={{ fontSize: 15, fontWeight: 800, color: req.status === 'paid' ? GREEN : C.text, fontFamily: MONO, whiteSpace: 'nowrap' }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: req.status === 'paid' ? GREEN : C.text, fontFamily: MONO, whiteSpace: 'nowrap' }}>
                   {req.amount.toFixed(2)} <span style={{ fontSize: 10, color: C.t3, fontWeight: 600 }}>{req.currency}</span>
                 </div>
                 <StatusBadge status={req.status} />
@@ -522,7 +522,7 @@ function CreateForm({
           <X size={16} color={C.t2} />
         </button>
         <div>
-          <h2 style={{ fontSize: 19, fontWeight: 800, color: C.text, margin: 0, letterSpacing: '-0.025em' }}>New Payment Request</h2>
+          <h2 style={{ fontSize: 19, fontWeight: 700, color: C.text, margin: 0, letterSpacing: '-0.025em' }}>New Payment Request</h2>
           <p style={{ fontSize: 12, color: C.t3, margin: 0 }}>Fill in the details and share the payment link</p>
         </div>
       </div>
@@ -706,7 +706,7 @@ function DetailView({
           <X size={16} color={C.t2} />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h2 style={{ fontSize: 18, fontWeight: 800, color: C.text, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: '-0.025em' }}>
+          <h2 style={{ fontSize: 18, fontWeight: 700, color: C.text, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: '-0.025em' }}>
             {req.title}
           </h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
@@ -724,7 +724,7 @@ function DetailView({
         <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase' as const, letterSpacing: '0.1em', marginBottom: 10 }}>
           Amount Requested
         </div>
-        <div style={{ fontSize: 48, fontWeight: 800, color: req.status === 'paid' ? GREEN : C.text, fontFamily: MONO, letterSpacing: '-0.04em', lineHeight: 1, marginBottom: 8 }}>
+        <div style={{ fontSize: 48, fontWeight: 700, color: req.status === 'paid' ? GREEN : C.text, fontFamily: MONO, letterSpacing: '-0.04em', lineHeight: 1, marginBottom: 8 }}>
           {req.amount.toFixed(2)}
           <span style={{ fontSize: 20, fontWeight: 600, color: C.t3, marginLeft: 10 }}>{req.currency}</span>
         </div>
@@ -934,7 +934,7 @@ export function SplitCreateForm({ onBack, onCreated }: { onBack: () => void; onC
           <X size={16} color={C.t2} />
         </button>
         <div>
-          <h2 style={{ fontSize: 19, fontWeight: 800, color: C.text, margin: 0, letterSpacing: '-0.025em' }}>Split Bill</h2>
+          <h2 style={{ fontSize: 19, fontWeight: 700, color: C.text, margin: 0, letterSpacing: '-0.025em' }}>Split Bill</h2>
           <p style={{ fontSize: 12, color: C.t3, margin: 0 }}>Each person gets their own unique pay link</p>
         </div>
       </div>
@@ -997,7 +997,7 @@ export function SplitCreateForm({ onBack, onCreated }: { onBack: () => void; onC
       {totalAmt > 0 && (
         <div style={{ margin: '12px 0', padding: '12px 16px', background: 'rgba(22,119,255,0.06)', border: '1px solid rgba(22,119,255,0.12)', borderRadius: 12, display: 'flex', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 13, color: C.t2 }}>Total</span>
-          <span style={{ fontSize: 14, fontWeight: 800, color: BLUE }}>{totalAmt.toFixed(2)} {currency}</span>
+          <span style={{ fontSize: 14, fontWeight: 700, color: BLUE }}>{totalAmt.toFixed(2)} {currency}</span>
         </div>
       )}
 
@@ -1048,14 +1048,14 @@ export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest;
           <X size={16} color={C.t2} />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h2 style={{ fontSize: 18, fontWeight: 800, color: C.text, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.title}</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 700, color: C.text, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.title}</h2>
           <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{paidCount}/{g.splits.length} paid · {g.totalAmount.toFixed(2)} {g.currency}</div>
         </div>
       </div>
 
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '16px 20px', marginBottom: 12, textAlign: 'center' }}>
         <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Total Split</div>
-        <div style={{ fontSize: 40, fontWeight: 800, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.04em' }}>
+        <div style={{ fontSize: 40, fontWeight: 700, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.04em' }}>
           {g.totalAmount.toFixed(2)} <span style={{ fontSize: 16, color: C.t3, fontWeight: 600 }}>{g.currency}</span>
         </div>
         <div style={{ marginTop: 8, fontSize: 13, color: paidCount === g.splits.length ? GREEN : GOLD, fontWeight: 600 }}>
@@ -1076,7 +1076,7 @@ export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest;
                 {sp.email && <div style={{ fontSize: 11, color: C.t3, marginTop: 1 }}>{sp.email}</div>}
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: sp.status === 'paid' ? GREEN : C.text, fontFamily: "'JetBrains Mono', monospace" }}>{sp.amount.toFixed(2)}</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: sp.status === 'paid' ? GREEN : C.text, fontFamily: "'JetBrains Mono', monospace" }}>{sp.amount.toFixed(2)}</div>
                 <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: sp.status === 'paid' ? 'rgba(16,185,129,0.10)' : 'rgba(245,158,11,0.10)', color: sp.status === 'paid' ? GREEN : GOLD }}>
                   {sp.status === 'paid' ? 'Paid' : 'Pending'}
                 </span>

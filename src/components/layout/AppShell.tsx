@@ -24,7 +24,7 @@ import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 
-const F = "'Inter',-apple-system,sans-serif"
+const F = "'DM Sans',-apple-system,sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
 
 // ── Search result catalogue ────────────────────────────────────────────────────
@@ -604,7 +604,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Colour the phone's status bar to match the page: blue behind the Home header, plain elsewhere
   useEffect(() => {
-    const color = BLUE_HEADER_VIEWS.includes(activeView) || activeView in FRAMED_VIEWS ? '#1677FF' : C.bg
+    const color = BLUE_HEADER_VIEWS.includes(activeView) || activeView in FRAMED_VIEWS ? (C.isDark ? C.bg : '#F1F4F9') : C.bg
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(m => { m.content = color })
   }, [activeView, C.bg])
 

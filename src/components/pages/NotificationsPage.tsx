@@ -3,7 +3,7 @@ import { Bell, CheckCheck, ChevronRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import type { AppNotification } from '../../store/appStore'
 
-const SANS = "var(--nan-font, 'Inter', sans-serif)"
+const SANS = "var(--nan-font, 'DM Sans', sans-serif)"
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()

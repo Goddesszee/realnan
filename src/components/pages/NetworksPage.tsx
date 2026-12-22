@@ -110,7 +110,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
     ...EVM_DEPOSIT_CHAINS.map(c => ({ id: c, note: `Native USDC on ${c}`, color: '#627EEA', isNew: false })),
   ]
   const disc = (name: string, color: string) => (
-    <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800 }}>{name.charAt(0)}</span>
+    <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700 }}>{name.charAt(0)}</span>
   )
   const picked = NETWORKS.find(n => n.id === depositNet)
 
@@ -189,7 +189,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
     <div style={{ fontFamily: F, color: TEXT }}>
       <Card>
         <div style={label}>Payout wallet</div>
-        <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em' }}>{bal ? `$${fmt(bal.arc)}` : '-'}</div>
+        <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{bal ? `$${fmt(bal.arc)}` : '-'}</div>
         <div style={{ fontSize: 13, color: T2, marginTop: 2 }}>USDC on Arc{bal && bal.pending > 0 ? ` · $${fmt(bal.pending)} arriving` : ''}{bal && bal.solana > 0 ? ` · $${fmt(bal.solana)} on Solana` : ''}</div>
       </Card>
 
@@ -227,7 +227,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
         <Card>
           <div style={{ textAlign: 'center', padding: '8px 0 12px' }}>
             <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(16,185,129,0.12)' }}><Check size={28} color={GREEN} /></div>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>${fmt(done.amount)} on its way</div>
+            <div style={{ fontSize: 20, fontWeight: 700 }}>${fmt(done.amount)} on its way</div>
             <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>To {done.chain}. It can take a few minutes to arrive.</div>
           </div>
           {done.ref && <Line k="Reference" v={done.ref} mono copy />}

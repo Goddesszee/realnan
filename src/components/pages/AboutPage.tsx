@@ -5,7 +5,7 @@ import { useAppStore } from '../../store/appStore'
 import { ABOUT as about, ABOUT_FEATURES } from '../../lib/about-faq-content'
 import { CONTACT_EMAIL, CONTACT_MAILTO, X_HANDLE, X_URL } from '../../lib/contact'
 
-const SANS = "var(--nan-font, 'Inter', sans-serif)"
+const SANS = "var(--nan-font, 'DM Sans', sans-serif)"
 
 const contactRow: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12,
@@ -35,7 +35,7 @@ export function AboutPage() {
             <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
           </svg>
         </div>
-        <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--nan-text)', marginBottom: 8, lineHeight: 1.2 }}>{about.headline}</div>
+        <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--nan-text)', marginBottom: 8, lineHeight: 1.2 }}>{about.headline}</div>
         <div style={{ fontSize: 15, color: 'var(--nan-blue)', fontWeight: 600, marginBottom: 0 }}>{about.tagline}</div>
       </div>
 

@@ -13,7 +13,7 @@ import { formatAddress } from '../../utils/format'
 import { toast } from 'sonner'
 import { HideInFrame } from '../ui/HideInFrame'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE = 'var(--nan-blue)'
 

@@ -19,7 +19,7 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
 const BLUE_L = 'rgba(22,119,255,0.08)'
@@ -435,7 +435,7 @@ function NanPanel({ req }: { req: PaymentRequest }) {
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, borderTop: `1px solid ${BDR}` }}>
           <span style={{ fontSize: 12, color: '#6B7280' }}>Amount</span>
-          <span style={{ fontSize: 16, fontWeight: 800, color: BLUE }}>{fmt(req.amount)} {req.currency}</span>
+          <span style={{ fontSize: 16, fontWeight: 700, color: BLUE }}>{fmt(req.amount)} {req.currency}</span>
         </div>
       </div>
 
@@ -618,7 +618,7 @@ export function PaymentRequestPayPage({
             <AlertCircle size={24} color='#EF4444' />
           </div>
           <div style={{ marginBottom: 16 }}><NanLogo height={20} /></div>
-          <h2 style={{ fontSize: 20, fontWeight: 800, color: '#111827', marginBottom: 8 }}>Request not found</h2>
+          <h2 style={{ fontSize: 20, fontWeight: 700, color: '#111827', marginBottom: 8 }}>Request not found</h2>
           <p style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.6 }}>
             This payment link is invalid or has expired. Contact the person who sent it.
           </p>
@@ -638,7 +638,7 @@ export function PaymentRequestPayPage({
           <div style={{ width: 76, height: 76, borderRadius: '50%', background: '#DCFCE7', border: '2px solid #86EFAC', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
             <CheckCircle2 size={34} color='#10B981' />
           </div>
-          <h2 style={{ fontSize: 26, fontWeight: 800, color: '#111827', letterSpacing: '-0.03em', marginBottom: 8 }}>Payment sent!</h2>
+          <h2 style={{ fontSize: 26, fontWeight: 700, color: '#111827', letterSpacing: '-0.03em', marginBottom: 8 }}>Payment sent!</h2>
           <p style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.6, marginBottom: 24 }}>
             You successfully paid <strong style={{ color: '#111827' }}>{fmt(req.amount)} {req.currency}</strong><br />for "{req.title}".
           </p>
@@ -692,7 +692,7 @@ export function PaymentRequestPayPage({
             <div style={{ fontSize: 11, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
               Payment request from
             </div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: '#111827', letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: '#111827', letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {req.creatorName || req.title || (req.creatorAddress ? `${req.creatorAddress.slice(0, 10)}…${req.creatorAddress.slice(-6)}` : 'NAN User')}
             </div>
             {(req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle && (
@@ -707,7 +707,7 @@ export function PaymentRequestPayPage({
           <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 14, padding: '20px 22px', marginBottom: 20, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
             <div>
               <div style={{ fontSize: 11, color: '#1677FF', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 600 }}>Amount due</div>
-              <div style={{ fontSize: 40, fontWeight: 800, color: '#111827', letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
+              <div style={{ fontSize: 40, fontWeight: 700, color: '#111827', letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
                 {fmt(req.amount)}
               </div>
               <div style={{ fontSize: 15, color: BLUE, fontWeight: 700, marginTop: 4 }}>{req.currency}</div>
@@ -756,7 +756,7 @@ export function PaymentRequestPayPage({
               <MethodTab icon={<CreditCard size={18} />} label="Card"       active={method === 'card'}      onClick={() => setMethod('card')} />
               <MethodTab icon={<Wallet size={18} />}     label="Wallet"     active={method === 'wallet'}   onClick={() => setMethod('wallet')} />
               <MethodTab icon={<Globe size={18} />}      label="Any chain"  active={method === 'universal'} onClick={() => setMethod('universal')} />
-              <MethodTab icon={<span style={{ fontSize: 14, fontWeight: 800, lineHeight: 1 }}>N</span>} label="NAN" active={method === 'nan'} onClick={() => setMethod('nan')} />
+              <MethodTab icon={<span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1 }}>N</span>} label="NAN" active={method === 'nan'} onClick={() => setMethod('nan')} />
             </div>
 
             {/* Secondary: QR + Copy */}

@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { Repeat, Plus, Play, Pause, Trash2, Clock, Check, AlertCircle, X, Calendar, Loader2 } from 'lucide-react'
 import { useAppStore, type RecurringFrequency, type RecurringTask } from '../../store/appStore'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'

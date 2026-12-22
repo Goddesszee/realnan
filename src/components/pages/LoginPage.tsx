@@ -5,7 +5,7 @@ import { Wallet, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "'DM Sans', -apple-system, sans-serif"
 const BLUE  = 'var(--nan-blue)'
 const TEXT  = 'var(--nan-text)'
 const TEXT2 = '#8A8F9E'
@@ -108,7 +108,7 @@ export function LoginPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* Heading */}
       <div style={{ marginBottom: 16, textAlign: 'center' }}>
-        <div style={{ fontSize: 28, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>NAN</div>
+        <div style={{ fontSize: 28, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>NAN</div>
         <div style={{ fontSize: 13, color: TEXT2, marginTop: 6 }}>Pay with USDC on Arc</div>
       </div>
 

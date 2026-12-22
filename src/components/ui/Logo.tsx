@@ -1,6 +1,6 @@
 import React from 'react'
 
-const FONT = "'Inter', -apple-system, sans-serif"
+const FONT = "'DM Sans', -apple-system, sans-serif"
 
 interface LogoProps {
   size?: number
@@ -24,7 +24,7 @@ export function NanLogo({ size = 30, showText = true, color = 'var(--nan-blue)',
         </svg>
       </div>
       {showText && (
-        <span style={{ fontWeight: 800, fontSize: size * 0.57, letterSpacing: '-0.04em', color: textColor, fontFamily: FONT }}>
+        <span style={{ fontWeight: 700, fontSize: size * 0.57, letterSpacing: '-0.04em', color: textColor, fontFamily: FONT }}>
           nan
         </span>
       )}

@@ -10,7 +10,7 @@ const PW_TEXT    = 'var(--nan-text)'
 const PW_TEXT_2  = 'var(--nan-text2)'
 const PW_BLACK   = 'var(--nan-blue)'
 const PW_WHITE   = 'var(--nan-surface2)'
-const SANS       = 'Inter, sans-serif'
+const SANS       = 'DM Sans, sans-serif'
 
 /**
  * FaucetPage — mainnet variant.
@@ -50,7 +50,7 @@ export function FaucetPage() {
           </div>
         </div>
 
-        <h2 style={{ textAlign: 'center', fontSize: 22, fontWeight: 800, color: PW_TEXT, marginBottom: 10 }}>
+        <h2 style={{ textAlign: 'center', fontSize: 22, fontWeight: 700, color: PW_TEXT, marginBottom: 10 }}>
           Buy USDC
         </h2>
         <p style={{ textAlign: 'center', fontSize: 14, color: PW_TEXT_2, marginBottom: 32, lineHeight: 1.6 }}>

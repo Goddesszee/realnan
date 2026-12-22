@@ -54,7 +54,7 @@ function TradeHeader({ tab, setTab, c, bridgeAvailable }: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         {/* Compact title text — changes with tab */}
         <div className="trade-sub">
-          <div style={{ fontSize: 15, fontWeight: 800, color: c.text, letterSpacing: '-0.03em', lineHeight: 1 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: c.text, letterSpacing: '-0.03em', lineHeight: 1 }}>
             {tab === 'swap' ? 'Swap' : 'Bridge'}
           </div>
           <div style={{ fontSize: 10, color: c.t3, marginTop: 2, lineHeight: 1 }}>

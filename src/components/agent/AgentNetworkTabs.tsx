@@ -28,7 +28,7 @@ import {
   type Subtask, type CostEstimate, type A2AProgress,
 } from '../../lib/agent-network'
 
-const F       = "'Inter', -apple-system, sans-serif"
+const F       = "'DM Sans', -apple-system, sans-serif"
 const TEXT    = 'var(--nan-text)'
 const SURF    = 'var(--nan-surface)'
 const SURF2   = 'var(--nan-surface2)'
@@ -195,7 +195,7 @@ export function NetworkTab() {
             { label:'Verified', value: String(getAllNetworkAgents().filter(a=>a.verification_status==='trusted').length) },
           ].map(s => (
             <div key={s.label} style={{ flex:1, textAlign:'center', background:SURF2, borderRadius:10, padding:'8px 4px' }}>
-              <div style={{ fontSize:16, fontWeight:800, color:TEXT }}>{s.value}</div>
+              <div style={{ fontSize:16, fontWeight: 700, color:TEXT }}>{s.value}</div>
               <div style={{ fontSize:10, color:TEXT3, marginTop:1 }}>{s.label}</div>
             </div>
           ))}
@@ -337,7 +337,7 @@ function AgentDetail({ agent, onBack }: { agent: NetworkAgent; onBack: () => voi
             { label:'Success rate', value:`${Math.round((agent.successful_requests/Math.max(agent.total_requests,1))*100)}%` },
           ].map(s => (
             <div key={s.label} style={{ textAlign:'center', background:SURF2, borderRadius:10, padding:'10px 6px' }}>
-              <div style={{ fontSize:15, fontWeight:800, color:TEXT }}>{s.value}</div>
+              <div style={{ fontSize:15, fontWeight: 700, color:TEXT }}>{s.value}</div>
               <div style={{ fontSize:10, color:TEXT3, marginTop:1 }}>{s.label}</div>
             </div>
           ))}
@@ -531,7 +531,7 @@ function MultiAgentOrchestrator() {
           <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
             {subtasks.map((st, i) => (
               <div key={st.id} style={{ display:'flex', alignItems:'flex-start', gap:10, paddingBottom: i < subtasks.length-1 ? 8 : 0, borderBottom: i < subtasks.length-1 ? `1px solid ${BDR}` : 'none' }}>
-                <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(22,119,255,0.1)', border:'1px solid rgba(22,119,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:10, fontWeight:800, color:BLUE }}>{i+1}</div>
+                <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(22,119,255,0.1)', border:'1px solid rgba(22,119,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:10, fontWeight: 700, color:BLUE }}>{i+1}</div>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>{st.label}</div>
                   {st.agentRef && <div style={{ fontSize:11, color:TEXT2, marginTop:1 }}>→ {st.agentRef.capabilityName}</div>}
@@ -557,7 +557,7 @@ function MultiAgentOrchestrator() {
             <div style={{ fontSize:12, fontWeight:700, color:TEXT, display:'flex', alignItems:'center', gap:6 }}>
               <Coins size={13} color={BLUE} /> Cost estimate
             </div>
-            <div style={{ fontSize:15, fontWeight:800, color:estimate.totalUsdc > 0 ? BLUE : SUCCESS }}>
+            <div style={{ fontSize:15, fontWeight: 700, color:estimate.totalUsdc > 0 ? BLUE : SUCCESS }}>
               {estimate.totalUsdc > 0 ? `${estimate.totalUsdc.toFixed(3)} USDC` : 'Free'}
             </div>
           </div>
@@ -797,7 +797,7 @@ function ProviderDashboard() {
         ].map(s => (
           <div key={s.label} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
             <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:6 }}>{s.icon}<span style={{ fontSize:11, color:TEXT3 }}>{s.label}</span></div>
-            <div style={{ fontSize:20, fontWeight:800, color:TEXT }}>{s.value}</div>
+            <div style={{ fontSize:20, fontWeight: 700, color:TEXT }}>{s.value}</div>
             <div style={{ fontSize:10, color:TEXT3, marginTop:1 }}>{s.sub}</div>
           </div>
         ))}

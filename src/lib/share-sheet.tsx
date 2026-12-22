@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 
 export interface ShareOptions { title: string; text: string; url: string }
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 
 function openExternal(href: string) {
   if (/^(mailto:|sms:)/.test(href)) { window.location.href = href; return }
@@ -44,7 +44,7 @@ function Sheet({ opts, onClose }: { opts: ShareOptions; onClose: () => void }) {
           {items.map(it => (
             <button key={it.label} onClick={() => { it.run(); onClose() }}
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 4px', background: 'var(--nan-surface2, #1C2340)', border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', borderRadius: 14, cursor: 'pointer', fontFamily: F, color: 'inherit' }}>
-              <span style={{ width: 40, height: 40, borderRadius: 12, background: it.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 800 }}>{it.glyph}</span>
+              <span style={{ width: 40, height: 40, borderRadius: 12, background: it.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 700 }}>{it.glyph}</span>
               <span style={{ fontSize: 12, fontWeight: 600 }}>{it.label}</span>
             </button>
           ))}

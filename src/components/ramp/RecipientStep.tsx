@@ -4,7 +4,7 @@ import { Check, ChevronRight, Loader2, Search, X } from 'lucide-react'
 import { spaced, type BankRecent } from '../../lib/bank-recents'
 import type { Bank } from '../../lib/naira-ramp'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 const SURF = 'var(--nan-surface)', SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 const RED = '#EF4444', GREEN = '#10B981'

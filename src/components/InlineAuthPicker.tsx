@@ -18,7 +18,7 @@ import { useModal } from 'connectkit'
 import { Mail, Wallet, ArrowLeft, ChevronRight } from 'lucide-react'
 import { CircleEmailLogin } from './CircleEmailLogin'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 const BLUE = 'var(--nan-blue)'
 
 type Mode = 'choose' | 'email'

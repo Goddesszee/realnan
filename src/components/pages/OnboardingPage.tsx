@@ -6,7 +6,7 @@ import { Button } from '../ui/Button'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 import { ArrowRight, Check } from 'lucide-react'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const BG   = 'var(--nan-bg)'
 const SURF = 'var(--nan-surface)'
 const SURF2= 'var(--nan-surface2)'
@@ -69,7 +69,7 @@ export function OnboardingPage() {
               <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
             </svg>
           </div>
-          <span style={{ fontWeight: 800, fontSize: 22, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
+          <span style={{ fontWeight: 700, fontSize: 22, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
           <p style={{ color: T2, fontSize: 13, marginTop: 6 }}>The intelligent payment layer</p>
           {/* Step dots */}
           <div style={{ display: 'flex', gap: 6, marginTop: 20 }}>

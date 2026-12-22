@@ -44,7 +44,7 @@
   --nan-r-xl:  20px;
 
   /* ── Typography ── */
-  --nan-font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --nan-font: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --nan-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
 
   /* ── v3 no-dash aliases (used by legacy CSS classes + UI atom inline styles) ── */
@@ -160,7 +160,7 @@ html, body, #root {
 }
 
 /* ── Typography scale ── */
-.nan-display   { font-size: 48px; font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; font-family: var(--nan-font); }
+.nan-display   { font-size: 48px; font-weight:700; line-height: 1.05; letter-spacing: -0.035em; font-family: var(--nan-font); }
 .nan-h1        { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; color: var(--nan-text); }
 .nan-h2        { font-size: 20px; font-weight: 600; line-height: 1.2;  letter-spacing: -0.02em; color: var(--nan-text); }
 .nan-h3        { font-size: 16px; font-weight: 600; line-height: 1.3;  letter-spacing: -0.015em; color: var(--nan-text); }

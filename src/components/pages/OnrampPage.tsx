@@ -8,7 +8,7 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { HideInFrame } from '../ui/HideInFrame'
 
 // NAN design tokens
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "'DM Sans', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
 const SURF2 = 'var(--nan-surface2)'
 const BDR   = 'var(--nan-bdr)'
@@ -247,7 +247,7 @@ export function OnrampPage() {
             <ShoppingCart size={18} color="#fff" strokeWidth={2} />
           </div>
           <div>
-            <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Buy USDC</div>
+            <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>Buy USDC</div>
             <div style={{ fontSize: 12, color: T2, marginTop: 1 }}>Powered by Circle · Arc</div>
           </div>
 
@@ -316,11 +316,11 @@ export function OnrampPage() {
             <div style={{ fontSize: 10, fontWeight: 700, color: T3, letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 10 }}>Amount (USD)</div>
             {/* Input */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderRadius: 12, border: `1.5px solid ${BDR}`, background: SURF2, marginBottom: 10 }}>
-              <span style={{ fontSize: 28, fontWeight: 800, color: T2, lineHeight: 1 }}>$</span>
+              <span style={{ fontSize: 28, fontWeight: 700, color: T2, lineHeight: 1 }}>$</span>
               <input
                 type="number" value={custom} min={1}
                 onChange={e => onCustom(e.target.value)}
-                style={{ flex: 1, border: 'none', outline: 'none', fontSize: 32, fontWeight: 800, color: TEXT, background: 'transparent', fontFamily: 'var(--nan-mono, monospace)', letterSpacing: '-0.02em', minWidth: 0 }}
+                style={{ flex: 1, border: 'none', outline: 'none', fontSize: 32, fontWeight: 700, color: TEXT, background: 'transparent', fontFamily: 'var(--nan-mono, monospace)', letterSpacing: '-0.02em', minWidth: 0 }}
               />
               <span style={{ fontSize: 14, fontWeight: 700, color: T2, flexShrink: 0 }}>USD</span>
             </div>
@@ -366,7 +366,7 @@ export function OnrampPage() {
           <button
             onClick={() => { void fetchSession() }}
             disabled={amount <= 0}
-            style={{ width: '100%', height: 54, borderRadius: 14, background: amount > 0 ? BLUE : SURF2, color: amount > 0 ? '#fff' : T2, border: 'none', cursor: amount > 0 ? 'pointer' : 'not-allowed', fontSize: 15, fontWeight: 800, fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.15s', boxShadow: amount > 0 ? '0 4px 16px rgba(22,119,255,0.28)' : 'none', letterSpacing: '-0.01em', WebkitTapHighlightColor: 'transparent' }}>
+            style={{ width: '100%', height: 54, borderRadius: 14, background: amount > 0 ? BLUE : SURF2, color: amount > 0 ? '#fff' : T2, border: 'none', cursor: amount > 0 ? 'pointer' : 'not-allowed', fontSize: 15, fontWeight: 700, fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.15s', boxShadow: amount > 0 ? '0 4px 16px rgba(22,119,255,0.28)' : 'none', letterSpacing: '-0.01em', WebkitTapHighlightColor: 'transparent' }}>
             {!isReady ? <><Mail size={16} /> Sign in &amp; pay with card</> : merchantDest ? `Pay $${amount} with card` : `Buy $${amount} of USDC`}
           </button>
         </>
@@ -456,7 +456,7 @@ export function OnrampPage() {
           <div style={{ width: 64, height: 64, borderRadius: 20, background: 'rgba(16,185,129,0.10)', border: '2px solid rgba(16,185,129,0.20)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 18px' }}>
             <Check size={28} color="#10B981" strokeWidth={2} />
           </div>
-          <div style={{ fontWeight: 800, fontSize: 20, color: TEXT, marginBottom: 8, letterSpacing: '-0.03em' }}>
+          <div style={{ fontWeight: 700, fontSize: 20, color: TEXT, marginBottom: 8, letterSpacing: '-0.03em' }}>
             {depositInfo?.tokenSymbol
               ? `${depositInfo.amount} ${depositInfo.tokenSymbol} incoming`
               : 'Purchase submitted!'}

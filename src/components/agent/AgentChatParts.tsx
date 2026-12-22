@@ -25,7 +25,7 @@ import {
   describeAction, type NanAction,
 } from '../../lib/agent-actions'
 
-const F       = "'Inter', -apple-system, sans-serif"
+const F       = "'DM Sans', -apple-system, sans-serif"
 const TEXT    = 'var(--nan-text)'
 const SURF    = 'var(--nan-surface)'
 const SURF2   = 'var(--nan-surface2)'
@@ -540,9 +540,9 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
 
       {/* Big visual rate */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-        <div style={{ fontSize: 22, fontWeight: 800, color: TEXT, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.fromAmount} {fromToken}</div>
+        <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.fromAmount} {fromToken}</div>
         <div style={{ fontSize: 13, color: TEXT3 }}>↓</div>
-        <div style={{ fontSize: 22, fontWeight: 800, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.toAmount} {toToken}</div>
+        <div style={{ fontSize: 22, fontWeight: 700, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.toAmount} {toToken}</div>
       </div>
 
       {/* Details */}

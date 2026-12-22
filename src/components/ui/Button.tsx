@@ -12,7 +12,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean
 }
 
-const FONT = "'Inter', -apple-system, sans-serif"
+const FONT = "'DM Sans', -apple-system, sans-serif"
 
 const sizeStyles: Record<Size, React.CSSProperties> = {
   sm: { fontSize: 12,  padding: '7px 13px',  borderRadius: 8,  minHeight: 32 },

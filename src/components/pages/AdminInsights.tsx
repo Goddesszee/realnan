@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { adminJson } from '../../lib/admin-api'
 import { AdminTreasury } from './AdminTreasury'
 
-const SANS = "'Inter', -apple-system, sans-serif"
+const SANS = "'DM Sans', -apple-system, sans-serif"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
 const usd = (n: number) => `$${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -35,7 +35,7 @@ function Stat({ title, value, sub, accent }: { title: string; value: string; sub
   return (
     <div style={card}>
       <div style={label}>{title}</div>
-      <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.03em', marginTop: 6, color: accent ?? 'var(--nan-text)' }}>{value}</div>
+      <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', marginTop: 6, color: accent ?? 'var(--nan-text)' }}>{value}</div>
       {sub && <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{sub}</div>}
     </div>
   )

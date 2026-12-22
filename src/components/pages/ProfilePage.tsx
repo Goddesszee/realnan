@@ -17,7 +17,7 @@ import { RewardsSheet } from './RewardsSheet'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
 
 type RowOpts = { key: string; icon: React.ReactElement<{ size?: number; color?: string }>; label: string; sub?: string; onClick: () => void; right?: React.ReactNode; chevron?: boolean; danger?: boolean; accent?: boolean }
@@ -135,7 +135,7 @@ export function ProfilePage() {
 
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 80 }}>
-      <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 800, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
+      <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
 
       {/* Who you are */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>

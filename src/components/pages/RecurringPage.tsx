@@ -20,7 +20,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
 
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "'DM Sans', -apple-system, sans-serif"
 const SURF  = 'var(--nan-surface)'
 const SURF2 = 'var(--nan-surface2)'
 const BDR   = 'var(--nan-bdr)'
@@ -532,7 +532,7 @@ export function RecurringPage() {
 
           {/* Amount */}
           <div style={{ textAlign: 'center', marginBottom: 20 }}>
-            <div style={{ fontSize: 40, fontWeight: 800, color: TEXT, letterSpacing: '-0.04em', lineHeight: 1 }}>{newAmount}</div>
+            <div style={{ fontSize: 40, fontWeight: 700, color: TEXT, letterSpacing: '-0.04em', lineHeight: 1 }}>{newAmount}</div>
             <div style={{ fontSize: 16, color: T2, fontWeight: 600, marginTop: 4 }}>USDC</div>
           </div>
 
@@ -631,7 +631,7 @@ export function RecurringPage() {
                           </span>
                         </div>
                         {/* Amount */}
-                        <div style={{ fontSize: 22, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1 }}>{task.amount} <span style={{ fontSize: 13, fontWeight: 600, color: T2 }}>USDC</span></div>
+                        <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1 }}>{task.amount} <span style={{ fontSize: 13, fontWeight: 600, color: T2 }}>USDC</span></div>
                       </div>
                     </div>
                   </div>
@@ -817,7 +817,7 @@ export function RecurringPage() {
 
             {/* Amount */}
             <div style={{ textAlign: 'center', padding: '16px 0', borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}`, marginBottom: 16 }}>
-              <div style={{ fontSize: 36, fontWeight: 800, color: TEXT, letterSpacing: '-0.04em' }}>{receiptTask.amount}</div>
+              <div style={{ fontSize: 36, fontWeight: 700, color: TEXT, letterSpacing: '-0.04em' }}>{receiptTask.amount}</div>
               <div style={{ fontSize: 14, fontWeight: 600, color: T2, marginTop: 2 }}>USDC</div>
             </div>
 

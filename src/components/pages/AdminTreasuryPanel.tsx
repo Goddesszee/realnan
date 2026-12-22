@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 import { buildTxExplorerUrl, buildAddressExplorerUrl } from '../../onchain-facts'
 import { adminFetch } from '../../lib/admin-api'
 
-const SANS = "'Inter', -apple-system, sans-serif"
+const SANS = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
@@ -109,7 +109,7 @@ function ContractCard({ kind, address, label }: { kind: Kind; address: `0x${stri
       <div style={{ display: 'flex', gap: 10, margin: '12px 0' }}>
         <div style={{ flex: 1, background: 'var(--nan-bg)', border: `1px solid ${B}`, borderRadius: 10, padding: '10px 12px' }}>
           <div style={{ fontSize: 10, color: 'var(--nan-text2)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Withdrawable</div>
-          <div style={{ fontSize: 18, fontWeight: 800, fontFamily: MONO }}>{bal.isLoading ? '…' : formatUnits(withdrawable, 6)} <span style={{ fontSize: 11, color: 'var(--nan-text2)' }}>USDC</span></div>
+          <div style={{ fontSize: 18, fontWeight: 700, fontFamily: MONO }}>{bal.isLoading ? '…' : formatUnits(withdrawable, 6)} <span style={{ fontSize: 11, color: 'var(--nan-text2)' }}>USDC</span></div>
           {kind === 'escrow' && <div style={{ fontSize: 10, color: 'var(--nan-text2)', marginTop: 2 }}>{formatUnits(lockedAmt, 6)} USDC locked in open orders</div>}
         </div>
         <div style={{ flex: 1, background: 'var(--nan-bg)', border: `1px solid ${B}`, borderRadius: 10, padding: '10px 12px', minWidth: 0 }}>

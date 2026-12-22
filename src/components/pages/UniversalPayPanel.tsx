@@ -31,7 +31,7 @@ import { createPublicClient, http, erc20Abi, parseUnits, formatUnits } from 'vie
 import { toast } from 'sonner'
 
 // ── Design tokens (match PayByNamePage light theme) ──────────────────────────
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "'DM Sans', -apple-system, sans-serif"
 const MONO  = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#1677FF'
 const BLUE_L = 'rgba(22,119,255,0.08)'
@@ -297,7 +297,7 @@ function BalanceRow({ bal, selected, onSelect }: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ width: 32, height: 32, borderRadius: '50%', background: selected ? BLUE : BDR,
           display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <span style={{ fontSize: 11, fontWeight: 800, color: selected ? '#fff' : TEXT2 }}>
+          <span style={{ fontSize: 11, fontWeight: 700, color: selected ? '#fff' : TEXT2 }}>
             {bal.symbol.slice(0, 2)}
           </span>
         </div>
@@ -501,7 +501,7 @@ export function UniversalPayPanel({
         justifyContent: 'center', margin: '0 auto 16px' }}>
         <CheckCircle2 size={30} color={GREEN} />
       </div>
-      <p style={{ fontSize: 20, fontWeight: 800, color: TEXT, marginBottom: 6 }}>Payment sent!</p>
+      <p style={{ fontSize: 20, fontWeight: 700, color: TEXT, marginBottom: 6 }}>Payment sent!</p>
       <p style={{ fontSize: 14, color: TEXT2, marginBottom: 16, lineHeight: 1.5 }}>
         <strong style={{ color: TEXT }}>{fmt(execState.amountOut)} USDC</strong> arriving on Arc for{' '}
         <strong style={{ color: BLUE }}>@{handle}</strong>
@@ -542,13 +542,13 @@ export function UniversalPayPanel({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
             <div style={{ flex: 1, textAlign: 'center' }}>
               <div style={{ fontSize: 11, color: TEXT3, marginBottom: 4 }}>You send</div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, fontFamily: MONO }}>{fmt(amount)}</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: TEXT, fontFamily: MONO }}>{fmt(amount)}</div>
               <ChainBadge chain={route.sourceChain} token={route.tokenIn.symbol} />
             </div>
             <ArrowRight size={20} color={BLUE} style={{ flexShrink: 0 }} />
             <div style={{ flex: 1, textAlign: 'center' }}>
               <div style={{ fontSize: 11, color: TEXT3, marginBottom: 4 }}>@{handle} gets</div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: GREEN, fontFamily: MONO }}>~{fmt(estimate)}</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: GREEN, fontFamily: MONO }}>~{fmt(estimate)}</div>
               <ChainBadge chain="Arc" token="USDC" />
             </div>
           </div>

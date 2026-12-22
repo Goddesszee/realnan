@@ -8,7 +8,7 @@ import { useReferral } from '../hooks/useReferral'
 import { useNanTheme } from '../hooks/useNanTheme'
 import { toast } from 'sonner'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 const BLUE = 'var(--nan-blue)'
 
 export function ReferralCard() {

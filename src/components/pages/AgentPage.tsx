@@ -37,7 +37,7 @@ import { getClientKey } from '../../lib/circle-session'
 import { ActionConfirmCard, AgentStatusLine, InlineChatSwap, MoreMenu, MsgBubble, OrchestratorStream, ServiceExecutionFlow, type AgentTab, type OrchestratorStep, type ServiceExecResult, type ServiceExecState, type _X402Service } from '../agent/AgentChatParts'
 import { PolicyTab, NetworkTab, ExecutionLogTab } from '../agent/AgentNetworkTabs'
 
-const F       = "'Inter', -apple-system, sans-serif"
+const F       = "'DM Sans', -apple-system, sans-serif"
 const TEXT    = 'var(--nan-text)'
 const SURF    = 'var(--nan-surface)'
 const SURF2   = 'var(--nan-surface2)'

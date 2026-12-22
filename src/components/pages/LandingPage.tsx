@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAppStore } from '../../store/appStore'
 
-const F    = "'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
+const F    = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
 const BLUE = 'var(--nan-blue)'
 const BG   = '#FFFFFF'
 const TEXT = '#1A1A2E'
@@ -216,7 +216,7 @@ export function LandingPage() {
               <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
             </svg>
           </div>
-          <span style={{ fontWeight: 800, fontSize: 20, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
+          <span style={{ fontWeight: 700, fontSize: 20, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
         </div>
 
         <Dots total={SLIDES.length} active={slide} go={go} inactiveBg={DOTS_INACTIVE} />

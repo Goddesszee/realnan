@@ -14,7 +14,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
 import type { NetworkSummary, TokenPosition } from '../../hooks/usePortfolioBalances'
 
-const F    = "'Inter', -apple-system, sans-serif"
+const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 const TOKEN_COLORS: Record<string, string> = {
@@ -80,7 +80,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
           </button>
 
           <div>
-            <div style={{ fontSize: 17, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 17, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>
               {network.chainName}
             </div>
             <div style={{ fontSize: 13, color: C.t3, marginTop: 2 }}>
@@ -117,7 +117,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
                         background: `${TOKEN_COLORS[pos.symbol]}22`,
                         border: `1.5px solid ${TOKEN_COLORS[pos.symbol]}55`,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 11, fontWeight: 800,
+                        fontSize: 11, fontWeight: 700,
                         color: TOKEN_COLORS[pos.symbol],
                       }}>
                         {pos.symbol.slice(0, 2)}
@@ -128,7 +128,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 800, color: C.text }}>
+                      <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: C.text }}>
                         {pos.symbol === 'EURC' ? '€' : '$'}{pos.quantity}
                       </div>
                       <div style={{ fontSize: 11, color: C.t3 }}>≈ ${pos.usdValue}</div>

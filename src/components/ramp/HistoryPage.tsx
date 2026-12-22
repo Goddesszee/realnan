@@ -1,7 +1,7 @@
 /** Past bank transfers, newest first. Tap one to see where it stands. */
 import { phaseLabel, type RampOrder, type RampPhase } from '../../lib/naira-ramp'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 const SURF = 'var(--nan-surface)', BDR = 'var(--nan-bdr)', TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 const tone = (p: RampPhase) => (p === 'paid' ? '#10B981' : p === 'refunded' || p === 'expired' || p === 'failed' || p === 'refunding' ? '#EF4444' : 'var(--nan-blue)')
 const fmt0 = (n: number) => n.toLocaleString('en', { maximumFractionDigits: 0 })

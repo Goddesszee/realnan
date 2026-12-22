@@ -1,7 +1,7 @@
 /** "Add Money" method chooser, shown only when the naira flag is on. */
 import { createRoot } from 'react-dom/client'
 
-const F = "'Inter', -apple-system, sans-serif"
+const F = "'DM Sans', -apple-system, sans-serif"
 
 export function showAddMoneySheet(go: (view: string) => void) {
   const host = document.createElement('div')

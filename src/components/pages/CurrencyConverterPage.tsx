@@ -10,7 +10,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, cardStyle } from '../ui/PageShell'
 
-const F     = "'Inter', -apple-system, sans-serif"
+const F     = "'DM Sans', -apple-system, sans-serif"
 const BDR   = 'var(--nan-bdr)'
 const TEXT  = 'var(--nan-text)'
 const T2    = 'var(--nan-text2)'
@@ -164,7 +164,7 @@ export function CurrencyConverterPage() {
                 <div style={{ fontSize: 13, fontWeight: 700 }}>{r.label}</div>
                 <div style={{ fontSize: 11, color: T3 }}>1 USD = {money(r.rate)} {p2pFiat}</div>
               </div>
-              <div style={{ fontSize: 16, fontWeight: 800, textAlign: 'right' }}>
+              <div style={{ fontSize: 16, fontWeight: 700, textAlign: 'right' }}>
                 {p2pUsd !== null ? `${money(p2pUsd * r.rate)} ${p2pFiat}` : p2pLocal !== null ? `${money(p2pLocal / r.rate)} USD` : ''}
               </div>
             </div>
@@ -179,7 +179,7 @@ export function CurrencyConverterPage() {
           {QUICK.filter(c => c !== from && rateOf(c)).map(c => (
             <button key={c} onClick={() => save(from, c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', background: 'none', border: 'none', borderTop: `1px solid ${BDR}`, color: TEXT, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
               <span aria-hidden style={{ fontSize: 20 }}>{currencyFlag(c)}</span>
-              <span style={{ fontSize: 14, fontWeight: 800, width: 40 }}>{c}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, width: 40 }}>{c}</span>
               <span style={{ flex: 1, textAlign: 'right', fontSize: 15, fontWeight: 600 }}>{money((value / rFrom!) * rateOf(c)!)}</span>
             </button>
           ))}
