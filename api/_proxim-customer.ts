@@ -300,7 +300,7 @@ export async function linkedUserId(address: string): Promise<{ userId: number | 
 }
 
 /** Actions that move money out of an account. */
-const OUTBOUND = new Set(['naira-payout', 'naira-withdraw', 'convert-held', 'net-withdraw', 'bridge', 'move', 'card-issue', 'card-topup', 'card-unload', 'payout-send'])
+const OUTBOUND = new Set(['naira-payout', 'naira-withdraw', 'convert-held', 'fiat-to-wallet', 'net-withdraw', 'bridge', 'move', 'card-issue', 'card-topup', 'card-unload', 'payout-send'])
 const roKey = (uid: number | string) => `proxim:ro:${uid}`
 /** True while the last balance read for this account said it is a read-only email link. */
 async function readOnlyAccount(uid: number | string): Promise<boolean> {
@@ -777,6 +777,20 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(await post(`/wallets/${gid}/convert`, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), accountType: kind, pin }, `conv_nan_${gid}_${attempt}`))
       }
 
+      // Turn money held in the person's fiat accounts into USDC in their OWN wallet on Arc. One transfer with autoConvert: if the on-chain balance is short,
+      // Proxim converts held fiat first, then sends to the wallet. A 202 bridge_settling means nothing was sent yet: try again with the same attempt.
+      case 'fiat-to-wallet': {
+        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
+        const rawAmt = typeof b.amountUsdc === 'number' ? String(b.amountUsdc) : str(b.amountUsdc, 20)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        if (!/^\d{1,7}(\.\d{1,2})?$/.test(rawAmt) || Number(rawAmt) < 0.5 || Number(rawAmt) > 100_000) return fail(res, 400, 'bad_request', 'The smallest amount is 0.50 USDC.')
+        if (!ADDR.test(address)) return fail(res, 400, 'bad_request', 'Your wallet address is not ready. Please sign in again.')
+        if (!(await allow(`fw:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        // The destination is always the signed-in person's own wallet: it is never taken from the request.
+        return res.status(200).json(await post('/transfers', { fromUserId: gid, toAddress: address, amountUsdc: Number(rawAmt), autoConvert: true, pin, narration: 'NAN to wallet' }, `f2w_nan_${gid}_${attempt}`))
+      }
+
       case 'net-deposit-info': {
         const [addresses, evm, chains] = await Promise.all([
           get(`/wallets/${uid}/addresses`).catch(() => null),
@@ -876,9 +890,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(await get(`/global/payouts/${reference}`))
       }
 
-      // add money with naira: a one-time bank transfer that Proxim credits to this person's own account balance
+      // Add money with naira: a one-time bank transfer whose USDC Proxim sends to the person's own wallet on Arc (never held at Proxim).
       case 'onramp-create': {
-        const out = await createAccountOnramp({ address, userId: gid, amountNgn: Number(b.amountNgn) })
+        if (!ADDR.test(address)) return fail(res, 400, 'bad_request', 'Your wallet address is not ready. Please sign in again.')
+        const out = await createAccountOnramp({ address, userId: gid, amountNgn: Number(b.amountNgn), recipientAddress: address })
         if (!out.ok) return fail(res, out.status, out.code, out.error)
         return res.status(200).json({ success: true, order: out.order })
       }
@@ -953,6 +968,6 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       console.warn(`[proxim-customer] wallet not found for ${action}; id is ${typeof uid}, ${String(uid).length} chars`)
       return fail(res, 404, 'wallet_not_found', `We could not find your payments account (id: ${typeof uid}, ${String(uid).length} characters). Please try again, or contact support.`)
     }
-    return proximFail(res, e, ['card-issue', 'card-topup', 'card-unload', 'card-details', 'payout-send', 'naira-withdraw', 'convert-held', 'move', 'net-withdraw'].includes(action), c.owner === true)
+    return proximFail(res, e, ['card-issue', 'card-topup', 'card-unload', 'card-details', 'payout-send', 'naira-withdraw', 'convert-held', 'fiat-to-wallet', 'move', 'net-withdraw'].includes(action), c.owner === true)
   }
 }

@@ -145,3 +145,8 @@ export async function activateBusiness(address: string, pin: string): Promise<st
 export async function convertHeld(address: string, a: { currency?: string; amountMajor?: number; pin: string; attemptId: string }): Promise<Record<string, unknown>> {
   return callCustomer<Record<string, unknown>>(address, 'convert-held', { ...a })
 }
+
+/** Turns held fiat into USDC in the person's own wallet on Arc, with their PIN. Reuse the attemptId on a retry. */
+export async function convertFiatToWallet(address: string, a: { amountUsdc: number; pin: string; attemptId: string }): Promise<Record<string, unknown>> {
+  return callCustomer<Record<string, unknown>>(address, 'fiat-to-wallet', { ...a })
+}

@@ -19,6 +19,7 @@ import { AccountsSheet } from '../home/AccountsSheet'
 import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
 import { Sheet } from '../cards/Sheet'
+import { FiatToWalletSheet } from '../home/FiatToWalletSheet'
 import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
@@ -126,7 +127,8 @@ export function HomePage() {
   const eurPerUsd = useFxRate('EUR'), gbpPerUsd = useFxRate('GBP'), cadPerUsd = useFxRate('CAD'), aedPerUsd = useFxRate('AED')
   const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd])
   const heldUsd = Object.entries(prox.held).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
-  const nairaBalance = prox.held.NGN
+  // The naira account's balance: what Proxim reports as held in naira. When it reports none, a naira deposit that settled into the dollar balance is shown in naira at today's rate, so a deposit never looks missing.
+  const nairaBalance = prox.held.NGN ?? (prox.balanceUsd !== null && prox.balanceUsd > 0 && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined)
   // Money held in each currency, in dollars.
   const fiatUsd = Object.entries(prox.fiatHeld).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   // The bank total is the money held in the fiat accounts only. USDC and EURC are shown from the wallet, never from the partner's balance.
@@ -158,6 +160,8 @@ export function HomePage() {
   const [addBank, setAddBank] = useState(false)
   /** The currency whose account page is open (from the Accounts list). */
   const [acctDetail, setAcctDetail] = useState<string | null>(null)
+  /** True while the sheet that turns held fiat into USDC in the wallet is open. */
+  const [convertOpen, setConvertOpen] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
   const [myCodeOpen, setMyCodeOpen] = useState(false)
@@ -373,12 +377,19 @@ export function HomePage() {
             nairaBalance={nairaBalance}
             balanceFailed={prox.balanceFailed}
             onRefresh={() => { prox.reload(); portfolio.refetch() }}
+            onConvert={() => { setAccountsOpen(false); setConvertOpen(true) }}
             amounts={prox.held}
             other={{ networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
             onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
             onRewards={() => { setAccountsOpen(false); setRewardsOpen(true) }}
           />
         </AccountsSheet>
+      )}
+
+      {convertOpen && (
+        <Sheet title="Convert to USDC" onClose={() => setConvertOpen(false)} zIndex={1100}>
+          <FiatToWalletSheet address={proxAddress} heldUsd={bankUsd} onDone={() => { prox.reload(); portfolio.refetch() }} />
+        </Sheet>
       )}
 
       {acctDetail && (

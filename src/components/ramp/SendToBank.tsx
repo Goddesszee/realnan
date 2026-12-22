@@ -18,7 +18,7 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { HistoryPage } from './HistoryPage'
 import { HeroButton, PageShell } from '../ui/PageShell'
 import { RecipientStep } from './RecipientStep'
-import { BankLogo } from './BankLogo'
+import { BankLine, BankLogo } from './BankLogo'
 import { AccountGate } from './AccountGate'
 import { useNanBalance } from './NanBalanceCard'
 import { ReceiptBrand } from '../ui/ReceiptBrand'
@@ -327,7 +327,7 @@ function SendFlow({ address }: { address: string }) {
           ))}
           <div style={{ borderTop: `1px solid ${BDR}`, marginTop: 10, paddingTop: 8 }}>
             <Row k="To" v={order.accountName} />
-            <Row k="Bank" v={`${order.bankName || 'Bank'} ••${order.accountLast4}`} />
+            <BankLine name={order.bankName} code={order.institution} last4={order.accountLast4} />
             {order.paymentReference && <Row k="Bank reference" v={order.paymentReference} />}
           </div>
           {bad && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>If your balance was charged, it is returned automatically. Order number {order.id}</div>}
@@ -355,13 +355,14 @@ function SendFlow({ address }: { address: string }) {
           <div style={label}>Review</div>
           <Row k="They receive" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
           <Row k="To" v={order.accountName} />
-          <Row k="Bank" v={`${order.bankName || 'Bank'} ••${order.accountLast4}`} />
+          <BankLine name={order.bankName} code={order.institution} last4={order.accountLast4} />
           <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
           {order.network === 'ngn'
             ? <Row k="You pay" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
             : <>
               <Row k="You pay" v={`about $${fmt(usdc, 2)}`} strong />
               <Row k="Rate" v={`$1 ≈ ₦${fmt(parseFloat(order.rate), 0)}`} />
+              {quote?.marketRate ? <Row k="Official rate" v={`$1 ≈ ₦${fmt(quote.marketRate, 0)}`} /> : null}
             </>}
         </Card>
         {stage === 'review' && order.network === 'ngn' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}

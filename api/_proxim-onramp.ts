@@ -108,10 +108,10 @@ function onrampFail(e: unknown): OnrampFail {
 }
 
 /**
- * A one-time naira bank transfer for a person with a NAN account: Proxim credits the money to THEIR account balance (userId), so it shows up
- * with everything else they hold and needs no wallet. `address` is only the key their orders are listed under.
+ * A one-time naira bank transfer for a person with a NAN account. With `recipientAddress` (their own wallet on Arc) Proxim sends the USDC straight
+ * to that wallet once the naira arrives, so nothing is held at Proxim. `address` is the key their orders are listed under.
  */
-export async function createAccountOnramp(a: { address: string; userId: number | string; amountNgn: number }): Promise<{ ok: true; order: ReturnType<typeof publicOrder> } | OnrampFail> {
+export async function createAccountOnramp(a: { address: string; userId: number | string; amountNgn: number; recipientAddress?: string }): Promise<{ ok: true; order: ReturnType<typeof publicOrder> } | OnrampFail> {
   const kv = getRedis()
   if (!kv) return { ok: false, status: 503, code: 'storage_not_configured', error: 'Naira bank transfer is temporarily unavailable. Please try again later.' }
   const amountNgn = Math.round(Number(a.amountNgn))
@@ -122,7 +122,7 @@ export async function createAccountOnramp(a: { address: string; userId: number |
     const r = await proximRequest<{
       orderId?: string; status?: string; estimatedUsdc?: number; rate?: number
       virtualAccount?: { bankName?: string; accountNumber?: string; accountName?: string; amountNgn?: number; expiresAt?: string }
-    }>('/onramp/bank-transfer', { method: 'POST', body: { userId: a.userId, amountNgn } })
+    }>('/onramp/bank-transfer', { method: 'POST', body: { userId: a.userId, amountNgn, ...(a.recipientAddress ? { recipientAddress: a.recipientAddress } : {}) } })
     const d = r.data, va = d.virtualAccount
     if (!d.orderId || !ORDER_ID.test(d.orderId) || !va?.accountNumber) return { ok: false, status: 502, code: 'bad_partner_reply', error: 'The payment partner sent an unexpected answer. Please try again.' }
     const now = Date.now()

@@ -274,3 +274,32 @@ test('webhook: a rotated whsec_ secret verifies, and the default key still does'
     expect(verifyProximWebhook(raw + ' ', signed)).toBe(false)
   } finally { delete process.env.PROXIM_WEBHOOK_SECRET }
 })
+
+test('the one-time naira transfer sends the USDC to the person\'s own wallet, not into a Proxim balance', async () => {
+  const token = await activate()
+  calls = []
+  respond = url => (url.endsWith('/onramp/bank-transfer') ? json({ success: true, orderId: 'onramp_9', status: 'awaiting_payment', estimatedUsdc: 3.4, rate: 1470, virtualAccount: { bankName: 'Wema', accountNumber: '0123456789', accountName: 'Proxim', amountNgn: 5000, expiresAt: '2099-01-01T00:00:00Z' } }) : null)
+  const r = await call({ action: 'onramp-create', address: ME, token, amountNgn: 5000 })
+  expect(r.code).toBe(200)
+  const sent = calls.find(c => c.url.endsWith('/onramp/bank-transfer'))
+  expect(sent?.body).toEqual({ userId: -777, amountNgn: 5000, recipientAddress: ME })
+  expect((r.body?.order as { accountNumber: string }).accountNumber).toBe('0123456789')
+})
+
+test('fiat to wallet: one transfer with autoConvert to the signed-in wallet, never an address from the request', async () => {
+  const token = await activate()
+  calls = []
+  const r = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 25, pin: '482910', attemptId: 'h1b2c3d4e5f60718', toAddress: '0x9999999999999999999999999999999999999999' })
+  expect(r.code).toBe(200)
+  const t = calls.find(c => c.url.endsWith('/transfers'))
+  expect(t?.body).toEqual({ fromUserId: -777, toAddress: ME, amountUsdc: 25, autoConvert: true, pin: '482910', narration: 'NAN to wallet' })
+  expect(t?.headers['Idempotency-Key']).toBe('f2w_nan_-777_h1b2c3d4e5f60718')
+  calls = []
+  expect((await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 0.1, pin: '482910', attemptId: 'h2b2c3d4e5f60718' })).code).toBe(400)
+  respond = url => (url.endsWith('/transfers') ? json({ success: false, code: 'invalid_pin', error: 'Invalid PIN' }, 401) : null)
+  const bad = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 5, pin: '000000', attemptId: 'h3b2c3d4e5f60718' })
+  expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
+  respond = url => (url.endsWith('/transfers') ? json({ success: false, code: 'bridge_settling', error: 'x', retryAfterSeconds: 20 }, 202) : null)
+  const wait = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 5, pin: '482910', attemptId: 'h4b2c3d4e5f60718' })
+  expect(wait.code).toBe(202); expect(wait.body?.code).toBe('bridge_settling')
+})

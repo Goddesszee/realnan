@@ -8,17 +8,16 @@
  * Works for all login types: browser wallet and passkey (signed here with App Kit), email/Google (Circle PIN),
  * and the Agent Wallet (Circle PIN).
  */
-import { AppKit } from '@circle-fin/app-kit'
-import { createViemAdapterFromProvider } from '@circle-fin/adapter-viem-v2'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
-import type { EIP1193Provider } from 'viem'
-import { getPasskeyAdapter } from '../components/CirclePasskeyLogin'
+import { createWalletClient, custom, defineChain, erc20Abi, type EIP1193Provider } from 'viem'
+import { sendFromPasskeyWallet } from '../components/CirclePasskeyLogin'
 import { useAppStore } from '../store/appStore'
 import { executeWithGuard } from './circle-execute'
 import { getClientKey } from './circle-session'
 import type { WagmiEnv } from './agent-exec'
 
 const ARC_CHAIN_ID = 5042
+const ARC_CHAIN = defineChain({ id: ARC_CHAIN_ID, name: 'Arc', nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 }, rpcUrls: { default: { http: ['https://rpc.mainnet.arc.io'] } } })
 /** USDC on Arc (same address the Send screen uses). */
 export const ARC_USDC = '0x3600000000000000000000000000000000000000'
 const ADDR = /^0x[0-9a-fA-F]{40}$/
@@ -103,30 +102,32 @@ export async function sendUsdcOnArc(args: SendArgs): Promise<string> {
     return sendFromPinWallet(to, amount)
   }
 
-  // Browser wallet and passkey: App Kit signs here in the browser.
-  const appKit = new AppKit()
-  let adapter
+  const raw = BigInt(Math.round(Number(amount) * 1e6))
+
+  // Passkey wallet: the same transfer the Send screen makes.
   if (kind === 'passkey') {
     const clientKey = getClientKey()
     if (!clientKey) throw new Error('Passkey wallet is not configured (VITE_CLIENT_KEY missing).')
-    adapter = await getPasskeyAdapter({ clientKey })
     notify('Approve the payment with your passkey.')
-  } else {
-    if (!env.connector) throw new Error('Wallet not connected.')
-    if (env.chainId !== ARC_CHAIN_ID) {
-      if (!env.switchChainAsync) throw new Error('Please switch your wallet to Arc and try again.')
-      try { await env.switchChainAsync({ chainId: ARC_CHAIN_ID }) } catch { throw new Error('Please switch your wallet to Arc and try again.') }
-    }
-    adapter = await createViemAdapterFromProvider({ provider: (await env.connector.getProvider()) as EIP1193Provider })
-    notify('Confirm the payment in your wallet.')
+    return sendFromPasskeyWallet({ clientKey, to: to as `0x${string}`, amount: raw })
   }
-  type Chain = Parameters<InstanceType<typeof AppKit>['send']>[0]['from']['chain']
-  const step = await appKit.send({ from: { adapter, chain: 'Arc' as Chain }, to, amount, token: 'USDC' }) as { state?: string; txHash?: string; error?: unknown; message?: string }
-  if (step.state === 'error') {
-    const detail = typeof step.error === 'string' ? step.error : typeof step.message === 'string' ? step.message : 'The payment did not go through.'
-    throw new Error(detail.slice(0, 300))
+
+  // Browser wallet: the wallet signs and sends a plain USDC transfer. Nothing else reads the chain first, so a slow public node cannot block it.
+  if (!env.connector || !env.address) throw new Error('Wallet not connected.')
+  if (env.chainId !== ARC_CHAIN_ID) {
+    if (!env.switchChainAsync) throw new Error('Please switch your wallet to Arc and try again.')
+    try { await env.switchChainAsync({ chainId: ARC_CHAIN_ID }) } catch { throw new Error('Please switch your wallet to Arc and try again.') }
   }
-  return step.txHash ?? ''
+  const provider = (await env.connector.getProvider()) as EIP1193Provider
+  const wallet = createWalletClient({ account: env.address as `0x${string}`, chain: ARC_CHAIN, transport: custom(provider) })
+  notify('Confirm the payment in your wallet.')
+  try {
+    return await wallet.writeContract({ address: ARC_USDC, abi: erc20Abi, functionName: 'transfer', args: [to as `0x${string}`, raw] })
+  } catch (e) {
+    const m = e instanceof Error ? e.message : String(e)
+    if (/user rejected|denied|cancel/i.test(m)) throw new Error('You cancelled the payment. Nothing was sent.')
+    throw new Error(m.split('\n')[0].slice(0, 300) || 'The payment did not go through.')
+  }
 }
 
 /** Reads the Agent Wallet balance from the server and saves it. Returns the balance, or null when it cannot be read. */

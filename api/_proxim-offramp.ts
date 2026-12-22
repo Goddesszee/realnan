@@ -212,12 +212,13 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     if (!(usdc > 0) && !(ngn > 0)) return fail(res, 400, 'Enter an amount.')
     if (!configured) return fail(res, 503, 'Bank payouts are not available right now. Please try again later.')
     const partnerRate = await payoutRate()
-    const rate = partnerRate ?? await marketRate()
+    const market = await marketRate()
+    const rate = partnerRate ?? market
     if (!rate) return fail(res, 502, 'The exchange rate is not available right now. Please try again.')
     const amountUsdc = usdc > 0 ? usdc : ngn / rate
     const amountNgn = ngn > 0 ? ngn : usdc * rate
     res.setHeader('Cache-Control', 'no-store')
-    return res.status(200).json({ success: true, rate, source: partnerRate ? 'partner' : 'market', at: Date.now(), amountUsdc: Number(amountUsdc.toFixed(6)), amountNgn: Math.round(amountNgn), minNgn: MIN_NGN(), maxUsdc: MAX_USDC() })
+    return res.status(200).json({ success: true, rate, ...(market ? { marketRate: market } : {}), source: partnerRate ? 'partner' : 'market', at: Date.now(), amountUsdc: Number(amountUsdc.toFixed(6)), amountNgn: Math.round(amountNgn), minNgn: MIN_NGN(), maxUsdc: MAX_USDC() })
   }
 
   if (!configured) return fail(res, 503, 'Sending to a bank is not available right now. Please try again later.')
