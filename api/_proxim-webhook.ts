@@ -9,6 +9,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { proximConfigured, verifyProximWebhook } from './_proxim.js'
+import { reconcileOnramp } from './_proxim-onramp.js'
+import { reconcilePayout } from './_proxim-offramp.js'
 
 /** Reads the unparsed request stream, or returns null when the platform already consumed it. */
 async function readStream(req: VercelRequest): Promise<Buffer | null> {
@@ -36,6 +38,30 @@ async function bodyCandidates(req: VercelRequest): Promise<Buffer[]> {
   else if (typeof b === 'string') out.push(Buffer.from(b))
   else if (b && typeof b === 'object') out.push(Buffer.from(JSON.stringify(b)))
   return out
+}
+
+/** Every short id-like text in a payload (order ids, references), up to a small limit. The body is only used to find which of OUR orders to re-read. */
+export function candidateIds(payload: unknown, limit = 12): string[] {
+  const out = new Set<string>()
+  const walk = (v: unknown, depth: number) => {
+    if (out.size >= limit || depth > 4) return
+    if (typeof v === 'string') { if (/^[A-Za-z0-9_:-]{6,128}$/.test(v)) out.add(v) } else if (Array.isArray(v)) v.slice(0, 20).forEach(x => walk(x, depth + 1))
+    else if (v && typeof v === 'object') Object.values(v as Record<string, unknown>).slice(0, 40).forEach(x => walk(x, depth + 1))
+  }
+  walk(payload, 0)
+  return [...out]
+}
+
+/**
+ * Money events (deposits, payouts, checkout) re-read the matching open order from Proxim with our own key. The webhook body never sets an
+ * order's state; it only says which order to look at.
+ */
+export async function reconcile(event: string, payload: unknown) {
+  if (!/^(deposit|payout|checkout)\./.test(event)) return
+  for (const id of candidateIds(payload)) {
+    await reconcileOnramp(id).catch(() => false)
+    await reconcilePayout(id).catch(() => false)
+  }
 }
 
 export async function handleProximWebhook(req: VercelRequest, res: VercelResponse) {
@@ -70,5 +96,7 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
       console.warn('[proxim-webhook] could not store event:', e instanceof Error ? e.message : e)
     }
   }
+  // Answer first-class: Proxim wants a 2xx within 10 seconds, and a slow lookup must never make it retry a delivery we already verified.
+  await Promise.race([reconcile(event, payload).catch(e => console.warn('[proxim-webhook] reconcile failed:', e instanceof Error ? e.message : e)), new Promise(r => setTimeout(r, 6000))])
   return res.status(200).json({ received: true })
 }

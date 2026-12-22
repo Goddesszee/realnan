@@ -11,6 +11,7 @@
  */
 import express from 'express'
 import type { Request, Response, NextFunction } from 'express'
+import { reconcile } from '../api/_proxim-webhook.js'
 import {
   ProximError, proximConfigured, proximEnvironment, proximRequest, verifyProximWebhook,
   IDEMPOTENCY_RE,
@@ -143,6 +144,7 @@ export function proximWebhook(req: Request, res: Response) {
 
   // Acknowledge inside Proxim's 10s window; do real work after replying.
   res.json({ received: true })
+  void reconcile(event, payload).catch(err => console.warn('[proxim] reconcile failed:', err instanceof Error ? err.message : err))
   for (const fn of [...(handlers.get(event) ?? []), ...(handlers.get('*') ?? [])]) {
     Promise.resolve().then(() => fn(evt)).catch(err => console.warn(`[proxim] handler for ${event} failed:`, err))
   }

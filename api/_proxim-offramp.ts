@@ -86,6 +86,15 @@ async function saveOrder(o: RampOrder): Promise<void> {
 
 const OPEN: RampPhase[] = ['awaiting_deposit', 'processing', 'refunding']
 
+/** A webhook named this id: if it is one of our open payouts, re-read it from Proxim now instead of waiting for a screen to ask. */
+export async function reconcilePayout(id: string): Promise<boolean> {
+  if (!ORDER_ID.test(id)) return false
+  const o = await loadOrder(id)
+  if (!o || !OPEN.includes(o.phase)) return false
+  await refresh(o)
+  return true
+}
+
 /**
  * The list of a wallet's payouts is asked for by address alone, and addresses are public. So the list shows only initials of the account holder;
  * the full order (needed for a receipt) is read by its own id, which only the owner has.

@@ -8,6 +8,7 @@ import { adminJson } from '../../lib/admin-api'
 import { payerAddress } from '../../lib/ramp-fund'
 import { setToken } from '../../lib/proxim-customer'
 import { AdminFundsCheck } from './AdminFundsCheck'
+import { AdminCheckout } from './AdminCheckout'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
 const S = 'var(--nan-surface)', B = 'var(--nan-bdr)'
@@ -190,6 +191,8 @@ export function AdminProxim() {
           </div>
         )}
       </div>
+
+      <AdminCheckout />
 
       <div style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>

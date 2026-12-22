@@ -91,6 +91,25 @@ async function loadOrder(id: string): Promise<StoredOrder | null> {
   return raw
 }
 
+/** Asks Proxim where an open order stands (with our own key) and saves the answer. Throws when Proxim cannot be reached. */
+async function refreshOnramp(o: StoredOrder): Promise<StoredOrder> {
+  const kv = getRedis()
+  const r = await proximRequest<{ order?: { status?: string; amountUsdc?: number } }>(`/onramp/status/${encodeURIComponent(o.id)}`)
+  const phase = phaseOf(r.data.order?.status)
+  const expired = o.expiresAt && Date.parse(o.expiresAt) < Date.now() && phase === 'awaiting_payment'
+  const next: StoredOrder = { ...o, phase: expired ? 'expired' : phase, amountUsdc: Number(r.data.order?.amountUsdc) || o.amountUsdc, updatedAt: Date.now() }
+  if (kv && (next.phase !== o.phase || next.amountUsdc !== o.amountUsdc)) await kv.set(`proxim:onramp:${o.id}`, JSON.stringify(next), { ex: ORDER_TTL })
+  return next
+}
+
+/** A webhook named this id: if it is one of our open on-ramp orders, re-read it from Proxim now instead of waiting for a screen to ask. */
+export async function reconcileOnramp(id: string): Promise<boolean> {
+  if (!ORDER_ID.test(id)) return false
+  const o = await loadOrder(id)
+  if (!o || o.phase !== 'awaiting_payment') return false
+  try { await refreshOnramp(o); return true } catch { return false }
+}
+
 export async function handleProximOnramp(req: VercelRequest, res: VercelResponse) {
   const action = String(req.query.action ?? '')
   const body = (req.body ?? {}) as Record<string, unknown>
@@ -152,12 +171,7 @@ export async function handleProximOnramp(req: VercelRequest, res: VercelResponse
     if (!o || o.address.toLowerCase() !== address.toLowerCase()) return fail(res, 404, 'not_found', 'We could not find that order.')
     if (o.phase === 'awaiting_payment') {
       try {
-        const r = await proximRequest<{ order?: { status?: string; amountUsdc?: number } }>(`/onramp/status/${encodeURIComponent(id)}`)
-        const phase = phaseOf(r.data.order?.status)
-        const expired = o.expiresAt && Date.parse(o.expiresAt) < Date.now() && phase === 'awaiting_payment'
-        const next: StoredOrder = { ...o, phase: expired ? 'expired' : phase, amountUsdc: Number(r.data.order?.amountUsdc) || o.amountUsdc, updatedAt: Date.now() }
-        if (next.phase !== o.phase || next.amountUsdc !== o.amountUsdc) await kv.set(`proxim:onramp:${id}`, JSON.stringify(next), { ex: ORDER_TTL })
-        return res.status(200).json({ success: true, order: publicOrder(next) })
+        return res.status(200).json({ success: true, order: publicOrder(await refreshOnramp(o)) })
       } catch (e) {
         // A hiccup while checking must not look like a failed payment: show the last known state.
         console.warn('[proxim-onramp] status check failed:', e instanceof Error ? e.message : e)

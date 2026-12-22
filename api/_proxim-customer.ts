@@ -642,6 +642,58 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(await get(`/global/payouts/${reference}`))
       }
 
+      // savings vaults (USDC yield) and Capital fixed-return products. Both spend from the person's Proxim balance with their PIN.
+      case 'savings-rates': return res.status(200).json(await get('/savings/rates'))
+      case 'savings-position': return res.status(200).json(await get(`/savings/position/${gid}`))
+      case 'savings-deposit': {
+        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64), amount = Number(b.amountUsdc)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        if (!(amount >= 1) || amount > 100_000) return fail(res, 400, 'bad_request', 'The smallest amount is $1.')
+        if (!(await allow(`sd:${gid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        const vault = str(b.vaultAddress, 42)
+        return res.status(200).json(await post('/savings/deposit', { userId: gid, pin, amountUsdc: Math.round(amount * 100) / 100, ...(ADDR.test(vault) ? { vaultAddress: vault } : {}) }, `sav_dep_${gid}_${attempt}`))
+      }
+      case 'savings-withdraw': {
+        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        if (!(await allow(`sw:${gid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        return res.status(200).json(await post('/savings/withdraw', { userId: gid, pin }, `sav_wd_${gid}_${attempt}`))
+      }
+      case 'capital-products': {
+        const currency = str(b.currency, 3).toUpperCase()
+        return res.status(200).json(await get(`/capital/products${/^[A-Z]{3}$/.test(currency) ? `?currency=${currency}` : ''}`))
+      }
+      case 'capital-portfolio': return res.status(200).json(await get(`/capital/portfolio/${gid}`))
+      case 'capital-reserve': {
+        const productId = str(b.productId, 128), amount = Number(b.amountMajor)
+        if (!ID.test(productId)) return fail(res, 400, 'bad_request', 'Choose a product.')
+        if (!(amount > 0) || amount > 10_000_000) return fail(res, 400, 'bad_request', 'Enter an amount.')
+        if (!(await allow(`cr:${gid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        const r = await post<{ order?: { id?: unknown } }>('/capital/orders', { userId: gid, productId, amountMajor: amount, lockInvestment: b.lockInvestment === true })
+        const orderId = String(r.order?.id ?? '')
+        // Remember whose order this is: Proxim separates customers by key, not by person, so NAN checks it before any later step.
+        if (ID.test(orderId)) await kv.set(`proxim:capital:${orderId}`, String(gid), { ex: 60 * 60 * 24 * 365 })
+        return res.status(200).json(r)
+      }
+      case 'capital-confirm':
+      case 'capital-preview':
+      case 'capital-withdraw': {
+        const orderId = str(b.orderId, 128)
+        if (!ID.test(orderId)) return fail(res, 400, 'bad_request', 'Unknown order.')
+        if (String(await kv.get(`proxim:capital:${orderId}`)) !== String(gid)) return fail(res, 404, 'not_found', 'We could not find that order.')
+        if (action === 'capital-preview') return res.status(200).json(await get(`/capital/orders/${orderId}/withdrawal-preview?userId=${gid}`))
+        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        if (!(await allow(`cp:${gid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        // Confirming an order is a one-time act, so its key is the order itself; a withdrawal uses the tap's attempt reference.
+        return res.status(200).json(action === 'capital-confirm'
+          ? await post(`/capital/orders/${orderId}/confirm`, { userId: gid, pin }, `cap_confirm_${orderId}`)
+          : await post(`/capital/orders/${orderId}/withdraw`, { userId: gid, pin }, `cap_wd_${orderId}_${attempt}`))
+      }
+
       // virtual USD cards
       case 'cards': {
         try { return res.status(200).json(await get(`/global/cards/${gid}`)) } catch (e) {
@@ -700,6 +752,6 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       console.warn(`[proxim-customer] wallet not found for ${action}; id is ${typeof uid}, ${String(uid).length} chars`)
       return fail(res, 404, 'wallet_not_found', `We could not find your payments account (id: ${typeof uid}, ${String(uid).length} characters). Please try again, or contact support.`)
     }
-    return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'net-withdraw'].includes(action), c.owner === true)
+    return proximFail(res, e, ['card-issue', 'card-topup', 'card-details', 'payout-send', 'net-withdraw', 'savings-deposit', 'savings-withdraw', 'capital-confirm', 'capital-withdraw'].includes(action), c.owner === true)
   }
 }

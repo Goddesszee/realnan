@@ -178,7 +178,32 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       return res.status(200).json((await proximRequest(`/checkout/sessions/${id}`)).data)
     }
     if (action === 'deliveries') {
-      return res.status(200).json((await proximRequest('/webhooks/deliveries?limit=10')).data)
+      return res.status(200).json((await proximRequest('/webhooks/deliveries?limit=20')).data)
+    }
+    if (action === 'checkout-list') {
+      const status = str(b.status, 12)
+      return res.status(200).json((await proximRequest(`/checkout/sessions?limit=20${/^(open|paid|expired|cancelled)$/.test(status) ? `&status=${status}` : ''}`)).data)
+    }
+    if (action === 'checkout-cancel') {
+      const id = str(b.id, 128)
+      if (!/^[A-Za-z0-9_:-]{1,128}$/.test(id)) return res.status(400).json({ success: false, code: 'bad_request', error: 'Invalid session id.' })
+      return res.status(200).json((await proximRequest(`/checkout/sessions/${id}/cancel`, { method: 'POST', body: {} })).data)
+    }
+    if (action === 'links-list') {
+      return res.status(200).json((await proximRequest('/payment-links')).data)
+    }
+    if (action === 'link-delete') {
+      const id = str(b.id, 128)
+      if (!/^[A-Za-z0-9_:-]{1,128}$/.test(id)) return res.status(400).json({ success: false, code: 'bad_request', error: 'Invalid link id.' })
+      return res.status(200).json((await proximRequest(`/payment-links/${id}`, { method: 'DELETE' })).data)
+    }
+    if (action === 'receipt') {
+      // The branded PNG receipt for a transaction hash or id, returned as a data URL the page can show or download.
+      const id = str(b.id, 128)
+      if (!/^[A-Za-z0-9_:-]{1,128}$/.test(id)) return res.status(400).json({ success: false, code: 'bad_request', error: 'Invalid receipt id.' })
+      const out = await proximRequest(`/receipts/${id}?format=png`)
+      if (!out.binary) return res.status(502).json({ success: false, code: 'bad_partner_reply', error: 'Proxim did not return an image.' })
+      return res.status(200).json({ success: true, dataUrl: `data:${out.binary.contentType};base64,${out.binary.body.toString('base64')}` })
     }
     if (action === 'ping') {
       return res.status(200).json((await proximRequest('/webhooks/test', { method: 'POST', body: {} })).data)
