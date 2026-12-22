@@ -1,5 +1,6 @@
 /** SuccessSplash - a full-screen "it worked" moment: a drawn check inside rings, the main amount, a line of detail and a Done button. */
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { haptic } from '../../hooks/useHaptics'
 
@@ -11,7 +12,8 @@ export function SuccessSplash({ title, amount, detail, rows, onDone, doneLabel =
   secondary?: { label: string; onClick: () => void }
 }) {
   useEffect(() => { haptic('success') }, [])
-  return (
+  // Drawn on the page itself: inside a bottom sheet (which is animated) a fixed screen would be cut to the sheet's size.
+  return createPortal(
     <motion.div role="dialog" aria-modal="true" aria-label={title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}
       style={{ position: 'fixed', inset: 0, zIndex: 2000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 28px', boxSizing: 'border-box', fontFamily: F, color: '#fff', background: 'linear-gradient(160deg, #0B4FE0 0%, #0839B5 55%, #062A8A 100%)', overflow: 'hidden' }}>
       {/* soft rings that spread out from the check */}
@@ -50,6 +52,7 @@ export function SuccessSplash({ title, amount, detail, rows, onDone, doneLabel =
         style={{ position: 'relative', marginTop: secondary ? 12 : 30, width: '100%', maxWidth: 340, minHeight: 54, borderRadius: 27, border: 'none', cursor: 'pointer', background: '#fff', color: '#0839B5', fontFamily: F, fontSize: 16, fontWeight: 700 }}>
         {doneLabel}
       </motion.button>
-    </motion.div>
+    </motion.div>,
+    document.body,
   )
 }
