@@ -5,13 +5,13 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
-import { AlertTriangle, Check, CircleDot, Loader2 } from 'lucide-react'
+import { AlertTriangle, Check, CircleDot, Download, Loader2, Share2 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import {
   createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
   phaseLabel, verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
-import { ARC_USDC, formatUsdc, payerAddress, refreshAgentBalance, sendUsdcOnArc } from '../../lib/ramp-fund'
+import { ARC_USDC, formatUsdc, payerAddress, sendUsdcOnArc } from '../../lib/ramp-fund'
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { HistoryPage } from './HistoryPage'
@@ -21,38 +21,60 @@ import { BankLogo } from './BankLogo'
 import { useBankLogos } from '../../lib/bank-logos'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
-import { useFxRate } from '../../lib/display-currency'
+import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
+import { useProximAccounts } from '../../hooks/useProximAccounts'
+import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
+import { Btn, Card, Err, field, label } from '../cards/ui'
+import { TokenLogo } from '../ui/TokenLogo'
+import { currencyFlag } from '../../lib/display-currency'
+import { currencySymbol } from '../home/shared'
 
 const F = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const SURF = 'var(--nan-surface)', SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 const RED = '#EF4444', GREEN = '#10B981'
 const ACTIVE_KEY = 'nan_ramp_active'
 
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
-const label: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }
-const field: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '12px 14px', minHeight: 46, borderRadius: 12, border: `1px solid ${BDR}`, background: SURF2, color: TEXT, fontFamily: F, fontSize: 15, outline: 'none' }
-
-function Card({ children }: { children: React.ReactNode }) {
-  return <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 14, padding: 16, marginBottom: 14 }}>{children}</div>
+/** One line of "Your balances": what is held, and (when it cannot pay yet) how to turn it into USDC. */
+function HoldRow({ icon, title, sub, right, active, action, onAction }: { icon: ReactNode; title: string; sub: string; right: string; active?: boolean; action?: string; onAction?: () => void }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', marginBottom: 8, borderRadius: 14, border: `1px solid ${active ? BLUE : BDR}`, background: active ? 'rgba(22,119,255,0.08)' : SURF }}>
+      {icon}
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: TEXT }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 12, color: active ? BLUE : T3 }}>{sub}</span>
+      </span>
+      <span style={{ textAlign: 'right', flexShrink: 0 }}>
+        <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap' }}>{right}</span>
+        {action && onAction && <button onClick={onAction} style={{ border: 'none', background: 'none', padding: 0, marginTop: 2, color: BLUE, fontFamily: F, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{action}</button>}
+      </span>
+    </div>
+  )
 }
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', fontSize: 14 }}><span style={{ color: T2 }}>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
 }
-function Button({ children, onClick, disabled, ghost }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; ghost?: boolean }) {
-  return (
-    <button onClick={onClick} disabled={disabled}
-      style={{ width: '100%', height: 50, borderRadius: 14, border: ghost ? `1px solid ${BDR}` : 'none', background: ghost ? SURF : BLUE, color: ghost ? TEXT : '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-      {children}
-    </button>
-  )
+/** The receipt for a paid transfer: what they received, who, which bank, what it cost, and the references. */
+function receiptOf(o: RampOrder): ReceiptData {
+  const ngn = parseFloat(o.naira) || 0
+  const usdc = parseFloat(o.amountUsdc) || 0
+  const rate = parseFloat(o.rate) || (usdc ? ngn / usdc : 0)
+  const when = o.updatedAt || o.createdAt
+  return {
+    amount: `₦${fmt(ngn, 2)}`, sign: '', token: 'NGN', status: 'completed', timestamp: when, id: o.id,
+    description: `Sent to ${o.accountName} · ${o.bankName || 'Bank'}`,
+    rows: [
+      { label: 'Date', value: new Date(when).toLocaleString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) },
+      { label: 'Recipient', value: o.accountName },
+      { label: 'Bank', value: `${o.bankName || 'Bank'} ••${o.accountLast4}` },
+      { label: 'You paid', value: `${fmt(usdc, 2)} USDC` },
+      ...(rate ? [{ label: 'Rate', value: `$1 ≈ ₦${fmt(rate, 0)}` }] : []),
+      ...(o.paymentReference ? [{ label: 'Bank reference', value: o.paymentReference, mono: true }] : []),
+      { label: 'NAN reference', value: `NAN-${o.id.slice(-6).toUpperCase()}`, mono: true },
+    ],
+  }
 }
-const Err = ({ text }: { text: string }) => (
-  <div role="alert" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 12, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', color: RED, fontSize: 13, lineHeight: 1.5, marginBottom: 14 }}>
-    <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} /> <span>{text}</span>
-  </div>
-)
 
 /** Demo and Proxim test orders never touch a wallet: they only play the steps. */
 const isDemoOrder = (o: RampOrder | null) => !!o && (o.id.startsWith('demo_') || o.sandbox === true)
@@ -65,15 +87,16 @@ export function SendToBank() {
   const { address, chainId, connector } = useAccount()
   const { switchChainAsync } = useSwitchChain()
   const env: WagmiEnv = useMemo(() => ({ address, chainId, connector, switchChainAsync }), [address, chainId, connector, switchChainAsync])
-  const mainBalance = parseFloat(String(useAppStore(s => s.mainWalletBalance) ?? '0')) || 0
-  const agent = useAppStore(s => s.agentWallet)
-  const agentBalance = parseFloat(String(agent?.balance_usdc ?? '0')) || 0
-  const agentReady = !!agent?.provisioned && !!agent?.userToken
-  const [source, setSource] = useState<'main' | 'agent'>('main')
-  const balance = source === 'agent' ? agentBalance : mainBalance
-  const fxRate = useFxRate('NGN')
+  // What the person holds. Only USDC on Arc can pay a bank today; everything else is listed with how to turn it into USDC.
+  const payer = (() => { try { return payerAddress(env) } catch { return '' } })()
+  const portfolio = usePortfolioBalances((payer || undefined) as `0x${string}` | undefined)
+  const prox = useProximAccounts(payer)
+  const storeBalance = parseFloat(String(useAppStore(s => s.mainWalletBalance) ?? '0')) || 0
+  const arcUsdc = parseFloat(portfolio.byToken.USDC.quantity)
+  const balance = Number.isFinite(arcUsdc) && (arcUsdc > 0 || storeBalance === 0) ? arcUsdc : storeBalance
+  const arcEurc = parseFloat(portfolio.byToken.EURC.quantity) || 0
+  const otherChainsUsd = parseFloat(portfolio.nonArcTotalUsd) || 0
   const logoOf = useBankLogos()
-  const [refRate, setRefRate] = useState<{ rate: number; source: 'partner' | 'market'; at: number } | null>(null)
   const [tick, setTick] = useState(0)
   const circleTx = useCircleTransaction()
   const goBack = useGoBack('cashout')
@@ -120,18 +143,12 @@ export function SendToBank() {
     try { void fetchRampOrders(payerAddress(env)).then(setHistory).catch(() => undefined) } catch { /* not signed in */ }
   }, [env])
   useEffect(() => { loadHistory() }, [loadHistory])
-  useEffect(() => { void refreshAgentBalance() }, [])
 
   // Keep the rate live: look again every 30 seconds while this screen is open and visible
   useEffect(() => {
     const id = setInterval(() => { if (document.visibilityState === 'visible') setTick(t => t + 1) }, 30_000)
     return () => clearInterval(id)
   }, [])
-  useEffect(() => {
-    let live = true
-    fetchQuote({ amountUsdc: 100 }).then(q => { if (live) setRefRate({ rate: q.rate, source: q.source ?? 'partner', at: q.at ?? Date.now() }) }).catch(() => undefined)
-    return () => { live = false }
-  }, [tick])
 
   // Resume an unfinished payout after a reload
   useEffect(() => {
@@ -184,17 +201,14 @@ export function SendToBank() {
 
   const usdcNeeded = quote?.amountUsdc ?? 0
 
-  // 25/50/75/100% of the chosen wallet. Arc gas is paid in USDC, so Max keeps a small cushion for it.
-  const applyPct = (pct: 25 | 50 | 75 | 'max') => {
-    const base = pct === 'max' ? balance : (balance * pct) / 100
-    const spend = Math.floor(Math.max(0, pct === 'max' ? base - 0.05 : base) * 100) / 100
-    if (!(spend > 0)) { setAmount(''); return }
-    if (mode === 'usdc') setAmount(String(spend))
-    else { const r = refRate?.rate ?? fxRate; setAmount(r ? String(Math.floor(spend * r)) : '') }
-  }
+  // Ready-made amounts, like the other money screens. The person can still type any amount.
+  const presets = mode === 'ngn' ? [1000, 5000, 10000, 20000, 50000] : [1, 5, 10, 25, 50]
+  // The most that can be sent now, in the unit being typed. Arc gas is paid in USDC, so a small cushion is kept.
+  const maxSpend = Math.floor(Math.max(0, balance - 0.05) * 100) / 100
+  const short = !!quote && !demo && quote.amountUsdc > balance
   const outOfRange = quote ? (quote.amountNgn < limits.minNgn ? `The smallest payout is ₦${limits.minNgn.toLocaleString('en')}.` : quote.amountUsdc > limits.maxUsdc ? `The largest single payout is ${limits.maxUsdc.toLocaleString('en')} USDC.` : '') : ''
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
-  const canReview = !!quote && !outOfRange && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy
+  const canReview = !!quote && !outOfRange && !short && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy
 
   const review = async () => {
     setError(''); setBusy(true)
@@ -248,7 +262,7 @@ export function SendToBank() {
     try {
       try { sessionStorage.setItem(ACTIVE_KEY, order.id) } catch { /* ignore */ }
       const tx = await sendUsdcOnArc({
-        to: order.receiveAddress, amount: formatUsdc(gross), env, notify: setProgress, source,
+        to: order.receiveAddress, amount: formatUsdc(gross), env, notify: setProgress, source: 'main',
         sendFromPinWallet: async (to, amount) => {
           const hash = await circleTx.sendTransfer({ destinationAddress: to, amount, tokenAddress: ARC_USDC, blockchain: 'ARC' })
           if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
@@ -256,7 +270,7 @@ export function SendToBank() {
         },
       })
       useAppStore.getState().addActivity({
-        type: 'sent', description: `Naira payout to ${order.accountName}${source === 'agent' ? ' (from Agent Wallet)' : ''}`, amount: gross, sign: '-',
+        type: 'sent', description: `Naira payout to ${order.accountName}`, amount: gross, sign: '-',
         status: 'confirmed', counterparty: `${order.bankName} ••${order.accountLast4}`, txHash: tx || undefined,
       })
       setStage('tracking')
@@ -308,7 +322,13 @@ export function SendToBank() {
           </div>
           {order.phase === 'failed' && <div style={{ fontSize: 13, color: T2, marginTop: 8 }}>Order number {order.id}</div>}
         </Card>
-        {isFinalPhase(order.phase) && <Button onClick={reset}>Send another payment</Button>}
+        {done && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+            <Btn ghost onClick={() => void shareReceipt(receiptOf(order))}><Share2 size={16} /> Share receipt</Btn>
+            <Btn ghost onClick={() => void downloadReceipt(receiptOf(order))}><Download size={16} /> Download</Btn>
+          </div>
+        )}
+        {isFinalPhase(order.phase) && <Btn onClick={reset}>Send another payment</Btn>}
       </div>
     ))
   }
@@ -326,7 +346,7 @@ export function SendToBank() {
           <Row k="To" v={order.accountName} />
           <Row k="Bank" v={`${order.bankName || 'Bank'} ••${order.accountLast4}`} />
           <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
-          <Row k="Paid from" v={source === 'agent' ? 'Agent Wallet' : 'Main wallet'} />
+          <Row k="Paid from" v="USDC in your wallet" />
           <Row k="You pay" v={`${fmt(gross, 4)} USDC`} strong />
         </Card>
         {testOrder && !demo && <div style={{ fontSize: 12, color: T3, marginBottom: 10 }}>Test mode</div>}
@@ -335,9 +355,9 @@ export function SendToBank() {
         {error && <Err text={error} />}
         {stage === 'paying' && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress}</div>}
         <div style={{ fontSize: 12, color: T3, textAlign: 'center', marginBottom: 10 }}>{expired ? 'Quote expired' : `Valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}</div>
-        <Button onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying'}>{stage === 'paying' ? 'Paying…' : testOrder ? 'Run the test payment' : `Pay ${fmt(gross, 2)} USDC`}</Button>
+        <Btn onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying'}>{stage === 'paying' ? 'Paying…' : testOrder ? 'Run the test payment' : `Pay ${fmt(gross, 2)} USDC`}</Btn>
         <div style={{ height: 10 }} />
-        <Button ghost onClick={reset} disabled={stage === 'paying'}>Back</Button>
+        <Btn ghost onClick={reset} disabled={stage === 'paying'}>Back</Btn>
       </div>
     ))
   }
@@ -374,53 +394,49 @@ export function SendToBank() {
           {holderState === 'manual' && <input value={typedName} onChange={e => setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={{ ...field, marginBottom: 14 }} />}
 
       <Card>
-        <div style={label}>Pay from</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          {([['main', 'Main wallet', mainBalance, true], ['agent', 'Agent Wallet', agentBalance, agentReady]] as const).map(([id, name, bal, ok]) => (
-            <button key={id} onClick={() => ok && setSource(id)} disabled={!ok} aria-pressed={source === id}
-              style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 12, fontFamily: F, cursor: ok ? 'pointer' : 'not-allowed', opacity: ok ? 1 : 0.5, border: `1px solid ${source === id ? BLUE : BDR}`, background: source === id ? 'rgba(22,119,255,0.10)' : SURF }}>
-              <span style={{ display: 'block', fontSize: 12, color: T3 }}>{name}</span>
-              <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: TEXT }}>{ok ? `${fmt(bal)} USDC` : 'Not set up'}</span>
-            </button>
-          ))}
-        </div>
+        <div style={label}>Your balances</div>
+        <HoldRow icon={<TokenLogo symbol="USDC" size={36} />} title="USDC · Arc wallet" sub="Paying from this" right={`${fmt(balance)} USDC`} active />
+        {arcEurc > 0 && <HoldRow icon={<TokenLogo symbol="EURC" size={36} />} title="EURC · Arc wallet" sub="Swap to USDC to send it" right={`${fmt(arcEurc)} EURC`} action="Swap" onAction={() => useAppStore.getState().setActiveView('trade')} />}
+        {otherChainsUsd >= 0.01 && <HoldRow icon={<TokenLogo symbol="USDT" size={36} />} title="Other networks" sub="Move it to Arc to send it" right={`$${fmt(otherChainsUsd)}`} action="Move" onAction={() => useAppStore.getState().setActiveView('trade')} />}
+        {Object.entries(prox.held).filter(([, v]) => v > 0).map(([code, v]) => (
+          <HoldRow key={code} icon={<span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{currencyFlag(code)}</span>} title={`${code} bank account`} sub="Held in your bank account" right={`${currencySymbol(code) || `${code} `}${fmt(v)}`} />
+        ))}
+        {short && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>You need about {fmt(quote?.amountUsdc ?? 0)} USDC in your Arc wallet for this payment and have {fmt(balance)}.</div>}
       </Card>
 
-      <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 14, padding: '12px 13px 10px', marginBottom: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 10, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{mode === 'ngn' ? 'They receive' : 'You send'}</span>
-          <span style={{ fontSize: 11, color: T3 }}>Balance: <span style={{ color: T2, fontWeight: 600 }}>{fmt(balance)} USDC</span></span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+      <Card>
+        <div style={label}>{mode === 'ngn' ? 'They receive (naira)' : 'You send (USDC)'}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
-            style={{ flex: 1, minWidth: 0, fontSize: 28, fontWeight: 700, color: TEXT, border: 'none', outline: 'none', background: 'transparent', fontFamily: MONO, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }} />
+            style={{ ...field, flex: 1, minWidth: 0, marginBottom: 0, fontSize: 26, fontWeight: 700, minHeight: 56 }} />
           <button onClick={() => { setMode(mode === 'ngn' ? 'usdc' : 'ngn'); setAmount('') }} aria-label={mode === 'ngn' ? 'Naira. Tap to enter USDC instead' : 'USDC. Tap to enter naira instead'}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: SURF, border: `1px solid ${BDR}`, borderRadius: 100, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
+            style={{ display: 'flex', alignItems: 'center', gap: 6, height: 40, padding: '0 14px', background: SURF2, border: `1px solid ${BDR}`, borderRadius: 999, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>{mode === 'ngn' ? '₦ NGN' : '$ USDC'}</span>
-            <span style={{ fontSize: 9, color: T3 }}>⇄</span>
+            <span style={{ fontSize: 11, color: T3 }}>⇄</span>
           </button>
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          {([25, 50, 75, 'max'] as const).map(pct => (
-            <button key={pct} onClick={() => applyPct(pct)} aria-label={pct === 'max' ? 'Use the most I can send' : `Use ${pct} percent of my balance`}
-              style={{ flex: 1, padding: '6px 0', border: `1px solid ${BDR}`, borderRadius: 8, background: SURF, color: pct === 'max' ? BLUE : T2, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
-              {pct === 'max' ? 'Max' : `${pct}%`}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+          {presets.map(p => (
+            <button key={p} onClick={() => setAmount(String(p))}
+              style={{ height: 34, padding: '0 12px', borderRadius: 999, border: `1px solid ${BDR}`, background: SURF2, color: T2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+              {mode === 'ngn' ? `₦${fmt(p, 0)}` : `$${p}`}
             </button>
           ))}
         </div>
-        <div style={{ fontSize: 13, color: T2, marginTop: 10, minHeight: 20 }}>
-          {quote ? (mode === 'ngn' ? <>You send about <b style={{ color: TEXT }}>{fmt(usdcNeeded, 2)} USDC</b></> : <>They receive about <b style={{ color: TEXT }}>₦{fmt(quote.amountNgn, 0)}</b></>) : null}
-          {quote && <span style={{ color: T3 }}> · $1 ≈ ₦{fmt(quote.rate, 0)}</span>}
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 14, color: T2, minHeight: 20 }}>
+          {quote ? (mode === 'ngn' ? <>You send about <b style={{ color: TEXT }}>{fmt(usdcNeeded, 2)} USDC</b></> : <>They receive about <b style={{ color: TEXT }}>₦{fmt(quote.amountNgn, 0)}</b></>) : <span style={{ color: T3 }}>Enter an amount to see the cost</span>}
+          {quote && <div style={{ fontSize: 12, color: T3, marginTop: 4 }}>At today&apos;s rate: $1 ≈ ₦{fmt(quote.rate, 0)}</div>}
+          {balance > 0 && <div style={{ fontSize: 12, color: T3, marginTop: 4 }}>Most you can send now: {fmt(maxSpend)} USDC</div>}
         </div>
         {quoteError && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{quoteError}</div>}
         {outOfRange && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{outOfRange}</div>}
-      </div>
+      </Card>
 
           <input value={memo} onChange={e => setMemo(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note" style={{ ...field, marginBottom: 14 }} />
 
           {error && <Err text={error} />}
           {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
-          <Button onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : 'Review payment'}</Button>
+          <Btn onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : 'Review payment'}</Btn>
         </>
       )}
     </div>

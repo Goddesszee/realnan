@@ -31,6 +31,8 @@ export interface ReceiptData {
   sender?: string         // explicit sender address (own wallet on send)
   txHash?: string
   id?: string
+  /** Replaces the default detail rows (for example a bank payout, which has no wallet addresses). */
+  rows?: { label: string; value: string; mono?: boolean }[]
 }
 
 export function buildReceiptHtml(r: ReceiptData): string {
@@ -168,7 +170,7 @@ function receiptFields(r: ReceiptData) {
   if (receiver) rows.push({ label: 'Receiver', value: middle(receiver), mono: true })
   if (r.txHash) rows.push({ label: 'Transaction', value: middle(r.txHash, 8, 4), mono: true })
   return {
-    rows,
+    rows: r.rows ?? rows,
     token,
     sign: r.sign === '+' ? '+' : r.sign === '-' ? '-' : '',
     amount: String(r.amount),
@@ -209,7 +211,9 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   const PAD = 56
   const rowH = 76
   const narrativeLines = 2
-  const H = 150 + 190 + narrativeLines * 44 + 40 + f.rows.length * rowH + 120
+  const BAND = 150
+  // band, amount block, up to two narrative lines, the detail rows, then the footer
+  const H = 24 + BAND + 60 + 76 + 56 + narrativeLines * 38 + 14 + f.rows.length * rowH + 100
   const scale = 2
   const canvas = document.createElement('canvas')
   canvas.width = W * scale
@@ -228,21 +232,32 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.lineWidth = 2
   ctx.stroke()
 
-  let y = 24 + PAD
+  // blue header band with the NAN logo
+  ctx.save()
+  roundRect(ctx, 24, 24, W - 48, H - 48, 36)
+  ctx.clip()
+  const grad = ctx.createLinearGradient(24, 24, W - 24, 24 + BAND)
+  grad.addColorStop(0, '#1677FF')
+  grad.addColorStop(1, '#0B5BE0')
+  ctx.fillStyle = grad
+  ctx.fillRect(24, 24, W - 48, BAND)
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'
+  ctx.beginPath(); ctx.arc(W - 80, 40, 130, 0, Math.PI * 2); ctx.fill()
+  ctx.restore()
 
-  // logo + name
-  ctx.fillStyle = '#1677FF'
-  roundRect(ctx, PAD + 24, y, 64, 64, 16)
+  let y = 24 + (BAND - 64) / 2
+  ctx.fillStyle = '#FFFFFF'
+  roundRect(ctx, PAD + 24, y, 64, 64, 18)
   ctx.fill()
   ctx.save()
   ctx.translate(PAD + 24 + 32 - 12, y + 32 - 16.5)
   ctx.scale(24 / 324, 33 / 480)
-  ctx.fillStyle = '#FFFFFF'
+  ctx.fillStyle = '#1677FF'
   ctx.fill(new Path2D('M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z'))
   ctx.fill(new Path2D('M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z'))
   ctx.restore()
-  ctx.fillStyle = '#111111'
-  ctx.font = `700 32px ${SANS}`
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = `800 36px ${SANS}`
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
   ctx.fillText('NAN', PAD + 24 + 64 + 16, y + 32)
@@ -258,7 +273,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.fillText(f.status.text, W - 24 - PAD - pillW / 2, y + 33)
 
   // amount
-  y += 64 + 48
+  y = 24 + BAND + 60
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = '#888888'
