@@ -12,7 +12,9 @@ import { linkOwnerWallet, linkedUserId, storeLinkedAccounts, unlinkWallet } from
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 function fail(res: VercelResponse, e: unknown) {
-  const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', 'Unexpected error while calling Proxim.')
+  // Only a signed-in admin sees this route, so the real reason is shown instead of a blank "unexpected error".
+  const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', `Unexpected error: ${e instanceof Error ? e.message.slice(0, 200) : 'unknown'}`)
+  if (!(e instanceof ProximError)) console.error('[proxim-admin] unexpected error', e)
   if (err.status === 429) res.setHeader('Retry-After', String(err.retryAfterSeconds ?? 1))
   // A Proxim 401 is our server key being refused, not the admin's session: 502 keeps the dashboard signed in.
   const status = err.status === 401 ? 502 : err.status === 0 ? 504 : err.status >= 400 && err.status < 600 ? err.status : 502
@@ -45,20 +47,26 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       if (id === null) { try { const me = (await proximRequest<Record<string, unknown>>('/auth/me')).data; id = good(me.developerUserId) ?? good(me.userId) } catch { /* try the typed one */ } }
       if (id === null) id = good(typed)
       const stored = await storeLinkedAccounts(kv, address, { ...data, developerUserId: id }, true)
-      // What Proxim says that account holds right now, so a missing balance can be told apart from a wrong id.
+      // Everything below is only for the admin to read. If any of it fails, the saved accounts above still stand.
       let balance: unknown = null
-      if (id !== null) { try { balance = (await proximRequest(`/wallets/${id}/balance`)).data } catch (e) { balance = { error: e instanceof ProximError ? `${e.status} ${e.code}: ${e.message.slice(0, 140)}` : 'failed' } } }
-      // An outline of what Proxim sent for the naira account and the first global one (digits hidden), to see where a balance is kept.
-      const accs = (data.accounts && typeof data.accounts === 'object' ? data.accounts : data) as Record<string, unknown>
-      // The key owner's profile and a balance read by the word "me" are listed too: the dashboard balance may be kept there, not in the wallet balance.
-      const meProfile = await proximRequest<Record<string, unknown>>('/auth/me').then(r => r.data).catch(() => null)
-      const meBalance = await proximRequest('/wallets/me/balance').then(r => r.data).catch((e: unknown) => ({ error: e instanceof ProximError ? `${e.status} ${e.code}` : 'failed' }))
-      const shape = [
-        ...describeShape(accs.naira, 'naira'), ...describeShape(Array.isArray(accs.global) ? accs.global[0] : undefined, 'global[0]'),
-        ...describeShape(meProfile && typeof meProfile === 'object' ? { ...meProfile, accounts: undefined, compliance: undefined } : null, 'me'),
-        ...describeShape(meBalance, 'wallets/me/balance'),
-      ]
-      return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id, balance, held: { naira: stored?.naira?.balanceNgn ?? null, global: Object.fromEntries((stored?.global ?? []).filter(a => typeof a.balance === 'number').map(a => [String(a.currency), a.balance])) }, shape })
+      let held: unknown = null
+      let shape: string[] = []
+      try {
+        // What Proxim says that account holds right now, so a missing balance can be told apart from a wrong id.
+        if (id !== null) { try { balance = (await proximRequest(`/wallets/${id}/balance`)).data } catch (e) { balance = { error: e instanceof ProximError ? `${e.status} ${e.code}: ${e.message.slice(0, 140)}` : 'failed' } } }
+        held = { naira: stored?.naira?.balanceNgn ?? null, global: Object.fromEntries((stored?.global ?? []).filter(a => typeof a.balance === 'number').map(a => [String(a.currency), a.balance])) }
+        // An outline of what Proxim sent (digits hidden), to see where the dashboard balance is kept: the naira account, the first global one,
+        // the key owner's profile, and a balance read by the word "me".
+        const accs = (data.accounts && typeof data.accounts === 'object' && !Array.isArray(data.accounts) ? data.accounts : data) as Record<string, unknown>
+        const meProfile = await proximRequest<Record<string, unknown>>('/auth/me').then(r => r.data).catch(() => null)
+        const meBalance = await proximRequest('/wallets/me/balance').then(r => r.data).catch((e: unknown) => ({ error: e instanceof ProximError ? `${e.status} ${e.code}` : 'failed' }))
+        shape = [
+          ...describeShape(accs.naira, 'naira'), ...describeShape(Array.isArray(accs.global) ? accs.global[0] : undefined, 'global[0]'),
+          ...describeShape(meProfile && typeof meProfile === 'object' ? { ...meProfile, accounts: undefined, compliance: undefined } : null, 'me'),
+          ...describeShape(meBalance, 'wallets/me/balance'),
+        ]
+      } catch (e) { shape = [`outline failed: ${e instanceof Error ? e.message.slice(0, 120) : 'unknown'}`] }
+      return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id, balance, held, shape })
     }
     if (action === 'link-owner' || action === 'unlink-owner' || action === 'owner-check') {
       // Use the business owner's own Proxim account for one NAN wallet. The admin session has already been checked.
