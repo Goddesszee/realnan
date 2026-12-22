@@ -48,7 +48,10 @@ export async function handleProximAdmin(req: VercelRequest, res: VercelResponse,
       // What Proxim says that account holds right now, so a missing balance can be told apart from a wrong id.
       let balance: unknown = null
       if (id !== null) { try { balance = (await proximRequest(`/wallets/${id}/balance`)).data } catch (e) { balance = { error: e instanceof ProximError ? `${e.status} ${e.code}: ${e.message.slice(0, 140)}` : 'failed' } } }
-      return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id, balance })
+      // An outline of what Proxim sent for the naira account and the first global one (digits hidden), to see where a balance is kept.
+      const accs = (data.accounts && typeof data.accounts === 'object' ? data.accounts : data) as Record<string, unknown>
+      const shape = [...describeShape(accs.naira, 'naira'), ...describeShape(Array.isArray(accs.global) ? accs.global[0] : undefined, 'global[0]')]
+      return res.status(200).json({ success: true, saved: !!stored, ownerIdSaved: typeof stored?.ownerUserId === 'number', naira: !!stored?.naira, currencies: (stored?.global ?? []).map(a => a.currency), compliance: data.compliance ?? null, developerUserId: id, balance, held: { naira: stored?.naira?.balanceNgn ?? null, global: Object.fromEntries((stored?.global ?? []).filter(a => typeof a.balance === 'number').map(a => [String(a.currency), a.balance])) }, shape })
     }
     if (action === 'link-owner' || action === 'unlink-owner' || action === 'owner-check') {
       // Use the business owner's own Proxim account for one NAN wallet. The admin session has already been checked.

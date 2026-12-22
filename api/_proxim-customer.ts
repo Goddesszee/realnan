@@ -11,7 +11,7 @@ import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
-import { readGlobalAccount } from './_proxim-global.js'
+import { readBalance, readGlobalAccount } from './_proxim-global.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const PIN = /^\d{4,12}$/
@@ -142,7 +142,7 @@ function readWallet(r: Record<string, unknown>): { userId: number | string | nul
  * Accounts Proxim reports for a person who is already verified on Proxim (OTP link, or the owner's own /accounts/me): read-only.
  * Proxim's field names are tried in their usual spellings, and anything missing is simply left out.
  */
-interface LinkedAccounts { at: number; ownerUserId?: number; naira?: { bankName?: string; accountNumber?: string; accountName?: string }; global: Array<Record<string, unknown>> }
+interface LinkedAccounts { at: number; ownerUserId?: number; naira?: { bankName?: string; accountNumber?: string; accountName?: string; balanceNgn?: number }; global: Array<Record<string, unknown>> }
 const pick = (o: Record<string, unknown>, ...keys: string[]): string | undefined => {
   for (const k of keys) { const v = o[k]; if (typeof v === 'string' && v.trim()) return v.trim(); if (typeof v === 'number' && Number.isFinite(v)) return String(v) }
   return undefined
@@ -153,7 +153,7 @@ export function normaliseLinked(raw: unknown): LinkedAccounts | null {
   const nRaw = isObj(root.naira) ? root.naira : isObj(raw.naira) ? raw.naira : isObj(raw.virtualAccount) ? raw.virtualAccount : null
   const nVa = nRaw && isObj(nRaw.virtualAccount) ? nRaw.virtualAccount : nRaw
   const naira = nVa && pick(nVa, 'accountNumber', 'account_number', 'number')
-    ? { bankName: pick(nVa, 'bankName', 'bank', 'bank_name'), accountNumber: pick(nVa, 'accountNumber', 'account_number', 'number'), accountName: pick(nVa, 'accountName', 'account_name', 'name') }
+    ? { bankName: pick(nVa, 'bankName', 'bank', 'bank_name'), accountNumber: pick(nVa, 'accountNumber', 'account_number', 'number'), accountName: pick(nVa, 'accountName', 'account_name', 'name'), ...(readBalance(nVa) !== undefined ? { balanceNgn: readBalance(nVa) } : {}) }
     : undefined
   const list = Array.isArray(root.global) ? root.global : Array.isArray(raw.global) ? raw.global : Array.isArray(root) ? root : []
   const global = list.filter(isObj).map((a, i) => readGlobalAccount(a, i)).filter(a => /^[A-Z]{3}$/.test(a.currency)) as unknown as Array<Record<string, unknown>>
@@ -343,7 +343,19 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Read the account the deposits actually land in: for a wallet using the owner's business account (accounts pulled from it), that is the
         // business account, the same one cards and payouts already use. Reading the wallet's own empty account here showed zero.
         const r = await get<{ totalUsdc?: number; arcUsdc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number }>(`/wallets/${gid}/balance`)
-        return res.status(200).json({ success: true, arcUsdc: Number(r.arcUsdc ?? r.totalUsdc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0) })
+        // Each account can also hold its own balance (for example the naira account): read those too, from the owner's accounts or this wallet's own.
+        const lkb = await loadLinked(address)
+        const acc = lkb?.ownerUserId
+          ? normaliseLinked(await get<Record<string, unknown>>('/accounts/me').catch(() => null))
+          : normaliseLinked({
+            naira: await get<Record<string, unknown>>(`/naira/virtual-account/${uid}`).catch(() => null),
+            global: ((await get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => null))?.accounts) ?? [],
+          })
+        const byCurrency: Record<string, number> = {}
+        for (const a of acc?.global ?? []) { const code = String(a.currency); if (typeof a.balance === 'number' && byCurrency[code] === undefined) byCurrency[code] = a.balance }
+        // The naira account's own figure wins over a global NGN entry, so one account is never counted twice.
+        if (typeof acc?.naira?.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
+        return res.status(200).json({ success: true, arcUsdc: Number(r.arcUsdc ?? r.totalUsdc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency })
       }
 
       // naira: identity (BVN / NIN) and the dedicated account

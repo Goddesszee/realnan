@@ -22,6 +22,8 @@ interface Props {
   unified: { symbol: string; amount: string; note?: string }
   /** The naira value of the bank balance, used when the naira account does not report its own figure. */
   nairaBalance?: number
+  /** What each account holds in its own currency, when Proxim reports it. */
+  amounts?: Record<string, number>
   /** The bank balance could not be read the last time, so the total may be missing it. */
   bankFailed?: boolean
   /** Reads every balance again. */
@@ -57,7 +59,7 @@ const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
 )
 
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
-export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, unified, nairaBalance, bankFailed, onRefresh, other, onOtherChains, onRewards }: Props) {
+export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, unified, nairaBalance, amounts, bankFailed, onRefresh, other, onOtherChains, onRewards }: Props) {
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
   const held = BANK_CURRENCIES.filter(c => byCode[c])
   const rest = BANK_CURRENCIES.filter(c => !byCode[c])
@@ -102,7 +104,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
             {held.map(code => {
               const a = byCode[code]
-              const bal = a.balance ?? (code === 'NGN' ? nairaBalance : undefined)
+              const bal = a.balance ?? amounts?.[code] ?? (code === 'NGN' ? nairaBalance : undefined)
               return (
                 <Row key={code} C={C} icon={flag(code)} title={`${code} · ${BANK_TITLES[code]}`} onClick={() => onOpenAccount(code)}
                   sub={bal === undefined ? 'Account ready' : 'Account balance'}

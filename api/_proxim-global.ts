@@ -38,11 +38,40 @@ const ALIASES = {
 } as const
 
 /** Names that are about the account itself, not deposit details, so they are never shown as extra rows. */
-const SKIP = new Set(['id', 'accountid', 'userid', 'walletid', 'externalid', 'status', 'state', 'currency', 'ccy', 'code', 'createdat', 'updatedat', 'created', 'updated', 'type', 'balance', 'available', 'availablebalance', 'ledgerbalance', 'metadata', 'success', 'requestid', 'idempotencykey', 'customerid', 'providerid', 'accountstatus'])
+const SKIP = new Set(['balancengn', 'availablengn', 'currentbalance', 'ledgerbalance', 'balanceamount', 'id', 'accountid', 'userid', 'walletid', 'externalid', 'status', 'state', 'currency', 'ccy', 'code', 'createdat', 'updatedat', 'created', 'updated', 'type', 'balance', 'available', 'availablebalance', 'ledgerbalance', 'metadata', 'success', 'requestid', 'idempotencykey', 'customerid', 'providerid', 'accountstatus'])
 
 const label = (k: string) => {
   const s = k.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase()
   return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+const BALANCE_NAMES = ['balance', 'availablebalance', 'balancengn', 'availablengn', 'available', 'currentbalance', 'ledgerbalance', 'balanceamount'] as const
+
+/** The amount an account holds, in its own currency, wherever Proxim puts it (a number, or text such as "1,013.50"). */
+export function readBalance(raw: Obj): number | undefined {
+  const map = leaves(raw)
+  for (const n of BALANCE_NAMES) {
+    const l = map.get(n)
+    if (!l) continue
+    const v = Number(l.value.replace(/,/g, ''))
+    if (Number.isFinite(v)) return v
+  }
+  return undefined
+}
+
+/** A plain-text outline of an object for the admin page: names and types, numbers as they are, long digit strings hidden. */
+export function describeShape(v: unknown, prefix = '', depth = 0, out: string[] = []): string[] {
+  if (out.length > 60) return out
+  if (isObj(v)) {
+    if (depth > 3) { out.push(`${prefix}{...}`); return out }
+    for (const [k, x] of Object.entries(v)) describeShape(x, prefix ? `${prefix}.${k}` : k, depth + 1, out)
+  } else if (Array.isArray(v)) {
+    out.push(`${prefix}[${v.length}]`)
+    if (v[0] !== undefined) describeShape(v[0], `${prefix}[0]`, depth + 1, out)
+  } else if (typeof v === 'string') {
+    out.push(`${prefix}: ${/^[\d\s-]{6,}$/.test(v) || /^[A-Z]{2}\d{2}[A-Z0-9]{8,}$/.test(v) ? `"••••${v.slice(-2)}"` : JSON.stringify(v.slice(0, 40))}`)
+  } else out.push(`${prefix}: ${String(v)}`)
+  return out
 }
 
 export interface GlobalAccountOut {
@@ -69,7 +98,8 @@ export function readGlobalAccount(raw: Obj, i = 0): GlobalAccountOut {
     routingNumber: find(ALIASES.routingNumber), sortCode: find(ALIASES.sortCode), iban: find(ALIASES.iban), swiftCode: find(ALIASES.swiftCode),
     status: top('status'),
   }
-  if (typeof raw.balance === 'number') out.balance = raw.balance
+  const bal = readBalance(raw)
+  if (bal !== undefined) out.balance = bal
   const extra: Array<[string, string]> = []
   for (const [n, l] of map) {
     if (used.has(n) || SKIP.has(n) || l.value.length > 120 || /(key|secret|token|pin|password|webhook)/i.test(n)) continue
