@@ -16,7 +16,7 @@ export function buildAccounts(naira: NairaStatus | null, global: GlobalAccount[]
     const code = a.currency.toUpperCase()
     out.push({
       code, title: TITLES[code] ?? code, balance: typeof a.balance === 'number' ? a.balance : undefined,
-      rows: rows([['Bank', a.bankName], ['Name', a.beneficiaryName], ['Account number', a.accountNumber], ['Routing number', a.routingNumber], ['Sort code', a.sortCode], ['IBAN', a.iban], ['SWIFT / BIC', a.swiftCode]]),
+      rows: rows([['Bank', a.bankName], ['Name', a.beneficiaryName], ['Account number', a.accountNumber], ['Routing number', a.routingNumber], ['Sort code', a.sortCode], ['IBAN', a.iban], ['SWIFT / BIC', a.swiftCode], ...(a.extra ?? []).map(([k, v]): [string, string] => [k, v])]),
     })
   }
   return out

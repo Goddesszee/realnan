@@ -92,6 +92,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
           <Line k="Sort code" v={a.sortCode} mono copy />
           <Line k="IBAN" v={a.iban} mono copy />
           <Line k="SWIFT / BIC" v={a.swiftCode} mono copy />
+          {(a.extra ?? []).map(([k, v]) => <Line key={k} k={k} v={v} copy />)}
         </div>
       ))}
 

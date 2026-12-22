@@ -15,6 +15,8 @@ export interface CardTx { id: string; merchant?: string; amountUsd?: number; sta
 export interface GlobalAccount {
   id: string; currency: string; bankName?: string; beneficiaryName?: string; accountNumber?: string
   routingNumber?: string; sortCode?: string; iban?: string; swiftCode?: string; status?: string; balance?: number
+  /** Other deposit details Proxim sent (for example a bank address or reference), as label and value. */
+  extra?: Array<[string, string]>
 }
 export interface NairaStatus {
   kycStatus?: string; verified?: boolean; hasVirtualAccount?: boolean

@@ -18,7 +18,7 @@ const MAX_BYTES = 3 * 1024 * 1024
 const ID_TYPES = [['passport', 'Passport'], ['national_id', 'National ID'], ['drivers_license', "Driver's licence"]] as const
 const STEPS = ['About you', 'Address, BVN and NIN', 'Documents'] as const
 
-interface Status { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } } }
+interface Status { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: unknown[] }
 
 const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
   const r = new FileReader()
@@ -104,7 +104,8 @@ export function VerifyIdentityPage() {
   useEffect(() => { if (address && restored) saveDraft(address, step, f) }, [address, restored, f, step])
 
   const status = String(st?.kyc?.status ?? 'none').toLowerCase()
-  const approved = /approved|verified|active/.test(status)
+  // Any existing account (for example one pulled from your Proxim account) means you are already verified.
+  const approved = /approved|verified|active/.test(status) || (st?.accounts ?? []).length > 0
   const rejected = /reject|declin|fail/.test(status)
   useEffect(() => { if (approved && address) notifyIdentityApproved(address) }, [approved, address])
   // Any status other than "none", approved or rejected means Proxim already has this person's check, so never register them again.

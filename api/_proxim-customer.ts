@@ -11,6 +11,7 @@ import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
+import { readGlobalAccount } from './_proxim-global.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const PIN = /^\d{4,12}$/
@@ -155,14 +156,7 @@ export function normaliseLinked(raw: unknown): LinkedAccounts | null {
     ? { bankName: pick(nVa, 'bankName', 'bank', 'bank_name'), accountNumber: pick(nVa, 'accountNumber', 'account_number', 'number'), accountName: pick(nVa, 'accountName', 'account_name', 'name') }
     : undefined
   const list = Array.isArray(root.global) ? root.global : Array.isArray(raw.global) ? raw.global : Array.isArray(root) ? root : []
-  const global = list.filter(isObj).map((a, i) => ({
-    id: pick(a, 'id', 'accountId', 'account_id') ?? `linked_${i}`,
-    currency: (pick(a, 'currency', 'ccy', 'code') ?? '').toUpperCase(),
-    bankName: pick(a, 'bankName', 'bank', 'bank_name'), beneficiaryName: pick(a, 'beneficiaryName', 'accountName', 'account_name', 'name', 'beneficiary'),
-    accountNumber: pick(a, 'accountNumber', 'account_number', 'number'), routingNumber: pick(a, 'routingNumber', 'routing_number', 'routing', 'abaRoutingNumber'),
-    sortCode: pick(a, 'sortCode', 'sort_code'), iban: pick(a, 'iban', 'IBAN'), swiftCode: pick(a, 'swiftCode', 'swift', 'bic', 'swiftBic', 'swift_code'),
-    status: pick(a, 'status'),
-  })).filter(a => /^[A-Z]{3}$/.test(a.currency))
+  const global = list.filter(isObj).map((a, i) => readGlobalAccount(a, i)).filter(a => /^[A-Z]{3}$/.test(a.currency)) as unknown as Array<Record<string, unknown>>
   return naira || global.length ? { at: Date.now(), ...(naira ? { naira } : {}), global } : null
 }
 const lkey = (address: string) => `proxim:linked:${proximEnvironment()}:${address.toLowerCase()}`
@@ -417,7 +411,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         ])
         let norm = normaliseKyc(kyc)
         if (c.owner && (await ownerCompliance()).business) norm = { ...norm, status: 'approved' }
-        let list = (accounts as { accounts?: unknown[] }).accounts ?? []
+        // Proxim's own list is read the same tolerant way, so deposit details under another name or nested are still shown.
+        let list = ((accounts as { accounts?: unknown[] }).accounts ?? []).map((a, i) => {
+          if (!isObj(a)) return a
+          const n = readGlobalAccount(a, i)
+          const found = Object.fromEntries(Object.entries(n).filter(([k, v]) => v !== undefined && v !== '' && !(k === 'currency' && !v) && !(k === 'id' && String(v).startsWith('linked_'))))
+          return { ...a, ...found }
+        })
         const lk = await loadLinked(address)
         if (lk && lk.global.length) {
           // Linked accounts count as verified and are added to the list, without repeating a currency Proxim already gave.
