@@ -578,7 +578,7 @@ function SendFlow({
   const { switchChain } = useSwitchChain()
   const { rawNum } = useTokenBalance(selectedToken.address, selectedToken.decimals, _address)
   const { writeContract, data: txHash, isPending, error: writeError, reset } = useWriteContract()
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash })
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash, pollingInterval: 1000 })
   const isWrongChain = chainId !== undefined && chainId !== ARC_ID
   // Circle user-controlled wallet send path
   const circleTx = useCircleTransaction()

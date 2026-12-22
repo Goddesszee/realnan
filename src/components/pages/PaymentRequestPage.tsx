@@ -86,7 +86,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
   const [copied, setCopied] = useState(false)
 
   const { writeContract, data: txHash, isPending, error: writeError, reset } = useWriteContract()
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash })
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash, pollingInterval: 1000 })
   const isWrongChain = !!chainId && chainId !== ARC_ID
   const displayStep: Step = (isPending || isConfirming) ? 'submitting' : step
 

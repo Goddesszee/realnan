@@ -53,8 +53,9 @@ async function resolveCircleSession(): Promise<{ userToken?: string; encryptionK
   return ensureCircleCreds()
 }
 
-const TERMINAL = new Set(['COMPLETE', 'FAILED', 'DENIED', 'CANCELLED'])
-const POLL_INTERVAL_MS = 2000
+// CONFIRMED means the transaction is already included on chain (Arc finality is immediate), so there is no need to wait for COMPLETE.
+const TERMINAL = new Set(['COMPLETE', 'CONFIRMED', 'FAILED', 'DENIED', 'CANCELLED'])
+const POLL_INTERVAL_MS = 1000
 const POLL_TIMEOUT_MS  = 120_000
 
 export function useCircleTransaction() {
@@ -219,7 +220,7 @@ export function useCircleTransaction() {
         if (!tx) continue
         if (tx.txHash) setTxHash(tx.txHash)
         if (TERMINAL.has(tx.state ?? '')) {
-          if (tx.state === 'COMPLETE') {
+          if (tx.state === 'COMPLETE' || tx.state === 'CONFIRMED') {
             setStatus('complete')
             return tx.txHash
           } else {
