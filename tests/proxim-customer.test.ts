@@ -72,7 +72,8 @@ test('every other action needs the right address and token', async () => {
 test('the user id comes from the server, never from the browser', async () => {
   const token = await activate()
   await call({ action: 'cards', address: ME, token, userId: 5 })
-  expect(calls.at(-1)?.url).toContain('/global/cards/-777')
+  expect(calls.some(c => c.url.includes('/global/cards/-777') && !c.url.includes('/5'))).toBe(true)
+  expect(calls.some(c => c.url.includes('/5'))).toBe(false)
 })
 
 test('card actions on a card that is not yours are refused on a live key', async () => {

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { cardsFromHistory, readCardSecrets, readCards } from '../api/_proxim-balance'
+import { cardsFromHistory, readCardSecrets, readCards, readHolderName } from '../api/_proxim-balance'
 
 test('a card is found under any of the usual list names and id spellings', () => {
   expect(readCards({ cards: [{ cardId: 'c1', last4: '4242', status: 'ACTIVE', availableUsd: 3 }] })).toEqual([{ cardId: 'c1', last4: '4242', status: 'active', availableUsd: 3 }])
@@ -26,4 +26,10 @@ test('cardsFromHistory finds each card once from history rows that carry a card 
 test('cardsFromHistory returns nothing for a reply it does not know', () => {
   expect(cardsFromHistory(null)).toEqual([])
   expect(cardsFromHistory({ ok: true })).toEqual([])
+})
+
+test('readHolderName takes the registered name from an identity-check reply', () => {
+  expect(readHolderName({ kyc: { firstName: 'Zara', lastName: "O'Neil-Fatolu" } })).toBe("ZARA O'NEIL-FATOLU")
+  expect(readHolderName({ legalName: 'Nan Imperial Limited' })).toBe('NAN IMPERIAL LIMITED')
+  expect(readHolderName(null)).toBe('')
 })

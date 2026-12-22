@@ -10,7 +10,7 @@
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
-import { FIAT_CODES, cardsFromHistory, readCardSecrets, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
+import { FIAT_CODES, cardsFromHistory, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
@@ -442,7 +442,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     /** The person's cards: Proxim's list, then the same list asked another way, then the card ids in the history and the ones made here. `note` says what was tried. */
     const findCards = async (): Promise<{ cards: CardRow[]; note: string }> => {
       const notes: string[] = []
-      for (const path of [`/global/cards/${gid}`, `/global/cards?userId=${gid}`, `/wallets/${gid}/cards`]) {
+      for (const path of [`/global/cards/${gid}`, `/global/cards/${gid}?accountType=business`, `/global/cards/${gid}?accountType=personal`, ...(String(uid) !== String(gid) ? [`/global/cards/${uid}`] : []), `/global/cards?userId=${gid}`]) {
         try {
           const raw = await get<unknown>(path)
           const cards = readCards(raw)
@@ -1125,7 +1125,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         try {
           const { cards, note } = await findCards()
           if (!cards.length) console.warn(`[proxim-customer] no cards found: ${note}`)
-          return res.status(200).json({ success: true, cards, note, pinMode: ownerPin ? 'owner' : 'none', hasPin: !!c.pinHash })
+          // The name on the card is the registered one: the card's own, else the name given at the identity check.
+          const holder = cards.find(x => x.cardholderName)?.cardholderName || readHolderName(await get<unknown>(`/global/kyc/${gid}`).catch(() => null))
+          return res.status(200).json({ success: true, cards, note, holder, pinMode: ownerPin ? 'owner' : 'none', hasPin: !!c.pinHash })
         } catch (e) {
           // Cards need the person's own identity check. Proxim answers 403 until it is approved, so say that instead of "not switched on".
           if (e instanceof ProximError && e.status === 403) { console.warn(`[proxim-customer] cards 403 ${e.code}: ${e.message}`); return fail(res, 403, 'kyc_required', 'Verify your identity to use cards.') }

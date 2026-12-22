@@ -17,10 +17,10 @@ import type { CardPinMode } from './PinInput'
 type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund' | 'pin'
 const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Withdraw from card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money', pin: 'Change PIN' }
 
-function Action({ Icon, label, onClick, disabled }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean }) {
+function Action({ Icon, label, onClick, disabled, accent }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean; accent?: boolean }) {
   return (
     <button onClick={onClick} disabled={disabled} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: '4px 2px', border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.6 : 1, fontFamily: F }}>
-      <span style={{ width: 42, height: 42, borderRadius: 21, background: 'var(--nan-surface2)', color: 'var(--nan-blue)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} strokeWidth={1.9} /></span>
+      <span style={{ width: 42, height: 42, borderRadius: 21, background: accent ? 'var(--nan-blue)' : 'var(--nan-surface2)', color: accent ? '#fff' : 'var(--nan-blue)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} strokeWidth={1.9} /></span>
       <span style={{ fontSize: 11.5, color: T2, textAlign: 'center', lineHeight: 1.2 }}>{label}</span>
     </button>
   )
@@ -37,6 +37,8 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const [error, setError] = useState('')
   /** What was tried when no card was found, so a missing card can be traced. */
   const [note, setNote] = useState('')
+  /** The registered name, for the card face. */
+  const [holder, setHolder] = useState('')
   /** Cards need the person's own identity check first. */
   const [needsVerify, setNeedsVerify] = useState(false)
   const [open, setOpen] = useState<Open>(null)
@@ -49,7 +51,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const load = useCallback(async (): Promise<VirtualCard[]> => {
     const readBalance = (left: number): void => { callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => { if (left > 0) setTimeout(() => readBalance(left - 1), 2500); else setBalance(null) }) }
     readBalance(1)
-    try { const r = await callCustomer<{ cards?: VirtualCard[]; note?: string; pinMode?: CardPinMode; hasPin?: boolean }>(address, 'cards'); const l = r.cards ?? []; setNote(l.length ? '' : r.note ?? ''); setPinMode(r.pinMode === 'owner' ? 'owner' : 'none'); setHasPin(r.hasPin === true); setCards(l); setError(''); setNeedsVerify(false); return l } catch (e) {
+    try { const r = await callCustomer<{ cards?: VirtualCard[]; note?: string; holder?: string; pinMode?: CardPinMode; hasPin?: boolean }>(address, 'cards'); const l = r.cards ?? []; setNote(l.length ? '' : r.note ?? ''); setHolder(r.holder ?? ''); setPinMode(r.pinMode === 'owner' ? 'owner' : 'none'); setHasPin(r.hasPin === true); setCards(l); setError(''); setNeedsVerify(false); return l } catch (e) {
       setCards([])
       if (e instanceof CustomerError && e.code === 'kyc_required') { setNeedsVerify(true); setError('') } else setError(errText(e))
       return []
@@ -62,7 +64,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   useEffect(() => { if (!shown) return; const t = setTimeout(() => setShown(null), 60_000); return () => clearTimeout(t) }, [shown])
   // Another card, or none, never shows the first card's number.
   useEffect(() => { const t = setTimeout(() => setShown(s => (s && s.cardId !== card?.cardId ? null : s)), 0); return () => clearTimeout(t) }, [card?.cardId])
-  const holderOf = (c?: VirtualCard) => (c?.cardholderName || shown?.cardholderName || displayName || '').trim()
+  const holderOf = (c?: VirtualCard) => (c?.cardholderName || shown?.cardholderName || holder || displayName || '').trim()
   const faceOf = (c: VirtualCard) => (shown && shown.cardId === c.cardId ? { number: shown.number, cvv: shown.cvv, expiry: shown.expirationMonth && shown.expirationYear ? `${shown.expirationMonth}/${String(shown.expirationYear).slice(-2)}` : undefined } : null)
   const copy = (v: string | undefined, what: string) => { if (v) navigator.clipboard.writeText(v).then(() => toast.success(`${what} copied`), () => toast.error('Could not copy')) }
   const frozen = (c?: VirtualCard) => /block|freez|frozen/i.test(c?.status ?? '')
@@ -92,7 +94,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   return (
     <div>
       {error && <Err text={error} />}
-      {!error && !needsVerify && cards !== null && cards.length === 0 && note && <div style={{ fontSize: 11, color: T2, textAlign: 'center', margin: '0 0 8px', wordBreak: 'break-word' }}>No card found. {note}</div>}
+      {!error && !needsVerify && cards !== null && cards.length === 0 && note && <div style={{ fontSize: 12, color: T2, textAlign: 'center', margin: '0 0 8px', wordBreak: 'break-word' }}><b style={{ color: TEXT }}>No card on this account yet.</b> Tap New card to make one.<div style={{ fontSize: 10, opacity: 0.7, marginTop: 2 }}>{note}</div></div>}
       {needsVerify && (
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Verify your identity to get a card</div>
@@ -137,7 +139,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} />
         <Action Icon={ReceiptText} label="Transactions" onClick={() => setOpen('history')} disabled={!card} />
         <Action Icon={Trash2} label="Close card" onClick={() => setOpen('close')} disabled={!card} />
-        <Action Icon={CirclePlus} label="New card" onClick={newCard} />
+        <Action Icon={CirclePlus} label="New card" onClick={newCard} accent={cards !== null && list.length === 0} />
       </div>
 
       {/* Card wallet */}

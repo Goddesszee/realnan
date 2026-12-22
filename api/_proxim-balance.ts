@@ -150,6 +150,16 @@ export function cardsFromHistory(raw: unknown): CardRow[] {
   return out
 }
 
+/** The registered name on a Proxim identity-check reply (first and last name, or a full or legal name), or '' when there is none. */
+export function readHolderName(raw: unknown): string {
+  const root = isObj(raw) ? raw : {}
+  const e = [root.kyc, root.profile, root.data, root.customer].find(isObj) ?? root
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+  const first = text(e.firstName) || text(e.first_name) || text(root.firstName), last = text(e.lastName) || text(e.last_name) || text(root.lastName)
+  const name = [first, last].filter(Boolean).join(' ') || text(e.fullName) || text(e.full_name) || text(e.legalName) || text(e.name)
+  return name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 40).toUpperCase()
+}
+
 export interface CardSecrets { cardId?: string; number?: string; cvv?: string; expirationMonth?: string; expirationYear?: string; cardholderName?: string; billing?: { line1?: string; city?: string; state?: string; postalCode?: string; country?: string } }
 /** The card number, CVV and expiry from Proxim's reveal reply, under whichever names it uses (a `card` object, `details`, or the reply itself). Never stored or logged. */
 export function readCardSecrets(raw: unknown): CardSecrets {
