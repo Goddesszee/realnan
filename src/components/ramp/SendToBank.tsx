@@ -25,6 +25,9 @@ import { runAgentSwap, type WagmiEnv } from '../../lib/agent-exec'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
 import { Btn, Card, Err, field, label } from '../cards/ui'
+import { PinInput, PIN_LENGTH } from '../cards/PinInput'
+import { useProximAccounts } from '../../hooks/useProximAccounts'
+import { getToken, payBankFromBalance } from '../../lib/proxim-customer'
 import { useFxRate } from '../../lib/display-currency'
 
 const F = "'DM Sans', -apple-system, sans-serif"
@@ -80,6 +83,9 @@ export function SendToBank() {
   const portfolio = usePortfolioBalances((payer || undefined) as `0x${string}` | undefined)
   const storeBalance = parseFloat(String(useAppStore(s => s.mainWalletBalance) ?? '0')) || 0
   const arcUsdc = parseFloat(portfolio.byToken.USDC.quantity)
+  const prox = useProximAccounts(payer)
+  const hasNan = !!payer && !!getToken(payer)
+  const nanBalance = hasNan ? (prox.balanceUsd ?? 0) : 0
   const balanceRef = useRef(0)
   const balance = Number.isFinite(arcUsdc) && (arcUsdc > 0 || storeBalance === 0) ? arcUsdc : storeBalance
   const arcEurc = parseFloat(portfolio.byToken.EURC.quantity) || 0
@@ -108,6 +114,10 @@ export function SendToBank() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
+  // Where this payment comes from: the NAN balance (PIN, no wallet approval) or the wallet on Arc.
+  const [source, setSource] = useState<'nan' | 'wallet'>('wallet')
+  const [pin, setPin] = useState('')
+  const attemptRef = useRef('')
   const [order, setOrder] = useState<RampOrder | null>(null)
   const [gross, setGross] = useState(0)
   const [secondsLeft, setSecondsLeft] = useState(0)
@@ -191,7 +201,9 @@ export function SendToBank() {
 
   // Ready-made amounts, like the other money screens. The person can still type any amount.
   const presets = mode === 'ngn' ? [1000, 5000, 10000, 20000, 50000] : [1, 5, 10, 25, 50]
-  const short = !!quote && !demo && quote.amountUsdc > balance
+  // The NAN balance pays first when it covers the payment (PIN only). Otherwise the wallet on Arc is used.
+  const nanCovers = !!quote && !demo && nanBalance >= quote.amountUsdc * 1.02 + 0.05
+  const short = !!quote && !demo && !nanCovers && quote.amountUsdc > balance
   // Not enough USDC but enough EURC: swap just the gap (plus a little for price movement) and carry on.
   const eurPerUsd = useFxRate('EUR')
   const usdPerEurc = eurPerUsd ? 1 / eurPerUsd : 0
@@ -200,7 +212,7 @@ export function SendToBank() {
   const canConvert = short && eurcNeeded > 0 && eurcNeeded <= arcEurc
   // One number for the person: everything here that can pay, without naming tokens or networks.
   const ngnPerUsd = useFxRate('NGN')
-  const spendable = balance + arcEurc * usdPerEurc
+  const spendable = Math.max(balance + arcEurc * usdPerEurc, nanBalance)
   const maxNgn = quote ? Math.floor(limits.maxUsdc * quote.rate) : 0
   const outOfRange = quote
     ? quote.amountNgn < limits.minNgn
@@ -231,6 +243,25 @@ export function SendToBank() {
         setStage('review')
         return
       }
+      if (nanCovers && quote) {
+        // Paid from the NAN balance: nothing to create or sign yet. The payment is made once the PIN is entered.
+        const now = Date.now()
+        attemptRef.current = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('')
+        setPin(''); setSource('nan')
+        setOrder({
+          id: `nan_${now}`, address: '', status: 'preview', phase: 'awaiting_deposit', network: 'arc',
+          receiveAddress: '', validUntil: new Date(now + 15 * 60_000).toISOString(),
+          amountToTransfer: quote.amountUsdc.toFixed(6), amountUsdc: quote.amountUsdc.toFixed(6),
+          naira: String(quote.amountNgn), rate: String(quote.rate), institution: bankCode,
+          bankName: bank?.name ?? '', accountLast4: acct.slice(-4), accountName: (holder || typedName || 'Account holder').trim(),
+          paymentReference: null, sandbox: false, createdAt: now, updatedAt: now,
+        })
+        setGross(quote.amountUsdc)
+        setRecents(saveRecent({ name: (holder || typedName).trim(), bankCode, bankName: bank?.name ?? '', account: acct }))
+        setStage('review')
+        return
+      }
+      setSource('wallet')
       if (canConvert) {
         setProgress('Converting part of your balance…')
         let swapError: unknown = null
@@ -285,6 +316,26 @@ export function SendToBank() {
       } finally { payingRef.current = false; setBusy(false); setProgress('') }
       return
     }
+    if (source === 'nan') {
+      try {
+        const o = await payBankFromBalance<RampOrder>(payerAddress(env), {
+          institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined,
+          amountNgn: Math.round(parseFloat(order.naira)), pin, attemptId: attemptRef.current,
+        })
+        try { sessionStorage.setItem(ACTIVE_KEY, o.id) } catch { /* ignore */ }
+        useAppStore.getState().addActivity({
+          type: 'sent', description: `Naira payout to ${o.accountName}`, amount: parseFloat(o.amountUsdc) || gross, sign: '-',
+          status: 'confirmed', counterparty: `${o.bankName} ••${o.accountLast4}`,
+        })
+        setPin(''); prox.reload()
+        setOrder(o); setStage('tracking')
+      } catch (e) {
+        setPin('')
+        const m = e instanceof Error ? e.message : 'The payment did not go through.'
+        setError(m); setStage('review')
+      } finally { payingRef.current = false; setBusy(false); setProgress('') }
+      return
+    }
     try {
       try { sessionStorage.setItem(ACTIVE_KEY, order.id) } catch { /* ignore */ }
       const tx = await sendUsdcOnArc({
@@ -316,7 +367,7 @@ export function SendToBank() {
 
   const reset = () => {
     try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
-    setStage('recipient'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setGross(0); setBankCode(''); setPickedName('')
+    setStage('recipient'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setGross(0); setBankCode(''); setPickedName(''); setSource('wallet'); setPin('')
   }
 
   // ── tracking ───────────────────────────────────────────────────────────────
@@ -328,7 +379,7 @@ export function SendToBank() {
     const done = order.phase === 'paid'
     const bad = order.phase === 'refunded' || order.phase === 'expired' || order.phase === 'refunding' || order.phase === 'failed'
     const steps = [
-      { t: 'USDC sent from your wallet', on: true },
+      { t: order.receiveAddress ? 'USDC sent from your wallet' : 'Taken from your NAN balance', on: true },
       { t: 'Received by our payout partner', on: order.phase !== 'awaiting_deposit' },
       { t: 'Bank account paid', on: done },
     ]
@@ -368,8 +419,8 @@ export function SendToBank() {
   // ── review / paying ────────────────────────────────────────────────────────
   if ((stage === 'review' || stage === 'paying') && order) {
     const testOrder = isDemoOrder(order)
-    const short = !testOrder && balance < gross
-    const expired = secondsLeft <= 0
+    const short = !testOrder && (source === 'nan' ? nanBalance < gross : balance < gross)
+    const expired = source === 'wallet' && secondsLeft <= 0
     return frame('Review payment', () => { if (stage !== 'paying') reset() }, (
       <div>
         <Card>
@@ -378,16 +429,17 @@ export function SendToBank() {
           <Row k="To" v={order.accountName} />
           <Row k="Bank" v={`${order.bankName || 'Bank'} ••${order.accountLast4}`} />
           <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
-          <Row k="Paid from" v="USDC in your wallet" />
-          <Row k="You pay" v={`${fmt(gross, 4)} USDC`} strong />
+          <Row k="Paid from" v={source === 'nan' ? 'Your NAN balance' : 'USDC in your wallet'} />
+          <Row k="You pay" v={source === 'nan' ? `about ${fmt(gross, 2)} USDC` : `${fmt(gross, 4)} USDC`} strong />
         </Card>
+        {source === 'nan' && stage === 'review' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}
         {testOrder && !demo && <div style={{ fontSize: 12, color: T3, marginBottom: 10 }}>Test mode</div>}
         {short && <Err text={`You need about ${fmt(gross, 2)} USDC and have ${fmt(balance, 2)}. Add money first.`} />}
         {expired && stage === 'review' && <Err text="This quote has expired. Go back and start again." />}
         {error && <Err text={error} />}
         {stage === 'paying' && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress}</div>}
-        <div style={{ fontSize: 12, color: T3, textAlign: 'center', marginBottom: 10 }}>{expired ? 'Quote expired' : `Valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}</div>
-        <Btn onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying'}>{stage === 'paying' ? 'Paying…' : testOrder ? 'Run the test payment' : `Pay ${fmt(gross, 2)} USDC`}</Btn>
+        {source === 'wallet' && <div style={{ fontSize: 12, color: T3, textAlign: 'center', marginBottom: 10 }}>{expired ? 'Quote expired' : `Valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}</div>}
+        <Btn onClick={() => void pay()} disabled={busy || short || expired || stage === 'paying' || (source === 'nan' && pin.length !== PIN_LENGTH)}>{stage === 'paying' ? 'Paying…' : testOrder ? 'Run the test payment' : source === 'nan' ? `Pay ₦${fmt(parseFloat(order.naira), 0)}` : `Pay ${fmt(gross, 2)} USDC`}</Btn>
         <div style={{ height: 10 }} />
         <Btn ghost onClick={reset} disabled={stage === 'paying'}>Back</Btn>
       </div>

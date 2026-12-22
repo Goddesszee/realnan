@@ -61,3 +61,13 @@ export async function activateCustomer(address: string, pin: string): Promise<st
 }
 
 export const money = (n: number | undefined) => `$${(Number(n) || 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+/** Pays a Nigerian bank from the person's NAN balance with their PIN. The same attemptId can be retried safely: it never pays twice. */
+export interface BalancePayoutArgs {
+  institution: string; accountIdentifier: string; bankName: string; accountName?: string; memo?: string
+  amountUsdc?: number; amountNgn?: number; pin: string; attemptId: string
+}
+export async function payBankFromBalance<O = Record<string, unknown>>(address: string, a: BalancePayoutArgs): Promise<O> {
+  const j = await callCustomer<{ order: O }>(address, 'naira-payout', { ...a })
+  return j.order
+}

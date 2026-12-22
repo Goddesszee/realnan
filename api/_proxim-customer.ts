@@ -12,6 +12,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { ProximError, proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
+import { createCustodialPayout } from './_proxim-offramp.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const PIN = /^\d{4,12}$/
@@ -580,6 +581,22 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
 
       // international payouts in every currency Proxim supports (paid from the person's Proxim wallet)
+      // Naira to any Nigerian bank, paid from the person's NAN balance with their PIN.
+      case 'naira-payout': {
+        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        if (!(await allow(`np:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many payouts. Please try again later.')
+        const out = await createCustodialPayout({
+          address, userId: gid, pin, attempt,
+          institution: str(b.institution, 16), account: str(b.accountIdentifier, 10), bankName: str(b.bankName, 60),
+          typedName: str(b.accountName, 60), memo: str(b.memo, 40),
+          amountUsdc: typeof b.amountUsdc === 'number' ? b.amountUsdc : undefined,
+          amountNgn: typeof b.amountNgn === 'number' ? b.amountNgn : undefined,
+        })
+        if (!out.ok) return fail(res, out.status, out.code ?? 'payout_failed', out.error)
+        return res.status(200).json({ success: true, order: out.order })
+      }
       case 'payout-corridors': return res.status(200).json(await get('/global/corridors'))
       case 'payout-quote': {
         const p = payoutBase(b)

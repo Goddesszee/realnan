@@ -330,3 +330,95 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
 
   return fail(res, 400, 'Unknown action')
 }
+
+/**
+ * Pays a Nigerian bank straight from a person's NAN balance (their Proxim account), with their PIN. Proxim takes the USDC from that balance
+ * and pays the bank, so nothing has to be signed in a wallet. The same attempt id always means the same Idempotency-Key, so a retried tap
+ * can never pay twice.
+ */
+export interface CustodialPayoutArgs {
+  address: string
+  userId: number | string
+  pin: string
+  institution: string
+  account: string
+  bankName: string
+  typedName?: string
+  memo?: string
+  amountUsdc?: number
+  amountNgn?: number
+  attempt: string
+}
+export type CustodialPayoutResult = { ok: true; order: RampOrder } | { ok: false; status: number; error: string; code?: string }
+
+export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<CustodialPayoutResult> {
+  const bad = (status: number, error: string, code?: string): CustodialPayoutResult => ({ ok: false, status, error, code })
+  if (!BANK_CODE.test(a.institution) || !/^\d{10}$/.test(a.account)) return bad(400, 'Enter a bank and a 10-digit account number.')
+  const usdcIn = num(a.amountUsdc), ngnIn = num(a.amountNgn)
+  if (!(usdcIn > 0) && !(ngnIn > 0)) return bad(400, 'Enter an amount.')
+  const rate = await payoutRate()
+  if (!rate) return bad(502, 'The payout rate is not available right now. Please try again.')
+  const amountUsdc = usdcIn > 0 ? Math.round(usdcIn * 1e6) / 1e6 : Math.ceil((ngnIn / rate) * 100) / 100
+  const estNgn = ngnIn > 0 && !(usdcIn > 0) ? ngnIn : amountUsdc * rate
+  if (amountUsdc < PROXIM_MIN_USDC || estNgn < MIN_NGN()) return bad(400, `The smallest payout is ₦${MIN_NGN().toLocaleString('en')}.`)
+  if (amountUsdc > MAX_USDC()) return bad(400, `The largest single payout is ${MAX_USDC().toLocaleString('en')} USDC.`)
+
+  const kv = getRedis()
+  const dayKey = `ramp:day:${a.address.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`
+  const usedToday = kv ? Number(await kv.get<number>(dayKey)) || 0 : 0
+  if (usedToday + amountUsdc > DAILY_USDC()) return bad(429, `You can send up to ${DAILY_USDC().toLocaleString('en')} USDC to banks per day. Try a smaller amount or come back tomorrow.`)
+
+  let accountName = ''
+  try {
+    const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: a.account, bankCode: a.institution } })
+    accountName = typeof r.data.accountName === 'string' ? r.data.accountName.trim() : ''
+  } catch (e) {
+    if (e instanceof ProximError && (e.status === 400 || e.status === 404 || e.status === 422)) return bad(422, 'We could not verify that account. Check the bank and account number.')
+    if (e instanceof ProximError) return bad(e.status === 0 ? 504 : 502, 'Could not verify that account. Please try again.', e.code)
+    throw e
+  }
+  const typed = String(a.typedName ?? '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 60)
+  const finalName = accountName || typed
+  if (!finalName) return bad(400, 'Enter the account holder name.')
+  const memo = String(a.memo ?? '').replace(/[^\w .,'-]/g, '').slice(0, 40)
+
+  try {
+    const r = await proximRequest<{ orderId?: string; mode?: string; sandbox?: boolean; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
+      method: 'POST',
+      idempotencyKey: `ngn_nan_${a.userId}_${a.attempt}`,
+      body: { userId: a.userId, pin: a.pin, amountUsdc, bankCode: a.institution, accountNumber: a.account, accountName: finalName, narration: memo || 'NAN payout' },
+    })
+    const p = r.data
+    if (!p.orderId || !ORDER_ID.test(p.orderId)) { console.warn('[proxim-offramp] custodial payout without an order id'); return bad(502, 'We could not confirm the payout. Check History before trying again.') }
+    const sandbox = p.sandbox === true || proximEnvironment() === 'test'
+    const now = Date.now()
+    const order: RampOrder = {
+      id: p.orderId, address: a.address.toLowerCase(), status: String(p.status ?? 'executed'), phase: phaseOf(p.status ?? 'processing') === 'awaiting_deposit' ? 'processing' : phaseOf(p.status),
+      network: 'arc', receiveAddress: '', validUntil: new Date(now + QUOTE_MINUTES() * 60_000).toISOString(),
+      amountToTransfer: amountUsdc.toFixed(6), amountUsdc: String(amountUsdc),
+      naira: String(Math.round(Number(p.estimatedNgn) > 0 ? Number(p.estimatedNgn) : estNgn)), rate: String(Number(p.rate) > 0 ? Number(p.rate) : rate),
+      institution: a.institution, bankName: String(a.bankName ?? '').slice(0, 60), accountLast4: a.account.slice(-4), accountName: finalName,
+      paymentReference: null, sandbox, createdAt: now, updatedAt: now,
+    }
+    await saveOrder(order)
+    if (kv) {
+      await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
+      await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)
+      if (!sandbox) {
+        await kv.incrbyfloat(dayKey, amountUsdc).catch(() => undefined)
+        await kv.expire(dayKey, 60 * 60 * 36).catch(() => undefined)
+      }
+    }
+    return { ok: true, order }
+  } catch (e) {
+    if (e instanceof ProximError) {
+      if (e.status === 429) return bad(429, 'The payment partner is busy. Please try again in a moment.', e.code)
+      if (e.status === 0) return bad(504, 'The payment partner took too long to answer. Check History before trying again.', e.code)
+      if (e.code !== 'invalid_api_key' && /\bpin\b/i.test(`${e.code} ${e.message}`.replace(/_/g, ' '))) return bad(403, 'That PIN is not right.', 'bad_pin')
+      if (/insufficient|balance/i.test(`${e.code} ${e.message}`)) return bad(402, 'Your NAN balance is not enough for this payout.', 'insufficient_balance')
+      if (e.status === 401 || e.status === 403) { console.warn(`[proxim-offramp] ${e.status} ${e.code}: ${e.message}`); return bad(503, 'Sending to a bank is temporarily unavailable. Please try again later.', e.code) }
+      return bad(e.status >= 400 && e.status < 500 ? e.status : 502, e.message || 'The payout could not be created. Please try again.', e.code)
+    }
+    throw e
+  }
+}
