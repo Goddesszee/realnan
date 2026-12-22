@@ -314,3 +314,11 @@ test('a wallet id sent as "-2430174323.0" is the number -2430174323, for new and
   expect(seen.filter(u => u.endsWith('/naira/kyc/status/-2430174323')).length).toBe(2)
   expect((JSON.parse(String(store.get(key))) as { userId: unknown }).userId).toBe(-2430174323)
 })
+
+test('opening a global account asks Proxim for that currency, and refuses NGN or a made-up currency', async () => {
+  const token = await activate()
+  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'usd' })).code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/global/accounts')).at(-1)?.body).toMatchObject({ userId: -777, currency: 'USD' })
+  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).code).toBe(400)
+  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'XYZ' })).code).toBe(400)
+})

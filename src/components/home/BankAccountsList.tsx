@@ -23,19 +23,17 @@ export function BankAccountsList({ C, byCode, open, onChanged, verified, compact
     <section aria-label="Bank accounts" style={{ fontFamily: F }}>
       {BANK_CURRENCIES.map((code, i) => {
         const a = byCode[code]
-        // A global account Proxim has not issued, even though the person is verified, is not something they can set up.
-        const unavailable = !a && code !== 'NGN' && !!verified
-        const isOpen = (!onOpen || (!!compact && !!a)) && expanded === code && (!!a || !unavailable)
+        const isOpen = (!onOpen || (!!compact && !!a)) && expanded === code
         return (
           <div key={code} style={{ borderTop: i ? `1px solid ${C.bdr}` : 'none' }}>
-            <button onClick={() => (unavailable ? undefined : onOpen && (!compact || !a) ? onOpen(code) : setExpanded(isOpen ? '' : code))} className="nan-home-hit"
+            <button onClick={() => (onOpen && (!compact || !a) ? onOpen(code) : setExpanded(isOpen ? '' : code))} className="nan-home-hit"
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', minHeight: 68, boxSizing: 'border-box', border: 'none', background: 'none', textAlign: 'left', fontFamily: F, color: C.text }}>
               <span style={{ width: 40, height: 40, borderRadius: 20, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>{currencyFlag(code)}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 16, fontWeight: 600, lineHeight: 1.3 }}>{code} · {BANK_TITLES[code]}</span>
-                <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>{a ? (a.balance === undefined ? 'Account ready' : `${code} ${a.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : unavailable ? 'Not available yet' : code === 'NGN' ? 'Not set up' : 'Verify to get this account'}</span>
+                <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>{a ? (a.balance === undefined ? 'Account ready' : `${code} ${a.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : code === 'NGN' ? 'Not set up' : verified ? 'Open this account' : 'Verify to get this account'}</span>
               </span>
-              {unavailable ? null : isOpen ? <ChevronDown size={18} color={C.t3} /> : a || onOpen ? <ChevronRight size={18} color={C.t3} /> : <span style={{ fontSize: 13, fontWeight: 600, color: C.blue }}>{code === 'NGN' ? 'Set up' : 'Verify'}</span>}
+              {isOpen ? <ChevronDown size={18} color={C.t3} /> : a || onOpen ? <ChevronRight size={18} color={C.t3} /> : <span style={{ fontSize: 13, fontWeight: 600, color: C.blue }}>{code === 'NGN' ? 'Set up' : verified ? 'Open' : 'Verify'}</span>}
             </button>
             {isOpen && !a && (
               <div style={{ padding: '0 16px 6px' }}><BankSetup code={code} onChanged={onChanged} /></div>

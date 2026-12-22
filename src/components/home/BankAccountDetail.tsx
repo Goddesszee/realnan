@@ -19,13 +19,13 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Pro
 
   return (
     <div style={{ fontFamily: F }}>
-      {(acct || unavailable) && (
+      {acct && (
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <span style={{ width: 48, height: 48, borderRadius: 24, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26 }}>{currencyFlag(code)}</span>
           <span>
             <span style={{ display: 'block', fontSize: 17, fontWeight: 700, color: C.text }}>{code} · {BANK_TITLES[code]}</span>
             <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>
-              {acct ? (acct.balance === undefined ? 'Account ready' : `Balance ${code} ${acct.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : unavailable ? 'Not available yet' : 'Not set up'}
+              {acct ? (acct.balance === undefined ? 'Account ready' : `Balance ${code} ${acct.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) : 'Not set up'}
             </span>
           </span>
         </div>
@@ -50,15 +50,9 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Pro
         </div>
       )}
 
-      {!acct && unavailable && (
-        <div style={{ padding: 16, borderRadius: 18, background: C.surf, border: `1px solid ${C.bdr}`, fontSize: 14, lineHeight: 1.5, color: C.t2 }}>
-          Your identity is verified, but the bank partner has not opened a {code} account for you yet. It will show up here once it is ready.
-        </div>
-      )}
-
-      {!acct && !unavailable && (<>
+      {!acct && (<>
         {/* The page title above already names the account, so the steps start straight away */}
-        <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '6px 16px', marginBottom: 14 }}>
+        {!unavailable && <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '6px 16px', marginBottom: 14 }}>
           {(code === 'NGN'
             ? [[KeyRound, 'Create your payments PIN', 'Six digits only you know'], [ShieldCheck, 'Verify with your BVN or NIN', 'A code is sent to your WhatsApp'], [Landmark, 'Get your account number', 'Ready to receive naira']]
             : [[KeyRound, 'Create your payments PIN', 'Six digits only you know'], [ShieldCheck, 'Verify your identity', 'A few quick steps with your ID'], [Landmark, 'Get your account details', 'They appear here once approved']]
@@ -74,7 +68,7 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Pro
               </div>
             )
           })}
-        </div>
+        </div>}
 
         <BankSetup code={code} onChanged={onChanged} />
       </>)}

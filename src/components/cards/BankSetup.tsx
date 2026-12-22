@@ -20,7 +20,7 @@ export function BankSetup({ code, onChanged }: { code: string; onChanged: () => 
       {state === 'setup' && <Setup address={address} onDone={a => ready(a)} />}
       {state === 'ready' && (code === 'NGN'
         ? <NairaAccount address={address} onChanged={onChanged} />
-        : <GlobalAccounts address={address} onChanged={onChanged} />)}
+        : <GlobalAccounts address={address} currency={code} onChanged={onChanged} />)}
     </>
   )
 }

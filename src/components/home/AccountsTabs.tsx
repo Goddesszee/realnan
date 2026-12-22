@@ -103,12 +103,11 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
           <Heading C={C}>{held.length ? 'More currencies' : 'Supported currencies'}</Heading>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {rest.map(code => {
-              const unavailable = verified && code !== 'NGN'
               return (
-                <Row key={code} C={C} icon={flag(code)} title={`${code} · ${BANK_TITLES[code]}`} dim={unavailable}
-                  sub={unavailable ? 'Not available yet' : code === 'NGN' ? 'Verify your BVN or NIN to open it' : 'Verify your identity to open it'}
-                  onClick={unavailable ? undefined : () => onOpenAccount(code)}
-                  right={unavailable ? undefined : <span style={{ fontSize: 14, color: C.blue }}>Set up</span>} />
+                <Row key={code} C={C} icon={flag(code)} title={`${code} · ${BANK_TITLES[code]}`}
+                  sub={code === 'NGN' ? 'Verify your BVN or NIN to open it' : verified ? 'Open this account' : 'Verify your identity to open it'}
+                  onClick={() => onOpenAccount(code)}
+                  right={<span style={{ fontSize: 14, color: C.blue }}>{code !== 'NGN' && verified ? 'Open' : 'Set up'}</span>} />
               )
             })}
           </div>

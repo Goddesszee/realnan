@@ -62,7 +62,7 @@ export function VerifyIdentityPage() {
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [f, setF] = useState({ firstName: '', lastName: '', email: useAppStore.getState().auth?.email ?? '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', idType: 'passport', idNumber: '', bvn: '', gender: '' })
+  const [f, setF] = useState({ firstName: '', lastName: '', email: useAppStore.getState().auth?.email ?? '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', bvn: '', gender: '' })
   const [idFile, setIdFile] = useState<File | null>(null)
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [extra, setExtra] = useState<Record<string, File | null>>({})
@@ -120,7 +120,7 @@ export function VerifyIdentityPage() {
         try {
           await callCustomer(address, 'global-kyc-submit', {
             countryCode: f.countryCode, firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), phoneNumber: fullPhone(f.countryCode, f.phoneNumber), dateOfBirth: f.dateOfBirth,
-            address2: { line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim() }, idDocument: { type: f.idType, number: f.idNumber.trim() },
+            address2: { line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim(), postalCode: f.postalCode.trim() }, idDocument: { type: f.idType, number: f.idNumber.trim() },
             gender: f.gender, ...(isNg ? { bvn: f.bvn } : {}),
           })
         } catch (e) {
@@ -214,6 +214,7 @@ export function VerifyIdentityPage() {
             <input className="nan-fld" value={f.city} onChange={set('city')} placeholder="City" aria-label="City" autoComplete="address-level2" style={{ ...fcStyle, marginBottom: 0 }} />
             <input className="nan-fld" value={f.state} onChange={set('state')} placeholder="State" aria-label="State" autoComplete="address-level1" style={{ ...fcStyle, marginBottom: 0 }} />
           </div>
+          <input className="nan-fld" value={f.postalCode} onChange={set('postalCode')} placeholder="Postal code (optional)" aria-label="Postal code" autoComplete="postal-code" style={{ ...fcStyle, marginTop: 8, marginBottom: 0 }} />
         </Block>
         {isNg && (
           <Block title="BVN" required>

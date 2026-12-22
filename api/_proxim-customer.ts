@@ -282,7 +282,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
 
       // naira: identity (BVN / NIN) and the dedicated account
-      case 'naira-status': return res.status(200).json(await get(`/naira/kyc/status/${uid}`))
+      case 'naira-status': {
+        const st = await get<Record<string, unknown>>(`/naira/kyc/status/${uid}`)
+        const va = isObj(st.virtualAccount) ? st.virtualAccount : null
+        // The status says an account exists but not its number: read it from the account endpoint.
+        if ((st.hasVirtualAccount === true || va) && !(va && typeof va.accountNumber === 'string')) {
+          const full = await get<Record<string, unknown>>(`/naira/virtual-account/${uid}`).catch(() => null)
+          const found = full && (isObj(full.virtualAccount) ? full.virtualAccount : isObj(full.account) ? full.account : full)
+          if (found && typeof (found as Record<string, unknown>).accountNumber === 'string') return res.status(200).json({ ...st, virtualAccount: { ...(va ?? {}), ...found } })
+        }
+        return res.status(200).json(st)
+      }
       case 'naira-kyc-start': {
         const idType = str(b.idType, 3).toUpperCase(), idNumber = str(b.idNumber, 11)
         if (!['BVN', 'NIN'].includes(idType) || !/^\d{11}$/.test(idNumber)) return fail(res, 400, 'bad_request', 'Enter your 11-digit BVN or NIN.')
@@ -334,6 +344,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (nin && !/^\d{11}$/.test(nin)) return fail(res, 400, 'bad_nin', 'Your NIN must be 11 digits.')
         if (!(await allow(`gk:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         return res.status(200).json(await post('/global/kyc', body))
+      }
+      // Proxim opens each currency account only when asked, once the person's Global KYC is approved (POST /global/accounts).
+      case 'global-account-open': {
+        const currency = str(b.currency, 3).toUpperCase()
+        // NGN is left out on purpose: the naira account is its own flow, and Proxim warns against two NGN accounts for one person.
+        if (!['USD', 'GBP', 'EUR', 'CAD', 'AED'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
+        if (!(await allow(`ga:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        return res.status(200).json(await post('/global/accounts', { userId: uid, currency }))
       }
       case 'global-kyc-doc': {
         const key = str(b.key, 30), fileType = str(b.fileType, 80), fileBase64 = typeof b.fileBase64 === 'string' ? b.fileBase64 : ''

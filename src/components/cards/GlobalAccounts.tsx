@@ -16,7 +16,7 @@ const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
   r.readAsDataURL(file)
 })
 
-export function GlobalAccounts({ address, onChanged }: { address: string; onChanged?: () => void }) {
+export function GlobalAccounts({ address, currency, onChanged }: { address: string; /** The currency page this is shown on, so the right account can be opened. */ currency?: string; onChanged?: () => void }) {
   const [st, setSt] = useState<GlobalStatus | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -49,13 +49,27 @@ export function GlobalAccounts({ address, onChanged }: { address: string; onChan
     setBusy(false)
   }
 
+  const openAccount = async (cur: string) => {
+    setBusy(true); setError('')
+    try { await callCustomer(address, 'global-account-open', { currency: cur }); await load(); onChanged?.() } catch (e) { setError(errText(e)) }
+    setBusy(false)
+  }
+  const wantCur = (currency ?? '').toUpperCase()
+  const hasCur = (st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === wantCur)
+
   return (
     <Card>
       <div style={label}>Global accounts</div>
       {error && <Err text={error} />}
       {st === null && <div style={{ fontSize: 13, color: T3 }}>Loading…</div>}
 
-      {approved && (st?.accounts ?? []).length === 0 && <div style={{ fontSize: 13, color: T3 }}>Your accounts are being set up.</div>}
+      {approved && wantCur && !hasCur && (
+        <>
+          <div style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.45 }}>You are verified. Open your {wantCur} account to get its bank details.</div>
+          <Btn onClick={() => void openAccount(wantCur)} disabled={busy}>{busy ? 'Opening…' : `Open ${wantCur} account`}</Btn>
+        </>
+      )}
+      {approved && !wantCur && (st?.accounts ?? []).length === 0 && <div style={{ fontSize: 13, color: T3 }}>You are verified. Open an account from the Accounts list.</div>}
       {approved && (st?.accounts ?? []).map(a => (
         <div key={a.id} style={{ padding: '10px 0', borderTop: '1px solid var(--nan-bdr)' }}>
           <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, fontFamily: F }}>{a.currency}</div>
