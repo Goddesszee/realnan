@@ -22,36 +22,17 @@ import { useBankLogos } from '../../lib/bank-logos'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { runAgentSwap, type WagmiEnv } from '../../lib/agent-exec'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
-import { useProximAccounts } from '../../hooks/useProximAccounts'
 import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
 import { Btn, Card, Err, field, label } from '../cards/ui'
-import { TokenLogo } from '../ui/TokenLogo'
-import { currencyFlag, useFxRate } from '../../lib/display-currency'
-import { currencySymbol } from '../home/shared'
+import { useFxRate } from '../../lib/display-currency'
 
 const F = "'DM Sans', -apple-system, sans-serif"
-const SURF = 'var(--nan-surface)', SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
+const SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 const RED = '#EF4444', GREEN = '#10B981'
 const ACTIVE_KEY = 'nan_ramp_active'
 
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
-/** One line of "Your balances": what is held, and (when it cannot pay yet) how to turn it into USDC. */
-function HoldRow({ icon, title, sub, right, active, action, onAction }: { icon: ReactNode; title: string; sub: string; right: string; active?: boolean; action?: string; onAction?: () => void }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', marginBottom: 8, borderRadius: 14, border: `1px solid ${active ? BLUE : BDR}`, background: active ? 'rgba(22,119,255,0.08)' : SURF }}>
-      {icon}
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: TEXT }}>{title}</span>
-        <span style={{ display: 'block', fontSize: 12, color: active ? BLUE : T3 }}>{sub}</span>
-      </span>
-      <span style={{ textAlign: 'right', flexShrink: 0 }}>
-        <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap' }}>{right}</span>
-        {action && onAction && <button onClick={onAction} style={{ border: 'none', background: 'none', padding: 0, marginTop: 2, color: BLUE, fontFamily: F, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{action}</button>}
-      </span>
-    </div>
-  )
-}
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', fontSize: 14 }}><span style={{ color: T2 }}>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
 }
@@ -90,12 +71,10 @@ export function SendToBank() {
   // What the person holds. Only USDC on Arc can pay a bank today; everything else is listed with how to turn it into USDC.
   const payer = (() => { try { return payerAddress(env) } catch { return '' } })()
   const portfolio = usePortfolioBalances((payer || undefined) as `0x${string}` | undefined)
-  const prox = useProximAccounts(payer)
   const storeBalance = parseFloat(String(useAppStore(s => s.mainWalletBalance) ?? '0')) || 0
   const arcUsdc = parseFloat(portfolio.byToken.USDC.quantity)
   const balance = Number.isFinite(arcUsdc) && (arcUsdc > 0 || storeBalance === 0) ? arcUsdc : storeBalance
   const arcEurc = parseFloat(portfolio.byToken.EURC.quantity) || 0
-  const otherChainsUsd = parseFloat(portfolio.nonArcTotalUsd) || 0
   const logoOf = useBankLogos()
   const [tick, setTick] = useState(0)
   const circleTx = useCircleTransaction()
@@ -203,8 +182,6 @@ export function SendToBank() {
 
   // Ready-made amounts, like the other money screens. The person can still type any amount.
   const presets = mode === 'ngn' ? [1000, 5000, 10000, 20000, 50000] : [1, 5, 10, 25, 50]
-  // The most that can be sent now, in the unit being typed. Arc gas is paid in USDC, so a small cushion is kept.
-  const maxSpend = Math.floor(Math.max(0, balance - 0.05) * 100) / 100
   const short = !!quote && !demo && quote.amountUsdc > balance
   // Not enough USDC but enough EURC: swap just the gap (plus a little for price movement) and carry on.
   const eurPerUsd = useFxRate('EUR')
@@ -212,7 +189,17 @@ export function SendToBank() {
   const shortfall = short && quote ? Math.max(0, quote.amountUsdc * 1.01 + 0.05 - balance) : 0
   const eurcNeeded = usdPerEurc ? Math.ceil((shortfall / usdPerEurc) * 1.03 * 100) / 100 : 0
   const canConvert = short && eurcNeeded > 0 && eurcNeeded <= arcEurc
-  const outOfRange = quote ? (quote.amountNgn < limits.minNgn ? `The smallest payout is ₦${limits.minNgn.toLocaleString('en')}.` : quote.amountUsdc > limits.maxUsdc ? `The largest single payout is ${limits.maxUsdc.toLocaleString('en')} USDC.` : '') : ''
+  // One number for the person: everything here that can pay, without naming tokens or networks.
+  const ngnPerUsd = useFxRate('NGN')
+  const spendable = balance + arcEurc * usdPerEurc
+  const maxNgn = quote ? Math.floor(limits.maxUsdc * quote.rate) : 0
+  const outOfRange = quote
+    ? quote.amountNgn < limits.minNgn
+      ? (mode === 'ngn' ? `The smallest amount you can send is ₦${limits.minNgn.toLocaleString('en')}.` : `The smallest amount you can send is about $${fmt(limits.minNgn / quote.rate, 2)}.`)
+      : quote.amountUsdc > limits.maxUsdc
+        ? (mode === 'ngn' ? `The most you can send at once is ₦${maxNgn.toLocaleString('en')}.` : `The most you can send at once is $${limits.maxUsdc.toLocaleString('en')}.`)
+        : ''
+    : ''
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
   const canReview = !!quote && !outOfRange && (!short || canConvert) && !!bank && /^\d{10}$/.test(acct) && nameOk && !busy
 
@@ -236,7 +223,7 @@ export function SendToBank() {
         return
       }
       if (canConvert) {
-        setProgress(`Swapping about ${fmt(eurcNeeded)} EURC to USDC…`)
+        setProgress(`Converting part of your balance…`)
         await runAgentSwap({ fromToken: 'EURC', toToken: 'USDC', amount: eurcNeeded.toFixed(2) }, env, setProgress)
         setProgress('Updating your balance…')
         portfolio.refetch()
@@ -408,19 +395,10 @@ export function SendToBank() {
           {holderState === 'manual' && <input value={typedName} onChange={e => setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={{ ...field, marginBottom: 14 }} />}
 
       <Card>
-        <div style={label}>Your balances</div>
-        <HoldRow icon={<TokenLogo symbol="USDC" size={36} />} title="USDC · Arc wallet" sub="Paying from this" right={`${fmt(balance)} USDC`} active />
-        {arcEurc > 0 && <HoldRow icon={<TokenLogo symbol="EURC" size={36} />} title="EURC · Arc wallet" sub={canConvert ? 'Used automatically for this payment' : 'Swapped to USDC when needed'} right={`${fmt(arcEurc)} EURC`} action="Swap" onAction={() => useAppStore.getState().setActiveView('trade')} />}
-        {otherChainsUsd >= 0.01 && <HoldRow icon={<TokenLogo symbol="USDT" size={36} />} title="Other networks" sub="Move it to Arc to send it" right={`$${fmt(otherChainsUsd)}`} action="Move" onAction={() => useAppStore.getState().setActiveView('trade')} />}
-        {Object.entries(prox.held).filter(([, v]) => v > 0).map(([code, v]) => (
-          <HoldRow key={code} icon={<span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: SURF2, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{currencyFlag(code)}</span>} title={`${code} bank account`} sub="Bank balance. Can't be sent from here yet" right={`${currencySymbol(code) || `${code} `}${fmt(v)}`} />
-        ))}
-        {short && canConvert && <div style={{ fontSize: 13, color: BLUE, marginTop: 10 }}>You are short of USDC for this payment, so about {fmt(eurcNeeded)} EURC will be swapped to USDC first. You approve the swap, then the payment.</div>}
-        {short && !canConvert && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>You need about {fmt(quote?.amountUsdc ?? 0)} USDC on Arc for this payment and have {fmt(balance)}{arcEurc > 0 ? `, and your EURC (${fmt(arcEurc)}) is not enough to cover the rest` : ''}. Add USDC or lower the amount.</div>}
-      </Card>
-
-      <Card>
-        <div style={label}>{mode === 'ngn' ? 'They receive (naira)' : 'You send (USDC)'}</div>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+          <div style={label}>{mode === 'ngn' ? 'They receive (naira)' : 'You send (USDC)'}</div>
+          <div style={{ fontSize: 12.5, color: T3, whiteSpace: 'nowrap' }}>Balance: <b style={{ color: TEXT }}>{mode === 'ngn' && ngnPerUsd ? `₦${fmt(spendable * ngnPerUsd, 0)}` : `$${fmt(spendable)}`}</b></div>
+        </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
             style={{ ...field, flex: 1, minWidth: 0, marginBottom: 0, fontSize: 26, fontWeight: 700, minHeight: 56 }} />
@@ -438,20 +416,21 @@ export function SendToBank() {
             </button>
           ))}
         </div>
-        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 14, color: T2, minHeight: 20 }}>
-          {quote ? (mode === 'ngn' ? <>You send about <b style={{ color: TEXT }}>{fmt(usdcNeeded, 2)} USDC</b></> : <>They receive about <b style={{ color: TEXT }}>₦{fmt(quote.amountNgn, 0)}</b></>) : <span style={{ color: T3 }}>Enter an amount to see the cost</span>}
-          {quote && <div style={{ fontSize: 12, color: T3, marginTop: 4 }}>At today&apos;s rate: $1 ≈ ₦{fmt(quote.rate, 0)}</div>}
-          {balance > 0 && <div style={{ fontSize: 12, color: T3, marginTop: 4 }}>Most you can send now: {fmt(maxSpend)} USDC</div>}
-        </div>
+        {quote && !outOfRange && (
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${BDR}`, fontSize: 14, color: T2 }}>
+            {mode === 'ngn' ? <>You send about <b style={{ color: TEXT }}>{fmt(usdcNeeded, 2)} USDC</b></> : <>They receive about <b style={{ color: TEXT }}>₦{fmt(quote.amountNgn, 0)}</b></>}
+          </div>
+        )}
         {quoteError && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{quoteError}</div>}
-        {outOfRange && <div style={{ fontSize: 12, color: RED, marginTop: 6 }}>{outOfRange}</div>}
+        {outOfRange && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>{outOfRange}</div>}
+        {!outOfRange && short && !canConvert && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>Your balance is not enough for this amount.</div>}
       </Card>
 
           <input value={memo} onChange={e => setMemo(e.target.value.slice(0, 40))} placeholder="Note for the receiver (optional)" aria-label="Note" style={{ ...field, marginBottom: 14 }} />
 
           {error && <Err text={error} />}
           {busy && progress && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}>{progress}</div>}
-          <Btn onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : canConvert ? 'Swap EURC and review payment' : 'Review payment'}</Btn>
+          <Btn onClick={() => void review()} disabled={!canReview}>{busy ? 'Preparing…' : demo ? 'Review payment (demo)' : 'Review payment'}</Btn>
         </>
       )}
     </div>

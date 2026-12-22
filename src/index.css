@@ -2012,7 +2012,7 @@ input[style*="fontSize:2"] {
    Same look as the rest of the app's friendly forms: filled, no hard border, a clear blue ring on focus.
    Left alone on purpose: PIN boxes (data-pin), checkboxes, radios, sliders, files, and fields that draw their own
    borderless or transparent look inside another control (big amount fields, search rows). */
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([data-pin]):not(.amt-input):not(.swap-input):not([style*="background: transparent"]):not([style*="background: none"]):not([style*="border: none"]):not([style*="border:none"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([data-pin]):not(.amt-input):not(.swap-input):not(.nan-bare-input):not([style*="background: transparent"]):not([style*="background: none"]):not([style*="border: none"]):not([style*="border:none"]),
 textarea:not([style*="background: transparent"]):not([style*="border: none"]),
 select:not([style*="background: transparent"]):not([style*="border: none"]) {
   border-radius: 16px !important;
@@ -2021,11 +2021,11 @@ select:not([style*="background: transparent"]):not([style*="border: none"]) {
   box-shadow: none !important;
   transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
 }
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([data-pin]):not(.amt-input):not(.swap-input):not([style*="background: transparent"]):not([style*="background: none"]):not([style*="border: none"]):not([style*="border:none"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([data-pin]):not(.amt-input):not(.swap-input):not(.nan-bare-input):not([style*="background: transparent"]):not([style*="background: none"]):not([style*="border: none"]):not([style*="border:none"]),
 select:not([style*="background: transparent"]):not([style*="border: none"]) {
   min-height: 50px;
 }
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([data-pin]):not(.amt-input):not(.swap-input):not([style*="background: transparent"]):not([style*="border: none"]):focus,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([data-pin]):not(.amt-input):not(.swap-input):not(.nan-bare-input):not([style*="background: transparent"]):not([style*="border: none"]):focus,
 textarea:not([style*="background: transparent"]):not([style*="border: none"]):focus,
 select:not([style*="background: transparent"]):not([style*="border: none"]):focus {
   border-color: var(--nan-blue) !important;
@@ -2056,3 +2056,20 @@ div[style*="position: fixed"][style*="align-items: flex-end"][style*="justify-co
 @media (prefers-reduced-motion: reduce) {
   div[style*="position: fixed"][style*="align-items: flex-end"][style*="justify-content: center"] > div { animation: none; }
 }
+
+
+/* ── Search field inside its own rounded box ──
+   The box (.nan-bare-wrap) draws the fill and the focus ring; the input inside stays bare so there is no second box. */
+input.nan-bare-input,
+[data-theme="light"] input.nan-bare-input,
+input.nan-bare-input:focus {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  border-radius: 0 !important;
+}
+.nan-bare-wrap { background: var(--nan-surface2) !important; transition: border-color .15s ease, box-shadow .15s ease; }
+.nan-bare-wrap:focus-within { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 4px rgba(22, 119, 255, 0.14); }
