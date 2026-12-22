@@ -66,7 +66,8 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
   // A currency counts as active when it has an account, or when money is held in it even without an account listed.
   const isHeld = (c: string) => !!byCode[c] || (amounts?.[c] ?? 0) > 0
-  const held = BANK_CURRENCIES.filter(isHeld)
+  // Currencies with money in them come first, in their usual order after that.
+  const held = [...BANK_CURRENCIES.filter(isHeld)].sort((x, y) => ((amounts?.[y] ?? 0) > 0 ? 1 : 0) - ((amounts?.[x] ?? 0) > 0 ? 1 : 0))
   const rest = BANK_CURRENCIES.filter(c => !isHeld(c))
   const mask = (v: string) => (hidden ? '••••' : v)
 

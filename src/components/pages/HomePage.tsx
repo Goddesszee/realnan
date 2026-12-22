@@ -273,7 +273,11 @@ export function HomePage() {
   const strip = [
     { id: 'wallet', label: 'Unified' },
     // Only the fiat currencies the person actually holds. The rest are opened from Add money, then Bank transfer.
-    ...BANK_CURRENCIES.filter(code => !!banks[code] || (prox.held[code] ?? 0) > 0).map(code => ({ id: code, label: code, flag: currencyFlag(code) })),
+    ...BANK_CURRENCIES.filter(code => !!banks[code] || (prox.held[code] ?? 0) > 0)
+      // The currencies the person holds money in come first, biggest first (compared in dollars). The rest keep their usual order.
+      .map((code, i) => { const held = prox.held[code] ?? banks[code]?.balance ?? 0, r = perUsd[code]; return { code, i, usd: held > 0 ? (r ? held / r : held) : 0 } })
+      .sort((x, y) => (y.usd > 0 ? 1 : 0) - (x.usd > 0 ? 1 : 0) || y.usd - x.usd || x.i - y.i)
+      .map(({ code }) => ({ id: code, label: code, flag: currencyFlag(code) })),
   ]
 
   return (

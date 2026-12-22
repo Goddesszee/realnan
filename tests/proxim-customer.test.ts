@@ -101,17 +101,17 @@ test('card details always need the PIN: NAN checks it for a customer wallet and 
   expect(calls.filter(c => c.url.endsWith('/details')).at(-1)?.body).toEqual({ userId: -777 })
 })
 
-test('a wallet made before NAN kept a PIN record passes the PIN to Proxim once, then NAN keeps a record', async () => {
+test('a wallet made before NAN kept a PIN record sends no PIN to Proxim; the PIN typed first becomes its PIN, then it is checked', async () => {
   const token = await activate()
   const key = [...store.entries()].find(([, v]) => typeof v === 'string' && v.includes('tokenHash'))![0]
   const rec = JSON.parse(String(store.get(key))) as Record<string, unknown>
   delete rec.pinHash; store.set(key, JSON.stringify(rec))
-  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '4829' })).code).toBe(200)
-  expect(calls.filter(c => c.url.endsWith('/details')).at(-1)?.body).toEqual({ userId: -777, pin: '4829' })
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '7777' })).code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/details')).at(-1)?.body).toEqual({ userId: -777 })
   expect(JSON.parse(String(store.get(key))).pinHash).toBeTruthy()
-  pinStatus = 401
   const bad = await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '1111' })
   expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '7777' })).code).toBe(200)
 })
 
 test('the business owner account uses its four-digit Proxim PIN on card details, issue and top-up', async () => {
@@ -126,6 +126,7 @@ test('the business owner account uses its four-digit Proxim PIN on card details,
   pinStatus = 401
   const bad = await call({ action: 'card-details', address: ME, token, cardId: 'card_owner', pin: '0000' })
   expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
+  expect(String(bad.body?.error)).toContain('PIN of your Proxim account')
 })
 
 test('a refused API key on a non-PIN action is not blamed on the PIN', async () => {
@@ -615,4 +616,28 @@ test('spending: the business owner account sends its 4-digit Proxim PIN on payou
   const r = await call({ action: 'convert-held', address: ME, token, currency: 'USD', amountMajor: 5, pin: '1234', attemptId: 'x'.repeat(20) })
   expect(r.code).toBe(200)
   expect(calls.filter(c => c.url.endsWith('/convert')).at(-1)?.body).toMatchObject({ pin: '1234' })
+})
+
+test('change PIN: needs the current PIN when one is set, takes exactly four new digits, and the new PIN works at once', async () => {
+  const token = await activate()
+  expect((await call({ action: 'cards', address: ME, token })).body?.hasPin).toBe(true)
+  expect((await call({ action: 'pin-change', address: ME, token, newPin: '9876' })).code).toBe(401)
+  expect((await call({ action: 'pin-change', address: ME, token, currentPin: '0000', newPin: '9876' })).code).toBe(401)
+  expect((await call({ action: 'pin-change', address: ME, token, currentPin: '4829', newPin: '98765' })).code).toBe(400)
+  expect((await call({ action: 'pin-change', address: ME, token, currentPin: '4829', newPin: '9876' })).code).toBe(200)
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '4829' })).code).toBe(401)
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '9876' })).code).toBe(200)
+})
+
+test('change PIN: an older wallet with no PIN on record can set one without a current PIN; the owner account is sent to Proxim', async () => {
+  const token = await activate()
+  const key = [...store.entries()].find(([, v]) => typeof v === 'string' && v.includes('tokenHash'))![0]
+  const rec = JSON.parse(String(store.get(key))) as Record<string, unknown>
+  delete rec.pinHash; store.set(key, JSON.stringify(rec))
+  expect((await call({ action: 'cards', address: ME, token })).body?.hasPin).toBe(false)
+  expect((await call({ action: 'pin-change', address: ME, token, newPin: '2468' })).code).toBe(200)
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '2468' })).code).toBe(200)
+  const owner = await linkOwnerWallet(fakeKv as never, '0x0000000000000000000000000000000000000002', -2430174323)
+  const r = await call({ action: 'pin-change', address: '0x0000000000000000000000000000000000000002', token: owner.token, newPin: '1234' })
+  expect(r.code).toBe(400); expect(r.body?.code).toBe('owner_pin')
 })

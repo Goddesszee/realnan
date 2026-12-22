@@ -6,6 +6,7 @@ import { callCustomer, CustomerError, money, type CardDetails, type VirtualCard 
 import { useAppStore } from '../../store/appStore'
 import { GlobalAccounts } from './GlobalAccounts'
 import { CardVisual } from './CardVisual'
+import { ChangePinSheet } from './ChangePin'
 import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet, UnloadSheet } from './CardSheets'
 import { Sheet } from './Sheet'
 import { FundSheet, NewCardSheet } from './WalletSheets'
@@ -13,8 +14,8 @@ import { DevicesList } from './DevicesList'
 import { Err, F, T2, TEXT, errText } from './ui'
 import type { CardPinMode } from './PinInput'
 
-type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund'
-const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Unload card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money' }
+type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund' | 'pin'
+const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Unload card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money', pin: 'Change PIN' }
 
 function Action({ Icon, label, onClick, disabled }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean }) {
   return (
@@ -31,6 +32,8 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const [index, setIndex] = useState(0)
   /** Which PIN card actions need: the owner's four-digit Proxim PIN, or none for a customer wallet. Until it is known, none is asked for. */
   const [pinMode, setPinMode] = useState<CardPinMode>('none')
+  /** True once the wallet has a NAN PIN on record, so changing it asks for the current one. */
+  const [hasPin, setHasPin] = useState(false)
   const [error, setError] = useState('')
   /** Cards need the person's own identity check first. */
   const [needsVerify, setNeedsVerify] = useState(false)
@@ -43,7 +46,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
   const load = useCallback(async (): Promise<VirtualCard[]> => {
     callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => setBalance(null))
-    try { const r = await callCustomer<{ cards?: VirtualCard[]; pinMode?: CardPinMode }>(address, 'cards'); const l = r.cards ?? []; setPinMode(r.pinMode === 'owner' ? 'owner' : 'none'); setCards(l); setError(''); setNeedsVerify(false); return l } catch (e) {
+    try { const r = await callCustomer<{ cards?: VirtualCard[]; pinMode?: CardPinMode; hasPin?: boolean }>(address, 'cards'); const l = r.cards ?? []; setPinMode(r.pinMode === 'owner' ? 'owner' : 'none'); setHasPin(r.hasPin === true); setCards(l); setError(''); setNeedsVerify(false); return l } catch (e) {
       setCards([])
       if (e instanceof CustomerError && e.code === 'kyc_required') { setNeedsVerify(true); setError('') } else setError(errText(e))
       return []
@@ -119,13 +122,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         ) : (
           <div style={{ textAlign: 'center', fontSize: 13, color: T2, margin: '2px 0 10px', fontFamily: F }}>{money(card.availableUsd)} available{card.cardName ? ` · ${card.cardName}` : ''}</div>
         )
-      ) : (
-        cards !== null && (
-          <div style={{ textAlign: 'center', margin: '8px 0 12px' }}>
-            <button onClick={newCard} style={{ padding: '12px 24px', borderRadius: 16, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{needsVerify ? 'Verify to get your card' : 'Create your first card'}</button>
-          </div>
-        )
-      )}
+      ) : null}
 
       {/* Actions */}
       <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: '8px 4px 6px', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', rowGap: 4, marginBottom: 10 }}>
@@ -149,6 +146,10 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         <span style={{ fontSize: 13, fontWeight: 700, background: '#000', borderRadius: 999, padding: '8px 14px' }}>Add money</span>
       </button>
 
+      {pinMode === 'none' && cards !== null && !needsVerify && (
+        <button onClick={() => setOpen('pin')} style={{ width: '100%', minHeight: 46, marginTop: 12, borderRadius: 16, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: TEXT, fontFamily: F, fontSize: 14.5, fontWeight: 600, cursor: 'pointer' }}>Change PIN</button>
+      )}
+
       <DevicesList address={address} />
 
       {open && (
@@ -159,6 +160,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           {open === 'history' && card && <HistorySheet address={address} card={card} />}
           {open === 'close' && card && <CloseSheet address={address} card={card} onDone={() => { setIndex(0); done() }} />}
           {open === 'new' && <NewCardSheet address={address} arc={arc} pinMode={pinMode} onDone={madeCard} />}
+          {open === 'pin' && <ChangePinSheet address={address} hasPin={hasPin} onDone={() => { setHasPin(true); setOpen(null) }} />}
           {open === 'fund' && <FundSheet arc={arc} onDone={() => { setOpen(null); setTimeout(() => { void load() }, 8000) }} />}
         </Sheet>
       )}

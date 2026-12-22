@@ -110,6 +110,11 @@ export async function activateCustomer(address: string, pin: string): Promise<st
   return j.arcAddress
 }
 
+/** Sets a new four-digit PIN. A wallet that already has one must give the current PIN. */
+export async function changePin(address: string, newPin: string, currentPin?: string): Promise<void> {
+  await callCustomer(address, 'pin-change', { newPin, ...(currentPin ? { currentPin } : {}) })
+}
+
 /**
  * A reference for one money-moving tap (card issue, card top-up). Keep the same one while retrying after a timeout, so Proxim replays the first
  * request instead of charging twice. Take a new one after a reply that says nothing was done, and after success.

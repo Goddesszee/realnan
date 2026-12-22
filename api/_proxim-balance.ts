@@ -96,3 +96,57 @@ export function readNairaVaTransactions(raw: unknown): WalletTx[] {
   }
   return out
 }
+
+export interface CardRow { cardId: string; cardName?: string; cardholderName?: string; cardType?: string; last4?: string; status?: string; availableUsd?: number }
+/**
+ * The cards in Proxim's list reply (GET /global/cards/:userId). The list may sit under `cards`, `items`, `data` or `virtualCards` (or be the reply itself), and a card
+ * may name its id `cardId`, `id` or `card_id`, so a card made and funded never goes missing from the screen because of a spelling.
+ */
+export function readCards(raw: unknown): CardRow[] {
+  const inner = isObj(raw) && isObj(raw.data) && !Array.isArray(raw.data) ? raw.data : raw
+  const list = Array.isArray(inner) ? inner : isObj(inner) ? [inner.cards, inner.virtualCards, inner.virtual_cards, inner.items, inner.data, inner.results].find(Array.isArray) ?? [] : []
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
+  const out: CardRow[] = []
+  for (const e of (list as unknown[]).slice(0, 50)) {
+    if (!isObj(e)) continue
+    const cardId = text(e.cardId) || text(e.card_id) || text(e.id)
+    if (!cardId) continue
+    const bal = [e.availableUsd, e.available_usd, e.balanceUsd, e.balance_usd, e.availableBalance, e.balance, e.available].map(Number).find(n => Number.isFinite(n))
+    const row: CardRow = { cardId }
+    const name = text(e.cardName) || text(e.card_name) || text(e.name), holder = text(e.cardholderName) || text(e.cardholder_name) || text(e.holderName)
+    const type = text(e.cardType) || text(e.card_type) || text(e.type), last4 = (text(e.last4) || text(e.last_four) || text(e.lastFour) || text(e.cardLast4)).slice(-4), status = text(e.status)
+    if (name) row.cardName = name.slice(0, 60)
+    if (holder) row.cardholderName = holder.slice(0, 60)
+    if (type) row.cardType = type.toLowerCase().slice(0, 20)
+    if (last4) row.last4 = last4
+    if (status) row.status = status.toLowerCase().slice(0, 30)
+    if (bal !== undefined) row.availableUsd = bal
+    out.push(row)
+  }
+  return out
+}
+
+export interface CardSecrets { cardId?: string; number?: string; cvv?: string; expirationMonth?: string; expirationYear?: string; cardholderName?: string; billing?: { line1?: string; city?: string; state?: string; postalCode?: string; country?: string } }
+/** The card number, CVV and expiry from Proxim's reveal reply, under whichever names it uses (a `card` object, `details`, or the reply itself). Never stored or logged. */
+export function readCardSecrets(raw: unknown): CardSecrets {
+  const root = isObj(raw) ? raw : {}
+  const e = [root.card, root.details, root.data].find(isObj) ?? root
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
+  const out: CardSecrets = {}
+  const number = (text(e.number) || text(e.pan) || text(e.cardNumber) || text(e.card_number)).replace(/\s+/g, '')
+  const cvv = text(e.cvv) || text(e.cvc) || text(e.securityCode) || text(e.security_code)
+  let month = text(e.expirationMonth) || text(e.expiryMonth) || text(e.exp_month) || text(e.expMonth)
+  let year = text(e.expirationYear) || text(e.expiryYear) || text(e.exp_year) || text(e.expYear)
+  const combined = text(e.expiry) || text(e.expiration) || text(e.expiryDate) || text(e.expirationDate)
+  const m = /^(\d{1,2})\s*[/-]\s*(\d{2,4})$/.exec(combined)
+  if (m && (!month || !year)) { month = m[1]; year = m[2] }
+  if (number) out.number = number
+  if (cvv) out.cvv = cvv
+  if (month) out.expirationMonth = month.padStart(2, '0')
+  if (year) out.expirationYear = year
+  const holder = text(e.cardholderName) || text(e.cardholder_name) || text(e.holderName) || text(e.name)
+  if (holder) out.cardholderName = holder.slice(0, 60)
+  const b = [e.billing, e.billingAddress, e.billing_address].find(isObj)
+  if (b) out.billing = { line1: text(b.line1) || text(b.street) || text(b.address1), city: text(b.city), state: text(b.state), postalCode: text(b.postalCode) || text(b.postal_code) || text(b.zip), country: text(b.country) }
+  return out
+}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Bell, CheckCheck, ChevronRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import type { AppNotification } from '../../store/appStore'
@@ -37,8 +37,13 @@ export function NotificationsPage() {
     void fetchNotifications()
   }, [fetchNotifications])
 
-  const handleNotifClick = (n: AppNotification) => {
+  /** Which notification is open. A tap opens one to show everything it says; the link inside it goes to the invoice or conversation. */
+  const [openId, setOpenId] = useState<string | null>(null)
+  const toggle = (n: AppNotification) => {
     if (!n.read) markNotificationRead(n.id)
+    setOpenId(cur => (cur === n.id ? null : n.id))
+  }
+  const go = (n: AppNotification) => {
     if (n.type === 'invoice_paid' || n.type === 'invoice_claimed') {
       // Store the invoiceId so InvoicePage can highlight it, then navigate
       if (n.invoiceId) {
@@ -87,44 +92,45 @@ export function NotificationsPage() {
           </div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {notifications.map(n => (
-            <div
-              key={n.id}
-              onClick={() => handleNotifClick(n)}
-              style={{
-                display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px',
-                borderRadius: 22,
-                background: 'var(--nan-surface)',
-                border: `1px solid ${n.read ? 'var(--nan-bdr)' : 'rgba(11,79,224,0.30)'}`,
-                boxShadow: n.read ? 'none' : '0 2px 14px rgba(11,79,224,0.10)',
-                cursor: (n.ticketId || n.type === 'invoice_paid' || n.type === 'invoice_claimed') ? 'pointer' : 'default',
-                transition: 'background 0.15s',
-              }}
-            >
-              <NanAppIcon size={44} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--nan-text)', lineHeight: 1.3, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.title}</span>
-                    {!n.read && <span aria-label="Unread" style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--nan-blue)', flexShrink: 0 }} />}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {notifications.map(n => {
+            const open = openId === n.id
+            const link = n.type === 'invoice_paid' || n.type === 'invoice_claimed' ? 'View invoice' : n.ticketId ? 'View conversation' : ''
+            return (
+              <div
+                key={n.id}
+                role="button" tabIndex={0} aria-expanded={open}
+                onClick={() => toggle(n)}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(n) } }}
+                style={{
+                  display: 'flex', alignItems: open ? 'flex-start' : 'center', gap: 10, padding: '9px 12px', minHeight: 52,
+                  borderRadius: 14, background: 'var(--nan-surface)', cursor: 'pointer',
+                  border: `1px solid ${n.read ? 'var(--nan-bdr)' : 'rgba(11,79,224,0.30)'}`,
+                }}
+              >
+                <NanAppIcon size={32} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.title}</span>
+                      {!n.read && <span aria-label="Unread" style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--nan-blue)', flexShrink: 0 }} />}
+                    </div>
+                    <span style={{ fontSize: 11.5, color: 'var(--nan-text3)', whiteSpace: 'nowrap', flexShrink: 0 }}>{timeAgo(n.createdAt)}</span>
                   </div>
-                  <span style={{ fontSize: 12, color: 'var(--nan-text3)', whiteSpace: 'nowrap', flexShrink: 0 }}>{timeAgo(n.createdAt)}</span>
+                  {open ? (
+                    <div style={{ fontSize: 13.5, color: 'var(--nan-text2)', lineHeight: 1.5, marginTop: 4, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{n.body}</div>
+                  ) : (
+                    <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.body.replace(/\s*\n\s*/g, ' · ')}</div>
+                  )}
+                  {open && link && (
+                    <button onClick={e => { e.stopPropagation(); go(n) }} style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, padding: 0, background: 'none', border: 'none', color: 'var(--nan-blue)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                      {link} <ChevronRight size={12} />
+                    </button>
+                  )}
                 </div>
-                <div style={{ fontSize: 14, color: 'var(--nan-text2)', lineHeight: 1.5, marginTop: 3, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{n.body}</div>
-                {(n.type === 'invoice_paid' || n.type === 'invoice_claimed') && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600 }}>
-                    View invoice <ChevronRight size={12} />
-                  </div>
-                )}
-                {n.ticketId && n.type !== 'invoice_paid' && n.type !== 'invoice_claimed' && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600 }}>
-                    View conversation <ChevronRight size={12} />
-                  </div>
-                )}
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>

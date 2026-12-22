@@ -1,0 +1,19 @@
+import { expect, test } from 'bun:test'
+import { readCardSecrets, readCards } from '../api/_proxim-balance'
+
+test('a card is found under any of the usual list names and id spellings', () => {
+  expect(readCards({ cards: [{ cardId: 'c1', last4: '4242', status: 'ACTIVE', availableUsd: 3 }] })).toEqual([{ cardId: 'c1', last4: '4242', status: 'active', availableUsd: 3 }])
+  expect(readCards({ success: true, data: { virtualCards: [{ id: 'c2', last_four: '1111', balanceUsd: '4.66', type: 'Virtual' }] } })[0]).toMatchObject({ cardId: 'c2', last4: '1111', availableUsd: 4.66, cardType: 'virtual' })
+  expect(readCards([{ card_id: 'c3', card_name: 'Ads', cardholder_name: 'Zara Fatolu' }])[0]).toMatchObject({ cardId: 'c3', cardName: 'Ads', cardholderName: 'Zara Fatolu' })
+})
+
+test('rows with no id and unreadable replies give no cards', () => {
+  expect(readCards({ cards: [{ last4: '1' }, 'x', null] })).toEqual([])
+  expect(readCards(null)).toEqual([])
+  expect(readCards({ cards: 'none' })).toEqual([])
+})
+
+test('card number, CVV and expiry are read from a card object or the reply itself', () => {
+  expect(readCardSecrets({ card: { number: '4242 4242 4242 4242', cvv: '123', expirationMonth: '3', expirationYear: '2030' } })).toMatchObject({ number: '4242424242424242', cvv: '123', expirationMonth: '03', expirationYear: '2030' })
+  expect(readCardSecrets({ pan: '5555444433332222', cvc: '987', expiry: '11/29', billingAddress: { street: '1 Main St', zip: '10001', country: 'US' } })).toMatchObject({ number: '5555444433332222', cvv: '987', expirationMonth: '11', expirationYear: '29', billing: { line1: '1 Main St', postalCode: '10001', country: 'US' } })
+})
