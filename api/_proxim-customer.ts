@@ -383,7 +383,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }))
         transactions.sort((a, b) => b.at.localeCompare(a.at))
         // The dedicated naira account's own figure is used only when no statement gave one, so one account is never counted twice.
-        if (byCurrency.NGN === undefined && typeof acc?.naira?.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
+        // The Naira screen shows the dedicated naira account's number, so its balance is that account's own figure. A global NGN account (a different
+        // account) is only used when there is no dedicated naira account.
+        if (acc?.naira?.accountNumber && typeof acc.naira.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
+        else if (byCurrency.NGN === undefined && typeof acc?.naira?.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
         // Every dollar Proxim lists for the account: the reported total, or the parts added up if that is larger. Euro coin is sent apart.
         const usdc = Math.max(Number(r.totalUsdc ?? 0), Number(r.arcUsdc ?? 0) + Number(r.solanaSplUsdc ?? 0) + Number(r.pendingBridgeUsdc ?? 0))
         return res.status(200).json({ success: true, arcUsdc: usdc, eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, transactions: transactions.slice(0, 100) })

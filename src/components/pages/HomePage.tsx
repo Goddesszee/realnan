@@ -368,6 +368,9 @@ export function HomePage() {
               { symbol: 'USDC', name: 'USD Coin', amount: portfolio.byToken.USDC.quantity, prefix: '$' },
               { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
               { symbol: 'USDT', name: 'Tether', amount: portfolio.byToken.USDT.quantity, prefix: '$' },
+              // Dollars and euros held in the NAN (Proxim) balance, where bank deposits settle. Shown apart from the wallet so nothing is counted twice.
+              ...((prox.balanceUsd ?? 0) > 0 ? [{ symbol: 'USDC', name: 'NAN balance', amount: fmt2(prox.balanceUsd ?? 0), prefix: '$', sub: 'NAN balance · bank deposits land here' }] : []),
+              ...(prox.balanceEurc > 0 ? [{ symbol: 'EURC', name: 'NAN balance', amount: fmt2(prox.balanceEurc), prefix: '€', sub: 'NAN balance' }] : []),
             ]}
             unified={{
               ...(totalLocalNumber

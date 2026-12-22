@@ -7,7 +7,7 @@ import { TokenLogo } from '../ui/TokenLogo'
 import { currencyFlag } from '../../lib/display-currency'
 import { F, NUM, currencySymbol, ellipsis } from './shared'
 
-export interface StableRow { symbol: string; name: string; amount: string; prefix: string }
+export interface StableRow { symbol: string; name: string; amount: string; prefix: string; /** Replaces the default "<name> · Arc network" line. */ sub?: string }
 
 interface Props {
   C: NanTheme
@@ -141,7 +141,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
           <Heading C={C}>Active wallets</Heading>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {stables.map(s => (
-              <Row key={s.symbol} C={C} icon={<TokenLogo symbol={s.symbol} size={40} radius={20} />} title={s.symbol} sub={`${s.name} · Arc network`}
+              <Row key={`${s.symbol}-${s.name}`} C={C} icon={<TokenLogo symbol={s.symbol} size={40} radius={20} />} title={s.symbol} sub={s.sub ?? `${s.name} · Arc network`}
                 right={isLoading ? '…' : mask(`${s.prefix}${s.amount}`)} />
             ))}
             <Row C={C} icon={disc(Layers)} title="Other chains" sub={`${other.networks} ${other.networks === 1 ? 'network' : 'networks'}`} onClick={onOtherChains}

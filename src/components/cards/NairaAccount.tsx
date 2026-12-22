@@ -77,7 +77,7 @@ export function NairaAccount({ address, onChanged }: { address: string; onChange
 
       {sessionId && (
         <>
-          <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>Enter the code sent to {phone} on WhatsApp.</div>
+          <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>Enter the code sent to {phone} on WhatsApp. It goes to the number linked to your {idType}, and it expires quickly, so tap Send again if it has run out. If nothing arrives, check that number has WhatsApp, or go back and try your {idType === 'BVN' ? 'NIN' : 'BVN'} instead.</div>
           <input value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" placeholder="Code" aria-label="Code" autoComplete="one-time-code" style={field} />
           <Btn onClick={() => void verify()} disabled={busy || otp.length < 4}>{busy ? 'Checking…' : 'Verify'}</Btn>
           <div style={{ height: 8 }} />
