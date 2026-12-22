@@ -24,6 +24,8 @@ interface Props {
   amounts?: Record<string, number>
   /** The balance could not be read the last time, so figures shown may be missing money. */
   balanceFailed?: boolean
+  /** The server's short reason for the failed read. */
+  balanceError?: string
   /** Opens the sheet that turns held fiat into USDC in the person's wallet. */
   onConvert?: () => void
   /** Reads every balance again. */
@@ -59,7 +61,7 @@ const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
 )
 
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
-export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, nairaBalance, amounts, balanceFailed, onRefresh, onConvert, other, onOtherChains, onRewards }: Props) {
+export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, nairaBalance, amounts, balanceFailed, balanceError, onRefresh, onConvert, other, onOtherChains, onRewards }: Props) {
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
   // A currency counts as active when it has an account, or when money is held in it even without an account listed.
   const isHeld = (c: string) => !!byCode[c] || (amounts?.[c] ?? 0) > 0
@@ -88,7 +90,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
     <div style={{ fontFamily: F }}>
       {balanceFailed && (
         <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, padding: '10px 14px', borderRadius: 14, background: C.surf, border: `1px solid ${C.bdr}`, fontSize: 13, color: C.red }}>
-          <span>Your bank balances could not be read, so they may show as zero.</span>
+          <span>Your bank balances could not be read, so they may show as zero.{balanceError ? <span style={{ display: 'block', fontSize: 11.5, opacity: 0.8, marginTop: 2 }}>Reason: {balanceError.replace(/_/g, ' ')}</span> : null}</span>
           {onRefresh && <button onClick={onRefresh} className="nan-home-hit" style={{ border: 'none', background: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.blue, cursor: 'pointer', flexShrink: 0 }}>Retry</button>}
         </div>
       )}

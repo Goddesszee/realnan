@@ -172,9 +172,6 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
 
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 40px', fontFamily: 'var(--nan-font)' }}>
-      <div style={{ fontSize: 13, color: c.t2, margin: '0 4px 14px', lineHeight: 1.5 }}>
-        {tab === 'swap' ? 'Exchange tokens on Arc at the live rate.' : tab === 'bridge' ? 'Move USDC from one chain to another.' : 'Turn money held in your bank accounts into USDC on Arc.'}
-      </div>
       <TradeTabs tab={tab} setTab={setTab} c={c} bridgeAvailable={bridgeAvailable} />
 
       {/* One simple card, like the currency converter */}

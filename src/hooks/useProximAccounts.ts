@@ -44,6 +44,8 @@ export function useProximAccounts(address: string, only?: AccountKind) {
   const [canWithdrawNgn, setCanWithdrawNgn] = useState(false)
   /** True when the last read of the balance failed, so a missing figure is not mistaken for zero. */
   const [balanceFailed, setBalanceFailed] = useState(false)
+  /** Why the last balance read failed (the server's short code), for the notice on screen. */
+  const [balanceError, setBalanceError] = useState('')
   /** Bumped by reload() so a freshly created account shows up without leaving the page. */
   const [tick, setTick] = useState(0)
   /** The account that is open: personal or business. Everything below is that account's own. */
@@ -87,10 +89,10 @@ export function useProximAccounts(address: string, only?: AccountKind) {
       if (!on || !s.configured || !getToken(address)) return
       // A business account that is not opened yet has no balance to read. That is not a failure.
       let notOpened = false
-      const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; fiatHeld?: Record<string, number>; portfolio?: Portfolio; readOnly?: boolean; canWithdrawNgn?: boolean; transactions?: BankTx[] }>(address, 'balance', { accountKind: kind }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; return null })
+      const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; fiatHeld?: Record<string, number>; portfolio?: Portfolio; readOnly?: boolean; canWithdrawNgn?: boolean; transactions?: BankTx[] }>(address, 'balance', { accountKind: kind }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; else setBalanceError(String((e as { code?: string })?.code ?? (e instanceof Error ? e.message : 'error')).slice(0, 60)); return null })
       if (!on) return
       if (notOpened) { setBalanceFailed(false); return }
-      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false) } else setBalanceFailed(true)
+      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false); setBalanceError('') } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
     // Proxim tells the server when something changed (a deposit, a payout, an approval). Asking the server one cheap question every few seconds
@@ -120,7 +122,7 @@ export function useProximAccounts(address: string, only?: AccountKind) {
     if (a.ngn && a.ngn > 0) setHeld(h => (h.NGN === undefined ? h : { ...h, NGN: Math.max(0, h.NGN - a.ngn!) }))
   }
 
-  return { debit, kind, byCode, live, verified, canWithdrawNgn, balanceUsd, balanceEurc, pendingUsd, held, fiatHeld, portfolio, readOnly, transactions, balanceFailed, reload: () => {
+  return { debit, balanceError, kind, byCode, live, verified, canWithdrawNgn, balanceUsd, balanceEurc, pendingUsd, held, fiatHeld, portfolio, readOnly, transactions, balanceFailed, reload: () => {
     // Proxim can take a moment to show a new deposit or payment, so a reload also reads again a few seconds later.
     setTick(t => t + 1)
     setTimeout(() => setTick(t => t + 1), 4_000)

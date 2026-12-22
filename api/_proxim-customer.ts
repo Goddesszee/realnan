@@ -118,6 +118,16 @@ async function refund(bucket: string, e: unknown): Promise<void> {
 const ip = (req: VercelRequest) => String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
 const get = async <T>(path: string) => (await proximRequest<T>(path)).data
 const post = async <T>(path: string, body: unknown, idempotencyKey?: string) => (await proximRequest<T>(path, { method: 'POST', body, idempotencyKey })).data
+/** The main balance read. A busy, slow or briefly failing Proxim is tried once more, so one hiccup does not turn into "could not be read". */
+async function readBalanceWithRetry<T>(path: string): Promise<T> {
+  try { return await get<T>(path) } catch (e) {
+    if (e instanceof ProximError && (e.status === 0 || e.status === 429 || e.status >= 500)) {
+      await new Promise(r => setTimeout(r, Math.min(1500, Math.max(300, (e.retryAfterSeconds ?? 0.4) * 1000))))
+      return get<T>(path)
+    }
+    throw e
+  }
+}
 const patch = async <T>(path: string, body: unknown) => (await proximRequest<T>(path, { method: 'PATCH', body })).data
 /** A date as YYYY-MM-DD, or empty. */
 const ymd = (v: unknown) => { const t = str(v, 10); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : '' }
@@ -424,7 +434,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         })()
         const historyRead = get<unknown>(`/wallets/${gid}/transactions?limit=100`).catch(() => null)
         const [r, own, acc] = await Promise.all([
-          get<Bal>(`/wallets/${gid}/balance`),
+          readBalanceWithRetry(`/wallets/${gid}/balance`),
           // A wallet that also has its own Proxim account (set up before it was linked to the business account) can hold money there too, for example
           // a deposit sent to the naira account number it was given. Those are two separate balances, so both count.
           linkedWallet ? get<Bal>(`/wallets/${uid}/balance`).catch(() => null) : Promise.resolve(null),

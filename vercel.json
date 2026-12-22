@@ -124,7 +124,6 @@
     { "source": "/api/invoices/:id",                              "destination": "/api/payments-data?type=invoices&id=:id" },
     { "source": "/api/invoice-claim",                             "destination": "/api/payments-data?type=invoice-claim" },
     { "source": "/api/translate",                                   "destination": "/api/misc?route=translate" },
-    { "source": "/api/p2p-rate",                                     "destination": "/api/misc?route=p2p-rate" },
     { "source": "/api/proxim/webhook",                               "destination": "/api/misc?route=proxim-webhook" },
     { "source": "/api/proxim-customer",                              "destination": "/api/misc?route=proxim-customer" },
     { "source": "/api/proxim-onramp",                                "destination": "/api/misc?route=proxim-onramp" },

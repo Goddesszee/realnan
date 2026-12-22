@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { erc20Abi } from 'viem'
 import { useReadContract } from 'wagmi'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, GREEN, BDR, SURF2, field, label, errText } from '../cards/ui'
@@ -29,6 +30,8 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
   /** Set once the money has arrived: what the splash shows. */
   const [arrived, setArrived] = useState<{ usdc: number; ngn: number; rate: number } | null>(null)
   const paidRef = useRef(false)
+  const [checking, setChecking] = useState(false)
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null)
   const baseRef = useRef<number | null>(null)
 
   useEffect(() => { let on = true; void fetchOnrampStatus().then(s => { if (on) setStatus(s) }); return () => { on = false } }, [])
@@ -98,13 +101,17 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
   }, [address, n, rawUsdc])
 
   const checkNow = useCallback(async () => {
-    if (!order) return
+    if (!order || checking) return
+    setChecking(true)
     try {
       const o = await fetchOnrampOrder(order.id, address)
-      setOrder(o)
+      setOrder(o); setCheckedAt(new Date())
       if (o.phase === 'paid') finish(o, o.amountUsdc ?? o.estimatedUsdc)
-    } catch { /* the next automatic check tries again */ }
-  }, [order, address, finish])
+      else if (o.checkFailed) toast.error('Could not reach Proxim. Try again in a moment.')
+      else toast.message(`Proxim says: ${(o.partnerStatus ?? 'waiting for your payment').replace(/_/g, ' ').toLowerCase()}. It has not received your naira yet.`)
+    } catch { toast.error('Could not check right now. Try again in a moment.') }
+    setChecking(false)
+  }, [order, address, finish, checking])
 
   const reset = () => { rememberOnramp(address, null); baseRef.current = null; setOrder(null); setArrived(null); setAmount(''); setError('') }
 
@@ -150,10 +157,11 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
         )}
         {open && !processing && (
           <div style={{ marginTop: 10, fontFamily: F, fontSize: 12.5, color: order.checkFailed ? '#EF4444' : T3 }}>
-            {order.checkFailed ? 'We could not reach Proxim just now. Retrying every few seconds.' : `Proxim says: ${order.partnerStatus ? order.partnerStatus.replace(/_/g, ' ').toLowerCase() : 'waiting for your payment'}. Checked just now.`}
+            {order.checkFailed ? 'We could not reach Proxim just now. Retrying every few seconds.' : `Proxim says: ${order.partnerStatus ? order.partnerStatus.replace(/_/g, ' ').toLowerCase() : 'waiting for your payment'}.${checkedAt ? ` Checked ${checkedAt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.` : ''}`}
           </div>
         )}
-        {open && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => void checkNow()}>Check now</Btn></div>}
+        {open && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => void checkNow()} disabled={checking}>{checking ? 'Checking…' : 'Check now'}</Btn></div>}
+        {open && !processing && <Line k="Order number" v={order.id} mono copy />}
         {!open && <Line k="Order number" v={order.id} mono copy />}
         {!processing && <div style={{ marginTop: 12 }}><Btn ghost={open} onClick={reset}>{open ? 'Cancel and start again' : 'Add more money'}</Btn></div>}
       </Card>

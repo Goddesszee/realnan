@@ -127,9 +127,9 @@ export function HomePage() {
   const eurPerUsd = useFxRate('EUR'), gbpPerUsd = useFxRate('GBP'), cadPerUsd = useFxRate('CAD'), aedPerUsd = useFxRate('AED')
   const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd])
   const heldUsd = Object.entries(prox.held).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
-  // The naira account's balance: what Proxim reports as held in naira. When it reports none, a naira deposit that settled into the dollar balance is shown in naira at today's rate, so a deposit never looks missing.
+  // The naira held in the person's naira account, as Proxim reports it. It is never made up from a dollar balance, so naira is only ever counted once.
   const vaNgn = prox.portfolio?.nairaVaBalanceNgn
-  const nairaBalance = (prox.held.NGN !== undefined || vaNgn !== undefined ? Math.max(prox.held.NGN ?? 0, vaNgn ?? 0) : undefined) ?? (prox.balanceUsd !== null && prox.balanceUsd > 0 && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined)
+  const nairaBalance = prox.held.NGN !== undefined || vaNgn !== undefined ? Math.max(prox.held.NGN ?? 0, vaNgn ?? 0) : undefined
   // Money held in each currency, in dollars.
   const fiatUsd = Object.entries(prox.fiatHeld).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   // The bank total is the money held in the fiat accounts only. USDC and EURC are shown from the wallet, never from the partner's balance.
@@ -377,6 +377,7 @@ export function HomePage() {
             ]}
             nairaBalance={nairaBalance}
             balanceFailed={prox.balanceFailed}
+            balanceError={prox.balanceError}
             onRefresh={() => { prox.reload(); portfolio.refetch() }}
             onConvert={() => { setAccountsOpen(false); setConvertOpen(true) }}
             amounts={prox.held}
@@ -389,7 +390,7 @@ export function HomePage() {
 
       {convertOpen && (
         <Sheet title="Convert to USDC" onClose={() => setConvertOpen(false)} zIndex={1100}>
-          <FiatToWalletSheet address={proxAddress} heldUsd={bankUsd} onDone={() => { prox.reload(); portfolio.refetch() }} />
+          <FiatToWalletSheet address={proxAddress} held={BANK_CURRENCIES.map(code => ({ code, amount: prox.fiatHeld[code] ?? prox.held[code] ?? 0 })).sort((a, b) => b.amount - a.amount)} perUsd={perUsd} onDone={() => { prox.reload(); portfolio.refetch() }} />
         </Sheet>
       )}
 
