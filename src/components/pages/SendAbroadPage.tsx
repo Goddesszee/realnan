@@ -241,14 +241,14 @@ export function SendAbroadPage() {
             <Line k="Sent to" v={Object.values(values).filter(Boolean).slice(0, 2).join(' · ')} />
             <Line k="Amount" v={`$${fmt(quote.transferAmountUsd)}`} />
             <Line k="Fee" v={`$${fmt(quote.transferFeeUsd)}`} />
-            <Line k="You pay" v={`$${fmt(quote.totalDebitUsd)} USDC`} />
+            <Line k="You pay" v={`$${fmt(quote.totalDebitUsd)}`} />
             {quote.effectiveRate ? <Line k="Rate" v={`1 USD = ${fmt(1 / quote.effectiveRate, 4)} ${cur.code}`} /> : null}
             <Line k="Payout wallet balance" v={balance === null ? '-' : `$${fmt(balance)}`} />
           </Card>
 
           {short && (
             <Card>
-              <div style={{ fontSize: 14, color: T2, marginBottom: 10 }}>Your payout wallet needs ${fmt(total - (balance ?? 0))} more USDC for this payment.</div>
+              <div style={{ fontSize: 14, color: T2, marginBottom: 10 }}>Your payout wallet needs ${fmt(total - (balance ?? 0))} more for this payment.</div>
               <Btn ghost onClick={() => setFundOpen(true)}>Add USDC to payout wallet</Btn>
             </Card>
           )}

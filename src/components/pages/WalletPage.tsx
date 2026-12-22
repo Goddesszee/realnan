@@ -1169,8 +1169,9 @@ function SendFlow({
       {/* ── Step: recipient ── */}
       {displayStep === 'recipient' && picked && (
         <div style={mode === 'bank' ? undefined : { background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: 16 }}>
-          {/* Token selector. For a bank transfer it sits in its own card, so the cards below are not boxed inside another card. */}
-          <div style={mode === 'bank' ? { background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: 16, marginBottom: 14 } : { marginBottom: 12 }}>
+          {/* Token selector. Not shown for a bank transfer: the recipient gets money in their own currency, so there is no token to pick. */}
+          {mode !== 'bank' && (
+          <div style={{ marginBottom: 12 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Token</div>
             <div style={{ display: 'flex', gap: 8 }}>
               {SEND_TOKENS.map(tok => (
@@ -1187,6 +1188,7 @@ function SendFlow({
               ))}
             </div>
           </div>
+          )}
 
           {/* Recipient */}
           {mode === 'address' && <SendNetworkPicker value={net} onChange={setNet} />}
