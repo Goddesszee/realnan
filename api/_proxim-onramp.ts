@@ -19,7 +19,7 @@ const MIN_NGN = () => envNum('PROXIM_ONRAMP_MIN_NGN', 1000)
 const MAX_NGN = () => envNum('PROXIM_ONRAMP_MAX_NGN', 500_000)
 const ORDER_TTL = 60 * 60 * 24 * 30
 
-export type OnrampPhase = 'awaiting_payment' | 'paid' | 'expired' | 'failed'
+export type OnrampPhase = 'awaiting_payment' | 'processing' | 'paid' | 'expired' | 'failed'
 
 interface StoredOrder {
   id: string
@@ -33,16 +33,19 @@ interface StoredOrder {
   expiresAt: string
   phase: OnrampPhase
   amountUsdc?: number
+  /** The status word Proxim last gave for this order, shown as it came so a stuck order can be told apart from a missing payment. */
+  partnerStatus?: string
   createdAt: number
   updatedAt: number
 }
 
-/** Maps whatever status word Proxim uses onto the four states the screen shows. */
+/** Maps whatever status word Proxim uses onto the few states the screen shows. `processing` is the naira having arrived while the USDC is still on its way. */
 export function phaseOf(status: unknown): OnrampPhase {
   const s = String(status ?? '').toLowerCase()
   // "unpaid", "partially_paid" and "incomplete" contain a paid word but mean the money has not fully arrived.
   if (/un[_ -]?paid|not[_ -]?(paid|complete)|in[_ -]?complete|partial/.test(s)) return 'awaiting_payment'
   if (/complete|success|paid|credited|settled|fulfil/.test(s)) return 'paid'
+  if (/receiv|confirm|fund|process|progress|convert|sending|transit|payout/.test(s) && !/await|waiting|pending_pay/.test(s)) return 'processing'
   if (/expire|cancel/.test(s)) return 'expired'
   if (/fail|reject|declin|error/.test(s)) return 'failed'
   return 'awaiting_payment'
@@ -61,9 +64,10 @@ async function allow(bucket: string, max: number, seconds: number): Promise<bool
   return n <= max
 }
 
-const publicOrder = (o: StoredOrder) => ({
+const publicOrder = (o: StoredOrder, checkFailed = false) => ({
   id: o.id, phase: o.phase, amountNgn: o.amountNgn, estimatedUsdc: o.estimatedUsdc, amountUsdc: o.amountUsdc, rate: o.rate,
   bankName: o.bankName, accountNumber: o.accountNumber, accountName: o.accountName, expiresAt: o.expiresAt, createdAt: o.createdAt,
+  ...(o.partnerStatus ? { partnerStatus: o.partnerStatus } : {}), ...(checkFailed ? { checkFailed: true } : {}),
 })
 
 async function loadOrder(id: string): Promise<StoredOrder | null> {
@@ -82,8 +86,9 @@ async function refreshOnramp(o: StoredOrder): Promise<StoredOrder> {
   const r = await proximRequest<{ order?: { status?: string; amountUsdc?: number } }>(`/onramp/status/${encodeURIComponent(o.id)}`)
   const phase = phaseOf(r.data.order?.status)
   const expired = o.expiresAt && Date.parse(o.expiresAt) < Date.now() && phase === 'awaiting_payment'
-  const next: StoredOrder = { ...o, phase: expired ? 'expired' : phase, amountUsdc: Number(r.data.order?.amountUsdc) || o.amountUsdc, updatedAt: Date.now() }
-  if (kv && (next.phase !== o.phase || next.amountUsdc !== o.amountUsdc)) await kv.set(`proxim:onramp:${o.id}`, JSON.stringify(next), { ex: ORDER_TTL })
+  const word = typeof r.data.order?.status === 'string' ? r.data.order.status.slice(0, 40) : o.partnerStatus
+  const next: StoredOrder = { ...o, phase: expired ? 'expired' : phase, amountUsdc: Number(r.data.order?.amountUsdc) || o.amountUsdc, partnerStatus: word, updatedAt: Date.now() }
+  if (kv && (next.phase !== o.phase || next.amountUsdc !== o.amountUsdc || next.partnerStatus !== o.partnerStatus)) await kv.set(`proxim:onramp:${o.id}`, JSON.stringify(next), { ex: ORDER_TTL })
   return next
 }
 
@@ -91,7 +96,7 @@ async function refreshOnramp(o: StoredOrder): Promise<StoredOrder> {
 export async function reconcileOnramp(id: string): Promise<boolean> {
   if (!ORDER_ID.test(id)) return false
   const o = await loadOrder(id)
-  if (!o || o.phase !== 'awaiting_payment') return false
+  if (!o || (o.phase !== 'awaiting_payment' && o.phase !== 'processing')) return false
   try { await refreshOnramp(o); return true } catch { return false }
 }
 
@@ -141,8 +146,11 @@ export async function readAccountOnramp(id: string, address: string): Promise<Re
   if (!ORDER_ID.test(id)) return null
   const o = await loadOrder(id)
   if (!o || o.address.toLowerCase() !== address.toLowerCase()) return null
-  if (o.phase !== 'awaiting_payment') return publicOrder(o)
-  try { return publicOrder(await refreshOnramp(o)) } catch { return publicOrder(o) }
+  if (o.phase !== 'awaiting_payment' && o.phase !== 'processing') return publicOrder(o)
+  try { return publicOrder(await refreshOnramp(o)) } catch (e) {
+    console.warn(`[proxim-onramp] status check failed for ${o.id}: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`)
+    return publicOrder(o, true)
+  }
 }
 
 export async function handleProximOnramp(req: VercelRequest, res: VercelResponse) {

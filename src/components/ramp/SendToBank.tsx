@@ -191,7 +191,7 @@ function SendFlow({ address }: { address: string }) {
     if (stage !== 'tracking' || !order || isFinalPhase(order.phase)) return
     const t = setInterval(() => {
       fetchRampOrder(order.id, order.address || address).then(o => { setOrder(o); if (isFinalPhase(o.phase)) { try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ } loadHistory(); balance.reload() } }).catch(() => undefined)
-    }, order.network === 'ngn' ? 15_000 : 5000)
+    }, order.network === 'ngn' ? 15_000 : 3000)
     return () => clearInterval(t)
   }, [stage, order, address, loadHistory, balance])
 

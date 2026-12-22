@@ -21,7 +21,7 @@ function NairaAccountPage({ address }: { address: string }) {
     const a = prox.byCode.NGN
     return a ? { ...a, balance: prox.held.NGN ?? a.balance } : undefined
   }, [prox.byCode, prox.held])
-  return <BankAccountDetail C={C} code="NGN" acct={acct} onChanged={prox.reload} address={address} />
+  return <BankAccountDetail C={C} code="NGN" acct={acct} onChanged={prox.reload} address={address} held={prox.held.NGN} />
 }
 
 export function NairaRampPage({ mode }: { mode: 'in' | 'out' }) {

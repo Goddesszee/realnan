@@ -395,7 +395,7 @@ export function HomePage() {
 
       {acctDetail && (
         <Sheet title={`${acctDetail} account`} onClose={() => setAcctDetail(null)} zIndex={1100}>
-          <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} address={proxAddress} />
+          <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} address={proxAddress} held={prox.held[acctDetail] ?? (acctDetail === 'NGN' ? nairaBalance : undefined)} />
         </Sheet>
       )}
 

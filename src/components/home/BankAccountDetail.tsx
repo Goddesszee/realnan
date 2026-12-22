@@ -26,11 +26,14 @@ function RateLine({ C, code }: { C: NanTheme; code: string }) {
   )
 }
 
-interface Props { C: NanTheme; code: string; acct?: Acct; unavailable?: boolean; onChanged: () => void; /** The person's wallet. With it, the naira page offers the one-time transfer that pays out as USDC. */ address?: string }
+interface Props { C: NanTheme; code: string; acct?: Acct; unavailable?: boolean; onChanged: () => void; /** The person's wallet. With it, the naira page offers the one-time transfer that pays out as USDC. */ address?: string; /** What the account holds, when Proxim reports it, so a held balance shows even before the account details are ready. */ held?: number }
 
 /** One currency account on its own page: every deposit detail with a copy button, or the steps to open it. */
-export function BankAccountDetail({ C, code, acct, unavailable, onChanged, address }: Props) {
+export function BankAccountDetail({ C, code, acct, unavailable, onChanged, address, held }: Props) {
   const [copied, setCopied] = useState('')
+  /** True while a one-time naira transfer is open: nothing else on the naira page is shown beside it. */
+  const [ordering, setOrdering] = useState(false)
+  const hideRest = code === 'NGN' && !!address && ordering
   const copy = (v: string) => { void navigator.clipboard.writeText(v).then(() => { setCopied(v); setTimeout(() => setCopied(''), 1800) }).catch(() => toast.error('Could not copy')) }
 
   return (
@@ -38,23 +41,23 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged, addre
       <RateLine C={C} code={code} />
       {code === 'NGN' && address && (
         <>
-          <NairaToUsdc address={address} />
-          {acct && <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '18px 2px 8px' }}>Or use your naira account number (held as naira)</div>}
+          <NairaToUsdc address={address} onActive={setOrdering} />
+          {acct && !hideRest && <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '18px 2px 8px' }}>Or use your naira account number (held as naira)</div>}
         </>
       )}
-      {acct && (
+      {(acct || (held ?? 0) > 0) && !hideRest && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
           <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}>{currencyFlag(code)}</span>
           <span>
             <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>{BANK_TITLES[code] ?? code}</span>
             <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>
-              {acct.pending ? 'Being set up by the bank' : acct.balance === undefined ? 'Account ready' : `Balance ${code} ${acct.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {acct?.pending ? 'Being set up by the bank' : (acct?.balance ?? held) === undefined ? 'Account ready' : `Balance ${code} ${(acct?.balance ?? held ?? 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </span>
           </span>
         </div>
       )}
 
-      {acct && (
+      {acct && !hideRest && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '4px 16px' }}>
           <div style={{ padding: '10px 0 2px', fontSize: 13, color: C.t2 }}>{acct.pending ? 'This account is not ready to receive money yet.' : `Send ${code} to this account to add money.`}</div>
           {acct.rows.map(([k, v], i) => (
@@ -71,14 +74,14 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged, addre
         </div>
       )}
 
-      {acct && (
+      {acct && !hideRest && (
         <button onClick={() => copy(acct.rows.map(([k, v]) => `${k}: ${v}`).join('\n'))} aria-label="Copy formatted bank details"
           style={{ width: '100%', height: 52, marginTop: 14, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <Copy size={16} /> Copy formatted bank details
         </button>
       )}
 
-      {!acct && (<>
+      {!acct && !hideRest && (<>
         {/* The page title above already names the account, so the steps start straight away */}
         {!unavailable && <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '6px 16px', marginBottom: 14 }}>
           {(code === 'NGN'

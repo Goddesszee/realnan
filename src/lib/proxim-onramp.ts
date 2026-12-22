@@ -1,6 +1,6 @@
 /** Client for "Add money with naira" through the person's NAN account (server: api/_proxim-onramp.ts and api/_proxim-customer.ts). */
 
-export type OnrampPhase = 'awaiting_payment' | 'paid' | 'expired' | 'failed'
+export type OnrampPhase = 'awaiting_payment' | 'processing' | 'paid' | 'expired' | 'failed'
 
 export interface ProximOnrampStatus { configured: boolean; minNgn: number; maxNgn: number; rate: number | null }
 
@@ -16,6 +16,10 @@ export interface ProximOnrampOrder {
   accountName: string
   expiresAt: string
   createdAt: number
+  /** The status word Proxim last gave. */
+  partnerStatus?: string
+  /** True when Proxim could not be asked just now. */
+  checkFailed?: boolean
 }
 
 export class OnrampError extends Error {
@@ -56,7 +60,7 @@ export const createOnrampOrder = async (address: string, amountNgn: number): Pro
 export const fetchOnrampOrder = async (id: string, address: string): Promise<ProximOnrampOrder> =>
   (await callCustomer<{ order: ProximOnrampOrder }>(address, 'onramp-order', { id })).order
 
-export const isFinalOnramp = (p: OnrampPhase): boolean => p !== 'awaiting_payment'
+export const isFinalOnramp = (p: OnrampPhase): boolean => p === 'paid' || p === 'expired' || p === 'failed'
 
 const KEY = 'nan_proxim_onramp'
 /** The order the person is paying right now, kept so a refresh does not lose the bank details. */

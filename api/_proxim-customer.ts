@@ -410,7 +410,26 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Read the account the deposits actually land in: for a wallet using the owner's business account (accounts pulled from it), that is the
         // business account, the same one cards and payouts already use. Reading the wallet's own empty account here showed zero.
         type Bal = { totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number; nairaVaBalanceNgn?: number; onchainUsdc?: number; fiatBalances?: unknown; totalUsd?: number; totalNgn?: number; usdToNgnRate?: number; baseUsdc?: number; gatewayUsdc?: number; fiatHoldingUsd?: number; byAccount?: unknown; linkedIdentity?: boolean }
-        const r = await get<Bal>(`/wallets/${gid}/balance`)
+        // The independent reads go out together, not one after the other: this balance is read often, and each Proxim call takes a moment.
+        const linkedWallet = String(uid) !== String(gid)
+        const accountsRead = (async () => {
+          const lkb = await loadLinkedFor(address, kind)
+          // Each account can also hold its own balance (for example the naira account): read those too, from the owner's accounts or this wallet's own.
+          if (lkb?.ownerUserId) return normaliseLinked(await get<Record<string, unknown>>('/accounts/me').catch(() => null))
+          const [naira, global] = await Promise.all([
+            get<Record<string, unknown>>(`/naira/virtual-account/${uid}`).catch(() => null),
+            get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => null),
+          ])
+          return normaliseLinked({ naira, global: global?.accounts ?? [] })
+        })()
+        const historyRead = get<unknown>(`/wallets/${gid}/transactions?limit=100`).catch(() => null)
+        const [r, own, acc] = await Promise.all([
+          get<Bal>(`/wallets/${gid}/balance`),
+          // A wallet that also has its own Proxim account (set up before it was linked to the business account) can hold money there too, for example
+          // a deposit sent to the naira account number it was given. Those are two separate balances, so both count.
+          linkedWallet ? get<Bal>(`/wallets/${uid}/balance`).catch(() => null) : Promise.resolve(null),
+          accountsRead,
+        ])
         // Proxim's newer balance reply names the on-chain dollars `onchainUsdc` (older replies say `arcUsdc` and `totalUsdc`). Read either, so a
         // change of spelling never turns a real balance into $0.
         const known = (v: unknown) => v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v))
@@ -421,22 +440,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           console.warn(`[proxim-customer] balance reply has no dollar figure; fields: ${Object.keys(r).join(',').slice(0, 200)}`)
           return fail(res, 502, 'bad_partner_reply', 'Your balance could not be read right now. Please try again.')
         }
-        // A wallet that also has its own Proxim account (set up before it was linked to the business account) can hold money there too, for example
-        // a deposit sent to the naira account number it was given. Those are two separate balances, so both count.
-        if (String(uid) !== String(gid)) {
-          const own = await get<Bal>(`/wallets/${uid}/balance`).catch(() => null)
-          if (own && !known(own.arcUsdc) && known(own.onchainUsdc)) own.arcUsdc = Number(own.onchainUsdc)
-          if (own && !known(own.totalUsdc) && known(own.onchainUsdc)) own.totalUsdc = Number(own.onchainUsdc)
-          if (own) for (const k of ['totalUsdc', 'arcUsdc', 'arcEurc', 'solanaSplUsdc', 'pendingBridgeUsdc'] as const) r[k] = Number(r[k] ?? 0) + Number(own[k] ?? 0)
-        }
-        // Each account can also hold its own balance (for example the naira account): read those too, from the owner's accounts or this wallet's own.
-        const lkb = await loadLinkedFor(address, kind)
-        const acc = lkb?.ownerUserId
-          ? normaliseLinked(await get<Record<string, unknown>>('/accounts/me').catch(() => null))
-          : normaliseLinked({
-            naira: await get<Record<string, unknown>>(`/naira/virtual-account/${uid}`).catch(() => null),
-            global: ((await get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => null))?.accounts) ?? [],
-          })
+        if (own && !known(own.arcUsdc) && known(own.onchainUsdc)) own.arcUsdc = Number(own.onchainUsdc)
+        if (own && !known(own.totalUsdc) && known(own.onchainUsdc)) own.totalUsdc = Number(own.onchainUsdc)
+        if (own) for (const k of ['totalUsdc', 'arcUsdc', 'arcEurc', 'solanaSplUsdc', 'pendingBridgeUsdc'] as const) r[k] = Number(r[k] ?? 0) + Number(own[k] ?? 0)
         const byCurrency: Record<string, number> = {}
         for (const a of acc?.global ?? []) { const code = String(a.currency); if (typeof a.balance === 'number' && byCurrency[code] === undefined) byCurrency[code] = a.balance }
         // What each active account really holds comes from its statement for this month (Proxim lists amounts in the smallest unit, so 490000
@@ -459,7 +465,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           }
         }))
         // Proxim's own history covers what statements do not (the dedicated naira account's deposits, payouts, card spend). Rows already read from a statement are not repeated.
-        const unified = readWalletTransactions((await get<unknown>(`/wallets/${gid}/transactions?limit=100`).catch(() => null)))
+        const unified = readWalletTransactions(await historyRead)
         const have = new Set(transactions.map(t => t.id))
         for (const t of unified) if (!have.has(t.id)) transactions.push(t)
         transactions.sort((a, b) => b.at.localeCompare(a.at))
@@ -482,6 +488,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const vaNgn = known(r.nairaVaBalanceNgn) && Number(r.nairaVaBalanceNgn) >= 0 ? Number(r.nairaVaBalanceNgn) : undefined
         if (vaNgn !== undefined && (byCurrency.NGN === undefined || vaNgn > byCurrency.NGN)) byCurrency.NGN = vaNgn
         if (vaNgn !== undefined && vaNgn > (fiatHeld.NGN ?? 0)) fiatHeld.NGN = vaNgn
+        // Money held in the wallet's OWN Proxim account (when it is linked to the business account) is added: its held currencies and its naira account.
+        if (own) {
+          const ownHeld = readFiatBalances(own.fiatBalances)
+          const ownVa = known(own.nairaVaBalanceNgn) && Number(own.nairaVaBalanceNgn) >= 0 ? Number(own.nairaVaBalanceNgn) : 0
+          ownHeld.NGN = Math.max(ownHeld.NGN ?? 0, ownVa)
+          for (const [code, v] of Object.entries(ownHeld)) {
+            if (!(v > 0)) continue
+            byCurrency[code] = Math.round(((byCurrency[code] ?? 0) + v) * 1e8) / 1e8
+            fiatHeld[code] = Math.round(((fiatHeld[code] ?? 0) + v) * 1e8) / 1e8
+          }
+        }
         // arcUsdc is the USDC that is on Arc now, which is what a payout, a card or a withdrawal can spend. Money still on Solana or on its way over
         // is reported apart so it is shown as arriving and never counted as spendable. If Proxim sent no Arc figure it is the total minus those two.
         const solana = Number(r.solanaSplUsdc ?? 0); const pending = Number(r.pendingBridgeUsdc ?? 0)
@@ -901,7 +918,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json({ success: true, order: out.order })
       }
       case 'onramp-order': {
-        if (!(await allow(`oo:${gid}`, 240, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
+        if (!(await allow(`oo:${gid}`, 900, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
         const order = await readAccountOnramp(str(b.id, 128), address)
         if (!order) return fail(res, 404, 'not_found', 'We could not find that order.')
         return res.status(200).json({ success: true, order })

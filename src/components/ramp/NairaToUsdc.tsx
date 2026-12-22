@@ -1,11 +1,16 @@
 /**
  * NairaToUsdc - add money with naira. Pay naira to a one-time bank account and Proxim sends the USDC to your own wallet on Arc.
- * Nothing is held at Proxim. The order is followed until the naira has arrived.
+ * Nothing is held at Proxim. The order is followed every couple of seconds, and the success screen shows the moment either Proxim
+ * says it is paid or the USDC shows up in your wallet, whichever happens first.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Loader2 } from 'lucide-react'
+import { erc20Abi } from 'viem'
+import { useReadContract } from 'wagmi'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, GREEN, BDR, SURF2, field, label, errText } from '../cards/ui'
+import { SuccessSplash } from '../ui/SuccessSplash'
 import { getToken } from '../../lib/proxim-customer'
+import { ARC_USDC } from '../../lib/ramp-fund'
 import {
   createOnrampOrder, fetchOnrampOrder, fetchOnrampStatus, isFinalOnramp, recallOnramp, rememberOnramp,
   type ProximOnrampOrder, type ProximOnrampStatus,
@@ -13,14 +18,18 @@ import {
 
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
 const PRESETS = [5000, 10000, 20000, 50000]
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`
 
-export function NairaToUsdc({ address, onPaid }: { address: string; onPaid?: () => void }) {
+export function NairaToUsdc({ address, onPaid, onActive }: { address: string; onPaid?: () => void; /** Tells the screen around it whether an order is open, so it can hide everything else. */ onActive?: (open: boolean) => void }) {
   const [status, setStatus] = useState<ProximOnrampStatus | null>(null)
   const [amount, setAmount] = useState('')
   const [order, setOrder] = useState<ProximOnrampOrder | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  /** Set once the money has arrived: what the splash shows. */
+  const [arrived, setArrived] = useState<{ usdc: number; ngn: number; rate: number } | null>(null)
   const paidRef = useRef(false)
+  const baseRef = useRef<number | null>(null)
 
   useEffect(() => { let on = true; void fetchOnrampStatus().then(s => { if (on) setStatus(s) }); return () => { on = false } }, [])
 
@@ -33,18 +42,43 @@ export function NairaToUsdc({ address, onPaid }: { address: string; onPaid?: () 
     return () => { on = false }
   }, [address])
 
-  // Follow the order until the naira arrives.
   const open = !!order && !isFinalOnramp(order.phase)
+  useEffect(() => { onActive?.(!!order) }, [order, onActive])
+
+  const finish = useCallback((o: ProximOnrampOrder, usdc: number) => {
+    if (paidRef.current) return
+    paidRef.current = true
+    rememberOnramp(address, null)
+    setArrived({ usdc, ngn: o.amountNgn, rate: o.rate })
+    onPaid?.()
+  }, [address, onPaid])
+
+  // Ask Proxim where the order stands every 2 seconds while it is open.
   useEffect(() => {
     if (!order || !open) return
     const id = setInterval(() => {
       void fetchOnrampOrder(order.id, address).then(o => {
         setOrder(o)
-        if (isFinalOnramp(o.phase)) { rememberOnramp(address, null); if (o.phase === 'paid' && !paidRef.current) { paidRef.current = true; onPaid?.() } }
+        if (o.phase === 'paid') finish(o, o.amountUsdc ?? o.estimatedUsdc)
+        else if (isFinalOnramp(o.phase)) rememberOnramp(address, null)
       }).catch(() => undefined)
-    }, 5000)
+    }, 2000)
     return () => clearInterval(id)
-  }, [order, open, address, onPaid])
+  }, [order, open, address, finish])
+
+  // Watch the wallet too: the USDC showing up is the surest sign it worked, and it can come before Proxim updates the order.
+  const { data: rawUsdc } = useReadContract({
+    address: ARC_USDC, abi: erc20Abi, functionName: 'balanceOf', args: [address as `0x${string}`], chainId: 5042,
+    query: { enabled: open && /^0x[0-9a-fA-F]{40}$/.test(address), refetchInterval: 2000 },
+  })
+  useEffect(() => {
+    if (!open || !order || rawUsdc === undefined) return
+    const now = Number(rawUsdc) / 1e6
+    if (baseRef.current === null) { baseRef.current = now; return }
+    const gained = now - baseRef.current
+    // Most of what was promised has arrived (a little less is normal: Proxim's fee).
+    if (gained > 0 && gained >= Math.max(0.05, (order.estimatedUsdc || 0) * 0.5)) finish(order, gained)
+  }, [rawUsdc, open, order, finish])
 
   const n = Number(amount) || 0
   const min = status?.minNgn ?? 1000, max = status?.maxNgn ?? 500_000
@@ -56,34 +90,55 @@ export function NairaToUsdc({ address, onPaid }: { address: string; onPaid?: () 
     try {
       const o = await createOnrampOrder(address, Math.round(n))
       paidRef.current = false
+      baseRef.current = rawUsdc !== undefined ? Number(rawUsdc) / 1e6 : null
       rememberOnramp(address, o.id)
       setOrder(o)
     } catch (e) { setError(errText(e, 'Could not start the transfer. Please try again.')) }
     setBusy(false)
-  }, [address, n])
+  }, [address, n, rawUsdc])
 
-  const reset = () => { rememberOnramp(address, null); setOrder(null); setAmount(''); setError('') }
+  const checkNow = useCallback(async () => {
+    if (!order) return
+    try {
+      const o = await fetchOnrampOrder(order.id, address)
+      setOrder(o)
+      if (o.phase === 'paid') finish(o, o.amountUsdc ?? o.estimatedUsdc)
+    } catch { /* the next automatic check tries again */ }
+  }, [order, address, finish])
+
+  const reset = () => { rememberOnramp(address, null); baseRef.current = null; setOrder(null); setArrived(null); setAmount(''); setError('') }
 
   if (status && !status.configured) return null
   // The one-time transfer belongs to the person's NAN account, so the account has to exist first.
   if (!getToken(address)) return <Card><div style={{ fontFamily: F, fontSize: 14, color: T2, lineHeight: 1.5 }}>Finish setting up your account below (payments PIN first) to add money with naira and receive USDC.</div></Card>
 
+  if (arrived) {
+    return (
+      <SuccessSplash
+        title="Money added" amount={`+$${fmt(arrived.usdc)} USDC`} detail="Your naira arrived and the USDC is in your wallet on Arc."
+        rows={[['You paid', `₦${fmt(arrived.ngn, 0)}`], ...(arrived.rate ? [['Rate', `$1 ≈ ₦${fmt(arrived.rate, 0)}`] as [string, string]] : []), ['Sent to', short(address)]]}
+        onDone={reset} doneLabel="Done"
+      />
+    )
+  }
+
   if (order) {
-    const paid = order.phase === 'paid', dead = order.phase === 'expired' || order.phase === 'failed'
+    const dead = order.phase === 'expired' || order.phase === 'failed'
+    const processing = order.phase === 'processing'
     return (
       <Card>
         <div style={{ textAlign: 'center', padding: '4px 0 12px' }}>
-          <div style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: paid ? 'rgba(16,185,129,0.12)' : dead ? 'rgba(239,68,68,0.10)' : 'rgba(22,119,255,0.10)' }}>
-            {paid ? <Check size={26} color={GREEN} /> : open ? <Loader2 size={24} color="var(--nan-blue)" style={{ animation: 'spin 1s linear infinite' }} /> : null}
+          <div style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: processing ? 'rgba(16,185,129,0.12)' : dead ? 'rgba(239,68,68,0.10)' : 'rgba(22,119,255,0.10)' }}>
+            {processing ? <Check size={26} color={GREEN} /> : open ? <Loader2 size={24} color="var(--nan-blue)" style={{ animation: 'spin 1s linear infinite' }} /> : null}
           </div>
           <div style={{ fontFamily: F, fontSize: 18, fontWeight: 700, color: TEXT }}>
-            {paid ? `${order.amountUsdc ? `$${fmt(order.amountUsdc)}` : 'Your USDC'} is in your wallet` : dead ? (order.phase === 'expired' ? 'This transfer expired' : 'This transfer failed') : `Pay ₦${fmt(order.amountNgn, 0)}`}
+            {processing ? 'Naira received' : dead ? (order.phase === 'expired' ? 'This transfer expired' : 'This transfer failed') : `Pay ₦${fmt(order.amountNgn, 0)}`}
           </div>
           <div style={{ fontFamily: F, fontSize: 13.5, color: T2, marginTop: 4 }}>
-            {paid ? 'Your naira arrived and the USDC was sent to your wallet on Arc.' : dead ? 'If you already paid, contact support with the order number below.' : 'Send exactly this amount to the account below. The USDC arrives in your wallet on Arc.'}
+            {processing ? 'Sending your USDC to your wallet…' : dead ? 'If you already paid, contact support with the order number below.' : 'Send exactly this amount to the account below. The USDC arrives in your wallet on Arc.'}
           </div>
         </div>
-        {open && (
+        {open && !processing && (
           <div style={{ borderTop: `1px solid ${BDR}`, paddingTop: 6 }}>
             <Line k="Bank" v={order.bankName} />
             <Line k="Account number" v={order.accountNumber} mono copy />
@@ -93,8 +148,14 @@ export function NairaToUsdc({ address, onPaid }: { address: string; onPaid?: () 
             {order.expiresAt && <Line k="Pay before" v={new Date(order.expiresAt).toLocaleString('en', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })} />}
           </div>
         )}
+        {open && !processing && (
+          <div style={{ marginTop: 10, fontFamily: F, fontSize: 12.5, color: order.checkFailed ? '#EF4444' : T3 }}>
+            {order.checkFailed ? 'We could not reach Proxim just now. Retrying every few seconds.' : `Proxim says: ${order.partnerStatus ? order.partnerStatus.replace(/_/g, ' ').toLowerCase() : 'waiting for your payment'}. Checked just now.`}
+          </div>
+        )}
+        {open && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => void checkNow()}>Check now</Btn></div>}
         {!open && <Line k="Order number" v={order.id} mono copy />}
-        <div style={{ marginTop: 12 }}><Btn ghost={open} onClick={reset}>{open ? 'Cancel and start again' : 'Add more money'}</Btn></div>
+        {!processing && <div style={{ marginTop: 12 }}><Btn ghost={open} onClick={reset}>{open ? 'Cancel and start again' : 'Add more money'}</Btn></div>}
       </Card>
     )
   }

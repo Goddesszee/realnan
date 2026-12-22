@@ -273,6 +273,8 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
       return fail(res, 429, 'Too many payouts started. Please wait a while and try again.')
     }
 
+    // The bank name lookup and the rate are independent, so both start now and the order waits for whichever is slower, not for both in turn.
+    const holderRead = proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: account, bankCode: institution } }).then(r => ({ r }), (e: unknown) => ({ e }))
     const rate = await payoutRate()
     if (!rate) return fail(res, 502, 'The payout rate is not available right now. Please try again.')
     // Proxim takes the amount in USDC. A naira amount is rounded UP to the cent so the receiver gets at least that much.
@@ -289,13 +291,13 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
 
     // Use the name the bank holds, never the one typed by the user
     let accountName = ''
-    try {
-      const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: account, bankCode: institution } })
-      accountName = typeof r.data.accountName === 'string' ? r.data.accountName.trim() : ''
-    } catch (e) {
+    const holder = await holderRead
+    if ('e' in holder) {
+      const e = holder.e
       if (e instanceof ProximError && (e.status === 400 || e.status === 404 || e.status === 422)) return fail(res, 422, 'We could not verify that account. Check the bank and account number.')
       return proximFail(res, e, 'Could not verify that account. Please try again.')
     }
+    accountName = typeof holder.r.data.accountName === 'string' ? holder.r.data.accountName.trim() : ''
     const typedName = String(body.accountName ?? '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 60)
     const finalName = accountName || typedName
     if (!finalName) return fail(res, 400, 'Enter the account holder name.')
