@@ -1,12 +1,16 @@
 /**
- * SendToBank - pay any Nigerian bank account from your NAN balance. One flow: bank and account, amount, PIN. Proxim takes the money from
- * your balance and pays the bank, so nothing is converted, no wallet has to sign and nothing has to be sent first.
+ * SendToBank - pay any Nigerian bank account with the USDC in your wallet on Arc. One flow: bank and account, amount, confirm in your wallet.
+ * An order gives the exact amount and the address to send it to, and Proxim pays the bank when the USDC arrives. Proxim holds no USDC for you.
+ * Naira already held in your naira account can be paid out with your PIN instead.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { erc20Abi } from 'viem'
+import { useAccount, useReadContract, useSwitchChain } from 'wagmi'
 import { AlertTriangle, Check, CircleDot, Download, Loader2, Share2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import {
-  fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
+  createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
   phaseLabel, verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
@@ -16,19 +20,29 @@ import { HeroButton, PageShell } from '../ui/PageShell'
 import { RecipientStep } from './RecipientStep'
 import { BankLogo } from './BankLogo'
 import { AccountGate } from './AccountGate'
-import { NanBalanceCard, useNanBalance } from './NanBalanceCard'
+import { useNanBalance } from './NanBalanceCard'
 import { ReceiptBrand } from '../ui/ReceiptBrand'
 import { useBankLogos } from '../../lib/bank-logos'
 import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
 import { Btn, Card, Err, field, label } from '../cards/ui'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
-import { CustomerError, payBankFromBalance, payBankFromNairaAccount } from '../../lib/proxim-customer'
+import { CustomerError, payBankFromNairaAccount } from '../../lib/proxim-customer'
+import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
+import { useCircleTransaction } from '../../hooks/useCircleTransaction'
+import type { WagmiEnv } from '../../lib/agent-exec'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
 const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 const RED = '#EF4444', GREEN = '#10B981'
 const ACTIVE_KEY = 'nan_ramp_active'
+const ARC_ID = 5042
+
+/** True for the public-network throttling errors that say nothing about whether the payment itself worked. */
+function isNetworkBusy(e: unknown): boolean {
+  const m = e instanceof Error ? e.message : String(e)
+  return /rate limit|exceeds defined limit|too many requests|HTTP request failed|rpc\./i.test(m)
+}
 
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
@@ -71,7 +85,18 @@ export function SendToBank() {
 
 function SendFlow({ address }: { address: string }) {
   const balance = useNanBalance(address)
-  const available = balance.usd ?? 0
+  // The USDC the person pays with is the USDC in their own wallet on Arc.
+  const { data: rawUsdc, refetch: refetchWallet } = useReadContract({
+    address: ARC_USDC, abi: erc20Abi, functionName: 'balanceOf', args: [address as `0x${string}`], chainId: ARC_ID,
+    query: { enabled: /^0x[0-9a-fA-F]{40}$/.test(address), refetchInterval: 10_000 },
+  })
+  const walletReady = rawUsdc !== undefined
+  const available = walletReady ? Number(rawUsdc) / 1e6 : 0
+  const { address: wagmiAddress, chainId, connector } = useAccount()
+  const { switchChainAsync } = useSwitchChain()
+  const env: WagmiEnv = useMemo(() => ({ address: wagmiAddress, chainId, connector, switchChainAsync }), [wagmiAddress, chainId, connector, switchChainAsync])
+  const circleTx = useCircleTransaction()
+  const [progress, setProgress] = useState('')
   const logoOf = useBankLogos()
   const goBack = useGoBack('cashout')
   const setActiveView = useAppStore(s => s.setActiveView)
@@ -95,8 +120,6 @@ function SendFlow({ address }: { address: string }) {
   const [quoteError, setQuoteError] = useState('')
   const [tick, setTick] = useState(0)
   const [error, setError] = useState('')
-  /** True while Proxim converts held fiat so a payment can go ahead. */
-  const [converting, setConverting] = useState(false)
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [order, setOrder] = useState<RampOrder | null>(null)
@@ -185,13 +208,11 @@ function SendFlow({ address }: { address: string }) {
     : ''
   // A little room for Proxim's fee, so a payment that cannot be covered is caught here and not at the PIN.
   const needUsd = quote ? quote.amountUsdc * 1.005 + 0.01 : 0
-  const lacks = !!quote && balance.ready && available < needUsd
-  // When the dollars on Arc fall short but held balances (fiat Proxim converts for us) cover it, the payment goes ahead with autoConvert.
-  const coverable = !fromAccount && lacks && available + balance.heldUsd >= needUsd
-  const short = fromAccount ? n > balance.heldNgn : lacks && !coverable
+  const lacks = !!quote && walletReady && available < needUsd
+  const short = fromAccount ? n > balance.heldNgn : lacks
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
   const canNext = !!bank && /^\d{10}$/.test(acct) && nameOk
-  const canReview = (fromAccount ? n > 0 : !!quote) && !outOfRange && !short && canNext && !balance.readOnly
+  const canReview = (fromAccount ? n > 0 : !!quote) && !outOfRange && !short && canNext && !(fromAccount && balance.readOnly)
 
   const review = (now: number) => {
     if (!canReview || (!fromAccount && !quote)) return
@@ -213,38 +234,62 @@ function SendFlow({ address }: { address: string }) {
     if (!order || payingRef.current) return
     payingRef.current = true
     setError(''); setBusy(true); setStage('paying')
+
+    // Naira held in the person's own naira account: paid by Proxim with the PIN.
+    if (order.network === 'ngn') {
+      try {
+        const o = await payBankFromNairaAccount<RampOrder>(address, { institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined, amountNgn: Math.round(parseFloat(order.naira)), pin, attemptId: attemptRef.current })
+        try { sessionStorage.setItem(ACTIVE_KEY, o.id) } catch { /* ignore */ }
+        // The balance drops on screen right away; the reads that follow confirm it.
+        balance.debit({ ngn: parseFloat(o.naira) || 0 })
+        setPin(''); balance.reload()
+        setOrder(o); setStage('tracking')
+      } catch (e) {
+        setPin('')
+        // A reply from the server (wrong PIN, empty balance, limits) means nothing was paid: the next try gets a fresh reference.
+        // No reply or a timeout keeps the same one, so a retry can never pay twice.
+        if (e instanceof CustomerError && e.code && !/timeout|unreachable/i.test(e.code)) attemptRef.current = newAttemptId()
+        setError(e instanceof Error ? e.message : 'The payment did not go through.'); setStage('review')
+      } finally { payingRef.current = false; setBusy(false) }
+      return
+    }
+
+    // USDC from the person's wallet on Arc: make the order, then send exactly what it asks for to the address it gives.
+    let created: RampOrder | null = null
     try {
-      const common = () => ({ institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined, amountNgn: Math.round(parseFloat(order.naira)), pin, attemptId: attemptRef.current })
-      let o: RampOrder | undefined
-      // Held fiat can still be converting (Proxim answers "bridge_settling" and nothing is sent). Wait the time it names and try again with a fresh reference, a few times.
-      for (let i = 0; !o; i++) {
-        try {
-          o = order.network === 'ngn' ? await payBankFromNairaAccount<RampOrder>(address, common()) : await payBankFromBalance<RampOrder>(address, { ...common(), ...(coverable ? { autoConvert: true } : {}) })
-        } catch (e) {
-          if (!(e instanceof CustomerError && e.code === 'bridge_settling' && i < 3)) throw e
-          setConverting(true)
-          await new Promise(r => setTimeout(r, Math.min(60, Math.max(5, e.retryAfterSeconds ?? 20)) * 1000))
-          attemptRef.current = newAttemptId()
-        }
-      }
-      setConverting(false)
-      try { sessionStorage.setItem(ACTIVE_KEY, o.id) } catch { /* ignore */ }
-      // The activity list is in dollars. Naira paid from the naira account is not a dollar movement, so it is left out (History still lists it).
-      if (o.network !== 'ngn') useAppStore.getState().addActivity({
-        type: 'sent', description: `Naira payout to ${o.accountName}`, amount: parseFloat(o.amountUsdc) || quote?.amountUsdc || 0, sign: '-',
-        status: 'confirmed', counterparty: `${o.bankName} ••${o.accountLast4}`,
+      setProgress('Preparing your payment…')
+      created = await createRampOrder({
+        address, institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined,
+        ...(mode === 'ngn' ? { amountNgn: Math.round(parseFloat(order.naira)) } : { amountUsdc: parseFloat(order.amountUsdc) }),
       })
-      // The balance drops on screen right away; the reads that follow confirm it.
-      if (o.network === 'ngn') balance.debit({ ngn: parseFloat(o.naira) || 0 }); else balance.debit({ usd: parseFloat(o.amountUsdc) || 0 })
-      setPin(''); balance.reload()
-      setOrder(o); setStage('tracking')
+      const toSend = parseFloat(created.amountToTransfer)
+      if (!(toSend > 0) || toSend > available) throw new Error('Your wallet does not hold enough USDC on Arc for this payment.')
+      try { sessionStorage.setItem(ACTIVE_KEY, created.id) } catch { /* ignore */ }
+      const tx = await sendUsdcOnArc({
+        to: created.receiveAddress, amount: formatUsdc(toSend), env, notify: setProgress, source: 'main',
+        sendFromPinWallet: async (to, amount) => {
+          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount, tokenAddress: ARC_USDC, blockchain: 'ARC' })
+          if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
+          return hash
+        },
+      })
+      useAppStore.getState().addActivity({
+        type: 'sent', description: `Naira payout to ${created.accountName}`, amount: parseFloat(created.amountUsdc) || toSend, sign: '-',
+        status: 'confirmed', counterparty: `${created.bankName} ••${created.accountLast4}`, txHash: tx || undefined,
+      })
+      void refetchWallet()
+      setOrder(created); setStage('tracking')
     } catch (e) {
-      setPin(''); setConverting(false)
-      // A reply from the server (wrong PIN, empty balance, limits) means nothing was paid: the next try gets a fresh reference.
-      // No reply or a timeout keeps the same one, so a retry can never pay twice.
-      if (e instanceof CustomerError && e.code && !/timeout|unreachable/i.test(e.code)) attemptRef.current = newAttemptId()
-      setError(e instanceof Error ? e.message : 'The payment did not go through.'); setStage('review')
-    } finally { payingRef.current = false; setBusy(false) }
+      // A throttled network check can fire after the USDC was already sent. Do not offer a second payment: follow the order instead.
+      if (created && isNetworkBusy(e)) {
+        toast.message('The network was busy, so we could not confirm the send. We are checking with the payout partner. Do not pay again.')
+        setOrder(created); setStage('tracking')
+      } else {
+        try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }
+        const m = e instanceof Error ? e.message : 'The payment did not go through.'
+        setError(/reject|denied|cancel/i.test(m) ? 'You cancelled the payment. Nothing was sent.' : m); setStage('review')
+      }
+    } finally { payingRef.current = false; setBusy(false); setProgress('') }
   }
 
   const reset = () => {
@@ -260,7 +305,7 @@ function SendFlow({ address }: { address: string }) {
     const done = order.phase === 'paid'
     const bad = order.phase === 'refunded' || order.phase === 'expired' || order.phase === 'refunding' || order.phase === 'failed'
     const steps = [
-      { t: order.network === 'ngn' ? 'Taken from your naira account' : 'Taken from your NAN balance', on: true },
+      { t: order.network === 'ngn' ? 'Taken from your naira account' : 'USDC sent from your wallet', on: true },
       { t: 'Received by our payout partner', on: order.phase !== 'awaiting_deposit' },
       { t: 'Bank account paid', on: done },
     ]
@@ -305,8 +350,7 @@ function SendFlow({ address }: { address: string }) {
       <div>
         {order.network === 'ngn'
           ? <Card><div style={label}>Paying from</div><div style={{ fontSize: 22, fontWeight: 700, color: TEXT }}>Naira account</div><div style={{ fontSize: 13, color: T2, marginTop: 2 }}>₦{fmt(balance.heldNgn, 0)} held</div></Card>
-          : <NanBalanceCard balance={balance} title="Paying from" />}
-        {coverable && <div style={{ fontSize: 13, color: T2, margin: '-4px 2px 12px' }}>Your NAN balance is short for this, so part of it comes from your held balances. Proxim converts them first, which takes a few seconds.</div>}
+          : null}
         <Card>
           <div style={label}>Review</div>
           <Row k="They receive" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
@@ -320,10 +364,11 @@ function SendFlow({ address }: { address: string }) {
               <Row k="Rate" v={`$1 ≈ ₦${fmt(parseFloat(order.rate), 0)}`} />
             </>}
         </Card>
-        {stage === 'review' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}
+        {stage === 'review' && order.network === 'ngn' && <Card><PinInput value={pin} onChange={setPin} label="Enter your PIN to pay" autoFocus /></Card>}
+        {stage === 'review' && order.network !== 'ngn' && <div style={{ fontSize: 13, color: T2, margin: '0 2px 12px' }}>You confirm the payment in your wallet. USDC is taken from your wallet on Arc.</div>}
         {error && <Err text={error} />}
-        {stage === 'paying' && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{converting ? 'Converting your funds, then paying the bank…' : 'Paying the bank…'}</div>}
-        <Btn onClick={() => void pay()} disabled={busy || stage === 'paying' || pin.length !== PIN_LENGTH}>{stage === 'paying' ? 'Paying…' : `Pay ₦${fmt(parseFloat(order.naira), 0)}`}</Btn>
+        {stage === 'paying' && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 14 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{progress || 'Paying the bank…'}</div>}
+        <Btn onClick={() => void pay()} disabled={busy || stage === 'paying' || (order.network === 'ngn' && pin.length !== PIN_LENGTH)}>{stage === 'paying' ? 'Paying…' : `Pay ₦${fmt(parseFloat(order.naira), 0)}`}</Btn>
         <div style={{ height: 10 }} />
         <Btn ghost onClick={() => setStage('amount')} disabled={stage === 'paying'}>Back</Btn>
       </div>
@@ -366,7 +411,7 @@ function SendFlow({ address }: { address: string }) {
             <Card>
               <div style={label}>Pay from</div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                {([['balance', 'NAN balance', balance.ready ? (balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`) : '…'], ['account', 'Naira account', `₦${fmt(balance.heldNgn, 0)}`]] as const).map(([id, name, held]) => (
+                {([['balance', 'Wallet (USDC)', walletReady ? (balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`) : '…'], ['account', 'Naira account', `₦${fmt(balance.heldNgn, 0)}`]] as const).map(([id, name, held]) => (
                   <button key={id} onClick={() => { setSource(id); if (id === 'account') { setMode('ngn'); setAmount('') } }} aria-pressed={source === id}
                     style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer', fontFamily: F, border: `1px solid ${source === id ? BLUE : BDR}`, background: source === id ? 'rgba(22,119,255,0.10)' : 'transparent' }}>
                     <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: TEXT }}>{name}</span>
@@ -380,7 +425,7 @@ function SendFlow({ address }: { address: string }) {
           <Card>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
               <div style={label}>{mode === 'ngn' ? 'They receive (naira)' : 'You send (USD)'}</div>
-              <div style={{ fontSize: 12.5, color: T3, whiteSpace: 'nowrap' }}>Balance: <b style={{ color: TEXT }}>{fromAccount ? `₦${fmt(balance.heldNgn, 0)}` : !balance.ready ? '…' : mode === 'ngn' && balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`}</b></div>
+              <div style={{ fontSize: 12.5, color: T3, whiteSpace: 'nowrap' }}>Balance: <b style={{ color: TEXT }}>{fromAccount ? `₦${fmt(balance.heldNgn, 0)}` : !walletReady ? '…' : mode === 'ngn' && balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`}</b></div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0" aria-label="Amount"
@@ -408,8 +453,8 @@ function SendFlow({ address }: { address: string }) {
             {outOfRange && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>{outOfRange}</div>}
             {!outOfRange && short && (
               <div style={{ marginTop: 10 }}>
-                <div style={{ fontSize: 13, color: RED, marginBottom: 8 }}>{fromAccount ? 'Your naira account does not hold enough for this amount.' : 'Your NAN balance is not enough for this amount.'}</div>
-                {!fromAccount && <Btn ghost onClick={() => setActiveView('naira-in')}>Add money</Btn>}
+                <div style={{ fontSize: 13, color: RED, marginBottom: 8 }}>{fromAccount ? 'Your naira account does not hold enough for this amount.' : 'Your wallet does not hold enough USDC on Arc for this amount.'}</div>
+                {!fromAccount && <Btn ghost onClick={() => setActiveView('receive')}>Add USDC to your wallet</Btn>}
               </div>
             )}
           </Card>

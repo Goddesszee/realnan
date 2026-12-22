@@ -122,20 +122,16 @@ export function HomePage() {
   const localCcy  = useDisplayCurrency()
   const ngnPerUsd = useFxRate('NGN')
 
-  // What the bank accounts hold. Each account's own figure is used when Proxim reports it; otherwise the dollar bank balance stands in for naira.
+  // What the bank accounts hold, in each account's own currency.
   const eurPerUsd = useFxRate('EUR'), gbpPerUsd = useFxRate('GBP'), cadPerUsd = useFxRate('CAD'), aedPerUsd = useFxRate('AED')
   const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd])
   const heldUsd = Object.entries(prox.held).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
-  const nairaBalance = prox.held.NGN ?? (prox.balanceUsd !== null && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined)
-  const eurcUsd = eurPerUsd ? prox.balanceEurc / eurPerUsd : 0
-  // Money Proxim reports as held in a currency sits apart from the on-chain dollars, so the two add up. Without that report, the held figures
-  // may only mirror the dollars, so the larger of the two is used and nothing is counted twice.
+  const nairaBalance = prox.held.NGN
+  // Money held in each currency, in dollars.
   const fiatUsd = Object.entries(prox.fiatHeld).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
-  const proximTotal = prox.portfolio?.totalUsd
-  const heldParts = (prox.balanceUsd ?? 0) + eurcUsd + fiatUsd
-  // Proxim's own total is trusted, but never allowed to fall below what the held currencies add up to, so held fiat cannot be hidden by a low or stale total.
-  const bankUsd = typeof proximTotal === 'number' && Number.isFinite(proximTotal) ? Math.max(proximTotal + eurcUsd, Object.keys(prox.fiatHeld).length > 0 ? heldParts : 0) : Object.keys(prox.fiatHeld).length > 0 ? heldParts : Math.max((prox.balanceUsd ?? 0) + eurcUsd, heldUsd)
-  // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else (naira) the dollar balance in naira.
+  // The bank total is the money held in the fiat accounts only. USDC and EURC are shown from the wallet, never from the partner's balance.
+  const bankUsd = Object.keys(prox.fiatHeld).length > 0 ? fiatUsd : heldUsd
+  // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else nothing.
   const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
 
   const walletUsdNum = Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
@@ -373,10 +369,6 @@ export function HomePage() {
             stables={[
               { symbol: 'USDC', name: 'USD Coin', amount: portfolio.byToken.USDC.quantity, prefix: '$' },
               { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
-              { symbol: 'USDT', name: 'Tether', amount: portfolio.byToken.USDT.quantity, prefix: '$' },
-              // Dollars and euros held in the NAN (Proxim) balance, where bank deposits settle. Shown apart from the wallet so nothing is counted twice.
-              ...((prox.balanceUsd ?? 0) > 0 ? [{ symbol: 'USDC', name: 'NAN balance', amount: fmt2(prox.balanceUsd ?? 0), prefix: '$', sub: 'NAN balance · bank deposits land here' }] : []),
-              ...(prox.balanceEurc > 0 ? [{ symbol: 'EURC', name: 'NAN balance', amount: fmt2(prox.balanceEurc), prefix: '€', sub: 'NAN balance' }] : []),
             ]}
             nairaBalance={nairaBalance}
             balanceFailed={prox.balanceFailed}

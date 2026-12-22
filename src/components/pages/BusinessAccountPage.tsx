@@ -11,17 +11,15 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { themeVars } from '../../lib/theme-vars'
 import { payerAddress } from '../../lib/ramp-fund'
-import { setKind, type AccountKind } from '../../lib/proxim-customer'
+import { setKind } from '../../lib/proxim-customer'
 import { useCustomer } from '../cards/useCustomer'
 import { GlobalAccounts } from '../cards/GlobalAccounts'
-import { MoveMoney } from '../cards/MoveMoney'
 import { Setup } from '../cards/Setup'
-import { NanBalanceCard, useNanBalance } from '../ramp/NanBalanceCard'
-import { Card, Err, F, T2, T3, TEXT, BLUE, BDR, label } from '../cards/ui'
+import { useNanBalance } from '../ramp/NanBalanceCard'
+import { Card, Err, F, T2, T3, TEXT, label } from '../cards/ui'
 
 function Body({ address }: { address: string }) {
   const { state, offReason, error, ready, reload } = useCustomer()
-  const [from, setFrom] = useState<AccountKind>('business')
   const balance = useNanBalance(address)
 
   const note = (text: string) => <div style={{ fontFamily: F, fontSize: 14, color: T2, margin: '0 2px 12px', lineHeight: 1.5 }}>{text}</div>
@@ -49,23 +47,9 @@ function Body({ address }: { address: string }) {
 
   return (
     <>
-      <NanBalanceCard balance={balance} />
-
       <div style={{ ...label, margin: '4px 2px 8px' }}>Company check and bank accounts</div>
       <GlobalAccounts address={address} onChanged={balance.reload} />
 
-      <div style={{ ...label, margin: '18px 2px 8px' }}>Move money between your accounts</div>
-      <Card>
-        <div role="tablist" aria-label="Direction" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
-          {([['business', 'Business to personal'], ['personal', 'Personal to business']] as const).map(([id, text]) => (
-            <button key={id} role="tab" aria-selected={from === id} onClick={() => setFrom(id)}
-              style={{ height: 40, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 700, border: `1px solid ${from === id ? BLUE : BDR}`, background: from === id ? 'rgba(22,119,255,0.10)' : 'transparent', color: from === id ? BLUE : T2 }}>
-              {text}
-            </button>
-          ))}
-        </div>
-        <MoveMoney key={from} address={address} kind={from} onDone={balance.reload} />
-      </Card>
     </>
   )
 }

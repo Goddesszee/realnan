@@ -11,8 +11,6 @@ import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain, useAcco
 import { erc20Abi, isAddress } from 'viem'
 import { RecipientModeTabs, type RecipientMode } from '../ui/RecipientModeTabs'
 import { SendAbroadPage } from './SendAbroadPage'
-import { NetworksPage } from './NetworksPage'
-import { SendNetworkPicker } from './SendNetworkPicker'
 import { setBackOverride } from '../../lib/back-override'
 import { toast } from 'sonner'
 import { Card } from '../ui/Card'
@@ -48,7 +46,7 @@ type SendToken = typeof SEND_TOKENS[number]
 const SEND_TO_OPTIONS: { id: RecipientMode; title: string; subtitle: string; Icon: typeof AtSign }[] = [
   { id: 'bank', title: 'Bank account', subtitle: 'Pay a bank account in any currency', Icon: Landmark },
   { id: 'name', title: 'NAN name', subtitle: 'Send to anyone by their @name', Icon: AtSign },
-  { id: 'address', title: 'Crypto address', subtitle: 'Send to a wallet on Arc, Base, Solana and more', Icon: Wallet },
+  { id: 'address', title: 'Crypto address', subtitle: 'Send USDC or EURC to a wallet on Arc', Icon: Wallet },
 ]
 
 // ── QR Scanner Modal ──────────────────────────────────────────────────────────
@@ -182,7 +180,7 @@ function useTokenBalance(tokenAddress: `0x${string}`, decimals: number, address:
   })
   const rawNum = rawBalance !== undefined ? Number(rawBalance) / 10 ** decimals : 0
   const balance = rawBalance !== undefined ? (Number(rawBalance) / 10 ** decimals).toFixed(2) : null
-  return { balance, rawNum, isLoading, refetch }
+  return { balance, rawNum, isLoading, refetch, loaded: rawBalance !== undefined }
 }
 
 function useWalletBalance(address: string) {
@@ -546,10 +544,7 @@ function SendFlow({
   const [amountError, setAmountError] = useState('')
   const [resolvedName, setResolvedName] = useState<string | null>(null)
   const [showQRScan, setShowQRScan] = useState(false)
-  /** Which network a crypto address is on. Arc is sent from the main wallet; any other goes through the payments account. */
-  const [net, setNet] = useState('Arc')
   const [mode, setMode] = useState<RecipientMode>(() => (initPrefill?.to?.startsWith('0x') ? 'address' : 'name'))
-  const viaOther = mode === 'address' && net !== 'Arc'
   const { lookup, resolving: nameResolving } = useNanName()
 
   const onRecipientInput = (raw: string) => {
@@ -577,7 +572,7 @@ function SendFlow({
   React.useEffect(() => { noteRef.current = note }, [note])
 
   const { switchChain } = useSwitchChain()
-  const { rawNum } = useTokenBalance(selectedToken.address, selectedToken.decimals, _address)
+  const { rawNum, loaded: balanceLoaded, refetch: refetchBalance } = useTokenBalance(selectedToken.address, selectedToken.decimals, _address)
   const { writeContract, data: txHash, isPending, error: writeError, reset } = useWriteContract()
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash, pollingInterval: 1000 })
   const isWrongChain = chainId !== undefined && chainId !== ARC_ID
@@ -684,6 +679,7 @@ function SendFlow({
   const validateAmount = () => {
     const n = parseFloat(amount)
     if (!amount || isNaN(n) || n <= 0) { setAmountError('Enter a valid amount'); return false }
+    if (!balanceLoaded) { void refetchBalance(); setAmountError('Could not read your wallet balance. Check your connection and try again.'); return false }
     if (n > rawNum) { setAmountError(`Insufficient balance. You have ${formatUSDC(rawNum)} ${selectedToken.symbol}`); return false }
     setAmountError('')
     return true
@@ -965,15 +961,13 @@ function SendFlow({
               </label>
               <RecipientModeTabs mode={mode} onChange={changeMode} />
               {mode === 'bank' && <SendAbroadPage />}
-              {mode === 'address' && <div style={{ marginTop: 14 }}><SendNetworkPicker value={net} onChange={setNet} /></div>}
-              {viaOther && <NetworksPage mode="withdraw" fixedChain={net} key={net} />}
               {showQRScan && (
                 <QRScanModal
                   onScan={addr => { scanned(addr); setRecipient(addr); setResolvedName(null); setRecipientError(''); setShowQRScan(false); setAutoAdvance(true) }}
                   onClose={() => setShowQRScan(false)}
                 />
               )}
-              {mode !== 'bank' && !viaOther && (<>
+              {mode !== 'bank' && (<>
               <div style={{ position: 'relative' }}>
                 <input
                   type="text"
@@ -1207,11 +1201,8 @@ function SendFlow({
           )}
 
           {/* Recipient */}
-          {mode === 'address' && <SendNetworkPicker value={net} onChange={setNet} />}
           {mode === 'bank' ? (
             <SendAbroadPage />
-          ) : viaOther ? (
-            <NetworksPage mode="withdraw" fixedChain={net} key={net} />
           ) : (<>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Recipient</div>
           <div style={{ position: 'relative' }}>

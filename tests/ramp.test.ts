@@ -72,11 +72,27 @@ const seed = (o: Record<string, unknown>) => {
   store.set('proxim:payout:offramp_1', JSON.stringify(order)); lists.set(`proxim:payout:wallet:${ME.toLowerCase()}`, ['offramp_1'])
 }
 
-describe('the retired open payout route', () => {
-  test('no longer returns a funding address: payouts are paid from the NAN balance', async () => {
-    const r = await call({ action: 'create' }, { address: ME, institution: '058', accountIdentifier: '0123456789', amountUsdc: 20 })
-    expect(r.code).toBe(410)
-    expect(upstream.some(u => u.url.endsWith('/offramp/bank-transfer'))).toBe(false)
+describe('a payout paid from the wallet', () => {
+  const body = { address: ME, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountUsdc: 20 }
+  test('creates an order with no userId, so Proxim debits nobody and gives a funding address', async () => {
+    const r = await call({ action: 'create' }, body)
+    expect(r.code).toBe(200)
+    expect(r.body?.order?.receiveAddress).toBe(REAL_FUNDING)
+    expect(r.body?.order?.phase).toBe('awaiting_deposit')
+    expect(Number(r.body?.order?.amountToTransfer)).toBe(20)
+    const sent = upstream.find(u => u.url.endsWith('/offramp/bank-transfer'))
+    expect(sent?.body).not.toHaveProperty('userId')
+    expect(sent?.body).not.toHaveProperty('pin')
+  })
+  test('refuses an order that did not come back as awaiting funding, or that points at a burn address', async () => {
+    funding = { ...funding, mode: 'executed' }
+    expect((await call({ action: 'create' }, body)).code).toBe(502)
+    funding = { success: true, mode: 'awaiting_funding', orderId: 'offramp_2', fundingAddress: '0x000000000000000000000000000000000000dEaD', fundingChain: 'ARC', fundingAmountUsdc: 20 }
+    expect((await call({ action: 'create' }, body)).code).toBe(502)
+  })
+  test('refuses to ask the wallet for more than the person agreed to', async () => {
+    funding = { ...funding, fundingAmountUsdc: 25 }
+    expect((await call({ action: 'create' }, body)).code).toBe(502)
   })
 })
 
