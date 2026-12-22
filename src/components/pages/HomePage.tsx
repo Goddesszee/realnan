@@ -124,7 +124,7 @@ export function HomePage() {
 
   // What the bank accounts hold. Each account's own figure is used when Proxim reports it; otherwise the dollar bank balance stands in for naira.
   const eurPerUsd = useFxRate('EUR'), gbpPerUsd = useFxRate('GBP'), cadPerUsd = useFxRate('CAD'), aedPerUsd = useFxRate('AED')
-  const perUsd: Record<string, number | undefined> = { USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd }
+  const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, NGN: ngnPerUsd, EUR: eurPerUsd, GBP: gbpPerUsd, CAD: cadPerUsd, AED: aedPerUsd }), [ngnPerUsd, eurPerUsd, gbpPerUsd, cadPerUsd, aedPerUsd])
   const heldUsd = Object.entries(prox.held).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   const nairaBalance = prox.held.NGN ?? (prox.balanceUsd !== null && ngnPerUsd ? prox.balanceUsd * ngnPerUsd : undefined)
   // The dollar bank balance and the per-account figures describe the same money, so the larger one counts, never both added.
@@ -173,6 +173,21 @@ export function HomePage() {
 
   const addMoney = () => setAddMoneyOpen(true)
 
+  const onBank = bank !== 'wallet'
+  // Deposits and payments on the bank accounts, shaped like wallet activity so History and the Financial overview can show them.
+  // `amount` is the dollar value (for the unified view); `fiat` keeps the amount in the account's own currency.
+  const bankItems = useMemo<ActivityItem[]>(() => prox.transactions.map(t => {
+    const rate = perUsd[t.code]
+    return {
+      id: `bank_${t.id}`, type: t.kind === 'credit' ? 'received' : 'sent', description: t.note || 'Bank transfer',
+      amount: rate ? t.amount / rate : 0, sign: t.kind === 'credit' ? '+' : '-', timestamp: new Date(t.at),
+      status: /complet|success|settled|paid/.test(t.status) ? 'confirmed' : /fail|declin|reject|cancel|revers/.test(t.status) ? 'failed' : 'pending',
+      counterparty: t.from || undefined, chain: `${t.code} bank account`, fiat: { code: t.code, amount: t.amount },
+    }
+  }), [prox.transactions, perUsd])
+  // A bank tab lists only that account's activity; Unified lists the wallet and every bank account together.
+  const source = useMemo(() => onBank ? bankItems.filter(i => i.fiat?.code === bank) : [...activity, ...bankItems], [onBank, bank, bankItems, activity])
+
   // Income and expenditure from this wallet's confirmed activity: the last 7 days, or the current calendar month.
   // Swaps and bridges only convert money, and a '-' payment request is not spending, so they are left out.
   const eurUsd = portfolio.eurUsdRate
@@ -191,12 +206,12 @@ export function HomePage() {
     const sum = (inRange: (d: Date) => boolean) => {
       let income = 0, expenditure = 0
       const from = new Map<string, Top>(), to = new Map<string, Top>()
-      for (const i of activity) {
+      for (const i of source) {
         if (!inRange(new Date(i.timestamp))) continue
         if (i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge') continue
         // Everything is summed in dollars. EURC is converted at the current euro rate; with no rate it is left out, never guessed.
         const raw = Math.abs(Number(i.amount)) || 0
-        const amt = activityToken(i) === 'EURC' ? raw * eurUsd : raw
+        const amt = onBank && i.fiat ? i.fiat.amount : activityToken(i) === 'EURC' ? raw * eurUsd : raw
         if (!amt) continue
         const who = typeof i.counterparty === 'string' ? i.counterparty.trim() : ''
         if (i.sign === '+') { income += amt; if (who) bump(from, who, amt) }
@@ -209,10 +224,11 @@ export function HomePage() {
       week:  { ...sum(d => d.getTime() >= weekStart), label: `${short(weekStart)} – ${short(now)}` },
       month: { ...sum(d => d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()), label: now.toLocaleDateString('en', { month: 'long' }) },
     }
-  }, [activity, eurUsd])
+  }, [source, eurUsd, onBank])
 
   // Same display currency as the balance: converted with the live rate when one is set, otherwise USD.
   const money = (usd: number) => {
+    if (onBank) return `${currencySymbol(bank) || `${bank} `}${usd.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
     const local = totalLocalNumber ? localCcy.localNumber(usd) : null
     return local
       ? `${currencySymbol(localCcy.code)}${local}`
@@ -226,21 +242,22 @@ export function HomePage() {
   ]
   // History uses the same currency as the balance above it, so nothing has to be converted in your head.
   const fmtTx = (i: ActivityItem) => {
+    // A bank payment is shown in its own currency.
+    if (i.fiat) return `${i.sign === '+' ? '+' : '−'}${currencySymbol(i.fiat.code) || `${i.fiat.code} `}${i.fiat.amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
     const raw = Math.abs(Number(i.amount))
     if (!totalLocalNumber || !Number.isFinite(raw)) return formatAmount(i)
     const local = localCcy.localNumber(activityToken(i) === 'EURC' ? raw * eurUsd : raw)
     return local ? `${i.sign === '+' ? '+' : '−'}${currencySymbol(localCcy.code)}${local}` : formatAmount(i)
   }
   const recent = useMemo(
-    () => [...activity].sort((x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime()),
-    [activity],
+    () => [...source].sort((x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime()),
+    [source],
   )
   const shownCode = totalLocalNumber ? localCcy.code : 'USD'
 
   const positionsFor = (sym: 'USDC' | 'EURC' | 'USDT') =>
     portfolio.networks.flatMap(n => n.positions.filter(p => p.symbol === sym))
 
-  const onBank = bank !== 'wallet'
   const bankAcct = onBank ? banks[bank] : undefined
   const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   // A bank tab shows that currency's balance, or zero when there is nothing yet. Account numbers live under Add money, Bank transfer.
@@ -272,7 +289,6 @@ export function HomePage() {
         strip={strip}
         stripSel={bank}
         onStrip={setBank}
-        hideActions={onBank}
         formatTx={fmtTx}
         received={current.income}
         spent={current.expenditure}

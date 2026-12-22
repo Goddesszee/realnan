@@ -364,16 +364,27 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // is 4,900.00). The statement carries any earlier balance forward, so its closing figure is the balance now.
         const codes = [...new Set((acc?.global ?? []).filter(a => !/pend/i.test(String(a.status ?? ''))).map(a => String(a.currency)))].filter(c => /^[A-Z]{3}$/.test(c)).slice(0, 8)
         const today = new Date()
+        type StTx = { transaction_id?: string; date?: string; type?: string; description?: string; counterparty?: Record<string, unknown>; amount?: number; fee?: number; status?: string }
+        const transactions: Array<{ id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string }> = []
         await Promise.all(codes.map(async code => {
-          const st = await get<{ statement?: { balances?: { closing_balance?: number } } }>(`/global/accounts/${gid}/statements?currency=${code}&year=${today.getUTCFullYear()}&month=${today.getUTCMonth() + 1}`).catch(() => null)
+          const st = await get<{ statement?: { balances?: { closing_balance?: number }; transactions?: StTx[] } }>(`/global/accounts/${gid}/statements?currency=${code}&year=${today.getUTCFullYear()}&month=${today.getUTCMonth() + 1}`).catch(() => null)
           const v = Number(st?.statement?.balances?.closing_balance)
           if (st && Number.isFinite(v)) byCurrency[code] = v / 100
+          // The same statement lists every deposit and payment, shown in History and the Financial overview.
+          for (const t of st?.statement?.transactions ?? []) {
+            const at = typeof t.date === 'string' ? t.date : ''
+            const cp = isObj(t.counterparty) ? t.counterparty : {}
+            const from = ['name', 'account_name', 'account_holder', 'sender_name', 'full_name', 'holder_name', 'bank_name'].map(k => cp[k]).find((x): x is string => typeof x === 'string' && x.trim().length > 0) ?? ''
+            if (!at || !Number.isFinite(Number(t.amount))) continue
+            transactions.push({ id: String(t.transaction_id ?? `${code}_${at}`), code, at, kind: String(t.type).toLowerCase() === 'debit' ? 'debit' : 'credit', amount: Number(t.amount) / 100, fee: Number(t.fee ?? 0) / 100, status: String(t.status ?? 'completed').toLowerCase(), note: typeof t.description === 'string' ? t.description.slice(0, 80) : '', from: from.slice(0, 60) })
+          }
         }))
+        transactions.sort((a, b) => b.at.localeCompare(a.at))
         // The dedicated naira account's own figure is used only when no statement gave one, so one account is never counted twice.
         if (byCurrency.NGN === undefined && typeof acc?.naira?.balanceNgn === 'number') byCurrency.NGN = acc.naira.balanceNgn
         // Every dollar Proxim lists for the account: the reported total, or the parts added up if that is larger. Euro coin is sent apart.
         const usdc = Math.max(Number(r.totalUsdc ?? 0), Number(r.arcUsdc ?? 0) + Number(r.solanaSplUsdc ?? 0) + Number(r.pendingBridgeUsdc ?? 0))
-        return res.status(200).json({ success: true, arcUsdc: usdc, eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency })
+        return res.status(200).json({ success: true, arcUsdc: usdc, eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, transactions: transactions.slice(0, 100) })
       }
 
       // naira: identity (BVN / NIN) and the dedicated account

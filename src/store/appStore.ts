@@ -80,6 +80,8 @@ export interface ActivityItem {
   token?: 'USDC' | 'EURC'
   /** Chain name for explorer URL routing (e.g. "Arc", "Base Sepolia") */
   chain?: string
+  /** A bank account payment: the amount in that account's own currency (amount is its dollar value). */
+  fiat?: { code: string; amount: number }
 }
 
 export interface AgentPermissions {
