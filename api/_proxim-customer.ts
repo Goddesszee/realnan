@@ -340,7 +340,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json({ success: true, arcAddress: c.arc, environment: proximEnvironment() })
       }
       case 'balance': {
-        const r = await get<{ totalUsdc?: number; arcUsdc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number }>(`/wallets/${uid}/balance`)
+        // Read the account the deposits actually land in: for a wallet using the owner's business account (accounts pulled from it), that is the
+        // business account, the same one cards and payouts already use. Reading the wallet's own empty account here showed zero.
+        const r = await get<{ totalUsdc?: number; arcUsdc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number }>(`/wallets/${gid}/balance`)
         return res.status(200).json({ success: true, arcUsdc: Number(r.arcUsdc ?? r.totalUsdc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0) })
       }
 
