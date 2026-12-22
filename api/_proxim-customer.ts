@@ -442,7 +442,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (last instanceof ProximError && last.status === 404 && /customer not found/i.test(last.message)) {
           try {
             const kyc = await get<{ status?: string }>(`/global/kyc/${uid}`)
-            if (/approved|verified|active/i.test(String(kyc.status ?? ''))) return res.status(200).json(await post('/global/accounts', { userId: uid, currency: 'NGN' }))
+            if (/approved|verified|active/i.test(String(kyc.status ?? ''))) {
+              // Proxim says never to give one person two NGN accounts: if one already exists, return it instead of opening another.
+              const have = await get<{ accounts?: Array<{ currency?: unknown }> }>(`/global/accounts/${uid}`).catch(() => ({ accounts: [] as Array<{ currency?: unknown }> }))
+              if ((have.accounts ?? []).some(a => String(a.currency).toUpperCase() === 'NGN')) return res.status(200).json({ success: true, accounts: have.accounts })
+              return res.status(200).json(await post('/global/accounts', { userId: uid, currency: 'NGN' }))
+            }
           } catch { /* fall through to the original message */ }
           // Still no account: say so plainly. The other currencies do not depend on this.
           console.warn(`[proxim-customer] naira account not created: ${(last as ProximError).message.slice(0, 200)}`)
@@ -652,13 +657,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(await post('/global/cards/quote', { userId: gid, action: act, cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount }))
       }
       case 'card-issue': {
-        const pin = str(b.pin, 12), amount = Number(b.amountUsd)
+        const pin = str(b.pin, 12), amount = Number(b.amountUsd), attempt = str(b.attemptId, 64)
         if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
         if (!(amount >= 1) || amount > 10_000) return fail(res, 400, 'bad_request', 'The smallest amount is $1.')
         if (!(await allow(`ci:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         const cardName = str(b.cardName, 40).replace(/[^\w .'-]/g, '')
-        // A fresh key per tap is fine: a card is only made once Proxim has debited the wallet, and the screen locks the button while it waits.
-        return res.status(200).json(await post('/global/cards/issue', { userId: gid, pin, cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, `card_nan_${gid}_${crypto.randomUUID()}`))
+        // One key per attempt (sent by the screen): a retry after a timeout replays the first request instead of making a second card.
+        return res.status(200).json(await post('/global/cards/issue', { userId: gid, pin, cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`))
       }
     }
 
@@ -671,10 +676,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     }
     switch (action) {
       case 'card-topup': {
-        const pin = str(b.pin, 12), amount = Number(b.amountUsd)
+        const pin = str(b.pin, 12), amount = Number(b.amountUsd), attempt = str(b.attemptId, 64)
         if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
         if (!(amount > 0) || amount > 10_000) return fail(res, 400, 'bad_request', 'Enter an amount.')
-        return res.status(200).json(await post(`/global/cards/${cardId}/topup`, { userId: gid, pin, amountUsd: amount }, `topup_nan_${gid}_${crypto.randomUUID()}`))
+        return res.status(200).json(await post(`/global/cards/${cardId}/topup`, { userId: gid, pin, amountUsd: amount }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `topup_nan_${gid}_${attempt}` : `topup_nan_${gid}_${crypto.randomUUID()}`))
       }
       case 'card-details': {
         const pin = str(b.pin, 12)

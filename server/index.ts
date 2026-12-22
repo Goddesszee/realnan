@@ -12,6 +12,10 @@ import fs from 'fs'
 import { createGatewayMiddleware } from '@circle-fin/x402-batching/server'
 import { verifyArcTx, TX_HASH_RE } from '../api/_txverify.js'
 import { createProximRouter, proximWebhook } from './proxim.js'
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { handleProximOfframp } from '../api/_proxim-offramp.js'
+import { handleProximOnramp } from '../api/_proxim-onramp.js'
+import { handleProximCustomer } from '../api/_proxim-customer.js'
 
 // ── Persistence helpers ───────────────────────────────────────────────────────
 // Stores are persisted to DATA_DIR as JSON files so they survive Railway restarts.
@@ -51,6 +55,18 @@ app.use(cors({ origin: allowedOrigin, credentials: true }))
 // Proxim webhooks are signed over the exact raw bytes, so this route must see the body before express.json().
 app.post('/api/proxim/webhook', express.raw({ type: '*/*', limit: '1mb' }), proximWebhook)
 app.use(express.json({ limit: '5mb' }))
+
+// Naira ramps and customer accounts. On Vercel these run through api/misc.ts (see vercel.json); here the same handlers serve the same paths,
+// so a Railway or local server works too.
+const asVercel = (fn: (req: VercelRequest, res: VercelResponse) => unknown) => (req: express.Request, res: express.Response) => {
+  Promise.resolve(fn(req as unknown as VercelRequest, res as unknown as VercelResponse)).catch((e: unknown) => {
+    console.error('[proxim]', e instanceof Error ? e.message : e)
+    if (!res.headersSent) res.status(500).json({ success: false, error: 'Something went wrong. Please try again.' })
+  })
+}
+app.all('/api/naira-ramp', asVercel(handleProximOfframp))
+app.all('/api/proxim-onramp', asVercel(handleProximOnramp))
+app.all('/api/proxim-customer', asVercel(handleProximCustomer))
 
 // ── x402 Circle Gateway Nanopayments ──────────────────────────────────────────
 // SELLER_ADDRESS: replace with your real EVM address to receive USDC payments.

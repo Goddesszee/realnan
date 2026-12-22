@@ -1,11 +1,11 @@
 /** Sheets for the card wallet: add money to it and make a new card. */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { toast } from 'sonner'
 import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
-import { callCustomer, money } from '../../lib/proxim-customer'
+import { attemptIsOpen, callCustomer, money, newAttemptId } from '../../lib/proxim-customer'
 import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
 import { PinInput } from './PinInput'
 
@@ -62,13 +62,20 @@ export function NewCardSheet({ address, onDone }: { address: string; onDone: () 
     return () => clearTimeout(t)
   }, [address, form.amount, form.type])
 
+  const attempt = useRef('')
   const go = async () => {
     setBusy(true); setError('')
+    attempt.current = attempt.current || newAttemptId()
     try {
-      await callCustomer(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin })
+      await callCustomer(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin, attemptId: attempt.current })
+      attempt.current = ''
       toast.success('Card created')
       onDone()
-    } catch (e) { setError(errText(e)) }
+    } catch (e) {
+      // No answer (timeout): keep the same reference so a retry cannot make a second card. A clear answer means nothing was made.
+      if (!attemptIsOpen(e)) attempt.current = ''
+      setError(errText(e))
+    }
     setBusy(false)
   }
   return (

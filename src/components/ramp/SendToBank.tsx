@@ -502,7 +502,7 @@ export function SendToBank() {
 
   // ── history ────────────────────────────────────────────────────────────────
   if (stage === 'history') {
-    return frame('Transfer history', () => setStage('recipient'), <HistoryPage orders={history} onOpen={o => { setOrder(o); setStage('tracking') }} />)
+    return frame('Transfer history', () => setStage('recipient'), <HistoryPage orders={history} onOpen={o => { setOrder(o); setStage('tracking'); try { void fetchRampOrder(o.id, payerAddress(env)).then(setOrder).catch(() => undefined) } catch { /* not signed in */ } }} />)
   }
 
   // ── recipient and amount ───────────────────────────────────────────────────

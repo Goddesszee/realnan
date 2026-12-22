@@ -1,7 +1,7 @@
 /** The content of each sheet that opens from a card's action buttons. */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { callCustomer, money, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
+import { attemptIsOpen, callCustomer, money, newAttemptId, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { Btn, Err, F, Line, MONO, T2, T3, TEXT, errText, field } from './ui'
 import { PinInput } from './PinInput'
 
@@ -46,12 +46,17 @@ export function TopUpSheet({ address, card, onDone }: P & { onDone: () => void }
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
   const { busy, error, run } = useRun()
+  const attempt = useRef('')
   return (
     <div>
       {error && <Err text={error} />}
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USD" aria-label="Amount" style={field} />
       {pinInput(pin, setPin)}
-      <Btn onClick={() => void run(async () => { await act(address, card, 'card-topup', { pin, amountUsd: Number(amount) }); toast.success('Card topped up'); onDone() })} disabled={busy || !(Number(amount) > 0) || pin.length < 6}>{busy ? 'Topping up…' : 'Top up'}</Btn>
+      <Btn onClick={() => void run(async () => {
+        attempt.current = attempt.current || newAttemptId()
+        try { await act(address, card, 'card-topup', { pin, amountUsd: Number(amount), attemptId: attempt.current }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e }
+        attempt.current = ''; toast.success('Card topped up'); onDone()
+      })} disabled={busy || !(Number(amount) > 0) || pin.length < 6}>{busy ? 'Topping up…' : 'Top up'}</Btn>
     </div>
   )
 }

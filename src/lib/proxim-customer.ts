@@ -60,6 +60,14 @@ export async function activateCustomer(address: string, pin: string): Promise<st
   return j.arcAddress
 }
 
+/**
+ * A reference for one money-moving tap (card issue, card top-up). Keep the same one while retrying after a timeout, so Proxim replays the first
+ * request instead of charging twice. Take a new one after a reply that says nothing was done, and after success.
+ */
+export const newAttemptId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('')
+/** True when the failure gave no answer (timeout or network), so the same attempt reference must be reused on retry. */
+export const attemptIsOpen = (e: unknown): boolean => !(e instanceof CustomerError) || !e.code || /timeout|unreachable/i.test(e.code)
+
 export const money = (n: number | undefined) => `$${(Number(n) || 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 /** Pays a Nigerian bank from the person's NAN balance with their PIN. The same attemptId can be retried safely: it never pays twice. */

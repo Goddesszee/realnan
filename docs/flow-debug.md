@@ -27,11 +27,24 @@ Nothing here was tested against live Proxim data from the build sandbox, so each
 12. **Name lookup used the default network retries** and could spin for a long time. Capped at 8 seconds.
 13. **Statement amounts are in the smallest unit (kobo/cents).** The app divides by 100 correctly. Reading them raw overstates amounts 100 times.
 
-## Fixed in this change
+## Fixed
 - Naira balance now comes from the dedicated naira account when it exists.
-- The Stablecoin tab lists the NAN (Proxim) USDC and EURC balance next to the wallet's on-chain tokens, so on-chain and bank-held balances are both visible.
-- Earlier in the same thread: Send to bank counts wallet + NAN balance, converts EURC inside the pay step, a clear message for a wrong business PIN,
-  faster confirmation polling, name lookup timeout.
+- The Stablecoin tab lists the NAN (Proxim) USDC and EURC balance next to the wallet's on-chain tokens.
+- Card issue and top-up send one stable Idempotency-Key per attempt (the screen keeps it across timeouts), so a retry cannot charge twice.
+- The "naira account" fallback no longer opens a global NGN account when one already exists.
+- The payout order list shows only initials of the account holder; the receipt loads the full order by its own id.
+- Rate limits and the daily payout cap now refuse to run without storage when the key is live (they stay open in test and local use).
+- A self-funded payout that is never funded and dies gives its daily allowance back.
+- The Express server now serves `/api/naira-ramp`, `/api/proxim-onramp` and `/api/proxim-customer` (checked locally).
+- Status words "unpaid", "partially_paid", "incomplete" and "not_paid" are no longer treated as paid (tests added).
+- Name lookup is capped at 8 seconds, send confirmation polls every second, Send to bank counts wallet + NAN balance and converts EURC inside the pay step,
+  and a wrong PIN on a business-linked wallet explains which PIN to use.
+
+## Not fixed (needs your decision or Proxim)
+- **Business account used as a customer wallet.** NAN cannot set that account's PIN. Unlink it in Admin > Proxim to use a normal NAN wallet, or use the Proxim account PIN.
+- **Duplicate NGN accounts that already exist.** Ask Proxim which to keep. NAN cannot close them.
+- **Webhook events** are verified and stored but do not update orders: Proxim's event bodies are not documented, so wiring them would be a guess.
+- **Order create route is still open to anyone** (it moves no money, only rate limits). A full fix needs a signed message from the wallet.
 
 ## Issues on Proxim's side (not fixable in NAN)
 - **Payout rejected with `property customerId should not exist`.** NAN sends none of those fields; Proxim's own validator rejected the request.

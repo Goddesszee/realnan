@@ -42,6 +42,8 @@ interface StoredOrder {
 /** Maps whatever status word Proxim uses onto the four states the screen shows. */
 export function phaseOf(status: unknown): OnrampPhase {
   const s = String(status ?? '').toLowerCase()
+  // "unpaid", "partially_paid" and "incomplete" contain a paid word but mean the money has not fully arrived.
+  if (/un[_ -]?paid|not[_ -]?(paid|complete)|in[_ -]?complete|partial/.test(s)) return 'awaiting_payment'
   if (/complete|success|paid|credited|settled|fulfil/.test(s)) return 'paid'
   if (/expire|cancel/.test(s)) return 'expired'
   if (/fail|reject|declin|error/.test(s)) return 'failed'
@@ -68,7 +70,8 @@ function proximFail(res: VercelResponse, e: unknown) {
 
 /** Fixed-window counter. Returns false once `max` is exceeded. Allows everything when Redis is down. */
 async function allow(bucket: string, max: number, seconds: number): Promise<boolean> {
-  const kv = getRedis(); if (!kv) return true
+  // Without storage the limits cannot be counted. Live money never runs without them.
+  const kv = getRedis(); if (!kv) return proximEnvironment() !== 'live'
   const k = `proxim:onramp:rl:${bucket}`
   const n = await kv.incr(k)
   if (n === 1) await kv.expire(k, seconds)

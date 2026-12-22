@@ -58,6 +58,8 @@ export interface RampOrder {
 /** Maps whatever status word Proxim uses onto the few states the screen shows. Under-claims when unsure. */
 export function phaseOf(status: unknown): RampPhase {
   const s = String(status ?? '').toLowerCase()
+  // "unpaid", "partially_paid" and "incomplete" contain a paid word but mean the payout has not been made.
+  if (/un[_ -]?paid|not[_ -]?(paid|complete)|in[_ -]?complete|partial/.test(s)) return 'awaiting_deposit'
   if (/refunding/.test(s)) return 'refunding'
   if (/refund|revers/.test(s)) return 'refunded'
   if (/complete|paid|success|settled|disburs|deliver/.test(s)) return 'paid'
@@ -84,6 +86,16 @@ async function saveOrder(o: RampOrder): Promise<void> {
 
 const OPEN: RampPhase[] = ['awaiting_deposit', 'processing', 'refunding']
 
+/**
+ * The list of a wallet's payouts is asked for by address alone, and addresses are public. So the list shows only initials of the account holder;
+ * the full order (needed for a receipt) is read by its own id, which only the owner has.
+ */
+const maskedName = (o: RampOrder): RampOrder => {
+  const parts = o.accountName.trim().split(/\s+/).filter(Boolean)
+  const short = parts.length <= 1 ? (parts[0] ?? '') : `${parts[0]} ${parts.slice(1).map(p => `${p[0]}.`).join(' ')}`
+  return { ...o, accountName: short }
+}
+
 async function refresh(o: RampOrder): Promise<RampOrder> {
   if (!OPEN.includes(o.phase) || o.sandbox) return o
   try {
@@ -94,6 +106,15 @@ async function refresh(o: RampOrder): Promise<RampOrder> {
     // An order paid from the NAN balance has no funding address and nothing to wait for.
     const next: RampOrder = { ...o, status: p.status, phase: !o.receiveAddress && seen === 'awaiting_deposit' ? 'processing' : seen, paymentReference: p.bankReference ?? p.reference ?? o.paymentReference, updatedAt: Date.now() }
     if (next.status !== o.status || next.paymentReference !== o.paymentReference) await saveOrder(next)
+    // A self-funded order that was never funded and has now died did not use any of the person's daily allowance.
+    if (o.phase === 'awaiting_deposit' && o.receiveAddress && (next.phase === 'expired' || next.phase === 'failed')) {
+      const kv = getRedis()
+      const amt = Number(o.amountUsdc)
+      if (kv && amt > 0) {
+        const dayKey = `ramp:day:${o.address.toLowerCase()}:${new Date(o.createdAt).toISOString().slice(0, 10)}`
+        await kv.incrbyfloat(dayKey, -amt).catch(() => undefined)
+      }
+    }
     return next
   } catch (e) {
     // A hiccup while checking must never look like a failed payout: keep the last known state.
@@ -109,7 +130,8 @@ function clientIp(req: VercelRequest): string {
 
 /** One more call in this window? false when the limit is already used up. */
 async function allow(bucket: string, max: number, seconds: number): Promise<boolean> {
-  const kv = getRedis(); if (!kv) return true
+  // Without storage the limits cannot be counted. Live money never runs without them.
+  const kv = getRedis(); if (!kv) return proximEnvironment() !== 'live'
   const k = `ramp:rl:${bucket}`
   const n = await kv.incr(k)
   if (n === 1) await kv.expire(k, seconds)
@@ -330,7 +352,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     const orders: RampOrder[] = []
     for (const id of ids) {
       const o = await loadOrder(String(id))
-      if (o && o.address === address) orders.push(await refresh(o))
+      if (o && o.address === address) orders.push(maskedName(await refresh(o)))
     }
     return res.status(200).json({ success: true, orders })
   }
