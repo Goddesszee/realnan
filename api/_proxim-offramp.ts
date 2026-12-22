@@ -90,7 +90,9 @@ async function refresh(o: RampOrder): Promise<RampOrder> {
     const r = await proximRequest<{ order?: { status?: string; reference?: string; bankReference?: string } }>(`/offramp/status/${encodeURIComponent(o.id)}`)
     const p = r.data.order
     if (!p?.status) return o
-    const next: RampOrder = { ...o, status: p.status, phase: phaseOf(p.status), paymentReference: p.bankReference ?? p.reference ?? o.paymentReference, updatedAt: Date.now() }
+    const seen = phaseOf(p.status)
+    // An order paid from the NAN balance has no funding address and nothing to wait for.
+    const next: RampOrder = { ...o, status: p.status, phase: !o.receiveAddress && seen === 'awaiting_deposit' ? 'processing' : seen, paymentReference: p.bankReference ?? p.reference ?? o.paymentReference, updatedAt: Date.now() }
     if (next.status !== o.status || next.paymentReference !== o.paymentReference) await saveOrder(next)
     return next
   } catch (e) {
@@ -390,10 +392,14 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
     })
     const p = r.data
     if (!p.orderId || !ORDER_ID.test(p.orderId)) { console.warn('[proxim-offramp] custodial payout without an order id'); return bad(502, 'We could not confirm the payout. Check History before trying again.') }
+    // "awaiting_funding" means Proxim did NOT take the money from the balance (for example the PIN was not applied). Never show that as paid.
+    if (p.mode === 'awaiting_funding') { console.warn(`[proxim-offramp] custodial payout ${p.orderId} came back awaiting_funding`); return bad(502, 'The payout was not taken from your balance, so nothing was sent. Please try again.') }
     const sandbox = p.sandbox === true || proximEnvironment() === 'test'
     const now = Date.now()
+    // The money is already taken, so "waiting for a deposit" can never be right here: that state reads as processing.
+    const seen = phaseOf(p.status ?? 'executed')
     const order: RampOrder = {
-      id: p.orderId, address: a.address.toLowerCase(), status: String(p.status ?? 'executed'), phase: phaseOf(p.status ?? 'processing') === 'awaiting_deposit' ? 'processing' : phaseOf(p.status),
+      id: p.orderId, address: a.address.toLowerCase(), status: String(p.status ?? 'executed'), phase: seen === 'awaiting_deposit' ? 'processing' : seen,
       network: 'arc', receiveAddress: '', validUntil: new Date(now + QUOTE_MINUTES() * 60_000).toISOString(),
       amountToTransfer: amountUsdc.toFixed(6), amountUsdc: String(amountUsdc),
       naira: String(Math.round(Number(p.estimatedNgn) > 0 ? Number(p.estimatedNgn) : estNgn)), rate: String(Number(p.rate) > 0 ? Number(p.rate) : rate),

@@ -49,3 +49,18 @@ test('a wrong PIN and an empty balance get plain messages', async () => {
   const empty = await createCustodialPayout({ ...base, amountNgn: 15000 })
   expect(empty.ok === false && empty.error).toBe('Your NAN balance is not enough for this payout.')
 })
+
+test('a reply that says awaiting_funding is never treated as paid', async () => {
+  mockProxim({ status: 200, body: { orderId: 'ord_9', mode: 'awaiting_funding', status: 'awaiting_funding', fundingAddress: '0x2222222222222222222222222222222222222222' } })
+  const out = await createCustodialPayout({ ...base, amountNgn: 15000 })
+  expect(out.ok).toBe(false)
+})
+
+test('an executed order is never left in the waiting-for-deposit state', async () => {
+  mockProxim({ status: 200, body: { orderId: 'ord_2', mode: 'executed' } })
+  const out = await createCustodialPayout({ ...base, amountNgn: 15000 })
+  expect(out.ok && out.order.phase).toBe('processing')
+  mockProxim({ status: 200, body: { orderId: 'ord_3', mode: 'executed', status: 'completed' } })
+  const done = await createCustodialPayout({ ...base, amountNgn: 15000, attempt: 'ffffffffffffffff' })
+  expect(done.ok && done.order.phase).toBe('paid')
+})

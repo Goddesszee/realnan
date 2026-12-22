@@ -27,7 +27,7 @@ import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/recei
 import { Btn, Card, Err, field, label } from '../cards/ui'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { useProximAccounts } from '../../hooks/useProximAccounts'
-import { getToken, payBankFromBalance } from '../../lib/proxim-customer'
+import { CustomerError, getToken, payBankFromBalance } from '../../lib/proxim-customer'
 import { useFxRate } from '../../lib/display-currency'
 
 const F = "'DM Sans', -apple-system, sans-serif"
@@ -40,6 +40,9 @@ const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', fontSize: 14 }}><span style={{ color: T2 }}>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
 }
+/** A random reference for one payment attempt. Retrying the same attempt can never pay twice. */
+const newAttemptId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('')
+
 /** True for the public-network throttling errors that say nothing about whether the payment itself worked. */
 function isNetworkBusy(e: unknown): boolean {
   const m = e instanceof Error ? e.message : String(e)
@@ -246,7 +249,7 @@ export function SendToBank() {
       if (nanCovers && quote) {
         // Paid from the NAN balance: nothing to create or sign yet. The payment is made once the PIN is entered.
         const now = Date.now()
-        attemptRef.current = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('')
+        attemptRef.current = newAttemptId()
         setPin(''); setSource('nan')
         setOrder({
           id: `nan_${now}`, address: '', status: 'preview', phase: 'awaiting_deposit', network: 'arc',
@@ -331,6 +334,9 @@ export function SendToBank() {
         setOrder(o); setStage('tracking')
       } catch (e) {
         setPin('')
+        // A reply from the server (wrong PIN, empty balance, limits) means nothing was paid: the next try gets a fresh reference.
+        // No reply or a timeout keeps the same one, so a retry can never pay twice.
+        if (e instanceof CustomerError && e.code && !/timeout|unreachable/i.test(e.code)) attemptRef.current = newAttemptId()
         const m = e instanceof Error ? e.message : 'The payment did not go through.'
         setError(m); setStage('review')
       } finally { payingRef.current = false; setBusy(false); setProgress('') }
