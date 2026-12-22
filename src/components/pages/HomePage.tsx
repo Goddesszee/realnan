@@ -318,7 +318,7 @@ export function HomePage() {
           {addBank ? (
             <>
               <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
-                <BankAccountsList C={C} compact byCode={prox.byCode} onChanged={prox.reload} verified={prox.verified} onOpen={setAcctDetail} />
+                <BankAccountsList C={C} byCode={prox.byCode} onChanged={prox.reload} verified={prox.verified} onOpen={setAcctDetail} />
               </div>
               {nairaRampVisible() && (
                 <button onClick={() => { setAddBank(false); setAddMoneyOpen(false); setActiveView('naira-in') }} className="nan-home-hit" style={{ width: '100%', marginTop: 12, minHeight: 48, borderRadius: 16, border: `1px solid ${C.bdr}`, background: C.surf, color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600 }}>

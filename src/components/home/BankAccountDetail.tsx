@@ -37,13 +37,11 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged }: Pro
           {acct.rows.map(([k, v], i) => (
             <div key={k} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: i ? `1px solid ${C.bdr}` : 'none', fontSize: 14 }}>
               <span style={{ color: C.t2, flexShrink: 0 }}>{k}</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, color: C.text, fontWeight: 600, fontFamily: COPY_ROWS.has(k) ? MONO : F, textAlign: 'right', wordBreak: 'break-all' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, color: C.text, fontWeight: 600, fontFamily: COPY_ROWS.has(k) ? MONO : F, textAlign: 'right', wordBreak: 'break-all' }}>
                 {v}
-                {COPY_ROWS.has(k) && (
-                  <button onClick={() => copy(v)} aria-label={`Copy ${k}`} style={{ border: 'none', background: 'none', padding: 4, color: C.blue, display: 'flex', cursor: 'pointer' }}>
-                    {copied === v ? <Check size={16} /> : <Copy size={16} />}
-                  </button>
-                )}
+                <button onClick={() => copy(v)} aria-label={`Copy ${k}`} style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: C.surf2, padding: 0, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+                  {copied === v ? <Check size={15} /> : <Copy size={15} />}
+                </button>
               </span>
             </div>
           ))}
