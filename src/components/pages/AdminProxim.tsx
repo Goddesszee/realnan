@@ -3,10 +3,7 @@
  * session, a webhook test ping and the webhook events the site has received. Nothing here sends a payout.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { useAccount } from 'wagmi'
 import { adminJson } from '../../lib/admin-api'
-import { payerAddress } from '../../lib/ramp-fund'
-import { setToken } from '../../lib/proxim-customer'
 
 const SANS = "'Inter', -apple-system, sans-serif"
 const S = 'var(--nan-surface)', B = 'var(--nan-bdr)'
@@ -39,9 +36,6 @@ export function AdminProxim() {
   const [amount, setAmount] = useState('25000')
   const [session, setSession] = useState<{ sessionId?: string; checkoutUrl?: string; status?: string } | null>(null)
   const [events, setEvents] = useState<Evt[]>([])
-  const [ownerId, setOwnerId] = useState('')
-  const [ownerInfo, setOwnerInfo] = useState('')
-  const { address: wagmiAddress } = useAccount()
 
   const run = async (name: string, fn: () => Promise<void>) => { setBusy(name); setMsg(null); await fn(); setBusy('') }
   const fail = (r: Reply) => setMsg({ ok: false, text: problem(r) })
@@ -95,42 +89,6 @@ export function AdminProxim() {
       </div>
 
       {msg && <div role="alert" style={{ ...card, fontSize: 13, color: msg.ok ? '#10B981' : '#EF4444' }}>{msg.text}</div>}
-
-      <div style={card}>
-        <div style={h}>Use my own Proxim account in NAN</div>
-        <div style={{ ...muted, marginBottom: 10, lineHeight: 1.5 }}>
-          You are already verified on Proxim, and Proxim will not verify the same person twice. This connects the wallet you are signed in with to your own Proxim account, so you use NAN without a second check. It replaces any customer account already set up for this wallet. Sending money out still needs your Proxim PIN.
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input style={{ ...input, width: 190 }} inputMode="text" value={ownerId} onChange={e => setOwnerId(e.target.value.replace(/[^\d.-]/g, ''))} placeholder="Proxim user id (optional)" />
-          <button style={btn} disabled={busy === 'owner'} onClick={() => void run('owner', async () => {
-            let address = ''
-            try { address = payerAddress({ address: wagmiAddress }) } catch { return setMsg({ ok: false, text: 'Sign in with your own wallet first.' }) }
-            const r = await call('link-owner', { address, userId: ownerId.replace(/\.0+$/, '') })
-            if (!r.success || typeof r.token !== 'string') return fail(r)
-            setToken(address, r.token)
-            setMsg({ ok: true, text: 'Linked. Open Home, then Cards or your NGN account: your Proxim account is used.' })
-          })}>Link this wallet</button>
-          <button style={btn} disabled={busy === 'unlink'} onClick={() => void run('unlink', async () => {
-            let address = ''
-            try { address = payerAddress({ address: wagmiAddress }) } catch { return setMsg({ ok: false, text: 'Sign in with your own wallet first.' }) }
-            const r = await call('unlink-owner', { address })
-            if (!r.success) return fail(r)
-            setToken(address, '')
-            setOwnerInfo('')
-            setMsg({ ok: true, text: 'Unlinked. Open the NGN account page: you will set a new PIN and verify as a normal customer.' })
-          })}>Unlink this wallet</button>
-          <button style={btn} disabled={busy === 'ownercheck'} onClick={() => void run('ownercheck', async () => {
-            setOwnerInfo('')
-            let address = ''
-            try { address = payerAddress({ address: wagmiAddress }) } catch { return setMsg({ ok: false, text: 'Sign in with your own wallet first.' }) }
-            const r = await call('owner-check', { address })
-            if (!r.success) return fail(r)
-            setOwnerInfo(r.linked === false ? 'This wallet is not linked yet. Tap "Link this wallet" first.' : JSON.stringify({ savedUserId: r.userId, idsOnYourKey: r.keyIds, naira: r.naira, global: r.global, account: r.account, balance: r.balance }, null, 1))
-          })}>What does Proxim say?</button>
-        </div>
-        {ownerInfo && <pre style={{ ...muted, marginTop: 10, whiteSpace: 'pre-wrap', wordBreak: 'break-word', userSelect: 'text' }}>{ownerInfo}</pre>}
-      </div>
 
       <div style={card}>
         <div style={h}>Bank lookup</div>

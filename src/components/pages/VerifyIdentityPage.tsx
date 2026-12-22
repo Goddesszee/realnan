@@ -64,11 +64,13 @@ export function VerifyIdentityPage() {
   const [error, setError] = useState('')
   const [f, setF] = useState({ firstName: '', lastName: '', email: useAppStore.getState().auth?.email ?? '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', bvn: '', gender: '' })
   const [idFile, setIdFile] = useState<File | null>(null)
+  const [idBack, setIdBack] = useState<File | null>(null)
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [extra, setExtra] = useState<Record<string, File | null>>({})
   /** True once any saved answers have been put back, so an empty form never overwrites a saved one. */
   const [restored, setRestored] = useState(false)
   const pickId = (file: File | null) => { setIdFile(file); if (address) void saveDraftFile(address, 'id', file) }
+  const pickBack = (file: File | null) => { setIdBack(file); if (address) void saveDraftFile(address, 'idback', file) }
   const pickProof = (file: File | null) => { setProofFile(file); if (address) void saveDraftFile(address, 'proof', file) }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF(p => ({ ...p, [k]: e.target.value }))
 
@@ -77,6 +79,14 @@ export function VerifyIdentityPage() {
   }, [address])
   useEffect(() => { if (state === 'ready') { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) } }, [state, load])
 
+  // While Proxim is reviewing, check again every 20 seconds so an approval shows up without leaving the page.
+  const reviewing = !!st && /pending|review|submitted|progress/.test(String(st.kyc?.status ?? '').toLowerCase())
+  useEffect(() => {
+    if (!reviewing) return
+    const t = setInterval(() => { void load() }, 20_000)
+    return () => clearInterval(t)
+  }, [reviewing, load])
+
   // Put back what the person already typed (and the documents they chose) when they return.
   useEffect(() => {
     if (!address || restored) return
@@ -84,7 +94,7 @@ export function VerifyIdentityPage() {
     const t = setTimeout(() => {
       const d = loadDraft<typeof f>(address)
       if (d) { setF(p => ({ ...p, ...d.fields })); setStep(Math.min(Math.max(d.step, 0), STEPS.length - 1)) }
-      void Promise.all([loadDraftFile(address, 'id'), loadDraftFile(address, 'proof')]).then(([a, b]) => { if (live) { if (a) setIdFile(a); if (b) setProofFile(b) } })
+      void Promise.all([loadDraftFile(address, 'id'), loadDraftFile(address, 'proof'), loadDraftFile(address, 'idback')]).then(([a, b, c]) => { if (live) { if (a) setIdFile(a); if (b) setProofFile(b); if (c) setIdBack(c) } })
       setRestored(true)
     }, 0)
     return () => { live = false; clearTimeout(t) }
@@ -111,6 +121,7 @@ export function VerifyIdentityPage() {
     if (!idFile || !proofFile) return
     setBusy(true); setError('')
     try {
+      if (idBack && (!isAllowedDoc(idBack) || idBack.size > MAX_BYTES)) throw new Error('The back of your ID must be a JPG, PNG, PDF or Word file under 3 MB.')
       if (!isAllowedDoc(idFile) || !isAllowedDoc(proofFile)) throw new Error('Use a JPG, PNG, PDF or Word file.')
       if (idFile.size > MAX_BYTES || proofFile.size > MAX_BYTES) throw new Error('A file is too large. Use files under 3 MB.')
       // A record may already exist from an earlier try: then go straight to the documents instead of registering the person twice.
@@ -129,7 +140,7 @@ export function VerifyIdentityPage() {
         }
       }
       await callCustomer(address, 'global-kyc-doc', { key: 'proof_of_address', fileType: docType(proofFile), fileBase64: await toBase64(proofFile), submit: false })
-      await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: docType(idFile), fileBase64: await toBase64(idFile), submit: true })
+      await callCustomer(address, 'global-kyc-doc', { key: 'identity', fileType: docType(idFile), fileBase64: await toBase64(idFile), ...(idBack ? { fileBackBase64: await toBase64(idBack) } : {}), submit: true })
       await clearDraft(address)
       await load()
     } catch (e) { setError(errText(e)) }
@@ -159,8 +170,8 @@ export function VerifyIdentityPage() {
     <div style={{ textAlign: 'center', padding: '36px 8px' }}>
       <BadgeCheck size={64} color={GREEN} />
       <div style={{ fontSize: 22, fontWeight: 700, margin: '14px 0 6px' }}>You are verified</div>
-      <div style={{ fontSize: 14.5, color: T2, lineHeight: 1.5, marginBottom: 22 }}>Cards, accounts in other currencies and payouts abroad are now open to you.</div>
-      <button onClick={() => setActiveView('home')} style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Done</button>
+      <div style={{ fontSize: 14.5, color: T2, lineHeight: 1.5, marginBottom: 22 }}>Open your accounts from the Accounts list to get each account number. Cards and payouts abroad are open to you too.</div>
+      <button onClick={() => setActiveView('home')} style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Open my accounts</button>
     </div>,
   )
 
@@ -228,7 +239,10 @@ export function VerifyIdentityPage() {
         <Block title="Your ID" required>
           <div style={{ marginBottom: 8 }}><PickerField title="Document type" placeholder="Document type" value={f.idType} onChange={v => setF(p => ({ ...p, idType: v }))} options={ID_TYPES.map(([v, n]) => ({ value: v, label: n }))} /></div>
           <input className="nan-fld" value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 12 }} />
-          <Upload file={idFile} onFile={pickId} cta="Add photo of ID" />
+          <Upload file={idFile} onFile={pickId} cta={f.idType === 'passport' ? 'Add photo of ID' : 'Add front of ID'} />
+          {f.idType !== 'passport' && (
+            <div style={{ marginTop: 10 }}><Upload file={idBack} onFile={pickBack} cta="Add back of ID (optional)" /></div>
+          )}
         </Block>
         <Block title="Proof of address" required>
           <div style={{ fontSize: 13, color: T2, background: 'rgba(22,119,255,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>A utility bill or bank statement dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>

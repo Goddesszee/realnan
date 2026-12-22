@@ -6,9 +6,10 @@ const fakeKv = {
   set: async (k: string, v: unknown, o?: { nx?: boolean }) => { if (o?.nx && store.has(k)) return null; store.set(k, v); return 'OK' },
   incr: async (k: string) => { const n = Number(store.get(k) ?? 0) + 1; store.set(k, n); return n },
   expire: async () => 1,
+  del: async (k: string) => { store.delete(k); return 1 },
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
-const { handleProximCustomer, linkOwnerWallet } = await import('../api/_proxim-customer')
+const { handleProximCustomer } = await import('../api/_proxim-customer')
 
 const realFetch = globalThis.fetch
 const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
@@ -284,12 +285,15 @@ test('Global KYC sends the BVN, NIN and gender, calls a Nigerian passport intern
   expect(sent?.body).toMatchObject({ userId: -777, gender: 'f', bvn: '22212345678', nin: '12345678901', idDocument: { type: 'international_passport', number: 'A12345678' } })
 })
 
-test('an owner-linked wallet uses the owner Proxim account and needs the device token', async () => {
-  const { token } = await linkOwnerWallet(fakeKv, ME, 4242)
-  expect((await call({ action: 'naira-status', address: ME, token })).code).toBe(200)
-  expect(calls.at(-1)?.url.endsWith('/naira/kyc/status/4242')).toBe(true)
-  expect((await call({ action: 'naira-status', address: ME, token: 'a'.repeat(64) })).code).toBe(401)
-  expect((await call({ action: 'naira-status', address: OTHER, token })).code).toBe(401)
+test('a wallet left linked to an owner account is dropped so the person sets up as their own customer', async () => {
+  const token = await activate()
+  const key = [...store.keys()].find(k => k.startsWith('proxim:cust:') && !k.includes(':rl:')) as string
+  const rec = JSON.parse(String(store.get(key))) as Record<string, unknown>
+  store.set(key, JSON.stringify({ ...rec, externalId: 'owner' }))
+  const r = await call({ action: 'naira-status', address: ME, token })
+  expect(r.code).toBe(401)
+  expect(r.body?.code).toBe('not_set_up')
+  expect(store.has(key)).toBe(false)
 })
 
 test('a wallet id sent as "-2430174323.0" is the number -2430174323, for new and already saved wallets', async () => {
@@ -322,3 +326,22 @@ test('opening a global account asks Proxim for that currency, and refuses NGN or
   expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).code).toBe(400)
   expect((await call({ action: 'global-account-open', address: ME, token, currency: 'XYZ' })).code).toBe(400)
 })
+
+test('getting the naira account retries a "Customer not found" and never reuses a request key', async () => {
+  const token = await activate()
+  const keys: string[] = []
+  let n = 0
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url)
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (u.endsWith('/naira/virtual-account')) {
+      keys.push(String((init?.headers as Record<string, string>)['Idempotency-Key']))
+      return ++n < 2 ? json({ success: false, code: 'http_404', error: 'createCustomerVirtualAccount failed (404): Customer not found' }, 404) : json({ success: true, virtualAccount: { accountNumber: '0123456789' } })
+    }
+    return json({ success: true })
+  }) as unknown as typeof fetch
+  const r = await call({ action: 'naira-account', address: ME, token })
+  expect(r.code).toBe(200)
+  expect(keys.length).toBe(2)
+  expect(new Set(keys).size).toBe(2)
+}, 10000)

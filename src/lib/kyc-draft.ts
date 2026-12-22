@@ -45,12 +45,12 @@ async function withStore<R>(mode: IDBTransactionMode, run: (s: IDBObjectStore) =
 
 const fileKey = (address: string, kind: string) => `${address.toLowerCase()}:${kind}`
 
-export async function saveDraftFile(address: string, kind: 'id' | 'proof', file: File | null): Promise<void> {
+export async function saveDraftFile(address: string, kind: 'id' | 'idback' | 'proof', file: File | null): Promise<void> {
   if (file) await withStore('readwrite', s => s.put(file, fileKey(address, kind)))
   else await withStore('readwrite', s => s.delete(fileKey(address, kind)))
 }
 
-export async function loadDraftFile(address: string, kind: 'id' | 'proof'): Promise<File | null> {
+export async function loadDraftFile(address: string, kind: 'id' | 'idback' | 'proof'): Promise<File | null> {
   const f = await withStore<unknown>('readonly', s => s.get(fileKey(address, kind)))
   return f instanceof File ? f : null
 }
@@ -58,6 +58,7 @@ export async function loadDraftFile(address: string, kind: 'id' | 'proof'): Prom
 export async function clearDraft(address: string): Promise<void> {
   try { localStorage.removeItem(textKey(address)) } catch { /* nothing to clear */ }
   await saveDraftFile(address, 'id', null)
+  await saveDraftFile(address, 'idback', null)
   await saveDraftFile(address, 'proof', null)
 }
 

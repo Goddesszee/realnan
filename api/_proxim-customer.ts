@@ -179,29 +179,11 @@ async function authenticate(address: string, token: string): Promise<Customer | 
   if (!ADDR.test(address) || !TOKEN.test(token)) return null
   const c = await load(address)
   if (!c) return null
+  // An older "owner link" pointed this wallet at a business account. NAN keeps every person as their own customer, so such a link is dropped
+  // and the person simply sets up normally.
+  if (c.externalId === 'owner') { const kv = getRedis(); if (kv) await kv.del(ckey(address)); return null }
   const a = Buffer.from(sha(token)), b = Buffer.from(c.tokenHash)
   return a.length === b.length && crypto.timingSafeEqual(a, b) ? c : null
-}
-
-/**
- * Owner link: point one NAN wallet at the business owner's own Proxim account instead of making a second record for the same person.
- * Only the admin dashboard calls this (the admin session is checked before it gets here). Returns the device token once.
- */
-export async function linkOwnerWallet(kv: { set: (k: string, v: string) => Promise<unknown> }, address: string, userId: number): Promise<{ token: string }> {
-  const token = crypto.randomBytes(32).toString('hex')
-  const c: Customer = { userId, arc: '', tokenHash: sha(token), createdAt: Date.now(), externalId: 'owner' }
-  await kv.set(ckey(address), JSON.stringify(c))
-  return { token }
-}
-
-/** Remove a wallet's saved Proxim account so the person can set up a normal customer wallet again (admin only). */
-export async function unlinkWallet(kv: { del: (k: string) => Promise<unknown> }, address: string): Promise<void> {
-  await kv.del(ckey(address))
-}
-
-/** The Proxim user id a wallet is linked to (admin diagnostics only). */
-export async function linkedUserId(address: string): Promise<number | string | null> {
-  return (await load(address))?.userId ?? null
 }
 
 export async function handleProximCustomer(req: VercelRequest, res: VercelResponse) {
@@ -307,7 +289,19 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(await post('/naira/kyc/verify-otp', { userId: uid, otp, ...(ID.test(sessionId) ? { sessionId } : {}) }))
       }
       case 'naira-kyc-resend': return res.status(200).json(await post('/naira/kyc/resend-otp', { userId: uid }))
-      case 'naira-account': return res.status(200).json(await post('/naira/virtual-account', { userId: uid }, `va_nan_${uid}`.replace(/[^A-Za-z0-9._:-]/g, '_')))
+      case 'naira-account': {
+        // Issuing the account is idempotent per person on Proxim's side, so each try gets its own request key: a fixed key would replay
+        // an earlier failure forever. Right after the BVN check Proxim's bank partner can need a moment to know the customer, so retry briefly.
+        let last: unknown
+        for (let i = 0; i < 3; i++) {
+          try { return res.status(200).json(await post('/naira/virtual-account', { userId: uid }, `va_nan_${uid}_${crypto.randomUUID()}`.replace(/[^A-Za-z0-9._:-]/g, '_'))) } catch (e) {
+            last = e
+            if (!(e instanceof ProximError) || e.status !== 404 || !/customer not found/i.test(e.message) || i === 2) break
+            await new Promise(r => setTimeout(r, 2000))
+          }
+        }
+        throw last
+      }
 
       // global accounts (USD, GBP, EUR, CAD, AED): need the person's own Global KYC
       case 'global-status': {
@@ -357,7 +351,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const key = str(b.key, 30), fileType = str(b.fileType, 80), fileBase64 = typeof b.fileBase64 === 'string' ? b.fileBase64 : ''
         if (!['identity', 'proof_of_address'].includes(key) || !/^(image\/(jpeg|png)|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document))$/.test(fileType)) return fail(res, 400, 'bad_request', 'Upload a JPG, PNG, PDF or Word file.')
         if (!fileBase64 || fileBase64.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(fileBase64)) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
-        return res.status(200).json(await post('/global/kyc/documents', { userId: uid, key, fileType, fileBase64, submit: b.submit === true }))
+        // Cards such as a national ID or driving licence have a back side. Proxim takes it as fileBackBase64.
+        const back = typeof b.fileBackBase64 === 'string' ? b.fileBackBase64 : ''
+        if (back && (back.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(back))) return fail(res, 400, 'file_too_large', 'That file is too large. Use one under 3 MB.')
+        return res.status(200).json(await post('/global/kyc/documents', { userId: uid, key, fileType, fileBase64, ...(back ? { fileBackBase64: back } : {}), submit: b.submit === true }))
       }
 
       // deposits from, and withdrawals to, other networks
