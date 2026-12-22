@@ -22,6 +22,10 @@ interface Props {
   nairaBalance?: number
   /** What each account holds in its own currency, when Proxim reports it. */
   amounts?: Record<string, number>
+  /** The balance could not be read the last time, so figures shown may be missing money. */
+  balanceFailed?: boolean
+  /** Reads every balance again. */
+  onRefresh?: () => void
   other: { networks: number; totalUsd: string }
   onOtherChains: () => void
   onRewards: () => void
@@ -53,10 +57,12 @@ const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
 )
 
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
-export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, nairaBalance, amounts, other, onOtherChains, onRewards }: Props) {
+export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, nairaBalance, amounts, balanceFailed, onRefresh, other, onOtherChains, onRewards }: Props) {
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
-  const held = BANK_CURRENCIES.filter(c => byCode[c])
-  const rest = BANK_CURRENCIES.filter(c => !byCode[c])
+  // A currency counts as active when it has an account, or when money is held in it even without an account listed.
+  const isHeld = (c: string) => !!byCode[c] || (amounts?.[c] ?? 0) > 0
+  const held = BANK_CURRENCIES.filter(isHeld)
+  const rest = BANK_CURRENCIES.filter(c => !isHeld(c))
   const mask = (v: string) => (hidden ? '••••' : v)
 
   const flag = (code: string) => (
@@ -78,6 +84,12 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
 
   return (
     <div style={{ fontFamily: F }}>
+      {balanceFailed && (
+        <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, padding: '10px 14px', borderRadius: 14, background: C.surf, border: `1px solid ${C.bdr}`, fontSize: 13, color: C.red }}>
+          <span>Your bank balances could not be read, so they may show as zero.</span>
+          {onRefresh && <button onClick={onRefresh} className="nan-home-hit" style={{ border: 'none', background: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.blue, cursor: 'pointer', flexShrink: 0 }}>Retry</button>}
+        </div>
+      )}
       <div role="tablist" aria-label="Account type" style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
         {pill('fiat', 'Fiat', Banknote)}
         {pill('stable', 'Stablecoin', Coins)}
@@ -88,11 +100,11 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
           {held.length > 0 && <Heading C={C}>Active accounts</Heading>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
             {held.map(code => {
-              const a = byCode[code]
-              const bal = a.balance ?? amounts?.[code] ?? (code === 'NGN' ? nairaBalance : undefined)
+              const a = byCode[code] as Acct | undefined
+              const bal = a?.balance ?? amounts?.[code] ?? (code === 'NGN' ? nairaBalance : undefined)
               return (
                 <Row key={code} C={C} icon={flag(code)} title={`${code} · ${BANK_TITLES[code]}`} onClick={() => onOpenAccount(code)}
-                  sub={a.pending ? 'Being set up by the bank' : bal === undefined ? 'Account ready' : 'Account balance'}
+                  sub={a?.pending ? 'Being set up by the bank' : bal === undefined ? 'Account ready' : 'Account balance'}
                   right={bal === undefined ? undefined : mask(`${currencySymbol(code) || `${code} `}${fmt2(bal)}`)} />
               )
             })}

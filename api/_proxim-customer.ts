@@ -118,6 +118,11 @@ async function refund(bucket: string, e: unknown): Promise<void> {
 const ip = (req: VercelRequest) => String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
 const get = async <T>(path: string) => (await proximRequest<T>(path)).data
 const post = async <T>(path: string, body: unknown, idempotencyKey?: string) => (await proximRequest<T>(path, { method: 'POST', body, idempotencyKey })).data
+const patch = async <T>(path: string, body: unknown) => (await proximRequest<T>(path, { method: 'PATCH', body })).data
+/** A date as YYYY-MM-DD, or empty. */
+const ymd = (v: unknown) => { const t = str(v, 10); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : '' }
+/** An address object with only the parts that were given. */
+const addrOf = (v: unknown) => { const a = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>; const o: Record<string, string> = {}; for (const [k, max] of [['line1', 120], ['city', 60], ['state', 60], ['postalCode', 20]] as const) { const t = str(a[k], max); if (t) o[k] = t } return o }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
@@ -295,7 +300,7 @@ export async function linkedUserId(address: string): Promise<{ userId: number | 
 }
 
 /** Actions that move money out of an account. */
-const OUTBOUND = new Set(['naira-payout', 'naira-withdraw', 'net-withdraw', 'bridge', 'move', 'card-issue', 'card-topup', 'card-unload', 'payout-send'])
+const OUTBOUND = new Set(['naira-payout', 'naira-withdraw', 'convert-held', 'net-withdraw', 'bridge', 'move', 'card-issue', 'card-topup', 'card-unload', 'payout-send'])
 const roKey = (uid: number | string) => `proxim:ro:${uid}`
 /** True while the last balance read for this account said it is a read-only email link. */
 async function readOnlyAccount(uid: number | string): Promise<boolean> {
@@ -661,6 +666,21 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(await post('/global/kyc/documents', { userId: uid, key, fileType, fileBase64, ...(back ? { fileBackBase64: back } : {}), submit: b.submit === true }))
       }
 
+      // Fix one missing or rejected detail of the identity check (for example an ID expiry date for AED) without starting over.
+      case 'global-kyc-patch': {
+        const d = (b.idDocument && typeof b.idDocument === 'object' ? b.idDocument : {}) as Record<string, unknown>
+        const bvn = str(b.bvn, 11), nin = str(b.nin, 11), phoneNumber = str(b.phoneNumber, 20)
+        const expiry = ymd(d.expiryDate), idType = str(d.type, 30), idNumber = str(d.number, 40)
+        const address = addrOf(b.address2)
+        if ((bvn && !/^\d{11}$/.test(bvn)) || (nin && !/^\d{11}$/.test(nin))) return fail(res, 400, 'bad_request', 'A BVN or NIN must be 11 digits.')
+        if (str(d.expiryDate, 10) && !expiry) return fail(res, 400, 'bad_request', 'Enter the expiry date as YYYY-MM-DD.')
+        const idDocument = { ...(idType ? { type: idType } : {}), ...(idNumber ? { number: idNumber } : {}), ...(expiry ? { expiryDate: expiry } : {}) }
+        const body = { userId: uid, ...(Object.keys(idDocument).length ? { idDocument } : {}), ...(Object.keys(address).length ? { address } : {}), ...(phoneNumber ? { phoneNumber } : {}), ...(bvn ? { bvn } : {}), ...(nin ? { nin } : {}), ...(b.resubmit === true ? { resubmit: true } : {}) }
+        if (Object.keys(body).length <= 1 + (b.resubmit === true ? 1 : 0)) return fail(res, 400, 'bad_request', 'Enter the detail to fix.')
+        if (!(await allow(`gp:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        return res.status(200).json(await patch('/global/kyc', body))
+      }
+
       // which of the person's accounts exist (asked from the personal account, which always exists first)
       case 'kinds': return res.status(200).json({ success: true, personal: true, business: !!(await load(address, 'business')) })
 
@@ -706,6 +726,24 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(await post('/global/kyb/submit', { userId: uid }))
       }
 
+      // Fix one missing or rejected detail of the business check without starting over.
+      case 'business-kyb-patch': {
+        if (kind !== 'business') return fail(res, 400, 'bad_request', 'Open your business account first.')
+        const o = (b.officer && typeof b.officer === 'object' ? b.officer : {}) as Record<string, unknown>
+        const address = addrOf(b.address2)
+        const officer: Record<string, unknown> = {}
+        for (const [k, max] of [['firstName', 60], ['lastName', 60], ['email', 120], ['phoneNumber', 20], ['jobTitle', 60]] as const) { const t = str(o[k], max); if (t) officer[k] = t }
+        if (ymd(o.dateOfBirth)) officer.dateOfBirth = ymd(o.dateOfBirth)
+        if (Number(o.ownershipPercentage) > 0 && Number(o.ownershipPercentage) <= 100) officer.ownershipPercentage = Number(o.ownershipPercentage)
+        const fields: Record<string, unknown> = {}
+        for (const [k, max] of [['legalName', 120], ['registrationNumber', 40], ['email', 120], ['phoneNumber', 20]] as const) { const t = str(b[k], max); if (t) fields[k] = t }
+        if (Object.keys(address).length) fields.address = address
+        if (Object.keys(officer).length) fields.officer = officer
+        if (!Object.keys(fields).length) return fail(res, 400, 'bad_request', 'Enter the detail to fix.')
+        if (!(await allow(`kp:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        return res.status(200).json(await patch('/global/kyb', { userId: uid, ...fields, ...(b.resubmit === true ? { resubmit: true } : {}) }))
+      }
+
       // move USDC between the person's own personal and business accounts (an internal transfer, source PIN)
       case 'move': {
         const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
@@ -724,6 +762,21 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
 
       // deposits from, and withdrawals to, other networks
+      // Turn money held in a currency (USD, EUR, GBP, CAD, AED, NGN) into spendable USDC. With no currency, everything held is converted.
+      case 'convert-held': {
+        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
+        const currency = str(b.currency, 3).toUpperCase()
+        const rawAmt = typeof b.amountMajor === 'number' ? String(b.amountMajor) : str(b.amountMajor, 20)
+        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
+        if (currency && !['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
+        if (rawAmt && (!/^\d{1,9}(\.\d{1,2})?$/.test(rawAmt) || !(Number(rawAmt) > 0))) return fail(res, 400, 'bad_request', 'Enter an amount.')
+        if (rawAmt && !currency) return fail(res, 400, 'bad_request', 'Choose a currency.')
+        if (!(await allow(`cv:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never convert twice.
+        return res.status(200).json(await post(`/wallets/${gid}/convert`, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), accountType: kind, pin }, `conv_nan_${gid}_${attempt}`))
+      }
+
       case 'net-deposit-info': {
         const [addresses, evm, chains] = await Promise.all([
           get(`/wallets/${uid}/addresses`).catch(() => null),
@@ -900,6 +953,6 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       console.warn(`[proxim-customer] wallet not found for ${action}; id is ${typeof uid}, ${String(uid).length} chars`)
       return fail(res, 404, 'wallet_not_found', `We could not find your payments account (id: ${typeof uid}, ${String(uid).length} characters). Please try again, or contact support.`)
     }
-    return proximFail(res, e, ['card-issue', 'card-topup', 'card-unload', 'card-details', 'payout-send', 'naira-withdraw', 'move', 'net-withdraw'].includes(action), c.owner === true)
+    return proximFail(res, e, ['card-issue', 'card-topup', 'card-unload', 'card-details', 'payout-send', 'naira-withdraw', 'convert-held', 'move', 'net-withdraw'].includes(action), c.owner === true)
   }
 }

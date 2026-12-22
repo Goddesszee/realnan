@@ -1092,9 +1092,10 @@ function SendFlow({
 
   // ── MOBILE layout ─────────────────────────────────────────────────────────
   return (
-    <div style={{ width: '100%', padding: '0 0 100px', fontFamily: SANS }}>
+    <div style={{ width: '100%', padding: displayStep === 'recipient' && !picked ? '0 0 16px' : '0 0 100px', fontFamily: SANS }}>
 
-      {/* Header: the page header above already has the title and the back arrow */}
+      {/* Header: the page header above already has the title and the back arrow. The picker has no header row, so its cards start at the top. */}
+      {!(displayStep === 'recipient' && !picked) && (
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
           <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 700, color: 'var(--nan-text)', letterSpacing: '-0.02em' }}>
@@ -1123,6 +1124,7 @@ function SendFlow({
           </button>
         )}
       </div>
+      )}
 
       {showQRScan && (
         <QRScanModal
@@ -1143,7 +1145,7 @@ function SendFlow({
       {displayStep === 'recipient' && !picked && (
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text3)', margin: '0 2px 10px' }}>Transfer to</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 'calc(100dvh - 380px)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 'calc(100dvh - 330px)' }}>
             {SEND_TO_OPTIONS.map(({ id, title, subtitle, Icon }) => (
               <button
                 key={id}

@@ -42,6 +42,7 @@ const MONEY_MOVING: RegExp[] = [
   /^\/invoices$/,
   /^\/naira\/virtual-account$/,
   /^\/naira\/virtual-account\/withdraw$/,
+  /^\/payouts\/naira$/,
   /^\/global\/accounts$/,
 ]
 export const isMoneyMoving = (method: string, path: string) =>
@@ -189,15 +190,25 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
 
 // ── webhooks ─────────────────────────────────────────────────────────────────
 
+/** The key a webhook is signed with: a rotated `whsec_...` secret as it is, otherwise SHA-256(API key.trim()) as hex (Proxim's default). */
+function signingSecretOf(secretOrApiKey: string): string {
+  const t = secretOrApiKey.trim()
+  return t.startsWith('whsec_') ? t : crypto.createHash('sha256').update(t).digest('hex')
+}
+
 /**
- * True only when `signatureHeader` is the HMAC-SHA256 of the exact raw body, keyed by
- * SHA-256(apiKey.trim()) as a hex string. Compared in constant time.
+ * True only when `signatureHeader` is the HMAC-SHA256 of the exact raw body, compared in constant time. The signing key is the
+ * `whsec_...` secret from `PROXIM_WEBHOOK_SECRET` when one is set, and always also the default SHA-256(apiKey.trim()), so a rotation never
+ * drops deliveries signed with the old key. `apiKey` may itself be a `whsec_...` secret.
  */
 export function verifyProximWebhook(rawBody: Buffer | string, signatureHeader: string | undefined, apiKey: string = proximKey()): boolean {
-  if (!signatureHeader || !apiKey) return false
-  const keyHash = crypto.createHash('sha256').update(apiKey.trim()).digest('hex')
-  const expected = crypto.createHmac('sha256', keyHash).update(rawBody).digest('hex')
+  if (!signatureHeader) return false
+  const keys = [process.env.PROXIM_WEBHOOK_SECRET ?? '', apiKey].filter(k => k.trim())
+  if (!keys.length) return false
   const actual = String(signatureHeader).replace(/^sha256=/i, '').trim().toLowerCase()
-  if (!/^[0-9a-f]+$/.test(actual) || actual.length !== expected.length) return false
-  return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(actual, 'hex'))
+  if (!/^[0-9a-f]+$/.test(actual)) return false
+  return keys.some(k => {
+    const expected = crypto.createHmac('sha256', signingSecretOf(k)).update(rawBody).digest('hex')
+    return actual.length === expected.length && crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(actual, 'hex'))
+  })
 }

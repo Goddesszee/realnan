@@ -1,34 +1,29 @@
-# Proxim docs check: held balances and enabling transactions (22 Dec 2026)
+# Proxim: held balances, payouts and webhooks (22 Dec 2026)
 
-Read from https://proximfi.xyz/llms.txt, /developer/docs/full.md, the topic pages and /api/v1/docs.
+Read from https://proximfi.xyz/developer/docs/full.md, /wallets.md, /naira.md, /webhooks.md and /api/v1/openapi.json.
 
-## What the docs now say
+## Where money sits and how NAN uses it
 
-| Topic | What Proxim documents | NAN before | NAN now |
-|---|---|---|---|
-| Where money sits | Three places. Global accounts (USD, GBP, EUR, CAD, AED, NGN, KES, GHS, TZS, MXN) and the dedicated naira account **hold fiat**. Dynamic on-ramp and crypto deposits settle as **on-chain USDC**. | Only the USDC on Arc was spendable. Held naira was shown but could not be paid out. | Held naira can be paid to a bank from Send to bank (switch below). |
-| One-call balance | `GET /wallets/:id/balance` (also `me`) returns `fiatBalances`, `nairaVaBalanceNgn`, `onchainUsdc`, `totalUsd`, `totalNgn`. The per-endpoint reference still shows the older USDC-only shape. | Statements and account reads. | `nairaVaBalanceNgn` fills the naira figure when the account read gave none. `fiatBalances` is **not** used: its unit is not documented and statements are in minor units. |
-| Spend held naira | `POST /naira/virtual-account/withdraw` with `userId`, `amountNgn`, `bankCode`, `accountNumber`, `pin` ("pin for owner accounts"). | Not used. | New `naira-withdraw` action, OFF by default. |
-| Spend held global fiat | `POST /global/payouts` spends held fiat first. `POST /wallets/:id/convert` moves held fiat to USDC. | Payouts already work. | `convert` not built: Proxim gives no request body. |
-| History | `GET /wallets/:id/transactions` (also `me`). | History comes from monthly statements. | Unchanged. Response shape not documented. |
-| Deposits | Every deposit fires a signed `deposit.completed` webhook. | Verified, stored, order re-read. | Unchanged. |
-| Already verified | `POST /naira/kyc/start`, `/global/kyc`, `/global/kyb` on a verified person return 200 with `alreadyVerified: true`. | The naira screen sat on the BVN form. | The naira screen now goes straight to the account. |
-| PIN | Pass `pin` when creating a wallet if it will pay out or issue cards. Rotating is `POST /wallets/:id/pin`. | Already sends the PIN at setup. | Unchanged. |
+| Topic | What Proxim documents | What NAN does now |
+|---|---|---|
+| Balance | `GET /wallets/:id/balance` returns `fiatBalances`, `nairaVaBalanceNgn`, `onchainUsdc`, `totalUsd`, `totalNgn`. Linked accounts (`customerWalletBalance`, `linkedBalance`) are merged into the top-level totals by Proxim. | `fiatBalances` is the held balance per currency and wins over statements. The Home total never falls below what the held currencies add up to. |
+| Pay a Nigerian bank from held naira | `POST /payouts/naira` (`userId`, `amountNgn`, `bankCode`, `accountNumber`, `accountName`, `narration`, `preferRail`, `pin`). Rails: `naira_virtual_account`, `global_held_fiat`, `onchain_usdc`, `auto`. | One route. NAN names the rail from where the naira sits (dedicated naira account or held NGN) and never uses `auto`, so it cannot fall through to the person's USDC. Same idempotency key per attempt. |
+| Pay a bank from USDC | `POST /offramp/bank-transfer` (`autoConvert` converts held fiat first). | Unchanged. |
+| Convert held fiat to USDC | `POST /wallets/:id/convert` with `{ currency?, amountMajor?, accountType?, pin? }`. | New `convert-held` action and `convertHeld()` in `src/lib/proxim-customer.ts`. No screen uses it yet. |
+| Fix a rejected identity check | `PATCH /global/kyc` and `PATCH /global/kyb`, optional `resubmit: true`. | New `global-kyc-patch` and `business-kyb-patch` actions. Only the fields given are sent. |
+| PIN | Any `pin` sent to an outbound route is verified and a wrong one is refused with 401. | A wrong PIN shows "That PIN is not right." |
+| Webhook signature | HMAC-SHA256 of the raw body, keyed by the key's signing secret: a `whsec_...` secret if one was rotated in, otherwise SHA-256(API key). | Both are accepted. Set `PROXIM_WEBHOOK_SECRET` to the `whsec_...` secret after rotating. |
 
-## Held naira payouts: switch on only after this test
+## Switching on payouts from held naira
 
-Proxim lists `pin` for this route only "for owner accounts". Nothing in the docs proves Proxim checks a **customer's** PIN here. NAN never stores PINs, so it cannot check one itself. Until the test passes, the route stays off.
+Set `PROXIM_VA_WITHDRAW=on` on the server (your host's environment) and redeploy. Proxim says it verifies every PIN it receives. Check it once with a small amount:
 
-1. Use a live key with a small funded naira account (for example ₦1,000 held).
-2. Set `PROXIM_VA_WITHDRAW=on` on the server and redeploy.
-3. Send ₦1,000 from Send to bank > Naira account with a **wrong** PIN. It must be refused and the balance must not change. If Proxim pays it, set the flag back to off and tell Proxim.
-4. Send ₦1,000 with the right PIN. Check the bank is paid and the held balance fell by ₦1,000.
-5. Open Admin > Proxim and read the balance outline for `nairaVaBalanceNgn` and `fiatBalances` so the unit of each is known before they are used further.
+1. Send ₦1,000 from Send to bank > Naira account with a **wrong** PIN. It must be refused and the balance must not move.
+2. Send ₦1,000 with the right PIN. The bank must be paid and the held balance must fall by ₦1,000.
 
-Safeguards in the code: one attempt reaches Proxim once (a repeat of an attempt that never answered is stopped with "check your balance"), daily cap `RAMP_DAILY_NGN` (default ₦100,000,000), single cap `RAMP_MAX_NGN` (default ₦50,000,000), minimum `RAMP_MIN_NGN`. Orders have no status route at Proxim, so they show "Sent to your bank" and stay in History as processing.
+Safeguards in the code: one attempt reaches Proxim once, daily cap `RAMP_DAILY_NGN` (default ₦100,000,000), single cap `RAMP_MAX_NGN` (default ₦50,000,000), minimum `RAMP_MIN_NGN`.
 
-## Not built, and why
+## Environment
 
-- `fiatBalances` as a balance source: unit not documented.
-- `POST /wallets/:id/convert`: no body documented.
-- `GET /wallets/:id/transactions`: no response shape documented.
+- `PROXIM_WEBHOOK_SECRET` (optional): the `whsec_...` webhook signing secret from the Proxim developer portal. Without it the default key-derived secret is used.
+- `PROXIM_VA_WITHDRAW` (optional): `on` allows paying a bank from held naira.

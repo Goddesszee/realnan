@@ -140,3 +140,8 @@ export async function activateBusiness(address: string, pin: string): Promise<st
   const j = await callCustomer<{ arcAddress: string }>(address, 'activate', { pin, accountKind: 'business' })
   return j.arcAddress
 }
+
+/** Turns held money in one currency (or everything held, when no currency is given) into spendable USDC, with the person's PIN. Reuse the attemptId on a retry. */
+export async function convertHeld(address: string, a: { currency?: string; amountMajor?: number; pin: string; attemptId: string }): Promise<Record<string, unknown>> {
+  return callCustomer<Record<string, unknown>>(address, 'convert-held', { ...a })
+}

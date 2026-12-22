@@ -9,7 +9,7 @@ function mockProxim(withdraw: { status: number; body: unknown }) {
     calls.push({ url, init })
     const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
     if (url.endsWith('/naira/banks/resolve')) return json(200, { accountName: 'ZARA FATOLU' })
-    if (url.endsWith('/naira/virtual-account/withdraw')) return json(withdraw.status, withdraw.body)
+    if (url.endsWith('/payouts/naira')) return json(withdraw.status, withdraw.body)
     return json(404, {})
   }) as unknown as typeof fetch
 }
@@ -29,12 +29,12 @@ test('is off until PROXIM_VA_WITHDRAW=on, and asks Proxim for nothing while off'
   expect(calls.length).toBe(0)
 })
 
-test('sends only the documented fields, with one idempotency key per attempt', async () => {
+test('pays through the single naira payout route with the rail named, one idempotency key per attempt', async () => {
   mockProxim({ status: 200, body: { success: true, reference: 'wd_77', status: 'processing' } })
   const out = await createAccountWithdrawal({ ...base, attempt: 'a1b2c3d4e5f60718' + String(++n) })
   expect(out.ok).toBe(true)
-  const send = calls.find(c => c.url.endsWith('/naira/virtual-account/withdraw'))!
-  expect(JSON.parse(String(send.init.body))).toEqual({ userId: -104281, amountNgn: 15000, bankCode: '058', accountNumber: '0123456789', pin: '482910' })
+  const send = calls.find(c => c.url.endsWith('/payouts/naira'))!
+  expect(JSON.parse(String(send.init.body))).toEqual({ userId: -104281, amountNgn: 15000, bankCode: '058', accountNumber: '0123456789', accountName: 'ZARA FATOLU', preferRail: 'naira_virtual_account', pin: '482910' })
   expect((send.init.headers as Record<string, string>)['Idempotency-Key']).toBe(`vaw_nan_-104281_a1b2c3d4e5f60718${n}`)
   if (out.ok) { expect(out.order.id.startsWith('vawd_')).toBe(true); expect(out.order.phase).toBe('processing'); expect(out.order.network).toBe('ngn'); expect(out.order.paymentReference).toBe('wd_77'); expect(out.order.accountLast4).toBe('6789') }
 })
@@ -54,7 +54,7 @@ test('under the smallest amount is refused before Proxim moves anything', async 
   mockProxim({ status: 200, body: {} })
   const out = await createAccountWithdrawal({ ...base, amountNgn: 200, attempt: attempt() })
   expect(out.ok).toBe(false)
-  expect(calls.some(c => c.url.endsWith('/naira/virtual-account/withdraw'))).toBe(false)
+  expect(calls.some(c => c.url.endsWith('/payouts/naira'))).toBe(false)
 })
 
 test('wrong PIN and short balance get plain messages', async () => {

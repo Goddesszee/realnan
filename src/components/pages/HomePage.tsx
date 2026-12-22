@@ -132,7 +132,9 @@ export function HomePage() {
   // may only mirror the dollars, so the larger of the two is used and nothing is counted twice.
   const fiatUsd = Object.entries(prox.fiatHeld).reduce((sum, [code, amt]) => { const r = perUsd[code]; return r ? sum + amt / r : sum }, 0)
   const proximTotal = prox.portfolio?.totalUsd
-  const bankUsd = typeof proximTotal === 'number' && Number.isFinite(proximTotal) ? proximTotal + eurcUsd : Object.keys(prox.fiatHeld).length > 0 ? (prox.balanceUsd ?? 0) + eurcUsd + fiatUsd : Math.max((prox.balanceUsd ?? 0) + eurcUsd, heldUsd)
+  const heldParts = (prox.balanceUsd ?? 0) + eurcUsd + fiatUsd
+  // Proxim's own total is trusted, but never allowed to fall below what the held currencies add up to, so held fiat cannot be hidden by a low or stale total.
+  const bankUsd = typeof proximTotal === 'number' && Number.isFinite(proximTotal) ? Math.max(proximTotal + eurcUsd, Object.keys(prox.fiatHeld).length > 0 ? heldParts : 0) : Object.keys(prox.fiatHeld).length > 0 ? heldParts : Math.max((prox.balanceUsd ?? 0) + eurcUsd, heldUsd)
   // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else (naira) the dollar balance in naira.
   const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
 
@@ -270,7 +272,7 @@ export function HomePage() {
   const strip = [
     { id: 'wallet', label: 'Unified' },
     // Only the fiat currencies the person actually holds. The rest are opened from Add money, then Bank transfer.
-    ...BANK_CURRENCIES.filter(code => !!banks[code]).map(code => ({ id: code, label: code, flag: currencyFlag(code) })),
+    ...BANK_CURRENCIES.filter(code => !!banks[code] || (prox.held[code] ?? 0) > 0).map(code => ({ id: code, label: code, flag: currencyFlag(code) })),
   ]
 
   return (
@@ -377,6 +379,8 @@ export function HomePage() {
               ...(prox.balanceEurc > 0 ? [{ symbol: 'EURC', name: 'NAN balance', amount: fmt2(prox.balanceEurc), prefix: '€', sub: 'NAN balance' }] : []),
             ]}
             nairaBalance={nairaBalance}
+            balanceFailed={prox.balanceFailed}
+            onRefresh={() => { prox.reload(); portfolio.refetch() }}
             amounts={prox.held}
             other={{ networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
             onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
