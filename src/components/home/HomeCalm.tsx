@@ -108,7 +108,7 @@ export function HomeCalm(p: Props) {
 
         <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(4px, 1.2dvh, 10px) 0 0` }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 500, color: `${HERO}0.82)` }}>
-            {p.balanceLabel ?? 'Unified balance'}
+            {p.balanceLabel}
             <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: `${HERO}0.9)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
@@ -117,9 +117,7 @@ export function HomeCalm(p: Props) {
             <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ marginTop: 0, fontSize: p.compactHeadline ? 'clamp(26px, 7.5vw, 32px)' : 'clamp(34px, 10vw, 42px)', fontWeight: 700, letterSpacing: p.compactHeadline ? '0.02em' : '-0.035em', lineHeight: 1.1, color: '#fff', overflowWrap: 'anywhere', paddingRight: 36, paddingLeft: 36, ...NUM }}>
               {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 40, borderRadius: 10, background: `${HERO}0.22)`, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
             </div>
-            <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-label="Open all accounts" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', minHeight: 0, width: 36, height: 36, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronRight size={28} /></button>
           </div>
-          {!p.isLoading && p.subline && (p.compactHeadline || !p.hidden) && <div style={{ margin: '4px auto 0', maxWidth: 300, fontSize: 13, fontWeight: 500, lineHeight: 1.4, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</div>}
           {p.hydrated && !p.hasWallet && (
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <div style={{ fontSize: 13, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>
