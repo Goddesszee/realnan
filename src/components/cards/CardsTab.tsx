@@ -1,28 +1,31 @@
 /** Virtual card tab: the card, its number, the action buttons, and the card wallet. */
 import { useCallback, useEffect, useRef, useState, type ElementType } from 'react'
-import { ArrowDownToLine, CircleDollarSign, CirclePlus, Copy, CreditCard, EyeOff, Plus, ReceiptText, Snowflake, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, Copy, CreditCard, EyeOff, Plus, ReceiptText, Settings2, Snowflake, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
-import { callCustomer, CustomerError, money, type CardDetails, type VirtualCard } from '../../lib/proxim-customer'
+import { callCustomer, CustomerError, money, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
 import { GlobalAccounts } from './GlobalAccounts'
 import { CardVisual } from './CardVisual'
 import { ChangePinSheet } from './ChangePin'
 import { LinkCardSheet } from './LinkCard'
-import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet, UnloadSheet } from './CardSheets'
+import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet, TxRow, UnloadSheet } from './CardSheets'
+import { Group, ListRow, MoveMenu, SectionTitle, SettingsMenu, Skeleton } from './CardParts'
 import { Sheet } from './Sheet'
 import { FundSheet, NewCardSheet } from './WalletSheets'
 import { DevicesList } from './DevicesList'
-import { Err, F, T2, TEXT, errText } from './ui'
+import { Err, F, T2, T3, TEXT, errText } from './ui'
 import type { CardPinMode } from './PinInput'
 
-type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund' | 'pin' | 'link'
-const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Withdraw from card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money', pin: 'Change PIN', link: 'Add a card' }
+type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund' | 'pin' | 'link' | 'move' | 'settings'
+const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Withdraw from card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money to card wallet', pin: 'Change PIN', link: 'Add a card', move: 'Move money', settings: 'Card settings' }
 
-function Action({ Icon, label, onClick, disabled, accent }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean; accent?: boolean }) {
+/** One of the three main card actions: a big soft button with a blue icon circle. */
+function Action({ Icon, label, onClick, disabled, active }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean; active?: boolean }) {
   return (
-    <button onClick={onClick} disabled={disabled} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: '4px 2px', border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.6 : 1, fontFamily: F }}>
-      <span style={{ width: 42, height: 42, borderRadius: 21, background: accent ? 'var(--nan-blue)' : 'var(--nan-surface2)', color: accent ? '#fff' : 'var(--nan-blue)', border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} strokeWidth={1.9} /></span>
-      <span style={{ fontSize: 11.5, color: T2, textAlign: 'center', lineHeight: 1.2 }}>{label}</span>
+    <button onClick={onClick} disabled={disabled} className="nan-home-hit"
+      style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 4px 12px', border: 'none', borderRadius: 20, background: 'var(--nan-surface)', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1, fontFamily: F, color: TEXT }}>
+      <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: active ? 'var(--nan-blue)' : 'rgba(11,79,224,0.10)', color: active ? '#fff' : 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.9} /></span>
+      <span style={{ fontSize: 13, fontWeight: 500 }}>{label}</span>
     </button>
   )
 }
@@ -48,6 +51,9 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const displayName = useAppStore(s => s.profile.displayName)
   const [busy, setBusy] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
+  /** The last few card payments, for the list on this page. Null while loading. */
+  const [recent, setRecent] = useState<CardTx[] | null>(null)
+  const [recentError, setRecentError] = useState(false)
 
   const load = useCallback(async (): Promise<VirtualCard[]> => {
     const readBalance = (left: number): void => { callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => { if (left > 0) setTimeout(() => readBalance(left - 1), 2500); else setBalance(null) }) }
@@ -69,7 +75,14 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const faceOf = (c: VirtualCard) => (shown && shown.cardId === c.cardId ? { number: shown.number, cvv: shown.cvv, expiry: shown.expirationMonth && shown.expirationYear ? `${shown.expirationMonth}/${String(shown.expirationYear).slice(-2)}` : undefined } : null)
   const copy = (v: string | undefined, what: string) => { if (v) navigator.clipboard.writeText(v).then(() => toast.success(`${what} copied`), () => toast.error('Could not copy')) }
   const frozen = (c?: VirtualCard) => /block|freez|frozen/i.test(c?.status ?? '')
-  const done = () => { setOpen(null); void load() }
+  const loadRecent = useCallback((cardId?: string) => {
+    if (!cardId) { setRecent(null); return }
+    setRecent(null); setRecentError(false)
+    callCustomer<{ transactions?: CardTx[] }>(address, 'card-transactions', { cardId }).then(r => setRecent(r.transactions ?? [])).catch(() => { setRecent([]); setRecentError(true) })
+  }, [address])
+  const cardId = card?.cardId
+  useEffect(() => { const t = setTimeout(() => loadRecent(cardId), 0); return () => clearTimeout(t) }, [cardId, loadRecent])
+  const done = () => { setOpen(null); void load(); loadRecent(cardId) }
   /** A card was just made: show it (the new one is picked when it can be told apart), and open its details when asked. */
   const madeCard = (made?: { cardId?: string; showDetails?: boolean }) => {
     setOpen(null)
@@ -92,10 +105,27 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   }
   const onScroll = () => { const el = scroller.current; if (el && el.clientWidth) setIndex(Math.round(el.scrollLeft / el.clientWidth)) }
 
+  const loading = cards === null
+  const isFrozen = frozen(card)
+  const fundSub = 'Tops up your cards. This is not what you can spend on a card.'
+
   return (
-    <div>
-      {error && <Err text={error} />}
-      {!error && !needsVerify && cards !== null && cards.length === 0 && note && <div style={{ fontSize: 12, color: T2, textAlign: 'center', margin: '0 0 8px', wordBreak: 'break-word' }}><b style={{ color: TEXT }}>No card on this account yet.</b> Tap New card to make one.<div style={{ fontSize: 10, opacity: 0.7, marginTop: 2 }}>{note}</div><button onClick={() => setOpen('link')} style={{ marginTop: 6, background: 'none', border: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: F }}>Add a card you already have</button></div>}
+    <div style={{ fontFamily: F }}>
+      {/* Header: the page's one clear way to add a card */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, margin: '2px 2px 12px' }}>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT }}>Your cards{list.length > 1 ? ` · ${list.length}` : ''}</h2>
+        <button onClick={newCard} disabled={loading} className="nan-home-hit" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1 }}>
+          <Plus size={16} strokeWidth={2.2} /> Add new card
+        </button>
+      </div>
+
+      {error && (
+        <div>
+          <Err text={error} />
+          <button onClick={() => { setError(''); void load() }} className="nan-home-hit" style={{ margin: '-6px 0 14px', height: 36, padding: '0 16px', borderRadius: 18, border: '1px solid var(--nan-bdr2)', background: 'transparent', color: TEXT, fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer' }}>Try again</button>
+        </div>
+      )}
+      {!error && !needsVerify && cards !== null && cards.length === 0 && note && <div style={{ fontSize: 11, color: T3, textAlign: 'center', margin: '0 0 8px', wordBreak: 'break-word' }}>{note}</div>}
       {needsVerify && (
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Verify your identity to get a card</div>
@@ -104,57 +134,100 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       )}
 
       {/* The card */}
-      {list.length > 0 ? (
+      {loading ? (
+        <div style={{ maxWidth: 280, margin: '0 auto' }}><Skeleton h={176} r={22} /></div>
+      ) : list.length > 0 ? (
         <div ref={scroller} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', gap: 16, margin: '0 -8px', padding: '2px 8px 8px' }}>
           {list.map(c => (
-            <div key={c.cardId} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}><div style={{ maxWidth: 300, margin: '0 auto' }}><CardVisual single={c.cardType === 'disposable'} frozen={frozen(c)} holder={holderOf(c)} last4={c.last4} available={typeof c.availableUsd === 'number' ? c.availableUsd : undefined} reveal={faceOf(c)} /></div></div>
+            <div key={c.cardId} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}><div style={{ maxWidth: 280, margin: '0 auto' }}><CardVisual single={c.cardType === 'disposable'} frozen={frozen(c)} holder={holderOf(c)} last4={c.last4} available={typeof c.availableUsd === 'number' ? c.availableUsd : undefined} reveal={faceOf(c)} /></div></div>
           ))}
         </div>
       ) : (
-        <div style={{ padding: '2px 0 8px' }}><div style={{ maxWidth: 320, margin: '0 auto' }}><CardVisual muted holder={holderOf()} /></div></div>
+        <div style={{ padding: '2px 0 4px' }}>
+          <div style={{ maxWidth: 280, margin: '0 auto' }}><CardVisual muted holder={holderOf()} /></div>
+          {!needsVerify && (
+            <div style={{ textAlign: 'center', margin: '16px auto 4px', maxWidth: 300 }}>
+              <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>No card yet</div>
+              <div style={{ fontSize: 13.5, color: T2, marginTop: 4, lineHeight: 1.5 }}>Create a virtual card to pay online in dollars.</div>
+              <button onClick={newCard} className="nan-home-hit" style={{ marginTop: 14, height: 46, padding: '0 22px', borderRadius: 23, border: 'none', background: '#0B0D12', color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>Create your first card</button>
+              <div><button onClick={() => setOpen('link')} style={{ marginTop: 10, background: 'none', border: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 500, fontSize: 13.5, cursor: 'pointer', fontFamily: F }}>Add a card you already have</button></div>
+            </div>
+          )}
+        </div>
       )}
       {list.length > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
-          {list.map((c, i) => <span key={c.cardId} style={{ width: 6, height: 6, borderRadius: 3, background: i === index ? 'var(--nan-blue)' : 'var(--nan-bdr)' }} />)}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, margin: '2px 0 6px' }}>
+          {list.map((c, i) => <span key={c.cardId} style={{ width: i === index ? 16 : 6, height: 6, borderRadius: 3, background: i === index ? 'var(--nan-blue)' : 'var(--nan-bdr2)', transition: 'width .2s' }} />)}
         </div>
       )}
 
-      {card ? (
+      {card && (
         shown && shown.cardId === card.cardId ? (
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, margin: '2px 0 10px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, margin: '6px 0 4px', flexWrap: 'wrap' }}>
             {([[Copy, 'Number', () => copy(shown.number, 'Card number')], [Copy, 'CVV', () => copy(shown.cvv, 'CVV')], [EyeOff, 'Hide', () => setShown(null)]] as const).map(([Icon, label, fn]) => (
-              <button key={label} onClick={fn} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', borderRadius: 18, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: TEXT, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}><Icon size={14} />{label}</button>
+              <button key={label} onClick={fn} className="nan-home-hit" style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-surface)', color: TEXT, fontFamily: F, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}><Icon size={14} />{label}</button>
             ))}
           </div>
-        ) : (
-          <div style={{ textAlign: 'center', fontSize: 13, color: T2, margin: '2px 0 10px', fontFamily: F }}>{money(card.availableUsd)} available{card.cardName ? ` · ${card.cardName}` : ''}</div>
-        )
-      ) : null}
+        ) : card.cardName ? (
+          <div style={{ textAlign: 'center', fontSize: 13, color: T3, margin: '4px 0 0' }}>{card.cardName}</div>
+        ) : null
+      )}
 
-      {/* Actions */}
-      <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 22, padding: '8px 4px 6px', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', rowGap: 4, marginBottom: 10 }}>
-        {/* Each button does its own job. Without a card, only "New card" is available. */}
+      {/* A frozen card says so plainly and offers the way back */}
+      {card && isFrozen && (
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '14px 0 0', padding: '12px 14px', borderRadius: 18, background: 'rgba(11,79,224,0.08)' }}>
+          <Snowflake size={20} color="var(--nan-blue)" style={{ flexShrink: 0 }} />
+          <div style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.4, color: TEXT }}><b style={{ fontWeight: 600 }}>This card is frozen.</b> Payments are paused until you unfreeze it.</div>
+          <button onClick={() => void toggleFreeze()} disabled={busy} style={{ border: 'none', background: 'transparent', color: 'var(--nan-blue)', fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>{busy ? '…' : 'Unfreeze'}</button>
+        </div>
+      )}
+
+      {/* Main actions */}
+      <div style={{ display: 'flex', gap: 10, margin: '16px 0 12px' }}>
         <Action Icon={CreditCard} label="Details" onClick={() => setOpen('details')} disabled={!card} />
         <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
-        <Action Icon={ArrowDownToLine} label="Withdraw" onClick={() => setOpen('unload')} disabled={!card} />
-        <Action Icon={Snowflake} label={frozen(card) ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} />
-        <Action Icon={ReceiptText} label="Transactions" onClick={() => setOpen('history')} disabled={!card} />
-        <Action Icon={Trash2} label="Close card" onClick={() => setOpen('close')} disabled={!card} />
-        <Action Icon={CirclePlus} label="New card" onClick={newCard} accent={cards !== null && list.length === 0} />
+        <Action Icon={Snowflake} label={isFrozen ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} active={isFrozen} />
       </div>
 
-      {/* Card wallet */}
-      <button onClick={() => setOpen('fund')} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 20, border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: F, color: '#fff', background: 'linear-gradient(120deg, #0B4FE0 0%, #0B4FE0 55%, #3E78F0 100%)' }}>
-        <span style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><CircleDollarSign size={21} /></span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 13, opacity: 0.85 }}>Card wallet</span>
-          <span style={{ display: 'block', fontSize: 20, fontWeight: 600 }}>{balance === null ? '-' : money(balance)}</span>
-        </span>
-        <span style={{ fontSize: 13, fontWeight: 600, background: '#000', borderRadius: 999, padding: '8px 14px' }}>Add money</span>
-      </button>
+      {/* More */}
+      <Group>
+        <ListRow Icon={ReceiptText} title="Transactions" sub="Everything spent on this card" onClick={() => setOpen('history')} disabled={!card} />
+        <ListRow Icon={ArrowLeftRight} title="Move money" sub="Top up or withdraw" onClick={() => setOpen('move')} disabled={!card} />
+        <ListRow Icon={Settings2} title="Card settings" sub="PIN, add a card, close card" onClick={() => setOpen('settings')} disabled={loading} last />
+      </Group>
 
-      {pinMode === 'none' && cards !== null && !needsVerify && (
-        <button onClick={() => setOpen('pin')} style={{ width: '100%', minHeight: 46, marginTop: 12, borderRadius: 16, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: TEXT, fontFamily: F, fontSize: 14.5, fontWeight: 600, cursor: 'pointer' }}>Change PIN</button>
+      {/* The wallet that fills the cards, kept apart from what a card can spend */}
+      <SectionTitle>Card funding wallet</SectionTitle>
+      <div style={{ padding: 16, borderRadius: 22, background: 'var(--nan-surface)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Wallet size={20} strokeWidth={1.9} /></span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 12.5, color: T3 }}>Balance</div>
+            {balance === null && !error ? <Skeleton w={90} h={24} r={8} style={{ marginTop: 3 }} /> : <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{balance === null ? 'Unavailable' : money(balance)}</div>}
+          </div>
+          <button onClick={() => setOpen('fund')} className="nan-home-hit" style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: '#0B0D12', color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>Add money</button>
+        </div>
+        <div style={{ marginTop: 12, fontSize: 12.5, lineHeight: 1.45, color: T3 }}>{fundSub}</div>
+      </div>
+
+      {/* Recent card payments */}
+      <SectionTitle action={card && list.length > 0 ? <button onClick={() => setOpen('history')} style={{ border: 'none', background: 'none', padding: 0, color: 'var(--nan-blue)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer' }}>Show all</button> : undefined}>Recent card transactions</SectionTitle>
+      {!card ? (
+        <div style={{ padding: '22px 16px', borderRadius: 22, background: 'var(--nan-surface)', textAlign: 'center', fontSize: 13.5, color: T3 }}>{loading ? 'Loading…' : 'Add a card to see what you spend.'}</div>
+      ) : recent === null ? (
+        <Group>{[0, 1, 2].map(i => <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px' }}><Skeleton w={38} h={38} r={19} /><div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}><Skeleton w="55%" h={13} /><Skeleton w="35%" h={11} /></div><Skeleton w={54} h={14} /></div>)}</Group>
+      ) : recentError ? (
+        <div style={{ padding: '18px 16px', borderRadius: 22, background: 'var(--nan-surface)', textAlign: 'center', fontSize: 13.5, color: T2 }}>
+          Could not load your card transactions.
+          <div><button onClick={() => loadRecent(cardId)} style={{ marginTop: 8, border: 'none', background: 'none', color: 'var(--nan-blue)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer' }}>Try again</button></div>
+        </div>
+      ) : recent.length === 0 ? (
+        <div style={{ padding: '24px 16px', borderRadius: 22, background: 'var(--nan-surface)', textAlign: 'center' }}>
+          <div style={{ fontSize: 14.5, fontWeight: 500, color: TEXT }}>No card payments yet</div>
+          <div style={{ fontSize: 13, color: T3, marginTop: 3 }}>Your purchases will show up here.</div>
+        </div>
+      ) : (
+        <Group>{recent.slice(0, 5).map(t => <TxRow key={t.id} t={t} />)}</Group>
       )}
 
       <DevicesList address={address} />
@@ -165,7 +238,9 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           {open === 'topup' && card && <TopUpSheet address={address} arc={arc} card={card} pinMode={pinMode} onDone={done} />}
           {open === 'unload' && card && <UnloadSheet address={address} card={card} pinMode={pinMode} onDone={done} />}
           {open === 'history' && card && <HistorySheet address={address} card={card} />}
-          {open === 'close' && card && <CloseSheet address={address} card={card} onDone={() => { setIndex(0); done() }} />}
+          {open === 'move' && card && <MoveMenu onTopUp={() => setOpen('topup')} onWithdraw={() => setOpen('unload')} />}
+          {open === 'settings' && <SettingsMenu canChangePin={pinMode === 'none' && cards !== null && !needsVerify} canClose={!!card} onPin={() => setOpen('pin')} onLink={() => setOpen('link')} onClose={() => setOpen('close')} />}
+          {open === 'close' && card && <CloseSheet address={address} card={card} onCancel={() => setOpen(null)} onDone={() => { setIndex(0); done() }} />}
           {open === 'new' && <NewCardSheet address={address} arc={arc} pinMode={pinMode} onDone={madeCard} />}
           {open === 'link' && <LinkCardSheet address={address} onDone={() => { setOpen(null); void load() }} />}
           {open === 'pin' && <ChangePinSheet address={address} hasPin={hasPin} onDone={() => { setHasPin(true); setOpen(null) }} />}

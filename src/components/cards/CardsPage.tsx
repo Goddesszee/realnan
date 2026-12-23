@@ -20,7 +20,7 @@ export function CardsPage() {
       {/* NAN header, like the other pages */}
       <div style={{ padding: '14px 16px 30px', color: '#fff', background: 'radial-gradient(110% 80% at 85% -10%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%), linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)' }}>
         <div style={{ display: 'flex', alignItems: 'center', minHeight: 36 }}>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.15, color: '#fff' }}>Cards</h1>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2, color: '#fff' }}>Cards</h1>
         </div>
       </div>
       <div style={{ position: 'relative', marginTop: -24, padding: '14px 16px 24px', background: C.isDark ? C.bg : '#FFFFFF', borderRadius: '28px 28px 0 0' }}>
