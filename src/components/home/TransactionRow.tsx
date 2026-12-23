@@ -79,7 +79,7 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
           <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: C.text, lineHeight: '21px', letterSpacing: '-0.01em', ...ellipsis }}>{title}</span>
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
-          <span aria-hidden style={{ display: 'flex', height: 14, color: C.t3 }}>
+          <span aria-hidden style={{ display: 'flex', height: 14, color: swapLike ? C.t3 : inc ? good : bad }}>
             {swapLike ? <ArrowLeftRight size={13} /> : inc ? <ArrowDownLeft size={12} strokeWidth={2.2} /> : <ArrowUpRight size={12} strokeWidth={2.2} />}
           </span>
           <span style={{ fontSize: 15, fontWeight: 700, lineHeight: '21px', whiteSpace: 'nowrap', color: C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>

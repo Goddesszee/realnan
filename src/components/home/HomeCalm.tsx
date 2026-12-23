@@ -108,7 +108,7 @@ export function HomeCalm(p: Props) {
 
         <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(4px, 1.2dvh, 10px) 0 0` }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 500, color: `${HERO}0.82)` }}>
-            {p.balanceLabel}
+            {p.balanceLabel ?? 'Unified balance'}
             <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: `${HERO}0.9)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
