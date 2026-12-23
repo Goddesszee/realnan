@@ -68,18 +68,18 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
         onClick={onClick}
         className="nan-home-hit"
         aria-label={`${title}, ${amountText}, ${statusText}, ${sub}, ${when}. Open details`}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', textAlign: 'left', background: C.isDark ? C.surf2 : '#F5F6F8', border: 'none', borderRadius: 24, fontFamily: F, cursor: 'pointer' }}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', textAlign: 'left', background: C.isDark ? C.surf2 : '#F5F6F8', border: 'none', borderRadius: 20, fontFamily: F, cursor: 'pointer' }}
       >
-        <span aria-hidden style={{ width: 46, height: 46, borderRadius: 23, flexShrink: 0, background: C.isDark ? '#0B0D12' : '#0B0D12', color: swapLike ? '#fff' : inc ? '#3DD68C' : '#FF7A85', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {swapLike ? <ArrowLeftRight size={20} strokeWidth={1.8} /> : inc ? <ArrowDownLeft size={22} strokeWidth={2} /> : <ArrowUpRight size={22} strokeWidth={2} />}
+        <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: '#0B0D12', color: swapLike ? '#fff' : inc ? '#3DD68C' : '#FF7A85', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {swapLike ? <ArrowLeftRight size={16} strokeWidth={1.8} /> : inc ? <ArrowDownLeft size={17} strokeWidth={2} /> : <ArrowUpRight size={17} strokeWidth={2} />}
         </span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 16, fontWeight: 500, color: C.text, lineHeight: '21px', overflowWrap: 'anywhere' }}>{title}</span>
-          <span style={{ display: 'block', marginTop: 2, fontSize: 14, color: C.t3, lineHeight: '19px', ...NUM }}>{when}</span>
+          <span style={{ display: 'block', fontSize: 14, fontWeight: 500, color: C.text, lineHeight: '19px', overflowWrap: 'anywhere' }}>{title}</span>
+          <span style={{ display: 'block', marginTop: 1, fontSize: 11.5, color: C.t3, lineHeight: '16px', ...NUM }}>{when}</span>
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0, textAlign: 'right' }}>
-          <span style={{ fontSize: 16, fontWeight: 500, lineHeight: '21px', whiteSpace: 'nowrap', color: C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>
-          {st !== 'done' && <span style={{ marginTop: 2, fontSize: 15, fontWeight: 500, lineHeight: '20px', color: st === 'pending' ? C.blue : bad }}>{statusText}</span>}
+          <span style={{ fontSize: 14, fontWeight: 500, lineHeight: '19px', whiteSpace: 'nowrap', color: C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>
+          {st !== 'done' && <span style={{ marginTop: 1, fontSize: 13, fontWeight: 500, lineHeight: '18px', color: st === 'pending' ? C.blue : bad }}>{statusText}</span>}
         </span>
       </button>
     )
