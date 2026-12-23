@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { Check, Copy, KeyRound, Landmark, ShieldCheck } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { NairaToUsdc } from '../ramp/NairaToUsdc'
-import { NairaCheck } from './NairaCheck'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { BankSetup } from '../cards/BankSetup'
@@ -30,7 +29,7 @@ function RateLine({ C, code }: { C: NanTheme; code: string }) {
 interface Props { C: NanTheme; code: string; acct?: Acct; unavailable?: boolean; onChanged: () => void; /** The person's wallet. With it, the naira page offers the one-time transfer that pays out as USDC. */ address?: string; /** What the account holds, when Proxim reports it, so a held balance shows even before the account details are ready. */ held?: number }
 
 /** One currency account on its own page: every deposit detail with a copy button, or the steps to open it. */
-export function BankAccountDetail({ C, code, acct, unavailable, onChanged, address, held }: Props) {
+export function BankAccountDetail({ C, code, acct, onChanged, address, held }: Props) {
   const [copied, setCopied] = useState('')
   /** True while a one-time naira transfer is open: nothing else on the naira page is shown beside it. */
   const [ordering, setOrdering] = useState(false)
@@ -44,7 +43,6 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged, addre
         <>
           <NairaToUsdc address={address} onActive={setOrdering} />
           {acct && !hideRest && <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '18px 2px 8px' }}>Or use your naira account number (held as naira)</div>}
-          {!hideRest && <NairaCheck address={address} />}
         </>
       )}
       {(acct || (held ?? 0) > 0) && !hideRest && (
@@ -83,28 +81,7 @@ export function BankAccountDetail({ C, code, acct, unavailable, onChanged, addre
         </button>
       )}
 
-      {!acct && !hideRest && (<>
-        {/* The page title above already names the account, so the steps start straight away */}
-        {!unavailable && <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '6px 16px', marginBottom: 14 }}>
-          {(code === 'NGN'
-            ? [[KeyRound, 'Create your payments PIN', 'Four digits only you know'], [ShieldCheck, 'Verify with your BVN or NIN', 'A code is sent to your WhatsApp'], [Landmark, 'Get your account number', 'Ready to receive naira']]
-            : [[KeyRound, 'Create your payments PIN', 'Four digits only you know'], [ShieldCheck, 'Verify your identity', 'A few quick steps with your ID'], [Landmark, 'Get your account details', 'They appear here once approved']]
-          ).map(([Icon, t, d], i) => {
-            const I = Icon as typeof KeyRound
-            return (
-              <div key={String(t)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 0', borderTop: i ? `1px solid ${C.bdr}` : 'none' }}>
-                <span style={{ width: 38, height: 38, borderRadius: 19, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.blue, flexShrink: 0 }}><I size={18} /></span>
-                <span style={{ minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text }}>{String(t)}</span>
-                  <span style={{ display: 'block', fontSize: 12.5, color: C.t2 }}>{String(d)}</span>
-                </span>
-              </div>
-            )
-          })}
-        </div>}
-
-        <BankSetup code={code} onChanged={onChanged} />
-      </>)}
+      {!acct && !hideRest && <BankSetup code={code} onChanged={onChanged} />}
     </div>
   )
 }
