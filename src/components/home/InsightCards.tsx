@@ -53,7 +53,7 @@ function InsightCard({ C, insight, hidden }: { C: NanTheme; insight: Insight; hi
   return (
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}${insight.sub ? `, ${insight.sub}` : ''}`}
-      style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: 'clamp(14px, 2.8dvh, 22px) 14px', borderRadius: 18, background: t.bg, color: t.fg, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}
+      style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: 'clamp(26px, 5.2dvh, 40px) 14px', minHeight: 118, borderRadius: 20, background: t.bg, color: t.fg, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}
     >
       <span style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: C.isDark ? C.surf : '#fff', color: t.icon, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(0,0,0,0.10)' }}>
         <t.Icon size={19} strokeWidth={2.2} />

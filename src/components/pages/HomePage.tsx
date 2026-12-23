@@ -315,7 +315,6 @@ export function HomePage() {
         onAddName={() => setNameOpen(true)}
         onScan={() => setScanOpen(true)}
         onMyCode={() => setMyCodeOpen(true)}
-        onReferrals={() => setRewardsOpen(true)}
         onSeeAll={() => setHistoryOpen(true)}
         onSelectTx={setSelectedTx}
       />
