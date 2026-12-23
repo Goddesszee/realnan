@@ -19,7 +19,7 @@ export function ShopPage({ shop: payload }: { shop: string }) {
   const C = useNanTheme()
   const shop = useMemo(() => decodeShop(payload), [payload])
   const perUsd = useFxRate('NGN')
-  const bg = C.isDark ? C.bg : '#F3F5F9'
+  const bg = C.isDark ? C.bg : '#FFFFFF'
 
   const usdOf = (it: ShopItem): number | null => (it.c === 'USD' ? it.p : perUsd ? it.p / perUsd : null)
   const priceText = (it: ShopItem) => (it.c === 'NGN' ? `₦${Math.round(it.p).toLocaleString('en')}` : `$${it.p.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
@@ -54,7 +54,7 @@ export function ShopPage({ shop: payload }: { shop: string }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
               <span style={{ width: 44, height: 44, borderRadius: 14, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><ShoppingBag size={22} /></span>
               <div style={{ minWidth: 0 }}>
-                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', color: C.text, overflowWrap: 'anywhere' }}>{shop.t || 'Shop'}</h1>
+                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', color: C.text, overflowWrap: 'anywhere' }}>{shop.t || 'Shop'}</h1>
                 <div style={{ fontSize: 12.5, color: C.t3, marginTop: 2 }}>Seller {shortName(shop.m)}</div>
               </div>
             </div>
@@ -71,7 +71,7 @@ export function ShopPage({ shop: payload }: { shop: string }) {
                     {it.d && <div style={{ fontSize: 13, color: C.t2, marginTop: 3, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{it.d}</div>}
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{priceText(it)}</div>
+                    <div style={{ fontSize: 16, fontWeight: 600, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{priceText(it)}</div>
                     <div style={{ fontSize: 12, color: C.t3, minHeight: 15 }}>{subText(it)}</div>
                   </div>
                 </div>

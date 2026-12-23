@@ -21,7 +21,7 @@ export function AboutPage() {
       <div style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <Info size={18} color="var(--nan-blue)" />
-          <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>About Nαn</span>
+          <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>About Nαn</span>
         </div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Your AI-powered money app on Arc</div>
       </div>
@@ -35,13 +35,13 @@ export function AboutPage() {
             <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
           </svg>
         </div>
-        <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--nan-text)', marginBottom: 8, lineHeight: 1.2 }}>{about.headline}</div>
+        <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.04em', color: 'var(--nan-text)', marginBottom: 8, lineHeight: 1.2 }}>{about.headline}</div>
         <div style={{ fontSize: 15, color: 'var(--nan-blue)', fontWeight: 600, marginBottom: 0 }}>{about.tagline}</div>
       </div>
 
       {/* Body */}
       <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '22px 22px', marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 12 }}>What is Nαn</div>
+        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 12 }}>What is Nαn</div>
         {about.body.split('\n\n').map((para, i) => (
           <p key={i} style={{ fontSize: 14, color: 'var(--nan-text2)', lineHeight: 1.75, marginBottom: i < about.body.split('\n\n').length - 1 ? 14 : 0, marginTop: 0 }}>
             {para}
@@ -51,7 +51,7 @@ export function AboutPage() {
 
       {/* Mission */}
       <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '20px 22px', marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10 }}>Our mission</div>
+        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10 }}>Our mission</div>
         <div style={{ fontSize: 14, color: 'var(--nan-text)', lineHeight: 1.7, fontStyle: 'italic', borderLeft: '3px solid var(--nan-blue)', paddingLeft: 14 }}>
           {about.mission}
         </div>
@@ -59,7 +59,7 @@ export function AboutPage() {
 
       {/* Key features */}
       <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '20px 22px', marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 14 }}>Platform capabilities</div>
+        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 14 }}>Platform capabilities</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {ABOUT_FEATURES.map(f => (
             <div key={f.title} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -75,7 +75,7 @@ export function AboutPage() {
 
       {/* Contact */}
       <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '20px 22px', marginBottom: 20 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10 }}>Contact</div>
+        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10 }}>Contact</div>
         <div style={{ fontSize: 13, color: 'var(--nan-text2)', lineHeight: 1.7, marginBottom: 14 }}>{about.contact}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <a href={CONTACT_MAILTO} style={contactRow}>

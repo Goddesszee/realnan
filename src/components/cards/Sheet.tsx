@@ -15,7 +15,7 @@ export function Sheet({ title, onClose, children, zIndex = 300 }: { title: strin
       <div onClick={e => e.stopPropagation()}
         style={{ width: '100%', maxWidth: 480, maxHeight: '88vh', overflowY: 'auto', boxSizing: 'border-box', background: 'var(--nan-bg, var(--nan-surface))', color: TEXT, borderRadius: '22px 22px 0 0', padding: '18px 18px max(22px, env(safe-area-inset-bottom))', fontFamily: F, boxShadow: '0 -8px 30px rgba(0,0,0,0.25)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div style={{ fontSize: 18, fontWeight: 700 }}>{title}</div>
+          <div style={{ fontSize: 18, fontWeight: 600 }}>{title}</div>
           <button onClick={onClose} aria-label="Close" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: 'var(--nan-surface2)', color: T2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><X size={17} /></button>
         </div>
         {children}

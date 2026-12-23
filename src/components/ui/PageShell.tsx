@@ -9,7 +9,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { InHeaderFrame } from './header-context'
 
 const F = "'DM Sans', -apple-system, sans-serif"
-const HERO_BG = 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)'
+const HERO_BG = 'radial-gradient(110% 80% at 85% -10%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%), linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)'
 
 interface PageShellProps {
   title: string
@@ -29,7 +29,7 @@ interface PageShellProps {
 
 export function PageShell({ title, onBack, action, hero, noBack, hideInnerTitle, children }: PageShellProps) {
   const C = useNanTheme()
-  const pageBg = C.isDark ? C.bg : '#F3F5F9'
+  const pageBg = C.isDark ? C.bg : '#FFFFFF'
   return (
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg, transition: 'background-color .25s ease' }}>
       <div style={{ padding: '10px 16px clamp(30px, 4dvh, 36px)', color: '#fff', background: HERO_BG }}>
@@ -41,14 +41,14 @@ export function PageShell({ title, onBack, action, hero, noBack, hideInnerTitle,
               </button>
             )}
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1.15 }}>{title}</h1>
+              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: '#fff', letterSpacing: '-0.01em', lineHeight: 1.2 }}>{title}</h1>
             </div>
             {action}
           </div>
           {hero}
         </div>
       </div>
-      <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 96px', background: pageBg, borderRadius: '28px 28px 0 0', boxShadow: C.isDark ? '0 -10px 30px rgba(0,0,0,0.35)' : '0 -8px 24px rgba(11,91,224,0.10)', transition: 'background-color .25s ease', minHeight: 'calc(100dvh - 190px)' }}>
+      <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 96px', background: pageBg, borderRadius: '30px 30px 0 0', boxShadow: C.isDark ? '0 -10px 30px rgba(0,0,0,0.35)' : '0 -6px 20px rgba(3,10,48,0.12)', transition: 'background-color .25s ease', minHeight: 'calc(100dvh - 190px)' }}>
         <InHeaderFrame.Provider value><div className={hideInnerTitle ? 'nan-hide-h1' : undefined} style={{ maxWidth: 640, margin: '0 auto' }}>{children}</div></InHeaderFrame.Provider>
       </div>
     </div>
@@ -58,7 +58,7 @@ export function PageShell({ title, onBack, action, hero, noBack, hideInnerTitle,
 /** A translucent pill button that sits on the blue header. */
 export function HeroButton({ onClick, children, label }: { onClick: () => void; children: ReactNode; label?: string }) {
   return (
-    <button onClick={onClick} aria-label={label} style={{ minHeight: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
+    <button onClick={onClick} aria-label={label} style={{ minHeight: 40, padding: '0 14px', borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
       {children}
     </button>
   )
@@ -77,7 +77,7 @@ export function cardStyle(C: ReturnType<typeof useNanTheme>): CSSProperties {
 export function fieldStyle(C: ReturnType<typeof useNanTheme>): CSSProperties {
   return {
     width: '100%', boxSizing: 'border-box', minHeight: 50, padding: '0 14px', borderRadius: 14,
-    border: '1px solid transparent', background: C.isDark ? C.surf2 : 'rgba(11,79,224,0.06)',
+    border: '1px solid transparent', background: C.surf2,
     color: C.text, fontFamily: F, fontSize: 15, outline: 'none',
   }
 }
@@ -91,7 +91,7 @@ export function OverlayHeader({ title, onBack, backRef, icon, action }: { title:
           {icon ?? <ArrowLeft size={18} />}
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1.15 }}>{title}</h1>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: '#fff', letterSpacing: '-0.01em', lineHeight: 1.2 }}>{title}</h1>
         </div>
         {action}
       </div>

@@ -58,13 +58,13 @@
 
 /* ── Light mode ── */
 [data-theme="light"] {
-  --nan-bg:        #F3F5F9;
-  --nan-bg-2:      #EBEEF4;
-  --nan-surface:   #FFFFFF;
-  --nan-surface-2: #EBEEF4;
+  --nan-bg:        #FFFFFF;
+  --nan-bg-2:      #F5F6F8;
+  --nan-surface:   #F5F6F8;
+  --nan-surface-2: #ECEFF4;
   --nan-surface-3: #E1E6EE;
-  --nan-border:    #E1E6EE;
-  --nan-border-2:  #CDD4E0;
+  --nan-border:    #E6E9F0;
+  --nan-border-2:  #D5DAE4;
   --nan-blue:       #0B4FE0;
   --nan-blue-dim:   rgba(11,79,224,0.08);
   --nan-blue-glow:  rgba(11,79,224,0.18);
@@ -79,9 +79,9 @@
   --nan-gold:      #D97706;
   --nan-gold-dim:  rgba(217,119,6,0.09);
   /* v3 no-dash aliases */
-  --nan-bdr:      #E1E6EE;
-  --nan-bdr2:     #CDD4E0;
-  --nan-surface2: #EBEEF4;
+  --nan-bdr:      #E6E9F0;
+  --nan-bdr2:     #D5DAE4;
+  --nan-surface2: #ECEFF4;
   --nan-surface3: #E1E6EE;
   --nan-text2:    #5B6472;
   --nan-text3:    #929BAA;
@@ -160,16 +160,16 @@ html, body, #root {
 }
 
 /* ── Typography scale ── */
-.nan-display   { font-size: 48px; font-weight:700; line-height: 1.05; letter-spacing: -0.035em; font-family: var(--nan-font); }
-.nan-h1        { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; color: var(--nan-text); }
+.nan-display   { font-size: 48px; font-weight:600; line-height: 1.05; letter-spacing: -0.035em; font-family: var(--nan-font); }
+.nan-h1        { font-size: 28px; font-weight:600; line-height: 1.15; letter-spacing: -0.03em; color: var(--nan-text); }
 .nan-h2        { font-size: 20px; font-weight: 600; line-height: 1.2;  letter-spacing: -0.02em; color: var(--nan-text); }
 .nan-h3        { font-size: 16px; font-weight: 600; line-height: 1.3;  letter-spacing: -0.015em; color: var(--nan-text); }
 .nan-body      { font-size: 14px; font-weight: 400; line-height: 1.6; color: var(--nan-text); }
 .nan-body-sm   { font-size: 13px; font-weight: 400; line-height: 1.55; color: var(--nan-text-2); }
 .nan-label     { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--nan-text-3); }
 .nan-caption   { font-size: 11px; font-weight: 400; color: var(--nan-text-3); line-height: 1.5; }
-.nan-balance   { font-size: 42px; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; line-height: 1; font-family: var(--nan-font); }
-.nan-amount    { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.nan-balance   { font-size: 42px; font-weight:600; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; line-height: 1; font-family: var(--nan-font); }
+.nan-amount    { font-size: 22px; font-weight:600; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
 .nan-mono      { font-family: var(--nan-mono); font-variant-numeric: tabular-nums; }
 
 /* Color utilities */
@@ -259,7 +259,7 @@ html, body, #root {
 
 .nan-btn-sm  { font-size: 12px; padding: 7px 13px; border-radius: var(--nan-r-sm); }
 .nan-btn-lg  { font-size: 15px; padding: 14px 28px; border-radius: var(--nan-r-lg); }
-.nan-btn-xl  { font-size: 15px; padding: 16px 28px; border-radius: var(--nan-r-lg); width: 100%; font-weight: 700; }
+.nan-btn-xl  { font-size: 15px; padding: 16px 28px; border-radius: var(--nan-r-lg); width: 100%; font-weight:600; }
 .nan-btn-icon {
   width: 36px; height: 36px; padding: 0; border-radius: var(--nan-r-sm);
   background: var(--nan-surface-2); color: var(--nan-text-2);
@@ -318,11 +318,11 @@ html, body, #root {
   border-radius: var(--nan-r-sm); transition: all 0.15s;
 }
 .nan-tab.active {
-  background: var(--nan-surface-3); color: var(--nan-text); font-weight: 700;
+  background: var(--nan-surface-3); color: var(--nan-text); font-weight:600;
 }
 .nan-tab.active-blue {
   background: var(--nan-blue-dim); color: var(--nan-blue);
-  font-weight: 700; border: 1px solid var(--nan-blue-glow);
+  font-weight:600; border: 1px solid var(--nan-blue-glow);
 }
 
 /* ── Status badges ── */
@@ -358,7 +358,7 @@ html, body, #root {
 .nan-tx-icon-bot  { background: var(--nan-blue-dim);   border: 1px solid var(--nan-blue-glow); }
 .nan-tx-title    { font-size: 14px; font-weight: 600; color: var(--nan-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nan-tx-sub      { font-size: 11px; color: var(--nan-text-3); margin-top: 2px; }
-.nan-tx-amount   { font-size: 13px; font-weight: 700; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.nan-tx-amount   { font-size: 13px; font-weight:600; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .nan-tx-amount.in  { color: var(--nan-green); }
 .nan-tx-amount.out { color: var(--nan-red); }
 
@@ -476,7 +476,7 @@ html, body, #root {
 
 /* ── Section header ── */
 .nan-section-head  { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.nan-section-title { font-size: 11px; font-weight: 700; color: var(--nan-text-3); letter-spacing: 0.08em; text-transform: uppercase; }
+.nan-section-title { font-size: 11px; font-weight:600; color: var(--nan-text-3); letter-spacing: 0.08em; text-transform: uppercase; }
 
 /* ── Progress bar ── */
 .nan-progress-track { height: 3px; background: var(--nan-surface-2); border-radius: 2px; overflow: hidden; }
@@ -488,7 +488,7 @@ html, body, #root {
 .nan-step-dot {
   width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 700; transition: all 0.2s;
+  font-size: 12px; font-weight:600; transition: all 0.2s;
 }
 .nan-step-dot.done   { background: var(--nan-blue-dim); color: var(--nan-blue); border: 1.5px solid var(--nan-blue-glow); }
 .nan-step-dot.active { background: var(--nan-blue); color: #fff; box-shadow: 0 2px 8px var(--nan-blue-dim); }

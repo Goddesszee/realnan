@@ -178,7 +178,7 @@ export function CirclePasskeyLogin({ onBack, onSuccess }: Props) {
           display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
           <Fingerprint size={26} color="#fff" />
         </div>
-        <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+        <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
           Passkey Wallet
         </h2>
         <p style={{ fontSize: 14, color: TEXT2, lineHeight: 1.6 }}>

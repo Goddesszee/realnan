@@ -100,7 +100,7 @@ export function SettingsPage() {
 
   return (
     <div style={{ width: '100%', minHeight: '100%', fontFamily:F, paddingBottom:80 }}>
-      <h1 style={{ fontSize:22, fontWeight:700, letterSpacing:'-0.025em', color:TEXT, marginBottom:2 }}>Settings</h1>
+      <h1 style={{ fontSize:22, fontWeight: 600, letterSpacing:'-0.025em', color:TEXT, marginBottom:2 }}>Settings</h1>
       <p style={{ fontSize:13, color:T3, marginBottom:16 }}>Nαn · Arc · Circle USDC</p>
 
       {!isConnected && (
@@ -139,10 +139,10 @@ export function SettingsPage() {
           label="Show balance in"
           sub={ccy.code === 'USD' ? 'US dollars only' : (ccy.ready ? `Live rate${ccy.updatedAt ? ' · ' + ccy.updatedAt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' }) : ''}` : 'Loading rate…')}
           onClick={() => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode)}
-          right={<span style={{ fontSize:13, fontWeight:700, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{ccy.code === 'USD' ? 'None' : `${currencyFlag(ccy.code)} ${ccy.code}`} ▾</span>}
+          right={<span style={{ fontSize:13, fontWeight: 600, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{ccy.code === 'USD' ? 'None' : `${currencyFlag(ccy.code)} ${ccy.code}`} ▾</span>}
         />
         <RowItem icon={<HelpCircle />} label="Language" sub="Translate Nαn into your language" onClick={openLanguagePicker}
-          right={<span className="notranslate" translate="no" style={{ fontSize:13, fontWeight:700, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{currentLanguageLabel()} ▾</span>}
+          right={<span className="notranslate" translate="no" style={{ fontSize:13, fontWeight: 600, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{currentLanguageLabel()} ▾</span>}
           noBorder
         />
       </CardBlock>

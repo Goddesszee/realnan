@@ -22,7 +22,7 @@ type Open = null | 'all' | 'fund' | 'global'
 function Details({ a }: { a: Acct }) {
   return (
     <div style={{ marginBottom: 6 }}>
-      <div style={{ fontSize: 15, fontWeight: 700, margin: '4px 0' }}>{a.code} · {a.title}</div>
+      <div style={{ fontSize: 15, fontWeight: 600, margin: '4px 0' }}>{a.code} · {a.title}</div>
       {a.rows.map(([k, v]) => <Line key={k} k={k} v={v} mono={k !== 'Bank' && k !== 'Name' && k !== 'Account name'} copy={k !== 'Bank' && k !== 'Name' && k !== 'Account name'} />)}
     </div>
   )
@@ -56,7 +56,7 @@ export function AccountsPage() {
   return (
     <div style={{ ...themeVars(C), fontFamily: F, margin: '-12px calc(-1 * max(16px, env(safe-area-inset-left))) 0' }}>
       {/* Header: currency strip, balance, actions */}
-      <div style={{ background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)', color: '#fff', padding: '14px 16px 26px', borderRadius: '0 0 28px 28px' }}>
+      <div style={{ background: 'radial-gradient(110% 80% at 85% -10%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%), linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)', color: '#fff', padding: '14px 16px 26px', borderRadius: '0 0 28px 28px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 }}>
           <button onClick={goBack} aria-label="Back" style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: 'rgba(255,255,255,0.14)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: 18, overflowX: 'auto', scrollbarWidth: 'none' }}>

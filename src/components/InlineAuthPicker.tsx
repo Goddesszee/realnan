@@ -70,7 +70,7 @@ export function InlineAuthPicker({ onWalletConnected, onCircleSuccess, onBack, d
         </button>
       )}
 
-      <div style={{ fontSize: 15, fontWeight: 700, color: text, marginBottom: 4 }}>How would you like to pay?</div>
+      <div style={{ fontSize: 15, fontWeight: 600, color: text, marginBottom: 4 }}>How would you like to pay?</div>
       <div style={{ fontSize: 13, color: text2, lineHeight: 1.5, marginBottom: 18 }}>
         Connect an existing crypto wallet, or sign in with email to use your Nαn wallet.
       </div>
@@ -86,7 +86,7 @@ export function InlineAuthPicker({ onWalletConnected, onCircleSuccess, onBack, d
             <Wallet size={18} color="#fff" />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: text, marginBottom: 2 }}>Connect wallet</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: text, marginBottom: 2 }}>Connect wallet</div>
             <div style={{ fontSize: 12, color: text2 }}>MetaMask, WalletConnect, Coinbase Wallet &amp; more</div>
           </div>
           <ChevronRight size={16} color={text2} />
@@ -101,7 +101,7 @@ export function InlineAuthPicker({ onWalletConnected, onCircleSuccess, onBack, d
             <Mail size={18} color={BLUE} />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: text, marginBottom: 2 }}>Email. Nαn wallet</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: text, marginBottom: 2 }}>Email. Nαn wallet</div>
             <div style={{ fontSize: 12, color: text2 }}>Create a free wallet or sign in to your existing one</div>
           </div>
           <ChevronRight size={16} color={text2} />

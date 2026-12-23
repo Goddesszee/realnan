@@ -84,7 +84,7 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         marginBottom: 10,
       }}>
-        <span style={{ fontSize: 10, fontWeight: 700, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>
+        <span style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>
           Recent
         </span>
         <button
@@ -136,7 +136,7 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
                 </div>
               </div>
               <div style={{ textAlign: 'right' as const }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: c.text }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: c.text }}>
                   {a.sign === '-' ? '-' : '+'}{a.amount?.toFixed(2) ?? '-'}
                 </div>
                 <div style={{

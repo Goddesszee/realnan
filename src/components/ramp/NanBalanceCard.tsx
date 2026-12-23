@@ -28,7 +28,7 @@ export function NanBalanceCard({ balance, title = 'Nαn balance' }: { balance: R
         <span style={{ fontSize: 12, fontWeight: 600, color: T3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{heading}</span>
         <button onClick={reload} aria-label="Refresh balance" style={{ border: 'none', background: 'none', color: T2, cursor: 'pointer', display: 'flex', padding: 4 }}><RefreshCw size={15} /></button>
       </div>
-      <div style={{ fontSize: 30, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em', margin: '4px 0 2px' }}>{usd === null ? '…' : ngn !== null ? `₦${fmt(ngn, 0)}` : `$${fmt(usd)}`}</div>
+      <div style={{ fontSize: 30, fontWeight: 600, color: TEXT, letterSpacing: '-0.02em', margin: '4px 0 2px' }}>{usd === null ? '…' : ngn !== null ? `₦${fmt(ngn, 0)}` : `$${fmt(usd)}`}</div>
       {usd !== null && ngn !== null && <div style={{ fontSize: 13, color: T2 }}>≈ ${fmt(usd)} USD</div>}
       {pending > 0 && <div style={{ fontSize: 12.5, color: T3, marginTop: 6 }}>${fmt(pending)} more is on its way and cannot be spent yet</div>}
       {heldNgn > 0 && <div style={{ fontSize: 12.5, color: T3, marginTop: 6 }}>₦{fmt(heldNgn, 0)} is held in your naira account</div>}

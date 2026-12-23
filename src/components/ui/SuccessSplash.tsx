@@ -29,7 +29,7 @@ export function SuccessSplash({ title, amount, detail, rows, onDone, doneLabel =
       </motion.div>
       <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.5, duration: 0.4 }} style={{ textAlign: 'center', position: 'relative' }}>
         <div style={{ fontSize: 15, fontWeight: 600, opacity: 0.85, letterSpacing: '0.02em' }}>{title}</div>
-        {amount && <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-0.03em', margin: '6px 0 4px', fontVariantNumeric: 'tabular-nums' }}>{amount}</div>}
+        {amount && <div style={{ fontSize: 44, fontWeight: 600, letterSpacing: '-0.03em', margin: '6px 0 4px', fontVariantNumeric: 'tabular-nums' }}>{amount}</div>}
         {detail && <div style={{ fontSize: 15, opacity: 0.85, lineHeight: 1.45, maxWidth: 320 }}>{detail}</div>}
       </motion.div>
       {rows && rows.length > 0 && (
@@ -37,19 +37,19 @@ export function SuccessSplash({ title, amount, detail, rows, onDone, doneLabel =
           style={{ position: 'relative', marginTop: 24, width: '100%', maxWidth: 340, borderRadius: 18, background: 'rgba(255,255,255,0.14)', padding: '6px 16px' }}>
           {rows.map(([k, v], i) => (
             <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '11px 0', fontSize: 14, borderTop: i ? '1px solid rgba(255,255,255,0.18)' : 'none' }}>
-              <span style={{ opacity: 0.8 }}>{k}</span><span style={{ fontWeight: 700, textAlign: 'right' }}>{v}</span>
+              <span style={{ opacity: 0.8 }}>{k}</span><span style={{ fontWeight: 600, textAlign: 'right' }}>{v}</span>
             </div>
           ))}
         </motion.div>
       )}
       {secondary && (
         <motion.button initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.85, duration: 0.4 }} onClick={secondary.onClick}
-          style={{ position: 'relative', marginTop: 24, width: '100%', maxWidth: 340, minHeight: 48, borderRadius: 24, border: '1.5px solid rgba(255,255,255,0.7)', cursor: 'pointer', background: 'transparent', color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 700 }}>
+          style={{ position: 'relative', marginTop: 24, width: '100%', maxWidth: 340, minHeight: 48, borderRadius: 24, border: '1.5px solid rgba(255,255,255,0.7)', cursor: 'pointer', background: 'transparent', color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600 }}>
           {secondary.label}
         </motion.button>
       )}
       <motion.button initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.9, duration: 0.4 }} onClick={onDone}
-        style={{ position: 'relative', marginTop: secondary ? 12 : 30, width: '100%', maxWidth: 340, minHeight: 54, borderRadius: 27, border: 'none', cursor: 'pointer', background: '#fff', color: '#0839B5', fontFamily: F, fontSize: 16, fontWeight: 700 }}>
+        style={{ position: 'relative', marginTop: secondary ? 12 : 30, width: '100%', maxWidth: 340, minHeight: 54, borderRadius: 27, border: 'none', cursor: 'pointer', background: '#fff', color: '#0839B5', fontFamily: F, fontSize: 16, fontWeight: 600 }}>
         {doneLabel}
       </motion.button>
     </motion.div>,

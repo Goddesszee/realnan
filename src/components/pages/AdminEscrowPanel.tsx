@@ -73,10 +73,10 @@ function CaseCard({ c, onSaved }: { c: Case; onSaved: () => void }) {
   return (
     <div style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <div style={{ fontSize: 16, fontWeight: 700 }}>Order {ref(c.orderId)}{o ? ` · ${usd(o.amount)}` : ''}</div>
+        <div style={{ fontSize: 16, fontWeight: 600 }}>Order {ref(c.orderId)}{o ? ` · ${usd(o.amount)}` : ''}</div>
         <div style={{ display: 'flex', gap: 6 }}>
-          {o && <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: o.state === 'disputed' ? 'rgba(220,38,38,0.12)' : 'rgba(22,163,74,0.12)', color: o.state === 'disputed' ? '#DC2626' : '#16A34A' }}>{STATE_LABEL[o.state]}</span>}
-          <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: 'var(--nan-surface2)', color: 'var(--nan-text2)' }}>{c.status === 'closed' ? 'Case closed' : 'Case open'}</span>
+          {o && <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: o.state === 'disputed' ? 'rgba(220,38,38,0.12)' : 'rgba(22,163,74,0.12)', color: o.state === 'disputed' ? '#DC2626' : '#16A34A' }}>{STATE_LABEL[o.state]}</span>}
+          <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: 'var(--nan-surface2)', color: 'var(--nan-text2)' }}>{c.status === 'closed' ? 'Case closed' : 'Case open'}</span>
         </div>
       </div>
       {o && <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 4 }}>Buyer {short(o.buyer)} · Seller {short(o.merchant)} · paid {when(new Date(o.createdAt * 1000).toISOString())}</div>}
@@ -145,7 +145,7 @@ export function AdminEscrowPanel() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>Disputes</div>
+        <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Disputes</div>
         <button onClick={() => { void load() }} style={smallBtn}>Refresh</button>
       </div>
       <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 16, lineHeight: 1.5 }}>
@@ -158,7 +158,7 @@ export function AdminEscrowPanel() {
 
       {data && data.noStatement.length > 0 && (
         <div style={card}>
-          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>Problem reported, no message yet ({data.noStatement.length})</div>
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Problem reported, no message yet ({data.noStatement.length})</div>
           {data.noStatement.map(o => (
             <div key={o.id} style={{ fontSize: 13, padding: '6px 0', borderTop: `1px solid ${B}` }}>
               Order {ref(o.id)} · {usd(o.amount)} · Buyer {short(o.buyer)} · Seller {short(o.merchant)}

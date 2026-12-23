@@ -80,11 +80,11 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
           </button>
 
           <div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: 17, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>
               {network.chainName}
             </div>
             <div style={{ fontSize: 13, color: C.t3, marginTop: 2 }}>
-              Total: <span style={{ color: C.text, fontFamily: MONO, fontWeight: 700 }}>${network.totalUsd}</span>
+              Total: <span style={{ color: C.text, fontFamily: MONO, fontWeight: 600 }}>${network.totalUsd}</span>
             </div>
           </div>
         </div>
@@ -93,7 +93,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
 
           {/* Token balances */}
           <section>
-            <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
               Token Balances
             </div>
             {network.positions.length === 0 ? (
@@ -117,18 +117,18 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
                         background: `${TOKEN_COLORS[pos.symbol]}22`,
                         border: `1.5px solid ${TOKEN_COLORS[pos.symbol]}55`,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 11, fontWeight: 700,
+                        fontSize: 11, fontWeight: 600,
                         color: TOKEN_COLORS[pos.symbol],
                       }}>
                         {pos.symbol.slice(0, 2)}
                       </div>
                       <div>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{pos.symbol}</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{pos.symbol}</div>
                         <StatusBadge status={pos.status} />
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: C.text }}>
+                      <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 600, color: C.text }}>
                         {pos.symbol === 'EURC' ? '€' : '$'}{pos.quantity}
                       </div>
                       <div style={{ fontSize: 11, color: C.t3 }}>≈ ${pos.usdValue}</div>
@@ -141,7 +141,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
 
           {/* Actions */}
           <section>
-            <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
               Actions
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -178,7 +178,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
               display: 'flex', alignItems: 'center',
               justifyContent: 'space-between', marginBottom: 10,
             }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                 Recent Activity
               </div>
               <button
@@ -227,7 +227,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
                           {tx.status === 'pending' && <span style={{ color: C.gold, marginLeft: 6 }}>● Pending</span>}
                         </div>
                       </div>
-                      <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, color: isIn ? C.green : C.red, flexShrink: 0 }}>
+                      <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: isIn ? C.green : C.red, flexShrink: 0 }}>
                         {tx.sign}{typeof tx.amount === 'number' ? tx.amount.toFixed(2) : tx.amount}
                       </span>
                     </div>

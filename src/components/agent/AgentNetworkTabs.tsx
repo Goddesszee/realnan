@@ -103,7 +103,7 @@ export function PolicyTab() {
             <Zap size={16} color={BLACK} />
           </div>
           <div>
-            <div style={{ fontSize:13, fontWeight:700, color:BLACK }}>Agent enabled</div>
+            <div style={{ fontSize:13, fontWeight: 600, color:BLACK }}>Agent enabled</div>
             <div style={{ fontSize:11, color:TEXT2 }}>Allow agent to discover and call services</div>
           </div>
         </div>
@@ -116,7 +116,7 @@ export function PolicyTab() {
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:'0 14px' }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, padding:'14px 0 10px', borderBottom:`1px solid ${BORDER}` }}>
           <Shield size={14} color={BLACK} />
-          <span style={{ fontSize:13, fontWeight:700, color:BLACK }}>Spending policy</span>
+          <span style={{ fontSize:13, fontWeight: 600, color:BLACK }}>Spending policy</span>
         </div>
         {row('Daily limit', 'Rolling 24-hour cap (0 = disabled)', daily, setDaily, 'USDC/day')}
         {row('Weekly limit', 'Rolling 7-day cap (0 = disabled)', weekly, setWeekly, 'USDC/week')}
@@ -131,7 +131,7 @@ export function PolicyTab() {
       {/* Require approval */}
       <div style={{ background:WHITE, border:`1px solid ${BORDER}`, borderRadius:14, padding:14, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <div>
-          <div style={{ fontSize:13, fontWeight:700, color:BLACK }}>Always require approval</div>
+          <div style={{ fontSize:13, fontWeight: 600, color:BLACK }}>Always require approval</div>
           <div style={{ fontSize:11, color:TEXT2 }}>Agent asks before every service call</div>
         </div>
         <button onClick={() => setAgentPermissions({ requireApproval:!agentPermissions.requireApproval })} style={{ background:'none', border:'none', cursor:'pointer', padding:0 }}>
@@ -143,7 +143,7 @@ export function PolicyTab() {
       <div style={{ background:WHITE, border:`1px solid ${BORDER}`, borderRadius:14, padding:14 }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10 }}>
           <Globe size={14} color={BLACK} />
-          <span style={{ fontSize:13, fontWeight:700, color:BLACK }}>Allowed service categories</span>
+          <span style={{ fontSize:13, fontWeight: 600, color:BLACK }}>Allowed service categories</span>
         </div>
         <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
           {categories.map(cat => {
@@ -182,7 +182,7 @@ export function NetworkTab() {
       <div style={{ background:'rgba(11,79,224,0.08)', border:'1px solid rgba(11,79,224,0.15)', borderRadius:14, padding:14 }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:4 }}>
           <Network size={14} color={BLUE} />
-          <span style={{ fontSize:13, fontWeight:700, color:TEXT }}>Nαn Agent Network</span>
+          <span style={{ fontSize:13, fontWeight: 600, color:TEXT }}>Nαn Agent Network</span>
         </div>
         <div style={{ display:'flex', gap:12, marginTop:10 }}>
           {[
@@ -191,7 +191,7 @@ export function NetworkTab() {
             { label:'Verified', value: String(getAllNetworkAgents().filter(a=>a.verification_status==='trusted').length) },
           ].map(s => (
             <div key={s.label} style={{ flex:1, textAlign:'center', background:SURF2, borderRadius:10, padding:'8px 4px' }}>
-              <div style={{ fontSize:16, fontWeight: 700, color:TEXT }}>{s.value}</div>
+              <div style={{ fontSize:16, fontWeight: 600, color:TEXT }}>{s.value}</div>
               <div style={{ fontSize:10, color:TEXT3, marginTop:1 }}>{s.label}</div>
             </div>
           ))}
@@ -263,9 +263,9 @@ function AgentMarketplace() {
             </div>
             <div style={{ flex:1, minWidth:0 }}>
               <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
-                <span style={{ fontSize:13, fontWeight:700, color:TEXT }}>{agent.name}</span>
+                <span style={{ fontSize:13, fontWeight: 600, color:TEXT }}>{agent.name}</span>
                 {agent.verification_status === 'trusted' && (
-                  <span style={{ fontSize:10, fontWeight:700, color:'#10B981', background:'rgba(16,185,129,0.1)', border:'1px solid rgba(16,185,129,0.25)', borderRadius:6, padding:'1px 6px', display:'flex', alignItems:'center', gap:3 }}>
+                  <span style={{ fontSize:10, fontWeight: 600, color:'#10B981', background:'rgba(16,185,129,0.1)', border:'1px solid rgba(16,185,129,0.25)', borderRadius:6, padding:'1px 6px', display:'flex', alignItems:'center', gap:3 }}>
                     <UserCheck size={9} /> Verified
                   </span>
                 )}
@@ -285,10 +285,10 @@ function AgentMarketplace() {
           </div>
           <div style={{ display:'flex', gap:10, marginTop:10, paddingTop:10, borderTop:`1px solid ${BDR}` }}>
             <div style={{ fontSize:10, color:TEXT3 }}>
-              <span style={{ fontWeight:700, color:TEXT }}>{agent.successful_requests}</span> completed
+              <span style={{ fontWeight: 600, color:TEXT }}>{agent.successful_requests}</span> completed
             </div>
             <div style={{ fontSize:10, color:TEXT3 }}>
-              <span style={{ fontWeight:700, color:TEXT }}>{agent.avg_response_ms}ms</span> avg
+              <span style={{ fontWeight: 600, color:TEXT }}>{agent.avg_response_ms}ms</span> avg
             </div>
             <div style={{ fontSize:10, color:TEXT3, marginLeft:'auto' }}>{agent.provider}</div>
           </div>
@@ -316,11 +316,11 @@ function AgentDetail({ agent, onBack }: { agent: NetworkAgent; onBack: () => voi
             <Bot size={20} color={BLUE} />
           </div>
           <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:15, fontWeight:700, color:TEXT }}>{agent.name}</div>
+            <div style={{ fontSize:15, fontWeight: 600, color:TEXT }}>{agent.name}</div>
             <div style={{ fontSize:11, color:TEXT2 }}>{agent.provider}</div>
           </div>
           {agent.verification_status === 'trusted' && (
-            <div style={{ fontSize:11, fontWeight:700, color:'#10B981', display:'flex', alignItems:'center', gap:4 }}>
+            <div style={{ fontSize:11, fontWeight: 600, color:'#10B981', display:'flex', alignItems:'center', gap:4 }}>
               <UserCheck size={12} /> Verified
             </div>
           )}
@@ -333,19 +333,19 @@ function AgentDetail({ agent, onBack }: { agent: NetworkAgent; onBack: () => voi
             { label:'Success rate', value:`${Math.round((agent.successful_requests/Math.max(agent.total_requests,1))*100)}%` },
           ].map(s => (
             <div key={s.label} style={{ textAlign:'center', background:SURF2, borderRadius:10, padding:'10px 6px' }}>
-              <div style={{ fontSize:15, fontWeight: 700, color:TEXT }}>{s.value}</div>
+              <div style={{ fontSize:15, fontWeight: 600, color:TEXT }}>{s.value}</div>
               <div style={{ fontSize:10, color:TEXT3, marginTop:1 }}>{s.label}</div>
             </div>
           ))}
         </div>
       </div>
 
-      <div style={{ fontSize:13, fontWeight:700, color:TEXT }}>Capabilities</div>
+      <div style={{ fontSize:13, fontWeight: 600, color:TEXT }}>Capabilities</div>
       {agent.capabilities.map(cap => (
         <div key={cap.id} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:6 }}>
-            <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>{cap.name}</div>
-            <div style={{ fontSize:12, fontWeight:700, color:cap.price_usdc > 0 ? BLUE : SUCCESS }}>
+            <div style={{ fontSize:12, fontWeight: 600, color:TEXT }}>{cap.name}</div>
+            <div style={{ fontSize:12, fontWeight: 600, color:cap.price_usdc > 0 ? BLUE : SUCCESS }}>
               {cap.price_usdc > 0 ? `${cap.price_usdc} USDC` : 'Free'}
             </div>
           </div>
@@ -362,7 +362,7 @@ function AgentDetail({ agent, onBack }: { agent: NetworkAgent; onBack: () => voi
         </div>
       ))}
 
-      <div style={{ fontSize:13, fontWeight:700, color:TEXT }}>Payment & Networks</div>
+      <div style={{ fontSize:13, fontWeight: 600, color:TEXT }}>Payment & Networks</div>
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
         <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
           {agent.payment_methods.map(m => (
@@ -501,7 +501,7 @@ function MultiAgentOrchestrator() {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
       <div style={{ background:'rgba(11,79,224,0.06)', border:'1px solid rgba(11,79,224,0.12)', borderRadius:12, padding:12 }}>
-        <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Multi-Agent Orchestration</div>
+        <div style={{ fontSize:12, fontWeight: 600, color:TEXT, marginBottom:4 }}>Multi-Agent Orchestration</div>
       </div>
 
       <textarea value={request} onChange={e => setRequest(e.target.value)}
@@ -512,7 +512,7 @@ function MultiAgentOrchestrator() {
 
       {stage === 'idle' || stage === 'planning' ? (
         <button onClick={() => void plan()} disabled={!request.trim() || stage==='planning'}
-          style={{ height:46, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:14, fontWeight:700, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8, opacity:!request.trim()?0.4:1 }}>
+          style={{ height:46, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:14, fontWeight: 600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8, opacity:!request.trim()?0.4:1 }}>
           {stage === 'planning' ? <><Loader2 size={15} style={{ animation:'spin 1s linear infinite' }} /> Planning…</> : <><Sparkles size={15} /> Plan task</>}
         </button>
       ) : null}
@@ -520,13 +520,13 @@ function MultiAgentOrchestrator() {
       {/* Task plan */}
       {subtasks.length > 0 && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14 }}>
-          <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:10 }}>Execution plan</div>
+          <div style={{ fontSize:12, fontWeight: 600, color:TEXT, marginBottom:10 }}>Execution plan</div>
           <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
             {subtasks.map((st, i) => (
               <div key={st.id} style={{ display:'flex', alignItems:'flex-start', gap:10, paddingBottom: i < subtasks.length-1 ? 8 : 0, borderBottom: i < subtasks.length-1 ? `1px solid ${BDR}` : 'none' }}>
-                <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(11,79,224,0.1)', border:'1px solid rgba(11,79,224,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:10, fontWeight: 700, color:BLUE }}>{i+1}</div>
+                <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(11,79,224,0.1)', border:'1px solid rgba(11,79,224,0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontSize:10, fontWeight: 600, color:BLUE }}>{i+1}</div>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>{st.label}</div>
+                  <div style={{ fontSize:12, fontWeight: 600, color:TEXT }}>{st.label}</div>
                   {st.agentRef && <div style={{ fontSize:11, color:TEXT2, marginTop:1 }}>→ {st.agentRef.capabilityName}</div>}
                   {st.agentRef && (
                     <div style={{ fontSize:11, color:TEXT3, marginTop:1 }}>
@@ -547,17 +547,17 @@ function MultiAgentOrchestrator() {
       {estimate && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14 }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
-            <div style={{ fontSize:12, fontWeight:700, color:TEXT, display:'flex', alignItems:'center', gap:6 }}>
+            <div style={{ fontSize:12, fontWeight: 600, color:TEXT, display:'flex', alignItems:'center', gap:6 }}>
               <Coins size={13} color={BLUE} /> Cost estimate
             </div>
-            <div style={{ fontSize:15, fontWeight: 700, color:estimate.totalUsdc > 0 ? BLUE : SUCCESS }}>
+            <div style={{ fontSize:15, fontWeight: 600, color:estimate.totalUsdc > 0 ? BLUE : SUCCESS }}>
               {estimate.totalUsdc > 0 ? `${estimate.totalUsdc.toFixed(3)} USDC` : 'Free'}
             </div>
           </div>
           {estimate.subtaskBreakdown.map((b, i) => (
             <div key={i} style={{ display:'flex', justifyContent:'space-between', paddingBottom:6, marginBottom:6, borderBottom: i < estimate.subtaskBreakdown.length-1 ? `1px solid ${BDR}` : 'none' }}>
               <span style={{ fontSize:11, color:TEXT2 }}>{b.agentName}</span>
-              <span style={{ fontSize:11, fontWeight:700, color:TEXT }}>{b.cost > 0 ? `${b.cost} USDC` : 'Free'}</span>
+              <span style={{ fontSize:11, fontWeight: 600, color:TEXT }}>{b.cost > 0 ? `${b.cost} USDC` : 'Free'}</span>
             </div>
           ))}
           {policyCheck && (
@@ -575,7 +575,7 @@ function MultiAgentOrchestrator() {
       {/* Progress log */}
       {progress.length > 0 && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14 }}>
-          <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:10, display:'flex', alignItems:'center', gap:6 }}>
+          <div style={{ fontSize:12, fontWeight: 600, color:TEXT, marginBottom:10, display:'flex', alignItems:'center', gap:6 }}>
             <Activity size={13} color={BLUE} /> Execution log
           </div>
           <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
@@ -599,7 +599,7 @@ function MultiAgentOrchestrator() {
         <div style={{ background: stage === 'done' ? 'rgba(16,185,129,0.06)' : 'rgba(239,68,68,0.06)', border:`1px solid ${stage==='done'?'rgba(16,185,129,0.25)':'rgba(239,68,68,0.25)'}`, borderRadius:14, padding:14 }}>
           <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:8 }}>
             {stage === 'done' ? <CheckCircle2 size={13} color={SUCCESS} /> : <AlertTriangle size={13} color={DANGER} />}
-            <span style={{ fontSize:12, fontWeight:700, color:stage==='done'?SUCCESS:DANGER }}>{stage === 'done' ? 'Task completed' : 'Task failed'}</span>
+            <span style={{ fontSize:12, fontWeight: 600, color:stage==='done'?SUCCESS:DANGER }}>{stage === 'done' ? 'Task completed' : 'Task failed'}</span>
           </div>
           <div style={{ fontSize:12, color:TEXT2, lineHeight:1.6, whiteSpace:'pre-wrap' }}>{finalResult}</div>
         </div>
@@ -607,7 +607,7 @@ function MultiAgentOrchestrator() {
 
       {/* Execute button */}
       {stage === 'estimated' && policyCheck?.allowed && (
-        <button onClick={() => void execute()} style={{ height:46, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:14, fontWeight:700, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+        <button onClick={() => void execute()} style={{ height:46, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:14, fontWeight: 600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
           <Play size={15} /> Execute · {estimate?.totalUsdc.toFixed(3) ?? '0'} USDC
         </button>
       )}
@@ -671,7 +671,7 @@ function RegisterAgentForm() {
   if (submitted) return (
     <div style={{ textAlign:'center', padding:'32px 0' }}>
       <PackageCheck size={32} color={SUCCESS} style={{ margin:'0 auto 12px' }} />
-      <div style={{ fontSize:15, fontWeight:700, color:TEXT, marginBottom:6 }}>Agent submitted</div>
+      <div style={{ fontSize:15, fontWeight: 600, color:TEXT, marginBottom:6 }}>Agent submitted</div>
       <div style={{ fontSize:12, color:TEXT2, marginBottom:20, lineHeight:1.5 }}>
         Your agent has been submitted for review. It will be marked as <strong>pending</strong> until verified by the Nαn Network.
       </div>
@@ -683,7 +683,7 @@ function RegisterAgentForm() {
 
   const field = (label: string, key: keyof typeof form, placeholder: string, type = 'text') => (
     <div>
-      <div style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>{label}</div>
+      <div style={{ fontSize:11, fontWeight: 600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>{label}</div>
       <input type={type} value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} placeholder={placeholder}
         style={{ width:'100%', padding:'9px 12px', border:`1px solid ${BDR}`, borderRadius:9, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT, boxSizing:'border-box' }} />
     </div>
@@ -692,7 +692,7 @@ function RegisterAgentForm() {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
       <div style={{ background:'rgba(11,79,224,0.06)', border:'1px solid rgba(11,79,224,0.12)', borderRadius:12, padding:12 }}>
-        <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Register an Agent</div>
+        <div style={{ fontSize:12, fontWeight: 600, color:TEXT, marginBottom:4 }}>Register an Agent</div>
         <div style={{ fontSize:11, color:TEXT2, lineHeight:1.5 }}>
           Register your agent or service so Nαn can discover and pay for its capabilities. New agents are marked as <strong>pending</strong> until reviewed.
         </div>
@@ -710,18 +710,18 @@ function RegisterAgentForm() {
       {field('Endpoint', 'endpoint', 'https://yourapi.com/agent or /api/your-agent')}
 
       <div>
-        <div style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>Category</div>
+        <div style={{ fontSize:11, fontWeight: 600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>Category</div>
         <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
           style={{ width:'100%', padding:'9px 12px', border:`1px solid ${BDR}`, borderRadius:9, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT }}>
           {ALL_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
       </div>
 
-      <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>Capabilities</div>
+      <div style={{ fontSize:12, fontWeight: 600, color:TEXT }}>Capabilities</div>
       {capabilities.map((cap, i) => (
         <div key={i} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12, display:'flex', flexDirection:'column', gap:8 }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-            <span style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.05em' }}>Capability {i+1}</span>
+            <span style={{ fontSize:11, fontWeight: 600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.05em' }}>Capability {i+1}</span>
             {capabilities.length > 1 && (
               <button onClick={() => setCapabilities(cs => cs.filter((_,j)=>j!==i))}
                 style={{ background:'none', border:'none', cursor:'pointer', color:DANGER, fontSize:11, fontFamily:F }}>Remove</button>
@@ -746,7 +746,7 @@ function RegisterAgentForm() {
       </div>
 
       <div>
-        <div style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>Payment method</div>
+        <div style={{ fontSize:11, fontWeight: 600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:4 }}>Payment method</div>
         <select value={form.payment_method} onChange={e => setForm(f => ({ ...f, payment_method: e.target.value }))}
           style={{ width:'100%', padding:'9px 12px', border:`1px solid ${BDR}`, borderRadius:9, fontFamily:F, fontSize:13, outline:'none', background:SURF2, color:TEXT }}>
           <option value="usdc_arc">USDC on Arc</option>
@@ -757,7 +757,7 @@ function RegisterAgentForm() {
         </select>
       </div>
 
-      <button onClick={() => void handleSubmit()} style={{ height:48, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:14, fontWeight:700, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+      <button onClick={() => void handleSubmit()} style={{ height:48, background:BLUE, color:'#fff', border:'none', borderRadius:12, fontSize:14, fontWeight: 600, cursor:'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
         <PackageCheck size={15} /> Submit for review
       </button>
     </div>
@@ -775,7 +775,7 @@ function ProviderDashboard() {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
       <div style={{ background:'rgba(11,79,224,0.06)', border:'1px solid rgba(11,79,224,0.12)', borderRadius:12, padding:12 }}>
-        <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Provider Activity</div>
+        <div style={{ fontSize:12, fontWeight: 600, color:TEXT, marginBottom:4 }}>Provider Activity</div>
       </div>
 
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
@@ -787,14 +787,14 @@ function ProviderDashboard() {
         ].map(s => (
           <div key={s.label} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
             <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:6 }}>{s.icon}<span style={{ fontSize:11, color:TEXT3 }}>{s.label}</span></div>
-            <div style={{ fontSize:20, fontWeight: 700, color:TEXT }}>{s.value}</div>
+            <div style={{ fontSize:20, fontWeight: 600, color:TEXT }}>{s.value}</div>
             <div style={{ fontSize:10, color:TEXT3, marginTop:1 }}>{s.sub}</div>
           </div>
         ))}
       </div>
 
       {/* Payment records */}
-      <div style={{ fontSize:13, fontWeight:700, color:TEXT }}>Payment records</div>
+      <div style={{ fontSize:13, fontWeight: 600, color:TEXT }}>Payment records</div>
       {a2aPayments.length === 0 ? (
         <div style={{ textAlign:'center', padding:'30px 0', color:TEXT3 }}>
           <TrendingUp size={26} color={TEXT3} style={{ margin:'0 auto 10px' }} />
@@ -806,12 +806,12 @@ function ProviderDashboard() {
           <div key={p.id} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
               <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:12, fontWeight:700, color:TEXT }}>{p.agentName}</div>
+                <div style={{ fontSize:12, fontWeight: 600, color:TEXT }}>{p.agentName}</div>
                 <div style={{ fontSize:11, color:TEXT2, marginTop:1 }}>{p.capability} · {p.agentId}</div>
                 <div style={{ fontSize:10, color:TEXT3, marginTop:3 }}>{new Date(p.timestamp).toLocaleString()}</div>
               </div>
               <div style={{ textAlign:'right', flexShrink:0 }}>
-                <div style={{ fontSize:13, fontWeight:700, color: p.payment_status === 'confirmed' ? SUCCESS : TEXT2 }}>
+                <div style={{ fontSize:13, fontWeight: 600, color: p.payment_status === 'confirmed' ? SUCCESS : TEXT2 }}>
                   {p.amount_usdc > 0 ? `${p.amount_usdc} USDC` : 'Free'}
                 </div>
                 <div style={{ fontSize:10, fontWeight:600, color: p.payment_status === 'confirmed' ? SUCCESS : p.payment_status === 'failed' ? DANGER : TEXT3, marginTop:2 }}>
@@ -820,7 +820,7 @@ function ProviderDashboard() {
               </div>
             </div>
             <div style={{ marginTop:8, paddingTop:8, borderTop:`1px solid ${BDR}`, display:'flex', gap:8 }}>
-              <div style={{ fontSize:10, color:TEXT3 }}>Policy: <span style={{ fontWeight:700, color: p.policy_decision === 'allowed' ? SUCCESS : DANGER }}>{p.policy_decision}</span></div>
+              <div style={{ fontSize:10, color:TEXT3 }}>Policy: <span style={{ fontWeight: 600, color: p.policy_decision === 'allowed' ? SUCCESS : DANGER }}>{p.policy_decision}</span></div>
               {p.tx_id && <div style={{ fontSize:10, color:TEXT3, marginLeft:'auto', fontFamily:'monospace' }}>{p.tx_id.slice(0,16)}…</div>}
             </div>
           </div>
@@ -830,7 +830,7 @@ function ProviderDashboard() {
       {/* Task records */}
       {a2aTasks.length > 0 && (
         <>
-          <div style={{ fontSize:13, fontWeight:700, color:TEXT }}>Task records</div>
+          <div style={{ fontSize:13, fontWeight: 600, color:TEXT }}>Task records</div>
           {a2aTasks.slice(0, 10).map(t => (
             <div key={t.id} style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:12, padding:12 }}>
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
@@ -838,7 +838,7 @@ function ProviderDashboard() {
                   <div style={{ fontSize:12, fontWeight:600, color:TEXT, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{t.userRequest}</div>
                   <div style={{ fontSize:11, color:TEXT2, marginTop:2 }}>{t.subtasks.length} subtasks · {t.subtasks.filter(s=>s.paymentStatus==='confirmed').length} payments</div>
                 </div>
-                <div style={{ fontSize:11, fontWeight:700, color: t.status === 'complete' ? SUCCESS : t.status === 'failed' ? DANGER : TEXT3, flexShrink:0 }}>
+                <div style={{ fontSize:11, fontWeight: 600, color: t.status === 'complete' ? SUCCESS : t.status === 'failed' ? DANGER : TEXT3, flexShrink:0 }}>
                   {t.status}
                 </div>
               </div>
@@ -880,7 +880,7 @@ export function ExecutionLogTab() {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
-        <div style={{ fontSize:15, fontWeight:700, color:BLACK }}>Execution log</div>
+        <div style={{ fontSize:15, fontWeight: 600, color:BLACK }}>Execution log</div>
         <div style={{ display:'flex', gap:8, alignItems:'center' }}>
           <span style={{ fontSize:12, fontWeight:600, color:TEXT2 }}>{agentExecutionLog.length} runs</span>
           {agentExecutionLog.length > 0 && (
@@ -909,7 +909,7 @@ export function ExecutionLogTab() {
                   {entry.result && <div style={{ fontSize:11, color:TEXT3, marginTop:4, lineHeight:1.4 }}>{entry.result.slice(0, 100)}{entry.result.length > 100 ? '…' : ''}</div>}
                 </div>
                 <div style={{ flexShrink:0, textAlign:'right' }}>
-                  <div style={{ fontSize:11, fontWeight:700, color:statusColor(entry.status) }}>{statusLabel(entry.status)}</div>
+                  <div style={{ fontSize:11, fontWeight: 600, color:statusColor(entry.status) }}>{statusLabel(entry.status)}</div>
                   {entry.cost > 0 && <div style={{ fontSize:11, color:TEXT3, marginTop:2 }}>−{entry.cost} USDC</div>}
                 </div>
               </div>
@@ -925,7 +925,7 @@ export function ExecutionLogTab() {
                 <div style={{ fontSize:11, color:TEXT2, marginTop:2 }}>{item.counterparty} · {formatRelativeTime(item.timestamp)}</div>
               </div>
               <div style={{ flexShrink:0, textAlign:'right' }}>
-                <div style={{ fontSize:13, fontWeight:700, color:BLACK }}>−{formatUSDC(item.amount)} USDC</div>
+                <div style={{ fontSize:13, fontWeight: 600, color:BLACK }}>−{formatUSDC(item.amount)} USDC</div>
                 <div style={{ fontSize:10, fontWeight:600, color:TEXT3, marginTop:2 }}>{item.status}</div>
               </div>
             </div>

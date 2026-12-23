@@ -146,14 +146,14 @@ export function WelcomeBalloon() {
 
         {/* Welcome to NAN */}
         <div style={{
-          fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.45)',
+          fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.45)',
           textTransform: 'uppercase', letterSpacing: '0.14em',
           marginBottom: 6, fontFamily: F,
         }}>
           Welcome to
         </div>
         <div style={{
-          fontSize: 48, fontWeight: 900, lineHeight: 1,
+          fontSize: 48, fontWeight: 600, lineHeight: 1,
           letterSpacing: '-0.05em', marginBottom: 6,
           fontFamily: MONO,
           background: 'linear-gradient(135deg, #ffffff 0%, rgba(255,255,255,0.7) 100%)',
@@ -179,7 +179,7 @@ export function WelcomeBalloon() {
         }}>
           <span style={{ fontSize: 20 }}>👋</span>
           <span style={{
-            fontSize: 16, fontWeight: 700, color: '#fff',
+            fontSize: 16, fontWeight: 600, color: '#fff',
             fontFamily: nanHandle ? MONO : F,
           }}>
             Hey, {name}!
@@ -210,7 +210,7 @@ export function WelcomeBalloon() {
             width: '100%', padding: '15px',
             background: 'linear-gradient(135deg, #0B4FE0 0%, #0B4FE0 100%)',
             border: 'none', borderRadius: 16,
-            color: '#fff', fontSize: 16, fontWeight: 700,
+            color: '#fff', fontSize: 16, fontWeight: 600,
             cursor: 'pointer', fontFamily: F,
             letterSpacing: '-0.02em',
             boxShadow: '0 10px 30px rgba(11,79,224,0.55)',

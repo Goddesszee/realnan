@@ -45,7 +45,7 @@ export function BankTransferPanel({ onContinue }: { onContinue: () => void }) {
       <button
         onClick={onContinue}
         style={{
-          width: '100%', height: 48, borderRadius: 12, border: 'none', fontSize: 15, fontWeight: 700,
+          width: '100%', height: 48, borderRadius: 12, border: 'none', fontSize: 15, fontWeight: 600,
           fontFamily: "'DM Sans', -apple-system, sans-serif", background: 'var(--nan-blue)', color: '#fff', cursor: 'pointer',
         }}
       >
@@ -63,7 +63,7 @@ export function CryptoTransferPanel({ onContinue }: { onContinue: () => void }) 
       <button
         onClick={onContinue}
         style={{
-          width: '100%', height: 48, borderRadius: 12, border: 'none', fontSize: 15, fontWeight: 700,
+          width: '100%', height: 48, borderRadius: 12, border: 'none', fontSize: 15, fontWeight: 600,
           fontFamily: "'DM Sans', -apple-system, sans-serif", background: 'var(--nan-blue)', color: '#fff', cursor: 'pointer',
         }}
       >

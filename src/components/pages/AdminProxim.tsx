@@ -16,7 +16,7 @@ const S = 'var(--nan-surface)', B = 'var(--nan-bdr)'
 const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 12, fontFamily: SANS }
 const btn: React.CSSProperties = { padding: '8px 14px', borderRadius: 9, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }
 const input: React.CSSProperties = { padding: '9px 11px', borderRadius: 9, border: `1px solid ${B}`, background: 'transparent', color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, minWidth: 0 }
-const h: React.CSSProperties = { fontSize: 14, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 8 }
+const h: React.CSSProperties = { fontSize: 14, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 8 }
 const muted: React.CSSProperties = { fontSize: 12, color: 'var(--nan-text3)' }
 
 type Reply = { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number } & Record<string, unknown>

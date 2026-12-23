@@ -13,9 +13,9 @@ const ABI = [
 
 const S = 'var(--nan-surf)', B = 'var(--nan-border)'
 const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 20 }
-const lbl: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em' }
+const lbl: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em' }
 const input: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRadius: 9, background: 'var(--nan-bg)', border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box' }
-const btn = (primary = false, disabled = false): React.CSSProperties => ({ padding: '10px 14px', borderRadius: 9, border: primary ? 'none' : `1px solid ${B}`, background: primary ? 'var(--nan-blue)' : 'transparent', color: primary ? '#fff' : 'var(--nan-text2)', fontSize: 13, fontWeight: 700, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, fontFamily: 'inherit' })
+const btn = (primary = false, disabled = false): React.CSSProperties => ({ padding: '10px 14px', borderRadius: 9, border: primary ? 'none' : `1px solid ${B}`, background: primary ? 'var(--nan-blue)' : 'transparent', color: primary ? '#fff' : 'var(--nan-text2)', fontSize: 13, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, fontFamily: 'inherit' })
 
 /**
  * Admin-only treasury card: shows the USDC held by the NAN name registry contract and lets the
@@ -74,7 +74,7 @@ export function AdminTreasury() {
   return (
     <div style={card}>
       <div style={lbl}>Nαn name treasury · withdraw</div>
-      <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', margin: '6px 0 2px' }}>{formatUnits(balance, 6)} USDC</div>
+      <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em', margin: '6px 0 2px' }}>{formatUnits(balance, 6)} USDC</div>
       <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 12, wordBreak: 'break-all' }}>
         In contract {registry.slice(0, 8)}…{registry.slice(-6)} · owner {owner ? `${owner.slice(0, 6)}…${owner.slice(-4)}` : '…'}
       </div>

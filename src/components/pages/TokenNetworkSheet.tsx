@@ -138,12 +138,12 @@ export function TokenNetworkSheet({
               width: 40, height: 40, borderRadius: 13, flexShrink: 0,
               background: `${color}22`, border: `1.5px solid ${color}55`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 12, fontWeight: 700, color,
+              fontSize: 12, fontWeight: 600, color,
             }}>
               {symbol.slice(0, 2)}
             </div>
             <div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.03em' }}>
+              <div style={{ fontSize: 18, fontWeight: 600, color: C.text, letterSpacing: '-0.03em' }}>
                 {symbol}
               </div>
               <div style={{ fontSize: 12, color: C.t3, marginTop: 1 }}>
@@ -162,7 +162,7 @@ export function TokenNetworkSheet({
 
           {/* ── Balances by Network ── */}
           <section>
-            <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
               Balances by Network
             </div>
 
@@ -189,7 +189,7 @@ export function TokenNetworkSheet({
 
                       {/* Chain name + status */}
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 3 }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: C.text, marginBottom: 3 }}>
                           {shortNet}
                         </div>
                         <StatusDot status={pos.status} />
@@ -197,7 +197,7 @@ export function TokenNetworkSheet({
 
                       {/* Amount */}
                       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: hasQty ? C.text : C.t3 }}>
+                        <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: hasQty ? C.text : C.t3 }}>
                           {hidden ? '••••' : `${isEurc ? '€' : '$'}${pos.quantity}`}
                         </div>
                         {!hidden && hasQty && isEurc && (

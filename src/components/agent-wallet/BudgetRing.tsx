@@ -34,7 +34,7 @@ export function BudgetRing({ C, spentToday, dailyLimit, onChangeLimit }: Props) 
           )}
         </svg>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 8px' }}>
-          <span style={{ fontSize: 12.5, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{money(hasLimit ? left : spentToday)}</span>
+          <span style={{ fontSize: 12.5, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{money(hasLimit ? left : spentToday)}</span>
           <span style={{ fontSize: 9.5, color: C.t2, lineHeight: 1.2 }}>{hasLimit ? 'left today' : 'spent today'}</span>
         </div>
       </div>

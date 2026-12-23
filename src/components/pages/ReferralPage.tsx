@@ -107,7 +107,7 @@ export function ReferralPage() {
           }}>
             <AtSign size={26} color={BLUE} />
           </div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: TEXT, marginBottom: 8, letterSpacing: '-0.02em' }}>
+          <div style={{ fontSize: 20, fontWeight: 600, color: TEXT, marginBottom: 8, letterSpacing: '-0.02em' }}>
             Get a Nαn name first
           </div>
           <div style={{ fontSize: 13, color: T2, lineHeight: 1.55, marginBottom: 22 }}>
@@ -118,7 +118,7 @@ export function ReferralPage() {
             style={{
               width: '100%', padding: '14px', borderRadius: 14,
               background: BLUE, border: 'none', color: '#fff',
-              fontSize: 15, fontWeight: 700, cursor: 'pointer',
+              fontSize: 15, fontWeight: 600, cursor: 'pointer',
               fontFamily: F, letterSpacing: '-0.01em',
               WebkitTapHighlightColor: 'transparent',
             }}
@@ -165,7 +165,7 @@ export function ReferralPage() {
             <Gift size={20} color={BLUE} />
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 20, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.2 }}>
+            <div style={{ fontSize: 20, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.2 }}>
               Refer a friend and earn $1
             </div>
             <div style={{ fontSize: 12, color: T3, lineHeight: 1.5, marginTop: 4 }}>
@@ -186,7 +186,7 @@ export function ReferralPage() {
               cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
             }}
           >
-            <span style={{ fontSize: 16, fontWeight: 700, color: BLUE, fontFamily: MONO, letterSpacing: '0.06em' }}>
+            <span style={{ fontSize: 16, fontWeight: 600, color: BLUE, fontFamily: MONO, letterSpacing: '0.06em' }}>
               {code}
             </span>
             {copiedCode
@@ -225,7 +225,7 @@ export function ReferralPage() {
               {copiedLink
                 ? <Check size={13} color={GREEN} strokeWidth={2.5} />
                 : <Copy size={13} color="#fff" />}
-              <span style={{ fontSize: 12, fontWeight: 700, color: copiedLink ? GREEN : '#fff' }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: copiedLink ? GREEN : '#fff' }}>
                 {copiedLink ? 'Copied!' : 'Copy'}
               </span>
             </button>
@@ -238,7 +238,7 @@ export function ReferralPage() {
           style={{
             width: '100%', padding: '14px', borderRadius: 14,
             background: BLUE, border: 'none', color: '#fff',
-            fontSize: 15, fontWeight: 700, cursor: 'pointer',
+            fontSize: 15, fontWeight: 600, cursor: 'pointer',
             fontFamily: F, letterSpacing: '-0.01em',
             WebkitTapHighlightColor: 'transparent',
           }}
@@ -251,13 +251,13 @@ export function ReferralPage() {
       <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
         <div style={{ flex: 1, minWidth: 0, background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: '14px 14px' }}>
           <div style={{ fontSize: 12, color: T3, fontWeight: 500, marginBottom: 4 }}>Total Earnings</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em', fontFamily: MONO }}>
+          <div style={{ fontSize: 20, fontWeight: 600, color: TEXT, letterSpacing: '-0.02em', fontFamily: MONO }}>
             $0.00 <span style={{ fontSize: 12, color: BLUE }}>USDC</span>
           </div>
         </div>
         <div style={{ flex: 1, minWidth: 0, background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: '14px 14px' }}>
           <div style={{ fontSize: 12, color: T3, fontWeight: 500, marginBottom: 4 }}>My Referrals</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: TEXT, letterSpacing: '-0.02em', fontFamily: MONO }}>0</div>
+          <div style={{ fontSize: 20, fontWeight: 600, color: TEXT, letterSpacing: '-0.02em', fontFamily: MONO }}>0</div>
         </div>
       </div>
 

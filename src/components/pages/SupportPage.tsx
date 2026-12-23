@@ -49,7 +49,7 @@ function StatusBadge({ status }: { status: SupportTicket['status'] }) {
   }
   const { label, color, bg, Icon } = map[status]
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 20, background: bg, color, fontSize: 11, fontWeight: 700 }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 20, background: bg, color, fontSize: 11, fontWeight: 600 }}>
       <Icon size={11} color={color} />
       {label}
     </span>
@@ -184,7 +184,7 @@ export function SupportPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
             <MessageSquare size={18} color="var(--nan-blue)" />
-            <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Support</span>
+            <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Support</span>
           </div>
           <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Get help and track your requests</div>
         </div>
@@ -196,7 +196,7 @@ export function SupportPage() {
 
       {/* Help topics */}
       <div style={{ marginBottom: 20 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Common topics</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Common topics</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
           {HELP_TOPICS.map(t => (
             <button key={t.title} onClick={() => { setNewSubject(t.title); setView('new') }} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: 12, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', cursor: 'pointer', fontFamily: SANS, transition: 'border-color 0.15s' }}>
@@ -209,7 +209,7 @@ export function SupportPage() {
       </div>
 
       {/* Ticket list */}
-      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Your requests</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Your requests</div>
       {loading ? (
         <div style={{ textAlign: 'center', padding: 32, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
       ) : tickets.length === 0 ? (
@@ -247,7 +247,7 @@ export function SupportPage() {
       <button onClick={() => { setView('list'); setError('') }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 0', background: 'none', border: 'none', color: 'var(--nan-text2)', fontSize: 13, cursor: 'pointer', marginBottom: 18, fontFamily: SANS }}>
         <ArrowLeft size={14} /> Back
       </button>
-      <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', marginBottom: 4 }}>New support request</div>
+      <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.03em', marginBottom: 4 }}>New support request</div>
       <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 22 }}>Describe your issue and we'll get back to you.</div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -290,7 +290,7 @@ export function SupportPage() {
           <ArrowLeft size={18} color="var(--nan-text2)" />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.subject}</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.subject}</div>
           <div style={{ fontSize: 11, color: 'var(--nan-text3)', display: 'flex', alignItems: 'center', gap: 6, marginTop: 1 }}>
             <span>{selected.id}</span>
             <span>·</span>

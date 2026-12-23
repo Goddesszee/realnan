@@ -98,7 +98,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       )}
       {approved && (st?.accounts ?? []).filter(a => !wantCur || String(a.currency).toUpperCase() === wantCur).map(a => (
         <div key={a.id} style={{ padding: '10px 0', borderTop: '1px solid var(--nan-bdr)' }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, fontFamily: F }}>{a.currency}</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, fontFamily: F }}>{a.currency}</div>
           <Line k="Bank" v={a.bankName} />
           <Line k="Name" v={a.beneficiaryName} />
           <Line k="Account number" v={a.accountNumber} mono copy />

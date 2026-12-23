@@ -34,7 +34,7 @@ export function TransferReceipt({ order, rows, amountText, onShare, onDownload, 
   const soft = d.tone === 'bad' ? 'rgba(239,68,68,0.12)' : 'rgba(11,79,224,0.10)'
   const steps = ['Initiated', 'Verified', d.step === 3 ? 'Paid' : 'Settling…']
   const canShare = d.tone !== 'bad'
-  const btn = { minHeight: 46, borderRadius: 23, fontFamily: F, fontSize: 15, fontWeight: 700, cursor: 'pointer' } as const
+  const btn = { minHeight: 46, borderRadius: 23, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' } as const
 
   return (
     <div style={{ fontFamily: F }}>
@@ -45,10 +45,10 @@ export function TransferReceipt({ order, rows, amountText, onShare, onDownload, 
             {d.tone === 'bad' ? <AlertTriangle size={24} color="#fff" /> : d.tone === 'wait' ? <Loader2 size={24} color="#fff" style={{ animation: 'spin 1s linear infinite' }} /> : <Check size={26} color="#fff" strokeWidth={3} />}
           </motion.div>
         </div>
-        <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', color: TEXT }}>{d.title}</div>
-        <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, color: TEXT, margin: '2px 0', fontVariantNumeric: 'tabular-nums' }}>{amountText}</div>
+        <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT }}>{d.title}</div>
+        <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.15, color: TEXT, margin: '2px 0', fontVariantNumeric: 'tabular-nums' }}>{amountText}</div>
         <div style={{ fontSize: 13.5, color: T2 }}>{d.tone === 'bad' ? 'To' : 'Sent to'} {order.accountName}</div>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, padding: '4px 11px', borderRadius: 999, background: soft, color: tone, fontFamily: MONO, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, padding: '4px 11px', borderRadius: 999, background: soft, color: tone, fontFamily: MONO, fontSize: 10.5, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
           <span style={{ width: 6, height: 6, borderRadius: 3, background: tone }} />{d.pill}
         </div>
       </div>

@@ -62,9 +62,9 @@ export function NotificationsPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
             <Bell size={18} color="var(--nan-blue)" />
-            <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Notifications</span>
+            <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Notifications</span>
             {unreadCount > 0 && (
-              <span style={{ background: 'var(--nan-blue)', color: '#fff', fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 20, marginLeft: 4 }}>
+              <span style={{ background: 'var(--nan-blue)', color: '#fff', fontSize: 11, fontWeight: 600, padding: '1px 7px', borderRadius: 20, marginLeft: 4 }}>
                 {unreadCount}
               </span>
             )}
@@ -111,7 +111,7 @@ export function NotificationsPage() {
                 <NanAppIcon size={32} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.title}</span>
                       {!n.read && <span aria-label="Unread" style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--nan-blue)', flexShrink: 0 }} />}
                     </div>

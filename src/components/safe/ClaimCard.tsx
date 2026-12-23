@@ -35,7 +35,7 @@ export function ClaimCard({ C, address, onClaimed }: { C: NanTheme; address?: st
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Wallet size={22} /></span>
         <div style={{ minWidth: 0 }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.text, fontFamily: F }}>${amount} ready to collect</h2>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: C.text, fontFamily: F }}>${amount} ready to collect</h2>
         </div>
       </div>
       {other && (
@@ -44,7 +44,7 @@ export function ClaimCard({ C, address, onClaimed }: { C: NanTheme; address?: st
       )}
       {error && <div role="alert" style={{ marginTop: 10, fontSize: 13, color: C.red, fontFamily: F }}>{error}</div>}
       <button onClick={() => void go()} disabled={busy || (other && !to.trim())} className="nan-home-hit"
-        style={{ width: '100%', marginTop: 14, height: 50, borderRadius: 14, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 700, cursor: busy ? 'default' : 'pointer', opacity: busy || (other && !to.trim()) ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        style={{ width: '100%', marginTop: 14, height: 50, borderRadius: 14, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy || (other && !to.trim()) ? 0.6 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         {busy ? <><Spin /> Collecting…</> : other ? 'Send to this address' : 'Collect to my wallet'}
       </button>
       <button onClick={() => setOther(o => !o)} disabled={busy} style={{ width: '100%', marginTop: 8, height: 40, border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>

@@ -157,7 +157,7 @@ export function AgentPage() {
 
         {/* Name + status */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, letterSpacing: '-0.01em', lineHeight: 1.2 }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, letterSpacing: '-0.01em', lineHeight: 1.2 }}>
             Nαn Agent
           </div>
           <AgentStatusLine />
@@ -192,7 +192,7 @@ export function AgentPage() {
             flexShrink: 0,
           }}
         >
-          <span style={{ fontSize: 20, color: TEXT2, lineHeight: 1, letterSpacing: 2, fontWeight: 700 }}>⋮</span>
+          <span style={{ fontSize: 20, color: TEXT2, lineHeight: 1, letterSpacing: 2, fontWeight: 600 }}>⋮</span>
         </button>
 
         {/* Dropdown */}
@@ -1237,7 +1237,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
             background: BLUE,
             border: 'none',
             color: '#fff',
-            fontSize: 12, fontWeight: 700,
+            fontSize: 12, fontWeight: 600,
             cursor: 'pointer',
             fontFamily: F,
             boxShadow: '0 4px 16px rgba(11,79,224,0.35)',

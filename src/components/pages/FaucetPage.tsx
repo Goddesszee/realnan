@@ -36,7 +36,7 @@ export function FaucetPage() {
           <ArrowLeft size={20} color={PW_TEXT} />
         </button>
         </HideInFrame>
-        <span style={{ fontWeight: 700, fontSize: 17, color: PW_TEXT }}>Add Funds</span>
+        <span style={{ fontWeight: 600, fontSize: 17, color: PW_TEXT }}>Add Funds</span>
       </div>
 
       <div style={{ width: '100%', padding: '40px 16px' }}>
@@ -50,7 +50,7 @@ export function FaucetPage() {
           </div>
         </div>
 
-        <h2 style={{ textAlign: 'center', fontSize: 22, fontWeight: 700, color: PW_TEXT, marginBottom: 10 }}>
+        <h2 style={{ textAlign: 'center', fontSize: 22, fontWeight: 600, color: PW_TEXT, marginBottom: 10 }}>
           Buy USDC
         </h2>
         <p style={{ textAlign: 'center', fontSize: 14, color: PW_TEXT_2, marginBottom: 32, lineHeight: 1.6 }}>
@@ -74,7 +74,7 @@ export function FaucetPage() {
             width: '100%', height: 56, borderRadius: 16,
             background: PW_BLACK, color: PW_WHITE,
             border: 'none', cursor: 'pointer',
-            fontSize: 16, fontWeight: 700, fontFamily: SANS,
+            fontSize: 16, fontWeight: 600, fontFamily: SANS,
           }}
         >
           Buy USDC →

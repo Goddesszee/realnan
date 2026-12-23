@@ -42,7 +42,7 @@ const Block = ({ title, required, children }: { title: string; required?: boolea
 const Banner = ({ children }: { children: ReactNode }) => (
   <div style={{ background: 'transparent', border: `1px dashed ${BDR}`, borderRadius: 16, padding: '9px 14px', marginBottom: 12, fontSize: 13.5, lineHeight: 1.4, color: T2 }}>{children}</div>
 )
-const Hi = ({ children }: { children: ReactNode }) => <span style={{ color: BLUE, fontWeight: 700 }}>{children}</span>
+const Hi = ({ children }: { children: ReactNode }) => <span style={{ color: BLUE, fontWeight: 600 }}>{children}</span>
 
 function Upload({ file, onFile, cta }: { file: File | null; onFile: (f: File | null) => void; cta: string }) {
   const ref = useRef<HTMLInputElement>(null)
@@ -189,7 +189,7 @@ export function VerifyIdentityPage() {
   if (approved) return wrap(
     <div style={{ textAlign: 'center', padding: '36px 8px' }}>
       <BadgeCheck size={64} color={GREEN} />
-      <div style={{ fontSize: 22, fontWeight: 700, margin: '14px 0 6px' }}>You are verified</div>
+      <div style={{ fontSize: 22, fontWeight: 600, margin: '14px 0 6px' }}>You are verified</div>
       <button onClick={() => setActiveView('home')} style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Open my accounts</button>
     </div>,
   )

@@ -111,7 +111,7 @@ function BalloonCelebration({ handle, onDone }: { handle: string; onDone: () => 
           Your Nαn Name is ready!
         </div>
         <div style={{
-          fontSize: 34, fontWeight: 900, color: '#fff',
+          fontSize: 34, fontWeight: 600, color: '#fff',
           letterSpacing: '-0.03em', marginBottom: 8,
           fontFamily: MONO,
         }}>
@@ -558,7 +558,7 @@ export function NanNamePage() {
         </button>
         </HideInFrame>
         <div>
-          <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Nαn Name</div>
+          <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Nαn Name</div>
           <div style={{ fontSize: 12, color: C.t3 }}>Your onchain identity handle</div>
         </div>
       </div>
@@ -579,7 +579,7 @@ export function NanNamePage() {
           <div style={{ width: 56, height: 56, borderRadius: 18, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <AtSign size={24} color={C.t3} />
           </div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 6 }}>Connect a wallet</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>Connect a wallet</div>
           <div style={{ fontSize: 13, color: C.t3, marginBottom: 20 }}>Connect or log in to register your @handle.</div>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <ConnectKitButton />
@@ -609,11 +609,11 @@ export function NanNamePage() {
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Your Nαn Name</div>
-                <div style={{ fontSize: 26, fontWeight: 900, color: C.text, letterSpacing: '-0.03em', lineHeight: 1, fontFamily: MONO }}>
+                <div style={{ fontSize: 26, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', lineHeight: 1, fontFamily: MONO }}>
                   @{myHandle}
                 </div>
               </div>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#10B981', background: 'rgba(16,185,129,0.10)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 20, padding: '4px 12px', flexShrink: 0 }}>
+              <span style={{ fontSize: 11, fontWeight: 600, color: '#10B981', background: 'rgba(16,185,129,0.10)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 20, padding: '4px 12px', flexShrink: 0 }}>
                 Active
               </span>
             </div>
@@ -638,11 +638,11 @@ export function NanNamePage() {
           {/* Owned names list if >1 */}
           {myNames.length > 1 && (
             <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px', marginBottom: 16 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: C.t2, marginBottom: 10 }}>All your names</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 10 }}>All your names</div>
               {myNames.map(n => (
                 <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <AtSign size={13} color={C.blue} />
-                  <span style={{ fontSize: 14, fontWeight: 700, color: C.text, fontFamily: MONO }}>{n}</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: C.text, fontFamily: MONO }}>{n}</span>
                   {n === myHandle && <Star size={12} color="#F59E0B" fill="#F59E0B" />}
                 </div>
               ))}
@@ -660,12 +660,12 @@ export function NanNamePage() {
       {/* ── Register form ── */}
       {(step === 'lookup' || step === 'approving' || step === 'committing' || step === 'waitingBlocks' || step === 'registering') && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '20px', marginBottom: 20 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 2 }}>Register a handle</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 2 }}>Register a handle</div>
           <div style={{ fontSize: 12, color: C.t3, marginBottom: 16 }}>Claim a unique @handle linked to your wallet.</div>
 
           {/* Handle input */}
           <div style={{ position: 'relative', marginBottom: 10 }}>
-            <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 16, fontWeight: 700, color: 'var(--nan-blue)', pointerEvents: 'none', zIndex: 1 }}>@</span>
+            <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 16, fontWeight: 600, color: 'var(--nan-blue)', pointerEvents: 'none', zIndex: 1 }}>@</span>
             <input
               autoFocus
               value={newHandle}
@@ -677,7 +677,7 @@ export function NanNamePage() {
               style={{
                 width: '100%', height: 52, paddingLeft: 30, paddingRight: 16,
                 background: C.surf2, border: `1.5px solid ${handleError ? '#EF4444' : newHandle ? 'var(--nan-blue)' : C.bdr}`,
-                borderRadius: 12, color: C.text, fontSize: 16, fontWeight: 700, fontFamily: MONO,
+                borderRadius: 12, color: C.text, fontSize: 16, fontWeight: 600, fontFamily: MONO,
                 outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s',
                 opacity: isBusy ? 0.6 : 1,
               }}
@@ -690,7 +690,7 @@ export function NanNamePage() {
 
           {/* Duration picker */}
           <div style={{ marginBottom: 18 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: C.t2, marginBottom: 10 }}>Registration period</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 10 }}>Registration period</div>
             <div style={{ display: 'flex', gap: 8 }}>
               {DUR_OPTS.map(d => (
                 <button key={d.val} onClick={() => !isBusy && setDuration(d.val)}
@@ -700,8 +700,8 @@ export function NanNamePage() {
                     border: `1.5px solid ${duration === d.val ? 'var(--nan-blue)' : C.bdr}`,
                     transition: 'all 0.15s',
                   }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: duration === d.val ? 'var(--nan-blue)' : C.text }}>{d.label}</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: duration === d.val ? 'var(--nan-blue)' : C.t2, marginTop: 2 }}>{d.price}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: duration === d.val ? 'var(--nan-blue)' : C.text }}>{d.label}</div>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: duration === d.val ? 'var(--nan-blue)' : C.t2, marginTop: 2 }}>{d.price}</div>
                   <div style={{ fontSize: 10, color: C.t3, marginTop: 1 }}>{d.sub}</div>
                 </button>
               ))}
@@ -722,7 +722,7 @@ export function NanNamePage() {
               background: (isBusy || !newHandle.trim()) ? C.surf2 : 'var(--nan-blue)',
               border: 'none',
               color: (isBusy || !newHandle.trim()) ? C.t3 : '#fff',
-              fontSize: 15, fontWeight: 700,
+              fontSize: 15, fontWeight: 600,
               cursor: (isBusy || !newHandle.trim()) ? 'not-allowed' : 'pointer',
               fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -739,10 +739,10 @@ export function NanNamePage() {
       {/* ── Search / availability checker ── */}
       {(step === 'lookup' || step === 'registered') && registrySet && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '20px', marginBottom: 20 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 10 }}>Check availability</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: C.text, marginBottom: 10 }}>Check availability</div>
           <div style={{ display: 'flex', gap: 8 }}>
             <div style={{ flex: 1, position: 'relative' }}>
-              <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 14, fontWeight: 700, color: C.t3, pointerEvents: 'none' }}>@</span>
+              <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 14, fontWeight: 600, color: C.t3, pointerEvents: 'none' }}>@</span>
               <input
                 value={searchInput}
                 onChange={e => { setSearchInput(sanitize(e.target.value)); setSearchResult(null) }}
@@ -769,7 +769,7 @@ export function NanNamePage() {
               <span style={{ fontSize: 13, color: '#10B981', fontWeight: 600, flex: 1 }}>@{searchInput} is available!</span>
               {step === 'lookup' && (
                 <button onClick={() => { setNewHandle(searchInput); setStep('lookup') }}
-                  style={{ fontSize: 12, fontWeight: 700, color: '#10B981', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F }}>
+                  style={{ fontSize: 12, fontWeight: 600, color: '#10B981', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F }}>
                   Register it
                 </button>
               )}
@@ -792,7 +792,7 @@ export function NanNamePage() {
 
       {/* Info footer */}
       <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: C.t2, marginBottom: 6 }}>About Nαn Names</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 6 }}>About Nαn Names</div>
         <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.6 }}>
           Nαn Names are onchain handles stored on Arc. Your @handle resolves to your wallet address. Anyone can send you USDC without a long hex address. Registration costs 2 USDC/yr and requires two wallet approvals (approve + register).
         </div>

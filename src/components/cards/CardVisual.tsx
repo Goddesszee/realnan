@@ -52,7 +52,7 @@ export function CardVisual({ single, frozen, holder, last4, available, reveal }:
           <g stroke="rgba(110,76,8,0.55)" strokeWidth="1" fill="none"><path d="M0 11 H42 M0 21 H42 M15 0 V32 M27 0 V32" /><rect x="13" y="9" width="16" height="14" rx="3" /></g>
         </svg>
       </div>
-      {single && <div style={{ position: 'absolute', right: 74, top: 28, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.8)' }}>Single use</div>}
+      {single && <div style={{ position: 'absolute', right: 74, top: 28, fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.8)' }}>Single use</div>}
       {reveal ? (
         <div style={{ position: 'absolute', left: 22, right: 22, top: '40%' }}>
           <div style={{ fontFamily: mono, fontSize: 'clamp(16px, 5.4vw, 21px)', fontWeight: 600, letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>{spaced || '•••• •••• •••• ••••'}</div>
@@ -66,7 +66,7 @@ export function CardVisual({ single, frozen, holder, last4, available, reveal }:
           {available !== undefined && (
             <div style={{ position: 'absolute', left: 22, top: '33%' }}>
               <div style={{ fontSize: 9.5, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.65)' }}>Available to spend</div>
-              <div style={{ fontSize: 'clamp(24px, 8vw, 30px)', fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>${available.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              <div style={{ fontSize: 'clamp(24px, 8vw, 30px)', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>${available.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
             </div>
           )}
           {last4 && <div style={{ position: 'absolute', left: 22, ...(available !== undefined ? { bottom: 44 } : { top: '42%' }), fontFamily: mono, fontSize: 14, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.85)' }}>•••• •••• •••• {last4}</div>}
@@ -77,7 +77,7 @@ export function CardVisual({ single, frozen, holder, last4, available, reveal }:
       </div>
       <div style={{ position: 'absolute', right: 20, bottom: 16 }}><Mastercard /></div>
       {frozen && (
-        <div style={{ position: 'absolute', inset: 0, background: 'rgba(8,10,16,0.68)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontWeight: 700, fontSize: 16 }}>
+        <div style={{ position: 'absolute', inset: 0, background: 'rgba(8,10,16,0.68)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontWeight: 600, fontSize: 16 }}>
           <Snowflake size={20} color={NAN_BLUE} /> Frozen
         </div>
       )}

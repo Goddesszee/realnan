@@ -55,7 +55,7 @@ export function AdminCheckout() {
   return (
     <div style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--nan-text)' }}>Checkout and payment links</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)' }}>Checkout and payment links</div>
         <div style={{ display: 'flex', gap: 6 }}>
           <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Session status" style={{ ...btn, padding: '6px 8px' }}>
             <option value="">All sessions</option><option value="open">Open</option><option value="paid">Paid</option><option value="expired">Expired</option><option value="cancelled">Cancelled</option>

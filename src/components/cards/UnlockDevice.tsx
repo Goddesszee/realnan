@@ -49,7 +49,7 @@ export function UnlockDevice({ onDone }: { onDone: () => Promise<void> | void })
       {error && <Err text={error} />}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
         <ShieldCheck size={22} color="var(--nan-blue)" />
-        <div style={{ fontSize: 16, fontWeight: 700, color: TEXT }}>Use this device</div>
+        <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Use this device</div>
       </div>
       <Btn onClick={() => void go()} disabled={busy}>{busy ? 'Confirming…' : 'Confirm it is me'}</Btn>
     </div>

@@ -66,12 +66,12 @@
 
 /* ── Light mode token overrides ── */
 [data-theme="light"] {
-  --nan-bg:        #F3F5F9;
-  --nan-bg-2:      #EBEEF4;
-  --nan-surface:   #FFFFFF;
-  --nan-surface2:  #EBEEF4;
+  --nan-bg:        #FFFFFF;
+  --nan-bg-2:      #F5F6F8;
+  --nan-surface:   #F5F6F8;
+  --nan-surface2:  #ECEFF4;
   --nan-surface3:  #E1E6EE;
-  --nan-surface-2: #EBEEF4;
+  --nan-surface-2: #ECEFF4;
   --nan-surface-3: #E1E6EE;
   --nan-blue:      #0B4FE0;
   --nan-blue-dim:  rgba(11,79,224,0.08);
@@ -251,15 +251,15 @@ input, select, textarea {
 }
 
 /* ── Typography scale ── */
-.nan-display  { font-size: clamp(32px, 8vw, 48px); font-weight:700; letter-spacing: -0.03em; line-height: 1.05; }
-.nan-h1       { font-size: 28px; font-weight:700; letter-spacing: -0.03em; line-height: 1.15; }
-.nan-h2       { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-.nan-h3       { font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
+.nan-display  { font-size: clamp(32px, 8vw, 48px); font-weight:600; letter-spacing: -0.03em; line-height: 1.05; }
+.nan-h1       { font-size: 28px; font-weight:600; letter-spacing: -0.03em; line-height: 1.15; }
+.nan-h2       { font-size: 20px; font-weight:600; letter-spacing: -0.02em; }
+.nan-h3       { font-size: 17px; font-weight:600; letter-spacing: -0.015em; }
 .nan-body     { font-size: 15px; font-weight: 400; line-height: 1.6; }
 .nan-label    { font-size: 13px; font-weight: 600; }
 .nan-caption  { font-size: 11px; font-weight: 500; }
 .nan-mono     { font-family: var(--nan-mono); font-feature-settings: 'tnum'; }
-.nan-balance  { font-size: clamp(36px, 10vw, 52px); font-weight: 700; letter-spacing: -0.03em; line-height: 1; font-family: var(--nan-mono); }
+.nan-balance  { font-size: clamp(36px, 10vw, 52px); font-weight:600; letter-spacing: -0.03em; line-height: 1; font-family: var(--nan-mono); }
 
 /* ── Surface / Card ── */
 .nan-card {
@@ -312,7 +312,7 @@ input, select, textarea {
 }
 .nan-input:focus { border-color: var(--nan-blue); box-shadow: 0 0 0 3px rgba(11,79,224,0.12); }
 .nan-input::placeholder { color: var(--nan-text3); }
-.nan-input-big { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; padding: 14px; font-family: var(--nan-mono); }
+.nan-input-big { font-size: 28px; font-weight:600; letter-spacing: -0.02em; padding: 14px; font-family: var(--nan-mono); }
 .nan-input-error { border-color: var(--nan-red) !important; }
 .nan-error-msg { font-size: 12px; color: var(--nan-red); margin-top: 4px; }
 
@@ -321,7 +321,7 @@ input, select, textarea {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 12px; border-radius: 100px;
   background: var(--nan-surface2); border: 1px solid var(--nan-bdr2);
-  font-size: 14px; font-weight: 700; color: var(--nan-text);
+  font-size: 14px; font-weight:600; color: var(--nan-text);
   cursor: pointer; transition: all 0.15s; white-space: nowrap;
 }
 .nan-token-pill:hover { border-color: var(--nan-blue); background: var(--nan-surface3); }
@@ -348,7 +348,7 @@ input, select, textarea {
   background: transparent; color: var(--nan-text2); transition: all 0.15s;
 }
 .nan-tab.active {
-  background: var(--nan-blue); color: #fff; font-weight: 700;
+  background: var(--nan-blue); color: #fff; font-weight:600;
 }
 
 /* ── Transaction row ── */
@@ -368,7 +368,7 @@ input, select, textarea {
 .nan-tx-info { flex: 1; min-width: 0; }
 .nan-tx-title { font-size: 14px; font-weight: 600; color: var(--nan-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nan-tx-sub   { font-size: 11px; color: var(--nan-text3); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
-.nan-tx-amount { font-size: 14px; font-weight: 700; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; }
+.nan-tx-amount { font-size: 14px; font-weight:600; font-family: var(--nan-mono); flex-shrink: 0; text-align: right; }
 .nan-tx-amount.in  { color: var(--nan-green); }
 .nan-tx-amount.out { color: var(--nan-red); }
 
@@ -506,7 +506,7 @@ input, select, textarea {
 .nan-step-dot {
   width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 700; transition: all 0.2s;
+  font-size: 12px; font-weight:600; transition: all 0.2s;
 }
 .nan-step-dot.done   { background: var(--nan-blue-dim); color: var(--nan-blue); border: 1.5px solid var(--nan-blue-bd); }
 .nan-step-dot.active { background: var(--nan-blue);     color: #fff; }

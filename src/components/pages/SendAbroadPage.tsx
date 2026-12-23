@@ -155,7 +155,7 @@ export function SendAbroadPage() {
       {verified === false && stage !== 'status' && (
         <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: 'rgba(11,79,224,0.08)', display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ flex: 1, fontSize: 13.5, lineHeight: 1.4, color: T2 }}>Verify your identity once to send money abroad.</span>
-          <button onClick={() => setVerifyOpen(true)} style={{ height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>Verify now</button>
+          <button onClick={() => setVerifyOpen(true)} style={{ height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>Verify now</button>
         </div>
       )}
       {stage === 'pick' && (
@@ -190,7 +190,7 @@ export function SendAbroadPage() {
           <Card>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontSize: 24 }}>{currencyFlag(cur.code)}</span>
-              <span style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>{cur.code} · {cur.name}</span>
+              <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{cur.code} · {cur.name}</span>
               {link('Change', () => { setStage('pick'); setError('') })}
             </div>
             {cur.rails.length > 1 && (
@@ -208,7 +208,7 @@ export function SendAbroadPage() {
 
           <Card>
             <div style={label}>Recipient gets ({cur.code})</div>
-            <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="0.00" aria-label={`Amount in ${cur.code}`} style={{ ...field, fontSize: 22, fontWeight: 700 }} />
+            <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="0.00" aria-label={`Amount in ${cur.code}`} style={{ ...field, fontSize: 22, fontWeight: 600 }} />
             <div style={label}>Recipient details</div>
             {rail.fields.length === 0 && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>The partner needs no extra details for this currency.</div>}
             {rail.fields.map(f => f.options ? (
@@ -229,7 +229,7 @@ export function SendAbroadPage() {
           <Card>
             <div style={{ textAlign: 'center', padding: '4px 0 12px' }}>
               <div style={{ fontSize: 13, color: T2 }}>Recipient gets</div>
-              <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em' }}>{currencyFlag(cur.code)} {cur.code} {fmt(Number(amount))}</div>
+              <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em' }}>{currencyFlag(cur.code)} {cur.code} {fmt(Number(amount))}</div>
             </div>
             <Line k="Sent to" v={Object.values(values).filter(Boolean).slice(0, 2).join(' · ')} />
             <Line k="Amount" v={`$${fmt(quote.transferAmountUsd)}`} />
@@ -259,7 +259,7 @@ export function SendAbroadPage() {
             <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: phase === 'done' ? 'rgba(16,185,129,0.12)' : phase === 'failed' || phase === 'refunded' ? 'rgba(239,68,68,0.12)' : 'rgba(11,79,224,0.12)' }}>
               {phase === 'done' ? <Check size={28} color={GREEN} /> : phase === 'failed' || phase === 'refunded' ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
             </div>
-            <div style={{ fontSize: 22, fontWeight: 700 }}>{cur.code} {fmt(Number(amount))}</div>
+            <div style={{ fontSize: 22, fontWeight: 600 }}>{cur.code} {fmt(Number(amount))}</div>
             <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>{phaseText[phase]}</div>
           </div>
           {reference && <Line k="Reference" v={reference} mono copy />}

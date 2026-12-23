@@ -52,7 +52,7 @@ export function AdminKycPanel() {
     <div style={{ fontFamily: SANS }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
         <div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--nan-text)' }}>Identity checks</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text)' }}>Identity checks</div>
           <div style={{ fontSize: 13, color: 'var(--nan-text3)' }}>{waiting} waiting. Contact the person to confirm their details, then approve or reject.</div>
         </div>
         <button style={btn} onClick={() => void load()}>Refresh</button>
@@ -64,8 +64,8 @@ export function AdminKycPanel() {
         return (
           <div key={i.address} style={card}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--nan-text)' }}>{i.fullName}</div>
-              <span style={{ fontSize: 12, fontWeight: 700, color: COLOR[i.status], textTransform: 'capitalize' }}>{i.status}</span>
+              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>{i.fullName}</div>
+              <span style={{ fontSize: 12, fontWeight: 600, color: COLOR[i.status], textTransform: 'capitalize' }}>{i.status}</span>
             </div>
             <div style={{ fontSize: 13, color: 'var(--nan-text2)', lineHeight: 1.7, marginTop: 4 }}>
               Wallet {short(i.address)} · Phone {i.phone} · Born {i.dateOfBirth}<br />

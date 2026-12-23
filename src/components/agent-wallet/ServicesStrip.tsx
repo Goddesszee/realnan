@@ -31,7 +31,7 @@ export function ServicesStrip({ C, onUse, onBrowse }: Props) {
       <div style={{ padding: '0 16px 4px' }}>
         {services.map((s, i) => (
           <button key={s.service_id} onClick={() => onUse(`Use ${s.name} for me: `)} aria-label={`Use ${s.name}, ${priceLabel(s)}`} style={{ width: '100%', minHeight: 56, padding: 0, display: 'flex', alignItems: 'center', gap: 12, background: 'none', border: 'none', borderBottom: i === services.length - 1 ? 'none' : `1px solid ${C.bdr}`, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
-            <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.surf2, color: BLUE, fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{s.name.charAt(0)}</span>
+            <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.surf2, color: BLUE, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{s.name.charAt(0)}</span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>
               <span style={{ display: 'block', fontSize: 12.5, color: C.t2, fontVariantNumeric: 'tabular-nums' }}>{priceLabel(s)}</span>

@@ -86,7 +86,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
               <FileText size={16} color={isIn ? '#10B981' : '#EF4444'} />
             </div>
             <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Payment Receipt</div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Payment Receipt</div>
               <div style={{ fontSize: 11, color: C.t3 }}>Nαn · {new Date(item.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
             </div>
           </div>
@@ -97,7 +97,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
 
         {/* Amount hero */}
         <div style={{ textAlign: 'center', padding: '8px 20px 16px', borderBottom: `1px solid ${C.bdr}`, flexShrink: 0 }}>
-          <div style={{ fontSize: 36, fontWeight: 700, color: isIn ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', Menlo, monospace", letterSpacing: '-0.03em' }}>
+          <div style={{ fontSize: 36, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', Menlo, monospace", letterSpacing: '-0.03em' }}>
             {item.sign}{item.amount} USDC
           </div>
           <div style={{ fontSize: 13, color: C.t3, marginTop: 4 }}>{item.description}</div>
@@ -138,7 +138,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
             padding: '13px', borderRadius: 12,
             background: 'var(--nan-blue)', border: 'none', color: '#fff',
-            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
+            fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
             boxShadow: '0 4px 16px rgba(11,79,224,0.28)',
           }}>
             <Download size={15} /> Download
@@ -147,7 +147,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
             padding: '13px', borderRadius: 12,
             background: C.surf2, border: `1px solid ${C.bdr}`, color: C.text,
-            fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
+            fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
           }}>
             <Share2 size={15} /> Share
           </button>
@@ -195,7 +195,7 @@ function Row({ item, onOpen, last }: { item: ActivityItem; onOpen: () => void; l
         <span style={{ display: 'block', fontSize: 12.5, color: C.t2, marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{stamp(new Date(item.timestamp))}</span>
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, flexShrink: 0 }}>
-        <span style={{ fontSize: 14.5, fontWeight: 700, color: inc ? GREEN : C.text, fontVariantNumeric: 'tabular-nums', textDecoration: k === 'fail' ? 'line-through' : 'none' }}>{item.sign}{item.amount} USDC</span>
+        <span style={{ fontSize: 14.5, fontWeight: 600, color: inc ? GREEN : C.text, fontVariantNumeric: 'tabular-nums', textDecoration: k === 'fail' ? 'line-through' : 'none' }}>{item.sign}{item.amount} USDC</span>
         <span style={{ fontSize: 11, fontWeight: 600, color: chip.c, background: C.surf2, borderRadius: 6, padding: '1px 7px' }}>{chip.t}</span>
       </span>
     </button>
@@ -255,7 +255,7 @@ export function ActivityPage() {
       {receiptItem && <ReceiptModal item={receiptItem} onClose={() => setReceiptItem(null)} ownAddress={address} />}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', color: C.text, margin: 0 }}>Transactions</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: C.text, margin: 0 }}>Transactions</h1>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={() => { setSearching(v => !v); if (searching) setSearch('') }} aria-label="Search" style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: C.surf2, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><Search size={16} /></button>
           <button onClick={handleRefresh} disabled={refreshing} aria-label="Refresh" style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: C.surf2, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: refreshing ? 'default' : 'pointer', opacity: refreshing ? 0.6 : 1 }}>
@@ -285,7 +285,7 @@ export function ActivityPage() {
         </div>
       ) : months.map(m => (
         <section key={m.key} style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '12px 16px 4px', marginBottom: 12 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: C.text, letterSpacing: '-0.01em' }}>{m.label}</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, letterSpacing: '-0.01em' }}>{m.label}</div>
           <div style={{ display: 'flex', gap: 14, fontSize: 12.5, color: C.t2, margin: '2px 0 4px', fontVariantNumeric: 'tabular-nums' }}>
             <span>In: <b style={{ color: C.text, fontWeight: 600 }}>${money(m.inn)}</b></span>
             <span>Out: <b style={{ color: C.text, fontWeight: 600 }}>${money(m.out)}</b></span>

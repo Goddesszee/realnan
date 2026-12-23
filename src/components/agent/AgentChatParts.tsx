@@ -105,7 +105,7 @@ export function PaymentConfirmCard({ serviceName, provider, costUsdc, agentBalan
   const insufficient = bal < costUsdc
   return (
     <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: 16, marginBottom: 10 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12 }}>
+      <div style={{ fontSize: 11, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12 }}>
         Agent Payment
       </div>
       {[
@@ -130,7 +130,7 @@ export function PaymentConfirmCard({ serviceName, provider, costUsdc, agentBalan
         <button
           onClick={onConfirm}
           disabled={insufficient}
-          style={{ flex: 1, height: 40, background: insufficient ? 'rgba(11,79,224,0.30)' : BLUE, color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: insufficient ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+          style={{ flex: 1, height: 40, background: insufficient ? 'rgba(11,79,224,0.30)' : BLUE, color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: insufficient ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
         >
           <Check size={13} /> Continue
         </button>
@@ -153,7 +153,7 @@ export function PaymentSuccessCard({ serviceName, costUsdc, txId, C: _C }: { ser
     <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.22)', borderRadius: 14, padding: '12px 14px', marginBottom: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 8 }}>
         <CheckCircle2 size={14} color={SUCCESS} />
-        <span style={{ fontSize: 13, fontWeight: 700, color: SUCCESS }}>Payment successful</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: SUCCESS }}>Payment successful</span>
       </div>
       {[
         { label: 'Service', value: serviceName },
@@ -185,7 +185,7 @@ export function ActionConfirmCard({ action, onConfirm, onCancel, executing, resu
   const desc = describeAction(action)
   return (
     <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: 16, marginBottom: 10 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ fontSize: 11, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
         <Zap size={11} color={BLUE} /> {desc.title}
       </div>
       {desc.lines.map(({ label, value }) => (
@@ -211,7 +211,7 @@ export function ActionConfirmCard({ action, onConfirm, onCancel, executing, resu
       {!result && (
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           <button onClick={onConfirm} disabled={executing}
-            style={{ flex: 1, height: 40, background: executing ? 'rgba(11,79,224,0.30)' : BLUE, color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: executing ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            style={{ flex: 1, height: 40, background: executing ? 'rgba(11,79,224,0.30)' : BLUE, color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: executing ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             {executing ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <Check size={13} />}
             {executing ? 'Working…' : 'Confirm'}
           </button>
@@ -309,7 +309,7 @@ export function ServiceExecutionFlow({ state, onConfirm, onCancel }: {
     const providerName = service?.provider ?? state.svcId ?? 'Service'
     return (
       <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:16, padding:16 }}>
-        <div style={{ fontSize:11, fontWeight:700, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:12 }}>
+        <div style={{ fontSize:11, fontWeight: 600, color:TEXT3, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:12 }}>
           Ready to Use
         </div>
         {[
@@ -334,7 +334,7 @@ export function ServiceExecutionFlow({ state, onConfirm, onCancel }: {
           <button
             onClick={onConfirm}
             disabled={insufficient}
-            style={{ flex:1, height:40, background:insufficient?'rgba(11,79,224,0.30)':BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:13, fontWeight:700, cursor:insufficient?'not-allowed':'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}
+            style={{ flex:1, height:40, background:insufficient?'rgba(11,79,224,0.30)':BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:13, fontWeight: 600, cursor:insufficient?'not-allowed':'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}
           >
             <Check size={13} /> Continue
           </button>
@@ -370,7 +370,7 @@ export function ServiceExecutionFlow({ state, onConfirm, onCancel }: {
   if (state.phase === 'error') {
     return (
       <div style={{ background:'rgba(239,68,68,0.06)', border:'1px solid rgba(239,68,68,0.22)', borderRadius:14, padding:'12px 14px' }}>
-        <div style={{ fontSize:13, fontWeight:700, color:DANGER, marginBottom:4 }}>I couldn't complete that request.</div>
+        <div style={{ fontSize:13, fontWeight: 600, color:DANGER, marginBottom:4 }}>I couldn't complete that request.</div>
         <div style={{ fontSize:12, color:TEXT2 }}>{state.reason}</div>
       </div>
     )
@@ -401,7 +401,7 @@ export function OrchestratorStream({ steps, onConfirm, onCancel, awaitingConfirm
     <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:14, marginBottom:10 }}>
       <div style={{ display:'flex', alignItems:'center', gap:7, marginBottom:10 }}>
         <Sparkles size={13} color={BLUE} />
-        <span style={{ fontSize:12, fontWeight:700, color:TEXT }}>Agent Orchestration</span>
+        <span style={{ fontSize:12, fontWeight: 600, color:TEXT }}>Agent Orchestration</span>
       </div>
       <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
         {steps.map((step, i) => (
@@ -416,7 +416,7 @@ export function OrchestratorStream({ steps, onConfirm, onCancel, awaitingConfirm
       </div>
       {awaitingConfirmation && (
         <div style={{ marginTop:12, paddingTop:12, borderTop:`1px solid ${BDR}`, display:'flex', gap:8 }}>
-          <button onClick={onConfirm} style={{ flex:1, height:36, background:BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:12, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:6, fontFamily:F }}>
+          <button onClick={onConfirm} style={{ flex:1, height:36, background:BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:12, fontWeight: 600, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:6, fontFamily:F }}>
             <Check size={12} /> Confirm
           </button>
           <button onClick={onCancel} style={{ flex:1, height:36, background:SURF, color:TEXT, border:`1px solid ${BDR}`, borderRadius:10, fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:F }}>
@@ -500,7 +500,7 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
 
   if (phase === 'quoting') return (
     <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 10, fontFamily: F }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Swap Quote</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Swap Quote</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: TEXT2 }}>
         <div style={{ width: 14, height: 14, border: `2px solid ${BLUE}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
         Getting the best rate for {amount} {fromToken} → {toToken}…
@@ -510,7 +510,7 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
 
   if (phase === 'error') return (
     <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 16, padding: '16px 18px', fontFamily: F }}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: '#EF4444', marginBottom: 6 }}>Couldn't complete the swap.</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: '#EF4444', marginBottom: 6 }}>Couldn't complete the swap.</div>
       <div style={{ fontSize: 12, color: TEXT2, marginBottom: 12 }}>{errMsg}</div>
       <button onClick={onCancel} style={{ padding: '7px 16px', background: SURF, border: `1px solid ${BDR}`, borderRadius: 10, fontSize: 12, fontWeight: 600, color: TEXT, cursor: 'pointer', fontFamily: F }}>Dismiss</button>
     </div>
@@ -527,7 +527,7 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
     <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 16, padding: '16px 18px', fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={GREEN} strokeWidth="2.5"><path d="M20 6L9 17l-5-5"/></svg>
-        <span style={{ fontSize: 13, fontWeight: 700, color: GREEN }}>Swap complete</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: GREEN }}>Swap complete</span>
       </div>
       {txHash && <div style={{ fontSize: 11, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{txHash.slice(0, 18)}…</div>}
     </div>
@@ -536,13 +536,13 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
   // phase === 'quoted'
   return (
     <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 16, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12, fontFamily: F }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Swap Quote</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Swap Quote</div>
 
       {/* Big visual rate */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-        <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.fromAmount} {fromToken}</div>
+        <div style={{ fontSize: 22, fontWeight: 600, color: TEXT, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.fromAmount} {fromToken}</div>
         <div style={{ fontSize: 13, color: TEXT3 }}>↓</div>
-        <div style={{ fontSize: 22, fontWeight: 700, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.toAmount} {toToken}</div>
+        <div style={{ fontSize: 22, fontWeight: 600, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.toAmount} {toToken}</div>
       </div>
 
       {/* Details */}
@@ -567,7 +567,7 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
         <button
           onClick={() => void executeSwap()}
           disabled={!canAfford}
-          style={{ flex: 2, height: 42, background: canAfford ? BLUE : SURF2, color: canAfford ? '#fff' : TEXT3, border: 'none', borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: canAfford ? 'pointer' : 'not-allowed', fontFamily: F }}
+          style={{ flex: 2, height: 42, background: canAfford ? BLUE : SURF2, color: canAfford ? '#fff' : TEXT3, border: 'none', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: canAfford ? 'pointer' : 'not-allowed', fontFamily: F }}
         >
           Confirm swap
         </button>

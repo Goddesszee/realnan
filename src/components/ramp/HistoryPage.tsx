@@ -23,12 +23,12 @@ export function HistoryPage({ orders, onOpen }: { orders: RampOrder[]; onOpen: (
             <button onClick={() => onOpen(o)} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px 16px', marginBottom: 8, borderRadius: 16, border: `1px solid ${BDR}`, background: SURF, cursor: 'pointer', fontFamily: F }}>
               <BankLogo name={o.bankName || 'Bank'} src={logoOf({ code: o.institution, name: o.bankName })} size={40} />
               <span style={{ minWidth: 0, flex: 1 }}>
-                <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.accountName}</span>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.accountName}</span>
                 <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2 }}>{o.bankName || 'Bank'} ••{o.accountLast4}</span>
                 <span style={{ display: 'block', fontSize: 12, color: tone(o.phase), marginTop: 3 }}>{phaseLabel(o.phase)}</span>
               </span>
               <span style={{ textAlign: 'right', flexShrink: 0 }}>
-                <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: TEXT }}>-₦{fmt0(parseFloat(o.naira))}</span>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: TEXT }}>-₦{fmt0(parseFloat(o.naira))}</span>
                 <span style={{ display: 'block', fontSize: 12, color: T3, marginTop: 2 }}>{new Date(o.createdAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}</span>
               </span>
             </button>

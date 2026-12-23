@@ -148,7 +148,7 @@ export function ProfilePage() {
 
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 80 }}>
-      <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
+      <div className="nan-page-title" style={{ fontSize: 18, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', marginBottom: 14 }}>Me</div>
 
       {/* Who you are */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
@@ -157,7 +157,7 @@ export function ProfilePage() {
             <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
               style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${C.bdr}` }} />
           ) : (
-            <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(11,79,224,0.10)', border: '1px solid rgba(11,79,224,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 700, color: C.blue }}>
+            <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(11,79,224,0.10)', border: '1px solid rgba(11,79,224,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 600, color: C.blue }}>
               {avatarLetter}
             </div>
           )}
@@ -169,10 +169,10 @@ export function ProfilePage() {
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <button onClick={() => setActiveView('nan-name')} style={{ display: 'flex', alignItems: 'center', gap: 4, maxWidth: '100%', padding: 0, border: 'none', background: 'none', fontFamily: F, color: C.text, cursor: 'pointer' }}>
-            <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName || 'Your name'}</span>
+            <span style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName || 'Your name'}</span>
             <ChevronRight size={18} color={C.t3} style={{ flexShrink: 0 }} />
           </button>
-          {!(nanHandle && shownName === `@${nanHandle.replace(/^@/, '')}`) && <button onClick={() => setActiveView('nan-name')} style={{ marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 10px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', background: nanHandle ? C.blueDim : 'rgba(245,158,11,0.14)', color: nanHandle ? C.blue : '#F59E0B' }}>
+          {!(nanHandle && shownName === `@${nanHandle.replace(/^@/, '')}`) && <button onClick={() => setActiveView('nan-name')} style={{ marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 10px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', background: nanHandle ? C.blueDim : 'rgba(245,158,11,0.14)', color: nanHandle ? C.blue : '#F59E0B' }}>
             {nanHandle ? <><AtSign size={12} strokeWidth={2.6} />{nanHandle.replace(/^@/, '')}</> : 'Get your Nαn name'}
           </button>}
           {identity !== 'loading' && (

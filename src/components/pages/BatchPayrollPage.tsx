@@ -291,7 +291,7 @@ export function BatchPayrollPage() {
               { label: 'Total USDC', value: totalAmount.toFixed(2) },
             ].map(s => (
               <div key={s.label} style={{ ...card, padding: '14px 14px' }}>
-                <div style={{ fontSize: 20, fontWeight: 700, color: s.highlight ?? TEXT, fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
+                <div style={{ fontSize: 20, fontWeight: 600, color: s.highlight ?? TEXT, fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
                 <div style={{ fontSize: 12, color: T2, marginTop: 2 }}>{s.label}</div>
               </div>
             ))}
@@ -328,7 +328,7 @@ export function BatchPayrollPage() {
                     )}
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: valid ? TEXT : AMBER, fontVariantNumeric: 'tabular-nums' }}>{row.amount || '-'}</div>
+                    <div style={{ fontSize: 16, fontWeight: 600, color: valid ? TEXT : AMBER, fontVariantNumeric: 'tabular-nums' }}>{row.amount || '-'}</div>
                     <div style={{ fontSize: 12, color: T2 }}>USDC</div>
                   </div>
                   {!running && (
@@ -346,7 +346,7 @@ export function BatchPayrollPage() {
             <div style={{ background: 'rgba(34,197,94,0.08)', border: `1px solid rgba(34,197,94,0.25)`, borderRadius: 14, padding: '16px 18px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
               <CheckCircle2 size={22} color={GREEN} />
               <div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Payroll complete</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: TEXT }}>Payroll complete</div>
                 <div style={{ fontSize: 12, color: T2 }}>
                   {doneCount} sent{failedCount > 0 ? `, ${failedCount} failed` : ''}
                 </div>

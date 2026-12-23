@@ -129,7 +129,7 @@ export function LandingPage() {
             <Dots total={SLIDES.length} active={slide} go={go} inactiveBg={DOTS_INACTIVE} />
           </div>
           <h1 style={{
-            fontSize: 'clamp(24px,7vw,32px)', fontWeight: 900,
+            fontSize: 'clamp(24px,7vw,32px)', fontWeight: 600,
             lineHeight: 1.1, letterSpacing: '-0.03em',
             color: TEXT, margin: 0,
           }}>
@@ -168,7 +168,7 @@ export function LandingPage() {
               width: '100%', height: 52,
               background: BLUE, color: '#fff',
               border: 'none', borderRadius: 16,
-              fontSize: 16, fontWeight: 700,
+              fontSize: 16, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
               boxShadow: '0 6px 24px rgba(11,79,224,0.40)',
               letterSpacing: '-0.01em',
@@ -216,13 +216,13 @@ export function LandingPage() {
               <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
             </svg>
           </div>
-          <span style={{ fontWeight: 700, fontSize: 20, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
+          <span style={{ fontWeight: 600, fontSize: 20, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
         </div>
 
         <Dots total={SLIDES.length} active={slide} go={go} inactiveBg={DOTS_INACTIVE} />
 
         <h1 style={{
-          fontSize: 'clamp(32px,3.2vw,52px)', fontWeight: 900,
+          fontSize: 'clamp(32px,3.2vw,52px)', fontWeight: 600,
           lineHeight: 1.1, letterSpacing: '-0.04em',
           color: TEXT, margin: '0 0 18px',
           opacity: fading ? 0 : 1, transition: 'opacity 0.25s',
@@ -245,7 +245,7 @@ export function LandingPage() {
             style={{
               height: 54, background: BLUE, color: '#fff',
               border: 'none', borderRadius: 14,
-              fontSize: 16, fontWeight: 700,
+              fontSize: 16, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
               boxShadow: '0 6px 24px rgba(11,79,224,0.30)',
             }}

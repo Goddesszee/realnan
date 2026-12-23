@@ -95,10 +95,10 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   return (
     <div>
       {error && <Err text={error} />}
-      {!error && !needsVerify && cards !== null && cards.length === 0 && note && <div style={{ fontSize: 12, color: T2, textAlign: 'center', margin: '0 0 8px', wordBreak: 'break-word' }}><b style={{ color: TEXT }}>No card on this account yet.</b> Tap New card to make one.<div style={{ fontSize: 10, opacity: 0.7, marginTop: 2 }}>{note}</div><button onClick={() => setOpen('link')} style={{ marginTop: 6, background: 'none', border: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: F }}>Add a card you already have</button></div>}
+      {!error && !needsVerify && cards !== null && cards.length === 0 && note && <div style={{ fontSize: 12, color: T2, textAlign: 'center', margin: '0 0 8px', wordBreak: 'break-word' }}><b style={{ color: TEXT }}>No card on this account yet.</b> Tap New card to make one.<div style={{ fontSize: 10, opacity: 0.7, marginTop: 2 }}>{note}</div><button onClick={() => setOpen('link')} style={{ marginTop: 6, background: 'none', border: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: F }}>Add a card you already have</button></div>}
       {needsVerify && (
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Verify your identity to get a card</div>
+          <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Verify your identity to get a card</div>
           <GlobalAccounts address={address} onChanged={() => void load()} />
         </div>
       )}
@@ -148,9 +148,9 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         <span style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><CircleDollarSign size={21} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 13, opacity: 0.85 }}>Card wallet</span>
-          <span style={{ display: 'block', fontSize: 20, fontWeight: 700 }}>{balance === null ? '-' : money(balance)}</span>
+          <span style={{ display: 'block', fontSize: 20, fontWeight: 600 }}>{balance === null ? '-' : money(balance)}</span>
         </span>
-        <span style={{ fontSize: 13, fontWeight: 700, background: '#000', borderRadius: 999, padding: '8px 14px' }}>Add money</span>
+        <span style={{ fontSize: 13, fontWeight: 600, background: '#000', borderRadius: 999, padding: '8px 14px' }}>Add money</span>
       </button>
 
       {pinMode === 'none' && cards !== null && !needsVerify && (

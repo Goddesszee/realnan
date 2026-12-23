@@ -20,7 +20,7 @@ export function Setup({ address, onDone, kind = 'personal' }: { address: string;
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
         <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(11,79,224,0.12)', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={20} /></span>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: TEXT, letterSpacing: '-0.01em' }}>{kind === 'business' ? 'Open your business account' : 'Create your payments PIN'}</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, letterSpacing: '-0.01em' }}>{kind === 'business' ? 'Open your business account' : 'Create your payments PIN'}</div>
         </div>
       </div>
       <PinInput value={pin} onChange={setPin} label="Choose a 4-digit PIN" kind="new" />

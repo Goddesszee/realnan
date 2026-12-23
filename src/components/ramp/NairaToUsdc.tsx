@@ -165,7 +165,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
           <div style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: processing ? 'rgba(16,185,129,0.12)' : dead ? 'rgba(239,68,68,0.10)' : 'rgba(11,79,224,0.10)' }}>
             {processing ? <Check size={26} color={GREEN} /> : open ? <Loader2 size={24} color="var(--nan-blue)" style={{ animation: 'spin 1s linear infinite' }} /> : null}
           </div>
-          <div style={{ fontFamily: F, fontSize: 18, fontWeight: 700, color: TEXT }}>
+          <div style={{ fontFamily: F, fontSize: 18, fontWeight: 600, color: TEXT }}>
             {processing ? 'Naira received' : dead ? (order.phase === 'expired' ? 'This transfer expired' : 'This transfer failed') : `Pay ₦${fmt(order.amountNgn, 0)}`}
           </div>
           <div style={{ fontFamily: F, fontSize: 13.5, color: T2, marginTop: 4 }}>
@@ -198,7 +198,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
   return (
     <Card>
       <div style={label}>Add naira, receive USDC</div>
-      <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9]/g, '').slice(0, 9))} inputMode="numeric" placeholder="Amount in naira" aria-label="Amount in naira" style={{ ...field, fontSize: 22, fontWeight: 700, minHeight: 54 }} />
+      <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9]/g, '').slice(0, 9))} inputMode="numeric" placeholder="Amount in naira" aria-label="Amount in naira" style={{ ...field, fontSize: 22, fontWeight: 600, minHeight: 54 }} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0 4px' }}>
         {PRESETS.map(p => (
           <button key={p} onClick={() => setAmount(String(p))} style={{ height: 34, padding: '0 12px', borderRadius: 999, border: `1px solid ${BDR}`, background: SURF2, color: T2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>₦{fmt(p, 0)}</button>

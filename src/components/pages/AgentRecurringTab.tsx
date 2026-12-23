@@ -170,7 +170,7 @@ export function AgentRecurringTab({ C }: Props) {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: C.text, display: 'flex', alignItems: 'center', gap: 8 }}>
             <Repeat size={15} color={BLUE} /> Agent Recurring Payments
           </div>
           <div style={{ fontSize: 11, color: C.t2, marginTop: 2 }}>Auto-executes from your Agent Wallet</div>
@@ -186,7 +186,7 @@ export function AgentRecurringTab({ C }: Props) {
       {/* Balance notice */}
       <div style={{ background: 'rgba(11,79,224,0.06)', border: '1px solid rgba(11,79,224,0.14)', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span style={{ fontSize: 12, color: C.t2 }}>Agent Wallet balance</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: MONO }}>{balance.toFixed(4)} USDC</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: MONO }}>{balance.toFixed(4)} USDC</span>
       </div>
 
       {/* Stats */}
@@ -198,7 +198,7 @@ export function AgentRecurringTab({ C }: Props) {
             { label: 'All runs', value: totalRuns },
           ].map(s => (
             <div key={s.label} style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 12, padding: '10px 12px' }}>
-              <div style={{ fontSize: 18, fontWeight: 700, color: C.text }}>{s.value}</div>
+              <div style={{ fontSize: 18, fontWeight: 600, color: C.text }}>{s.value}</div>
               <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{s.label}</div>
             </div>
           ))}
@@ -208,7 +208,7 @@ export function AgentRecurringTab({ C }: Props) {
       {/* Add form */}
       {formOpen && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>New agent recurring payment</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>New agent recurring payment</div>
 
           {/* Name */}
           <div>
@@ -274,7 +274,7 @@ export function AgentRecurringTab({ C }: Props) {
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3, flexWrap: 'wrap' as const }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{displayName}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{displayName}</span>
                   <span style={{ fontSize: 10, fontWeight: 600, color: task.active ? BLUE : C.t3, background: task.active ? 'rgba(11,79,224,0.10)' : C.surf2, padding: '2px 8px', borderRadius: 20, border: `1px solid ${task.active ? 'rgba(11,79,224,0.18)' : C.bdr}` }}>
                     {task.active ? 'Active' : 'Paused'}
                   </span>
@@ -283,7 +283,7 @@ export function AgentRecurringTab({ C }: Props) {
                   </span>
                 </div>
                 <div style={{ fontSize: 11, color: C.t2, fontFamily: MONO, wordBreak: 'break-all' as const }}>→ {task.recipient.slice(0, 12)}…{task.recipient.slice(-8)}</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginTop: 4 }}>{task.amount} USDC</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: C.text, marginTop: 4 }}>{task.amount} USDC</div>
               </div>
               <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
                 <button

@@ -45,7 +45,7 @@ export function PageLoader() {
         width: 40, height: 40, borderRadius: 11,
         background: 'var(--nan-blue)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 20, fontWeight: 700, color: '#fff',
+        fontSize: 20, fontWeight: 600, color: '#fff',
         boxShadow: '0 8px 24px rgba(11,79,224,0.30)',
         marginBottom: 4,
       }}>N</div>

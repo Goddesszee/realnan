@@ -95,7 +95,7 @@ function CategoryIcon({ cat, size, color, strokeWidth }: { cat: string; size: nu
 function SectionLabel({ label, C }: { label: string; C: ThemeColors }) {
   return (
     <div style={{
-      fontSize: 11, fontWeight: 700, color: C.t3,
+      fontSize: 11, fontWeight: 600, color: C.t3,
       textTransform: 'uppercase', letterSpacing: '0.07em',
       marginBottom: 10, marginTop: 4,
     }}>{label}</div>
@@ -189,7 +189,7 @@ function ServiceCard({ svc, onView, C }: { svc: MarketplaceService; onView: (s: 
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{svc.name}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{svc.name}</span>
             <span style={{
               fontSize: 10, fontWeight: 600, color: C.t3,
               textTransform: 'uppercase', letterSpacing: '0.05em',
@@ -202,7 +202,7 @@ function ServiceCard({ svc, onView, C }: { svc: MarketplaceService; onView: (s: 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <Coins size={11} color={isFree ? GREEN : BLUE} />
-              <span style={{ fontSize: 12, fontWeight: 700, color: isFree ? GREEN : BLUE }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: isFree ? GREEN : BLUE }}>
                 {isFree ? 'Free' : `${svc.price_usdc} USDC`}
               </span>
               {!isFree && <span style={{ fontSize: 10, color: C.t3 }}>/ request</span>}
@@ -303,14 +303,14 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
             <CategoryIcon cat={svc.category} size={20} color={BLUE} strokeWidth={1.7} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>{svc.name}</div>
+            <div style={{ fontSize: 16, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>{svc.name}</div>
             <div style={{ fontSize: 12, color: C.t2, marginTop: 2 }}>
               {svc.category.charAt(0).toUpperCase() + svc.category.slice(1)}
             </div>
           </div>
           {selected && (
             <div style={{
-              fontSize: 11, fontWeight: 700, color: GREEN,
+              fontSize: 11, fontWeight: 600, color: GREEN,
               background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.28)',
               borderRadius: 8, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0,
             }}>
@@ -337,7 +337,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}>
           <Zap size={13} color={BLUE} />
-          <span style={{ fontSize: 12, fontWeight: 700, color: C.text }}>Payment mechanism</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>Payment mechanism</span>
         </div>
         <p style={{ fontSize: 12, color: C.t2, lineHeight: 1.55, margin: 0 }}>
           {(svc.payment_methods ?? []).includes('x402')
@@ -383,7 +383,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
               <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{note}</div>
             </div>
             <div style={{
-              fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 6, flexShrink: 0,
+              fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 6, flexShrink: 0,
               background: ok ? 'rgba(16,185,129,0.10)' : 'rgba(239,68,68,0.08)',
               color: ok ? GREEN : RED,
               border: `1px solid ${ok ? 'rgba(16,185,129,0.28)' : 'rgba(239,68,68,0.22)'}`,
@@ -420,7 +420,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
           width: '100%', height: 52,
           background: selected ? C.surf : (isReady ? BLUE : 'rgba(11,79,224,0.45)'),
           border: selected ? `2px solid ${BLUE}` : 'none',
-          borderRadius: 16, fontSize: 15, fontWeight: 700,
+          borderRadius: 16, fontSize: 15, fontWeight: 600,
           color: selected ? BLUE : '#fff',
           fontFamily: F, cursor: 'pointer',
           boxShadow: selected || !isReady ? 'none' : '0 6px 22px rgba(11,79,224,0.38)',
@@ -469,7 +469,7 @@ function SelectedStrip({ count }: { count: number; C?: ThemeColors }) {
       display: 'flex', alignItems: 'center', gap: 8,
     }}>
       <CheckCircle2 size={14} color={GREEN} />
-      <span style={{ fontSize: 13, fontWeight: 700, color: GREEN }}>
+      <span style={{ fontSize: 13, fontWeight: 600, color: GREEN }}>
         {count} service{count > 1 ? 's' : ''} selected for Nαn Agent
       </span>
     </div>
@@ -594,7 +594,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
           <Sparkles size={14} color={BLUE} />
-          <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>Services</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Services</span>
           {!loading && (
             <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 600, color: C.t3 }}>
               {filtered.length} service{filtered.length !== 1 ? 's' : ''}
@@ -701,7 +701,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
         }}>
           <AlertTriangle size={15} color={RED} style={{ flexShrink: 0, marginTop: 1 }} />
           <div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 3 }}>Could not load services</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: C.text, marginBottom: 3 }}>Could not load services</div>
             <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5 }}>{error}</div>
             <button
               onClick={() => void load()}

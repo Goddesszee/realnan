@@ -197,7 +197,7 @@ export function AgentSwapTab({ C }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <ArrowUpDown size={15} color={BLUE} />
         <div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Swap Tokens</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Swap Tokens</div>
           <div style={{ fontSize: 11, color: C.t2 }}>Circle / LiFi · from your Agent Wallet</div>
         </div>
       </div>
@@ -205,7 +205,7 @@ export function AgentSwapTab({ C }: Props) {
       {/* Balance */}
       <div style={{ background: 'rgba(11,79,224,0.06)', border: '1px solid rgba(11,79,224,0.14)', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 12, color: C.t2 }}>Agent Wallet balance</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: MONO }}>{balance.toFixed(4)} USDC</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: MONO }}>{balance.toFixed(4)} USDC</span>
       </div>
 
       {/* From token */}
@@ -259,7 +259,7 @@ export function AgentSwapTab({ C }: Props) {
       {/* Quote result */}
       {(status === 'quoting' || status === 'quoted') && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 12, padding: '12px 14px' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase' as const, letterSpacing: '0.06em', marginBottom: 8 }}>Swap quote</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase' as const, letterSpacing: '0.06em', marginBottom: 8 }}>Swap quote</div>
           {status === 'quoting' ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: C.t2 }}>
               <Loader2 size={12} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} /> Fetching quote…
@@ -304,7 +304,7 @@ export function AgentSwapTab({ C }: Props) {
         <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 12, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <CheckCircle2 size={15} color={GREEN} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: GREEN }}>Swap complete</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: GREEN }}>Swap complete</span>
           </div>
           {txHash && (
             <span style={{ fontSize: 11, color: BLUE, fontFamily: MONO, display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -324,7 +324,7 @@ export function AgentSwapTab({ C }: Props) {
         <button
           onClick={() => void handleSwap()}
           disabled={!canSwap || isSwapping}
-          style={{ width: '100%', height: 46, background: canSwap && !isSwapping ? BLUE : C.surf2, border: `1px solid ${canSwap ? BLUE : C.bdr}`, borderRadius: 14, fontSize: 14, fontWeight: 700, color: canSwap ? '#fff' : C.t3, cursor: canSwap ? 'pointer' : 'not-allowed', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          style={{ width: '100%', height: 46, background: canSwap && !isSwapping ? BLUE : C.surf2, border: `1px solid ${canSwap ? BLUE : C.bdr}`, borderRadius: 14, fontSize: 14, fontWeight: 600, color: canSwap ? '#fff' : C.t3, cursor: canSwap ? 'pointer' : 'not-allowed', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
         >
           {isSwapping
             ? <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Swapping…</>

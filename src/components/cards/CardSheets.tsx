@@ -71,7 +71,7 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
       {card.availableUsd !== undefined && (
         <div style={{ textAlign: 'center', padding: '4px 0 16px', fontFamily: F }}>
           <div style={{ fontSize: 12.5, color: T2 }}>On the card</div>
-          <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{money(card.availableUsd)}</div>
+          <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{money(card.availableUsd)}</div>
         </div>
       )}
       {pinInput(pinMode, pin, setPin)}

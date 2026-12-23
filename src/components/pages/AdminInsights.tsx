@@ -28,14 +28,14 @@ interface Overview {
 }
 
 const card: React.CSSProperties = { background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px' }
-const label: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em' }
+const label: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em' }
 const btn: React.CSSProperties = { padding: '7px 12px', borderRadius: 8, background: S, border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }
 
 function Stat({ title, value, sub, accent }: { title: string; value: string; sub?: string; accent?: string }) {
   return (
     <div style={card}>
       <div style={label}>{title}</div>
-      <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', marginTop: 6, color: accent ?? 'var(--nan-text)' }}>{value}</div>
+      <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', marginTop: 6, color: accent ?? 'var(--nan-text)' }}>{value}</div>
       {sub && <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginTop: 2 }}>{sub}</div>}
     </div>
   )
@@ -93,7 +93,7 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>Platform Overview</div>
+          <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Platform Overview</div>
           <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Updated {when(d.generatedAt)} · all users, not just this device</div>
         </div>
         <button style={btn} onClick={() => void load()} disabled={busy}>{busy ? 'Refreshing…' : 'Refresh'}</button>
@@ -101,7 +101,7 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
 
       {d.registryEmpty && (
         <div style={{ ...card, marginBottom: 16, borderColor: '#F59E0B' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>User registry is empty</div>
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>User registry is empty</div>
           <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 10, lineHeight: 1.5 }}>
             Users are recorded as they open the app after this update. To bring in people who signed in earlier, import them from stored sessions and the transaction ledger. This can only be run once.
           </div>
@@ -184,7 +184,7 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
           {d.users.top.length === 0 ? <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>No volume yet</div> : d.users.top.map(u => (
             <div key={u.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '7px 0', borderTop: `1px solid ${B}`, fontSize: 12 }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || short(u.mainWallet || u.key)}</span>
-              <span style={{ fontWeight: 700, flexShrink: 0 }}>{usd(u.volume)} <span style={{ color: 'var(--nan-text3)', fontWeight: 500 }}>· {u.txCount} tx</span></span>
+              <span style={{ fontWeight: 600, flexShrink: 0 }}>{usd(u.volume)} <span style={{ color: 'var(--nan-text3)', fontWeight: 500 }}>· {u.txCount} tx</span></span>
             </div>
           ))}
         </div>
@@ -198,7 +198,7 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
               <div style={{ fontWeight: 600, textTransform: 'capitalize' }}>{t.type.replace('_', ' ')} <span style={{ color: 'var(--nan-text3)', fontWeight: 500 }}>· {t.walletType}</span></div>
               <div style={{ color: 'var(--nan-text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.userEmail === 'anonymous' ? short(t.walletAddress) : t.userEmail} · {t.description}</div>
             </div>
-            <div style={{ textAlign: 'right', flexShrink: 0 }}><div style={{ fontWeight: 700 }}>{usd(t.amount)}</div><div style={{ color: 'var(--nan-text3)' }}>{when(t.timestamp)}</div></div>
+            <div style={{ textAlign: 'right', flexShrink: 0 }}><div style={{ fontWeight: 600 }}>{usd(t.amount)}</div><div style={{ color: 'var(--nan-text3)' }}>{when(t.timestamp)}</div></div>
           </div>
         ))}
       </div>
@@ -266,7 +266,7 @@ export function AdminUsersPanel() {
     return (
       <div>
         <button style={{ ...btn, marginBottom: 14 }} onClick={() => setSel(null)}>← All users</button>
-        <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{u.email || short(u.key)}</div>
+        <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 2 }}>{u.email || short(u.key)}</div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 16 }}>{u.loginType} login · joined {when(u.firstSeen)} · last seen {when(u.lastSeen)}</div>
         <Grid cols={140}>
           <Stat title="Volume" value={usd(u.volume)} />
@@ -303,7 +303,7 @@ export function AdminUsersPanel() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em' }}>Users &amp; Wallets</div>
+          <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Users &amp; Wallets</div>
           <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>{users.length} registered · showing {rows.length}</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -335,7 +335,7 @@ export function AdminUsersPanel() {
                   </div>
                 </div>
                 <div style={{ textAlign: 'right', fontSize: 12 }}>
-                  <div style={{ fontWeight: 700 }}>{usd(u.volume)} <span style={{ color: 'var(--nan-text3)', fontWeight: 500 }}>· {u.txCount} tx</span></div>
+                  <div style={{ fontWeight: 600 }}>{usd(u.volume)} <span style={{ color: 'var(--nan-text3)', fontWeight: 500 }}>· {u.txCount} tx</span></div>
                   <div style={{ color: 'var(--nan-text3)' }}>{u.loginType} · {when(u.lastSeen)}</div>
                 </div>
               </div>

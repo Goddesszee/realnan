@@ -14,7 +14,7 @@ export function AgentGreeting({ title, body, size = 104 }: { title?: string; bod
   return (
     <section aria-label="Welcome to your Agent Wallet" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', fontFamily: F, padding: '0 0 10px' }}>
       <AgentRobot size={size} mood="wave" label="Nαn AI robot waving hello" />
-      <h2 style={{ margin: '6px 0 0', fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.2, color: C.text }}>{heading}</h2>
+      <h2 style={{ margin: '6px 0 0', fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.2, color: C.text }}>{heading}</h2>
       {body && <p style={{ margin: '6px auto 0', maxWidth: 320, fontSize: 13.5, lineHeight: 1.5, color: C.t2 }}>{body}</p>}
     </section>
   )

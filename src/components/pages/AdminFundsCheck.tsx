@@ -85,7 +85,7 @@ export function AdminFundsCheck() {
       <div style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: rows ? 10 : 0 }}>
           <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--nan-text)' }}>Money in and out check</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)' }}>Money in and out check</div>
             <div style={muted}>{rows ? (bad ? `${bad} failing, ${warn} to look at.` : warn ? `Working, ${warn} to look at.` : 'Everything answered.') : 'Checks deposits, payouts, rates and the bank list. Sends no money.'}</div>
           </div>
           <button style={btn} disabled={busy} onClick={() => void run()}>{busy ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : rows ? 'Run again' : 'Run check'}</button>
@@ -102,7 +102,7 @@ export function AdminFundsCheck() {
       </div>
 
       <div style={card}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 4 }}>Open findings</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 4 }}>Open findings</div>
         <div style={{ ...muted, marginBottom: 6 }}>From the latest review. The full report is in docs/funds-audit.md.</div>
         {FINDINGS.map(f => (
           <div key={f.title} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '9px 0', borderTop: `1px solid ${B}`, fontSize: 13 }}>

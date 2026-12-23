@@ -19,7 +19,7 @@ export function Card({ children, style }: { children: ReactNode; style?: CSSProp
 export function Btn({ children, onClick, disabled, ghost, small }: { children: ReactNode; onClick: () => void; disabled?: boolean; ghost?: boolean; small?: boolean }) {
   return (
     <button onClick={onClick} disabled={disabled}
-      style={{ width: small ? 'auto' : '100%', height: small ? 38 : 50, padding: small ? '0 14px' : 0, borderRadius: small ? 10 : 14, border: ghost ? `1px solid ${BDR}` : 'none', background: ghost ? SURF : BLUE, color: ghost ? TEXT : '#fff', fontSize: small ? 13 : 15, fontWeight: 700, fontFamily: F, opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      style={{ width: small ? 'auto' : '100%', height: small ? 38 : 50, padding: small ? '0 14px' : 0, borderRadius: small ? 10 : 14, border: ghost ? `1px solid ${BDR}` : 'none', background: ghost ? SURF : BLUE, color: ghost ? TEXT : '#fff', fontSize: small ? 13 : 15, fontWeight: 600, fontFamily: F, opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       {children}
     </button>
   )

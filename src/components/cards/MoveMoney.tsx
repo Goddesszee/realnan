@@ -37,7 +37,7 @@ export function MoveMoney({ address, kind, onDone }: { address: string; kind: Ac
     <div style={{ fontFamily: F }}>
       <div style={{ fontSize: 14, color: T2, marginBottom: 12 }}>From your <b style={{ color: TEXT }}>{kind}</b> account to your <b style={{ color: TEXT }}>{to}</b> account, in dollars. It arrives within a minute.</div>
       <div style={label}>Amount (USD)</div>
-      <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0.00" aria-label="Amount in dollars" style={{ ...field, fontSize: 22, fontWeight: 700 }} />
+      <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0.00" aria-label="Amount in dollars" style={{ ...field, fontSize: 22, fontWeight: 600 }} />
       <PinInput value={pin} onChange={setPin} label={`Enter your ${kind} account PIN`} />
       {error && <Err text={error} />}
       <Btn onClick={() => void go()} disabled={busy || !valid || pin.length < PIN_LENGTH}>{busy ? 'Moving…' : `Move to ${to}`}</Btn>

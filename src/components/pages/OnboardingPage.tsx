@@ -69,7 +69,7 @@ export function OnboardingPage() {
               <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
             </svg>
           </div>
-          <span style={{ fontWeight: 700, fontSize: 22, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
+          <span style={{ fontWeight: 600, fontSize: 22, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
           <p style={{ color: T2, fontSize: 13, marginTop: 6 }}>The intelligent payment layer</p>
           {/* Step dots */}
           <div style={{ display: 'flex', gap: 6, marginTop: 20 }}>
@@ -87,7 +87,7 @@ export function OnboardingPage() {
         {step === 'connect' && (
           <div>
             <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 01</div>
-            <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Welcome to Nαn</h2>
+            <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Welcome to Nαn</h2>
             <p style={{ color: T2, fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
               Sign in with your email. A Circle wallet is created automatically on Arc.
             </p>
@@ -117,7 +117,7 @@ export function OnboardingPage() {
         {step === 'usecases' && (
           <div>
             <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 02</div>
-            <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>What will you use Nαn for?</h2>
+            <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>What will you use Nαn for?</h2>
             <p style={{ color: T2, fontSize: 13, marginBottom: 20 }}>Select all that apply.</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
               {USE_CASES.map(({ id, label, icon, desc }) => {
@@ -154,7 +154,7 @@ export function OnboardingPage() {
         {step === 'agent' && (
           <div>
             <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 03</div>
-            <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Set up your AI Agent?</h2>
+            <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Set up your AI Agent?</h2>
             <p style={{ color: T2, fontSize: 14, lineHeight: 1.65, marginBottom: 28 }}>
               Nαn's AI agent can find products, execute recurring payments, and purchase items within limits you control.
             </p>
@@ -169,7 +169,7 @@ export function OnboardingPage() {
         {step === 'limits' && (
           <div>
             <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 04</div>
-            <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Configure spending limits</h2>
+            <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Configure spending limits</h2>
             <p style={{ color: T2, fontSize: 14, lineHeight: 1.65, marginBottom: 24 }}>
               Your agent will never exceed these. Change them anytime in Settings.
             </p>
@@ -184,7 +184,7 @@ export function OnboardingPage() {
                     background: dailyLimit===String(v) ? BLUE : SURF2,
                     border: `1px solid ${dailyLimit===String(v)?BLUE:'rgba(255,255,255,0.08)'}`,
                     color: dailyLimit===String(v)?'#fff':T2,
-                    fontSize:14, fontWeight:700, fontFamily:F, transition:'all 0.15s',
+                    fontSize:14, fontWeight: 600, fontFamily:F, transition:'all 0.15s',
                   }}>{v}</button>
                 ))}
               </div>
@@ -204,7 +204,7 @@ export function OnboardingPage() {
                     background: perTxLimit===String(v) ? BLUE : SURF2,
                     border: `1px solid ${perTxLimit===String(v)?BLUE:'rgba(255,255,255,0.08)'}`,
                     color: perTxLimit===String(v)?'#fff':T2,
-                    fontSize:14, fontWeight:700, fontFamily:F, transition:'all 0.15s',
+                    fontSize:14, fontWeight: 600, fontFamily:F, transition:'all 0.15s',
                   }}>{v}</button>
                 ))}
               </div>

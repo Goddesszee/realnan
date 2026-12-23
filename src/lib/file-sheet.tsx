@@ -32,7 +32,7 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
       <div onClick={e => e.stopPropagation()} role="dialog" aria-label={title}
         style={{ width: '100%', maxWidth: 480, maxHeight: '92dvh', overflowY: 'auto', background: 'var(--nan-surface, #fff)', color: 'var(--nan-text, #111827)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: '18px 18px calc(18px + env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>{title}</div>
+          <div style={{ fontSize: 17, fontWeight: 600 }}>{title}</div>
           <button onClick={close} aria-label="Close" style={{ background: 'none', border: 'none', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: 'var(--nan-text3, #9CA3AF)', minWidth: 40, minHeight: 40 }}>×</button>
         </div>
         <div style={{ fontSize: 13, color: 'var(--nan-text2, #6B7280)', marginBottom: 14, wordBreak: 'break-all' }}>{filename}</div>

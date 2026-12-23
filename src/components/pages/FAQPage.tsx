@@ -36,7 +36,7 @@ export function FAQPage() {
       <div style={{ marginBottom: 22 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <HelpCircle size={18} color="var(--nan-blue)" />
-          <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>FAQ</span>
+          <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>FAQ</span>
         </div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Answers to common questions about Nαn</div>
       </div>
@@ -63,7 +63,7 @@ export function FAQPage() {
       ) : (
         categories.map(cat => (
           <div key={cat} style={{ marginBottom: 24 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10, paddingLeft: 2 }}>{cat}</div>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 10, paddingLeft: 2 }}>{cat}</div>
             <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, overflow: 'hidden' }}>
               {filtered.filter(f => f.category === cat).map((f, i, arr) => {
                 const isOpen = expanded.has(f.id)

@@ -36,7 +36,7 @@ export function CardTitle({ children, className = '' }: { children: React.ReactN
       style={{
         display: 'flex', alignItems: 'center', gap: 7, marginBottom: 14,
         fontFamily: "'DM Sans', sans-serif",
-        fontSize: 11, fontWeight: 700,
+        fontSize: 11, fontWeight: 600,
         letterSpacing: '0.08em', textTransform: 'uppercase',
         color: 'var(--nan-text-3)',
       }}

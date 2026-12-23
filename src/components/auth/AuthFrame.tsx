@@ -34,7 +34,7 @@ export function LogoMark({ size = 40 }: { size?: number }) {
 
 export const btnPrimary = (busy = false): React.CSSProperties => ({
   width: '100%', height: 48, background: BLUE, color: '#fff', border: 'none', borderRadius: 14,
-  fontSize: 15, fontWeight: 700, fontFamily: F, letterSpacing: '-0.01em', cursor: busy ? 'not-allowed' : 'pointer',
+  fontSize: 15, fontWeight: 600, fontFamily: F, letterSpacing: '-0.01em', cursor: busy ? 'not-allowed' : 'pointer',
   opacity: busy ? 0.65 : 1, boxShadow: '0 6px 18px rgba(11,79,224,0.30)',
   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
 })
@@ -61,7 +61,7 @@ export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNod
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
         <div style={{ borderRadius: 12, boxShadow: '0 8px 20px rgba(11,79,224,0.28)' }}><LogoMark size={38} /></div>
       </div>
-      <h1 style={{ fontSize: 'clamp(22px,6.4vw,26px)', fontWeight: 900, lineHeight: 1.15, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
+      <h1 style={{ fontSize: 'clamp(22px,6.4vw,26px)', fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
         {children}{accent && <span style={{ color: BLUE }}>{accent}</span>}
       </h1>
       {sub && <p style={{ fontSize: 13.5, color: TEXT2, lineHeight: 1.5, margin: '6px 0 0' }}>{sub}</p>}
@@ -80,7 +80,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
     }}>
       <div style={{ width: '100%', maxWidth: 380, display: 'flex', justifyContent: 'flex-end' }}>
         <button onClick={openLanguagePicker} aria-label="Language" className="notranslate" translate="no"
-          style={{ height: 34, padding: '0 12px', borderRadius: 999, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
+          style={{ height: 34, padding: '0 12px', borderRadius: 999, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
           🌐 {currentLanguageLabel()}
         </button>
       </div>

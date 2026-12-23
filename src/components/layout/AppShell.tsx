@@ -106,7 +106,7 @@ function NanNameBadge({ onClaim, C }: { onClaim: () => void; C: ReturnType<typeo
         }}
       >
         <AtSign size={12} color={NAN_BLUE} strokeWidth={2.5} />
-        <span style={{ fontSize: 13, fontWeight: 700, color: NAN_BLUE, letterSpacing: '-0.01em' }}>{name}</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: NAN_BLUE, letterSpacing: '-0.01em' }}>{name}</span>
       </button>
     )
   }
@@ -223,7 +223,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
           {!query && recentSearches.length > 0 && (
             <div style={{ marginBottom: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 8px 6px' }}>
-                <span style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Recent</span>
+                <span style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Recent</span>
                 <button onClick={clearSearches} style={{ fontSize: 11, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}>Clear</button>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '0 4px 8px' }}>
@@ -241,7 +241,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
           {/* Grouped results */}
           {Object.entries(grouped).map(([category, items]) => (
             <div key={category} style={{ marginBottom: 4 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '6px 10px 4px' }}>{category}</div>
+              <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', padding: '6px 10px 4px' }}>{category}</div>
               {items.map(r => {
                 const idx = results.indexOf(r)
                 const active = idx === cursor
@@ -479,7 +479,7 @@ function NetworkPill({ compact = false }: { compact?: boolean }) {
       }}
     >
       <AlertTriangle size={11} color="#FF9500" strokeWidth={2.5} style={{ flexShrink: 0 }} />
-      <span style={{ fontSize: compact ? 11 : 12, fontWeight: 700, color: '#FF9500' }}>
+      <span style={{ fontSize: compact ? 11 : 12, fontWeight: 600, color: '#FF9500' }}>
         {switching ? 'Switching…' : `Switch to Arc`}
       </span>
     </button>
@@ -516,7 +516,7 @@ function WrongChainBanner() {
       <button
         onClick={() => switchChain({ chainId: ARC_CHAIN_ID })}
         disabled={isPending}
-        style={{ fontSize: 12, fontWeight: 700, color: '#FF9500', background: 'rgba(255,149,0,0.18)', border: '1px solid rgba(255,149,0,0.4)', borderRadius: 8, padding: '4px 10px', cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: F, flexShrink: 0 }}
+        style={{ fontSize: 12, fontWeight: 600, color: '#FF9500', background: 'rgba(255,149,0,0.18)', border: '1px solid rgba(255,149,0,0.4)', borderRadius: 8, padding: '4px 10px', cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: F, flexShrink: 0 }}
       >
         {isPending ? 'Switching…' : 'Switch'}
       </button>
@@ -707,7 +707,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 12 }}>
               {SIDEBAR_SECTIONS.map(section => (
                 <div key={section.title} style={{ marginBottom: 4 }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
+                  <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
                   {section.items.map(({ id, label, Icon, desc }) => (
                     <SideNavBtn
                       key={`${id}-${label}`}

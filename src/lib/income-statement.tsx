@@ -126,7 +126,7 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
       <div onClick={e => e.stopPropagation()} role="dialog" aria-label="Income statement"
         style={{ width: '100%', maxWidth: 480, background: 'var(--nan-surface, #fff)', color: 'var(--nan-text, #111827)', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: '20px 20px calc(20px + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>Income statement</div>
+          <div style={{ fontSize: 17, fontWeight: 600 }}>Income statement</div>
           <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, #9CA3AF)', fontSize: 24, cursor: 'pointer', lineHeight: 1, minWidth: 40, minHeight: 40 }}>×</button>
         </div>
         <div style={{ fontSize: 14, color: 'var(--nan-text2, #6B7280)', margin: '4px 0 16px', lineHeight: 1.5 }}>

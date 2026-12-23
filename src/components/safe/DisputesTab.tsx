@@ -62,7 +62,7 @@ function DisputeCard({ C, order, me, reload }: { C: NanTheme; order: ChainOrder;
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
             <span style={{ fontSize: 15.5, fontWeight: 600, color: C.text }}>Dispute · {orderRef(order.id)}</span>
-            <span style={{ fontSize: 15.5, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(order.amount)}</span>
+            <span style={{ fontSize: 15.5, fontWeight: 600, color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(order.amount)}</span>
           </div>
           <div style={{ marginTop: 2, fontSize: 12.5, color: C.t3 }}>{role === 'seller' ? `Buyer ${shortName(order.buyer)}` : `Seller ${shortName(order.merchant)}`} · Order date {fmtDate(order.createdAt)}</div>
         </div>
@@ -114,18 +114,18 @@ export function DisputesTab({ C, address, isOwner, orders, loading, error, reloa
         </div>
       )}
 
-      {mine.length > 0 && <h2 style={{ margin: '20px 4px 12px', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>Your disputes</h2>}
+      {mine.length > 0 && <h2 style={{ margin: '20px 4px 12px', fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Your disputes</h2>}
       {mine.map(o => <DisputeCard key={o.id.toString()} C={C} order={o} me={address} reload={reload} />)}
 
       {toRule.length > 0 && (
         <>
-          <h2 style={{ margin: '20px 4px 6px', fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>For your review</h2>
+          <h2 style={{ margin: '20px 4px 6px', fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>For your review</h2>
           <p style={{ margin: '0 4px 12px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>You are the escrow owner. Read the messages in the admin dashboard, then pay the seller or refund the buyer. Rulings cannot be undone.</p>
           {toRule.map(o => (
             <article key={o.id.toString()} style={{ ...cardBox(C), padding: 16, marginBottom: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
                 <span style={{ fontSize: 15.5, fontWeight: 600, color: C.text }}>Order {orderRef(o.id)}</span>
-                <span style={{ fontSize: 15.5, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(o.amount)}</span>
+                <span style={{ fontSize: 15.5, fontWeight: 600, color: C.text, fontVariantNumeric: 'tabular-nums' }}>${money(o.amount)}</span>
               </div>
               <div style={{ marginTop: 2, fontSize: 12.5, color: C.t3 }}>Buyer {shortName(o.buyer)} · Seller {shortName(o.merchant)} · {fmtDate(o.createdAt)}</div>
               <CaseLine C={C} id={o.id.toString()} />

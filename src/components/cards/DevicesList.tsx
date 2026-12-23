@@ -17,7 +17,7 @@ export function DevicesList({ address }: { address: string }) {
   if (!rows) return error ? <Err text={error} /> : null
   return (
     <div style={{ fontFamily: F, marginTop: 18 }}>
-      <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, marginBottom: 6 }}>Your devices</div>
+      <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Your devices</div>
       {error && <Err text={error} />}
       {rows.map(d => (
         <div key={d.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 0', borderTop: '1px solid var(--nan-bdr)' }}>

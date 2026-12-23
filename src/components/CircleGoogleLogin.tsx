@@ -230,7 +230,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       {/* ── idle / ready to start ────────────────────────────────────────────── */}
       {(step === 'idle') && (
         <>
-          <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Create your wallet
           </h2>
           <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22 }}>
@@ -276,7 +276,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       {step === 'done' && (
         <div style={{ textAlign: 'center', padding: '32px 0' }}>
           <div style={{ fontSize: 36, marginBottom: 12 }}>✓</div>
-          <p style={{ fontSize: 16, fontWeight: 700, color: TEXT }}>Wallet ready</p>
+          <p style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Wallet ready</p>
           <p style={{ fontSize: 13, color: TEXT2, marginTop: 4 }}>
             {profile.displayName ? `Welcome back, ${profile.displayName}` : 'Redirecting…'}
           </p>

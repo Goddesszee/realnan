@@ -88,8 +88,8 @@ function SummaryCard({ label, value, sub, color }: { label: string; value: strin
       background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14,
       padding: '12px 10px', minWidth: 0,
     }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 18, fontWeight: 700, color: color ?? C.text, fontFamily: MONO, letterSpacing: '-0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
+      <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 18, fontWeight: 600, color: color ?? C.text, fontFamily: MONO, letterSpacing: '-0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
       {sub && <div style={{ fontSize: 11, color: C.t3, marginTop: 3 }}>{sub}</div>}
     </div>
   )
@@ -133,7 +133,7 @@ function RecordRow({ rec, last }: { rec: ExportRecord; last: boolean }) {
         </div>
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color, fontFamily: MONO }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color, fontFamily: MONO }}>
           {rec.sign}{rec.amount} USDC
         </div>
         <div style={{ fontSize: 10, color: rec.status === 'confirmed' || rec.status === 'complete' ? '#10B981' : C.t3, marginTop: 2 }}>
@@ -158,7 +158,7 @@ function Dropdown<T extends string>({
   const selected = options.find(o => o.value === value)
   return (
     <div style={{ position: 'relative' }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 5 }}>{label}</div>
+      <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 5 }}>{label}</div>
       <button
         onClick={() => setOpen(v => !v)}
         style={{
@@ -457,7 +457,7 @@ export function ExportsPage() {
 
       {/* Header */}
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', margin: '0 0 4px' }}>
+        <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', margin: '0 0 4px' }}>
           Generate Statement
         </h1>
       </div>
@@ -478,7 +478,7 @@ export function ExportsPage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
             {(['From', 'To'] as const).map((lbl, i) => (
               <div key={lbl}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 5 }}>{lbl}</div>
+                <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 5 }}>{lbl}</div>
                 <input
                   type="date"
                   value={i === 0 ? customFrom : customTo}
@@ -511,7 +511,7 @@ export function ExportsPage() {
       }}>
         {/* Record count label */}
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>
             {filtered.length} record{filtered.length !== 1 ? 's' : ''}
           </div>
           <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>
@@ -528,7 +528,7 @@ export function ExportsPage() {
               padding: '11px 12px', borderRadius: 10,
               background: downloaded === 'csv' ? '#10B981' : 'var(--nan-blue)',
               border: 'none', color: '#fff',
-              fontSize: 13, fontWeight: 700, cursor: filtered.length === 0 ? 'not-allowed' : 'pointer',
+              fontSize: 13, fontWeight: 600, cursor: filtered.length === 0 ? 'not-allowed' : 'pointer',
               opacity: filtered.length === 0 ? 0.5 : 1,
               fontFamily: F, transition: 'background 0.2s',
             }}
@@ -545,7 +545,7 @@ export function ExportsPage() {
               background: downloaded === 'json' ? '#10B981' : C.surf2,
               border: `1px solid ${downloaded === 'json' ? '#10B981' : C.bdr}`,
               color: downloaded === 'json' ? '#fff' : C.text,
-              fontSize: 13, fontWeight: 700, cursor: filtered.length === 0 ? 'not-allowed' : 'pointer',
+              fontSize: 13, fontWeight: 600, cursor: filtered.length === 0 ? 'not-allowed' : 'pointer',
               opacity: filtered.length === 0 ? 0.5 : 1,
               fontFamily: F, transition: 'all 0.2s',
             }}
@@ -562,7 +562,7 @@ export function ExportsPage() {
               background: downloaded === 'statement' ? '#10B981' : C.surf2,
               border: `1px solid ${downloaded === 'statement' ? '#10B981' : C.bdr}`,
               color: downloaded === 'statement' ? '#fff' : C.text,
-              fontSize: 13, fontWeight: 700, cursor: filtered.length === 0 ? 'not-allowed' : 'pointer',
+              fontSize: 13, fontWeight: 600, cursor: filtered.length === 0 ? 'not-allowed' : 'pointer',
               opacity: filtered.length === 0 ? 0.5 : 1,
               fontFamily: F, transition: 'all 0.2s',
             }}
@@ -576,7 +576,7 @@ export function ExportsPage() {
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
               padding: '11px 12px', borderRadius: 10,
               background: C.surf2, border: `1px solid ${C.bdr}`,
-              color: C.t2, fontSize: 13, fontWeight: 700,
+              color: C.t2, fontSize: 13, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
             }}
           >
@@ -603,8 +603,8 @@ export function ExportsPage() {
             padding: '10px 16px 8px',
             borderBottom: `1px solid ${C.bdr}`,
           }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Transaction</span>
-            <span style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Amount</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Transaction</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Amount</span>
           </div>
           {filtered.map((rec, i) => (
             <RecordRow key={`${rec.date}-${i}`} rec={rec} last={i === filtered.length - 1} />

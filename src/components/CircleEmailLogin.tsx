@@ -355,7 +355,7 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail }: Props) {
       {/* ── email entry ──────────────────────────────────────────────────── */}
       {step === 'email' && (
         <>
-          <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Enter your email
           </h2>
           <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
@@ -403,7 +403,7 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail }: Props) {
       {/* ── OTP sent ─────────────────────────────────────────────────────── */}
       {step === 'otp_sent' && (
         <>
-          <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
+          <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
             Check your inbox
           </h2>
           <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
@@ -467,7 +467,7 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail }: Props) {
           <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(16,185,129,0.12)',
             border: '2px solid rgba(16,185,129,0.4)', display: 'flex', alignItems: 'center',
             justifyContent: 'center', margin: '0 auto 18px', fontSize: 24 }}>✓</div>
-          <p style={{ fontSize: 17, fontWeight: 700, color: TEXT, marginBottom: 4 }}>
+          <p style={{ fontSize: 17, fontWeight: 600, color: TEXT, marginBottom: 4 }}>
             {profile.displayName ? `Welcome back, ${profile.displayName}!` : 'Wallet ready!'}
           </p>
           <p style={{ fontSize: 13, color: TEXT2 }}>Taking you in…</p>

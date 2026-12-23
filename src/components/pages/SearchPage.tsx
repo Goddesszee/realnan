@@ -94,7 +94,7 @@ export function SearchPage() {
       {!query && recentSearches.length > 0 && (
         <div style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>Recent searches</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em' }}>Recent searches</span>
             <button onClick={clearSearches} style={{ fontSize: 12, color: 'var(--nan-blue)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}>Clear</button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -115,7 +115,7 @@ export function SearchPage() {
         <div>
           {Object.entries(grouped).map(([category, items]) => (
             <div key={category} style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>{category}</div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>{category}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {items.map(r => (
                   <button key={r.id} onClick={() => go(r)}
@@ -156,7 +156,7 @@ export function SearchPage() {
       {/* Browse all — empty query with no recent */}
       {!query && recentSearches.length === 0 && (
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Browse</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Browse</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {STATIC_RESULTS.slice(0, 8).map(r => (
               <button key={r.id} onClick={() => go(r)}

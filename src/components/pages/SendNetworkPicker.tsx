@@ -7,7 +7,7 @@ export const SEND_NETWORKS = ['Arc', 'Base', 'Arbitrum', 'Ethereum', 'Optimism',
 export function SendNetworkPicker({ value, onChange }: { value: string; onChange: (n: string) => void }) {
   return (
     <div style={{ marginBottom: 12, fontFamily: F }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Network</div>
+      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Network</div>
       <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -2px', padding: '2px' }}>
         {SEND_NETWORKS.map(n => (
           <button key={n} type="button" onClick={() => onChange(n)} aria-pressed={value === n}

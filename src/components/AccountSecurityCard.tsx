@@ -103,7 +103,7 @@ export function AccountSecurityCard() {
       )}
       {phrase && (
         <div style={{ padding: 16, borderBottom: `1px solid ${BDR}`, fontFamily: F }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: TEXT, marginBottom: 6 }}>Your recovery phrase</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Your recovery phrase</div>
           <div style={{ fontSize: 15, lineHeight: 1.8, color: TEXT, background: 'var(--nan-surface2)', border: `1px solid ${BDR}`, borderRadius: 12, padding: 12, wordSpacing: 4 }}>{phrase}</div>
           <div style={{ fontSize: 12, color: 'var(--nan-red)', marginTop: 8, lineHeight: 1.5 }}>Write it down or save it in a password manager now. It is shown once and Nαn cannot show it again. Anyone with it can take over this wallet.</div>
           <button style={{ ...link, marginTop: 10 }} onClick={savedPhrase}>I have saved it</button>

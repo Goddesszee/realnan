@@ -110,7 +110,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
     ...EVM_DEPOSIT_CHAINS.map(c => ({ id: c, note: `Native USDC on ${c}`, color: '#627EEA', isNew: false })),
   ]
   const disc = (name: string, color: string) => (
-    <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700 }}>{name.charAt(0)}</span>
+    <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 600 }}>{name.charAt(0)}</span>
   )
   const picked = NETWORKS.find(n => n.id === depositNet)
 
@@ -126,7 +126,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
           {picked ? <NetworkLogo name={picked.id} size={40} /> : disc('?', '#8A94A6')}
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 12, color: T2 }}>Network</span>
-            <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{picked ? picked.id : 'Choose the network'}</span>
+            <span style={{ display: 'block', fontSize: 16, fontWeight: 600 }}>{picked ? picked.id : 'Choose the network'}</span>
           </span>
           <ChevronRight size={16} color={T3} />
         </button>
@@ -171,7 +171,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '8px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, color: TEXT, textAlign: 'left', cursor: 'pointer' }}>
                 <NetworkLogo name={n.id} size={40} />
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700 }}>{n.id}{n.isNew && <span style={{ fontSize: 10.5, fontWeight: 700, color: BLUE, border: `1px solid ${BLUE}`, borderRadius: 8, padding: '1px 7px' }}>NEW</span>}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 600 }}>{n.id}{n.isNew && <span style={{ fontSize: 10.5, fontWeight: 600, color: BLUE, border: `1px solid ${BLUE}`, borderRadius: 8, padding: '1px 7px' }}>NEW</span>}</span>
                   <span style={{ display: 'block', fontSize: 13, color: T2 }}>{n.note}</span>
                 </span>
                 <ChevronRight size={16} color={T3} />
@@ -189,7 +189,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
     <div style={{ fontFamily: F, color: TEXT }}>
       <Card>
         <div style={label}>Nαn balance</div>
-        <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{bal ? `$${fmt(bal.arc)}` : '-'}</div>
+        <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em' }}>{bal ? `$${fmt(bal.arc)}` : '-'}</div>
         <div style={{ fontSize: 13, color: T2, marginTop: 2 }}>USDC on Arc{bal && bal.pending > 0 ? ` · $${fmt(bal.pending)} arriving` : ''}{bal && bal.solana > 0 ? ` · $${fmt(bal.solana)} on Solana` : ''}</div>
       </Card>
 
@@ -204,7 +204,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
             {to && !addrOk && <div style={{ fontSize: 12, color: '#EF4444', margin: '-4px 0 10px' }}>That is not a valid {chain} address.</div>}
             <div style={{ display: 'flex', gap: 8 }}>
               <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="Amount in USDC" aria-label="Amount in USDC" style={{ ...field, flex: 1 }} />
-              {bal && bal.arc > 0 && <button onClick={() => setAmount(String(Math.floor(bal.arc * 100) / 100))} style={{ height: 46, padding: '0 14px', borderRadius: 12, border: `1px solid ${BDR}`, background: 'transparent', color: BLUE, fontFamily: F, fontWeight: 700, cursor: 'pointer' }}>Max</button>}
+              {bal && bal.arc > 0 && <button onClick={() => setAmount(String(Math.floor(bal.arc * 100) / 100))} style={{ height: 46, padding: '0 14px', borderRadius: 12, border: `1px solid ${BDR}`, background: 'transparent', color: BLUE, fontFamily: F, fontWeight: 600, cursor: 'pointer' }}>Max</button>}
             </div>
             {amountOk && (
               <div style={{ marginBottom: 10 }}>
@@ -227,7 +227,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
         <Card>
           <div style={{ textAlign: 'center', padding: '8px 0 12px' }}>
             <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(16,185,129,0.12)' }}><Check size={28} color={GREEN} /></div>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>${fmt(done.amount)} on its way</div>
+            <div style={{ fontSize: 20, fontWeight: 600 }}>${fmt(done.amount)} on its way</div>
             <div style={{ fontSize: 14, color: T2, marginTop: 4 }}>To {done.chain}. It can take a few minutes to arrive.</div>
           </div>
           {done.ref && <Line k="Reference" v={done.ref} mono copy />}
