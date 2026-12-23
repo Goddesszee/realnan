@@ -71,18 +71,18 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
         aria-label={`${title}, ${amountText}, ${statusText}, ${sub}, ${when}. Open details`}
         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, minHeight: 'clamp(60px, 8.4dvh, 70px)', padding: '6px 0', textAlign: 'left', background: 'none', border: 'none', fontFamily: F, cursor: 'pointer' }}
       >
-        <span aria-hidden style={{ width: 46, height: 46, borderRadius: 23, flexShrink: 0, background: C.isDark ? '#16206B' : '#0A1A60', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, background: C.isDark ? '#16206B' : '#0A1A60', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {swapLike ? <ArrowLeftRight size={20} strokeWidth={2} /> : inc ? <ArrowDownLeft size={20} strokeWidth={2} /> : <ArrowUpRight size={20} strokeWidth={2} />}
         </span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 12.5, lineHeight: '16px', color: st === 'failed' ? bad : C.t3, ...NUM, ...ellipsis }}>{when2}</span>
-          <span style={{ display: 'block', fontSize: 15.5, fontWeight: 700, color: C.text, lineHeight: '22px', letterSpacing: '-0.01em', ...ellipsis }}>{title}</span>
+          <span style={{ display: 'block', fontSize: 11.5, lineHeight: '15px', color: st === 'failed' ? bad : C.t3, ...NUM, ...ellipsis }}>{when2}</span>
+          <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: C.text, lineHeight: '21px', letterSpacing: '-0.01em', ...ellipsis }}>{title}</span>
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
           <span aria-hidden style={{ display: 'flex', height: 14, color: C.t3 }}>
-            {swapLike ? <ArrowLeftRight size={13} /> : inc ? <ArrowDownLeft size={14} strokeWidth={2.4} /> : <ArrowUpRight size={14} strokeWidth={2.4} />}
+            {swapLike ? <ArrowLeftRight size={13} /> : inc ? <ArrowDownLeft size={12} strokeWidth={2.2} /> : <ArrowUpRight size={12} strokeWidth={2.2} />}
           </span>
-          <span style={{ fontSize: 15.5, fontWeight: 700, lineHeight: '22px', whiteSpace: 'nowrap', color: C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>
+          <span style={{ fontSize: 15, fontWeight: 700, lineHeight: '21px', whiteSpace: 'nowrap', color: C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>
         </span>
       </button>
     )
