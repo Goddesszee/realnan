@@ -26,9 +26,7 @@ export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone, 
           Show all
         </button>
       </div>
-      {latest.length === 0 ? (
-        <div style={{ padding: '12px 0 4px', fontSize: 13, color: C.t2 }}>No transactions yet. Payments you send, receive or swap will show up here.</div>
-      ) : (
+      {latest.length === 0 ? null : (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {latest.map(i => <TransactionRow key={i.id} C={C} compact fmt={fmt} item={i} onClick={() => onSelect(i)} />)}
         </div>

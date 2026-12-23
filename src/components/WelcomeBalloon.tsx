@@ -59,11 +59,13 @@ export function WelcomeBalloon() {
 
   if (!visible) return null
 
-  const name = nanHandle
-    ? `@${nanHandle}`
+  // The name they claimed, without the @, starting with a capital letter.
+  const raw = nanHandle
+    ? nanHandle.replace(/^@/, '')
     : auth?.email?.includes('@')
       ? auth.email.split('@')[0]
       : 'friend'
+  const name = raw.charAt(0).toUpperCase() + raw.slice(1)
 
   return (
     <div

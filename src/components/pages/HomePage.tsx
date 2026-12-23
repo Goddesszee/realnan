@@ -295,7 +295,7 @@ export function HomePage() {
         headline={onBank ? bankText : (totalLocalNumber ?? displayTotal)}
         symbol={onBank ? bankSymbol : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
         currencyCode={onBank ? bank : shownCode}
-        subline={onBank ? null : totalLocalNumber ? `≈ $${displayTotal} USD` : null}
+        subline={onBank ? null : totalLocalNumber ? `$${displayTotal} USD` : null}
         balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} balance` : undefined}
         hasWallet={hasWallet}
         hydrated={hydrated}

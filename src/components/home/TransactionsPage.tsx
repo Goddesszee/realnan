@@ -88,8 +88,8 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
           {groups.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 14 }}>
-              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{items.length === 0 ? 'No transactions yet' : 'Nothing matches'}</div>
-              {items.length === 0 ? 'When you send, receive or swap, your activity shows up here.' : 'Try a different filter or search.'}
+              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{items.length === 0 ? 'You have no recent activities' : 'Nothing matches'}</div>
+              {items.length === 0 ? 'When you send, receive or swap, it shows up here.' : 'Try a different filter or search.'}
             </div>
           ) : groups.map(g => (
             <section key={g.key} aria-label={g.label} style={{ marginBottom: 14 }}>

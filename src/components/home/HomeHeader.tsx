@@ -37,7 +37,9 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
   const initial = (name.replace(/^@/, '').trim()[0] ?? '').toUpperCase()
   const icon = { width: center ? 34 : 38, height: 38, minHeight: 0, borderRadius: 19, border: 'none', background: 'transparent', color: onBlue ? '#fff' : C.t2, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const
   if (hello) {
-    const first = name.trim() ? (name.includes('@') && !name.startsWith('@') ? name.split('@')[0] : name.trim()) : ''
+    const plain = name.trim().replace(/^@/, '')
+    const base = plain.includes('@') ? plain.split('@')[0] : plain
+    const first = base.charAt(0).toUpperCase() + base.slice(1)
     return (
       <div style={{ fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}>
         <button onClick={onProfile} className="nan-home-hit" aria-label="Open Me" style={{ width: 38, height: 38, minHeight: 0, padding: 0, borderRadius: 19, overflow: 'hidden', flexShrink: 0, background: 'rgba(255,255,255,0.22)', color: '#fff', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F, fontSize: 16, fontWeight: 500 }}>

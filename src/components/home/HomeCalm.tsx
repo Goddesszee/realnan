@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, CreditCard, Eye, EyeOff, Plus, QrCode, ScanLine } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, Plus, QrCode, ScanLine } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
@@ -95,20 +95,16 @@ export function HomeCalm(p: Props) {
         <div style={{ position: 'relative' }}>
           <HomeHeader C={C} hello name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
           <section aria-label="Balance" style={{ marginTop: 'clamp(18px, 3dvh, 26px)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 400, color: 'rgba(255,255,255,0.88)' }}>
-              {p.balanceLabel ?? 'Unified balance'}
-              <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 24, height: 24, padding: 0, border: 'none', background: 'none', color: 'rgba(255,255,255,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {p.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
-            </div>
-            <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ minWidth: 0, fontSize: p.compactHeadline ? 'clamp(20px, 6vw, 24px)' : 'clamp(28px, 8vw, 32px)', fontWeight: 700, letterSpacing: p.compactHeadline ? '0.02em' : '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
-                {p.isLoading ? <span style={{ display: 'inline-block', width: 120, height: 32, borderRadius: 10, background: 'rgba(255,255,255,0.2)', verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
+            <div style={{ fontSize: 13, fontWeight: 400, color: 'rgba(255,255,255,0.88)' }}>{p.balanceLabel ?? 'Unified balance'}</div>
+            <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ minWidth: 0, fontSize: p.compactHeadline ? 'clamp(18px, 5vw, 20px)' : 'clamp(24px, 6.5vw, 26px)', fontWeight: 700, letterSpacing: p.compactHeadline ? '0.02em' : '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
+                {p.isLoading ? <span style={{ display: 'inline-block', width: 100, height: 28, borderRadius: 8, background: 'rgba(255,255,255,0.2)', verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
               </div>
-              <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open all accounts" style={{ flexShrink: 0, minHeight: 0, width: 24, height: 24, padding: 0, borderRadius: 12, border: 'none', background: 'rgba(255,255,255,0.28)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <ChevronDown size={15} strokeWidth={2.2} />
+              <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open all accounts" style={{ flexShrink: 0, minHeight: 0, width: 22, height: 22, padding: 0, borderRadius: 11, border: 'none', background: 'rgba(255,255,255,0.28)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <ChevronDown size={14} strokeWidth={2.2} />
               </button>
             </div>
+            {!p.isLoading && !p.hidden && p.subline && <div style={{ marginTop: 2, fontSize: 12.5, color: 'rgba(255,255,255,0.8)', ...NUM }}>{p.subline}</div>}
             {p.hydrated && !p.hasWallet && (
               <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
                 <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.88)', marginBottom: 8 }}>Connect a wallet to see your balance</div>
@@ -136,7 +132,6 @@ export function HomeCalm(p: Props) {
           <Tile C={C} Icon={ScanLine} label="Scan to pay" onClick={p.onScan} />
           <Tile C={C} Icon={QrCode} label="My code" onClick={p.onMyCode} />
           <Tile C={C} Icon={AtSign} label="Nαn name" onClick={p.onNanName} />
-          <Tile C={C} Icon={CreditCard} label="Cards" onClick={() => p.go('cards')} />
         </div>
 
         <div aria-hidden style={{ height: 1, background: C.bdr, margin: '18px -16px 14px' }} />
