@@ -17,7 +17,9 @@ import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
 import { AccountsSheet } from '../home/AccountsSheet'
 import { NanNameCard } from '../home/NanNameCard'
-import { SendOptions, TopCard } from '../home/TopCard'
+import { TopCard } from '../home/TopCard'
+import { Plus } from 'lucide-react'
+import { CenterCard, SendMoneyCard } from '../home/CenterCard'
 import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
 import { Sheet } from '../cards/Sheet'
@@ -358,11 +360,7 @@ export function HomePage() {
         </TopCard>
       )}
 
-      {sendOpen && (
-        <TopCard C={C} title="Transfer" onClose={() => setSendOpen(false)}>
-          <SendOptions C={C} onGo={view => { setSendOpen(false); setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />
-        </TopCard>
-      )}
+      {sendOpen && <SendMoneyCard C={C} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
 
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
@@ -378,9 +376,9 @@ export function HomePage() {
       )}
 
       {addMoneyOpen && !addBank && (
-        <TopCard C={C} title="Top up" onClose={() => setAddMoneyOpen(false)}>
+        <CenterCard C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
           <AddMoneyOptions C={C} address={address} bankAvailable onBank={() => setAddBank(true)} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
-        </TopCard>
+        </CenterCard>
       )}
 
       {addMoneyOpen && addBank && (

@@ -1,7 +1,6 @@
-import { useEffect, type ElementType, type ReactNode } from 'react'
-import { ChevronRight, Globe, Landmark, QrCode, Send, ArrowDownLeft, X } from 'lucide-react'
+import { useEffect, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import { nairaRampVisible } from '../../lib/naira-ramp'
 import { F } from './shared'
 
 /** A card that drops down from the top of the screen over a dimmed page. Tap outside, the close button or Escape to dismiss. */
@@ -25,29 +24,6 @@ export function TopCard({ C, title, onClose, children, zIndex = 1100 }: { C: Nan
         </div>
         {children}
       </div>
-    </div>
-  )
-}
-
-function Row({ C, Icon, title, onClick }: { C: NanTheme; Icon: ElementType; title: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="nan-home-hit" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', border: 'none', borderRadius: 20, background: C.surf, textAlign: 'left', fontFamily: F, color: C.text }}>
-      <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: '#0B0D12', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={17} strokeWidth={1.9} /></span>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 500 }}>{title}</span>
-      <ChevronRight size={17} color={C.t3} style={{ flexShrink: 0 }} />
-    </button>
-  )
-}
-
-/** The ways to send money, each opening its page. */
-export function SendOptions({ C, onGo, onScan }: { C: NanTheme; onGo: (view: string) => void; onScan: () => void }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <Row C={C} Icon={Send} title="To a wallet or Nαn name" onClick={() => onGo('send')} />
-      <Row C={C} Icon={QrCode} title="Scan to pay" onClick={onScan} />
-      <Row C={C} Icon={Globe} title="Send abroad" onClick={() => onGo('send-abroad')} />
-      {nairaRampVisible() && <Row C={C} Icon={Landmark} title="To a bank account" onClick={() => onGo('cashout')} />}
-      <Row C={C} Icon={ArrowDownLeft} title="Receive money" onClick={() => onGo('receive')} />
     </div>
   )
 }
