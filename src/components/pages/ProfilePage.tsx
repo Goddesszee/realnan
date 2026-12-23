@@ -3,7 +3,7 @@
  * and help. Anything already on Home or in the bottom bar is left out on purpose.
  */
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowLeftRight, ArrowRight, AtSign, BadgeCheck, Camera, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, BadgeCheck, Camera, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet, X } from 'lucide-react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -148,10 +148,6 @@ export function ProfilePage() {
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 24 }}>
       {/* Who you are: photo, name and your Nαn name */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 2px 12px', marginBottom: 2, borderBottom: `1px solid ${C.bdr}`, fontFamily: F }}>
-        <button onClick={goBack} aria-label="Back"
-          style={{ width: 40, height: 40, minHeight: 0, minWidth: 0, borderRadius: 20, flexShrink: 0, padding: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-          <ArrowLeft size={18} />
-        </button>
         <div style={{ position: 'relative', flexShrink: 0 }}>
           {profile.avatarUrl ? (
             <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
@@ -175,6 +171,10 @@ export function ProfilePage() {
         <button onClick={() => setActiveView('settings')} aria-label="Settings"
           style={{ width: 40, height: 40, minHeight: 0, minWidth: 0, borderRadius: 20, flexShrink: 0, padding: 0, background: circle, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
           <Settings size={20} color={C.blue} />
+        </button>
+        <button onClick={goBack} aria-label="Close"
+          style={{ width: 40, height: 40, minHeight: 0, minWidth: 0, borderRadius: 20, flexShrink: 0, padding: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+          <X size={18} />
         </button>
       </div>
 
