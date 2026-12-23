@@ -4,7 +4,7 @@ import { useGoBack } from '../../hooks/useGoBack'
 
 /** Views that get the blue page header from the shell. noBack marks the main tabs. */
 export const FRAMED_VIEWS: Record<string, { title: string; noBack?: boolean }> = {
-  profile: { title: 'Me', noBack: true },
+  profile: { title: 'Profile' },
   wallet: { title: 'Wallet' },
   send: { title: 'Send money' },
   'send-abroad': { title: 'Send abroad' },
