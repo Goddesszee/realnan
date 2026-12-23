@@ -9,7 +9,7 @@ import { nairaRampVisible } from '../../lib/naira-ramp'
 import { F } from './shared'
 
 /** A card in the middle of the screen over a dimmed page, with no header: a small close button and the content. Tap outside, the close button or Escape to dismiss. */
-export function CenterCard({ C, title, onClose, children, zIndex = 1100 }: { C: NanTheme; title: string; subtitle?: string; Icon?: ElementType; onClose: () => void; children: ReactNode; zIndex?: number }) {
+export function CenterCard({ C, title, onClose, children, zIndex = 1100, sky }: { C: NanTheme; title: string; subtitle?: string; Icon?: ElementType; onClose: () => void; children: ReactNode; zIndex?: number; /** A soft sky-blue face that fades to white, for cards with a big title. */ sky?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
@@ -23,9 +23,9 @@ export function CenterCard({ C, title, onClose, children, zIndex = 1100 }: { C: 
         @media (prefers-reduced-motion: reduce) { .nan-center-card { animation: none !important } }
       `}</style>
       <div className="nan-center-card" onClick={e => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 380, maxHeight: '88dvh', overflowY: 'auto', boxSizing: 'border-box', background: C.bg, color: C.text, borderRadius: 28, fontFamily: F, boxShadow: '0 24px 60px rgba(3,10,48,0.4)', animation: 'nan-center-in .22s ease-out' }}>
+        style={{ width: '100%', maxWidth: 380, maxHeight: '88dvh', overflowY: 'auto', boxSizing: 'border-box', background: sky && !C.isDark ? 'linear-gradient(180deg, #BBD7FF 0%, #D9E7FA 34%, #F6F8FB 100%)' : C.bg, color: C.text, borderRadius: 28, fontFamily: F, boxShadow: '0 24px 60px rgba(3,10,48,0.4)', animation: 'nan-center-in .22s ease-out' }}>
         <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 12px 0' }}>
-          <button onClick={onClose} aria-label="Close" className="nan-home-hit" style={{ width: 34, height: 34, minHeight: 0, borderRadius: 17, border: 'none', background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><X size={17} /></button>
+          <button onClick={onClose} aria-label="Close" className="nan-home-hit" style={{ width: 34, height: 34, minHeight: 0, borderRadius: 17, border: 'none', background: sky && !C.isDark ? 'rgba(255,255,255,0.65)' : C.isDark ? C.surf2 : '#F5F6F8', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><X size={17} /></button>
         </div>
         <div style={{ padding: '4px 18px 22px' }}>{children}</div>
       </div>

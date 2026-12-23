@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { AtSign, Check, Copy, Share2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import { TopCard } from './TopCard'
+import { CenterCard } from './CenterCard'
 import { shareLink } from '../../lib/share-sheet'
 import { F, ellipsis } from './shared'
 
@@ -29,8 +29,10 @@ export function NanNameCard({ C, nanHandle, onClose, onClaim }: { C: NanTheme; n
   const pill = { flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: 'none', fontFamily: F, fontSize: 13.5, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 } as const
 
   return (
-    <TopCard C={C} title="Nαn name" onClose={onClose}>
+    <CenterCard sky C={C} title="Nαn name" onClose={onClose}>
       <div style={{ fontFamily: F }}>
+        <div style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15, color: C.text, margin: '2px 2px 4px' }}>Nαn name</div>
+        <div style={{ fontSize: 14.5, color: C.t2, margin: '0 2px 16px' }}>{handle ? 'Share this link so anyone can pay you.' : 'Get a pay link like nanarc.xyz/@you.'}</div>
         <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, padding: '20px 18px 18px', color: '#fff', background: 'linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)' }}>
           <span aria-hidden style={{ position: 'absolute', top: -70, right: -60, width: 200, height: 200, background: 'rgba(255,255,255,0.06)', transform: 'rotate(45deg)', borderRadius: 20 }} />
           <div style={{ position: 'relative' }}>
@@ -58,6 +60,6 @@ export function NanNameCard({ C, nanHandle, onClose, onClaim }: { C: NanTheme; n
           )}
         </div>
       </div>
-    </TopCard>
+    </CenterCard>
   )
 }

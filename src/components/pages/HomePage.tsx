@@ -15,7 +15,6 @@ import { HomeCalm } from '../home/HomeCalm'
 import { MyCodeSheet } from '../home/MyCodeSheet'
 import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
-import { AccountsSheet } from '../home/AccountsSheet'
 import { NanNameCard } from '../home/NanNameCard'
 import { TopCard } from '../home/TopCard'
 import { Globe, Landmark, Plus } from 'lucide-react'
@@ -400,7 +399,10 @@ export function HomePage() {
       {receiveOpen && <ReceiveCryptoCard C={C} address={address ?? ''} onClose={() => setReceiveOpen(false)} />}
 
       {accountsOpen && (
-        <AccountsSheet C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
+        <CenterCard sky C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
+          <div style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15, color: C.text, margin: '2px 2px 4px' }}>Accounts</div>
+          <div style={{ fontSize: 14.5, color: C.t2, margin: '0 2px 16px' }}>Your money, in every currency.</div>
+          <div style={{ padding: 10, borderRadius: 26, background: C.isDark ? 'transparent' : 'rgba(255,255,255,0.72)' }}>
           <AccountsTabs
             C={C}
             hidden={hidden}
@@ -422,7 +424,8 @@ export function HomePage() {
             onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
             onRewards={() => { setAccountsOpen(false); setRewardsOpen(true) }}
           />
-        </AccountsSheet>
+          </div>
+        </CenterCard>
       )}
 
       {convertOpen && (
