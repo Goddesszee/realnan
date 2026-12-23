@@ -1,8 +1,9 @@
 /* eslint-disable react/purity */
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
-  Send, X, Coins, Loader2, } from 'lucide-react'
+  Send, Trash2, Coins, Loader2, } from 'lucide-react'
 import { BotAvatar } from '../agent/BotAvatar'
+import { AgentRobot } from './AgentRobot'
 import { AgentWelcomeHero } from '../agent/AgentWelcomeHero'
 import { buildNewUserWelcome, buildReturningGreeting } from '../../lib/agent-greeting'
 import { useWriteContract, useAccount, useSwitchChain } from 'wagmi'
@@ -48,6 +49,16 @@ const TEXT3   = 'var(--nan-text3)'
 const BLACK   = TEXT
 const SURFACE = SURF
 const BORDER  = BDR
+
+/** The chat panel keeps its own deep navy palette, so it reads like a messaging app whatever the app theme is. */
+const CHAT_VARS = {
+  '--nan-bg': '#060B22', '--nan-surface': '#141C3D', '--nan-surface2': '#1B2549', '--nan-surface-2': '#1B2549', '--nan-surface3': '#243061', '--nan-surface-3': '#243061',
+  '--nan-bdr': 'rgba(255,255,255,0.08)', '--nan-bdr2': 'rgba(255,255,255,0.14)', '--nan-border': 'rgba(255,255,255,0.08)', '--nan-border-2': 'rgba(255,255,255,0.14)',
+  '--nan-text': '#F2F5FF', '--nan-text2': '#AAB3CC', '--nan-text-2': '#AAB3CC', '--nan-text3': '#8089A6', '--nan-text-3': '#8089A6',
+} as React.CSSProperties
+const CHAT_BG = '#060B22'
+/** Faint line drawings (coins, arrows, stars, cards) tiled behind the messages. */
+const CHAT_DOODLE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180' fill='none' stroke='white' stroke-opacity='0.07' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='26' cy='28' r='10'/%3E%3Cpath d='M26 23v10M22 26h6a2 2 0 010 4h-6'/%3E%3Cpath d='M104 20l16 0 0 16M120 20l-18 18'/%3E%3Cpath d='M150 62l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'/%3E%3Crect x='18' y='92' width='30' height='20' rx='4'/%3E%3Cpath d='M18 99h30'/%3E%3Cpath d='M88 104v14M81 111h14'/%3E%3Cpath d='M120 128h26a4 4 0 014 4v10a4 4 0 01-4 4h-14l-8 6v-6h-4a4 4 0 01-4-4v-10a4 4 0 014-4z'/%3E%3Ccircle cx='64' cy='154' r='8'/%3E%3Cpath d='M28 156l8-8M30 148h6v6'/%3E%3Cpath d='M140 24c4 0 4 6 0 6'/%3E%3C/svg%3E")`
 
 const X402_PRICE = '0.001'
 const USDC_TRANSFER_ABI = [{
@@ -103,11 +114,13 @@ async function resolveServiceSentinel(result: string, query: string): Promise<st
 export function AgentPage() {
   const [tab, setTab] = useState<AgentTab>('chat')
   const [menuOpen, setMenuOpen] = useState(false)
+  // Nαn AI waves first and waits to be tapped. A request sent from the wallet tab skips the wave.
+  const [awake, setAwake] = useState(() => !!peekAgentPrefill())
   const { setActiveView } = useAppStore()
 
   // The wallet tab can ask NAN AI to open with a request already typed in.
   useEffect(() => {
-    const open = (e: Event) => { e.preventDefault(); setTab('chat') }
+    const open = (e: Event) => { e.preventDefault(); setTab('chat'); setAwake(true) }
     window.addEventListener(AGENT_OPEN_CHAT_EVENT, open)
     return () => window.removeEventListener(AGENT_OPEN_CHAT_EVENT, open)
   }, [])
@@ -122,17 +135,18 @@ export function AgentPage() {
       minHeight: 0,
       overflow: 'hidden',
       position: 'relative',
+      ...(tab === 'chat' ? { ...CHAT_VARS, background: CHAT_BG, color: TEXT } : {}),
     }}>
 
-      {/* ── WhatsApp-style fixed conversation header ── */}
+      {/* ── Conversation header ── */}
       <div style={{
         flexShrink: 0,
         display: 'flex',
         alignItems: 'center',
         gap: 10,
         padding: '8px 12px',
-        borderBottom: `1px solid ${BDR}`,
-        background: SURF,
+        borderBottom: tab === 'chat' ? 'none' : `1px solid ${BDR}`,
+        background: tab === 'chat' ? '#0A1230' : SURF,
         position: 'relative',
         zIndex: 10,
       }}>
@@ -219,12 +233,36 @@ export function AgentPage() {
         scrollbarWidth: 'none',
         WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'],
       }}>
-        {tab === 'chat'    && <AgentChat onNavigate={(page, _query) => { setActiveView(page); setTab('chat') }} />}
+        {tab === 'chat'    && !awake && <AgentIntro onWake={() => setAwake(true)} />}
+        {tab === 'chat'    && awake  && <AgentChat onNavigate={(page, _query) => { setActiveView(page); setTab('chat') }} />}
         {tab === 'wallet'  && <AgentWalletExperience backView="agent" />}
         {tab === 'network' && <NetworkTab />}
         {tab === 'policy'  && <PolicyTab />}
         {tab === 'log'     && <ExecutionLogTab />}
       </div>
+    </div>
+  )
+}
+
+/** Nαn AI waves hello and waits to be tapped. Tapping the robot opens the chat. */
+function AgentIntro({ onWake }: { onWake: () => void }) {
+  return (
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: '24px 24px 56px', textAlign: 'center', fontFamily: F, backgroundColor: CHAT_BG, backgroundImage: CHAT_DOODLE }}>
+      <style>{`
+        @keyframes nan-intro-pulse { 0% { transform: scale(0.9); opacity: 0.55 } 100% { transform: scale(1.35); opacity: 0 } }
+        @keyframes nan-intro-pop { 0% { transform: translateY(8px) scale(0.96); opacity: 0 } 100% { transform: none; opacity: 1 } }
+        @media (prefers-reduced-motion: reduce) { .nan-intro-ring, .nan-intro-say { animation: none !important } }
+      `}</style>
+      <div className="nan-intro-say" style={{ position: 'relative', maxWidth: 270, padding: '12px 16px', borderRadius: 18, background: SURF, border: `1px solid ${BDR}`, color: TEXT, fontSize: 15, lineHeight: 1.45, animation: 'nan-intro-pop 0.5s ease-out both' }}>
+        Hi, I'm Nαn AI. Tap me if you need help.
+        <span aria-hidden style={{ position: 'absolute', left: '50%', bottom: -7, width: 14, height: 14, marginLeft: -7, background: SURF, borderRight: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}`, transform: 'rotate(45deg)' }} />
+      </div>
+      <button onClick={onWake} aria-label="Tap Nαn AI to start chatting" className="nan-home-hit"
+        style={{ position: 'relative', width: 220, height: 220, padding: 0, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span aria-hidden className="nan-intro-ring" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: '2px solid rgba(11,79,224,0.7)', animation: 'nan-intro-pulse 2.2s ease-out infinite' }} />
+        <AgentRobot size={200} mood="wave" label="Nαn AI robot waving hello" />
+      </button>
+      <div style={{ fontSize: 13, color: TEXT3 }}>Tap the robot to start</div>
     </div>
   )
 }
@@ -1084,6 +1122,8 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           flexDirection: 'column',
           gap: 6,
           padding: '10px 12px 6px',
+          backgroundColor: CHAT_BG,
+          backgroundImage: CHAT_DOODLE,
           scrollbarWidth: 'none',
           WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'],
           msOverflowStyle: 'none',
@@ -1249,47 +1289,29 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         </button>
       )}
 
-      {/* ── WhatsApp-style fixed composer ── */}
+      {/* ── Composer: a pill for the message and a round send button ── */}
       <div style={{
         flexShrink: 0,
         display: 'flex',
         alignItems: 'center',
         gap: 8,
-        padding: '8px 12px',
-        background: SURF,
-        borderTop: `1px solid ${BORDER}`,
+        padding: '8px 10px 10px',
+        background: CHAT_BG,
       }}>
-        {/* Clear button */}
-        <button
-          onClick={() => { if (window.confirm('Clear this chat? Your messages with Nαn AI will be removed.')) clearAgentMessages() }}
-          aria-label="Clear chat"
-          style={{
-            width: 40, height: 40, borderRadius: '50%',
-            background: SURF2, border: `1px solid ${BORDER}`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer', flexShrink: 0,
-          }}
-          title="Clear chat"
-        >
-          <X size={15} color={TEXT2} />
-        </button>
-
-        {/* Pill input */}
         <div style={{
           flex: 1, minWidth: 0,
-          display: 'flex', alignItems: 'center',
-          background: SURF2,
-          border: `1.5px solid ${BORDER}`,
-          borderRadius: 24,
-          padding: '0 14px',
-          height: 44,
-          outline: 'none',
+          display: 'flex', alignItems: 'center', gap: 6,
+          background: SURF,
+          borderRadius: 26,
+          padding: '0 8px 0 18px',
+          height: 48,
         }}>
           <input
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }}
-            placeholder="Ask Nαn anything about your money…"
+            placeholder="Message"
+            aria-label="Message Nαn AI"
             style={{
               flex: 1,
               border: 'none',
@@ -1298,29 +1320,36 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
               WebkitAppearance: 'none',
               WebkitTapHighlightColor: 'transparent',
               background: 'transparent',
-              fontFamily: F, fontSize: 14, color: BLACK,
+              fontFamily: F, fontSize: 15, color: BLACK,
               minWidth: 0,
             }}
           />
           {x402Paying && <Loader2 size={13} color={TEXT3} style={{ flexShrink:0, animation:'spin 1s linear infinite' }} />}
+          <button
+            onClick={() => { if (window.confirm('Clear this chat? Your messages with Nαn AI will be removed.')) clearAgentMessages() }}
+            aria-label="Clear chat"
+            title="Clear chat"
+            style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}
+          >
+            <Trash2 size={18} color={TEXT2} />
+          </button>
         </div>
 
-        {/* Send button — round, blue, glows when active */}
         <button
           onClick={() => void send()}
           disabled={!input.trim() || typing || x402Paying}
+          aria-label="Send"
           style={{
-            width: 44, height: 44, borderRadius: '50%',
+            width: 48, height: 48, borderRadius: '50%',
             background: input.trim() && !typing && !x402Paying ? BLUE : SURF2,
-            border: `1.5px solid ${input.trim() && !typing && !x402Paying ? BLUE : BORDER}`,
+            border: 'none',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             cursor: input.trim() && !typing ? 'pointer' : 'default',
             flexShrink: 0,
-            transition: 'background 0.15s, border-color 0.15s',
-            boxShadow: input.trim() && !typing && !x402Paying ? '0 2px 12px rgba(11,79,224,0.30)' : 'none',
+            transition: 'background 0.15s',
           }}
         >
-          <Send size={16} color={input.trim() && !typing && !x402Paying ? '#fff' : TEXT3} style={{ marginLeft: 2 }} />
+          <Send size={20} color={input.trim() && !typing && !x402Paying ? '#fff' : TEXT3} style={{ marginLeft: 2 }} />
         </button>
       </div>
     </div>

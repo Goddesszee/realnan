@@ -3,7 +3,7 @@ import React, { useState, useEffect, } from 'react'
 import { BotAvatar } from './BotAvatar'
 import { extractBalances } from '../../lib/balance-text'
 import {
-  Check, Zap, Shield,
+  Check, CheckCheck, Zap, Shield,
   Coins, Loader2, AlertTriangle, CheckCircle2,
   Clock, Sparkles, Network, Activity,
   } from 'lucide-react'
@@ -627,6 +627,9 @@ export function sanitiseContent(text: string): string {
     .trim()
 }
 
+/** "7:18 PM" for the little time under a chat message. */
+const timeOf = (d: Date | string | number) => new Date(d).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
+
 export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectService }: {
   msg: AgentMessage
   onApprove: (id: string) => void
@@ -639,11 +642,16 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
   if (msg.role === 'user') return (
     <div style={{ display:'flex', justifyContent:'flex-end', paddingLeft: 48 }}>
       <div style={{
-        background: BLUE, color:'#fff', fontSize:14,
-        borderRadius:20, borderTopRightRadius:4,
-        padding:'10px 14px', maxWidth:'82%', lineHeight:1.55,
+        background: BLUE, color:'#fff', fontSize:14.5,
+        borderRadius:16, borderTopRightRadius:4,
+        padding:'8px 12px 6px', maxWidth:'82%', lineHeight:1.5,
         wordBreak:'break-word',
-      }}>{msg.content}</div>
+      }}>
+        {msg.content}
+        <span style={{ float:'right', margin:'8px 0 -2px 12px', display:'inline-flex', alignItems:'center', gap:3, fontSize:11, color:'rgba(255,255,255,0.78)' }}>
+          {timeOf(msg.timestamp)}<CheckCheck size={15} color="#9ADBFF" aria-label="Sent" />
+        </span>
+      </div>
     </div>
   )
 
@@ -675,11 +683,12 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
         {displayText.length > 0 && !showError && (
           <div style={{
             background:SURF, border:`1px solid ${BDR}`,
-            borderRadius:20, borderBottomLeftRadius:4,
-            padding:'10px 14px', fontSize:14, color:BLACK,
-            lineHeight:1.6, whiteSpace:'pre-wrap', wordBreak:'break-word',
+            borderRadius:16, borderBottomLeftRadius:4,
+            padding:'8px 12px 6px', fontSize:14.5, color:BLACK,
+            lineHeight:1.5, whiteSpace:'pre-wrap', wordBreak:'break-word',
           }}>
             {displayText}
+            <span style={{ float:'right', margin:'8px 0 -2px 12px', fontSize:11, color:TEXT3 }}>{timeOf(msg.timestamp)}</span>
           </div>
         )}
 

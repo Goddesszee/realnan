@@ -1,12 +1,13 @@
-import type { ElementType } from 'react'
+import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, Bot, ChevronDown, Plus, QrCode, ScanLine } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, Plus, QrCode, ScanLine } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
 import { HomeHeader } from './HomeHeader'
 import { InsightCards, type Bar, type Insight, type Period } from './InsightCards'
 import { TransactionsPreview } from './TransactionsPreview'
+import { AgentRobot } from '../pages/AgentRobot'
 
 interface Props {
   C: NanTheme
@@ -71,11 +72,11 @@ function Pill({ Icon, label, onClick }: { Icon: ElementType; label: string; onCl
 }
 
 /** A soft square shortcut with a line icon and its name underneath. */
-function Tile({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
+function Tile({ C, Icon, art, label, onClick }: { C: NanTheme; Icon?: ElementType; /** A picture instead of a line icon. */ art?: ReactNode; label: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
       <span style={{ width: '100%', height: 52, borderRadius: 16, background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={22} strokeWidth={1.4} />
+        {art ?? (Icon && <Icon size={22} strokeWidth={1.4} />)}
       </span>
       <span style={{ fontSize: 12, fontWeight: 500, lineHeight: 1.25, color: C.text, textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
@@ -132,7 +133,7 @@ export function HomeCalm(p: Props) {
           <Tile C={C} Icon={ScanLine} label="Scan to pay" onClick={p.onScan} />
           <Tile C={C} Icon={QrCode} label="My code" onClick={p.onMyCode} />
           <Tile C={C} Icon={AtSign} label="Nαn name" onClick={p.onNanName} />
-          <Tile C={C} Icon={Bot} label="Nαn AI" onClick={() => p.go('agent')} />
+          <Tile C={C} art={<AgentRobot size={46} mood="idle" label="Nαn AI robot" />} label="Nαn AI" onClick={() => p.go('agent')} />
         </div>
 
         <div aria-hidden style={{ height: 1, background: C.bdr, margin: '18px -16px 14px' }} />
