@@ -2073,3 +2073,6 @@ input.nan-bare-input:focus {
 }
 .nan-bare-wrap { background: var(--nan-surface2) !important; transition: border-color .15s ease, box-shadow .15s ease; }
 .nan-bare-wrap:focus-within { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 4px rgba(11,79,224, 0.14); }
+
+/* One typeface everywhere: form controls use the app font instead of the browser default. */
+button, input, select, textarea { font-family: inherit; }

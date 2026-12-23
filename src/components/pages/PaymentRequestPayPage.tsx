@@ -24,7 +24,7 @@ const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#0B4FE0'
 const BLUE_L = 'rgba(11,79,224,0.08)'
 const BLUE_M = 'rgba(11,79,224,0.18)'
-const BG    = '#F3F4F6'
+const BG    = '#F3F5F9'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
 const BDR   = '#E5E7EB'
@@ -749,7 +749,7 @@ export function PaymentRequestPayPage({
             </div>
 
             {/* Method tabs — 3 primary */}
-            <div style={{ display: 'flex', gap: 6, background: '#F3F4F6', borderRadius: 14, padding: 4, marginBottom: 14 }}>
+            <div style={{ display: 'flex', gap: 6, background: '#F3F5F9', borderRadius: 14, padding: 4, marginBottom: 14 }}>
               <MethodTab icon={<CreditCard size={18} />} label="Card"       active={method === 'card'}      onClick={() => setMethod('card')} />
               <MethodTab icon={<Wallet size={18} />}     label="Wallet"     active={method === 'wallet'}   onClick={() => setMethod('wallet')} />
               <MethodTab icon={<Globe size={18} />}      label="Any chain"  active={method === 'universal'} onClick={() => setMethod('universal')} />

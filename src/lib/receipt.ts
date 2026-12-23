@@ -92,10 +92,10 @@ export function buildReceiptHtml(r: ReceiptData): string {
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>Nαn Receipt · ${dateStr}</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
     *{box-sizing:border-box;margin:0;padding:0}
     html{-webkit-text-size-adjust:100%}
-    body{background:#eef0f3;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;}
+    body{background:#F3F5F9;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;}
     @media print{body{background:#fff;padding:0}@page{margin:15mm}}
   </style>
 </head>
@@ -153,7 +153,7 @@ async function loadBrandFont() {
   try { await document.fonts?.load(`800 32px ${BRAND_FONT}`, 'Nαn') } catch { /* the system font is used instead */ }
 }
 
-const SANS = "Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+const SANS = "'DM Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 const MONO_FONT = "Menlo, 'Courier New', monospace"
 
 function middle(v: string, head = 10, tail = 6): string {

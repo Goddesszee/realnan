@@ -67,7 +67,7 @@
 /* ── Light mode token overrides ── */
 [data-theme="light"] {
   --nan-bg:        #F3F5F9;
-  --nan-bg-2:      #EFEEE9;
+  --nan-bg-2:      #EBEEF4;
   --nan-surface:   #FFFFFF;
   --nan-surface2:  #EBEEF4;
   --nan-surface3:  #E1E6EE;

@@ -35,7 +35,7 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const BLUE  = '#0B4FE0'
-const BG    = '#F3F4F6'
+const BG    = '#F3F5F9'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
 const BDR   = '#E5E7EB'
