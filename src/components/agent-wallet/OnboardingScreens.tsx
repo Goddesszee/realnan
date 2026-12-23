@@ -6,9 +6,9 @@
 import React, { useState, useEffect, useRef, useContext } from 'react'
 import {
   ArrowLeft, ArrowRight, Shield, Zap, BarChart3,
-  Copy, Check, ChevronDown, ChevronRight,
+  Check,
   AlertTriangle, Clock,
-  CheckCircle, Wifi, Mail, Loader,
+  Mail, Loader,
   } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -422,82 +422,16 @@ export function CreatingScreen({ C, statusMsg }: { C: ReturnType<typeof useNanTh
 
 // ── SCREEN: Success ───────────────────────────────────────────────────────────
 
-export function SuccessScreen({ address, walletId, onDashboard, C }: {
+export function SuccessScreen({ onDashboard, C }: {
   address: string; walletId?: string; onDashboard: () => void
   C: ReturnType<typeof useNanTheme>
 }) {
-  const [copied, setCopied]           = useState(false)
-  const [detailsOpen, setDetailsOpen] = useState(false)
-
-  const copyAddress = () => {
-    navigator.clipboard.writeText(address).catch(() => {})
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
   return (
-    <div style={{ fontFamily: F }}>
-      <div style={{ textAlign: 'center', marginBottom: 24 }}>
-        <div style={{ width: 68, height: 68, borderRadius: 22, margin: '0 auto 16px', background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(16,185,129,0.3)' }}>
-          <CheckCircle size={32} color={GREEN} strokeWidth={1.8} />
-        </div>
-        <h2 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', margin: '0 0 8px' }}>
-          You are all set
-        </h2>
-        <p style={{ fontSize: 13, color: C.t2, margin: 0 }}>Your Nαn AI now has its own wallet.</p>
-      </div>
-
-      <div style={{ background: 'linear-gradient(135deg, #0055e0 0%, #0044bb 100%)', border: '1px solid rgba(0,68,187,0.6)', borderRadius: 22, padding: '20px 20px 16px', marginBottom: 20, position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(11,79,224,0.12)', filter: 'blur(40px)', pointerEvents: 'none' }} />
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>Agent Wallet</div>
-            <div style={{ fontSize: 28, fontWeight: 600, color: '#fff', fontFamily: MONO, letterSpacing: '-0.02em', lineHeight: 1 }}>0.00</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 3 }}>USDC · Available balance</div>
-          </div>
-          <div style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 5 }}>
-            <div style={{ width: 6, height: 6, borderRadius: '50%', background: GREEN }} />
-            <span style={{ fontSize: 11, fontWeight: 600, color: GREEN }}>Active</span>
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 14 }}>
-          <div style={{ flex: 1, background: 'rgba(0,0,0,0.2)', borderRadius: 10, padding: '8px 12px' }}>
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', fontFamily: MONO }}>{shortenAddress(address)}</span>
-          </div>
-          <button onClick={copyAddress} style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, background: 'rgba(255,255,255,0.12)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }} aria-label="Copy address">
-            {copied ? <Check size={15} color={GREEN} /> : <Copy size={15} color="rgba(255,255,255,0.7)" />}
-          </button>
-        </div>
-        <div style={{ display: 'flex', gap: 10, fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Wifi size={11} /> Arc</span>
-          <span>USDC</span>
-        </div>
-      </div>
-
-      <button onClick={() => setDetailsOpen(o => !o)} style={{ width: '100%', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', fontFamily: F, marginBottom: 20, WebkitTapHighlightColor: 'transparent' }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>Wallet details</span>
-        {detailsOpen ? <ChevronDown size={16} color={C.t3} /> : <ChevronRight size={16} color={C.t3} />}
-      </button>
-
-      {detailsOpen && (
-        <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '4px 16px', marginBottom: 20, marginTop: -16 }}>
-          {[
-            { label: 'Wallet address', value: address },
-            { label: 'Wallet ID',      value: walletId ?? '-' },
-            { label: 'Network',        value: 'Arc' },
-            { label: 'Currency',       value: 'USDC' },
-            { label: 'Created',        value: new Date().toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' }) },
-            { label: 'Infrastructure', value: 'Circle Agent Wallet' },
-          ].map(({ label, value }) => (
-            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, padding: '10px 0', borderBottom: label === 'Infrastructure' ? 'none' : `1px solid ${C.bdr}` }}>
-              <span style={{ fontSize: 12, color: C.t2, flexShrink: 0 }}>{label}</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: ['Wallet address', 'Wallet ID'].includes(label) ? MONO : F }}>{value}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <PrimaryBtn label="Go to Agent Wallet" onClick={onDashboard} C={C} />
+    <div style={{ fontFamily: F, textAlign: 'center', padding: '8px 0 2px' }}>
+      <div style={{ display: 'flex', justifyContent: 'center' }}><AgentRobot size={104} mood="cheer" label="Nαn AI robot celebrating" /></div>
+      <h2 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', margin: '10px 0 6px' }}>You are all set</h2>
+      <p style={{ fontSize: 13.5, color: C.t2, margin: '0 0 22px' }}>Your Nαn AI now has its own wallet.</p>
+      <PrimaryBtn label="Launch wallet" onClick={onDashboard} C={C} />
     </div>
   )
 }

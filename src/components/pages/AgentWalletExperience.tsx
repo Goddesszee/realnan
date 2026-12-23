@@ -1367,7 +1367,7 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
 
       {asCard ? (
         screen === 'dashboard' ? null : (
-          <CenterCard C={C} title="Agent Wallet" subtitle="Let Nαn AI pay for you, within your limits" Icon={Wallet} onClose={() => setActiveView(backView)}>
+          <CenterCard bare C={C} title="Agent Wallet" subtitle="Let Nαn AI pay for you, within your limits" Icon={Wallet} onClose={() => setActiveView(backView)}>
             <InHeaderFrame.Provider value>{inner}</InHeaderFrame.Provider>
           </CenterCard>
         )
