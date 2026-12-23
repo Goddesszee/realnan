@@ -18,8 +18,9 @@ import { QRScanModal } from './WalletPage'
 import { AccountsSheet } from '../home/AccountsSheet'
 import { NanNameCard } from '../home/NanNameCard'
 import { TopCard } from '../home/TopCard'
-import { Plus } from 'lucide-react'
-import { CenterCard, SendMoneyCard } from '../home/CenterCard'
+import { Globe, Landmark, Plus } from 'lucide-react'
+import { CenterCard, ReceiveCryptoCard, SendMoneyCard } from '../home/CenterCard'
+import { SendAbroadPage } from './SendAbroadPage'
 import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
 import { Sheet } from '../cards/Sheet'
@@ -27,7 +28,6 @@ import { FiatToWalletSheet } from '../home/FiatToWalletSheet'
 import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
-import { AddMoneyPage } from '../home/AddMoneyPage'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
@@ -164,6 +164,8 @@ export function HomePage() {
   const [addMoneyOpen, setAddMoneyOpen] = useState(false)
   /** Inside Add money: true while the bank transfer currency list is showing. */
   const [addBank, setAddBank] = useState(false)
+  const [abroadOpen, setAbroadOpen] = useState(false)
+  const [receiveOpen, setReceiveOpen] = useState(false)
   /** The currency whose account page is open (from the Accounts list). */
   const [acctDetail, setAcctDetail] = useState<string | null>(null)
   /** True while the sheet that turns held fiat into USDC in the wallet is open. */
@@ -360,7 +362,7 @@ export function HomePage() {
         </TopCard>
       )}
 
-      {sendOpen && <SendMoneyCard C={C} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
+      {sendOpen && <SendMoneyCard C={C} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
 
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
@@ -377,22 +379,25 @@ export function HomePage() {
 
       {addMoneyOpen && !addBank && (
         <CenterCard C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
-          <AddMoneyOptions C={C} address={address} bankAvailable onBank={() => setAddBank(true)} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
+          <AddMoneyOptions C={C} address={address} bankAvailable onBank={() => setAddBank(true)} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
         </CenterCard>
       )}
 
       {addMoneyOpen && addBank && (
-        <AddMoneyPage
-          C={C}
-          title="Bank transfer"
-          subtitle="Choose the currency you will send"
-          onClose={() => setAddBank(false)}
-        >
-          <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
+        <CenterCard C={C} title="Bank transfer" subtitle="Choose the currency you will send" Icon={Landmark} onClose={() => setAddBank(false)}>
+          <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 22, overflow: 'hidden' }}>
             <BankAccountsList C={C} byCode={banks} onChanged={prox.reload} verified={prox.verified} onOpen={code => setAcctDetail(code)} />
           </div>
-        </AddMoneyPage>
+        </CenterCard>
       )}
+
+      {abroadOpen && (
+        <CenterCard C={C} title="Send abroad" subtitle="Pay in another currency" Icon={Globe} onClose={() => setAbroadOpen(false)}>
+          <SendAbroadPage />
+        </CenterCard>
+      )}
+
+      {receiveOpen && <ReceiveCryptoCard C={C} address={address ?? ''} onClose={() => setReceiveOpen(false)} />}
 
       {accountsOpen && (
         <AccountsSheet C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
@@ -427,9 +432,9 @@ export function HomePage() {
       )}
 
       {acctDetail && (
-        <Sheet title={`${acctDetail} account`} onClose={() => setAcctDetail(null)} zIndex={1100}>
+        <CenterCard C={C} title={`${acctDetail} account`} subtitle="Your account details" Icon={Landmark} onClose={() => setAcctDetail(null)} zIndex={1200}>
           <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} address={proxAddress} held={prox.held[acctDetail] ?? (acctDetail === 'NGN' ? nairaBalance : undefined)} />
-        </Sheet>
+        </CenterCard>
       )}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}

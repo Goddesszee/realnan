@@ -13,6 +13,8 @@ interface Props {
   bankAvailable: boolean
   /** Navigate to another screen (the page closes first). */
   onGo: (view: string) => void
+  /** Open the receive-crypto card instead of the full Receive page. */
+  onReceive?: () => void
   /** Opens the bank transfer currency list. Without it the row goes straight to the Naira page. */
   onBank?: () => void
   /** Funding the Agent Wallet: no bank-transfer row, and the address belongs to the agent. */
@@ -51,7 +53,7 @@ function Row({ C, Icon, title, onClick, disabled, tag, expanded }: {
 }
 
 /** Every way to put money in, in one place: Nigerian bank transfer, card (Circle), or receive to your wallet address and QR. */
-export function AddMoneyOptions({ C, address, onGo, onBank, agent }: Props) {
+export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent }: Props) {
   const [receiveOpen, setReceiveOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>()
@@ -74,7 +76,7 @@ export function AddMoneyOptions({ C, address, onGo, onBank, agent }: Props) {
         onClick={() => (onBank ? onBank() : onGo('naira-in'))}
       />}
       <Row C={C} Icon={CreditCard} title="Buy with card" sub="Debit or credit card, powered by Circle" onClick={() => onGo('onramp')} />
-      {!agent && <Row C={C} Icon={QrCode} title="Receive crypto" sub="Your wallet address and QR code on Arc" onClick={() => onGo('receive')} />}
+      {!agent && <Row C={C} Icon={QrCode} title="Receive crypto" sub="Your wallet address and QR code on Arc" onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
       {agent && <Row
         C={C} Icon={QrCode} title="Receive crypto" sub={agent ? 'Your Agent Wallet address and QR code' : 'Your wallet address and QR code'}
         expanded={receiveOpen} onClick={() => setReceiveOpen(o => !o)}

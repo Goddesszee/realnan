@@ -1,5 +1,7 @@
-import { useEffect, useState, type ElementType, type ReactNode } from 'react'
-import { ArrowRight, AtSign, Globe, Landmark, Loader2, QrCode, Send, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
+import { ArrowRight, AtSign, Check, Copy, Globe, Landmark, Loader2, QrCode, Send, X } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
+import { toast } from 'sonner'
 import { isAddress } from 'viem'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useNanName } from '../../hooks/useNanName'
@@ -99,6 +101,41 @@ export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClo
         <Option C={C} Icon={Globe} label="Send abroad" onClick={() => onGo('send-abroad')} />
         {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" onClick={() => onGo('cashout')} />}
       </div>
+    </CenterCard>
+  )
+}
+
+/** Receive crypto: the wallet address as a QR code, with a copy button. */
+export function ReceiveCryptoCard({ C, address, onClose }: { C: NanTheme; address: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const copy = () => {
+    navigator.clipboard.writeText(address).then(() => {
+      setCopied(true)
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => setCopied(false), 2200)
+    }).catch(() => toast.error('Could not copy the address'))
+  }
+  return (
+    <CenterCard C={C} title="Receive crypto" subtitle="Your wallet address on Arc" Icon={QrCode} onClose={onClose}>
+      {address ? (
+        <>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+            <div style={{ background: '#fff', padding: 12, borderRadius: 20, lineHeight: 0, border: `1px solid ${C.bdr}` }}>
+              <QRCodeSVG value={address} size={176} level="M" role="img" aria-label="Wallet address QR code" />
+            </div>
+          </div>
+          <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Wallet address</div>
+          <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 18, padding: '12px 14px', fontFamily: "'JetBrains Mono', 'SF Mono', Menlo, monospace", fontSize: 12.5, lineHeight: 1.55, color: C.text, overflowWrap: 'anywhere' }}>{address}</div>
+          <button onClick={copy} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: copied ? C.green : '#0B0D12', color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            {copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Copied' : 'Copy address'}
+          </button>
+          <p style={{ margin: '14px 2px 0', fontSize: 12.5, lineHeight: 1.5, color: C.t3 }}>Send only USDC or EURC on the Arc network to this address. Funds sent on another network will not arrive.</p>
+        </>
+      ) : (
+        <div style={{ fontSize: 13.5, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>Connect or create a wallet to get an address you can receive to.</div>
+      )}
     </CenterCard>
   )
 }
