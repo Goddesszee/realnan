@@ -58,7 +58,8 @@ export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClo
       to = v
     } else {
       const handle = `@${v.replace(/^@/, '').replace(/\s+/g, '').toLowerCase()}`
-      if (!/^@[a-z0-9_.-]{1,32}$/.test(handle)) { setError('Enter a Nαn name or a 0x wallet address'); return }
+      // Same rule as the registry contract: 2 to 32 letters, numbers or hyphens.
+      if (!/^@[a-z0-9-]{2,32}$/.test(handle)) { setError('Nαn names use 2 to 32 letters, numbers or hyphens. Or enter a 0x wallet address'); return }
       setBusy(true)
       const { address, failed } = await lookup(handle).catch(() => ({ address: null, failed: true }))
       setBusy(false)

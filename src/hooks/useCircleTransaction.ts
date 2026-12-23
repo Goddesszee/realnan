@@ -72,6 +72,9 @@ export function useCircleTransaction() {
     setErrorState(msg)
   }, [])
   const getLastError = useCallback(() => errorRef.current, [])
+  // The session token the challenge was created with. It can be newer than `auth` (it is refreshed when the page was
+  // reloaded or the hour ran out), so the status poll must use this one or it asks Circle with an expired token.
+  const tokenRef = useRef<string | undefined>(undefined)
 
   /** Calls the backend to create a challenge, then executes it via the SDK */
   const _execute = useCallback(
@@ -102,6 +105,7 @@ export function useCircleTransaction() {
         if (!userToken) { setError(SESSION_EXPIRED_MSG); setStatus('error'); return undefined }
         encryptionKey = fresh.encryptionKey
       }
+      tokenRef.current = userToken
       if (!appId) {
         setError('VITE_CIRCLE_APP_ID is not set. Add it to .env and restart the dev server')
         setStatus('error')
@@ -200,8 +204,8 @@ export function useCircleTransaction() {
   /** Poll transaction until terminal state, return txHash */
   const _poll = useCallback(
     async (transactionId: string): Promise<string | undefined> => {
-      const userToken = auth?.userToken
-      if (!userToken) return undefined
+      const userToken = tokenRef.current ?? auth?.userToken
+      if (!userToken) { setError(SESSION_EXPIRED_MSG); setStatus('error'); return undefined }
 
       setStatus('polling')
       const deadline = Date.now() + POLL_TIMEOUT_MS
