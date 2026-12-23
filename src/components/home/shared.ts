@@ -21,7 +21,7 @@ export const GAP = 'clamp(10px, 1.5dvh, 14px)'
 export const PAD = 'clamp(14px, 4vw, 16px)'
 
 /** Section title typography (medium weight, consistent everywhere). */
-export const sectionTitle: CSSProperties = { margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.3 }
+export const sectionTitle: CSSProperties = { margin: 0, fontSize: 18, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.3 }
 
 /** Narrow currency symbol for an ISO code ("£" for GBP), or "" when the runtime has none. */
 export function currencySymbol(code: string): string {

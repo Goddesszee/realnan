@@ -42,7 +42,7 @@ function Row({ C, Icon, title, onClick, disabled, tag, expanded }: {
         <Icon size={19} strokeWidth={1.9} />
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 15, fontWeight: 500, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{title}</span>
       </span>
       {tag && <span style={{ fontSize: 12, fontWeight: 600, color: C.t2, background: C.surf2, borderRadius: 999, padding: '3px 10px', flexShrink: 0 }}>{tag}</span>}
       {!disabled && (isToggle

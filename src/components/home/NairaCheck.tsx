@@ -26,7 +26,7 @@ export function NairaCheck({ address }: { address: string }) {
       {!report && <Btn ghost onClick={() => void run()} disabled={busy}>{busy ? 'Checking…' : 'Check where my naira is'}</Btn>}
       {report && (
         <div style={{ border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '10px 14px' }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 4 }}>Naira check</div>
+          <div style={{ fontSize: 14, fontWeight: 500, color: TEXT, marginBottom: 4 }}>Naira check</div>
           <Row k="Balance read" v={report.balanceRead} />
           <Row k="Naira account held (₦)" v={bal?.nairaVaBalanceNgn} />
           <Row k="Total in naira (₦)" v={bal?.totalNgn} />
@@ -36,7 +36,7 @@ export function NairaCheck({ address }: { address: string }) {
           <Row k="Other naira accounts" v={globals.length ? globals.map(g => `${show(g.number)} (${show(g.balance)})`).join(', ') : 'none'} />
           {report.sameAccount === false && <Row k="Linked wallet balance (₦)" v={own ? Math.max(Number(own.nairaVaBalanceNgn ?? 0), ...((Array.isArray(own.ngnPockets) ? own.ngnPockets as R[] : []).map(p => Number(p.available ?? 0)))) : 'not read'} />}
           <Row k="Dollar balance ($)" v={bal?.onchainUsdc} />
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: TEXT, margin: '8px 0 2px' }}>Recent naira activity</div>
+          <div style={{ fontSize: 12.5, fontWeight: 500, color: TEXT, margin: '8px 0 2px' }}>Recent naira activity</div>
           {hist.length === 0 && <div style={{ fontSize: 12.5, color: T3 }}>None found</div>}
           {hist.map((h, i) => <Row key={i} k={`${show(h.at)} ${show(h.kind)}`} v={`₦${show(h.amount)} · ${show(h.status)}`} />)}
           <div style={{ marginTop: 8 }}><Btn ghost onClick={() => void run()} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</Btn></div>

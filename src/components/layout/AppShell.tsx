@@ -5,7 +5,7 @@ import {
   Layers, Bot, Wallet, Briefcase,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft,
+  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift,
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
@@ -22,6 +22,7 @@ import { usePaymentWatcher } from '../../hooks/usePaymentWatcher'
 import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
+import { RewardsSheet } from '../pages/RewardsSheet'
 
 const F = "'DM Sans',-apple-system,sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
@@ -536,6 +537,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { activeView, setActiveView } = useAppStore()
   const { address } = useAccount()
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [rewardsOpen, setRewardsOpen] = useState(false)
   // Full pages (Add money, History...) stop above the bottom bar so it stays reachable.
   const navRef = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -799,6 +801,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'), onClick: () => go('cards') },
             { id: 'more',         label: 'Business',     Icon: Briefcase, active: BUSINESS_VIEWS.includes(activeView), onClick: () => go('more') },
             { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
+            { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true) },
           ].map(({ id, label, Icon, active, onClick }) => (
             <button
               key={id}
@@ -820,6 +823,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
+      {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
     </div>
   )
 }

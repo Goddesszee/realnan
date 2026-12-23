@@ -76,7 +76,7 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
 
       {acct && !hideRest && (
         <button onClick={() => copy(acct.rows.map(([k, v]) => `${k}: ${v}`).join('\n'))} aria-label="Copy formatted bank details"
-          style={{ width: '100%', height: 52, marginTop: 14, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontSize: 15, fontWeight: 700, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          style={{ width: '100%', height: 52, marginTop: 14, borderRadius: 26, border: 'none', background: C.blue, color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <Copy size={16} /> Copy formatted bank details
         </button>
       )}

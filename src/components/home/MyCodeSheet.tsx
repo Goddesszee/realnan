@@ -30,7 +30,7 @@ export function MyCodeSheet({ C, address, nanHandle, onClose }: { C: NanTheme; a
             <div style={{ display: 'inline-block', background: '#fff', padding: 14, borderRadius: 18, lineHeight: 0, border: `1px solid ${C.bdr}` }}>
               <QRCodeSVG value={address} size={190} level="M" role="img" aria-label="Your wallet QR code" />
             </div>
-            {handle && <div style={{ marginTop: 14, fontSize: 18, fontWeight: 700, color: C.blue, letterSpacing: '-0.01em' }}>{handle}</div>}
+            {handle && <div style={{ marginTop: 14, fontSize: 18, fontWeight: 600, color: C.blue, letterSpacing: '-0.01em' }}>{handle}</div>}
             <div style={{ marginTop: handle ? 2 : 14, fontFamily: MONO, fontSize: 13, color: C.t2 }}>{shortName(address)}</div>
             <button
               onClick={copy}

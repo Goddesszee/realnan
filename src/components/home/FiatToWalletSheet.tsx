@@ -71,7 +71,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
   if (!row) return <div style={{ fontFamily: F, fontSize: 14, color: T3, padding: '6px 0' }}>Nothing is held in your bank accounts yet.</div>
 
   const box = { background: SURF2, border: `1px solid ${BDR}`, borderRadius: 18, padding: '12px 14px' } as const
-  const pill = { display: 'inline-flex', alignItems: 'center', gap: 8, height: 40, padding: '0 12px', borderRadius: 20, background: SURF, border: `1px solid ${BDR}`, fontFamily: F, fontSize: 15, fontWeight: 700, color: TEXT, flexShrink: 0 } as const
+  const pill = { display: 'inline-flex', alignItems: 'center', gap: 8, height: 40, padding: '0 12px', borderRadius: 20, background: SURF, border: `1px solid ${BDR}`, fontFamily: F, fontSize: 15, fontWeight: 500, color: TEXT, flexShrink: 0 } as const
 
   return (
     <div style={{ fontFamily: F }}>
@@ -79,11 +79,11 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
       <div style={box}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, color: T3, marginBottom: 6 }}>
           <span>From</span>
-          <button onClick={() => setAmount(String(maxIn))} disabled={maxIn <= 0} style={{ border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', padding: 0 }}>Max</button>
+          <button onClick={() => setAmount(String(maxIn))} disabled={maxIn <= 0} style={{ border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', padding: 0 }}>Max</button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="0" aria-label={`Amount in ${row.code}`}
-            style={{ flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', fontFamily: F, fontSize: 28, fontWeight: 700, color: TEXT }} />
+            style={{ flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', fontFamily: F, fontSize: 28, fontWeight: 600, color: TEXT }} />
           <span style={pill}><span aria-hidden style={{ fontSize: 20 }}>{currencyFlag(row.code)}</span>{row.code}</span>
         </div>
         <div style={{ fontSize: 12.5, color: T3, marginTop: 4 }}>Balance {sym}{fmt(row.amount)}</div>
@@ -107,7 +107,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
       <div style={{ ...box, marginTop: 4 }}>
         <div style={{ fontSize: 12.5, color: T3, marginBottom: 6 }}>To</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ flex: 1, minWidth: 0, fontSize: 28, fontWeight: 700, color: usdc > 0 ? TEXT : T3, fontVariantNumeric: 'tabular-nums' }}>{usdc > 0 ? fmt(usdc) : '0'}</div>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 28, fontWeight: 600, color: usdc > 0 ? TEXT : T3, fontVariantNumeric: 'tabular-nums' }}>{usdc > 0 ? fmt(usdc) : '0'}</div>
           <span style={pill}><TokenLogo symbol="USDC" size={22} radius={11} />USDC</span>
         </div>
         <div style={{ fontSize: 12.5, color: T3, marginTop: 4 }}>Your wallet on Arc</div>

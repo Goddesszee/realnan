@@ -19,7 +19,7 @@ export function FxTicker({ C, pairs, updatedAt }: { C: NanTheme; pairs: FxPair[]
             }}
           >
             <span style={{ fontSize: 11, fontWeight: 600, color: C.t3 }}>{pair}</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: C.text, ...NUM }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: C.text, ...NUM }}>
               {value.toFixed(pair.startsWith('JPY') || pair.startsWith('NGN') ? 2 : 4)}
             </span>
           </div>

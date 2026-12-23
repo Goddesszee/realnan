@@ -3,7 +3,7 @@
  * and help. Anything already on Home or in the bottom bar is left out on purpose.
  */
 import React, { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowLeftRight, ArrowRight, AtSign, BadgeCheck, Camera, FileDown, Gift, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, BadgeCheck, Camera, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -11,7 +11,6 @@ import { useNanName } from '../../hooks/useNanName'
 import { useIdentityStatus } from '../../hooks/useIdentityStatus'
 import { pushProfile } from '../../lib/profile-sync'
 import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
-import { RewardsSheet } from './RewardsSheet'
 import { Sheet } from '../cards/Sheet'
 import { ChangePinSheet } from '../cards/ChangePin'
 import { pinStatus } from '../../lib/proxim-customer'
@@ -33,7 +32,6 @@ export function ProfilePage() {
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [photoError, setPhotoError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [rewardsOpen, setRewardsOpen] = useState(false)
 
   const walletAddr = (address ?? auth?.walletAddress ?? auth?.circleWalletAddress ?? '').toLowerCase()
   const identity = useIdentityStatus()
@@ -119,16 +117,6 @@ export function ProfilePage() {
 
   const identityLine = identity === 'verified' ? 'Verified' : identity === 'pending' ? 'Verification pending' : 'Not verified'
   const rows: RowOpts[] = [
-    { key: 'name', icon: <AtSign />, label: 'Nαn name', sub: nanHandle ? nanHandle.replace(/^@/, '') : 'Get your own pay link', onClick: () => setActiveView('nan-name') },
-    ...(identity !== 'loading' ? [{ key: 'verify', icon: identity === 'verified' ? <BadgeCheck /> : <ShieldAlert />, label: 'Identity verification', sub: identityLine, onClick: () => setActiveView('verify') } as RowOpts] : []),
-    { key: 'accounts', icon: <Wallet />, label: 'Accounts', onClick: () => setActiveView('accounts') },
-    { key: 'activity', icon: <Activity />, label: 'Transactions', onClick: () => setActiveView('activity') },
-    { key: 'statements', icon: <FileDown />, label: 'Statements', onClick: () => setActiveView('exports') },
-    { key: 'pin', icon: <Shield />, label: pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN', onClick: openPin },
-    { key: 'rewards', icon: <Gift />, label: 'Rewards', onClick: () => setRewardsOpen(true) },
-    { key: 'converter', icon: <ArrowLeftRight />, label: 'Currency converter', onClick: () => setActiveView('converter') },
-    { key: 'currency', icon: <Wallet />, label: 'Show balance in', sub: ccy.code === 'USD' ? 'US dollars only' : `${currencyFlag(ccy.code)} ${ccy.code}`, onClick: () => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode) },
-    { key: 'language', icon: <Globe />, label: 'Language', sub: currentLanguageLabel(), onClick: openLanguagePicker },
     {
       key: 'dark', icon: <Moon />, label: 'Dark mode', onClick: () => setTheme(isDark ? 'light' : 'dark'),
       right: (
@@ -137,7 +125,13 @@ export function ProfilePage() {
         </div>
       ),
     },
-    { key: 'settings', icon: <Settings />, label: 'Settings', onClick: () => setActiveView('settings') },
+    { key: 'currency', icon: <Wallet />, label: 'Show balance in', sub: ccy.code === 'USD' ? 'US dollars only' : `${currencyFlag(ccy.code)} ${ccy.code}`, onClick: () => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode) },
+    { key: 'language', icon: <Globe />, label: 'Language', sub: currentLanguageLabel(), onClick: openLanguagePicker },
+    { key: 'name', icon: <AtSign />, label: 'Nαn name', sub: nanHandle ? nanHandle.replace(/^@/, '') : 'Get your own pay link', onClick: () => setActiveView('nan-name') },
+    ...(identity !== 'loading' ? [{ key: 'verify', icon: identity === 'verified' ? <BadgeCheck /> : <ShieldAlert />, label: 'Identity verification', sub: identityLine, onClick: () => setActiveView('verify') } as RowOpts] : []),
+    { key: 'statements', icon: <FileDown />, label: 'Statements', onClick: () => setActiveView('exports') },
+    { key: 'pin', icon: <Shield />, label: pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN', onClick: openPin },
+    { key: 'converter', icon: <ArrowLeftRight />, label: 'Currency converter', onClick: () => setActiveView('converter') },
     { key: 'help', icon: <Headphones />, label: 'Help', onClick: () => setActiveView('support') },
     { key: 'faq', icon: <HelpCircle />, label: 'FAQ', onClick: () => setActiveView('faq') },
     { key: 'feedback', icon: <Star />, label: 'Feedback', onClick: () => setActiveView('feedback') },
@@ -163,8 +157,8 @@ export function ProfilePage() {
           )}
           <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
           <button onClick={() => fileInputRef.current?.click()} disabled={avatarUploading} aria-label="Change photo"
-            style={{ position: 'absolute', bottom: -4, right: -4, width: 22, height: 22, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `2px solid ${C.bg}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-            <Camera size={11} color="#fff" />
+            style={{ position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `1.5px solid ${C.bg}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+            <Camera size={8} color="#fff" />
           </button>
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
@@ -172,11 +166,14 @@ export function ProfilePage() {
           {auth?.email && <div style={{ fontSize: 13, color: C.t3, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{auth.email}</div>}
           {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
         </div>
+        <button onClick={() => setActiveView('settings')} aria-label="Settings"
+          style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, padding: 0, background: circle, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+          <Settings size={20} color={C.blue} />
+        </button>
       </div>
 
       <div style={{ fontFamily: F }}>{rows.map(row)}</div>
 
-      {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
       {pinOpen && (
         <Sheet title={pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN'} onClose={() => setPinOpen(false)} zIndex={1100}>
           {pinErr ? <div style={{ fontSize: 14, color: C.t2 }}>{pinErr}</div>

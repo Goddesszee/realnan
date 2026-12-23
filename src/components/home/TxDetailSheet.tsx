@@ -44,7 +44,7 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
     <AccountsSheet C={C} title="Transaction" onClose={onClose}>
       <div style={{ fontFamily: F, paddingBottom: 8 }}>
         <div style={{ textAlign: 'center', padding: '4px 0 16px' }}>
-          <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: incoming ? C.green : C.text, ...NUM }}>{(fmt ?? formatAmount)(item)}</div>
+          <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', color: incoming ? C.green : C.text, ...NUM }}>{(fmt ?? formatAmount)(item)}</div>
           <div style={{ marginTop: 4, fontSize: 14, color: C.t2 }}>{label(item)}</div>
           <div style={{ marginTop: 10, display: 'inline-block', padding: '4px 12px', borderRadius: 999, fontSize: 12, fontWeight: 600, color: statusColor, background: C.surf2 }}>{statusText}</div>
         </div>

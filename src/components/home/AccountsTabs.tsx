@@ -47,10 +47,10 @@ function Row({ C, icon, title, sub, right, onClick, dim }: { C: NanTheme; icon: 
     <>
       {icon}
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 16, fontWeight: 700, lineHeight: 1.3, ...ellipsis }}>{title}</span>
-        <span style={{ display: 'block', fontSize: 13, color: C.t2, lineHeight: 1.3, ...ellipsis }}>{sub}</span>
+        <span style={{ display: 'block', fontSize: 15, fontWeight: 500, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{title}</span>
+        <span style={{ display: 'block', fontSize: 12.5, color: C.t2, lineHeight: 1.3, marginTop: 1 }}>{sub}</span>
       </span>
-      {right && <span style={{ flexShrink: 0, maxWidth: '50%', fontSize: 16, fontWeight: 600, ...NUM, ...ellipsis }}>{right}</span>}
+      {right && <span style={{ flexShrink: 0, maxWidth: '45%', fontSize: 15, fontWeight: 500, ...NUM, ...ellipsis }}>{right}</span>}
       {onClick && <ChevronRight size={16} color={C.t3} style={{ flexShrink: 0 }} />}
     </>
   )
@@ -58,7 +58,7 @@ function Row({ C, icon, title, sub, right, onClick, dim }: { C: NanTheme; icon: 
 }
 
 const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
-  <h2 style={{ margin: '4px 2px 10px', fontSize: 15, fontWeight: 600, color: C.t2 }}>{children}</h2>
+  <h2 style={{ margin: '4px 2px 10px', fontSize: 14, fontWeight: 500, color: C.t2 }}>{children}</h2>
 )
 
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
@@ -82,7 +82,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
     const on = tab === id
     return (
       <button key={id} role="tab" aria-selected={on} onClick={() => setTab(id)} className="nan-home-hit"
-        style={{ flex: 1, minHeight: 46, borderRadius: 23, border: 'none', fontFamily: F, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: on ? C.blue : C.surf2, color: on ? '#fff' : C.t2 }}>
+        style={{ flex: 1, minHeight: 46, borderRadius: 23, border: 'none', fontFamily: F, fontSize: 15, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: on ? C.blue : C.surf2, color: on ? '#fff' : C.t2 }}>
         <Icon size={18} strokeWidth={2} /> {label}
       </button>
     )
@@ -118,7 +118,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
           </div>
 
           {onConvert && held.length > 0 && (
-            <button onClick={onConvert} className="nan-home-hit" style={{ width: '100%', minHeight: 52, marginBottom: 20, borderRadius: 26, border: 'none', cursor: 'pointer', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 700 }}>
+            <button onClick={onConvert} className="nan-home-hit" style={{ width: '100%', minHeight: 52, marginBottom: 20, borderRadius: 26, border: 'none', cursor: 'pointer', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600 }}>
               Convert to USDC in my wallet
             </button>
           )}
@@ -130,7 +130,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
                 <Row key={code} C={C} icon={flag(code)} title={`${code} · ${BANK_TITLES[code]}`}
                   sub={code === 'NGN' ? 'Verify your BVN or NIN to open it' : verified ? 'Open this account' : 'Verify your identity to open it'}
                   onClick={() => onOpenAccount(code)}
-                  right={<span style={{ fontSize: 14, color: C.blue }}>{code !== 'NGN' && verified ? 'Open' : 'Set up'}</span>} />
+                  right={<span style={{ fontSize: 14, fontWeight: 500, color: C.blue, whiteSpace: 'nowrap' }}>{code !== 'NGN' && verified ? 'Open' : 'Set up'}</span>} />
               )
             })}
           </div>
@@ -147,7 +147,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
             ))}
             <Row C={C} icon={disc(Layers)} title="Other chains" sub={`${other.networks} ${other.networks === 1 ? 'network' : 'networks'}`} onClick={onOtherChains}
               right={isLoading ? '…' : mask(`$${other.totalUsd}`)} />
-            <Row C={C} icon={disc(Gift)} title="Rewards" sub="USDC" onClick={onRewards} right={<span style={{ fontSize: 14, color: C.blue }}>View</span>} />
+            <Row C={C} icon={disc(Gift)} title="Rewards" sub="USDC" onClick={onRewards} right={<span style={{ fontSize: 14, fontWeight: 500, color: C.blue }}>View</span>} />
           </div>
         </>
       )}
