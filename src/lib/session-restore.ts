@@ -14,6 +14,7 @@ export function authFromUser(user: AuthUser, method: string, prev: PaywellAuth |
   const walletAddress = method === 'passkey' || !prevAddr || !wallets.includes(prevAddr)
     ? (wallets[0] ?? prev?.walletAddress ?? '')
     : (prev?.walletAddress ?? '')
+  const passkey = method === 'passkey' || (user.methods.includes('passkey') && !prev?.circleWalletAddress)
   return {
     ...prev,
     email: user.email || prev?.email || '',
@@ -24,7 +25,8 @@ export function authFromUser(user: AuthUser, method: string, prev: PaywellAuth |
     walletAddress,
     walletId: prev?.walletId ?? walletAddress,
     // A passkey account stays a passkey account when it is opened with Google on another device.
-    ...(method === 'passkey' || (user.methods.includes('passkey') && !prev?.circleWalletAddress) ? { isPasskeyUser: true } : {}),
+    // Its smart wallet is also the wallet the home screen, balances and sends read, so it fills those fields too.
+    ...(passkey ? { isPasskeyUser: true, circleWalletAddress: walletAddress, circleWalletId: walletAddress } : {}),
   }
 }
 

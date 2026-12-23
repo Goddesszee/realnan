@@ -29,7 +29,7 @@ export function PasskeyAccountLogin({ onBack }: Props) {
 
   const finish = (address: string, user: Parameters<typeof authFromUser>[0]) => {
     const next = authFromUser(user, 'passkey', useAppStore.getState().auth)
-    setAuth({ ...next, walletAddress: address, walletId: address, isPasskeyUser: true })
+    setAuth({ ...next, walletAddress: address, walletId: address, circleWalletAddress: address, circleWalletId: address, isPasskeyUser: true })
     setShowWelcome(true)
     setActiveView('home')
   }

@@ -197,7 +197,7 @@ export default function App() {
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
       const a = useAppStore.getState().auth
-      if (a?.circleWalletAddress && !getCircleCreds().encryptionKey) void useAppStore.getState().refreshCircleToken()
+      if (a?.circleWalletAddress && !a.isPasskeyUser && !getCircleCreds().encryptionKey) void useAppStore.getState().refreshCircleToken()
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)

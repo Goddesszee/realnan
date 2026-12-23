@@ -4,7 +4,6 @@
  */
 import React from 'react'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
-import { Wordmark } from '../Wordmark'
 
 export const F = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
 export const BLUE = 'var(--nan-blue)'
@@ -87,9 +86,8 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
           background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 24, padding: '28px 22px 22px',
           boxShadow: '0 24px 60px rgba(11,79,224,0.12), 0 2px 8px rgba(9,11,16,0.05)',
         }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginBottom: 20 }}>
-            <LogoMark size={56} />
-            <Wordmark size={20} color={TEXT} />
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
+            <LogoMark size={40} />
           </div>
           {children}
         </div>
