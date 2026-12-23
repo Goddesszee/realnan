@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useRef, useContext } from 'react'
 import {
-  ArrowLeft, ArrowRight, Wallet, Shield, Zap, BarChart3,
+  ArrowLeft, ArrowRight, Shield, Zap, BarChart3,
   Copy, Check, ChevronDown, ChevronRight,
   AlertTriangle, Clock,
   CheckCircle, Wifi, Mail, Loader,
@@ -14,6 +14,7 @@ import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { InHeaderFrame } from '../ui/header-context'
 import { AgentGreeting } from './AgentGreeting'
+import { AgentRobot } from '../pages/AgentRobot'
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
@@ -25,9 +26,9 @@ const RED   = 'var(--nan-red)'
 
 
 export const CREATION_STEPS = [
-  'Setting up wallet',
-  'Connecting wallet infrastructure',
-  'Finalizing your wallet',
+  'Waking up your agent',
+  'Building your wallet on Arc',
+  'Adding the safety locks',
 ]
 
 export function shortenAddress(addr: string) {
@@ -290,6 +291,35 @@ export function VerifyingScreen({ msg, C }: { msg: string; C: ReturnType<typeof 
   )
 }
 
+// ── SCREEN: Welcome (what it does, one tap to start) ─────────────────────────
+
+export function WelcomeScreen({ onStart, C }: { onStart: () => void; C: ReturnType<typeof useNanTheme> }) {
+  const tiles = [
+    { Icon: Zap, title: 'Pays for things', body: 'Services and APIs, in USDC' },
+    { Icon: Clock, title: 'Runs on autopilot', body: 'Recurring payments and swaps' },
+    { Icon: Shield, title: 'Stays in your limits', body: 'You set the spending cap' },
+    { Icon: BarChart3, title: 'Shows everything', body: 'Every payment, tracked' },
+  ]
+  return (
+    <div style={{ fontFamily: F }}>
+      <AgentGreeting size={96} title="Meet your Agent Wallet" body="A separate wallet your Nαn AI can use to pay for you, only up to the limit you choose." />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0 16px' }}>
+        {tiles.map(({ Icon, title, body }) => (
+          <div key={title} style={{ padding: '12px', borderRadius: 18, background: C.isDark ? C.surf2 : '#F5F6F8' }}>
+            <span aria-hidden style={{ width: 32, height: 32, borderRadius: 16, background: 'rgba(11,79,224,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+              <Icon size={16} color={BLUE} strokeWidth={1.9} />
+            </span>
+            <div style={{ fontSize: 13, fontWeight: 600, color: C.text, lineHeight: 1.25 }}>{title}</div>
+            <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.4, marginTop: 2 }}>{body}</div>
+          </div>
+        ))}
+      </div>
+      <PrimaryBtn label="Create my Agent Wallet" onClick={onStart} C={C} />
+      <div style={{ marginTop: 10, textAlign: 'center', fontSize: 12, color: C.t3 }}>Takes about a minute: your email, a code, then a PIN.</div>
+    </div>
+  )
+}
+
 // ── SCREEN: Educational intro ─────────────────────────────────────────────────
 
 export function EduScreen({ onSetup, C }: { onSetup: () => void; C: ReturnType<typeof useNanTheme> }) {
@@ -354,14 +384,12 @@ export function CreatingScreen({ C, statusMsg }: { C: ReturnType<typeof useNanTh
 
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 32 }}>
-      <div style={{ width: 88, height: 88, borderRadius: 28, background: 'rgba(11,79,224,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 28, animation: 'aw-pulse 1.6s ease-in-out infinite' }}>
-        <Wallet size={38} color={BLUE} strokeWidth={1.5} />
-      </div>
+      <div style={{ marginBottom: 18 }}><AgentRobot size={96} mood="idle" label="Nαn AI robot building your wallet" /></div>
       <h2 style={{ fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', marginBottom: 6, textAlign: 'center' }}>
-        Creating your Agent Wallet…
+        Building your Agent Wallet…
       </h2>
       <p style={{ fontSize: 13, color: C.t2, marginBottom: 32, textAlign: 'center', margin: '0 0 32px' }}>
-        {statusMsg || 'This only takes a moment.'}
+        {statusMsg || 'Hang tight, almost there.'}
       </p>
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
         {CREATION_STEPS.map((label, i) => {
@@ -414,9 +442,9 @@ export function SuccessScreen({ address, walletId, onDashboard, C }: {
           <CheckCircle size={32} color={GREEN} strokeWidth={1.8} />
         </div>
         <h2 style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', margin: '0 0 8px' }}>
-          Your wallet is ready
+          You are all set
         </h2>
-        <p style={{ fontSize: 13, color: C.t2, margin: 0 }}>Your Nαn Agent now has a dedicated wallet.</p>
+        <p style={{ fontSize: 13, color: C.t2, margin: 0 }}>Your Nαn AI now has its own wallet.</p>
       </div>
 
       <div style={{ background: 'linear-gradient(135deg, #0055e0 0%, #0044bb 100%)', border: '1px solid rgba(0,68,187,0.6)', borderRadius: 22, padding: '20px 20px 16px', marginBottom: 20, position: 'relative', overflow: 'hidden' }}>

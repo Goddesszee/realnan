@@ -21,7 +21,7 @@ import {
   ArrowLeft, Repeat, X,
   Shield, Zap, Check, ChevronDown, ChevronRight,
   RefreshCw, AlertTriangle, Coins, Clock,
-  Info, ExternalLink, ArrowDownToLine, Send, Settings,
+  Info, ExternalLink, ArrowDownToLine, Send, Settings, Wallet,
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { executeWithGuard } from '../../lib/circle-execute'
@@ -36,7 +36,10 @@ import { askAgent } from '../agent-wallet/agent-ask'
 import { AgentFundPage } from '../agent-wallet/AgentFundPage'
 import { ServicesPage } from '../agent-wallet/ServicesPage'
 import { PageShell } from '../ui/PageShell'
-import { CreatingScreen, EduScreen, EmailScreen, ErrorScreen, InfoRow, OtpSentScreen, SetupScreen, SuccessScreen, VerifyingScreen, } from '../agent-wallet/OnboardingScreens'
+import { CreatingScreen, EmailScreen, ErrorScreen, InfoRow, OtpSentScreen, SuccessScreen, VerifyingScreen, WelcomeScreen } from '../agent-wallet/OnboardingScreens'
+import { CenterCard } from '../home/CenterCard'
+import { HomePage } from './HomePage'
+import { InHeaderFrame } from '../ui/header-context'
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
@@ -78,7 +81,7 @@ function getOrCreateSdk(onLoginComplete: (err: unknown, result: unknown) => void
 }
 
 type Screen =
-  | 'detect' | 'email' | 'otp_sent' | 'verifying' | 'wallet_setup'
+  | 'detect' | 'welcome' | 'email' | 'otp_sent' | 'verifying' | 'wallet_setup'
   | 'edu' | 'setup' | 'creating' | 'success' | 'dashboard' | 'error'
 
 interface LoginResult { userToken: string; encryptionKey: string }
@@ -986,9 +989,12 @@ interface AgentWalletExperienceProps {
   /** Where the back button navigates. Defaults to 'home'.
    *  Pass 'agent' when rendering inside AgentPage so back stays within the agent. */
   backView?: string
+  /** Show the set-up steps in a card over the page. Once the wallet is ready, `onReady` is called so the page can show the dashboard. */
+  asCard?: boolean
+  onReady?: () => void
 }
 
-export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperienceProps) {
+export function AgentWalletExperience({ backView = 'home', asCard, onReady }: AgentWalletExperienceProps) {
   const C = useNanTheme()
   const { agentWallet, setAgentWallet, setActiveView } = useAppStore()
 
@@ -1184,6 +1190,17 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
     getOrCreateSdk(onLoginComplete)
   }, [])
 
+  // Verified: go straight to creating the wallet. No extra "what it does" or "confirm" screens in between.
+  const autoProvisioned = useRef(false)
+  useEffect(() => {
+    if (screen !== 'edu' || autoProvisioned.current) return
+    autoProvisioned.current = true
+    void handleProvision()
+  }, [screen, handleProvision])
+  useEffect(() => { if (screen !== 'edu') autoProvisioned.current = false }, [screen])
+  // In a card, hand over to the full page once the dashboard is next
+  useEffect(() => { if (asCard && screen === 'dashboard') onReady?.() }, [asCard, screen, onReady])
+
   // ── on mount: route to the right starting screen ─────────────────────────
   useEffect(() => {
     // Already provisioned in store — go straight to dashboard
@@ -1197,8 +1214,8 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
       setScreen('edu')
       return
     }
-    // Fresh start — enter email
-    setScreen('email')
+    // Fresh start: say what the wallet does, then ask for the email
+    setScreen('welcome')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -1285,6 +1302,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
   // ── render ────────────────────────────────────────────────────────────────
 
   if (screen === 'detect') {
+    if (asCard) return null
     return (
       <div style={{ width: '100%', minHeight: '100%', padding: 0, fontFamily: F, boxSizing: 'border-box', background: C.bg }}>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 320 }}>
@@ -1313,11 +1331,11 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
           </div>
         )}
 
+        {screen === 'welcome'      && <WelcomeScreen    onStart={() => setScreen('email')} C={C} />}
         {screen === 'email'        && <EmailScreen      onBack={() => setActiveView(backView)} onSend={handleSendOtp} C={C} />}
         {screen === 'otp_sent'     && <OtpSentScreen    email={emailRef.current} onVerify={handleVerify} onResend={() => handleSendOtp(emailRef.current)} onChangeEmail={() => setScreen('email')} C={C} />}
         {(screen === 'verifying' || screen === 'wallet_setup') && <VerifyingScreen msg={statusMsg || (screen === 'verifying' ? 'Waiting for verification…' : 'Setting up your wallet…')} C={C} />}
-        {screen === 'edu'          && <EduScreen         onSetup={() => setScreen('setup')} C={C} />}
-        {screen === 'setup'        && <SetupScreen       onCreate={() => { void handleProvision() }} C={C} />}
+        {(screen === 'edu' || screen === 'setup') && <VerifyingScreen msg="Getting your wallet ready…" C={C} />}
         {screen === 'creating'     && <CreatingScreen    C={C} statusMsg={statusMsg} />}
         {screen === 'success'      && <SuccessScreen     address={newAddress} walletId={newWalletId} onDashboard={() => setScreen('dashboard')} C={C} />}
         {screen === 'dashboard'    && <DashboardScreen   C={C} onBack={() => setActiveView(backView)} onDisconnect={() => {
@@ -1347,11 +1365,27 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
         }
       `}</style>
 
-      {screen === 'dashboard' ? inner : (
-        <PageShell title="Agent Wallet" subtitle="Let Nαn AI pay for things, within your limits" onBack={() => { if (screen === 'setup') setScreen('edu'); else setActiveView(backView) }} hideInnerTitle>
+      {asCard ? (
+        screen === 'dashboard' ? null : (
+          <CenterCard C={C} title="Agent Wallet" subtitle="Let Nαn AI pay for you, within your limits" Icon={Wallet} onClose={() => setActiveView(backView)}>
+            <InHeaderFrame.Provider value>{inner}</InHeaderFrame.Provider>
+          </CenterCard>
+        )
+      ) : screen === 'dashboard' ? inner : (
+        <PageShell title="Agent Wallet" subtitle="Let Nαn AI pay for things, within your limits" onBack={() => setActiveView(backView)} hideInnerTitle>
           {inner}
         </PageShell>
       )}
     </>
   )
+}
+
+
+/** The Agent Wallet tab: new wallets are set up in a card over Home; wallets that exist open the full dashboard. */
+export function AgentWalletRoute() {
+  const hasWallet = useAppStore(s => s.agentWallet.provisioned && !!s.agentWallet.address)
+  const [card, setCard] = useState(!hasWallet)
+  const onReady = useCallback(() => setCard(false), [])
+  if (card) return <><HomePage /><AgentWalletExperience asCard onReady={onReady} /></>
+  return <AgentWalletExperience />
 }

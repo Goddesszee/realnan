@@ -16,7 +16,7 @@ import { ShopPage } from './components/pages/ShopPage'
 import { SplashScreen } from './components/SplashScreen'
 import { AppShell } from './components/layout/AppShell'
 import { FramedView } from './components/layout/FramedView'
-import { AgentWalletExperience } from './components/pages/AgentWalletExperience'
+import { AgentWalletRoute } from './components/pages/AgentWalletExperience'
 import { LandingPage } from './components/pages/LandingPage'
 import { LoginPage } from './components/pages/LoginPage'
 import { OnboardingPage } from './components/pages/OnboardingPage'
@@ -369,7 +369,7 @@ export default function App() {
         {activeView === 'verify' && <VerifyIdentityPage />}
         {activeView === 'receive' && <WalletPage initialSubView="receive" />}
         {activeView === 'agent' && <AgentPage />}
-        {activeView === 'agent-wallet' && <AgentWalletExperience />}
+        {activeView === 'agent-wallet' && <AgentWalletRoute />}
         {activeView === 'trade'  && <Suspense fallback={<PageLoading />}><TradePage /></Suspense>}
         {activeView === 'bridge' && <Suspense fallback={<PageLoading />}><TradePage initialTab="bridge" /></Suspense>}
         {activeView === 'swap'   && <Suspense fallback={<PageLoading />}><TradePage initialTab="swap" /></Suspense>}
