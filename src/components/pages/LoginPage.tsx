@@ -7,17 +7,9 @@ import { CircleEmailLogin } from '../CircleEmailLogin'
 import { CircleGoogleLogin } from '../CircleGoogleLogin'
 import { GoogleAccountLogin } from '../GoogleAccountLogin'
 import { PasskeyAccountLogin } from '../PasskeyAccountLogin'
+import { AuthFrame, AuthHeading, btnPrimary, btnSecondary, textLink, F, TEXT2, TEXT3 } from '../auth/AuthFrame'
 import { AuthError, prefersPasskey, signWithNonce, walletSignIn, type AuthUser } from '../../lib/auth-client'
 import { authFromUser, restoreSession } from '../../lib/session-restore'
-
-const F     = "'DM Sans', -apple-system, sans-serif"
-const BLUE  = 'var(--nan-blue)'
-const TEXT  = 'var(--nan-text)'
-const TEXT2 = '#8A8F9E'
-const TEXT3 = '#50556A'
-const SURFACE = 'var(--nan-surface)'
-const BORDER  = 'var(--nan-bdr2)'
-const BG    = 'var(--nan-bg)'
 
 type LoginMode = 'choose' | 'google' | 'google-wallet' | 'passkey' | 'email' | 'wallet'
 
@@ -30,6 +22,7 @@ export function LoginPage() {
   const { signMessageAsync } = useSignMessage()
   const { setAuth, setActiveView, setShowWelcome } = useAppStore()
   const [mode, setMode] = useState<LoginMode>(() => (returningFromGoogleWallet() ? 'google-wallet' : 'choose'))
+  const [more, setMore] = useState(false)
   const [walletBusy, setWalletBusy] = useState(false)
   const [walletError, setWalletError] = useState('')
   const signingFor = useRef('')
@@ -64,21 +57,7 @@ export function LoginPage() {
     void restoreSession().then(enter)
   }
 
-  const wrap = (children: React.ReactNode) => (
-    <div style={{
-      minHeight: '100dvh', background: BG, fontFamily: F,
-      display: 'flex', flexDirection: 'column', alignItems: 'center',
-      overflowY: 'auto',
-      padding: 'max(env(safe-area-inset-top,0px),32px) 20px max(env(safe-area-inset-bottom,0px),32px)',
-    }}>
-      <div style={{ width: '100%', maxWidth: 380, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        {children}
-      </div>
-      <p style={{ fontSize: 11, color: TEXT3, marginTop: 24, textAlign: 'center' }}>
-        Arc · Circle USDC
-      </p>
-    </div>
-  )
+  const wrap = (children: React.ReactNode) => <AuthFrame>{children}</AuthFrame>
 
   if (mode === 'google') return wrap(<GoogleAccountLogin onBack={() => setMode('choose')} onSignedIn={onGoogleSignedIn} />)
   if (mode === 'google-wallet') return wrap(<CircleGoogleLogin onBack={() => setMode('choose')} onSuccess={enter} />)
@@ -89,16 +68,10 @@ export function LoginPage() {
     return wrap(
       <div>
         <button onClick={() => { setMode('choose'); setWalletError(''); signingFor.current = '' }}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
-            cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 28, padding: 0, fontFamily: F }}>
+          style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 20, padding: 0, fontFamily: F }}>
           <ArrowLeft size={14} /> Back
         </button>
-        <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
-          Connect your wallet
-        </h2>
-        <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22 }}>
-          Connect, then sign one free message to prove the wallet is yours.
-        </p>
+        <AuthHeading accent="wallet" sub="Connect, then sign one free message to prove the wallet is yours.">Connect your </AuthHeading>
         {walletBusy ? (
           <div style={{ textAlign: 'center', padding: '20px 0', color: TEXT2, fontSize: 14 }}>
             <Loader size={22} style={{ animation: 'nan-spin 1s linear infinite', marginBottom: 10 }} />
@@ -107,8 +80,8 @@ export function LoginPage() {
         ) : (
           <ConnectKitButton.Custom>
             {({ show }) => (
-              <button onClick={show} style={btnS(BLUE, '#fff')}>
-                <Wallet size={17} />
+              <button onClick={show} style={btnPrimary()}>
+                <Wallet size={18} />
                 <span>Connect Wallet</span>
               </button>
             )}
@@ -121,46 +94,46 @@ export function LoginPage() {
 
   const passkeyFirst = prefersPasskey()
   const googleBtn = (primary: boolean) => (
-    <button key="google" onClick={() => setMode('google')} style={primary ? btnS(BLUE, '#fff') : btnS(SURFACE, TEXT, BORDER)}>
+    <button key="google" onClick={() => setMode('google')} style={primary ? btnPrimary() : btnSecondary()}>
       <GoogleIcon />
       <span>Continue with Google</span>
     </button>
   )
   const passkeyBtn = (primary: boolean) => (
-    <button key="passkey" onClick={() => setMode('passkey')} style={primary ? btnS(BLUE, '#fff') : btnS(SURFACE, TEXT, BORDER)}>
-      <Fingerprint size={17} />
+    <button key="passkey" onClick={() => setMode('passkey')} style={primary ? btnPrimary() : btnSecondary()}>
+      <Fingerprint size={19} />
       <span>Continue with Passkey</span>
     </button>
   )
 
-  // Choose mode: Google and passkey create accounts; the older ways stay for people who already have a wallet or email login.
+  // Google and passkey create accounts; the older ways stay for people who already have a wallet or email login.
   return wrap(
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ marginBottom: 16, textAlign: 'center' }}>
-        <div style={{ fontSize: 28, fontWeight: 700, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>NAN</div>
-        <div style={{ fontSize: 13, color: TEXT2, marginTop: 6 }}>Pay with USDC on Arc</div>
+    <div>
+      <AuthHeading accent="NAN" sub="Pay anyone with USDC. Sign in or create your account in seconds.">Welcome to </AuthHeading>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {passkeyFirst ? [passkeyBtn(true), googleBtn(false)] : [googleBtn(true), passkeyBtn(false)]}
       </div>
 
-      {passkeyFirst ? [passkeyBtn(true), googleBtn(false)] : [googleBtn(true), passkeyBtn(false)]}
-
-      <p style={{ fontSize: 12, color: TEXT3, textAlign: 'center', margin: '4px 0 0', lineHeight: 1.6 }}>
-        New here? Google or a passkey creates your account. Your email is verified and tied to it.
+      <p style={{ fontSize: 13, color: TEXT3, textAlign: 'center', margin: '16px 0 0', lineHeight: 1.6 }}>
+        Your email is verified and tied to your NAN account.
       </p>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '10px 0 2px' }}>
-        <div style={{ flex: 1, height: 1, background: BORDER }} />
-        <span style={{ fontSize: 12, color: TEXT3, fontWeight: 500 }}>other ways to sign in</span>
-        <div style={{ flex: 1, height: 1, background: BORDER }} />
+      <div style={{ textAlign: 'center', marginTop: 8 }}>
+        {!more && <button onClick={() => setMore(true)} style={textLink}>Use a wallet or email instead</button>}
       </div>
-
-      <button onClick={() => setMode('wallet')} style={btnS(SURFACE, TEXT, BORDER)}>
-        <Wallet size={17} />
-        <span>Connect Wallet</span>
-      </button>
-      <button onClick={() => setMode('email')} style={btnS(SURFACE, TEXT, BORDER)}>
-        <MailIcon />
-        <span>Continue with Email</span>
-      </button>
+      {more && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
+          <button onClick={() => setMode('wallet')} style={btnSecondary()}>
+            <Wallet size={18} />
+            <span>Connect Wallet</span>
+          </button>
+          <button onClick={() => setMode('email')} style={btnSecondary()}>
+            <MailIcon />
+            <span>Continue with Email</span>
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -183,16 +156,4 @@ function MailIcon() {
       <path d="M2 7l10 7 10-7"/>
     </svg>
   )
-}
-
-function btnS(bg: string, color: string, borderColor?: string): React.CSSProperties {
-  return {
-    width: '100%', padding: '13px 20px',
-    background: bg, color,
-    border: borderColor ? `1px solid ${borderColor}` : 'none',
-    borderRadius: 12, fontSize: 15, fontWeight: 600,
-    cursor: 'pointer', fontFamily: F,
-    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
-    transition: 'opacity 0.15s', letterSpacing: '-0.01em',
-  }
 }

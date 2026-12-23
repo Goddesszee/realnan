@@ -346,7 +346,7 @@ export default function App() {
 
   // Public pages — no shell
   if (activeView === 'landing') return <><LanguageFab /><LandingPage /></>
-  if (activeView === 'login') return <><LanguageFab /><LoginPage /></>
+  if (activeView === 'login') return <LoginPage />
   if (activeView === 'onboarding') return <><LanguageFab /><OnboardingPage /></>
   if (activeView === 'name') return <><WelcomeBalloon /><NamePage /></>
   if (activeView === 'admin') return <Suspense fallback={<PageLoading />}><AdminDashboard /></Suspense>

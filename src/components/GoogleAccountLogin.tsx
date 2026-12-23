@@ -5,10 +5,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Loader } from 'lucide-react'
 import { AuthError, googleSignIn, requestNonce, type AuthUser } from '../lib/auth-client'
+import { AuthHeading, F, TEXT2 } from './auth/AuthFrame'
 
-const F = "'DM Sans', -apple-system, sans-serif"
-const TEXT = 'var(--nan-text)'
-const TEXT2 = '#8A8F9E'
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
 
 interface GsiApi {
@@ -63,7 +61,7 @@ export function GoogleAccountLogin({ onBack, onSignedIn }: Props) {
               .catch((e: unknown) => { setError(e instanceof AuthError ? e.message : 'Google sign-in failed. Please try again.'); setBusy(false) })
           },
         })
-        gsi.accounts.id.renderButton(holder.current, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 320 })
+        gsi.accounts.id.renderButton(holder.current, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, Math.max(240, holder.current.parentElement?.clientWidth ?? 320)) })
         setReady(true)
       } catch {
         if (!cancelled) setError('Could not load Google sign-in. Check your connection and try again.')
@@ -75,13 +73,10 @@ export function GoogleAccountLogin({ onBack, onSignedIn }: Props) {
   return (
     <div style={{ fontFamily: F }}>
       <button onClick={onBack}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 28, padding: 0, fontFamily: F }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 20, padding: 0, fontFamily: F }}>
         <ArrowLeft size={14} /> Back
       </button>
-      <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', margin: '0 0 6px', color: TEXT }}>Continue with Google</h2>
-      <p style={{ fontSize: 14, color: TEXT2, margin: '0 0 22px', lineHeight: 1.6 }}>
-        Your Google email becomes your NAN account. New here? We create it for you.
-      </p>
+      <AuthHeading accent="Google" sub="Your Google email becomes your NAN account. New here? We create it for you.">Continue with </AuthHeading>
       {!GOOGLE_CLIENT_ID && (
         <p style={{ fontSize: 12, color: TEXT2, lineHeight: 1.5 }}>Google sign-in is not switched on yet. Set <code>VITE_GOOGLE_CLIENT_ID</code> and redeploy.</p>
       )}
