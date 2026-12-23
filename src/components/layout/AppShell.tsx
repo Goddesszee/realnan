@@ -803,7 +803,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             { id: 'more',         label: 'Business',     Icon: Briefcase, active: BUSINESS_VIEWS.includes(activeView), onClick: () => go('more') },
             { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
             { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true) },
-          ].map(({ id, label, Icon, active, onClick }) => (
+          ].map(({ id, label, Icon, active: pageActive, onClick }) => {
+            // While the Rewards screen is open it sits on top of the page, so only its tab is lit.
+            const active = rewardsOpen ? id === 'rewards' : pageActive
+            return (
             <button
               key={id}
               onClick={() => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); onClick() }}
@@ -820,7 +823,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
               <span style={{ fontSize: 12, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
             </button>
-          ))}
+          )})}
         </div>
       </nav>
 
