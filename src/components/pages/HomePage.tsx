@@ -17,6 +17,7 @@ import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
 import { AccountsSheet } from '../home/AccountsSheet'
 import { NanNameCard } from '../home/NanNameCard'
+import { SendOptions, TopCard } from '../home/TopCard'
 import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
 import { Sheet } from '../cards/Sheet'
@@ -169,6 +170,7 @@ export function HomePage() {
   const [nameOpen, setNameOpen] = useState(false)
   const [myCodeOpen, setMyCodeOpen] = useState(false)
   const [payLinkOpen, setPayLinkOpen] = useState(false)
+  const [sendOpen, setSendOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [selectedTx, setSelectedTx] = useState<ActivityItem | null>(null)
   const [period, setPeriod] = useState<Period>('week')
@@ -333,6 +335,7 @@ export function HomePage() {
         rangeLabel={current.label}
         go={setActiveView}
         onAddMoney={addMoney}
+        onSend={() => setSendOpen(true)}
         onAddName={() => setNameOpen(true)}
         onScan={() => setScanOpen(true)}
         onMyCode={() => setMyCodeOpen(true)}
@@ -342,14 +345,23 @@ export function HomePage() {
       />
 
       {scanOpen && (
-        <QRScanModal
-          onClose={() => setScanOpen(false)}
-          onScan={to => {
-            setScanOpen(false)
-            try { localStorage.setItem('nan_send_prefill', JSON.stringify({ to, amount: '', note: '', currency: 'USDC' })) } catch { /* ignore */ }
-            setActiveView('send')
-          }}
-        />
+        <TopCard C={C} title="Scan to pay" onClose={() => setScanOpen(false)}>
+          <QRScanModal
+            embedded
+            onClose={() => setScanOpen(false)}
+            onScan={to => {
+              setScanOpen(false)
+              try { localStorage.setItem('nan_send_prefill', JSON.stringify({ to, amount: '', note: '', currency: 'USDC' })) } catch { /* ignore */ }
+              setActiveView('send')
+            }}
+          />
+        </TopCard>
+      )}
+
+      {sendOpen && (
+        <TopCard C={C} title="Transfer" onClose={() => setSendOpen(false)}>
+          <SendOptions C={C} onGo={view => { setSendOpen(false); setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />
+        </TopCard>
       )}
 
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
@@ -365,28 +377,22 @@ export function HomePage() {
         <TxDetailSheet C={C} item={selectedTx} fmt={fmtTx} ownAddress={address} onClose={() => setSelectedTx(null)} />
       )}
 
-      {addMoneyOpen && (
+      {addMoneyOpen && !addBank && (
+        <TopCard C={C} title="Top up" onClose={() => setAddMoneyOpen(false)}>
+          <AddMoneyOptions C={C} address={address} bankAvailable onBank={() => setAddBank(true)} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
+        </TopCard>
+      )}
+
+      {addMoneyOpen && addBank && (
         <AddMoneyPage
           C={C}
-          title={addBank ? 'Bank transfer' : 'Add money'}
-          subtitle={addBank ? 'Choose the currency you will send' : 'Choose how to add funds'}
-          onClose={() => (addBank ? setAddBank(false) : setAddMoneyOpen(false))}
+          title="Bank transfer"
+          subtitle="Choose the currency you will send"
+          onClose={() => setAddBank(false)}
         >
-          {addBank ? (
-            <>
-              <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
-                <BankAccountsList C={C} byCode={banks} onChanged={prox.reload} verified={prox.verified} onOpen={code => setAcctDetail(code)} />
-              </div>
-            </>
-          ) : (
-            <AddMoneyOptions
-              C={C}
-              address={address}
-              bankAvailable
-              onBank={() => setAddBank(true)}
-              onGo={view => { setAddMoneyOpen(false); setActiveView(view) }}
-            />
-          )}
+          <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
+            <BankAccountsList C={C} byCode={banks} onChanged={prox.reload} verified={prox.verified} onOpen={code => setAcctDetail(code)} />
+          </div>
         </AddMoneyPage>
       )}
 

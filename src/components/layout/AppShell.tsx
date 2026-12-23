@@ -790,7 +790,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {activeView === 'agent' ? children : <div key={activeView} className="nan-view-in" style={{ display: 'contents' }}>{children}</div>}
       </main>
 
-      {/* Mobile bottom nav: compact, five items. */}
+      {/* Mobile bottom nav: four items. The current one is dark, the rest grey. */}
       <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{
         flexShrink: 0, zIndex: 100, background: C.surf, borderTop: `1px solid ${C.bdr}`,
       }}>
@@ -800,7 +800,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'), onClick: () => go('cards') },
             { id: 'more',         label: 'Business',     Icon: Briefcase, active: BUSINESS_VIEWS.includes(activeView), onClick: () => go('more') },
             { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
-            { id: 'me',           label: 'Me',           Icon: User,     active: navActive('profile'),      onClick: () => go('profile') },
           ].map(({ id, label, Icon, active, onClick }) => (
             <button
               key={id}
@@ -809,17 +808,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-current={active ? 'page' : undefined}
               className="nan-home-hit"
               style={{
-                flex: 1, minWidth: 0, height: 54, minHeight: 0, padding: 0,
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
+                flex: 1, minWidth: 0, height: 58, minHeight: 0, padding: 0,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
                 border: 'none', background: 'transparent', fontFamily: F,
-                color: active ? C.blue : C.t2,
+                color: active ? C.text : C.t3,
               }}
             >
-              {/* Every tab uses the same selected look: the current one gets a soft pill behind its icon. */}
-              <span aria-hidden="true" style={{ width: 46, height: 28, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? C.blueDim : 'transparent', transition: 'background .15s' }}>
-                <Icon size={21} strokeWidth={active ? 2.3 : 1.8} />
-              </span>
-              <span style={{ fontSize: 10.5, fontWeight: active ? 700 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
+              <Icon size={24} strokeWidth={active ? 2.3 : 1.8} aria-hidden="true" />
+              <span style={{ fontSize: 12, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
             </button>
           ))}
         </div>

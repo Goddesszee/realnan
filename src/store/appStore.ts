@@ -146,6 +146,8 @@ export interface AgentMessage {
   serviceSource?: string
   nanAction?: Record<string, unknown>
   marketplaceServices?: import('../lib/api').MarketplaceServiceCard[]
+  /** A picture, document or voice note the person sent in the chat. The link only lives until the page reloads. */
+  attachment?: { kind: 'image' | 'document' | 'voice'; name: string; url: string; size?: number; seconds?: number }
 }
 
 export interface OnboardingState {
@@ -1013,7 +1015,7 @@ export const useAppStore = create<AppState>()(
         notifications: s.notifications.slice(0, 50),
         agentPermissions: s.agentPermissions,
         agentDailyUsed: s.agentDailyUsed,
-        agentMessages: s.agentMessages,
+        agentMessages: s.agentMessages.map(m => (m.attachment ? { ...m, attachment: { ...m.attachment, url: '' } } : m)),
         agentExecutionLog: s.agentExecutionLog,
         activity: s.activity,
         favorites: s.favorites,

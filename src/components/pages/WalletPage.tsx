@@ -59,7 +59,7 @@ function parseScanned(raw: string): string {
   return handle && /^@/.test(text) ? `@${handle.toLowerCase()}` : ''
 }
 
-export function QRScanModal({ onScan, onClose }: { onScan: (addr: string) => void; onClose: () => void }) {
+export function QRScanModal({ onScan, onClose, embedded }: { onScan: (addr: string) => void; onClose: () => void; /** Only the camera view, to sit inside a card that has its own title and close button. */ embedded?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [err, setErr] = useState('')
   const [hint, setHint] = useState('Point camera at a wallet QR code')
@@ -139,14 +139,7 @@ export function QRScanModal({ onScan, onClose }: { onScan: (addr: string) => voi
     return () => { active = false; stopStream() }
   }, [finish, stopStream])
 
-  return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: '100%', maxWidth: 360, padding: '0 20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <span style={{ color: '#fff', fontSize: 16, fontWeight: 600 }}>Scan QR code</span>
-          <button type="button" onClick={() => { stopStream(); onClose() }} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: 8 }}><X size={22} /></button>
-        </div>
-        {err ? (
+  const scanner = err ? (
           <div style={{ color: '#F87171', fontSize: 13, textAlign: 'center', padding: '40px 0', lineHeight: 1.5 }}>{err}</div>
         ) : (
           <div style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', background: '#000', aspectRatio: '1' }}>
@@ -162,7 +155,17 @@ export function QRScanModal({ onScan, onClose }: { onScan: (addr: string) => voi
             ))}
             <div style={{ position: 'absolute', bottom: 12, left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>{hint}</div>
           </div>
-        )}
+        )
+  if (embedded) return <div>{scanner}</div>
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: '100%', maxWidth: 360, padding: '0 20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <span style={{ color: '#fff', fontSize: 16, fontWeight: 600 }}>Scan QR code</span>
+          <button type="button" onClick={() => { stopStream(); onClose() }} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: 8 }}><X size={22} /></button>
+        </div>
+        {scanner}
         <button type="button" onClick={() => { stopStream(); onClose() }} style={{ width: '100%', marginTop: 16, padding: '12px 0', borderRadius: 12, background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
       </div>
     </div>

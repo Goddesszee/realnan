@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { AtSign, Check, Copy, Share2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
-import { Sheet } from '../cards/Sheet'
+import { TopCard } from './TopCard'
 import { shareLink } from '../../lib/share-sheet'
 import { F, ellipsis } from './shared'
 
@@ -29,7 +29,7 @@ export function NanNameCard({ C, nanHandle, onClose, onClaim }: { C: NanTheme; n
   const pill = { flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: 'none', fontFamily: F, fontSize: 13.5, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 } as const
 
   return (
-    <Sheet title="Nαn name" onClose={onClose} zIndex={1100}>
+    <TopCard C={C} title="Nαn name" onClose={onClose}>
       <div style={{ fontFamily: F }}>
         <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, padding: '20px 18px 18px', color: '#fff', background: 'linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)' }}>
           <span aria-hidden style={{ position: 'absolute', top: -70, right: -60, width: 200, height: 200, background: 'rgba(255,255,255,0.06)', transform: 'rotate(45deg)', borderRadius: 20 }} />
@@ -58,6 +58,6 @@ export function NanNameCard({ C, nanHandle, onClose, onClaim }: { C: NanTheme; n
           )}
         </div>
       </div>
-    </Sheet>
+    </TopCard>
   )
 }

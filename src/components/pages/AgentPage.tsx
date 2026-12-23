@@ -1,11 +1,11 @@
 /* eslint-disable react/purity */
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
-  Send, Trash2, Coins, Loader2, } from 'lucide-react'
+  Send, Trash2, Coins, Loader2, Mic, Paperclip, Image as ImageIcon, } from 'lucide-react'
+import { toast } from 'sonner'
+import { useNanTheme } from '../../hooks/useNanTheme'
 import { BotAvatar } from '../agent/BotAvatar'
 import { AgentRobot } from './AgentRobot'
-import { AgentWelcomeHero } from '../agent/AgentWelcomeHero'
-import { buildNewUserWelcome, buildReturningGreeting } from '../../lib/agent-greeting'
 import { useWriteContract, useAccount, useSwitchChain } from 'wagmi'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
@@ -50,15 +50,13 @@ const BLACK   = TEXT
 const SURFACE = SURF
 const BORDER  = BDR
 
-/** The chat panel keeps its own deep navy palette, so it reads like a messaging app whatever the app theme is. */
-const CHAT_VARS = {
-  '--nan-bg': '#060B22', '--nan-surface': '#141C3D', '--nan-surface2': '#1B2549', '--nan-surface-2': '#1B2549', '--nan-surface3': '#243061', '--nan-surface-3': '#243061',
-  '--nan-bdr': 'rgba(255,255,255,0.08)', '--nan-bdr2': 'rgba(255,255,255,0.14)', '--nan-border': 'rgba(255,255,255,0.08)', '--nan-border-2': 'rgba(255,255,255,0.14)',
-  '--nan-text': '#F2F5FF', '--nan-text2': '#AAB3CC', '--nan-text-2': '#AAB3CC', '--nan-text3': '#8089A6', '--nan-text-3': '#8089A6',
-} as React.CSSProperties
-const CHAT_BG = '#060B22'
-/** Faint line drawings (coins, arrows, stars, cards) tiled behind the messages. */
-const CHAT_DOODLE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180' fill='none' stroke='white' stroke-opacity='0.07' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='26' cy='28' r='10'/%3E%3Cpath d='M26 23v10M22 26h6a2 2 0 010 4h-6'/%3E%3Cpath d='M104 20l16 0 0 16M120 20l-18 18'/%3E%3Cpath d='M150 62l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'/%3E%3Crect x='18' y='92' width='30' height='20' rx='4'/%3E%3Cpath d='M18 99h30'/%3E%3Cpath d='M88 104v14M81 111h14'/%3E%3Cpath d='M120 128h26a4 4 0 014 4v10a4 4 0 01-4 4h-14l-8 6v-6h-4a4 4 0 01-4-4v-10a4 4 0 014-4z'/%3E%3Ccircle cx='64' cy='154' r='8'/%3E%3Cpath d='M28 156l8-8M30 148h6v6'/%3E%3Cpath d='M140 24c4 0 4 6 0 6'/%3E%3C/svg%3E")`
+/** Faint currency signs tiled behind the messages, in a tint that suits the light or dark theme. */
+function currencyPattern(dark: boolean): string {
+  const fill = dark ? 'rgba(255,255,255,0.06)' : 'rgba(11,79,224,0.07)'
+  const t = (x: number, y: number, r: number, ch: string, size = 26) => `<text x='${x}' y='${y}' font-size='${size}' transform='rotate(${r} ${x} ${y})'>${ch}</text>`
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='${fill}' font-family='DM Sans, Arial, sans-serif' font-weight='600'>${t(24, 44, -12, '$')}${t(116, 34, 10, '€', 24)}${t(180, 96, -8, '£')}${t(70, 118, 14, '₦', 24)}${t(150, 168, -10, '¥', 24)}${t(28, 196, 8, '₿', 24)}${t(104, 206, -6, '$', 20)}${t(196, 30, 6, '¢', 18)}</svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}
 
 const X402_PRICE = '0.001'
 const USDC_TRANSFER_ABI = [{
@@ -135,7 +133,6 @@ export function AgentPage() {
       minHeight: 0,
       overflow: 'hidden',
       position: 'relative',
-      ...(tab === 'chat' ? { ...CHAT_VARS, background: CHAT_BG, color: TEXT } : {}),
     }}>
 
       {/* ── Conversation header ── */}
@@ -145,8 +142,8 @@ export function AgentPage() {
         alignItems: 'center',
         gap: 10,
         padding: '8px 12px',
-        borderBottom: tab === 'chat' ? 'none' : `1px solid ${BDR}`,
-        background: tab === 'chat' ? '#0A1230' : SURF,
+        borderBottom: `1px solid ${BDR}`,
+        background: SURF,
         position: 'relative',
         zIndex: 10,
       }}>
@@ -246,8 +243,9 @@ export function AgentPage() {
 
 /** Nαn AI waves hello and waits to be tapped. Tapping the robot opens the chat. */
 function AgentIntro({ onWake }: { onWake: () => void }) {
+  const C = useNanTheme()
   return (
-    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: '24px 24px 56px', textAlign: 'center', fontFamily: F, backgroundColor: CHAT_BG, backgroundImage: CHAT_DOODLE }}>
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: '24px 24px 56px', textAlign: 'center', fontFamily: F, backgroundColor: C.bg, backgroundImage: currencyPattern(C.isDark) }}>
       <style>{`
         @keyframes nan-intro-pulse { 0% { transform: scale(0.9); opacity: 0.55 } 100% { transform: scale(1.35); opacity: 0 } }
         @keyframes nan-intro-pop { 0% { transform: translateY(8px) scale(0.96); opacity: 0 } 100% { transform: none; opacity: 1 } }
@@ -268,6 +266,7 @@ function AgentIntro({ onWake }: { onWake: () => void }) {
 }
 
 function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string) => void }) {
+  const C = useNanTheme()
   const {
     agentMessages, addAgentMessage, agentPermissions, agentDailyUsed,
     approveAgentPurchase, rejectAgentPurchase, clearAgentMessages,
@@ -320,40 +319,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
   const [input, setInput] = useState(() => peekAgentPrefill())
   useEffect(() => { clearAgentPrefill() }, [])
 
-  // ── Welcome: the robot greets first-timers with a card and returning users once per visit ──
-  const identity = (auth?.circleWalletAddress ?? auth?.walletAddress ?? address ?? 'guest').toLowerCase()
-  const seenKey = `nan_agent_seen_${identity}`
-  const [isNewUser] = useState(() => {
-    if (useAppStore.getState().agentMessages.some(m => m.role === 'user')) return false
-    try { return !localStorage.getItem(seenKey) } catch { return false }
-  })
-  useEffect(() => {
-    if (isNewUser) return
-    const greetedKey = 'nan_agent_greeted'
-    try {
-      if (sessionStorage.getItem(greetedKey)) return
-      sessionStorage.setItem(greetedKey, '1')
-      localStorage.setItem(seenKey, '1')
-    } catch { return }
-    const st = useAppStore.getState()
-    const lastWelcome = [...st.agentMessages].reverse().find(m => m.role === 'agent' && m.content.startsWith('Welcome back'))
-    if (lastWelcome && Date.now() - new Date(lastWelcome.timestamp).getTime() < 30 * 60_000) return
-    addAgentMessage({
-      role: 'agent',
-      action: 'info',
-      content: buildReturningGreeting({
-        name: st.profile.displayName || st.nanHandle || undefined,
-        hour: new Date().getHours(),
-        mainBalance: parseFloat(st.mainWalletBalance || '0'),
-        agentProvisioned: st.agentWallet.provisioned,
-        agentBalance: parseFloat(st.agentWallet.balance_usdc || '0'),
-      }),
-    })
-  // Runs once when the chat opens.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  const showWelcomeHero = isNewUser && !agentMessages.some(m => m.role === 'user')
-  const newUserWelcome = buildNewUserWelcome(useAppStore.getState().profile.displayName || useAppStore.getState().nanHandle || undefined)
+  // The chat opens empty: the robot's wave on the way in is the only greeting.
   const [typing, setTyping] = useState(false)
   const [_loadingMessage, setLoadingMessage] = useState('Let me check on that...')
   const [x402Paying, setX402Paying] = useState(false)
@@ -730,7 +696,6 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       if (!paid) { addAgentMessage({ role:'agent', content:'Payment of 0.001 USDC required. Approve in your wallet.', action:'info' }); return }
     }
     addAgentMessage({ role:'user', content:text })
-    try { localStorage.setItem(seenKey, '1') } catch { /* storage blocked */ }
     scrollToBottom()
 
     // Choose a contextual loading message
@@ -1085,15 +1050,66 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
     }
   }
 
-  const QUICK = [
-    "What's my balance?",
-    'Show my recent transactions',
-    'Show my recurring payments',
-    'Bridge 10 USDC to Base',
-    'Set my daily spending limit to 50 USDC',
-    'Create a payment request for 25 USDC',
-    'Enable the Nαn Agent',
-  ]
+  // ── Pictures, documents and voice notes ──
+  const imageInput = useRef<HTMLInputElement>(null)
+  const docInput = useRef<HTMLInputElement>(null)
+  const [recording, setRecording] = useState<number | null>(null)
+  const recRef = useRef<{ mr: MediaRecorder; stream: MediaStream; chunks: Blob[]; timer: ReturnType<typeof setInterval>; cancel: boolean; start: number } | null>(null)
+
+  const sendFiles = (files: FileList | null, kind: 'image' | 'document') => {
+    if (!files?.length) return
+    let sent = 0
+    for (const f of Array.from(files)) {
+      if (f.size > 10 * 1024 * 1024) { toast.error(`${f.name} is larger than 10 MB`); continue }
+      addAgentMessage({ role: 'user', content: '', attachment: { kind, name: f.name, url: URL.createObjectURL(f), size: f.size } })
+      sent++
+    }
+    if (sent) {
+      addAgentMessage({ role: 'agent', content: `I received ${sent === 1 ? 'your file' : `${sent} files`}. I can only read text messages for now, so tell me what you need help with.`, action: 'info' })
+      scrollToBottom()
+    }
+  }
+
+  const stopRecording = (cancel: boolean) => {
+    const st = recRef.current
+    if (!st) return
+    st.cancel = cancel
+    if (st.mr.state !== 'inactive') st.mr.stop()
+  }
+  useEffect(() => () => { const st = recRef.current; if (st) { st.cancel = true; if (st.mr.state !== 'inactive') st.mr.stop() } }, [])
+
+  const startRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { toast.error('Voice notes are not available in this browser'); return }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mr = new MediaRecorder(stream)
+      const chunks: Blob[] = []
+      const start = Date.now()
+      const st = {
+        mr, stream, chunks, cancel: false, start,
+        timer: setInterval(() => { const secs = Math.floor((Date.now() - start) / 1000); setRecording(secs); if (secs >= 180) stopRecording(false) }, 500),
+      }
+      mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data) }
+      mr.onstop = () => {
+        clearInterval(st.timer)
+        stream.getTracks().forEach(t => t.stop())
+        recRef.current = null
+        setRecording(null)
+        if (st.cancel || !chunks.length) return
+        const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' })
+        addAgentMessage({ role: 'user', content: '', attachment: { kind: 'voice', name: 'Voice note', url: URL.createObjectURL(blob), seconds: Math.max(1, Math.round((Date.now() - start) / 1000)) } })
+        addAgentMessage({ role: 'agent', content: 'I got your voice note. I cannot listen to audio yet, so please type what you need.', action: 'info' })
+        scrollToBottom()
+      }
+      recRef.current = st
+      mr.start()
+      setRecording(0)
+    } catch {
+      toast.error('Allow microphone access to send a voice note')
+    }
+  }
+  const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`
+
 
   return (
     /* Full-height flex column — fills whatever AgentPage gives it */
@@ -1122,26 +1138,13 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           flexDirection: 'column',
           gap: 6,
           padding: '10px 12px 6px',
-          backgroundColor: CHAT_BG,
-          backgroundImage: CHAT_DOODLE,
+          backgroundColor: C.bg,
+          backgroundImage: currencyPattern(C.isDark),
           scrollbarWidth: 'none',
           WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'],
           msOverflowStyle: 'none',
         }}
       >
-        {showWelcomeHero && <AgentWelcomeHero title={newUserWelcome.title} body={newUserWelcome.body} />}
-
-        {/* Quick-action chips — only shown when conversation is fresh */}
-        {agentMessages.length <= 2 && (
-          <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginBottom:4 }}>
-            {QUICK.map(p => (
-              <button key={p} onClick={() => setInput(p)} style={{ fontSize:11, fontWeight:500, padding:'6px 10px', background:SURFACE, border:`1px solid ${BORDER}`, borderRadius:20, cursor:'pointer', color:TEXT2, fontFamily:F }}>
-                {p}
-              </button>
-            ))}
-          </div>
-        )}
-
         {agentMessages.map(msg => (
           <MsgBubble
             key={msg.id}
@@ -1289,68 +1292,69 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         </button>
       )}
 
-      {/* ── Composer: a pill for the message and a round send button ── */}
+      {/* ── Composer: a pill for the message, picture and document buttons, and one round button (send, or record a voice note) ── */}
+      <input ref={imageInput} type="file" accept="image/*" multiple hidden onChange={e => { sendFiles(e.target.files, 'image'); e.target.value = '' }} />
+      <input ref={docInput} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.ppt,.pptx" multiple hidden onChange={e => { sendFiles(e.target.files, 'document'); e.target.value = '' }} />
       <div style={{
         flexShrink: 0,
         display: 'flex',
         alignItems: 'center',
         gap: 8,
         padding: '8px 10px 10px',
-        background: CHAT_BG,
+        background: C.bg,
       }}>
         <div style={{
           flex: 1, minWidth: 0,
-          display: 'flex', alignItems: 'center', gap: 6,
-          background: SURF,
+          display: 'flex', alignItems: 'center', gap: 2,
+          background: SURF2,
           borderRadius: 26,
-          padding: '0 8px 0 18px',
+          padding: '0 6px 0 16px',
           height: 48,
         }}>
-          <input
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }}
-            placeholder="Message"
-            aria-label="Message Nαn AI"
-            style={{
-              flex: 1,
-              border: 'none',
-              outline: 'none',
-              boxShadow: 'none',
-              WebkitAppearance: 'none',
-              WebkitTapHighlightColor: 'transparent',
-              background: 'transparent',
-              fontFamily: F, fontSize: 15, color: BLACK,
-              minWidth: 0,
-            }}
-          />
-          {x402Paying && <Loader2 size={13} color={TEXT3} style={{ flexShrink:0, animation:'spin 1s linear infinite' }} />}
-          <button
-            onClick={() => { if (window.confirm('Clear this chat? Your messages with Nαn AI will be removed.')) clearAgentMessages() }}
-            aria-label="Clear chat"
-            title="Clear chat"
-            style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}
-          >
-            <Trash2 size={18} color={TEXT2} />
-          </button>
+          {recording !== null ? (
+            <>
+              <span aria-hidden style={{ width: 9, height: 9, borderRadius: '50%', background: '#DC2626', flexShrink: 0, marginRight: 8 }} />
+              <span style={{ flex: 1, fontSize: 14.5, color: BLACK, fontVariantNumeric: 'tabular-nums' }}>Recording {mmss(recording)}</span>
+              <button onClick={() => stopRecording(true)} aria-label="Cancel voice note" style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+                <Trash2 size={19} color={TEXT2} />
+              </button>
+            </>
+          ) : (
+            <>
+              <input
+                className="nan-bare-input"
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }}
+                placeholder="Message"
+                aria-label="Message Nαn AI"
+                style={{ flex: 1, minWidth: 0, height: 44, padding: 0, fontFamily: F, fontSize: 15, color: BLACK }}
+              />
+              {x402Paying && <Loader2 size={13} color={TEXT3} style={{ flexShrink: 0, animation: 'spin 1s linear infinite' }} />}
+              <button onClick={() => docInput.current?.click()} aria-label="Attach a document" title="Document" style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flexShrink: 0 }}>
+                <Paperclip size={20} color={TEXT2} />
+              </button>
+              <button onClick={() => imageInput.current?.click()} aria-label="Send a picture" title="Picture" style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flexShrink: 0 }}>
+                <ImageIcon size={20} color={TEXT2} />
+              </button>
+              <button onClick={() => { if (window.confirm('Clear this chat? Your messages with Nαn AI will be removed.')) clearAgentMessages() }} aria-label="Clear chat" title="Clear chat" style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flexShrink: 0 }}>
+                <Trash2 size={18} color={TEXT3} />
+              </button>
+            </>
+          )}
         </div>
 
-        <button
-          onClick={() => void send()}
-          disabled={!input.trim() || typing || x402Paying}
-          aria-label="Send"
-          style={{
-            width: 48, height: 48, borderRadius: '50%',
-            background: input.trim() && !typing && !x402Paying ? BLUE : SURF2,
-            border: 'none',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: input.trim() && !typing ? 'pointer' : 'default',
-            flexShrink: 0,
-            transition: 'background 0.15s',
-          }}
-        >
-          <Send size={20} color={input.trim() && !typing && !x402Paying ? '#fff' : TEXT3} style={{ marginLeft: 2 }} />
-        </button>
+        {recording !== null || !input.trim() ? (
+          <button onClick={() => (recording !== null ? stopRecording(false) : void startRecording())} aria-label={recording !== null ? 'Send voice note' : 'Record a voice note'}
+            style={{ width: 48, height: 48, borderRadius: '50%', background: BLUE, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+            {recording !== null ? <Send size={20} color="#fff" style={{ marginLeft: 2 }} /> : <Mic size={21} color="#fff" />}
+          </button>
+        ) : (
+          <button onClick={() => void send()} disabled={typing || x402Paying} aria-label="Send"
+            style={{ width: 48, height: 48, borderRadius: '50%', background: BLUE, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+            <Send size={20} color="#fff" style={{ marginLeft: 2 }} />
+          </button>
+        )}
       </div>
     </div>
   )

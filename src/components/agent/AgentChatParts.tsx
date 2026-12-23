@@ -3,7 +3,7 @@ import React, { useState, useEffect, } from 'react'
 import { BotAvatar } from './BotAvatar'
 import { extractBalances } from '../../lib/balance-text'
 import {
-  Check, CheckCheck, Zap, Shield,
+  Check, CheckCheck, FileText, Mic, Zap, Shield,
   Coins, Loader2, AlertTriangle, CheckCircle2,
   Clock, Sparkles, Network, Activity,
   } from 'lucide-react'
@@ -630,6 +630,28 @@ export function sanitiseContent(text: string): string {
 /** "7:18 PM" for the little time under a chat message. */
 const timeOf = (d: Date | string | number) => new Date(d).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
 
+/** What was sent: a picture, a document, or a voice note. */
+function AttachmentBody({ a }: { a: NonNullable<AgentMessage['attachment']> }) {
+  const [broken, setBroken] = useState(false)
+  const kb = a.size ? (a.size >= 1048576 ? `${(a.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(a.size / 1024))} KB`) : ''
+  if (a.kind === 'image' && a.url && !broken) {
+    return <img src={a.url} alt={a.name} onError={() => setBroken(true)} style={{ display: 'block', width: '100%', maxWidth: 240, maxHeight: 280, objectFit: 'cover', borderRadius: 12 }} />
+  }
+  if (a.kind === 'voice' && a.url) {
+    return <audio controls src={a.url} aria-label="Voice note" style={{ display: 'block', width: 220, maxWidth: '100%', height: 36 }} />
+  }
+  const Icon = a.kind === 'voice' ? Mic : FileText
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 160 }}>
+      <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} /></span>
+      <span style={{ minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 170 }}>{a.name}</span>
+        <span style={{ display: 'block', fontSize: 12, opacity: 0.8 }}>{a.kind === 'voice' && a.seconds ? `${Math.floor(a.seconds / 60)}:${String(a.seconds % 60).padStart(2, '0')}` : kb}</span>
+      </span>
+    </div>
+  )
+}
+
 export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectService }: {
   msg: AgentMessage
   onApprove: (id: string) => void
@@ -647,6 +669,7 @@ export function MsgBubble({ msg, onApprove, onReject, onUseService, onInspectSer
         padding:'8px 12px 6px', maxWidth:'82%', lineHeight:1.5,
         wordBreak:'break-word',
       }}>
+        {msg.attachment && <AttachmentBody a={msg.attachment} />}
         {msg.content}
         <span style={{ float:'right', margin:'8px 0 -2px 12px', display:'inline-flex', alignItems:'center', gap:3, fontSize:11, color:'rgba(255,255,255,0.78)' }}>
           {timeOf(msg.timestamp)}<CheckCheck size={15} color="#9ADBFF" aria-label="Sent" />

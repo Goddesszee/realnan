@@ -34,6 +34,8 @@ interface Props {
   rangeLabel: string
   go: (view: string) => void
   onAddMoney: () => void
+  /** Opens the card with the ways to send money. */
+  onSend: () => void
   onAddName: () => void
   onScan: () => void
   onMyCode: () => void
@@ -120,7 +122,7 @@ export function HomeCalm(p: Props) {
       <div style={{ position: 'relative', flex: 1, marginTop: -26, background: sheet, borderRadius: '30px 30px 0 0', padding: '18px 16px 16px' }}>
         {!p.hideActions && (
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
-            <Pill Icon={ArrowRight} label="Transfer" onClick={() => p.go('send')} />
+            <Pill Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
             <Pill Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
             <Pill Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />
           </div>
