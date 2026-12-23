@@ -42,10 +42,12 @@ interface OtpTokens   { deviceToken: string; deviceEncryptionKey: string; otpTok
 
 interface Props {
   onBack?: () => void
+  /** An email already typed on the sign-in card, so it is not asked for twice. */
+  initialEmail?: string
   onSuccess: (walletAddress: string, userToken: string, email: string, encryptionKey?: string) => void
 }
 
-export function CircleEmailLogin({ onBack, onSuccess }: Props) {
+export function CircleEmailLogin({ onBack, onSuccess, initialEmail }: Props) {
   const { setAuth, profile } = useAppStore()
 
   // Refs — never cause re-renders, safe to use inside SDK callbacks
@@ -53,6 +55,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
   const loginResultRef  = useRef<LoginResult | null>(null)
   const otpTokensRef    = useRef<OtpTokens | null>(null)
   const emailRef        = useRef('')
+  const sendRef         = useRef<() => Promise<void>>()
   const encKeyRef       = useRef<string | undefined>()
   const onSuccessRef    = useRef(onSuccess)
   const setAuthRef      = useRef(setAuth)
@@ -64,7 +67,7 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
   useEffect(() => { onSuccessRef.current = onSuccess }, [onSuccess])
   useEffect(() => { setAuthRef.current   = setAuth   }, [setAuth])
 
-  const [email,     setEmail]     = useState('')
+  const [email,     setEmail]     = useState(initialEmail ?? '')
   const [step,      setStep]      = useState<Step>('email')
   const [error,     setError]     = useState('')
   const [loading,   setLoading]   = useState(false)
@@ -217,7 +220,8 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
     sdkRef.current = sdk
 
     // Eagerly establish device session per Circle docs
-    void sdk.getDeviceId()
+    // An email typed on the sign-in card: ask Circle to send the code straight away.
+    void sdk.getDeviceId().then(() => { if (initialEmail && /.+@.+\..+/.test(initialEmail)) void sendRef.current?.() }).catch(() => undefined)
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []) // STABLE empty deps — SDK never recreated
@@ -266,6 +270,8 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       setLoading(false)
     }
   }
+
+  sendRef.current = sendOtp
 
   // ── Step 2: open Circle OTP popup ────────────────────────────────────────
   const stopTrace = () => {

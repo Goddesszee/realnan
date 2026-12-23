@@ -8,11 +8,18 @@ import { Wordmark } from '../Wordmark'
 
 export const F = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
 export const BLUE = 'var(--nan-blue)'
-export const TEXT = 'var(--nan-text)'
-export const TEXT2 = 'var(--nan-text2)'
-export const TEXT3 = 'var(--nan-text3)'
-export const SURFACE = 'var(--nan-surface)'
-export const BORDER = 'var(--nan-bdr2)'
+// The sign-in card is always light with the Nαn blue, the same as the landing page, whatever theme the app is in.
+export const TEXT = '#1A1A2E'
+export const TEXT2 = '#5B6475'
+export const TEXT3 = '#8A92A3'
+export const SURFACE = '#FFFFFF'
+export const BORDER = '#D9DEE8'
+
+/** Re-points the app's colour variables to the light set, so the Circle email and Google screens inside the card match it. */
+const LIGHT_VARS = {
+  '--nan-text': TEXT, '--nan-text2': TEXT2, '--nan-text3': TEXT3, '--nan-surface': SURFACE, '--nan-surface2': '#F3F5FA',
+  '--nan-bg': '#F7F8FC', '--nan-bdr': '#E6EAF1', '--nan-bdr2': BORDER, '--nan-border': '#E6EAF1', '--nan-border-2': BORDER,
+} as React.CSSProperties
 
 /** The same blue tile and white mark the landing page uses. */
 export function LogoMark({ size = 40 }: { size?: number }) {
@@ -27,14 +34,14 @@ export function LogoMark({ size = 40 }: { size?: number }) {
 }
 
 export const btnPrimary = (busy = false): React.CSSProperties => ({
-  width: '100%', height: 52, background: BLUE, color: '#fff', border: 'none', borderRadius: 16,
+  width: '100%', height: 52, background: BLUE, color: '#fff', border: 'none', borderRadius: 14,
   fontSize: 16, fontWeight: 700, fontFamily: F, letterSpacing: '-0.01em', cursor: busy ? 'not-allowed' : 'pointer',
   opacity: busy ? 0.65 : 1, boxShadow: '0 6px 24px rgba(11,79,224,0.35)',
   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
 })
 
 export const btnSecondary = (busy = false): React.CSSProperties => ({
-  width: '100%', height: 52, background: SURFACE, color: TEXT, border: `1px solid ${BORDER}`, borderRadius: 16,
+  width: '100%', height: 52, background: SURFACE, color: TEXT, border: `1px solid ${BORDER}`, borderRadius: 14,
   fontSize: 16, fontWeight: 600, fontFamily: F, letterSpacing: '-0.01em', cursor: busy ? 'not-allowed' : 'pointer',
   opacity: busy ? 0.65 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
 })
@@ -44,7 +51,7 @@ export const textLink: React.CSSProperties = {
 }
 
 export const inputStyle: React.CSSProperties = {
-  width: '100%', height: 52, padding: '0 16px', borderRadius: 16, border: `1px solid ${BORDER}`, background: SURFACE,
+  width: '100%', height: 52, padding: '0 16px', borderRadius: 14, border: `1px solid ${BORDER}`, background: SURFACE,
   color: TEXT, fontSize: 16, fontFamily: F, boxSizing: 'border-box', outline: 'none',
 }
 
@@ -64,8 +71,9 @@ export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNod
 export function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
     <div style={{
+      ...LIGHT_VARS,
       minHeight: '100dvh', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center',
-      background: 'linear-gradient(180deg, var(--nan-bg) 0%, var(--nan-blue-dim) 100%)',
+      background: 'linear-gradient(180deg, #F7F8FC 0%, #E8EFFF 100%)', colorScheme: 'light',
       padding: 'max(env(safe-area-inset-top,0px),16px) 20px max(env(safe-area-inset-bottom,0px),20px)', boxSizing: 'border-box',
     }}>
       <div style={{ width: '100%', maxWidth: 420, display: 'flex', justifyContent: 'flex-end' }}>
@@ -76,8 +84,8 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
       </div>
       <div style={{ width: '100%', maxWidth: 420, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '16px 0 24px' }}>
         <div style={{
-          background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 28, padding: '28px 22px 24px',
-          boxShadow: '0 24px 60px rgba(11,79,224,0.10), 0 2px 8px rgba(9,11,16,0.04)',
+          background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 24, padding: '28px 22px 22px',
+          boxShadow: '0 24px 60px rgba(11,79,224,0.12), 0 2px 8px rgba(9,11,16,0.05)',
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginBottom: 20 }}>
             <LogoMark size={56} />
