@@ -16,7 +16,7 @@ import { MyCodeSheet } from '../home/MyCodeSheet'
 import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
 import { AccountsSheet } from '../home/AccountsSheet'
-import { PayLinkCard } from '../home/PayLinkCard'
+import { NanNameCard } from '../home/NanNameCard'
 import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
 import { Sheet } from '../cards/Sheet'
@@ -317,7 +317,7 @@ export function HomePage() {
         onAddName={() => setNameOpen(true)}
         onScan={() => setScanOpen(true)}
         onMyCode={() => setMyCodeOpen(true)}
-        onNanName={() => nanHandle ? setPayLinkOpen(true) : setActiveView('nan-name')}
+        onNanName={() => setPayLinkOpen(true)}
         onSeeAll={() => setHistoryOpen(true)}
         onSelectTx={setSelectedTx}
       />
@@ -335,11 +335,7 @@ export function HomePage() {
 
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
-      {payLinkOpen && nanHandle && (
-        <AccountsSheet C={C} title="Nαn name" onClose={() => setPayLinkOpen(false)}>
-          <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />
-        </AccountsSheet>
-      )}
+      {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />}
       {myCodeOpen && <MyCodeSheet C={C} address={address} nanHandle={nanHandle} onClose={() => setMyCodeOpen(false)} />}
 
       {historyOpen && (

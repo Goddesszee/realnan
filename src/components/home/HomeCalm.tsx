@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, Plus, QrCode, ScanLine } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, Bot, ChevronDown, Plus, QrCode, ScanLine } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
@@ -36,7 +36,7 @@ interface Props {
   onAddName: () => void
   onScan: () => void
   onMyCode: () => void
-  /** Opens the pay link page when a name is claimed, the claim page when not. */
+  /** Opens the small Nαn name card: the pay link when claimed, a claim button when not. */
   onNanName: () => void
   onSeeAll: () => void
   onSelectTx: (i: ActivityItem) => void
@@ -132,6 +132,7 @@ export function HomeCalm(p: Props) {
           <Tile C={C} Icon={ScanLine} label="Scan to pay" onClick={p.onScan} />
           <Tile C={C} Icon={QrCode} label="My code" onClick={p.onMyCode} />
           <Tile C={C} Icon={AtSign} label="Nαn name" onClick={p.onNanName} />
+          <Tile C={C} Icon={Bot} label="Nαn AI" onClick={() => p.go('agent')} />
         </div>
 
         <div aria-hidden style={{ height: 1, background: C.bdr, margin: '18px -16px 14px' }} />
