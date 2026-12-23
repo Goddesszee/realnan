@@ -64,8 +64,12 @@ export function GoogleAccountLogin({ onBack, onSignedIn, hideBack }: Props) {
         })
         gsi.accounts.id.renderButton(holder.current, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, Math.max(240, holder.current.parentElement?.clientWidth ?? 320)) })
         setReady(true)
-      } catch {
-        if (!cancelled) setError('Could not load Google sign-in. Check your connection and try again.')
+      } catch (e) {
+        if (cancelled) return
+        const why = e instanceof AuthError ? e.message : e instanceof Error ? e.message : ''
+        setError(why === 'Google did not load'
+          ? "Google's sign-in could not load. Turn off any ad blocker or data saver, or try another network, then reload."
+          : `Could not start Google sign-in${why ? `: ${why}` : ''}. Please reload and try again.`)
       }
     })()
     return () => { cancelled = true }

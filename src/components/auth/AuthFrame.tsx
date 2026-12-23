@@ -48,36 +48,43 @@ export const inputStyle: React.CSSProperties = {
   color: TEXT, fontSize: 16, fontFamily: F, boxSizing: 'border-box', outline: 'none',
 }
 
-/** Heading in the landing-page style: heavy, tight, with one blue word. */
+/** Centered heading for the card: the logo comes from AuthFrame, so this is just the title and one line of help. */
 export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNode; children: React.ReactNode; sub?: string }) {
   return (
-    <div style={{ marginBottom: 24 }}>
-      <h1 style={{ fontSize: 'clamp(26px,7.5vw,34px)', fontWeight: 900, lineHeight: 1.1, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
+    <div style={{ marginBottom: 22, textAlign: 'center' }}>
+      <h1 style={{ fontSize: 'clamp(24px,7vw,30px)', fontWeight: 900, lineHeight: 1.15, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
         {children}{accent && <span style={{ color: BLUE }}>{accent}</span>}
       </h1>
-      {sub && <p style={{ fontSize: 15, color: TEXT2, lineHeight: 1.55, margin: '10px 0 0' }}>{sub}</p>}
+      {sub && <p style={{ fontSize: 14.5, color: TEXT2, lineHeight: 1.55, margin: '10px 0 0' }}>{sub}</p>}
     </div>
   )
 }
 
+/** Every sign-in screen: a soft page, the language chip at the top, and one rounded card holding the logo and the sign-in details. */
 export function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
     <div style={{
-      minHeight: '100dvh', background: 'var(--nan-bg)', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center',
-      padding: 'max(env(safe-area-inset-top,0px),16px) 24px max(env(safe-area-inset-bottom,0px),20px)', boxSizing: 'border-box',
+      minHeight: '100dvh', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center',
+      background: 'linear-gradient(180deg, var(--nan-bg) 0%, var(--nan-blue-dim) 100%)',
+      padding: 'max(env(safe-area-inset-top,0px),16px) 20px max(env(safe-area-inset-bottom,0px),20px)', boxSizing: 'border-box',
     }}>
-      <div style={{ width: '100%', maxWidth: 420, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <LogoMark size={30} />
-          <Wordmark size={18} color={TEXT} />
-        </div>
+      <div style={{ width: '100%', maxWidth: 420, display: 'flex', justifyContent: 'flex-end' }}>
         <button onClick={openLanguagePicker} aria-label="Language" className="notranslate" translate="no"
           style={{ height: 34, padding: '0 12px', borderRadius: 999, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
           🌐 {currentLanguageLabel()}
         </button>
       </div>
-      <div style={{ width: '100%', maxWidth: 420, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '24px 0' }}>
-        {children}
+      <div style={{ width: '100%', maxWidth: 420, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '16px 0 24px' }}>
+        <div style={{
+          background: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 28, padding: '28px 22px 24px',
+          boxShadow: '0 24px 60px rgba(11,79,224,0.10), 0 2px 8px rgba(9,11,16,0.04)',
+        }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginBottom: 20 }}>
+            <LogoMark size={56} />
+            <Wordmark size={20} color={TEXT} />
+          </div>
+          {children}
+        </div>
       </div>
       <p style={{ fontSize: 11, color: TEXT3, margin: 0, textAlign: 'center' }}>Arc · Circle USDC</p>
     </div>

@@ -86,11 +86,15 @@ export function clientKeyProblem(key: string | undefined): string | undefined {
 
 /** Turns Circle's terse RPC failures into something the developer/user can act on. */
 export function explainPasskeyError(msg: string): string {
+  const host = typeof window !== 'undefined' ? window.location.hostname : ''
   if (/invalid credentials|unauthori[sz]ed|\b401\b/i.test(msg)) {
-    return 'Circle rejected the passkey client key ("Invalid credentials"). Check that (1) VITE_CLIENT_KEY is a LIVE client key copied in full, (2) nanarc.xyz is the Passkey Domain in Circle Console → Wallets → Modular Wallets → Passkey, and (3) you redeployed after changing the key (Vite bakes it in at build time). Key in this build: ' + describeClientKey() + '.'
+    const wrongHost = host && host !== 'nanarc.xyz' && host !== 'localhost'
+    return wrongHost
+      ? `Passkeys only work on nanarc.xyz, and this page is ${host}. Open https://nanarc.xyz in your browser and try again.`
+      : `Circle did not accept the passkey key on ${host || 'this site'}. In Circle Console check the Client Key's allowed domain and the Passkey domain are exactly nanarc.xyz, and that VITE_CLIENT_KEY in Vercel is that LIVE key. (${describeClientKey()})`
   }
   if (/domain|origin|relying party|rpid/i.test(msg)) {
-    return 'Passkey domain mismatch: set the Passkey Domain in Circle Console → Wallets → Modular Wallets → Passkey to exactly this site (nanarc.xyz).'
+    return 'Passkey domain mismatch: set the Passkey Domain in Circle Console to exactly this site (nanarc.xyz).'
   }
   return msg
 }

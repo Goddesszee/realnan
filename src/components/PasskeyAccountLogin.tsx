@@ -72,7 +72,7 @@ export function PasskeyAccountLogin({ onBack }: Props) {
 
   const create = () => run(async () => {
     const key = keyOrThrow()
-    const address = await createPasskey({ clientKey: key, username: `Nαn ${new Date().toISOString().slice(0, 10)}` })
+    const address = await createPasskey({ clientKey: key, username: `nan-${new Date().toISOString().slice(0, 10)}-${Math.random().toString(36).slice(2, 6)}` })
     const proof = await signWithNonce('passkey', address, message => signWithPasskeyWallet({ clientKey: key, message }))
     const r = await passkeyAuth({ mode: 'register', ...proof })
     setSecure({ address, user: r.user })

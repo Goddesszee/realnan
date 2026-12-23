@@ -101,7 +101,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
 
     // ── one-time challenge ──
     if (action === 'nonce') {
-      if (!(await rateLimit(kv, 'nonce', ip, 40, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      if (!(await rateLimit(kv, 'nonce', ip, 200, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
       const purpose = String(body.purpose ?? '')
       if (!PURPOSES.has(purpose)) return fail(res, 400, 'Unknown purpose.')
       const host = siteHost(req)
@@ -118,7 +118,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
 
     // ── Google: creates the account on first use ──
     if (action === 'google') {
-      if (!(await rateLimit(kv, 'google', ip, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      if (!(await rateLimit(kv, 'google', ip, 60, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
       const rec = await takeNonce(kv, body.nonceId)
       if (!rec || rec.purpose !== 'google' || rec.host !== siteHost(req)) return fail(res, 401, 'Sign-in expired. Please try again.')
       const claims = await verifyGoogleIdToken(String(body.credential ?? ''), { clientId: googleClientId(), nonce: rec.nonce })
@@ -183,7 +183,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
 
     // ── passkey: creates the account on first use. No email is asked; one can be added later (Settings) ──
     if (action === 'passkey') {
-      if (!(await rateLimit(kv, 'passkey', ip, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      if (!(await rateLimit(kv, 'passkey', ip, 60, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
       const address = await checkSigned(kv, req, body, 'passkey')
       if (!address) return fail(res, 401, 'The passkey could not be verified. Please try again.')
       const existing = await uidByWallet(kv, address)
@@ -208,7 +208,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
 
     // ── connected wallet: signs in a wallet that is already linked ──
     if (action === 'wallet-login') {
-      if (!(await rateLimit(kv, 'wallet', ip, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      if (!(await rateLimit(kv, 'wallet', ip, 60, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
       const address = await checkSigned(kv, req, body, 'wallet')
       if (!address) return fail(res, 401, 'The wallet could not be verified. Please try again.')
       const uid = await uidByWallet(kv, address)
@@ -224,7 +224,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
 
     // ── Circle email / Google wallet: proves the Circle session, then binds it to the account ──
     if (action === 'circle-login') {
-      if (!(await rateLimit(kv, 'circle', ip, 30, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      if (!(await rateLimit(kv, 'circle', ip, 90, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
       const userToken = String(body.userToken ?? '')
       if (userToken.length < 20 || userToken.length > 4000) return fail(res, 400, 'Missing session.')
       const w = await primaryWallet(userToken).catch(() => null)

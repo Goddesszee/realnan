@@ -1,4 +1,6 @@
 import React from 'react'
+import { Wordmark } from '../Wordmark'
+import { BRAND } from '../../lib/brand'
 
 const FONT = "'Manrope', 'DM Sans', -apple-system, sans-serif"
 
@@ -25,11 +27,9 @@ export function NanLogo({ size = 30, showText = true, color = 'var(--nan-blue)',
           <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
         </svg>
       </div>
-      {showText && (
-        <span className="notranslate" translate="no" style={{ fontWeight: 800, fontSize: size * 0.57, letterSpacing: '-0.03em', color: textColor, fontFamily: FONT }}>
-          {word}
-        </span>
-      )}
+      {showText && (word === BRAND
+        ? <Wordmark size={size * 0.57} color={textColor} />
+        : <span style={{ fontWeight: 800, fontSize: size * 0.57, letterSpacing: '-0.03em', color: textColor, fontFamily: FONT }}>{word}</span>)}
     </div>
   )
 }
