@@ -61,6 +61,14 @@ export function AccountSecurityCard() {
     setNote('Recovery is on. Keep the phrase safe: it is the only way back in if you lose your passkey.')
   }
 
+  // Signs this account out on this device and opens the passkey screen, where "Create a new passkey account" starts another one.
+  const addAnother = () => {
+    if (!window.confirm('Sign out of this account here and make another passkey account? You can sign back in any time with its passkey or Google.')) return
+    void fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }).catch(() => undefined)
+    logout()
+    useAppStore.getState().setActiveView('login')
+  }
+
   const signOutAll = async () => {
     if (!window.confirm('Sign out of Nαn on every device?')) return
     setBusy(true)
@@ -107,6 +115,10 @@ export function AccountSecurityCard() {
           <button style={link} onClick={() => void linkWallet()} disabled={busy}>Link wallet</button>
         </div>
       )}
+      <div style={row}>
+        <div style={{ fontSize: 13, color: T2 }}>Make another passkey account, with its own Google email</div>
+        <button style={link} onClick={addAnother} disabled={busy}>Add account</button>
+      </div>
       <div style={{ ...row, borderBottom: 'none' }}>
         <div style={{ fontSize: 13, color: T2 }}>Ends every session, on every device</div>
         <button style={{ ...link, color: 'var(--nan-red)' }} onClick={() => void signOutAll()} disabled={busy}>Sign out everywhere</button>

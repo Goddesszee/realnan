@@ -136,7 +136,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       }
       if (current && uid && current.uid !== uid) {
         const cur = await getUser(kv, current.uid)
-        if (cur && !cur.email && cur.wallets.length > 0) return fail(res, 409, 'This Google email already belongs to another Nαn account. Sign out, then sign in with Google.', 'exists')
+        if (cur && !cur.email && cur.wallets.length > 0) return fail(res, 409, 'This Google email already belongs to another Nαn account. Use a different Google account for this passkey.', 'exists')
       }
       if (!uid) {
         const u = await createUser(kv, { email: claims.email, method: 'google', googleSub: claims.sub })

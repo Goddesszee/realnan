@@ -152,7 +152,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
           google: {
             clientId: googleId,
             redirectUri: window.location.origin,
-            selectAccountPrompt: true,
+            selectAccountPrompt: false,
           },
         },
       },
@@ -201,7 +201,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
           google: {
             clientId: GOOGLE_CLIENT_ID ?? '',
             redirectUri: window.location.origin,
-            selectAccountPrompt: true,
+            selectAccountPrompt: false,
           },
         },
       }, googleCbRef.current)

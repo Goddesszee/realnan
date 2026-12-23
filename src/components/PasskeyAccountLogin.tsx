@@ -105,17 +105,15 @@ export function PasskeyAccountLogin({ onBack }: Props) {
           {busy && !canCreate ? <Loader size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={20} />}
           <span>Continue with passkey</span>
         </button>
-        {canCreate && (
-          <button onClick={() => void create()} disabled={busy} style={btnSecondary(busy)}>
-            {busy ? <Loader size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={20} />}
-            <span>Create a new passkey account</span>
-          </button>
-        )}
+        <button onClick={() => void create()} disabled={busy} style={btnSecondary(busy)}>
+          {busy && canCreate ? <Loader size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={20} />}
+          <span>Create a new passkey account</span>
+        </button>
       </div>
 
       {error && <p role="alert" style={{ fontSize: 13, color: '#EF4444', marginTop: 12, lineHeight: 1.5 }}>{error}</p>}
       <p style={{ fontSize: 12, color: TEXT3, textAlign: 'center', marginTop: 16, lineHeight: 1.5 }}>
-        Google keeps your account safe. To protect the wallet itself, back it up with a recovery phrase in Settings.
+        You can make as many passkey accounts as you like, each with its own Google email. Back each wallet up with a recovery phrase in Settings.
       </p>
     </div>
   )
