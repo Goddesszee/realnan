@@ -61,6 +61,32 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
   const good = C.isDark ? '#3DD68C' : '#159B59', bad = C.isDark ? '#FF7A85' : '#DC4652'
   const goodBg = C.isDark ? 'rgba(34,197,94,0.14)' : '#E5F7ED', badBg = C.isDark ? 'rgba(239,68,68,0.14)' : '#FCEAEC'
   const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Done'
+  if (compact) {
+    // Clean Home row: round navy icon, the date above the name, the amount on the right with a small direction arrow.
+    const when2 = st === 'done' ? when : `${statusText} · ${when}`
+    return (
+      <button
+        onClick={onClick}
+        className="nan-home-hit"
+        aria-label={`${title}, ${amountText}, ${statusText}, ${sub}, ${when}. Open details`}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, minHeight: 'clamp(60px, 8.4dvh, 70px)', padding: '6px 0', textAlign: 'left', background: 'none', border: 'none', fontFamily: F, cursor: 'pointer' }}
+      >
+        <span aria-hidden style={{ width: 46, height: 46, borderRadius: 23, flexShrink: 0, background: C.isDark ? '#16206B' : '#0A1A60', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {swapLike ? <ArrowLeftRight size={20} strokeWidth={2} /> : inc ? <ArrowDownLeft size={20} strokeWidth={2} /> : <ArrowUpRight size={20} strokeWidth={2} />}
+        </span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: 'block', fontSize: 12.5, lineHeight: '16px', color: st === 'failed' ? bad : C.t3, ...NUM, ...ellipsis }}>{when2}</span>
+          <span style={{ display: 'block', fontSize: 15.5, fontWeight: 700, color: C.text, lineHeight: '22px', letterSpacing: '-0.01em', ...ellipsis }}>{title}</span>
+        </span>
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
+          <span aria-hidden style={{ display: 'flex', height: 14, color: C.t3 }}>
+            {swapLike ? <ArrowLeftRight size={13} /> : inc ? <ArrowDownLeft size={14} strokeWidth={2.4} /> : <ArrowUpRight size={14} strokeWidth={2.4} />}
+          </span>
+          <span style={{ fontSize: 15.5, fontWeight: 700, lineHeight: '22px', whiteSpace: 'nowrap', color: C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>
+        </span>
+      </button>
+    )
+  }
   return (
     <button
       onClick={onClick}
