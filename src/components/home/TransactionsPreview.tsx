@@ -19,17 +19,19 @@ export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone, 
   const rows = useRows()
   const latest = items.slice(0, standalone ? rows : PREVIEW)
   return (
-    <section aria-label={standalone ? 'History' : 'Transactions'} style={standalone ? { fontFamily: F } : { paddingTop: 14, borderTop: `1px solid ${C.bdr}`, fontFamily: F }}>
+    <section aria-label="My activity" style={{ fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h2 style={standalone ? { margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text } : { margin: 0, fontSize: 13, fontWeight: 500, color: C.t2 }}>{standalone ? 'History' : 'Transactions'}</h2>
-        <button onClick={onSeeAll} className="nan-home-hit" style={{ background: 'none', border: 'none', padding: '4px 0 4px 12px', fontFamily: F, fontSize: 14, fontWeight: 700, letterSpacing: '-0.01em', color: C.blue }}>
-          See all
+        <h2 style={{ margin: 0, fontSize: 15.5, fontWeight: 500, color: C.text }}>My activity</h2>
+        <button onClick={onSeeAll} className="nan-home-hit" style={{ background: 'none', border: 'none', padding: '4px 0 4px 12px', fontFamily: F, fontSize: 15.5, fontWeight: 500, color: C.blue }}>
+          Show all
         </button>
       </div>
       {latest.length === 0 ? (
-        <div style={{ padding: '14px 0 4px', fontSize: 14, color: C.t2 }}>No transactions yet. Payments you send, receive or swap will show up here.</div>
+        <div style={{ padding: '16px 0 4px', fontSize: 14.5, color: C.t2 }}>No transactions yet. Payments you send, receive or swap will show up here.</div>
       ) : (
-        latest.map((i, n) => <TransactionRow key={i.id} C={C} compact fmt={fmt} item={i} divider={n > 0} onClick={() => onSelect(i)} />)
+        <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {latest.map(i => <TransactionRow key={i.id} C={C} compact fmt={fmt} item={i} onClick={() => onSelect(i)} />)}
+        </div>
       )}
     </section>
   )
