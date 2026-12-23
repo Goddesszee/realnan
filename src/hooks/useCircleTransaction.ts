@@ -78,16 +78,15 @@ export function useCircleTransaction() {
     async (action: string, extraBody: Record<string, string>): Promise<string | undefined> => {
       let userToken     = auth?.userToken
       // encryptionKey is wiped from the persisted store on reload for security.
-      // Restore it from sessionStorage (same-tab only, cleared on tab close).
-      const storedEk = (() => { try { return sessionStorage.getItem('circle_ek') ?? undefined } catch { return undefined } })()
-      let encryptionKey = auth?.encryptionKey ?? storedEk
+      // It is never stored in the browser: resolveCircleSession() asks the server for a fresh one.
+      let encryptionKey = auth?.encryptionKey
       const walletId      = auth?.circleWalletId
       const appId         = import.meta.env.VITE_CIRCLE_APP_ID as string | undefined
 
       // Only userToken + walletId are required to create the challenge.
       // encryptionKey is required by the Circle SDK to execute the challenge — if it is
       // missing (wiped on reload), the SDK will prompt the user to re-authenticate.
-      if (!userToken || !walletId) {
+      if (!walletId) {
         setError('Circle session expired. Please log in again')
         setStatus('error')
         return undefined
@@ -100,6 +99,7 @@ export function useCircleTransaction() {
           return undefined
         }
         userToken = fresh.userToken ?? userToken
+        if (!userToken) { setError(SESSION_EXPIRED_MSG); setStatus('error'); return undefined }
         encryptionKey = fresh.encryptionKey
       }
       if (!appId) {
@@ -290,11 +290,10 @@ export function useCircleTransaction() {
     async (typedDataJson: string): Promise<string | undefined> => {
       setError(undefined); setStatus('idle')
       let userToken     = auth?.userToken
-      const storedEk2 = (() => { try { return sessionStorage.getItem('circle_ek') ?? undefined } catch { return undefined } })()
-      let encryptionKey = auth?.encryptionKey ?? storedEk2
+      let encryptionKey = auth?.encryptionKey
       const walletId      = auth?.circleWalletId
       const appId         = import.meta.env.VITE_CIRCLE_APP_ID as string | undefined
-      if (!userToken || !walletId) {
+      if (!walletId) {
         setError('Circle session expired. Please log in again')
         setStatus('error')
         return undefined
@@ -307,6 +306,7 @@ export function useCircleTransaction() {
           return undefined
         }
         userToken = fresh.userToken ?? userToken
+        if (!userToken) { setError(SESSION_EXPIRED_MSG); setStatus('error'); return undefined }
         encryptionKey = fresh.encryptionKey
       }
       if (!appId) {
@@ -365,11 +365,10 @@ export function useCircleTransaction() {
     async (message: string): Promise<string | undefined> => {
       setError(undefined); setStatus('idle')
       let userToken     = auth?.userToken
-      const storedEk3 = (() => { try { return sessionStorage.getItem('circle_ek') ?? undefined } catch { return undefined } })()
-      let encryptionKey = auth?.encryptionKey ?? storedEk3
+      let encryptionKey = auth?.encryptionKey
       const walletId      = auth?.circleWalletId
       const appId         = import.meta.env.VITE_CIRCLE_APP_ID as string | undefined
-      if (!userToken || !walletId) {
+      if (!walletId) {
         setError('Circle session expired. Please log in again')
         setStatus('error')
         return undefined
@@ -382,6 +381,7 @@ export function useCircleTransaction() {
           return undefined
         }
         userToken = fresh.userToken ?? userToken
+        if (!userToken) { setError(SESSION_EXPIRED_MSG); setStatus('error'); return undefined }
         encryptionKey = fresh.encryptionKey
       }
       if (!appId) {

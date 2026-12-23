@@ -82,6 +82,9 @@ type Screen =
   | 'edu' | 'setup' | 'creating' | 'success' | 'dashboard' | 'error'
 
 interface LoginResult { userToken: string; encryptionKey: string }
+
+// Held in memory only (never in browser storage) so a screen re-mount keeps the OTP login without leaving a token to read.
+let awLoginRes: LoginResult | null = null
 interface OtpTokens   { deviceToken: string; deviceEncryptionKey: string; otpToken: string }
 
 
@@ -1000,7 +1003,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
   // navigating away then back during the edu→setup→create flow) does not wipe
   // the userToken and force the user to re-enter their email.
   const loginResRef = useRef<LoginResult | null>(
-    (() => { try { const r = sessionStorage.getItem('aw_login_res'); return r ? (JSON.parse(r) as LoginResult) : null } catch { return null } })()
+    awLoginRes
   )
 
   // ── fetch wallet address after SDK challenge complete ─────────────────────
@@ -1039,7 +1042,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
             void syncAgentWallet(d.address, provisionPatch)
             setNewAddress(d.address)
             setNewWalletId(d.walletId ?? '')
-            try { sessionStorage.removeItem('aw_login_res') } catch { /* ignore */ }
+            awLoginRes = null
             setScreen('success')
             return
           }
@@ -1161,7 +1164,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
           const res = result as LoginResult | undefined
           if (res?.userToken) {
             loginResRef.current = res
-            try { sessionStorage.setItem('aw_login_res', JSON.stringify(res)) } catch { /* ignore */ }
+            awLoginRes = res
             setTimeout(() => setScreen('edu'), 0)
             return
           }
@@ -1174,7 +1177,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
       }
       const res = result as LoginResult
       loginResRef.current = res
-      try { sessionStorage.setItem('aw_login_res', JSON.stringify(res)) } catch { /* ignore */ }
+      awLoginRes = res
       setTimeout(() => setScreen('edu'), 0)
     }
     // Only creates the SDK if it doesn't exist yet
@@ -1320,10 +1323,10 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
         {screen === 'dashboard'    && <DashboardScreen   C={C} onBack={() => setActiveView(backView)} onDisconnect={() => {
           if (!window.confirm('Disconnect your Agent Wallet from this device? Your wallet and funds are safe. You can reconnect by logging in again.')) return
           setAgentWallet({ provisioned: false, address: undefined, walletId: undefined, balance_usdc: '0', userToken: undefined, lastRefreshed: undefined })
-          try { sessionStorage.removeItem('aw_login_res') } catch { /* ignore */ }
+          awLoginRes = null
           setScreen('email')
         }} />}
-        {screen === 'error'        && <ErrorScreen       message={errorMsg} onRetry={() => { setErrorMsg(''); loginResRef.current = null; try { sessionStorage.removeItem('aw_login_res') } catch { /* ignore */ } setScreen('email') }} C={C} />}
+        {screen === 'error'        && <ErrorScreen       message={errorMsg} onRetry={() => { setErrorMsg(''); loginResRef.current = null; awLoginRes = null; setScreen('email') }} C={C} />}
       </div>
   )
 

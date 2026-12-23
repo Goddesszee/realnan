@@ -17,6 +17,8 @@ import { SocialLoginProvider } from '@circle-fin/w3s-pw-web-sdk/dist/src/types'
 import { useAppStore } from '../store/appStore'
 import { executeWithGuard } from '../lib/circle-execute'
 import { fetchPrimaryWallet } from '../lib/circle-session'
+import { bindCircleLogin } from '../lib/session-restore'
+import { AuthError } from '../lib/auth-client'
 import { ArrowLeft, Loader } from 'lucide-react'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -58,11 +60,16 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
       const addr   = wallet.address
       let deviceId: string | undefined
       try { deviceId = await sdkRef.current?.getDeviceId() } catch { /* optional */ }
-      setAuth({ email: '', sessionToken: userToken, userToken, encryptionKey, refreshToken, deviceId, circleWalletAddress: addr, circleWalletId: wallet?.id ?? '', walletAddress: addr, walletId: wallet?.id ?? '' })
+      // The server checks the Circle session, ties this wallet to the signed-in Google account, and keeps the refresh token sealed.
+      const bound = await bindCircleLogin({ userToken, refreshToken, deviceId })
+      const prev = useAppStore.getState().auth
+      setAuth({ ...prev, email: bound.user.email || prev?.email || '', uid: bound.user.uid, legacy: bound.user.legacy, sessionToken: bound.user.uid, userToken, encryptionKey, circleWalletAddress: addr, circleWalletId: wallet?.id ?? '', walletAddress: addr, walletId: wallet?.id ?? '' })
+      // Circle's one-time device login secrets are not needed any more.
+      try { ['nan_g_deviceToken', 'nan_g_deviceEncryptionKey', 'nan_g_deviceId'].forEach(k => sessionStorage.removeItem(k)) } catch { /* ignore */ }
       setStep('done')
       onSuccess(addr, userToken, '')
-    } catch {
-      setError('Your wallet is still being created. Please wait a few seconds and tap Try again.')
+    } catch (e) {
+      setError(e instanceof AuthError ? e.message : 'Your wallet is still being created. Please wait a few seconds and tap Try again.')
       setStep('error')
     }
   }, [onSuccess, setAuth])

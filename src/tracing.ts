@@ -165,6 +165,9 @@ const _parentOrigin: string = (() => {
 })();
 
 function emit(event: TraceEvent): void {
+  // Outside the Arc Studio preview frame this app is the top window: posting request bodies to itself would let
+  // any script on the page listen to them, so nothing is sent.
+  if (window.parent === window) return;
   try {
     window.parent.postMessage({ type: 'studio-trace-event', event }, _parentOrigin);
   } catch {

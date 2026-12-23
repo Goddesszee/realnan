@@ -1,0 +1,291 @@
+/**
+ * api/_auth-core.ts - the safe parts of NAN sign-in: sealed storage, session cookies, origin checks,
+ * rate limits, and the user records (one user id per verified email).
+ *
+ * Rules this file enforces:
+ *  - The browser only ever holds a random session id in an HttpOnly cookie. Script cannot read it.
+ *  - Redis stores a hash of that id, never the id itself.
+ *  - Circle tokens kept for a person are sealed (AES-256-GCM) before they reach Redis.
+ *  - A user id is tied to one verified email (and the email can belong to only one user id).
+ */
+import crypto from 'crypto'
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { getRedis } from './_redis.js'
+import { circleKeyInfo } from './_circle-key.js'
+
+export type Kv = NonNullable<ReturnType<typeof getRedis>>
+
+export const sha256 = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
+export const normEmail = (e: string) => e.trim().toLowerCase()
+export const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/
+export const ADDR_RE = /^0x[0-9a-fA-F]{40}$/
+
+export const SESSION_TTL_SEC = 60 * 60 * 24 * 7
+
+/**
+ * Wallet and Circle-email sign-in still work for people who were already using NAN before accounts existed
+ * (so nobody loses access to their funds). Anyone new has to create an account with Google or a passkey.
+ * Setting AUTH_ALLOW_LEGACY_SIGNIN=off closes even the old door.
+ */
+export const legacySigninAllowed = () => (process.env.AUTH_ALLOW_LEGACY_SIGNIN ?? 'on').trim().toLowerCase() !== 'off'
+
+/** People whose Circle login was created before this moment count as existing users. */
+export const legacyCutoffMs = () => {
+  const t = Date.parse((process.env.AUTH_LEGACY_CUTOFF ?? '').trim() || '2026-12-24T00:00:00Z')
+  return Number.isFinite(t) ? t : Date.parse('2026-12-24T00:00:00Z')
+}
+
+/** True when this wallet address already appears in NAN's user list from before accounts. */
+export async function isKnownWallet(kv: Kv, address: string): Promise<boolean> {
+  const a = address.trim()
+  const hit = await kv.hget('users', a).catch(() => null) ?? await kv.hget('users', a.toLowerCase()).catch(() => null)
+  return !!hit
+}
+
+// ── sealed storage (AES-256-GCM) ─────────────────────────────────────────────
+
+function sealKey(): Buffer {
+  const secret = (process.env.AUTH_SECRET ?? '').trim() || circleKeyInfo()?.key || ''
+  if (!secret) throw new Error('AUTH_SECRET is not set')
+  return crypto.createHmac('sha256', secret).update('nan-auth-seal-v1').digest()
+}
+
+export function seal(value: unknown): string {
+  const iv = crypto.randomBytes(12)
+  const c = crypto.createCipheriv('aes-256-gcm', sealKey(), iv)
+  const ct = Buffer.concat([c.update(JSON.stringify(value), 'utf8'), c.final()])
+  return ['v1', iv.toString('base64url'), c.getAuthTag().toString('base64url'), ct.toString('base64url')].join('.')
+}
+
+export function unseal<T>(blob: string | null | undefined): T | null {
+  try {
+    const [v, iv, tag, ct] = String(blob ?? '').split('.')
+    if (v !== 'v1' || !iv || !tag || !ct) return null
+    const d = crypto.createDecipheriv('aes-256-gcm', sealKey(), Buffer.from(iv, 'base64url'))
+    d.setAuthTag(Buffer.from(tag, 'base64url'))
+    return JSON.parse(Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]).toString('utf8')) as T
+  } catch { return null }
+}
+
+// ── cookies and request checks ───────────────────────────────────────────────
+
+const hdr = (req: VercelRequest, name: string): string => {
+  const v = req.headers[name]
+  return (Array.isArray(v) ? v[0] : v) ?? ''
+}
+
+export const isHttps = (req: VercelRequest) =>
+  hdr(req, 'x-forwarded-proto').split(',')[0].trim() === 'https' || process.env.NODE_ENV === 'production'
+
+export const cookieName = (req: VercelRequest) => (isHttps(req) ? '__Host-nan_sid' : 'nan_sid')
+
+export function readCookie(req: VercelRequest, name: string): string {
+  for (const part of hdr(req, 'cookie').split(';')) {
+    const i = part.indexOf('=')
+    if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim()
+  }
+  return ''
+}
+
+export function setSessionCookie(req: VercelRequest, res: VercelResponse, sid: string, maxAge = SESSION_TTL_SEC) {
+  res.setHeader('Set-Cookie', `${cookieName(req)}=${sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${isHttps(req) ? '; Secure' : ''}`)
+}
+export const clearSessionCookie = (req: VercelRequest, res: VercelResponse) => setSessionCookie(req, res, '', 0)
+
+/** The request came from this site's own pages (never from another website). */
+export function sameOrigin(req: VercelRequest): boolean {
+  if (hdr(req, 'sec-fetch-site') === 'cross-site') return false
+  const origin = hdr(req, 'origin')
+  if (!origin) return false
+  const host = hdr(req, 'x-forwarded-host').split(',')[0].trim() || hdr(req, 'host')
+  try { if (new URL(origin).host === host) return true } catch { return false }
+  // Local and preview servers sit behind a dev proxy that rewrites Host, so the browser's own same-origin marker is trusted there only.
+  if (!process.env.VERCEL && process.env.NODE_ENV !== 'production' && hdr(req, 'sec-fetch-site') === 'same-origin') return true
+  return (process.env.AUTH_ALLOWED_ORIGINS ?? '').split(',').map(s => s.trim()).filter(Boolean).includes(origin)
+}
+
+export const siteHost = (req: VercelRequest) => hdr(req, 'x-forwarded-host').split(',')[0].trim() || hdr(req, 'host')
+export const clientIp = (req: VercelRequest) => hdr(req, 'x-forwarded-for').split(',')[0].trim() || 'unknown'
+
+export function noStore(res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store, max-age=0')
+  res.setHeader('Pragma', 'no-cache')
+}
+
+/** True while the caller is under the limit. Counts every call, so hammering never gets cheaper. */
+export async function rateLimit(kv: Kv, scope: string, key: string, max: number, windowSec: number): Promise<boolean> {
+  const k = `auth:rl:${scope}:${sha256(key).slice(0, 24)}`
+  const n = await kv.incr(k)
+  if (n === 1) await kv.expire(k, windowSec)
+  return n <= max
+}
+
+// ── one-time nonces ──────────────────────────────────────────────────────────
+
+export interface NonceRec { purpose: string; nonce: string; message: string; address: string; host: string }
+
+export async function issueNonce(kv: Kv, rec: Omit<NonceRec, 'nonce' | 'message'>, build: (nonce: string) => string): Promise<{ nonceId: string; nonce: string; message: string }> {
+  const nonceId = crypto.randomBytes(16).toString('base64url')
+  const nonce = crypto.randomBytes(16).toString('hex')
+  const message = build(nonce)
+  await kv.set(`auth:nonce:${nonceId}`, { ...rec, nonce, message } satisfies NonceRec, { ex: 300 })
+  return { nonceId, nonce, message }
+}
+
+/** Reads a nonce and burns it in the same step, so a signed message can never be replayed. */
+export async function takeNonce(kv: Kv, nonceId: unknown): Promise<NonceRec | null> {
+  if (typeof nonceId !== 'string' || !/^[A-Za-z0-9_-]{16,40}$/.test(nonceId)) return null
+  const key = `auth:nonce:${nonceId}`
+  const rec = await kv.getdel<NonceRec>(key)
+  return rec && rec.nonce ? rec : null
+}
+
+export const signInMessage = (purpose: string, address: string, nonce: string, host: string) =>
+  `NAN sign-in\nSite: ${host}\nPurpose: ${purpose}\nWallet: ${address.toLowerCase()}\nCode: ${nonce}\nSign this only if you just asked to sign in. It costs nothing.`
+
+// ── users: one user id per verified email ────────────────────────────────────
+
+export interface UserRec {
+  uid: string
+  email: string            // '' only for older accounts that have not linked Google or a passkey yet
+  legacy: boolean          // true until a verified email is attached
+  createdAt: number
+  wallets: string[]        // lower-case addresses this user signs in with
+  methods: string[]        // 'google' | 'passkey' | 'wallet' | 'circle'
+  googleSub?: string
+}
+
+const uKey = (uid: string) => `auth:user:${uid}`
+export const getUser = (kv: Kv, uid: string) => kv.get<UserRec>(uKey(uid))
+export const uidByWallet = async (kv: Kv, a: string) => kv.get<string>(`auth:wallet:${a.toLowerCase()}`)
+export const uidByEmail = async (kv: Kv, e: string) => kv.get<string>(`auth:email:${normEmail(e)}`)
+export const uidByGoogle = async (kv: Kv, sub: string) => kv.get<string>(`auth:google:${sub}`)
+
+/** Creates a user. The email key is set only if free, so two people can never end up with one email. */
+export async function createUser(kv: Kv, o: { email?: string; method: string; googleSub?: string; wallet?: string }): Promise<UserRec | null> {
+  const email = o.email ? normEmail(o.email) : ''
+  const uid = `u_${crypto.randomBytes(12).toString('hex')}`
+  if (email) {
+    const ok = await kv.set(`auth:email:${email}`, uid, { nx: true })
+    if (!ok) return null
+  }
+  if (o.wallet) {
+    const ok = await kv.set(`auth:wallet:${o.wallet.toLowerCase()}`, uid, { nx: true })
+    if (!ok) { if (email) await kv.del(`auth:email:${email}`); return null }
+  }
+  if (o.googleSub) await kv.set(`auth:google:${o.googleSub}`, uid)
+  const rec: UserRec = { uid, email, legacy: !email, createdAt: Date.now(), wallets: o.wallet ? [o.wallet.toLowerCase()] : [], methods: [o.method], ...(o.googleSub ? { googleSub: o.googleSub } : {}) }
+  await kv.set(uKey(uid), rec)
+  return rec
+}
+
+/** Adds a wallet to a user. Refuses a wallet that already belongs to someone else. */
+export async function linkWallet(kv: Kv, uid: string, address: string, method: string): Promise<'ok' | 'taken'> {
+  const a = address.toLowerCase()
+  const ok = await kv.set(`auth:wallet:${a}`, uid, { nx: true })
+  if (!ok && (await uidByWallet(kv, a)) !== uid) return 'taken'
+  const u = await getUser(kv, uid)
+  if (!u) return 'taken'
+  if (!u.wallets.includes(a)) u.wallets.push(a)
+  if (!u.methods.includes(method)) u.methods.push(method)
+  await kv.set(uKey(uid), u)
+  return 'ok'
+}
+
+/**
+ * Gives an older, email-less user (wallet or Circle sign-in) a verified email, keeping its user id and wallets.
+ * The email key is claimed first; if another user already holds it, nothing changes.
+ */
+export async function attachEmailToLegacy(kv: Kv, uid: string, email: string, method: string, googleSub?: string): Promise<UserRec | null> {
+  const e = normEmail(email)
+  const u = await getUser(kv, uid)
+  if (!u || u.email) return null
+  const ok = await kv.set(`auth:email:${e}`, uid, { nx: true })
+  if (!ok) return null
+  u.email = e
+  u.legacy = false
+  if (!u.methods.includes(method)) u.methods.push(method)
+  if (googleSub) { u.googleSub = googleSub; await kv.set(`auth:google:${googleSub}`, uid) }
+  await kv.set(uKey(uid), u)
+  return u
+}
+
+export const publicUser = (u: UserRec) => ({ uid: u.uid, email: u.email, legacy: u.legacy, methods: u.methods, wallets: u.wallets })
+
+// ── sessions ─────────────────────────────────────────────────────────────────
+
+export interface SessionRec { uid: string; method: string; createdAt: number; ipHash: string }
+
+export async function createSession(kv: Kv, req: VercelRequest, res: VercelResponse, uid: string, method: string): Promise<void> {
+  // A fresh random id on every sign-in: nothing an attacker planted earlier can survive a login.
+  const sid = crypto.randomBytes(32).toString('base64url')
+  const rec: SessionRec = { uid, method, createdAt: Date.now(), ipHash: sha256(clientIp(req)).slice(0, 16) }
+  await kv.set(`auth:sess:${sha256(sid)}`, rec, { ex: SESSION_TTL_SEC })
+  await kv.sadd(`auth:sessions:${uid}`, sha256(sid))
+  setSessionCookie(req, res, sid)
+}
+
+export async function getSession(kv: Kv, req: VercelRequest): Promise<(SessionRec & { sidHash: string }) | null> {
+  const sid = readCookie(req, cookieName(req))
+  if (!/^[A-Za-z0-9_-]{40,64}$/.test(sid)) return null
+  const sidHash = sha256(sid)
+  const rec = await kv.get<SessionRec>(`auth:sess:${sidHash}`)
+  return rec?.uid ? { ...rec, sidHash } : null
+}
+
+export async function destroySession(kv: Kv, req: VercelRequest, res: VercelResponse): Promise<string | null> {
+  const s = await getSession(kv, req)
+  if (s) {
+    await kv.del(`auth:sess:${s.sidHash}`)
+    await kv.srem(`auth:sessions:${s.uid}`, s.sidHash)
+  }
+  clearSessionCookie(req, res)
+  return s?.uid ?? null
+}
+
+// ── Circle credentials kept on the server for a user ─────────────────────────
+
+export interface CircleCreds { userToken: string; refreshToken?: string; deviceId?: string; walletId: string; address: string }
+
+export const saveCircleCreds = (kv: Kv, uid: string, c: CircleCreds) => kv.set(`auth:circle:${uid}`, seal(c), { ex: 60 * 60 * 24 * 30 })
+export const loadCircleCreds = async (kv: Kv, uid: string) => unseal<CircleCreds>(await kv.get<string>(`auth:circle:${uid}`))
+export const dropCircleCreds = (kv: Kv, uid: string) => kv.del(`auth:circle:${uid}`)
+
+// ── Google ID token check (RS256, Google's public keys) ──────────────────────
+
+export interface GoogleClaims { sub: string; email: string; emailVerified: boolean; nonce?: string }
+type Jwk = crypto.JsonWebKey & { kid?: string }
+
+let jwksCache: { keys: Jwk[]; at: number } | null = null
+async function googleKeys(): Promise<Jwk[]> {
+  if (jwksCache && Date.now() - jwksCache.at < 3_600_000) return jwksCache.keys
+  const r = await fetch('https://www.googleapis.com/oauth2/v3/certs')
+  const j = await r.json() as { keys?: Jwk[] }
+  jwksCache = { keys: j.keys ?? [], at: Date.now() }
+  return jwksCache.keys
+}
+
+/** Returns the claims only if Google signed the token for this app, it is fresh, and the email is verified. */
+export async function verifyGoogleIdToken(token: string, opts: { clientId: string; nonce: string; keys?: Jwk[]; now?: number }): Promise<GoogleClaims | null> {
+  try {
+    if (!opts.clientId || typeof token !== 'string' || token.length > 4000) return null
+    const [h, p, s] = token.split('.')
+    if (!h || !p || !s) return null
+    const head = JSON.parse(Buffer.from(h, 'base64url').toString()) as { alg?: string; kid?: string }
+    if (head.alg !== 'RS256') return null
+    const jwk = (opts.keys ?? await googleKeys()).find(k => k.kid === head.kid)
+    if (!jwk) return null
+    const ok = crypto.verify('RSA-SHA256', Buffer.from(`${h}.${p}`), crypto.createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(s, 'base64url'))
+    if (!ok) return null
+    const c = JSON.parse(Buffer.from(p, 'base64url').toString()) as Record<string, unknown>
+    const now = Math.floor((opts.now ?? Date.now()) / 1000)
+    if (c.aud !== opts.clientId) return null
+    if (c.iss !== 'https://accounts.google.com' && c.iss !== 'accounts.google.com') return null
+    if (typeof c.exp !== 'number' || c.exp < now - 30) return null
+    if (typeof c.iat === 'number' && c.iat > now + 120) return null
+    if (typeof c.nonce !== 'string' || c.nonce !== opts.nonce) return null
+    if (typeof c.sub !== 'string' || typeof c.email !== 'string') return null
+    if (c.email_verified !== true && c.email_verified !== 'true') return null
+    return { sub: c.sub, email: normEmail(c.email), emailVerified: true, nonce: c.nonce }
+  } catch { return null }
+}

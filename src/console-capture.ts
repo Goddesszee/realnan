@@ -135,6 +135,8 @@ let _windowCount = 0;
 let _dropped = 0;
 
 function send(entry: ConsoleLogEntry): void {
+  // Only the Arc Studio preview frame receives logs; a top-level page sends nothing.
+  if (window.parent === window) return;
   try {
     window.parent.postMessage({ type: MESSAGE_TYPE, entry }, _parentOrigin);
   } catch {

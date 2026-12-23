@@ -381,3 +381,33 @@ export function describePasskeyError(e: unknown): string {
   if (/internal error/i.test(raw)) return 'Circle\'s network service returned an internal error. Please retry in a moment.'
   return err?.shortMessage ?? err?.message ?? 'Passkey transaction failed'
 }
+
+// ── account sign-in helpers (used by PasskeyAccountLogin) ─────────────────────
+async function accountAddress(credential: P256Credential, clientKey: string): Promise<string> {
+  const modularTransport = toModularTransport(`${CIRCLE_MODULAR_URL}/arc`, clientKey.trim())
+  const publicClient = createPublicClient({ chain: arc, transport: modularTransport })
+  const account = await toCircleSmartAccount({ client: publicClient, owner: toWebAuthnAccount({ credential }) })
+  return account.address
+}
+
+/** Makes a new passkey on this device and returns the smart wallet address it controls. */
+export async function createPasskey({ clientKey, username }: { clientKey: string; username: string }): Promise<string> {
+  const credential = await toWebAuthnCredential({
+    transport: toPasskeyTransport(CIRCLE_MODULAR_URL, clientKey),
+    mode: WebAuthnMode.Register,
+    username,
+  })
+  // Only the public half is kept in the browser; the private key never leaves the device's secure hardware.
+  localStorage.setItem(CREDENTIAL_KEY, JSON.stringify(credential))
+  return accountAddress(credential, clientKey)
+}
+
+/** Asks the device for an existing passkey and returns the smart wallet address it controls. */
+export async function loginWithPasskey({ clientKey }: { clientKey: string }): Promise<string> {
+  const credential = await toWebAuthnCredential({
+    transport: toPasskeyTransport(CIRCLE_MODULAR_URL, clientKey),
+    mode: WebAuthnMode.Login,
+  })
+  localStorage.setItem(CREDENTIAL_KEY, JSON.stringify(credential))
+  return accountAddress(credential, clientKey)
+}

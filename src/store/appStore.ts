@@ -1,6 +1,10 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
 import type { A2APaymentRecord, A2ATask } from '../lib/agent-network'
+import { fetchCircleSession, signOutServer } from '../lib/auth-client'
+
+// Older versions kept the Circle session key here. Remove any copy an earlier visit left behind.
+try { sessionStorage.removeItem('circle_ek') } catch { /* storage blocked */ }
 
 /**
  * localStorage with a quota fallback. If the saved state ever grows past the browser's limit the write fails and
@@ -44,6 +48,21 @@ export interface PaywellAuth {
   circleWalletId?: string
   /** Set when the user logged in via Circle Modular Wallet (passkey/WebAuthn) */
   isPasskeyUser?: boolean
+  /** NAN user id (not a secret). The email on it was verified by Google or an emailed code. */
+  uid?: string
+  /** True while the account has no verified email yet (signed in with a wallet or Circle email before accounts existed). */
+  legacy?: boolean
+}
+
+/**
+ * Everything that can act as a login stays in memory. Only these non-secret fields are written to the browser,
+ * so nothing typed into the dev console, or read from storage, can resume a session.
+ */
+export function publicAuth(a: PaywellAuth | null): PaywellAuth | null {
+  if (!a) return null
+  const { userToken: _u, encryptionKey: _e, refreshToken: _r, deviceId: _d, pendingOtpToken: _p, pendingOtpExpiry: _x, sessionToken: _s, ...rest } = a
+  void _u; void _e; void _r; void _d; void _p; void _x; void _s
+  return rest
 }
 
 // ── Recurring Payment Task ─────────────────────────────────────────────────
@@ -495,14 +514,7 @@ export const useAppStore = create<AppState>()(
     (set, get) => ({
       auth: null,
       setAuth: (auth) => {
-        // Persist encryptionKey to sessionStorage so it survives page reloads
-        // within the same tab. sessionStorage clears when the tab is closed,
-        // so the key never leaks to other sessions or other tabs.
-        if (auth?.encryptionKey) {
-          try { sessionStorage.setItem('circle_ek', auth.encryptionKey) } catch { /* ignore */ }
-        } else if (auth === null) {
-          try { sessionStorage.removeItem('circle_ek') } catch { /* ignore */ }
-        }
+        // The session key and tokens live in memory only (see publicAuth). The signed-in cookie is HttpOnly.
         set((s) => {
           const prevAddr = s.auth?.walletAddress ?? s.auth?.circleWalletAddress ?? ''
           const nextAddr = auth?.walletAddress ?? auth?.circleWalletAddress ?? ''
@@ -511,6 +523,7 @@ export const useAppStore = create<AppState>()(
         })
       },
       logout: () => {
+        void signOutServer()
         try { sessionStorage.removeItem('circle_ek'); localStorage.removeItem('nan_last_view') } catch { /* ignore */ }
         set({ auth: null, ...USER_DEFAULTS })
       },
@@ -861,40 +874,22 @@ export const useAppStore = create<AppState>()(
       setMainWalletBalance: (balance, address) => set({ mainWalletBalance: balance, mainWalletAddress: address }),
 
       refreshCircleToken: async () => {
-        const auth = get().auth
-        const oldToken = auth?.userToken
-        const refreshToken = auth?.refreshToken
-        if (!oldToken || !refreshToken) return undefined
+        // The server keeps the Circle refresh token sealed and checks the signed-in cookie; the page only receives
+        // the short-lived session it needs, and keeps it in memory.
         try {
-          // Circle requires the login refreshToken + the SDK deviceId it is bound to.
-          let deviceId = auth?.deviceId
-          if (!deviceId) {
-            const appId = (import.meta.env.VITE_CIRCLE_APP_ID as string | undefined) ?? ''
-            const { W3SSdk } = await import('@circle-fin/w3s-pw-web-sdk')
-            deviceId = await new W3SSdk({ appSettings: { appId } }).getDeviceId()
-          }
-          const resp = await fetch('/api/wallet', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'refresh-session', userToken: oldToken, refreshToken, deviceId }),
-          })
-          const data = await resp.json() as { userToken?: string; encryptionKey?: string; refreshToken?: string; error?: string }
-          if (!resp.ok || !data.userToken) return undefined
-          // The refresh response carries a fresh session key and a rotated refreshToken.
-          if (data.encryptionKey) { try { sessionStorage.setItem('circle_ek', data.encryptionKey) } catch { /* ignore */ } }
+          const live = await fetchCircleSession()
           set((s) => ({
             auth: s.auth
               ? {
                   ...s.auth,
-                  userToken: data.userToken!,
-                  sessionToken: data.userToken!,
-                  deviceId,
-                  ...(data.encryptionKey ? { encryptionKey: data.encryptionKey } : {}),
-                  ...(data.refreshToken ? { refreshToken: data.refreshToken } : {}),
+                  userToken: live.userToken,
+                  ...(live.encryptionKey ? { encryptionKey: live.encryptionKey } : {}),
+                  circleWalletId: s.auth.circleWalletId ?? live.walletId,
+                  circleWalletAddress: s.auth.circleWalletAddress ?? live.address,
                 }
               : s.auth,
           }))
-          return data.userToken
+          return live.userToken
         } catch {
           return undefined
         }
@@ -1014,7 +1009,7 @@ export const useAppStore = create<AppState>()(
       name: 'paywell-state-v2',
       storage: createJSONStorage(() => safeStorage),
       partialize: (s) => ({
-        auth: s.auth, onboarding: s.onboarding, nanHandle: s.nanHandle,
+        auth: publicAuth(s.auth), onboarding: s.onboarding, nanHandle: s.nanHandle,
         notifications: s.notifications.slice(0, 50),
         agentPermissions: s.agentPermissions,
         agentDailyUsed: s.agentDailyUsed,
@@ -1029,7 +1024,7 @@ export const useAppStore = create<AppState>()(
         paymentRequests: s.paymentRequests,
         a2aPayments: s.a2aPayments,
         a2aTasks: s.a2aTasks,
-        agentWallet: s.agentWallet,
+        agentWallet: { ...s.agentWallet, userToken: undefined, encryptionKey: undefined },
         agentSpendLog: s.agentSpendLog,
         selectedServiceIds: s.selectedServiceIds,
         invoices: s.invoices,
@@ -1042,7 +1037,7 @@ export const useAppStore = create<AppState>()(
         // userToken is kept across reloads: it is a valid Circle UCW session token
         // for the full login session. Swap estimation works with userToken alone;
         // swap execution needs encryptionKey too and will prompt re-login if missing.
-        if (p.auth) p.auth = { ...p.auth, encryptionKey: undefined }
+        if (p.auth) p.auth = publicAuth(p.auth)
         // agentWallet.encryptionKey must also never survive a reload
         if (p.agentWallet) p.agentWallet = { ...p.agentWallet, encryptionKey: undefined }
         return {

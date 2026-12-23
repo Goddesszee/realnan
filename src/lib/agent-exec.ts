@@ -80,7 +80,7 @@ function requireAmount(amount: string): number {
 async function executeCircleChallenge(challengeId: string, userToken: string, _encryptionKey?: string): Promise<string> {
   const appId = (import.meta.env.VITE_CIRCLE_APP_ID as string | undefined) ?? ''
   if (!appId) throw new Error('VITE_CIRCLE_APP_ID is not set.')
-  // The session key is memory/sessionStorage only; ensureCircleCreds restores it with the login
+  // The session key is memory only; ensureCircleCreds fetches a fresh one from the server (signed-in cookie)
   // refreshToken when possible. Without a key Circle's popup fails with a cryptic
   // "encryptedUserSecret, storageKey, and pinCodeUserShare must be provided".
   const creds = await ensureCircleCreds()

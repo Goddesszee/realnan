@@ -30,6 +30,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { initiateUserControlledWalletsClient, Blockchain } from '@circle-fin/user-controlled-wallets'
 import { circleKeyInfo, requireCircleKey } from './_circle-key.js'
 import { AppKit } from '@circle-fin/app-kit'
+import { sameOrigin } from './_auth-core.js'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -91,9 +92,16 @@ async function pollTransaction(userToken: string, transactionId: string, timeout
 // ── main handler ─────────────────────────────────────────────────────────────
 
 async function handleWallet(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
+  // These calls carry a person's Circle session, so only this site's own pages (or sites named in AUTH_ALLOWED_ORIGINS) may make them.
+  const origin = String(req.headers.origin ?? '')
+  if (origin && !sameOrigin(req)) return res.status(403).json({ error: 'Request blocked.' })
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin)
+    res.setHeader('Vary', 'Origin')
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-user-token')
+  res.setHeader('Cache-Control', 'no-store')
   if (req.method === 'OPTIONS') return res.status(200).end()
 
   // ── GET /api/wallet?action=health — non-secret setup check (open in a browser) ──

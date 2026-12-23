@@ -21,6 +21,7 @@ import { verifyArcTx, verifyPaymentTo, findRecentPaymentTo, TX_HASH_RE } from '.
 import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js'
 import { scanSoon } from './_pushscan.js'
 import { handleProximAdmin } from './_proxim-admin.js'
+import { getSession, getUser } from './_auth-core.js'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -66,7 +67,15 @@ function genId(prefix: string) {
   return `${prefix}-${crypto.randomBytes(6).toString('hex')}`
 }
 
-async function resolveSession(authHeader: string | undefined, kv: RedisClient): Promise<Session | null> {
+async function resolveSession(authHeader: string | undefined, kv: RedisClient, req?: VercelRequest): Promise<Session | null> {
+  // 0. The signed-in cookie (set by /api/auth). Script in the page cannot read it or forge it, so this is the only fully verified source.
+  if (req) {
+    try {
+      const s = await getSession(kv, req)
+      const u = s ? await getUser(kv, s.uid) : null
+      if (s && u) return { email: u.email || u.wallets[0] || '', walletAddress: u.wallets[0] ?? '', walletId: '', createdAt: s.createdAt, verified: true }
+    } catch { /* fall through to the older token checks */ }
+  }
   if (!authHeader) return null
   const token = authHeader.replace(/^Bearer\s+/i, '')
   if (!token) return null
@@ -339,7 +348,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
   // _id is the interpolated :id param from Vercel rewrites (cannot be put inline in query strings)
   const id = (req.query._id as string | undefined) ?? ''
   const auth = req.headers.authorization as string | undefined
-  const sess = await resolveSession(auth, kv)
+  const sess = await resolveSession(auth, kv, req)
 
   // ── admin: gate ──────────────────────────────────────────────────────────────
   if (route.startsWith('admin/')) {

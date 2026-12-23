@@ -1,0 +1,331 @@
+/**
+ * api/_auth.ts - NAN sign-in. One route, POST /api/auth { action }, plus GET /api/auth?action=session.
+ *
+ * Accounts can be created only by Google or a passkey. Each account is one user id tied to one verified email.
+ * Wallet and Circle email sign-in still work for wallets already linked to an account (and, while
+ * AUTH_ALLOW_LEGACY_SIGNIN is not "off", for people who signed in that way before accounts existed).
+ *
+ * The browser gets only an HttpOnly cookie. Circle tokens stay sealed on the server and are handed to the page
+ * only for the moment a PIN approval needs them.
+ */
+import crypto from 'crypto'
+import nodemailer from 'nodemailer'
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { initiateUserControlledWalletsClient } from '@circle-fin/user-controlled-wallets'
+import { getRedis } from './_redis.js'
+import { requireCircleKey } from './_circle-key.js'
+import { verifyOwnership } from './_proxim-device.js'
+import {
+  ADDR_RE, EMAIL_RE, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropCircleCreds, getSession, getUser,
+  isKnownWallet, issueNonce, legacyCutoffMs, legacySigninAllowed, linkWallet, loadCircleCreds, noStore, normEmail, publicUser, rateLimit, saveCircleCreds, sameOrigin,
+  sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, verifyGoogleIdToken, type UserRec,
+} from './_auth-core.js'
+
+const PURPOSES = new Set(['google', 'passkey', 'wallet', 'link'])
+
+function fail(res: VercelResponse, status: number, error: string, code?: string) {
+  return res.status(status).json({ error, ...(code ? { code } : {}) })
+}
+
+const googleClientId = () => (process.env.GOOGLE_CLIENT_ID ?? process.env.VITE_GOOGLE_CLIENT_ID ?? '').trim().replace(/^["']|["']$/g, '')
+
+async function sendCode(to: string, code: string): Promise<boolean> {
+  const html = `<div style="font-family:Inter,sans-serif;max-width:400px;margin:0 auto"><h2 style="font-size:22px;font-weight:700;color:#0D0D0D">Your NAN code</h2><div style="font-size:40px;font-weight:800;letter-spacing:8px;color:#0D0D0D;margin:22px 0">${code}</div><p style="color:#5C5C6B;font-size:14px">Valid for 10 minutes. NAN will never ask you to share it.</p></div>`
+  if (process.env.SMTP_HOST) {
+    const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: parseInt(process.env.SMTP_PORT ?? '465'), secure: true, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } })
+    await t.sendMail({ from: process.env.SMTP_USER, to, subject: 'Your NAN code', html })
+    return true
+  }
+  if (process.env.RESEND_API_KEY && process.env.RESEND_FROM) {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.RESEND_FROM, to, subject: 'Your NAN code', html }),
+    })
+    return r.ok
+  }
+  return false
+}
+
+const safeEq = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y) }
+
+/** Picks the Arc wallet (never the agent wallet) the way the rest of the app does. */
+async function primaryWallet(userToken: string): Promise<{ id: string; address: string } | null> {
+  const client = initiateUserControlledWalletsClient({ apiKey: requireCircleKey() })
+  const list = (await client.listWallets({ userToken })).data?.wallets ?? []
+  const w = [...list].sort((a, b) =>
+    (Number(a.refId === 'agent') - Number(b.refId === 'agent')) || Number(/^ARC(-|$)/.test(String(b.blockchain))) - Number(/^ARC(-|$)/.test(String(a.blockchain))))[0]
+  return w?.address && w.id ? { id: w.id, address: w.address } : null
+}
+
+/** A wallet signature that the nonce record says we asked for, for this site, this wallet and this purpose. */
+async function checkSigned(kv: Kv, req: VercelRequest, body: Record<string, unknown>, purpose: string): Promise<string | null> {
+  const address = typeof body.address === 'string' ? body.address : ''
+  const signature = typeof body.signature === 'string' ? body.signature : ''
+  if (!ADDR_RE.test(address) || !signature) return null
+  const rec = await takeNonce(kv, body.nonceId)
+  if (!rec || rec.purpose !== purpose || rec.address !== address.toLowerCase() || rec.host !== siteHost(req)) return null
+  return (await verifyOwnership(address, rec.message, { type: 'signature', signature })) ? address.toLowerCase() : null
+}
+
+async function startSession(kv: Kv, req: VercelRequest, res: VercelResponse, user: UserRec, method: string, extra: Record<string, unknown> = {}) {
+  await createSession(kv, req, res, user.uid, method)
+  return res.status(200).json({ ok: true, user: publicUser(user), ...extra })
+}
+
+export async function handleAuth(req: VercelRequest, res: VercelResponse) {
+  noStore(res)
+  // No CORS headers on purpose: no other website may call this route with a person's cookie.
+  if (req.method === 'OPTIONS') return res.status(204).end()
+  const kv = getRedis()
+  if (!kv) return fail(res, 503, 'Sign-in is not available right now. Please try again later.')
+
+  const isGet = req.method === 'GET'
+  if (!isGet && req.method !== 'POST') return fail(res, 405, 'Method not allowed')
+  const body = (isGet ? {} : (req.body ?? {})) as Record<string, unknown>
+  const action = String(isGet ? req.query.action ?? '' : body.action ?? '')
+  if (isGet && action !== 'session') return fail(res, 405, 'Method not allowed')
+  if (!sameOrigin(req) && !(isGet && !req.headers.origin && req.headers['sec-fetch-site'] !== 'cross-site')) return fail(res, 403, 'Request blocked.')
+
+  const ip = clientIp(req)
+  try {
+    // ── who am I ──
+    if (action === 'session') {
+      const s = await getSession(kv, req)
+      const u = s ? await getUser(kv, s.uid) : null
+      if (!s || !u) return res.status(200).json({ authenticated: false })
+      const circle = await loadCircleCreds(kv, u.uid)
+      return res.status(200).json({ authenticated: true, user: publicUser(u), method: s.method, circle: circle ? { address: circle.address, walletId: circle.walletId } : null })
+    }
+
+    // ── one-time challenge ──
+    if (action === 'nonce') {
+      if (!(await rateLimit(kv, 'nonce', ip, 40, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const purpose = String(body.purpose ?? '')
+      if (!PURPOSES.has(purpose)) return fail(res, 400, 'Unknown purpose.')
+      const host = siteHost(req)
+      if (purpose === 'google') {
+        const n = await issueNonce(kv, { purpose, address: '', host }, c => c)
+        return res.status(200).json({ nonceId: n.nonceId, nonce: n.nonce })
+      }
+      const address = String(body.address ?? '')
+      if (!ADDR_RE.test(address)) return fail(res, 400, 'A wallet address is required.')
+      if (purpose === 'link' && !(await getSession(kv, req))) return fail(res, 401, 'Sign in first.')
+      const n = await issueNonce(kv, { purpose, address: address.toLowerCase(), host }, c => signInMessage(purpose, address, c, host))
+      return res.status(200).json({ nonceId: n.nonceId, message: n.message })
+    }
+
+    // ── Google: creates the account on first use ──
+    if (action === 'google') {
+      if (!(await rateLimit(kv, 'google', ip, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const rec = await takeNonce(kv, body.nonceId)
+      if (!rec || rec.purpose !== 'google' || rec.host !== siteHost(req)) return fail(res, 401, 'Sign-in expired. Please try again.')
+      const claims = await verifyGoogleIdToken(String(body.credential ?? ''), { clientId: googleClientId(), nonce: rec.nonce })
+      if (!claims) return fail(res, 401, 'Google could not be verified. Please try again.')
+      let uid = (await uidByGoogle(kv, claims.sub)) ?? (await uidByEmail(kv, claims.email))
+      let created = false
+      // Already signed in as an older, email-less user: the verified Google email is attached to that same user id.
+      const current = await getSession(kv, req)
+      if (current && !uid) {
+        const cur = await getUser(kv, current.uid)
+        if (cur && !cur.email) {
+          const upgraded = await attachEmailToLegacy(kv, cur.uid, claims.email, 'google', claims.sub)
+          if (upgraded) return res.status(200).json({ ok: true, user: publicUser(upgraded), created: false, hasWallet: upgraded.wallets.length > 0, upgraded: true })
+        }
+      }
+      if (current && uid && current.uid !== uid) {
+        const cur = await getUser(kv, current.uid)
+        if (cur && !cur.email && cur.wallets.length > 0) return fail(res, 409, 'This Google email already belongs to another NAN account. Sign out, then sign in with Google.', 'exists')
+      }
+      if (!uid) {
+        const u = await createUser(kv, { email: claims.email, method: 'google', googleSub: claims.sub })
+        if (!u) return fail(res, 409, 'This email already has an account. Please try again.')
+        uid = u.uid; created = true
+      }
+      const user = await getUser(kv, uid)
+      if (!user) return fail(res, 500, 'Sign-in failed. Please try again.')
+      if (!created && !user.googleSub) {
+        user.googleSub = claims.sub
+        if (!user.methods.includes('google')) user.methods.push('google')
+        await kv.set(`auth:user:${uid}`, user); await kv.set(`auth:google:${claims.sub}`, uid)
+      }
+      return startSession(kv, req, res, user, 'google', { created, hasWallet: user.wallets.length > 0 })
+    }
+
+    // ── email proof (so a passkey account can carry a verified email) ──
+    if (action === 'email-code') {
+      const email = normEmail(String(body.email ?? ''))
+      if (!EMAIL_RE.test(email)) return fail(res, 400, 'Enter a valid email address.')
+      if (!(await rateLimit(kv, 'ecode-e', email, 5, 600)) || !(await rateLimit(kv, 'ecode-i', ip, 20, 3600))) return fail(res, 429, 'Too many code requests. Please wait 10 minutes.')
+      const code = crypto.randomInt(100000, 1000000).toString()
+      await kv.set(`auth:ecode:${sha256(email)}`, { h: sha256(`${email}|${code}`), tries: 0 }, { ex: 600 })
+      const sent = await sendCode(email, code).catch(() => false)
+      const dev = process.env.VERCEL_ENV !== 'production' && process.env.NODE_ENV !== 'production'
+      if (!sent && !dev) return fail(res, 503, 'Email delivery is not set up yet.')
+      return res.status(200).json({ ok: true, ...(!sent && dev ? { devCode: code } : {}) })
+    }
+    if (action === 'email-verify') {
+      const email = normEmail(String(body.email ?? ''))
+      const code = String(body.code ?? '').trim()
+      if (!EMAIL_RE.test(email) || !/^\d{6}$/.test(code)) return fail(res, 400, 'Enter the 6-digit code.')
+      if (!(await rateLimit(kv, 'everify-i', ip, 30, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const key = `auth:ecode:${sha256(email)}`
+      const rec = await kv.get<{ h: string; tries: number }>(key)
+      if (!rec) return fail(res, 400, 'That code has expired. Request a new one.')
+      if (rec.tries >= 5) { await kv.del(key); return fail(res, 429, 'Too many wrong codes. Request a new one.') }
+      if (!safeEq(rec.h, sha256(`${email}|${code}`))) { await kv.set(key, { ...rec, tries: rec.tries + 1 }, { ex: 600 }); return fail(res, 400, 'That code is not right.') }
+      await kv.del(key)
+      const proofId = crypto.randomBytes(24).toString('base64url')
+      await kv.set(`auth:eproof:${proofId}`, { email }, { ex: 900 })
+      return res.status(200).json({ ok: true, proofId })
+    }
+
+    // ── passkey: creates the account on first use (needs a verified email) ──
+    if (action === 'passkey') {
+      if (!(await rateLimit(kv, 'passkey', ip, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const address = await checkSigned(kv, req, body, 'passkey')
+      if (!address) return fail(res, 401, 'The passkey could not be verified. Please try again.')
+      const existing = await uidByWallet(kv, address)
+      if (body.mode !== 'register') {
+        const u = existing ? await getUser(kv, existing) : null
+        if (!u) return fail(res, 404, 'No NAN account uses this passkey yet. Create one first.', 'no_account')
+        return startSession(kv, req, res, u, 'passkey')
+      }
+      const proofKey = `auth:eproof:${String(body.proofId ?? '')}`
+      const proof = await kv.get<{ email: string }>(proofKey)
+      if (!proof?.email) return fail(res, 401, 'Verify your email first.')
+      await kv.del(proofKey)
+      const emailUid = await uidByEmail(kv, proof.email)
+      if (existing) {
+        const u = await getUser(kv, existing)
+        if (u && !u.email && !emailUid) { // an older passkey user gets a verified email and keeps its wallet
+          const upgraded = await attachEmailToLegacy(kv, u.uid, proof.email, 'passkey')
+          if (upgraded) return startSession(kv, req, res, upgraded, 'passkey', { created: false })
+        }
+        if (u && u.email === proof.email) return startSession(kv, req, res, u, 'passkey', { created: false })
+        return fail(res, 409, 'This passkey or email already has an account. Sign in instead.', 'exists')
+      }
+      if (emailUid) return fail(res, 409, 'This email already has an account. Sign in with Google or your passkey.', 'exists')
+      const u = await createUser(kv, { email: proof.email, method: 'passkey', wallet: address })
+      if (!u) return fail(res, 409, 'This passkey or email already has an account. Sign in instead.', 'exists')
+      return startSession(kv, req, res, u, 'passkey', { created: true })
+    }
+
+    // ── connected wallet: signs in a wallet that is already linked ──
+    if (action === 'wallet-login') {
+      if (!(await rateLimit(kv, 'wallet', ip, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const address = await checkSigned(kv, req, body, 'wallet')
+      if (!address) return fail(res, 401, 'The wallet could not be verified. Please try again.')
+      const uid = await uidByWallet(kv, address)
+      let user = uid ? await getUser(kv, uid) : null
+      if (!user) {
+        if (!legacySigninAllowed()) return fail(res, 403, 'Create your account with Google or a passkey first, then link this wallet in Settings.', 'account_required')
+        if (!(await isKnownWallet(kv, address))) return fail(res, 403, 'Create your account with Google or a passkey first, then link this wallet in Settings.', 'account_required')
+        user = await createUser(kv, { method: 'wallet', wallet: address })
+        if (!user) return fail(res, 409, 'Please try again.')
+      }
+      return startSession(kv, req, res, user, 'wallet')
+    }
+
+    // ── Circle email / Google wallet: proves the Circle session, then binds it to the account ──
+    if (action === 'circle-login') {
+      if (!(await rateLimit(kv, 'circle', ip, 30, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const userToken = String(body.userToken ?? '')
+      if (userToken.length < 20 || userToken.length > 4000) return fail(res, 400, 'Missing session.')
+      const w = await primaryWallet(userToken).catch(() => null)
+      if (!w) return fail(res, 401, 'Your wallet session could not be verified. Please sign in again.')
+      const addr = w.address.toLowerCase()
+      const sess = await getSession(kv, req)
+      const mappedUid = await uidByWallet(kv, addr)
+      let user: UserRec | null = null
+
+      if (sess) {
+        const cur = await getUser(kv, sess.uid)
+        if (!cur) return fail(res, 401, 'Sign in again.')
+        if (!mappedUid || mappedUid === cur.uid) {
+          if (await linkWallet(kv, cur.uid, addr, 'circle') === 'taken') return fail(res, 409, 'This wallet belongs to another account.')
+          user = await getUser(kv, cur.uid)
+        } else {
+          // The wallet was used before accounts existed. If the account just made has no wallet yet, the older user takes the email.
+          const old = await getUser(kv, mappedUid)
+          if (!old || old.email || cur.wallets.length > 0 || !cur.email) return fail(res, 409, 'This wallet belongs to another account.')
+          await kv.del(`auth:email:${cur.email}`)
+          const merged = await attachEmailToLegacy(kv, old.uid, cur.email, 'google', cur.googleSub)
+          if (!merged) { await kv.set(`auth:email:${cur.email}`, cur.uid); return fail(res, 409, 'This wallet belongs to another account.') }
+          await kv.del(`auth:user:${cur.uid}`)
+          await destroySession(kv, req, res)
+          user = merged
+        }
+      } else {
+        user = mappedUid ? await getUser(kv, mappedUid) : null
+        if (!user) {
+          // Only Circle logins made before accounts existed may sign in without one.
+          const client = initiateUserControlledWalletsClient({ apiKey: requireCircleKey() })
+          const made = Date.parse(String((await client.getUserStatus({ userToken }).catch(() => null))?.data?.createDate ?? ''))
+          if (!legacySigninAllowed() || !Number.isFinite(made) || made >= legacyCutoffMs()) {
+            return fail(res, 403, 'Create your account with Google or a passkey first.', 'account_required')
+          }
+          user = await createUser(kv, { method: 'circle', wallet: addr })
+        }
+      }
+      if (!user) return fail(res, 500, 'Sign-in failed. Please try again.')
+      await saveCircleCreds(kv, user.uid, {
+        userToken, walletId: w.id, address: w.address,
+        refreshToken: typeof body.refreshToken === 'string' ? body.refreshToken : undefined,
+        deviceId: typeof body.deviceId === 'string' ? body.deviceId : undefined,
+      })
+      return startSession(kv, req, res, user, 'circle', { wallet: { address: w.address, id: w.id } })
+    }
+
+    // ── cookie required from here ──
+    const s = await getSession(kv, req)
+    if (!s) return fail(res, 401, 'Please sign in.', 'no_session')
+
+    // Fresh Circle session for a PIN approval. Handed to the page only for as long as the page needs it.
+    if (action === 'circle-session') {
+      if (!(await rateLimit(kv, 'csess', s.uid, 30, 600))) return fail(res, 429, 'Too many tries. Please wait a moment.')
+      const c = await loadCircleCreds(kv, s.uid)
+      if (!c) return fail(res, 404, 'Sign in with your wallet again.', 'no_circle')
+      if (!c.refreshToken || !c.deviceId) return res.status(200).json({ userToken: c.userToken, walletId: c.walletId, address: c.address, stale: true })
+      const lock = await kv.set(`auth:lock:${s.uid}`, '1', { nx: true, ex: 10 })
+      if (!lock) return fail(res, 429, 'Please try again in a moment.')
+      try {
+        const client = initiateUserControlledWalletsClient({ apiKey: requireCircleKey() })
+        const r = (await client.refreshUserToken({ userToken: c.userToken, refreshToken: c.refreshToken, deviceId: c.deviceId })).data as { userToken?: string; encryptionKey?: string; refreshToken?: string } | undefined
+        if (!r?.userToken) return fail(res, 401, 'Your wallet session expired. Please sign in again.', 'circle_expired')
+        await saveCircleCreds(kv, s.uid, { ...c, userToken: r.userToken, refreshToken: r.refreshToken ?? c.refreshToken })
+        return res.status(200).json({ userToken: r.userToken, encryptionKey: r.encryptionKey, walletId: c.walletId, address: c.address })
+      } catch {
+        return fail(res, 401, 'Your wallet session expired. Please sign in again.', 'circle_expired')
+      } finally { await kv.del(`auth:lock:${s.uid}`) }
+    }
+
+    if (action === 'link-wallet') {
+      const address = await checkSigned(kv, req, body, 'link')
+      if (!address) return fail(res, 401, 'The wallet could not be verified. Please try again.')
+      if (await linkWallet(kv, s.uid, address, 'wallet') === 'taken') return fail(res, 409, 'This wallet belongs to another account.')
+      const u = await getUser(kv, s.uid)
+      return res.status(200).json({ ok: true, user: u ? publicUser(u) : null })
+    }
+
+    if (action === 'logout') {
+      const uid = await destroySession(kv, req, res)
+      if (uid) await dropCircleCreds(kv, uid)
+      return res.status(200).json({ ok: true })
+    }
+
+    if (action === 'logout-all') {
+      const hashes = (await kv.smembers(`auth:sessions:${s.uid}`)) as string[]
+      for (const h of hashes) await kv.del(`auth:sess:${h}`)
+      await kv.del(`auth:sessions:${s.uid}`)
+      await dropCircleCreds(kv, s.uid)
+      await destroySession(kv, req, res)
+      return res.status(200).json({ ok: true })
+    }
+
+    return fail(res, 400, 'Unknown action.')
+  } catch (e) {
+    console.error('[auth]', action, e instanceof Error ? e.message : 'error')
+    return fail(res, 500, 'Sign-in failed. Please try again.')
+  }
+}

@@ -22,6 +22,7 @@ import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useAppStore } from '../store/appStore'
 import { executeWithGuard } from '../lib/circle-execute'
 import { fetchPrimaryWallet } from '../lib/circle-session'
+import { bindCircleLogin } from '../lib/session-restore'
 import { ArrowLeft, ArrowRight, Loader, Mail } from 'lucide-react'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -95,9 +96,13 @@ export function CircleEmailLogin({ onBack, onSuccess }: Props) {
       const refreshToken = loginResultRef.current?.refreshToken
       let deviceId: string | undefined
       try { deviceId = await sdkRef.current?.getDeviceId() } catch { /* optional */ }
+      // The server checks the Circle session itself and sets the signed-in cookie. Without it there is no sign-in.
+      const bound = await bindCircleLogin({ userToken, refreshToken, deviceId })
       setAuthRef.current({
-        email:               em,
-        sessionToken:        userToken,
+        email:               bound.user.email || em,
+        uid:                 bound.user.uid,
+        legacy:              bound.user.legacy,
+        sessionToken:        bound.user.uid,
         userToken,
         encryptionKey:       ek,
         refreshToken,

@@ -21,12 +21,15 @@ import { handleProximOfframp } from './_proxim-offramp.js'
 import { handleProximWebhook } from './_proxim-webhook.js'
 import { handleProximOnramp } from './_proxim-onramp.js'
 import { handleProximCustomer } from './_proxim-customer.js'
+import { handleAuth } from './_auth.js'
 
 const OTP_TTL_SECONDS = 10 * 60
 const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
 
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  // Sign-in sets cookies, so it answers before the open CORS headers below and never allows another website in.
+  if (req.query?.route === 'auth') return handleAuth(req, res)
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Proxim-Signature')
@@ -581,7 +584,8 @@ NAN integrates deeply with the Circle stack: Circle Agent Stack for agent paymen
       }
       if (entry.code !== code) return res.status(400).json({ error: 'Incorrect code.' })
       if (kv) await kv.del(otpKey); else fallbackOtpStore.delete(email)
-      const token = Buffer.from(`${email}:${Date.now()}`).toString('base64')
+      // A random token: the old email:timestamp form could be guessed by anyone who knew an email address.
+      const token = crypto.randomBytes(32).toString('base64url')
       if (kv) await kv.set(`session:${token}`, { email, walletAddress: '', walletId: '', createdAt: Date.now() }, { ex: 60 * 60 * 24 * 7 })
       return res.status(200).json({ ok: true, token })
     }

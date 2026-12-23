@@ -16,6 +16,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { handleProximOfframp } from '../api/_proxim-offramp.js'
 import { handleProximOnramp } from '../api/_proxim-onramp.js'
 import { handleProximCustomer } from '../api/_proxim-customer.js'
+import { handleAuth } from '../api/_auth.js'
 
 // ── Persistence helpers ───────────────────────────────────────────────────────
 // Stores are persisted to DATA_DIR as JSON files so they survive Railway restarts.
@@ -64,6 +65,8 @@ const asVercel = (fn: (req: VercelRequest, res: VercelResponse) => unknown) => (
     if (!res.headersSent) res.status(500).json({ success: false, error: 'Something went wrong. Please try again.' })
   })
 }
+// Sign-in (Google, passkey, session cookie). Same handler as the Vercel route /api/auth.
+app.all('/api/auth', asVercel(handleAuth))
 app.all('/api/naira-ramp', asVercel(handleProximOfframp))
 app.all('/api/proxim-onramp', asVercel(handleProximOnramp))
 app.all('/api/proxim-customer', asVercel(handleProximCustomer))

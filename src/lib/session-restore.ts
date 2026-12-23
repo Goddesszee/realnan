@@ -1,0 +1,57 @@
+/**
+ * session-restore.ts - brings a signed-in person's non-secret profile (and, for Circle wallets, a short-lived
+ * session) into memory from the server, using the HttpOnly cookie. Nothing here touches browser storage.
+ */
+import { useAppStore, type PaywellAuth } from '../store/appStore'
+import { circleSignIn, getSession, type AuthUser } from './auth-client'
+
+type Restored = 'signed-in' | 'signed-out' | 'unknown'
+
+/** Fields every sign-in method shares once the server has accepted it. */
+export function authFromUser(user: AuthUser, method: string, prev: PaywellAuth | null): PaywellAuth {
+  const prevAddr = (prev?.walletAddress ?? '').toLowerCase()
+  const wallets = user.wallets
+  const walletAddress = method === 'passkey' || !prevAddr || !wallets.includes(prevAddr)
+    ? (wallets[0] ?? prev?.walletAddress ?? '')
+    : (prev?.walletAddress ?? '')
+  return {
+    ...prev,
+    email: user.email || prev?.email || '',
+    uid: user.uid,
+    legacy: user.legacy,
+    // Not a secret: the user id. The real session is the HttpOnly cookie.
+    sessionToken: user.uid,
+    walletAddress,
+    walletId: prev?.walletId ?? walletAddress,
+    ...(method === 'passkey' ? { isPasskeyUser: true } : {}),
+  }
+}
+
+/** Reads the server session. Signed out on the server means signed out here too (local data is kept). */
+export async function restoreSession(): Promise<Restored> {
+  const s = await getSession()
+  if (!s) return 'unknown'
+  const store = useAppStore.getState()
+  if (!s.authenticated || !s.user) {
+    if (store.auth) store.setAuth(null)
+    return 'signed-out'
+  }
+  const next = authFromUser(s.user, s.method ?? '', store.auth)
+  if (s.circle) {
+    next.circleWalletAddress = s.circle.address
+    next.circleWalletId = s.circle.walletId
+    next.walletAddress = s.circle.address
+    next.walletId = s.circle.walletId
+  }
+  store.setAuth(next)
+  if (s.circle) void useAppStore.getState().refreshCircleToken()
+  // Rewrites the saved state so any token an older version left in localStorage is gone.
+  useAppStore.setState({})
+  return 'signed-in'
+}
+
+/** After Circle (email or Google) approves a login: the server checks the Circle session, then sets the cookie. */
+export async function bindCircleLogin(login: { userToken: string; refreshToken?: string; deviceId?: string }) {
+  const r = await circleSignIn(login)
+  return { user: r.user, wallet: r.wallet }
+}

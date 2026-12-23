@@ -1,0 +1,92 @@
+/**
+ * auth-client.ts - talks to /api/auth. Nothing here is ever written to localStorage or sessionStorage:
+ * the session itself is an HttpOnly cookie the page cannot read, and any Circle token it receives
+ * stays in memory only.
+ */
+export interface AuthUser { uid: string; email: string; legacy: boolean; methods: string[]; wallets: string[] }
+
+export class AuthError extends Error {
+  status: number
+  code?: string
+  constructor(message: string, status: number, code?: string) { super(message); this.status = status; this.code = code }
+}
+
+async function call<T>(action: string, body: Record<string, unknown> = {}): Promise<T> {
+  const res = await fetch('/api/auth', {
+    method: 'POST',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...body, action }),
+  })
+  const data = await res.json().catch(() => ({})) as T & { error?: string; code?: string }
+  if (!res.ok) throw new AuthError(data.error || 'Sign-in failed. Please try again.', res.status, data.code)
+  return data
+}
+
+export interface SessionInfo {
+  authenticated: boolean
+  user?: AuthUser
+  method?: string
+  circle?: { address: string; walletId: string } | null
+}
+
+/** null means "could not reach the server" (stay as you are); authenticated:false means the server says you are signed out. */
+export async function getSession(): Promise<SessionInfo | null> {
+  try {
+    const res = await fetch('/api/auth?action=session', { credentials: 'same-origin', cache: 'no-store' })
+    if (res.status >= 500 || res.status === 404) return null
+    if (!res.ok) return { authenticated: false }
+    return await res.json() as SessionInfo
+  } catch { return null }
+}
+
+export const requestNonce = (purpose: 'google' | 'passkey' | 'wallet' | 'link', address?: string) =>
+  call<{ nonceId: string; nonce?: string; message?: string }>('nonce', { purpose, address })
+
+export const googleSignIn = (credential: string, nonceId: string) =>
+  call<{ user: AuthUser; created: boolean; hasWallet: boolean }>('google', { credential, nonceId })
+
+export const sendEmailCode = (email: string) => call<{ ok: true; devCode?: string }>('email-code', { email })
+export const verifyEmailCode = (email: string, code: string) => call<{ proofId: string }>('email-verify', { email, code })
+
+export const passkeyAuth = (p: { mode: 'register' | 'login'; address: string; signature: string; nonceId: string; proofId?: string }) =>
+  call<{ user: AuthUser; created?: boolean }>('passkey', p)
+
+export const walletSignIn = (p: { address: string; signature: string; nonceId: string }) =>
+  call<{ user: AuthUser }>('wallet-login', p)
+
+export const linkWalletToAccount = (p: { address: string; signature: string; nonceId: string }) =>
+  call<{ user: AuthUser | null }>('link-wallet', p)
+
+export const circleSignIn = (p: { userToken: string; refreshToken?: string; deviceId?: string }) =>
+  call<{ user: AuthUser; wallet: { address: string; id: string } }>('circle-login', p)
+
+export interface CircleLive { userToken: string; encryptionKey?: string; walletId: string; address: string }
+
+let inflight: Promise<CircleLive> | null = null
+/** A fresh Circle session from the server. Concurrent callers share one request. Keep the result in memory only. */
+export function fetchCircleSession(): Promise<CircleLive> {
+  inflight ??= call<CircleLive>('circle-session').finally(() => { inflight = null })
+  return inflight
+}
+
+export const signOutEverywhere = () => call<{ ok: true }>('logout-all').catch(() => undefined)
+export const signOutServer = () => call<{ ok: true }>('logout').catch(() => undefined)
+
+/** Asks the wallet to sign the server's one-time message. `sign` is the wallet's own sign function. */
+export async function signWithNonce(
+  purpose: 'passkey' | 'wallet' | 'link', address: string, sign: (message: string) => Promise<string>,
+): Promise<{ address: string; signature: string; nonceId: string }> {
+  const n = await requestNonce(purpose, address)
+  if (!n.message) throw new AuthError('Could not start sign-in. Please try again.', 500)
+  const signature = await sign(n.message)
+  return { address, signature, nonceId: n.nonceId }
+}
+
+/** True on iPhone, iPad and Mac, where a passkey is the primary way in. */
+export function prefersPasskey(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || /Mac OS X/.test(ua) && !/Android/.test(ua)
+}

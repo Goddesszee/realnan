@@ -9,6 +9,7 @@ import { Badge } from '../ui/Badge'
 import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
+import { AccountSecurityCard } from '../AccountSecurityCard'
 import { CONTACT_EMAIL, CONTACT_MAILTO, X_HANDLE, X_URL } from '../../lib/contact'
 
 const ARC  = 5042
@@ -125,6 +126,11 @@ export function SettingsPage() {
           noBorder
         />
       </CardBlock>
+
+      {auth?.uid && (<>
+        <SectionLabel>Account security</SectionLabel>
+        <AccountSecurityCard />
+      </>)}
 
       <SectionLabel>Display</SectionLabel>
       <CardBlock>

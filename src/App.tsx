@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, useMemo, useEffect, type ComponentType } from
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useAppStore } from './store/appStore'
 import { getCircleCreds, fetchPrimaryWallet } from './lib/circle-session'
+import { restoreSession } from './lib/session-restore'
 import { PaymentRequestPayPage } from './components/pages/PaymentRequestPayPage'
 import { PayByNamePage } from './components/pages/PayByNamePage'
 import { LanguageFab } from './components/LanguageFab'
@@ -183,14 +184,20 @@ export default function App() {
         useAppStore.getState().setAuth({ ...cur, email: cur.email ?? '', circleWalletAddress: w.address, walletAddress: w.address, circleWalletId: w.id, walletId: w.id })
       })
     }
-    const restore = () => {
+    // The signed-in cookie is the only proof of a session. Ask the server who this is; it also hands back a fresh
+    // Circle session (kept in memory only) so PIN approvals work after a reload.
+    const returningFromGoogle = (() => { try { return !!sessionStorage.getItem('nan_g_deviceToken') } catch { return false } })()
+    void restoreSession().then(r => {
+      const st = useAppStore.getState()
+      if (r === 'signed-in' && (st.activeView === 'landing' || st.activeView === 'login') && !returningFromGoogle) st.setActiveView('home')
+      if (r === 'signed-out' && st.activeView !== 'landing' && st.activeView !== 'login' && st.activeView !== 'admin') st.setActiveView('login')
+    })
+    if (returningFromGoogle && useAppStore.getState().activeView === 'landing') useAppStore.getState().setActiveView('login')
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
       const a = useAppStore.getState().auth
-      if (!a?.userToken || !a.refreshToken) return
-      if (getCircleCreds().encryptionKey) return
-      void useAppStore.getState().refreshCircleToken()
+      if (a?.circleWalletAddress && !getCircleCreds().encryptionKey) void useAppStore.getState().refreshCircleToken()
     }
-    restore()
-    const onVisible = () => { if (document.visibilityState === 'visible') restore() }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [])

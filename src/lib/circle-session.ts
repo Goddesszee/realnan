@@ -1,8 +1,9 @@
 /**
  * circle-session.ts — shared helpers for Circle user-controlled-wallet (email / Google) signing.
  *
- * 1. getCircleCreds(): the W3S SDK needs the session `encryptionKey`. It lives in memory /
- *    sessionStorage only, so it is gone after a reload. Opening Circle's popup with an empty key
+ * 1. getCircleCreds(): the W3S SDK needs the session `encryptionKey`. It lives in memory only (never in
+ *    localStorage or sessionStorage), so it is gone after a reload and is fetched again from the server
+ *    with the signed-in cookie. Opening Circle's popup with an empty key
  *    produces the confusing "encryptedUserSecret, storageKey, and pinCodeUserShare must be provided"
  *    error, so callers must check first and show SESSION_EXPIRED_MSG instead.
  * 2. getChallengeTransactionId(): Circle challenges have no `transactionId` field — the id is in
@@ -16,9 +17,7 @@ export const SESSION_EXPIRED_MSG =
 
 export function getCircleCreds(): { userToken?: string; encryptionKey?: string } {
   const a = useAppStore.getState().auth
-  let ek = a?.encryptionKey
-  if (!ek) { try { ek = sessionStorage.getItem('circle_ek') ?? undefined } catch { /* ignore */ } }
-  return { userToken: a?.userToken, encryptionKey: ek }
+  return { userToken: a?.userToken, encryptionKey: a?.encryptionKey }
 }
 
 export async function getChallengeTransactionId(
@@ -48,12 +47,12 @@ export async function getChallengeTransactionId(
 }
 
 /**
- * Like getCircleCreds(), but if the session key is missing and we hold a login refreshToken,
- * silently refresh the session first (Circle returns a fresh key). Falls back to "needs login".
+ * Like getCircleCreds(), but if the session or its key is missing, asks the server for a fresh one first
+ * (it uses the signed-in cookie). Falls back to "needs login".
  */
 export async function ensureCircleCreds(): Promise<{ userToken?: string; encryptionKey?: string }> {
   let creds = getCircleCreds()
-  if (creds.userToken && !creds.encryptionKey && useAppStore.getState().auth?.refreshToken) {
+  if (!creds.userToken || !creds.encryptionKey) {
     try { await useAppStore.getState().refreshCircleToken() } catch { /* fall through */ }
     creds = getCircleCreds()
   }
