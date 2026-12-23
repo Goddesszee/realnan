@@ -5,7 +5,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
 import { HomeHeader } from './HomeHeader'
-import { InsightCards, type Insight, type Period } from './InsightCards'
+import { InsightCards, type Bar, type Insight, type Period } from './InsightCards'
 import { TransactionsPreview } from './TransactionsPreview'
 
 interface Props {
@@ -48,9 +48,9 @@ interface Props {
   compactHeadline?: boolean
   /** Bank tabs have no Add money, Send or Trade: those belong to the unified balance. */
   hideActions?: boolean
-  received?: number
-  spent?: number
-  netText?: string
+  incomeChange?: number | null
+  spendChange?: number | null
+  bars?: Bar[]
   /** Formats a transaction amount in the same currency as the balance. */
   formatTx?: (i: ActivityItem) => string
   /** One button on a bank tab that has no account yet: how to create it. */
@@ -140,7 +140,7 @@ export function HomeCalm(p: Props) {
         <TransactionsPreview C={C} fmt={p.formatTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
 
         <div style={{ marginTop: 22 }}>
-          <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} received={p.received} spent={p.spent} netText={p.netText} />
+          <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} bars={p.bars} onDetails={p.onSeeAll} />
         </div>
       </div>
     </div>
