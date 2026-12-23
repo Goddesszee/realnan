@@ -158,3 +158,8 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 ## Brand (23 Dec 2026)
 - The name is written "Nαn" (Greek alpha) everywhere people read it: screens, emails, push notices, receipts, cards, FAQ, legal, the AI assistant and PDFs (the alpha is drawn with the built-in Symbol font in `src/lib/pdf-lite.ts`). Use `BRAND` / `BRAND_FONT` from `src/lib/brand.ts` or `<Wordmark />`; the wordmark font is Manrope (it has Greek letters, DM Sans does not).
 - Left as plain "NAN" on purpose: reference codes (`NAN-000012`, `NAN-PR-…`) so they can be typed and matched, text sent to Proxim or banks (narrations, descriptions), and the message a wallet signs.
+
+## Login paths checked against Circle's docs (23 Dec 2026)
+- Passkey (Circle modular wallets): `toPasskeyTransport` + `toWebAuthnCredential` (Register/Login) + `toModularTransport(<client url>/arc)` + `toCircleSmartAccount`. Checked live: the site's client key is accepted for `nanarc.xyz` only (not `www`; Vercel redirects www to the apex). The passkey username must be 5 to 50 characters from letters, digits and `_@.:+-` (it was failing before). Recovery: Settings > Account security > "Back up your passkey wallet" registers a recovery key (Circle `registerRecoveryAddress`); the phrase is shown once and never stored. Google on a passkey account recovers the Nαn account record only, never the wallet's money.
+- Google (Circle user-controlled wallets): the same Circle steps as their guide (device token, `performLogin`, config restored after the redirect, initialize user, PIN challenge). Nαn adds a Google ID-token check first so the account has a verified email.
+- Email code (Circle): unchanged Circle OTP flow; the server then checks the Circle session and sets the cookie.

@@ -8,6 +8,8 @@ import { useAppStore } from '../store/appStore'
 import { AuthError, linkWalletToAccount, signOutEverywhere, signWithNonce, type AuthUser } from '../lib/auth-client'
 import { GoogleAccountLogin } from './GoogleAccountLogin'
 import { restoreSession } from '../lib/session-restore'
+import { getClientKey } from '../lib/circle-session'
+import { registerPasskeyRecovery } from './CirclePasskeyLogin'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const SURF = 'var(--nan-surface)'
@@ -24,6 +26,10 @@ export function AccountSecurityCard() {
   const [adding, setAdding] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  // The recovery phrase is held here only while it is on screen, then dropped. It is never stored or sent anywhere.
+  const [phrase, setPhrase] = useState('')
+  const doneKey = auth?.walletAddress ? `nan_recovery_${auth.walletAddress.toLowerCase()}` : ''
+  const [recovered, setRecovered] = useState(() => { try { return !!doneKey && localStorage.getItem(doneKey) === '1' } catch { return false } })
 
   if (!auth?.uid) return null
   const linked = !!wagmiAddress && !!auth.walletAddress && wagmiAddress.toLowerCase() === auth.walletAddress.toLowerCase()
@@ -39,6 +45,20 @@ export function AccountSecurityCard() {
       setNote('Wallet linked. You can now sign in with it.')
       void restoreSession()
     } catch (e) { setNote(e instanceof AuthError ? e.message : 'Could not link the wallet.') } finally { setBusy(false) }
+  }
+
+  const backUp = async () => {
+    const key = getClientKey()
+    if (!key) { setNote('Passkeys are not set up on this app yet.'); return }
+    setBusy(true); setNote('')
+    try { setPhrase(await registerPasskeyRecovery({ clientKey: key })) }
+    catch (e) { setNote(e instanceof Error ? e.message : 'Could not set up recovery.') }
+    finally { setBusy(false) }
+  }
+  const savedPhrase = () => {
+    setPhrase(''); setRecovered(true)
+    try { if (doneKey) localStorage.setItem(doneKey, '1') } catch { /* ignore */ }
+    setNote('Recovery is on. Keep the phrase safe: it is the only way back in if you lose your passkey.')
   }
 
   const signOutAll = async () => {
@@ -64,6 +84,23 @@ export function AccountSecurityCard() {
         {auth.legacy && <button style={link} onClick={() => setAdding(a => !a)}>{adding ? 'Close' : 'Add Google'}</button>}
       </div>
       {adding && <div style={{ padding: 16, borderBottom: `1px solid ${BDR}` }}><GoogleAccountLogin onBack={() => setAdding(false)} onSignedIn={onGoogle} /></div>}
+      {auth.isPasskeyUser && !recovered && !phrase && (
+        <div style={row}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>Back up your passkey wallet</div>
+            <div style={{ fontSize: 12, color: T2, marginTop: 2 }}>Without a recovery phrase, a lost passkey means a lost wallet. Google only recovers your account, not the money.</div>
+          </div>
+          <button style={link} onClick={() => void backUp()} disabled={busy}>{busy ? 'Setting up…' : 'Back up'}</button>
+        </div>
+      )}
+      {phrase && (
+        <div style={{ padding: 16, borderBottom: `1px solid ${BDR}`, fontFamily: F }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: TEXT, marginBottom: 6 }}>Your recovery phrase</div>
+          <div style={{ fontSize: 15, lineHeight: 1.8, color: TEXT, background: 'var(--nan-surface2)', border: `1px solid ${BDR}`, borderRadius: 12, padding: 12, wordSpacing: 4 }}>{phrase}</div>
+          <div style={{ fontSize: 12, color: 'var(--nan-red)', marginTop: 8, lineHeight: 1.5 }}>Write it down or save it in a password manager now. It is shown once and Nαn cannot show it again. Anyone with it can take over this wallet.</div>
+          <button style={{ ...link, marginTop: 10 }} onClick={savedPhrase}>I have saved it</button>
+        </div>
+      )}
       {wagmiAddress && !linked && (
         <div style={row}>
           <div style={{ fontSize: 13, color: T2 }}>Use the connected wallet to sign in too</div>

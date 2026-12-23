@@ -411,3 +411,29 @@ export async function loginWithPasskey({ clientKey }: { clientKey: string }): Pr
   localStorage.setItem(CREDENTIAL_KEY, JSON.stringify(credential))
   return accountAddress(credential, clientKey)
 }
+
+/**
+ * Circle's passkey recovery (https://developers.circle.com/wallets/modular/set-up-passkey-recovery): adds a second signer
+ * to the smart wallet, controlled by a recovery phrase only the person keeps. Without it, losing the passkey means losing
+ * the wallet. Returns the phrase to show once; it is never stored by the app or sent to any server.
+ */
+export async function registerPasskeyRecovery({ clientKey }: { clientKey: string }): Promise<string> {
+  const { recoveryActions } = await import('@circle-fin/modular-wallets-core')
+  const { english, generateMnemonic, mnemonicToAccount } = await import('viem/accounts')
+  const credential = getStoredCredential()
+  if (!credential) throw new Error('No passkey found on this device. Sign in with your passkey first.')
+  const modularTransport = toModularTransport(`${CIRCLE_MODULAR_URL}/arc`, clientKey)
+  const publicClient = createPublicClient({ chain: arc, transport: modularTransport })
+  const account = await toCircleSmartAccount({ client: publicClient, owner: toWebAuthnAccount({ credential }) })
+  const recoveryClient = createBundlerClient({ account, chain: arc, transport: modularTransport }).extend(recoveryActions)
+  const mnemonic = generateMnemonic(english)
+  const recoveryAddress = mnemonicToAccount(mnemonic).address
+  try {
+    await recoveryClient.registerRecoveryAddress({ account, recoveryAddress, paymaster: true })
+  } catch (e) {
+    // The same fallback as sending: if Circle's gas sponsorship is unavailable, the wallet pays its own (USDC) gas.
+    if (!isGenericInternalRpcError(e)) throw new Error(describePasskeyError(e))
+    try { await recoveryClient.registerRecoveryAddress({ account, recoveryAddress }) } catch (e2) { throw new Error(describePasskeyError(e2)) }
+  }
+  return mnemonic
+}

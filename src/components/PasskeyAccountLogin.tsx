@@ -81,7 +81,7 @@ export function PasskeyAccountLogin({ onBack }: Props) {
   if (secure) {
     return (
       <div style={{ fontFamily: F }}>
-        <AuthHeading accent="account" sub="Your passkey lives on this device. Confirm with Google so you can always get back in, even if you lose it.">Secure your </AuthHeading>
+        <AuthHeading accent="account" sub="Your passkey lives on this device. Confirm with Google so your account is always yours. Next, back up the wallet with a recovery phrase in Settings.">Secure your </AuthHeading>
         <GoogleAccountLogin hideBack onBack={() => finish(secure.address, secure.user)} onSignedIn={user => finish(secure.address, user)} />
         <div style={{ textAlign: 'center', marginTop: 12 }}>
           <button onClick={() => finish(secure.address, secure.user)} style={textLink}>Skip for now</button>
@@ -115,7 +115,7 @@ export function PasskeyAccountLogin({ onBack }: Props) {
 
       {error && <p role="alert" style={{ fontSize: 13, color: '#EF4444', marginTop: 12, lineHeight: 1.5 }}>{error}</p>}
       <p style={{ fontSize: 12, color: TEXT3, textAlign: 'center', marginTop: 16, lineHeight: 1.5 }}>
-        New accounts are asked to confirm with Google next, so a lost device never means a lost account.
+        Google keeps your account safe. To protect the wallet itself, back it up with a recovery phrase in Settings.
       </p>
     </div>
   )
