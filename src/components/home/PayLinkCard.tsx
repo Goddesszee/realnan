@@ -80,7 +80,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
     return (
       <div role="group" aria-label="Your pay link" style={row}>
         <Link2 size={17} color={C.t2} style={{ flexShrink: 0 }} />
-        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', ...ellipsis }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: '-0.01em', ...ellipsis }}>
           nanarc.xyz/@{handle}
         </span>
         <button onClick={doCopy} className="nan-home-hit" aria-label={copied ? 'Link copied' : 'Copy pay link'} style={{ ...ghost, color: copied ? C.green : C.t2, marginTop: -6 }}>

@@ -69,7 +69,7 @@ function Round({ Icon, label, onClick, primary }: { Icon: ElementType; label: st
       <span style={{ width: size, height: size, borderRadius: '50%', background: primary ? '#fff' : 'rgba(255,255,255,0.2)', color: primary ? '#0839B5' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${primary ? '#fff' : 'rgba(255,255,255,0.28)'}`, boxShadow: primary ? '0 6px 16px rgba(4,30,90,0.28)' : 'none' }}>
         <Icon size={22} strokeWidth={1.9} />
       </span>
-      <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.005em', color: '#fff', whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.01em', color: '#fff', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -96,7 +96,7 @@ export function HomeCalm(p: Props) {
                 const on = it.id === p.stripSel
                 return (
                   <button key={it.id} role="tab" aria-selected={on} onClick={() => p.onStrip?.(it.id)} className="nan-home-hit"
-                    style={{ flexShrink: 0, minHeight: 0, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: on ? 17 : 14, fontWeight: on ? 700 : 500, letterSpacing: on ? '-0.02em' : 0, opacity: on ? 1 : it.dim ? 0.65 : 0.9, borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, ...NUM }}>
+                    style={{ flexShrink: 0, minHeight: 0, height: 34, padding: 0, border: 'none', background: 'none', color: '#fff', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', opacity: on ? 1 : it.dim ? 0.65 : 0.9, borderBottom: `2px solid ${on ? '#fff' : 'transparent'}`, ...NUM }}>
                     {it.flag && <span aria-hidden style={{ fontSize: on ? 18 : 15, lineHeight: 1 }}>{it.flag}</span>}
                     {it.label}
                   </button>
@@ -107,7 +107,7 @@ export function HomeCalm(p: Props) {
         } />
 
         <section aria-label="Total balance" style={{ textAlign: 'center', padding: `clamp(4px, 1.2dvh, 10px) 0 0` }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: `${HERO}0.82)` }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 500, color: `${HERO}0.82)` }}>
             {p.balanceLabel ?? 'Unified balance'}
             <button onClick={p.onToggleHidden} className="nan-home-hit" aria-pressed={p.hidden} aria-label={p.hidden ? 'Show balance' : 'Hide balance'} style={{ minHeight: 0, width: 28, height: 28, padding: 0, border: 'none', background: 'none', color: `${HERO}0.9)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {p.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -119,7 +119,7 @@ export function HomeCalm(p: Props) {
             </div>
             <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-label="Open all accounts" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', minHeight: 0, width: 36, height: 36, padding: 0, border: 'none', background: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ChevronRight size={28} /></button>
           </div>
-          {!p.isLoading && p.subline && (p.compactHeadline || !p.hidden) && <div style={{ margin: '4px auto 0', maxWidth: 300, fontSize: 13, lineHeight: 1.4, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</div>}
+          {!p.isLoading && p.subline && (p.compactHeadline || !p.hidden) && <div style={{ margin: '4px auto 0', maxWidth: 300, fontSize: 13, fontWeight: 500, lineHeight: 1.4, color: `${HERO}0.78)`, ...NUM }}>{p.subline}</div>}
           {p.hydrated && !p.hasWallet && (
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <div style={{ fontSize: 13, color: `${HERO}0.85)`, marginBottom: 8 }}>Connect a wallet to see your balance</div>

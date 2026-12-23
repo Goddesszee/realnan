@@ -59,8 +59,8 @@ function InsightCard({ C, insight, hidden }: { C: NanTheme; insight: Insight; hi
         <t.Icon size={19} strokeWidth={2.2} />
       </span>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.2, color: t.soft, ...ellipsis }}>{insight.label}</div>
-        <div style={{ marginTop: 2, fontSize: 21, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
+        <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.2, color: t.soft, ...ellipsis }}>{insight.label}</div>
+        <div style={{ marginTop: 2, fontSize: 20, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.2, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
       </div>
     </article>
   )
@@ -74,7 +74,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
   return (
     <section aria-label="Insights" style={{ marginBottom: 6, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 'clamp(8px, 1.4dvh, 12px)' }}>
-        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: C.text }}>
+        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>
           Financial overview
         </h2>
         <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: C.surf2, flexShrink: 0 }}>
