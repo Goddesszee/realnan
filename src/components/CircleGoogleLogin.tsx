@@ -51,6 +51,11 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
   const googleCbRef = useRef<never>()
   const loginRes   = useRef<LoginResult | null>(null)
   const startRef   = useRef<() => Promise<void>>()
+  // Callbacks and the one-time start live in refs so the login effect below runs once. Before, it re-ran on every
+  // render of the sign-in page, which could start two Google logins with two device tokens, and Circle then rejects the token.
+  const onSuccessRef = useRef(onSuccess)
+  const startedRef  = useRef(false)
+  useEffect(() => { onSuccessRef.current = onSuccess }, [onSuccess])
 
   // Persist device tokens across the OAuth redirect using sessionStorage
   const [step,    setStep]   = useState<Step>('idle')
@@ -72,12 +77,12 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       // Circle's one-time device login secrets are not needed any more.
       try { ['nan_g_deviceToken', 'nan_g_deviceEncryptionKey', 'nan_g_deviceId'].forEach(k => sessionStorage.removeItem(k)) } catch { /* ignore */ }
       setStep('done')
-      onSuccess(addr, userToken, '')
+      onSuccessRef.current(addr, userToken, '')
     } catch (e) {
       setError(e instanceof AuthError ? e.message : 'Your wallet is still being created. Please wait a few seconds and tap Try again.')
       setStep('error')
     }
-  }, [onSuccess, setAuth])
+  }, [setAuth])
 
   // ── init Circle Web SDK ────────────────────────────────────────────────────
   useEffect(() => {
@@ -147,7 +152,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
           google: {
             clientId: googleId,
             redirectUri: window.location.origin,
-            selectAccountPrompt: false,
+            selectAccountPrompt: true,
           },
         },
       },
@@ -162,7 +167,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       .then(id => {
         sessionStorage.setItem('nan_g_deviceId', id)
         // Coming straight from the Google account sign-in: carry on to the wallet step without another tap.
-        if (autoStart && !sessionStorage.getItem('nan_g_deviceToken')) void startRef.current?.()
+        if (autoStart && !startedRef.current && !sessionStorage.getItem('nan_g_deviceToken')) { startedRef.current = true; void startRef.current?.() }
       })
       .catch(() => setError('Could not initialise Circle SDK'))
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -196,7 +201,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
           google: {
             clientId: GOOGLE_CLIENT_ID ?? '',
             redirectUri: window.location.origin,
-            selectAccountPrompt: false,
+            selectAccountPrompt: true,
           },
         },
       }, googleCbRef.current)

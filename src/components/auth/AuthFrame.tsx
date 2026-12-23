@@ -33,15 +33,15 @@ export function LogoMark({ size = 40 }: { size?: number }) {
 }
 
 export const btnPrimary = (busy = false): React.CSSProperties => ({
-  width: '100%', height: 52, background: BLUE, color: '#fff', border: 'none', borderRadius: 14,
-  fontSize: 16, fontWeight: 700, fontFamily: F, letterSpacing: '-0.01em', cursor: busy ? 'not-allowed' : 'pointer',
-  opacity: busy ? 0.65 : 1, boxShadow: '0 6px 24px rgba(11,79,224,0.35)',
+  width: '100%', height: 48, background: BLUE, color: '#fff', border: 'none', borderRadius: 14,
+  fontSize: 15, fontWeight: 700, fontFamily: F, letterSpacing: '-0.01em', cursor: busy ? 'not-allowed' : 'pointer',
+  opacity: busy ? 0.65 : 1, boxShadow: '0 6px 18px rgba(11,79,224,0.30)',
   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
 })
 
 export const btnSecondary = (busy = false): React.CSSProperties => ({
-  width: '100%', height: 52, background: SURFACE, color: TEXT, border: `1px solid ${BORDER}`, borderRadius: 14,
-  fontSize: 16, fontWeight: 600, fontFamily: F, letterSpacing: '-0.01em', cursor: busy ? 'not-allowed' : 'pointer',
+  width: '100%', height: 48, background: SURFACE, color: TEXT, border: `1px solid ${BORDER}`, borderRadius: 14,
+  fontSize: 15, fontWeight: 600, fontFamily: F, letterSpacing: '-0.01em', cursor: busy ? 'not-allowed' : 'pointer',
   opacity: busy ? 0.65 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
 })
 
@@ -50,18 +50,21 @@ export const textLink: React.CSSProperties = {
 }
 
 export const inputStyle: React.CSSProperties = {
-  width: '100%', height: 52, padding: '0 16px', borderRadius: 14, border: `1px solid ${BORDER}`, background: SURFACE,
+  width: '100%', height: 48, padding: '0 16px', borderRadius: 14, border: `1px solid ${BORDER}`, background: SURFACE,
   color: TEXT, fontSize: 16, fontFamily: F, boxSizing: 'border-box', outline: 'none',
 }
 
-/** Centered heading for the card: the logo comes from AuthFrame, so this is just the title and one line of help. */
+/** Centered heading for the card: the logo sits right above the title, then one line of help. */
 export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNode; children: React.ReactNode; sub?: string }) {
   return (
-    <div style={{ marginBottom: 22, textAlign: 'center' }}>
-      <h1 style={{ fontSize: 'clamp(24px,7vw,30px)', fontWeight: 900, lineHeight: 1.15, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
+    <div style={{ marginBottom: 18, textAlign: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+        <div style={{ borderRadius: 12, boxShadow: '0 8px 20px rgba(11,79,224,0.28)' }}><LogoMark size={38} /></div>
+      </div>
+      <h1 style={{ fontSize: 'clamp(22px,6.4vw,26px)', fontWeight: 900, lineHeight: 1.15, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
         {children}{accent && <span style={{ color: BLUE }}>{accent}</span>}
       </h1>
-      {sub && <p style={{ fontSize: 14.5, color: TEXT2, lineHeight: 1.55, margin: '10px 0 0' }}>{sub}</p>}
+      {sub && <p style={{ fontSize: 13.5, color: TEXT2, lineHeight: 1.5, margin: '6px 0 0' }}>{sub}</p>}
     </div>
   )
 }
@@ -75,20 +78,17 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
       background: 'linear-gradient(180deg, #F7F8FC 0%, #E8EFFF 100%)', colorScheme: 'light',
       padding: 'max(env(safe-area-inset-top,0px),16px) 20px max(env(safe-area-inset-bottom,0px),20px)', boxSizing: 'border-box',
     }}>
-      <div style={{ width: '100%', maxWidth: 420, display: 'flex', justifyContent: 'flex-end' }}>
+      <div style={{ width: '100%', maxWidth: 380, display: 'flex', justifyContent: 'flex-end' }}>
         <button onClick={openLanguagePicker} aria-label="Language" className="notranslate" translate="no"
           style={{ height: 34, padding: '0 12px', borderRadius: 999, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
           🌐 {currentLanguageLabel()}
         </button>
       </div>
-      <div style={{ width: '100%', maxWidth: 420, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '16px 0 24px' }}>
+      <div style={{ width: '100%', maxWidth: 380, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '8px 0 20px' }}>
         <div style={{
-          background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 24, padding: '28px 22px 22px',
+          background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 22, padding: '18px 18px 16px',
           boxShadow: '0 24px 60px rgba(11,79,224,0.12), 0 2px 8px rgba(9,11,16,0.05)',
         }}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
-            <LogoMark size={40} />
-          </div>
           {children}
         </div>
       </div>

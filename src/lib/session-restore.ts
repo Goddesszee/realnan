@@ -27,6 +27,8 @@ export function authFromUser(user: AuthUser, method: string, prev: PaywellAuth |
     // A passkey account stays a passkey account when it is opened with Google on another device.
     // Its smart wallet is also the wallet the home screen, balances and sends read, so it fills those fields too.
     ...(passkey ? { isPasskeyUser: true, circleWalletAddress: walletAddress, circleWalletId: walletAddress } : {}),
+    // An account with a Circle wallet always shows it as its wallet (Home reads this), even before the session answer arrives.
+    ...(!passkey && user.methods.includes('circle') && walletAddress ? { circleWalletAddress: prev?.circleWalletAddress ?? walletAddress, circleWalletId: prev?.circleWalletId ?? prev?.walletId ?? walletAddress } : {}),
   }
 }
 

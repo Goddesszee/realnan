@@ -8,7 +8,7 @@ import { CircleGoogleLogin } from '../CircleGoogleLogin'
 import { GoogleAccountLogin } from '../GoogleAccountLogin'
 import { PasskeyAccountLogin } from '../PasskeyAccountLogin'
 import { Wordmark } from '../Wordmark'
-import { AuthFrame, AuthHeading, btnPrimary, btnSecondary, textLink, inputStyle, F, TEXT, TEXT2, TEXT3 } from '../auth/AuthFrame'
+import { AuthFrame, AuthHeading, btnPrimary, btnSecondary, textLink, inputStyle, F, TEXT2, TEXT3 } from '../auth/AuthFrame'
 import { AuthError, prefersPasskey, signWithNonce, walletSignIn, type AuthUser } from '../../lib/auth-client'
 import { authFromUser, restoreSession } from '../../lib/session-restore'
 
@@ -23,8 +23,6 @@ export function LoginPage() {
   const { signMessageAsync } = useSignMessage()
   const { setAuth, setActiveView, setShowWelcome } = useAppStore()
   const [mode, setMode] = useState<LoginMode>(() => (returningFromGoogleWallet() ? 'google-wallet' : 'choose'))
-  const [agreed, setAgreed] = useState(false)
-  const [termsHint, setTermsHint] = useState(false)
   const [emailInput, setEmailInput] = useState('')
   const [fromGoogle, setFromGoogle] = useState(false)
   const [walletBusy, setWalletBusy] = useState(false)
@@ -104,9 +102,8 @@ export function LoginPage() {
 
   const passkeyFirst = prefersPasskey()
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailInput.trim())
-  const need = (go: () => void) => () => { if (!agreed) { setTermsHint(true); return } go() }
   const method = (key: string, icon: React.ReactNode, label: string, go: () => void) => (
-    <button key={key} onClick={need(go)} style={{ ...btnSecondary(), opacity: agreed ? 1 : 0.55 }}>
+    <button key={key} onClick={go} style={btnSecondary()}>
       {icon}
       <span>{label}</span>
     </button>
@@ -114,56 +111,40 @@ export function LoginPage() {
   const google = method('google', <GoogleIcon />, 'Continue with Google', () => setMode('google'))
   const passkey = method('passkey', <Fingerprint size={19} color="#0B4FE0" />, 'Continue with passkey', () => setMode('passkey'))
 
-  // One card: agree to the terms, pick Google or a passkey (these create the account), or use an email code or a wallet you already had.
+  // One small card: Google or a passkey (these create the account), or an email code or a wallet you already had.
   return wrap(
     <div>
       <button onClick={() => setActiveView('landing')}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 14, padding: 0, fontFamily: F }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 13.5, marginBottom: 6, padding: 0, fontFamily: F }}>
         <ArrowLeft size={14} /> Back
       </button>
-      <AuthHeading accent={<Wordmark />} sub="New here? Google or a passkey creates your account.">Sign in to </AuthHeading>
+      <AuthHeading accent={<Wordmark />} sub="Google or a passkey creates your account.">Welcome to </AuthHeading>
 
-      <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13.5, color: TEXT2, lineHeight: 1.5, cursor: 'pointer', marginBottom: 14 }}>
-        <input type="checkbox" checked={agreed} onChange={e => { setAgreed(e.target.checked); if (e.target.checked) setTermsHint(false) }}
-          style={{ width: 20, height: 20, marginTop: 1, accentColor: '#0B4FE0', flexShrink: 0 }} />
-        <span>
-          I agree to the{' '}
-          <button type="button" onClick={e => { e.preventDefault(); setActiveView('terms') }} style={inlineLink}>Terms of Service</button>
-          {' '}and{' '}
-          <button type="button" onClick={e => { e.preventDefault(); setActiveView('privacy') }} style={inlineLink}>Privacy Policy</button>.
-        </span>
-      </label>
-      {termsHint && <p role="alert" style={{ fontSize: 13, color: '#EF4444', margin: '-6px 0 12px' }}>Please agree to the terms to continue.</p>}
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {passkeyFirst ? [passkey, google] : [google, passkey]}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0 12px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '12px 0 10px' }}>
         <div style={{ flex: 1, height: 1, background: '#E6EAF1' }} />
-        <span style={{ fontSize: 12, color: TEXT3, fontWeight: 600, letterSpacing: '0.08em' }}>OR</span>
+        <span style={{ fontSize: 11.5, color: TEXT3, fontWeight: 600, letterSpacing: '0.08em' }}>OR</span>
         <div style={{ flex: 1, height: 1, background: '#E6EAF1' }} />
       </div>
 
-      <label style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Email address</label>
       <input type="email" inputMode="email" autoComplete="email" value={emailInput} onChange={e => setEmailInput(e.target.value)}
-        placeholder="Enter your email address" style={inputStyle} />
-      <button onClick={need(() => setMode('email'))} disabled={!validEmail}
-        style={{ ...btnPrimary(!validEmail), marginTop: 12, opacity: validEmail && agreed ? 1 : validEmail ? 0.6 : 0.45, boxShadow: validEmail ? '0 6px 20px rgba(11,79,224,0.30)' : 'none' }}>
-        Continue
+        placeholder="Email address" aria-label="Email address" style={inputStyle} />
+      <button onClick={() => setMode('email')} disabled={!validEmail}
+        style={{ ...btnPrimary(!validEmail), marginTop: 8, opacity: validEmail ? 1 : 0.45, boxShadow: validEmail ? '0 6px 18px rgba(11,79,224,0.30)' : 'none' }}>
+        Continue with email
       </button>
-      <p style={{ fontSize: 12.5, color: TEXT3, textAlign: 'center', margin: '8px 0 0', lineHeight: 1.5 }}>For accounts already on Circle email. We send a code to confirm it.</p>
 
-      <div style={{ textAlign: 'center', marginTop: 12, paddingTop: 12, borderTop: '1px solid #E6EAF1' }}>
-        <button onClick={need(() => setMode('wallet'))} style={{ ...textLink, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <Wallet size={16} /> Connect a wallet
+      <div style={{ textAlign: 'center', marginTop: 8 }}>
+        <button onClick={() => setMode('wallet')} style={{ ...textLink, display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 14, padding: '6px 0' }}>
+          <Wallet size={15} /> Connect a wallet
         </button>
       </div>
     </div>
   )
 }
-
-const inlineLink: React.CSSProperties = { background: 'none', border: 'none', padding: 0, color: '#0B4FE0', fontWeight: 600, fontSize: 'inherit', fontFamily: 'inherit', cursor: 'pointer' }
 
 function GoogleIcon() {
   return (
