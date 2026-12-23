@@ -68,9 +68,9 @@ export interface RegisteredAgent {
 const SEED_AGENTS: RegisteredAgent[] = [
   {
     agent_id: 'nan-research-agent',
-    name: 'NAN Research Agent',
+    name: 'Nαn Research Agent',
     description: 'Deep research, synthesis, and structured report generation from multiple sources.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     categories: ['research'],
     capabilities: [
       {
@@ -101,9 +101,9 @@ const SEED_AGENTS: RegisteredAgent[] = [
   },
   {
     agent_id: 'nan-supplier-agent',
-    name: 'NAN Supplier Agent',
+    name: 'Nαn Supplier Agent',
     description: 'Find and compare product manufacturers, suppliers, and wholesalers globally.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     categories: ['supplier', 'commerce'],
     capabilities: [
       {
@@ -134,9 +134,9 @@ const SEED_AGENTS: RegisteredAgent[] = [
   },
   {
     agent_id: 'nan-data-agent',
-    name: 'NAN Data Agent',
+    name: 'Nαn Data Agent',
     description: 'Company verification, market data, structured datasets, and business intelligence.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     categories: ['data'],
     capabilities: [
       {
@@ -167,9 +167,9 @@ const SEED_AGENTS: RegisteredAgent[] = [
   },
   {
     agent_id: 'nan-career-agent',
-    name: 'NAN Career Agent',
+    name: 'Nαn Career Agent',
     description: 'Job discovery, matching, CV analysis, and career opportunity research.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     categories: ['career'],
     capabilities: [
       {
@@ -193,9 +193,9 @@ const SEED_AGENTS: RegisteredAgent[] = [
   },
   {
     agent_id: 'nan-translate-agent',
-    name: 'NAN Translate & Write Agent',
+    name: 'Nαn Translate & Write Agent',
     description: 'Document translation, content generation, summarisation, and rewriting.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     categories: ['ai'],
     capabilities: [
       {
@@ -226,9 +226,9 @@ const SEED_AGENTS: RegisteredAgent[] = [
   },
   {
     agent_id: 'nan-developer-agent',
-    name: 'NAN Developer Agent',
+    name: 'Nαn Developer Agent',
     description: 'Code search, repository analysis, open-source discovery, and developer tools.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     categories: ['developer'],
     capabilities: [
       {

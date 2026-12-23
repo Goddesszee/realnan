@@ -177,7 +177,7 @@ const ENV_GROUPS: EnvGroup[] = [
       {
         key: 'GROQ_API_KEY',
         label: 'Groq API Key',
-        description: 'Powers the NAN AI assistant. Get one free at console.groq.com.',
+        description: 'Powers the Nαn AI assistant. Get one free at console.groq.com.',
         placeholder: 'gsk_...',
         type: 'password',
         required: false,

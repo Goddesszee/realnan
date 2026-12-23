@@ -62,7 +62,7 @@ export function PayConfirm({ C, sale, onPaid, onDismiss }: { C: NanTheme; sale: 
           </button>
           {cardOpen && (
             <div style={{ marginTop: 8 }}>
-              <OnrampCardPanel toAddress={address} amount={usd} recipientLabel="your NAN wallet" />
+              <OnrampCardPanel toAddress={address} amount={usd} recipientLabel="your Nαn wallet" />
             </div>
           )}
         </>

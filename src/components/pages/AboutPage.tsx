@@ -21,7 +21,7 @@ export function AboutPage() {
       <div style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <Info size={18} color="var(--nan-blue)" />
-          <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>About NAN</span>
+          <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>About Nαn</span>
         </div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Your AI-powered money app on Arc</div>
       </div>
@@ -41,7 +41,7 @@ export function AboutPage() {
 
       {/* Body */}
       <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '22px 22px', marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 12 }}>What is NAN</div>
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 12 }}>What is Nαn</div>
         {about.body.split('\n\n').map((para, i) => (
           <p key={i} style={{ fontSize: 14, color: 'var(--nan-text2)', lineHeight: 1.75, marginBottom: i < about.body.split('\n\n').length - 1 ? 14 : 0, marginTop: 0 }}>
             {para}

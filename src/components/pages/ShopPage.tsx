@@ -86,9 +86,9 @@ export function ShopPage({ shop: payload }: { shop: string }) {
         )}
 
         <div style={{ marginTop: 20, textAlign: 'center', fontSize: 12.5, color: C.t3, lineHeight: 1.6 }}>
-          Payments are held by NAN on Arc and released only when you confirm.
+          Payments are held by Nαn on Arc and released only when you confirm.
           <br />
-          <a href="/" style={{ color: C.blue, fontWeight: 600, textDecoration: 'none' }}>Open the NAN app</a>
+          <a href="/" style={{ color: C.blue, fontWeight: 600, textDecoration: 'none' }}>Open the Nαn app</a>
         </div>
       </div>
     </div>

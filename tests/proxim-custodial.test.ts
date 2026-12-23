@@ -47,7 +47,7 @@ test('a wrong PIN and an empty balance get plain messages', async () => {
   expect(wrong.ok === false && wrong.error).toBe('That PIN is not right.')
   mockProxim({ status: 400, body: { success: false, code: 'insufficient_balance', error: 'Insufficient balance' } })
   const empty = await createCustodialPayout({ ...base, amountNgn: 15000 })
-  expect(empty.ok === false && empty.error).toBe('Your NAN balance is not enough for this payout.')
+  expect(empty.ok === false && empty.error).toBe('Your Nαn balance is not enough for this payout.')
 })
 
 test('a reply that says awaiting_funding is never treated as paid', async () => {

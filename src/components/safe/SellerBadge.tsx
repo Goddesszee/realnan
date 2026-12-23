@@ -20,7 +20,7 @@ export function SellerBadge({ C, merchant }: { C: NanTheme; merchant: string }) 
     ? `Trusted seller · ${done} completed sales`
     : done > 0
       ? `${done} completed ${done === 1 ? 'sale' : 'sales'}`
-      : 'New seller on NAN'
+      : 'New seller on Nαn'
 
   return (
     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '6px 12px', borderRadius: 16, background: C.surf2, fontFamily: F, fontSize: 13, fontWeight: 600, color }}>

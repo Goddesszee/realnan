@@ -40,7 +40,7 @@ export function AdminCustomers() {
     setList(rows); if (!rows.length) setMsg('No customers found.')
   })
   const freeze = (c: Customer, on: boolean) => run(`f${c.userId}`, async () => {
-    const r = await call(on ? 'wallet-freeze' : 'wallet-unfreeze', { userId: String(c.userId), reason: 'Frozen from the NAN admin page' })
+    const r = await call(on ? 'wallet-freeze' : 'wallet-unfreeze', { userId: String(c.userId), reason: 'Frozen from the Nαn admin page' })
     if (r.success === false) return fail(r)
     setList(l => l.map(x => (x.userId === c.userId ? { ...x, frozen: on } : x))); setMsg(on ? 'Frozen: outgoing payments are blocked.' : 'Unfrozen.')
   })

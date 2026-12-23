@@ -641,11 +641,11 @@ export function parseAction(raw: Record<string, unknown>): NanAction | null {
 export function describeAction(action: NanAction): { title: string; lines: Array<{ label: string; value: string }> } {
   switch (action.action) {
     case 'check_name':
-      return { title: 'Check NAN Name', lines: [{ label: 'Name', value: `@${action.params.name}` }] }
+      return { title: 'Check Nαn Name', lines: [{ label: 'Name', value: `@${action.params.name}` }] }
     case 'get_nan_name':
-      return { title: 'Your NAN Name', lines: [] }
+      return { title: 'Your Nαn Name', lines: [] }
     case 'register_name':
-      return { title: 'Register NAN Name', lines: [{ label: 'Name', value: `@${action.params.name}` }, ...(action.params.years ? [{ label: 'Years', value: String(action.params.years) }] : [])] }
+      return { title: 'Register Nαn Name', lines: [{ label: 'Name', value: `@${action.params.name}` }, ...(action.params.years ? [{ label: 'Years', value: String(action.params.years) }] : [])] }
     case 'add_contact':
       return { title: 'Save Contact', lines: [{ label: 'Name', value: action.params.name }, { label: 'Address', value: action.params.address }] }
     case 'list_contacts':
@@ -782,7 +782,7 @@ export function describeAction(action: NanAction): { title: string; lines: Array
     case 'navigate':
       return { title: `Navigate to ${action.params.page}`, lines: [{ label: 'Destination', value: action.params.page }] }
     case 'toggle_agent':
-      return { title: `${action.params.enabled ? 'Enable' : 'Disable'} NAN Agent`, lines: [{ label: 'New state', value: action.params.enabled ? 'Enabled' : 'Disabled' }] }
+      return { title: `${action.params.enabled ? 'Enable' : 'Disable'} Nαn Agent`, lines: [{ label: 'New state', value: action.params.enabled ? 'Enabled' : 'Disabled' }] }
     case 'shop_search':
       return { title: 'Search Shop', lines: [{ label: 'Query', value: action.params.query }] }
     case 'bridge_info':
@@ -1008,7 +1008,7 @@ async function resolveRecipient(raw: string, store: AppState): Promise<`0x${stri
     if (addr && addr !== '0x0000000000000000000000000000000000000000') return getAddress(addr)
   } catch { /* ignore */ }
 
-  throw new Error(`Could not resolve "${trimmed}" to a wallet address. Please provide a 0x address or a registered NAN name.`)
+  throw new Error(`Could not resolve "${trimmed}" to a wallet address. Please provide a 0x address or a registered Nαn name.`)
 }
 
 /** One send path for every login type. Used by both send_usdc and ucw_send. */
@@ -1274,7 +1274,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
 
     case 'toggle_agent': {
       store.setAgentPermissions({ enabled: action.params.enabled })
-      return `NAN Agent ${action.params.enabled ? 'enabled' : 'disabled'}.`
+      return `Nαn Agent ${action.params.enabled ? 'enabled' : 'disabled'}.`
     }
 
     case 'shop_search': {
@@ -1322,7 +1322,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const inv = store.addInvoice({
         status: 'sent',
         mode: 'quick',
-        businessName: store.profile.displayName || 'NAN User',
+        businessName: store.profile.displayName || 'Nαn User',
         businessEmail: store.auth?.email || '',
         customerName: payerName || title,
         issueDate: today,
@@ -1356,7 +1356,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       }
       const inv = store.addInvoice({
         status: 'draft',
-        businessName: store.profile.displayName || 'NAN User',
+        businessName: store.profile.displayName || 'Nαn User',
         customerName,
         issueDate: today,
         dueDate,
@@ -1583,9 +1583,9 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
     }
 
     case 'check_name': {
-      if (!NAME_REGISTRY) return 'The NAN name registry is not configured yet.'
+      if (!NAME_REGISTRY) return 'The Nαn name registry is not configured yet.'
       const q = action.params.name
-      if (!/^[a-z0-9-]{2,32}$/.test(q)) return 'NAN names are 2-32 characters: lowercase letters, numbers andercase letters, numbers and hyphens only.'
+      if (!/^[a-z0-9-]{2,32}$/.test(q)) return 'Nαn names are 2-32 characters: lowercase letters, numbers andercase letters, numbers and hyphens only.'
       let avail: boolean
       try { avail = await readRegistry(null, 'isAvailable', [q]) as boolean } catch { return `I couldn't reach the name registry to check @${q}. Please try again in a moment.` }
       if (avail) return `@${q} is available! Prices: 1 year 2 USDC · 2 years 3 USDC · 5 years 8 USDC. Say "register @${q}" to claim it.`
@@ -1596,18 +1596,18 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
 
     case 'get_nan_name': {
       return store.nanHandle
-        ? `Your NAN name is @${store.nanHandle.replace(/^@/, '')}.`
-        : `You haven't claimed a NAN name yet. Say "check @yourname" to see if a name is free, then "register @yourname".`
+        ? `Your Nαn name is @${store.nanHandle.replace(/^@/, '')}.`
+        : `You haven't claimed a Nαn name yet. Say "check @yourname" to see if a name is free, then "register @yourname".`
     }
 
     case 'register_name': {
       const q = action.params.name
-      if (!/^[a-z0-9-]{2,32}$/.test(q)) return 'NAN names are 2–32 characters: lowercase letters, numbers and hyphens only.'
+      if (!/^[a-z0-9-]{2,32}$/.test(q)) return 'Nαn names are 2–32 characters: lowercase letters, numbers and hyphens only.'
       store.setNanNamePrefill({ name: q, years: action.params.years })
       navigate('nan-name')
       const yrs = action.params.years ?? 1
       const price = yrs === 5 ? 8 : yrs === 2 ? 3 : 2
-      return `Opening NAN Name with @${q} filled in (${yrs} year${yrs > 1 ? 's' : ''}, ${price} USDC). Tap Register and approve to claim it.`
+      return `Opening Nαn Name with @${q} filled in (${yrs} year${yrs > 1 ? 's' : ''}, ${price} USDC). Tap Register and approve to claim it.`
     }
 
     case 'add_contact': {
@@ -1674,7 +1674,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
 
     case 'get_referral': {
       const code = store.nanHandle?.replace(/^@/, '')
-      if (!code) return 'Your NAN name is your referral code, and you don\'t have one yet. Say "register @yourname" to claim it, then ask me for your referral link.'
+      if (!code) return 'Your Nαn name is your referral code, and you don\'t have one yet. Say "register @yourname" to claim it, then ask me for your referral link.'
       const link = `https://nanarc.xyz/join?ref=${code}`
       try { await navigator.clipboard.writeText(link) } catch { /* clipboard unavailable */ }
       return `Your referral code is **${code}**. Earn $1 USDC when a friend signs up and makes their first transfer.\n[Open referral link](${link})\n\n${link}`

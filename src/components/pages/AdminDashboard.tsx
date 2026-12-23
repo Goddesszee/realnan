@@ -962,14 +962,14 @@ function AdminFeesPanel() {
   return (
     <div>
       <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Fees & Revenue</div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>Platform fees collected via Circle App Kit + NAN Name registrations</div>
+      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>Platform fees collected via Circle App Kit + Nαn Name registrations</div>
 
       {/* Estimated totals */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 24 }}>
         {[
           { label: 'Swap fees (est.)', value: `$${estSwapFee.toFixed(4)}`, sub: `${swapFeeBps / 100}% of $${swapVol.toFixed(2)} swap vol`, color: 'var(--nan-blue)' },
           { label: 'Bridge fees (est.)', value: `$${estBridgeFee.toFixed(4)}`, sub: `${bridgeFeeP}% of $${bridgeVol.toFixed(2)} bridge vol`, color: '#10B981' },
-          { label: 'NAN Name fees', value: `$${nameVol.toFixed(2)}`, sub: `${report?.byType?.['name_registration']?.count ?? 0} registrations`, color: '#F59E0B' },
+          { label: 'Nαn Name fees', value: `$${nameVol.toFixed(2)}`, sub: `${report?.byType?.['name_registration']?.count ?? 0} registrations`, color: '#F59E0B' },
         ].map(card => (
           <div key={card.label} style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px' }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{card.label}</div>
@@ -1016,7 +1016,7 @@ function AdminFeesPanel() {
 
       {/* NAN Name registry */}
       <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>NAN Name registration fees</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Nαn Name registration fees</div>
         <div style={{ fontFamily: 'monospace', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{nameRegistry}</div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 10, lineHeight: 1.6 }}>
           Name registration fees (2–8 USDC) go to the NANNameRegistry contract. The contract owner can call <code style={{ background: 'var(--nan-surface2)', padding: '1px 5px', borderRadius: 4 }}>withdrawFees()</code> to pull all accumulated USDC to the owner address.
@@ -1087,7 +1087,7 @@ function AdminDashboardInner() {
             <ArrowLeft size={17} color='var(--nan-text)' />
           </button>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: 17, lineHeight: 1.2, letterSpacing: '-0.02em', color: 'var(--nan-text)', whiteSpace: 'nowrap' }}>NAN Admin</div>
+            <div style={{ fontWeight: 700, fontSize: 17, lineHeight: 1.2, letterSpacing: '-0.02em', color: 'var(--nan-text)', whiteSpace: 'nowrap' }}>Nαn Admin</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--nan-text2)', lineHeight: 1.3 }}>
               <span aria-hidden style={{ width: 7, height: 7, borderRadius: 4, background: 'var(--nan-green)', flexShrink: 0 }} />
               <span style={{ whiteSpace: 'nowrap' }}>Live dashboard</span>
@@ -1180,7 +1180,7 @@ function AdminDashboardInner() {
         {tab === 'circle' && (
           <div>
             <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 4 }}>Circle Infrastructure</div>
-            <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>All Circle SDKs and contracts integrated into NAN</div>
+            <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>All Circle SDKs and contracts integrated into Nαn</div>
             {CIRCLE_INFRA.map(item => <InfraCard key={item.name} {...item} />)}
 
             {/* Env var checklist */}

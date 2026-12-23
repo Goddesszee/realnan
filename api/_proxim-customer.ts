@@ -53,7 +53,7 @@ const fail = (res: VercelResponse, status: number, code: string, error: string, 
 const CUSTOMER_PIN_MESSAGE = 'That PIN is not right. You can change it under Cards, Change PIN.'
 
 /** Said when a PIN is refused on a wallet that spends from the business owner's own Proxim account. That PIN is set on Proxim, not in NAN. */
-const OWNER_PIN_MESSAGE = 'That PIN is not right. This wallet is paid from your business account, so it uses the 4-digit PIN you set there, not a NAN PIN. To change it, open your business account app and go to Profile.'
+const OWNER_PIN_MESSAGE = 'That PIN is not right. This wallet is paid from your business account, so it uses the 4-digit PIN you set there, not a Nαn PIN. To change it, open your business account app and go to Profile.'
 
 /** Customer-safe reply for a Proxim failure. 401 / 403 about OUR key or its scopes are logged, not shown as-is. */
 function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLinked = false) {

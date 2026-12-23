@@ -416,7 +416,7 @@ export function SuccessScreen({ address, walletId, onDashboard, C }: {
         <h2 style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.03em', margin: '0 0 8px' }}>
           Your wallet is ready
         </h2>
-        <p style={{ fontSize: 13, color: C.t2, margin: 0 }}>Your NAN Agent now has a dedicated wallet.</p>
+        <p style={{ fontSize: 13, color: C.t2, margin: 0 }}>Your Nαn Agent now has a dedicated wallet.</p>
       </div>
 
       <div style={{ background: 'linear-gradient(135deg, #0055e0 0%, #0044bb 100%)', border: '1px solid rgba(0,68,187,0.6)', borderRadius: 22, padding: '20px 20px 16px', marginBottom: 20, position: 'relative', overflow: 'hidden' }}>
@@ -487,7 +487,7 @@ export function ErrorScreen({ message, onRetry, C }: { message: string; onRetry:
         Something went wrong
       </h2>
       <p style={{ fontSize: 13, color: C.t2, lineHeight: 1.6, marginBottom: 32, maxWidth: 300, margin: '0 auto 32px' }}>
-        {message || 'Could not set up your Agent Wallet. Your main NAN balance has not been affected.'}
+        {message || 'Could not set up your Agent Wallet. Your main Nαn balance has not been affected.'}
       </p>
       <PrimaryBtn label="Try Again" onClick={onRetry} C={C} />
       <button onClick={() => setActiveView('support')} style={{ width: '100%', marginTop: 12, background: 'none', border: `1px solid ${C.bdr}`, borderRadius: 14, height: 48, fontSize: 14, fontWeight: 600, color: C.t2, fontFamily: F, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>

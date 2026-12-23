@@ -182,7 +182,7 @@ export function NetworkTab() {
       <div style={{ background:'rgba(11,79,224,0.08)', border:'1px solid rgba(11,79,224,0.15)', borderRadius:14, padding:14 }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:4 }}>
           <Network size={14} color={BLUE} />
-          <span style={{ fontSize:13, fontWeight:700, color:TEXT }}>NAN Agent Network</span>
+          <span style={{ fontSize:13, fontWeight:700, color:TEXT }}>Nαn Agent Network</span>
         </div>
         <div style={{ display:'flex', gap:12, marginTop:10 }}>
           {[
@@ -673,7 +673,7 @@ function RegisterAgentForm() {
       <PackageCheck size={32} color={SUCCESS} style={{ margin:'0 auto 12px' }} />
       <div style={{ fontSize:15, fontWeight:700, color:TEXT, marginBottom:6 }}>Agent submitted</div>
       <div style={{ fontSize:12, color:TEXT2, marginBottom:20, lineHeight:1.5 }}>
-        Your agent has been submitted for review. It will be marked as <strong>pending</strong> until verified by the NAN Network.
+        Your agent has been submitted for review. It will be marked as <strong>pending</strong> until verified by the Nαn Network.
       </div>
       <button onClick={() => setSubmitted(false)} style={{ height:40, padding:'0 20px', background:BLUE, color:'#fff', border:'none', borderRadius:10, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:F }}>
         Register another
@@ -694,7 +694,7 @@ function RegisterAgentForm() {
       <div style={{ background:'rgba(11,79,224,0.06)', border:'1px solid rgba(11,79,224,0.12)', borderRadius:12, padding:12 }}>
         <div style={{ fontSize:12, fontWeight:700, color:TEXT, marginBottom:4 }}>Register an Agent</div>
         <div style={{ fontSize:11, color:TEXT2, lineHeight:1.5 }}>
-          Register your agent or service so NAN can discover and pay for its capabilities. New agents are marked as <strong>pending</strong> until reviewed.
+          Register your agent or service so Nαn can discover and pay for its capabilities. New agents are marked as <strong>pending</strong> until reviewed.
         </div>
       </div>
 

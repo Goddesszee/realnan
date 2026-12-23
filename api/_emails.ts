@@ -24,7 +24,7 @@ function wrapper(content: string): string {
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>NAN</title>
+  <title>Nαn</title>
 </head>
 <body style="margin:0;padding:0;background:${BG};font-family:'Inter',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:${BG};padding:40px 16px;">
@@ -33,7 +33,7 @@ function wrapper(content: string): string {
         <!-- Header -->
         <tr><td style="padding:32px 40px 24px;border-bottom:1px solid ${BORDER};text-align:center;">
           ${logoSvg}
-          <p style="margin:12px 0 0;font-size:22px;font-weight:800;color:${TEXT};letter-spacing:-0.03em;">NAN</p>
+          <p style="margin:12px 0 0;font-size:22px;font-weight:800;color:${TEXT};letter-spacing:-0.03em;">Nαn</p>
           <p style="margin:4px 0 0;font-size:13px;color:${TEXT2};">The Intelligent Payment Network</p>
         </td></tr>
         <!-- Body -->
@@ -43,7 +43,7 @@ function wrapper(content: string): string {
         <!-- Footer -->
         <tr><td style="padding:20px 40px;border-top:1px solid ${BORDER};text-align:center;">
           <p style="margin:0;font-size:12px;color:${TEXT2};">
-            © 2026 NAN · <a href="https://nanarc.xyz" style="color:${NAN_BLUE};text-decoration:none;">nanarc.xyz</a>
+            © 2026 Nαn · <a href="https://nanarc.xyz" style="color:${NAN_BLUE};text-decoration:none;">nanarc.xyz</a>
           </p>
           <p style="margin:6px 0 0;font-size:11px;color:rgba(138,143,158,0.6);">
             If you didn't request this, you can safely ignore this email.
@@ -74,7 +74,7 @@ function otpBox(code: string): string {
 
 /** ── New user welcome email ────────────────────────────────────────────── */
 export function newUserEmail(email: string, code: string): { subject: string; html: string } {
-  const subject = `${code} — Welcome to NAN, your intelligent payment wallet`
+  const subject = `${code} — Welcome to Nαn, your intelligent payment wallet`
 
   const features = [
     ['💸', 'Send & Receive USDC', 'Instant payments to anyone, anywhere on Arc'],
@@ -100,7 +100,7 @@ export function newUserEmail(email: string, code: string): { subject: string; ht
 
   const html = wrapper(`
     <h1 style="margin:0 0 6px;font-size:24px;font-weight:800;color:${TEXT};letter-spacing:-0.03em;">
-      Welcome to NAN 👋
+      Welcome to Nαn 👋
     </h1>
     <p style="margin:0 0 4px;font-size:14px;color:${TEXT2};">
       Your account is being created for <strong style="color:${TEXT};">${email}</strong>.
@@ -113,7 +113,7 @@ export function newUserEmail(email: string, code: string): { subject: string; ht
 
     <div style="margin:28px 0 8px;padding:20px 24px;background:rgba(255,255,255,0.03);border-radius:14px;border:1px solid ${BORDER};">
       <p style="margin:0 0 14px;font-size:13px;font-weight:700;color:${TEXT};letter-spacing:0.02em;text-transform:uppercase;">
-        What you can do with NAN
+        What you can do with Nαn
       </p>
       <table width="100%" cellpadding="0" cellspacing="0">
         ${featureRows}
@@ -123,7 +123,7 @@ export function newUserEmail(email: string, code: string): { subject: string; ht
     <a href="https://nanarc.xyz" style="display:block;margin-top:24px;padding:14px;background:${NAN_BLUE};
       color:#fff;text-align:center;border-radius:12px;font-size:15px;font-weight:700;
       text-decoration:none;letter-spacing:-0.01em;">
-      Open NAN →
+      Open Nαn →
     </a>
   `)
 
@@ -175,14 +175,14 @@ export function invoiceClaimEmail(opts: {
     </div>
 
     <div style="margin:0 0 20px;padding:16px 20px;background:rgba(8,102,245,0.08);border-radius:12px;border:1px solid rgba(8,102,245,0.2);">
-      <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${NAN_BLUE};">NAN AI Reconciliation</p>
+      <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${NAN_BLUE};">Nαn AI Reconciliation</p>
       <p style="margin:0;font-size:13px;color:${TEXT};line-height:1.6;">${aiSummary}</p>
       ${txHash ? `<p style="margin:10px 0 0;font-size:11px;color:${TEXT2};">Tx: ${txHash.slice(0, 14)}...${txHash.slice(-8)}</p>` : ''}
     </div>
 
     <a href="https://nanarc.xyz/?invoiceCheck=${encodeURIComponent(invoiceId)}"
       style="display:block;margin-top:20px;padding:14px;background:${NAN_BLUE};color:#fff;text-align:center;border-radius:12px;font-size:15px;font-weight:700;text-decoration:none;">
-      View Invoice in NAN
+      View Invoice in Nαn
     </a>
   `)
 
@@ -201,7 +201,7 @@ export function invoiceReceiptEmail(opts: {
   const business = esc(opts.businessName || 'the sender')
   const number   = esc(opts.invoiceNumber)
   const fmtAmt   = `${opts.amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${esc(opts.currency)}`
-  const subject  = `Receipt: ${fmtAmt} paid to ${opts.businessName || 'NAN'} (${opts.invoiceNumber})`
+  const subject  = `Receipt: ${fmtAmt} paid to ${opts.businessName || 'Nαn'} (${opts.invoiceNumber})`
   const tx = opts.txHash && /^0x[0-9a-fA-F]{64}$/.test(opts.txHash) ? opts.txHash : ''
   const html = wrapper(`
     <h1 style="margin:0 0 6px;font-size:22px;font-weight:800;color:${TEXT};letter-spacing:-0.03em;">Payment received</h1>
@@ -220,14 +220,14 @@ export function invoiceReceiptEmail(opts: {
             <td style="padding:6px 0;font-size:12px;text-align:right;"><a href="https://explorer.arc.io/tx/${tx}" style="color:${NAN_BLUE};text-decoration:none;">${tx.slice(0, 10)}…${tx.slice(-6)}</a></td></tr>` : ''}
       </table>
     </div>
-    <p style="margin:0;font-size:12px;color:${TEXT2};line-height:1.55;">Sent by NAN, payments on Arc with Circle USDC.</p>
+    <p style="margin:0;font-size:12px;color:${TEXT2};line-height:1.55;">Sent by Nαn, payments on Arc with Circle USDC.</p>
   `)
   return { subject, html }
 }
 
 /** ── Returning user sign-in email ──────────────────────────────────────── */
 export function returningUserEmail(email: string, code: string): { subject: string; html: string } {
-  const subject = `${code} — Your NAN sign-in code`
+  const subject = `${code} — Your Nαn sign-in code`
 
   const html = wrapper(`
     <h1 style="margin:0 0 6px;font-size:24px;font-weight:800;color:${TEXT};letter-spacing:-0.03em;">
@@ -247,7 +247,7 @@ export function returningUserEmail(email: string, code: string): { subject: stri
     <a href="https://nanarc.xyz" style="display:block;margin-top:20px;padding:14px;background:${NAN_BLUE};
       color:#fff;text-align:center;border-radius:12px;font-size:15px;font-weight:700;
       text-decoration:none;letter-spacing:-0.01em;">
-      Sign in to NAN →
+      Sign in to Nαn →
     </a>
   `)
 

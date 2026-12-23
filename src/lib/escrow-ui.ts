@@ -40,7 +40,7 @@ export function orderStatus(o: ChainOrder, role: Role, now = Math.floor(Date.now
     case 'released':
       return { label: 'Payment released', tone: 'green', next: role === 'seller' ? 'The payout was sent to your wallet.' : 'The seller has been paid. This order is complete.' }
     case 'disputed':
-      return { label: 'Disputed', tone: 'red', next: 'NAN is reviewing this order. Funds stay held until a decision.' }
+      return { label: 'Disputed', tone: 'red', next: 'Nαn is reviewing this order. Funds stay held until a decision.' }
     case 'refunded':
       return { label: 'Refunded', tone: 'grey', next: role === 'seller' ? 'The payment was returned to the buyer.' : 'The payment was returned to the buyer wallet.' }
     default:
@@ -68,17 +68,17 @@ export function orderTimeline(o: ChainOrder, now = Math.floor(Date.now() / 1000)
   const releaseAt = o.createdAt + RELEASE_AFTER_S
   const held = o.state === 'held'
   const steps: Step[] = [
-    { title: 'Buyer paid', detail: 'The payment was sent to the NAN escrow contract.', state: 'done', at: o.createdAt },
+    { title: 'Buyer paid', detail: 'The payment was sent to the Nαn escrow contract.', state: 'done', at: o.createdAt },
     { title: 'Funds entered escrow', detail: 'Confirmed on the network. The seller cannot spend the money yet.', state: 'done', at: o.createdAt },
     {
       title: 'Delivery',
-      detail: 'Buyer and seller arrange delivery between themselves. NAN does not track delivery.',
+      detail: 'Buyer and seller arrange delivery between themselves. Nαn does not track delivery.',
       state: held ? 'current' : 'done',
     },
   ]
   if (o.state === 'disputed') {
-    steps.push({ title: 'Problem reported', detail: 'The money stays held while NAN reviews the order.', state: 'current' })
-    steps.push({ title: 'Decision', detail: 'NAN pays the seller or refunds the buyer. If there is no decision in time, the buyer can claim a refund.', state: 'upcoming' })
+    steps.push({ title: 'Problem reported', detail: 'The money stays held while Nαn reviews the order.', state: 'current' })
+    steps.push({ title: 'Decision', detail: 'Nαn pays the seller or refunds the buyer. If there is no decision in time, the buyer can claim a refund.', state: 'upcoming' })
     return steps
   }
   if (o.state === 'refunded') {

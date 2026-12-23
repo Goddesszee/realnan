@@ -152,7 +152,7 @@ function checkCompatibility(
     return { walletExists: false, hasBalance: false, policyAllows: false, paymentSupported, currentBalance: 0, requiredBalance: cost, reason: 'Agent Wallet not set up. Go to Agent Wallet to create yours.' }
   }
   if (!agentPermissions.enabled) {
-    return { walletExists: true, hasBalance: balance >= cost, policyAllows: false, paymentSupported, currentBalance: balance, requiredBalance: cost, reason: 'NAN Agent is disabled in Policy settings.' }
+    return { walletExists: true, hasBalance: balance >= cost, policyAllows: false, paymentSupported, currentBalance: balance, requiredBalance: cost, reason: 'Nαn Agent is disabled in Policy settings.' }
   }
   if (!isFree && balance < cost) {
     return { walletExists: true, hasBalance: false, policyAllows: true, paymentSupported, currentBalance: balance, requiredBalance: cost, reason: `Agent Wallet balance (${balance.toFixed(4)} USDC) is below service cost (${cost} USDC).` }
@@ -220,7 +220,7 @@ function ServiceCard({ svc, onView, C }: { svc: MarketplaceService; onView: (s: 
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       }}>
         <span style={{ fontSize: 11, color: C.t3 }}>
-          {svc.endpoint ? new URL(svc.endpoint.startsWith('http') ? svc.endpoint : `https://example.com${svc.endpoint}`).hostname : 'NAN Network'}
+          {svc.endpoint ? new URL(svc.endpoint.startsWith('http') ? svc.endpoint : `https://example.com${svc.endpoint}`).hostname : 'Nαn Network'}
         </span>
         <span style={{
           fontSize: 12, fontWeight: 600, color: BLUE,
@@ -267,7 +267,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
 
   const endpointDisplay = svc.endpoint
     ? (svc.endpoint.startsWith('http') ? svc.endpoint : `https://api.nan.app${svc.endpoint}`)
-    : 'NAN Agent Network'
+    : 'Nαn Agent Network'
 
   const isReady = compat.walletExists && compat.hasBalance && compat.policyAllows
 
@@ -344,7 +344,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
             ? 'This service uses Circle Gateway Nanopayments (x402). When your agent calls the service, a USDC micro-payment is authorized from the Agent Wallet via the x402 HTTP protocol and settled in batch by Circle Gateway.'
             : isFree
               ? 'This service is free to use. No payment is deducted from the Agent Wallet.'
-              : `This service accepts USDC. When called, ${svc.price_usdc} USDC is deducted from the Agent Wallet balance directly. All payments pass through the NAN Agent policy layer first.`
+              : `This service accepts USDC. When called, ${svc.price_usdc} USDC is deducted from the Agent Wallet balance directly. All payments pass through the Nαn Agent policy layer first.`
           }
         </p>
       </div>
@@ -429,8 +429,8 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
         }}
       >
         {selected
-          ? <><Check size={16} /> Selected for NAN Agent</>
-          : <><Zap size={16} /> Use with NAN Agent</>
+          ? <><Check size={16} /> Selected for Nαn Agent</>
+          : <><Zap size={16} /> Use with Nαn Agent</>
         }
       </button>
 
@@ -470,7 +470,7 @@ function SelectedStrip({ count }: { count: number; C?: ThemeColors }) {
     }}>
       <CheckCircle2 size={14} color={GREEN} />
       <span style={{ fontSize: 13, fontWeight: 700, color: GREEN }}>
-        {count} service{count > 1 ? 's' : ''} selected for NAN Agent
+        {count} service{count > 1 ? 's' : ''} selected for Nαn Agent
       </span>
     </div>
   )
@@ -761,7 +761,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
         }}>
           <Shield size={13} color={AMBER} style={{ flexShrink: 0, marginTop: 1 }} />
           <p style={{ fontSize: 11, color: C.t2, lineHeight: 1.55, margin: 0 }}>
-            All service calls pass through your NAN Agent spending policy. You can adjust limits in the Policy tab. Payments never leave the Agent Wallet without passing the policy check.
+            All service calls pass through your Nαn Agent spending policy. You can adjust limits in the Policy tab. Payments never leave the Agent Wallet without passing the policy check.
           </p>
         </div>
       )}

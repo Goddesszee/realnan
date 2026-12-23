@@ -133,10 +133,10 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
             <Stat title="Total fees" value={usd(d.fees.total)} sub="swap + bridge + names" accent="#10B981" />
             <Stat title="Swap fees" value={usd(d.fees.swap.fees)} sub={`${d.fees.swap.count} swaps · ${usd(d.fees.swap.volume)} volume`} />
             <Stat title="Bridge fees" value={usd(d.fees.bridge.fees)} sub={`${d.fees.bridge.count} bridges · ${usd(d.fees.bridge.volume)} volume`} />
-            <Stat title="NAN names" value={usd(d.fees.names.revenue)} sub={`${d.fees.names.count} registered`} />
+            <Stat title="Nαn names" value={usd(d.fees.names.revenue)} sub={`${d.fees.names.count} registered`} />
           </Grid>
           <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginTop: 6 }}>
-            Swap and bridge fees are estimated from reported volume (0.3% and 0.5%, min $0.10 per bridge). NAN name revenue is the registration price paid. Names registered before this update are not counted.
+            Swap and bridge fees are estimated from reported volume (0.3% and 0.5%, min $0.10 per bridge). Nαn name revenue is the registration price paid. Names registered before this update are not counted.
           </div>
         </>
       )}

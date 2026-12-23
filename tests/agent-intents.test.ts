@@ -4,7 +4,7 @@ import { detectDirectAction } from '../src/lib/agent-intents'
 const A = '0xCF81a5B4D6b205b6ba805b418388e388513eF9C2'
 const name = (m: string) => (detectDirectAction(m)?.action as { action?: string } | undefined)?.action
 
-describe('NAN AI recognises common tasks', () => {
+describe('Nαn AI recognises common tasks', () => {
   test('sending', () => {
     expect(name(`Send 5 USDC to ${A}`)).toBe('send_usdc')
     expect(name('Send 5 USDC to @ada')).toBe('send_usdc')

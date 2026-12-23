@@ -1,6 +1,6 @@
 {
-  "name": "NAN — Intelligent Payments",
-  "short_name": "NAN",
+  "name": "Nαn — Intelligent Payments",
+  "short_name": "Nαn",
   "description": "Send, receive and manage USDC with AI agents. Powered by Circle on Arc.",
   "start_url": "/",
   "display": "standalone",

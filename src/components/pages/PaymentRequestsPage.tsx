@@ -600,10 +600,10 @@ function CreateForm({
           />
         </Field>
 
-        <Field labelColor={C.t2} label="Your NAN handle (optional)">
+        <Field labelColor={C.t2} label="Your Nαn handle (optional)">
           <input
             value={nanHandle} onChange={e => setNanHandle(e.target.value)}
-            placeholder="@yourname. Lets payers use your NAN name"
+            placeholder="@yourname. Lets payers use your Nαn name"
             style={inputStyle}
           />
         </Field>
@@ -954,7 +954,7 @@ export function SplitCreateForm({ onBack, onCreated }: { onBack: () => void; onC
             <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} min={new Date().toISOString().slice(0, 10)} style={{ ...inp, colorScheme: C.isDark ? 'dark' : 'light' }} />
           </Field>
         </div>
-        <Field labelColor={C.t2} label="Your NAN handle (optional)">
+        <Field labelColor={C.t2} label="Your Nαn handle (optional)">
           <input value={nanHandle} onChange={e => setNanHandle(e.target.value)} placeholder="@yourname" style={inp} />
         </Field>
       </div>

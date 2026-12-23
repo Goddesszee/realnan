@@ -117,6 +117,10 @@ export function LoginPage() {
   // Google and passkey create accounts; the older ways stay for people who already have a wallet or email login.
   return wrap(
     <div>
+      <button onClick={() => setActiveView('landing')}
+        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 20, padding: 0, fontFamily: F }}>
+        <ArrowLeft size={14} /> Back
+      </button>
       <AuthHeading accent={<Wordmark />} sub="Pay anyone with USDC. Sign in or create your account in seconds.">Welcome to </AuthHeading>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

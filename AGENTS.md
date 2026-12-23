@@ -154,3 +154,7 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - Every POST to `/api/auth` and `/api/wallet` must come from this site (Origin check). Challenges are single use, last 5 minutes and name the site. Rate limits on codes, tokens and signatures.
 - Env: `VITE_GOOGLE_CLIENT_ID` (also read on the server as `GOOGLE_CLIENT_ID`), `AUTH_SECRET` (random 32+ chars; falls back to the Circle API key if unset), optional `AUTH_ALLOWED_ORIGINS`, `AUTH_ALLOW_LEGACY_SIGNIN`, `AUTH_LEGACY_CUTOFF`. Email codes need SMTP_* or RESEND_API_KEY + RESEND_FROM. Redis is required: with no Redis, sign-in answers 503.
 - Known gaps: `x-wallet-address` / `x-owner-email` headers on invoice and a few other routes are still trusted as before; the Express server's own `/api/otp` still issues old-style tokens; `api/agent-wallet.ts` and `api/cron-recurring.ts` still take a Circle token in the request body.
+
+## Brand (23 Dec 2026)
+- The name is written "Nαn" (Greek alpha) everywhere people read it: screens, emails, push notices, receipts, cards, FAQ, legal, the AI assistant and PDFs (the alpha is drawn with the built-in Symbol font in `src/lib/pdf-lite.ts`). Use `BRAND` / `BRAND_FONT` from `src/lib/brand.ts` or `<Wordmark />`; the wordmark font is Manrope (it has Greek letters, DM Sans does not).
+- Left as plain "NAN" on purpose: reference codes (`NAN-000012`, `NAN-PR-…`) so they can be typed and matched, text sent to Proxim or banks (narrations, descriptions), and the message a wallet signs.

@@ -17,7 +17,7 @@ export const BORDER = 'var(--nan-bdr2)'
 /** The same blue tile and white mark the landing page uses. */
 export function LogoMark({ size = 40 }: { size?: number }) {
   return (
-    <div aria-label="NAN" style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), background: BLUE, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div aria-label="Nαn" style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), background: BLUE, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <svg viewBox="0 0 324 480" width={size * 0.43} height={size * 0.6} fill="none" aria-hidden="true">
         <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff" />
         <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff" />
@@ -68,8 +68,8 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
     }}>
       <div style={{ width: '100%', maxWidth: 420, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <LogoMark size={40} />
-          <Wordmark size={22} color={TEXT} />
+          <LogoMark size={30} />
+          <Wordmark size={18} color={TEXT} />
         </div>
         <button onClick={openLanguagePicker} aria-label="Language" className="notranslate" translate="no"
           style={{ height: 34, padding: '0 12px', borderRadius: 999, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>

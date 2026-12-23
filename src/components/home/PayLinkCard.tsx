@@ -5,7 +5,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import { shareLink } from '../../lib/share-sheet'
 import { F, GAP, R, ellipsis } from './shared'
 
-const TITLE = 'Get paid with Nan name'
+const TITLE = 'Get paid with Nαn name'
 
 interface Props {
   C: NanTheme
@@ -47,7 +47,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
     }).catch(() => toast.error('Could not copy the link'))
   }
   const doShare = () => {
-    void shareLink({ title: `Pay @${handle} with NAN`, text: `Pay @${handle} on NAN, no account needed:`, url: payLink })
+    void shareLink({ title: `Pay @${handle} with Nαn`, text: `Pay @${handle} on Nαn, no account needed:`, url: payLink })
   }
   if (embedded) {
     const row = {
@@ -59,7 +59,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
         <button
           onClick={onGetName}
           className="nan-home-hit"
-          aria-label={`${TITLE}. Claim your NAN name`}
+          aria-label={`${TITLE}. Claim your Nαn name`}
           style={{
             width: '100%', boxSizing: 'border-box', minHeight: 48, padding: '8px 8px 8px 10px',
             display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', border: 'none', borderRadius: 14, fontFamily: F,
@@ -69,7 +69,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
           <span style={{ width: 30, height: 30, borderRadius: 10, flexShrink: 0, background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <AtSign size={17} strokeWidth={2.4} />
           </span>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', ...ellipsis }}>Claim your NAN name</span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', ...ellipsis }}>Claim your Nαn name</span>
           <span style={{ flexShrink: 0, height: 30, padding: '0 8px 0 12px', borderRadius: 15, background: '#fff', color: C.blue, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 1 }}>
             Claim <ChevronRight size={14} strokeWidth={2.6} />
           </span>
@@ -98,7 +98,7 @@ export function PayLinkCard({ C, nanHandle, onGetName, embedded }: Props) {
       <button
         onClick={onGetName}
         className="nan-home-hit"
-        aria-label={`${TITLE}. Claim your NAN name`}
+        aria-label={`${TITLE}. Claim your Nαn name`}
         style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}
       >
         <span style={disc}><Link2 size={18} /></span>

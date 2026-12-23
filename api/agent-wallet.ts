@@ -497,7 +497,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         userToken,
         blockchains: [Blockchain.Arc],
         accountType: 'SCA',
-        metadata: [{ name: 'NAN Agent Wallet', refId: 'agent' }],
+        metadata: [{ name: 'Nαn Agent Wallet', refId: 'agent' }],
         idempotencyKey: randomUUID(),
       })
       const challengeId = response.data?.challengeId

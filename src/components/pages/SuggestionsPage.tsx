@@ -108,7 +108,7 @@ export function SuggestionsPage() {
             <div style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
               {view === 'new' ? 'New Suggestion' : 'Suggestions'}
             </div>
-            <div style={{ fontSize: 13, color: C.t3, marginTop: 2 }}>Help make NAN better</div>
+            <div style={{ fontSize: 13, color: C.t3, marginTop: 2 }}>Help make Nαn better</div>
           </div>
         </div>
         {view === 'list' && (
@@ -127,7 +127,7 @@ export function SuggestionsPage() {
               <Lightbulb size={20} color="var(--nan-blue)" />
             </div>
             <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Help make NAN better</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Help make Nαn better</div>
               <div style={{ fontSize: 13, color: C.t2, marginTop: 3, lineHeight: 1.5 }}>Share ideas, improvements, or problems you've noticed.</div>
             </div>
           </div>

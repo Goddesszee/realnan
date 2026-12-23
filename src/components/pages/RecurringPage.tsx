@@ -194,7 +194,7 @@ export function RecurringPage() {
           // Also push a browser notification if permission granted
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
             try {
-              new Notification('NAN. Upcoming payment', {
+              new Notification('Nαn. Upcoming payment', {
                 body: `${task.name}: ${task.amount} USDC in ${mins < 60 ? `${mins} min` : '1 hour'}`,
                 icon: '/icon-192.png',
               })
@@ -257,7 +257,7 @@ export function RecurringPage() {
     const e: typeof errors = {}
     if (!newName.trim())       e.name      = 'Name is required'
     const effectiveAddr = isAddress(newRecipient) ? newRecipient : resolvedAddr
-    if (!effectiveAddr) e.recipient = isAddress(newRecipient) ? '' : resolving ? 'Resolving NAN name…' : 'Enter a valid 0x address or NAN name'
+    if (!effectiveAddr) e.recipient = isAddress(newRecipient) ? '' : resolving ? 'Resolving Nαn name…' : 'Enter a valid 0x address or Nαn name'
     const n = parseFloat(newAmount)
     if (!newAmount || isNaN(n) || n <= 0) e.amount = 'Enter a valid amount'
     setErrors(e)
@@ -457,10 +457,10 @@ export function RecurringPage() {
             />
           </Field>
 
-          <Field label="Recipient. Address or NAN name" error={errors.recipient}>
+          <Field label="Recipient. Address or Nαn name" error={errors.recipient}>
             <div style={{ position: 'relative' }}>
               <input
-                placeholder="0x… or zara (NAN name)"
+                placeholder="0x… or zara (Nαn name)"
                 value={newRecipient} onChange={e => setNewRecipient(e.target.value)}
                 style={{ ...inputBase, fontFamily: isAddress(newRecipient) ? 'monospace' : F, fontSize: 13, paddingRight: 36, borderColor: errors.recipient ? 'rgba(239,68,68,0.5)' : resolvedAddr ? 'rgba(34,197,94,0.5)' : 'transparent' }}
               />
@@ -592,7 +592,7 @@ export function RecurringPage() {
                 <Repeat size={24} color={T3} />
               </div>
               <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>No recurring payments</div>
-              <div style={{ fontSize: 13, color: T2, maxWidth: 240, lineHeight: 1.5 }}>Automate payments you make regularly with NAN.</div>
+              <div style={{ fontSize: 13, color: T2, maxWidth: 240, lineHeight: 1.5 }}>Automate payments you make regularly with Nαn.</div>
               <button onClick={openForm} style={{ ...btnPrimary, flex: 'none', padding: '0 24px', marginTop: 4, width: 'auto' }}>
                 <Plus size={15} /> Create recurring payment
               </button>
@@ -845,8 +845,8 @@ export function RecurringPage() {
               )}
               <button
                 onClick={() => {
-                  const text = `NAN Recurring Payment Receipt\n\nPayment: ${receiptTask.name.replace(/^agent:/, '')}\nAmount: ${receiptTask.amount} USDC\nTo: ${receiptTask.recipient}\nDate: ${fmtDate(receiptTask.lastRun)}\nRun #${receiptTask.runCount}${receiptTask.lastTxHash && !receiptTask.lastTxHash.startsWith('auto-') ? `\nTx: ${receiptTask.lastTxHash}` : ''}`
-                  if (navigator.share) { void navigator.share({ title: 'NAN Payment Receipt', text }) }
+                  const text = `Nαn Recurring Payment Receipt\n\nPayment: ${receiptTask.name.replace(/^agent:/, '')}\nAmount: ${receiptTask.amount} USDC\nTo: ${receiptTask.recipient}\nDate: ${fmtDate(receiptTask.lastRun)}\nRun #${receiptTask.runCount}${receiptTask.lastTxHash && !receiptTask.lastTxHash.startsWith('auto-') ? `\nTx: ${receiptTask.lastTxHash}` : ''}`
+                  if (navigator.share) { void navigator.share({ title: 'Nαn Payment Receipt', text }) }
                   else { void navigator.clipboard.writeText(text).then(() => toast.success('Receipt copied')) }
                 }}
                 style={{ flex: 1, height: 44, background: BLUE, color: '#fff', border: 'none', borderRadius: 11, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>

@@ -58,7 +58,7 @@ export async function resolveRecipient(
     } catch { /* fall through to not-found */ }
   }
 
-  throw new Error(`I couldn't find "${raw}" in your contacts or among NAN names. Use a 0x address, a saved contact name, or a registered @name.`)
+  throw new Error(`I couldn't find "${raw}" in your contacts or among Nαn names. Use a 0x address, a saved contact name, or a registered @name.`)
 }
 
 /** Rewrites name-style recipients on send / recurring actions into addresses (adds `toLabel`). */

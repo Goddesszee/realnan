@@ -55,11 +55,11 @@ export function OrderCard({ C, id, note, me, initial, onChanged }: { C: NanTheme
   const notices = (
     <>
       {order.state === 'disputed' && caseInfo?.publicNote && (
-        <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: C.blueDim, fontSize: 13, color: C.text, lineHeight: 1.5 }}><strong>Note from NAN:</strong> {caseInfo.publicNote}</div>
+        <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: C.blueDim, fontSize: 13, color: C.text, lineHeight: 1.5 }}><strong>Note from Nαn:</strong> {caseInfo.publicNote}</div>
       )}
       {order.state === 'disputed' && !isSeller && !a.refund && <div style={{ marginTop: 10, fontSize: 12.5, color: C.t3, lineHeight: 1.5 }}>You can claim a refund from {fmtDate(a.refundAt)} if there is no decision by then.</div>}
-      {order.state === 'disputed' && caseInfo && !isSeller && caseInfo.buyerStatements > 0 && <div style={{ marginTop: 6, fontSize: 12.5, color: C.t3 }}>NAN has your message and will contact you.</div>}
-      {order.state === 'disputed' && caseInfo && isSeller && caseInfo.sellerStatements > 0 && <div style={{ marginTop: 6, fontSize: 12.5, color: C.t3 }}>NAN has your message and may contact you.</div>}
+      {order.state === 'disputed' && caseInfo && !isSeller && caseInfo.buyerStatements > 0 && <div style={{ marginTop: 6, fontSize: 12.5, color: C.t3 }}>Nαn has your message and will contact you.</div>}
+      {order.state === 'disputed' && caseInfo && isSeller && caseInfo.sellerStatements > 0 && <div style={{ marginTop: 6, fontSize: 12.5, color: C.t3 }}>Nαn has your message and may contact you.</div>}
       {error && <div role="alert" style={{ marginTop: 10, fontSize: 13, color: C.red }}>{error}</div>}
     </>
   )

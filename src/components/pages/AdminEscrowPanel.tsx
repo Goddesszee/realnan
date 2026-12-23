@@ -23,13 +23,13 @@ const smallBtn: React.CSSProperties = { padding: '7px 12px', borderRadius: 9, bo
 /** A link that opens the person's email or WhatsApp, depending on what they gave as contact. */
 function contactLinks(contact: string, orderId: string) {
   const c = contact.trim()
-  if (c.includes('@')) return [{ label: 'Email', href: `mailto:${c}?subject=${encodeURIComponent(`Your NAN order ${ref(orderId)}`)}` }]
+  if (c.includes('@')) return [{ label: 'Email', href: `mailto:${c}?subject=${encodeURIComponent(`Your Nαn order ${ref(orderId)}`)}` }]
   const digits = c.replace(/[^0-9]/g, '')
   if (digits.length >= 7) {
     // Nigerian numbers written as 0801… need the country code for WhatsApp.
     const intl = digits.startsWith('0') ? `234${digits.slice(1)}` : digits
     return [
-      { label: 'WhatsApp', href: `https://wa.me/${intl}?text=${encodeURIComponent(`Hello, this is NAN about your order ${ref(orderId)}.`)}` },
+      { label: 'WhatsApp', href: `https://wa.me/${intl}?text=${encodeURIComponent(`Hello, this is Nαn about your order ${ref(orderId)}.`)}` },
       { label: 'Call', href: `tel:${c.replace(/\s/g, '')}` },
     ]
   }

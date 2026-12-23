@@ -69,8 +69,8 @@ export function ReferralPage() {
     if (!referralLink) return
     if (navigator.share) {
       navigator.share({
-        title: 'Join NAN',
-        text: 'Join NAN. We both earn $1 USDC when you make your first transfer!',
+        title: 'Join Nαn',
+        text: 'Join Nαn. We both earn $1 USDC when you make your first transfer!',
         url: referralLink,
       }).catch(() => handleCopyLink())
     } else {
@@ -108,10 +108,10 @@ export function ReferralPage() {
             <AtSign size={26} color={BLUE} />
           </div>
           <div style={{ fontSize: 20, fontWeight: 700, color: TEXT, marginBottom: 8, letterSpacing: '-0.02em' }}>
-            Get a NAN name first
+            Get a Nαn name first
           </div>
           <div style={{ fontSize: 13, color: T2, lineHeight: 1.55, marginBottom: 22 }}>
-            Your NAN name is your unique referral code. Claim yours to start earning $1 USDC for every friend you invite.
+            Your Nαn name is your unique referral code. Claim yours to start earning $1 USDC for every friend you invite.
           </div>
           <button
             onClick={() => setActiveView('nan-name')}
@@ -123,7 +123,7 @@ export function ReferralPage() {
               WebkitTapHighlightColor: 'transparent',
             }}
           >
-            Get my NAN name →
+            Get my Nαn name →
           </button>
         </div>
       </div>

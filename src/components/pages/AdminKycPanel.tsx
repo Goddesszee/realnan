@@ -75,7 +75,7 @@ export function AdminKycPanel() {
             {i.status === 'pending' && (
               <div style={{ marginTop: 12 }}>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                  <a style={btn} href={`https://wa.me/${digits}?text=${encodeURIComponent('Hello, this is NAN. We are confirming your details for your naira payout limit.')}`} target="_blank" rel="noreferrer">WhatsApp</a>
+                  <a style={btn} href={`https://wa.me/${digits}?text=${encodeURIComponent('Hello, this is Nαn. We are confirming your details for your naira payout limit.')}`} target="_blank" rel="noreferrer">WhatsApp</a>
                   <a style={btn} href={`tel:${i.phone}`}>Call</a>
                 </div>
                 <input value={reason[i.address] ?? ''} onChange={e => setReason(r => ({ ...r, [i.address]: e.target.value }))} placeholder="Reason, shown to the person if you reject"

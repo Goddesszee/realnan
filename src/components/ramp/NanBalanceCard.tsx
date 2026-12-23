@@ -19,8 +19,8 @@ export function useNanBalance(address: string) {
   return { kind: prox.kind, usd, heldNgn, canWithdrawNgn: prox.canWithdrawNgn, eurc: prox.balanceEurc, pending: prox.pendingUsd, failed: prox.balanceFailed, heldUsd: Math.max(0, Number(prox.portfolio?.fiatHoldingUsd) || 0), readOnly: prox.readOnly, ngn: usd !== null && perUsd ? usd * perUsd : null, perUsd, reload: prox.reload, debit: prox.debit, ready: usd !== null }
 }
 
-export function NanBalanceCard({ balance, title = 'NAN balance' }: { balance: ReturnType<typeof useNanBalance>; title?: string }) {
-  const heading = title === 'NAN balance' && balance.kind === 'business' ? 'Business balance' : title
+export function NanBalanceCard({ balance, title = 'Nαn balance' }: { balance: ReturnType<typeof useNanBalance>; title?: string }) {
+  const heading = title === 'Nαn balance' && balance.kind === 'business' ? 'Business balance' : title
   const { usd, eurc, pending, failed, ngn, heldNgn, reload } = balance
   return (
     <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 18, padding: '16px 18px', marginBottom: 14, fontFamily: F }}>

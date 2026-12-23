@@ -753,7 +753,7 @@ app.post('/api/chat', _paywall('0.001'), async (req, res) => {
 
     const walletBlock = `
 ## LIVE WALLET STATE
-- User: ${ctx?.displayName ?? session.email ?? '(no name)'}${ctx?.nanHandle ? ` · NAN name: @${ctx.nanHandle.replace(/^@/, '')}` : ''}
+- User: ${ctx?.displayName ?? session.email ?? '(no name)'}${ctx?.nanHandle ? ` · Nαn name: @${ctx.nanHandle.replace(/^@/, '')}` : ''}
 - Main wallet: **${parseFloat(ctx?.mainBalance ?? usdcBal ?? '0').toFixed(2)} USDC** on Arc
   Address: ${ctx?.mainAddress ?? walletAddr ?? 'not connected'}
 - Agent Wallet: **${parseFloat(ctx?.agentBalance ?? '0').toFixed(2)} USDC** (${ctx?.agentWalletProvisioned ? 'provisioned' : 'NOT set up'})
@@ -787,9 +787,9 @@ ${walletTxs.length > 0 ? `\n## SPENDING THIS MONTH (from server ledger)\n- Sent:
       ? `\n## RECENT AGENT ACTIONS\n${ctx.recentAgentActions.map((a, i) => `${i+1}. "${a.userRequest}"${a.serviceName ? ` → ${a.serviceName}` : ''} · ${a.status} · ${a.cost} USDC`).join('\n')}`
       : ''
 
-    const systemPrompt = `You are NAN Agent — the built-in AI assistant for NAN (nanarc.xyz), an autonomous payment and DeFi platform built on Arc (Circle/USDC). Current date and time: **${dateTimeStr}**.
+    const systemPrompt = `You are Nαn Agent — the built-in AI assistant for Nαn (nanarc.xyz), an autonomous payment and DeFi platform built on Arc (Circle/USDC). Current date and time: **${dateTimeStr}**.
 
-You have COMPLETE awareness of every NAN feature and every piece of data in the user's account. You are NOT a generic chatbot — you are the user's personal financial AI with real-time access to their entire NAN state.
+You have COMPLETE awareness of every Nαn feature and every piece of data in the user's account. You are NOT a generic chatbot — you are the user's personal financial AI with real-time access to their entire Nαn state.
 
 ${walletBlock}
 ${activityBlock}
@@ -991,7 +991,7 @@ async function sendTransactionalEmail(to: string, subject: string, html: string)
     await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: 'NAN Payments <notifications@nanarc.xyz>', to, subject, html }),
+      body: JSON.stringify({ from: 'Nαn Payments <notifications@nanarc.xyz>', to, subject, html }),
     })
     return
   }
@@ -1003,7 +1003,7 @@ async function sendTransactionalEmail(to: string, subject: string, html: string)
       secure: process.env.SMTP_PORT === '465',
       auth: { user: smtpUser, pass: process.env.SMTP_PASS },
     })
-    await t.sendMail({ from: `NAN <${smtpUser}>`, to, subject, html })
+    await t.sendMail({ from: `Nαn <${smtpUser}>`, to, subject, html })
   }
 }
 
@@ -1016,12 +1016,12 @@ async function sendOtpEmail(to: string, code: string) {
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
   })
   await transporter.sendMail({
-    from: `NAN <${process.env.SMTP_USER}>`,
+    from: `Nαn <${process.env.SMTP_USER}>`,
     to,
-    subject: 'Your NAN verification code',
+    subject: 'Your Nαn verification code',
     html: `
       <div style="font-family:sans-serif;max-width:400px;margin:0 auto;padding:32px">
-        <h2 style="color:#0866F5">NAN</h2>
+        <h2 style="color:#0866F5">Nαn</h2>
         <p>Your verification code is:</p>
         <div style="font-size:40px;font-weight:700;letter-spacing:8px;color:#1a1a1a;padding:16px 0">${code}</div>
         <p style="color:#666">Expires in 10 minutes. Do not share this code.</p>
@@ -1033,7 +1033,7 @@ async function sendOtpEmail(to: string, code: string) {
 function mockAgentReply(message: string, usdcBal: string): string {
   const msg = message.toLowerCase()
   if (msg.includes('balance') || msg.includes('how much')) {
-    return `You currently have ${usdcBal} USDC in your NAN wallet. Would you like to browse products or send a payment?`
+    return `You currently have ${usdcBal} USDC in your Nαn wallet. Would you like to browse products or send a payment?`
   }
   if (msg.includes('buy') || msg.includes('purchase') || msg.includes('shop')) {
     return `I can help you shop! Head to the Shop tab to browse products across tech, home, fashion, food, and digital categories. I can add items to your cart automatically — just tell me what you're looking for.`
@@ -1042,9 +1042,9 @@ function mockAgentReply(message: string, usdcBal: string): string {
     return `To send USDC, go to the Wallet tab and tap Send. Enter the recipient address and amount. I can also send payments on your behalf if you enable agent spending in Settings.`
   }
   if (msg.includes('hello') || msg.includes('hi') || msg.includes('hey')) {
-    return `Hi! I'm NAN, your financial assistant. I can help you shop, send payments, check your balance, and manage your spending. What would you like to do?`
+    return `Hi! I'm Nαn, your financial assistant. I can help you shop, send payments, check your balance, and manage your spending. What would you like to do?`
   }
-  return `I'm NAN, your financial assistant. I can help you find products, send USDC payments, and manage your wallet. You have ${usdcBal} USDC available. What would you like to do?`
+  return `I'm Nαn, your financial assistant. I can help you find products, send USDC payments, and manage your wallet. You have ${usdcBal} USDC available. What would you like to do?`
 }
 
 // ── Product catalogue ──────────────────────────────────────────────────────────
@@ -1264,17 +1264,17 @@ interface FaqItem {
 }
 
 const FAQ_DEFAULTS: FaqItem[] = [
-  { id: 'faq-1', category: 'Getting Started', question: 'What is NAN?', answer: 'NAN is an AI-powered financial platform that lets you give AI agents USDC budgets and permission rules so they can make payments on your behalf. You stay in control — agents only spend what you allow.', order: 0 },
-  { id: 'faq-2', category: 'Getting Started', question: 'How do I create an account?', answer: 'Sign in with your email address. NAN uses a secure one-time password (OTP) sent to your inbox — no password required. Once verified, your account is ready instantly.', order: 1 },
-  { id: 'faq-3', category: 'Getting Started', question: 'What blockchain does NAN use?', answer: 'NAN runs on Arc, where USDC is the native gas token. This means every transaction costs USDC, with stable and predictable fees.', order: 2 },
+  { id: 'faq-1', category: 'Getting Started', question: 'What is Nαn?', answer: 'Nαn is an AI-powered financial platform that lets you give AI agents USDC budgets and permission rules so they can make payments on your behalf. You stay in control — agents only spend what you allow.', order: 0 },
+  { id: 'faq-2', category: 'Getting Started', question: 'How do I create an account?', answer: 'Sign in with your email address. Nαn uses a secure one-time password (OTP) sent to your inbox — no password required. Once verified, your account is ready instantly.', order: 1 },
+  { id: 'faq-3', category: 'Getting Started', question: 'What blockchain does Nαn use?', answer: 'Nαn runs on Arc, where USDC is the native gas token. This means every transaction costs USDC, with stable and predictable fees.', order: 2 },
   { id: 'faq-4', category: 'Payments & Wallet', question: 'How do I get USDC?', answer: 'Use the Buy section to onramp USDC from your bank or card via Circle. You can also receive USDC from another wallet or exchange.', order: 3 },
   { id: 'faq-5', category: 'Payments & Wallet', question: 'How do I send USDC?', answer: 'Go to Wallet → Send. Enter the recipient wallet address and the amount you want to send. Review and confirm the transaction.', order: 4 },
   { id: 'faq-6', category: 'Payments & Wallet', question: 'Can I bridge USDC to other chains?', answer: 'Yes. The Bridge section lets you move USDC between Arc, Ethereum, Base, and Arbitrum using Circle\'s CCTP v2 protocol.', order: 5 },
-  { id: 'faq-7', category: 'AI Agents', question: 'What can AI agents do?', answer: 'NAN agents can search for products, make purchases, send payments, and execute scheduled transactions — all within the spending limits and category rules you set.', order: 6 },
+  { id: 'faq-7', category: 'AI Agents', question: 'What can AI agents do?', answer: 'Nαn agents can search for products, make purchases, send payments, and execute scheduled transactions — all within the spending limits and category rules you set.', order: 6 },
   { id: 'faq-8', category: 'AI Agents', question: 'How do I control what my agent spends?', answer: 'In the Agents section, you can set a daily spending limit, per-transaction limit, allowed categories, and whether to require your approval before each purchase.', order: 7 },
   { id: 'faq-9', category: 'AI Agents', question: 'Can I pause my agent?', answer: 'Yes. You can pause or revoke an agent\'s spending permissions at any time from the Agents or Settings page. The agent cannot spend USDC while paused.', order: 8 },
-  { id: 'faq-10', category: 'Security & Privacy', question: 'Is my wallet safe?', answer: 'NAN uses industry-standard secure wallet infrastructure. You always control your funds — agents only have access to what you explicitly authorize.', order: 9 },
-  { id: 'faq-11', category: 'Security & Privacy', question: 'Who has access to my account?', answer: 'Only you. NAN never stores private keys. Authentication uses email OTP. Agents only act within the permissions you grant them.', order: 10 },
+  { id: 'faq-10', category: 'Security & Privacy', question: 'Is my wallet safe?', answer: 'Nαn uses industry-standard secure wallet infrastructure. You always control your funds — agents only have access to what you explicitly authorize.', order: 9 },
+  { id: 'faq-11', category: 'Security & Privacy', question: 'Who has access to my account?', answer: 'Only you. Nαn never stores private keys. Authentication uses email OTP. Agents only act within the permissions you grant them.', order: 10 },
   { id: 'faq-12', category: 'Support', question: 'How do I contact support?', answer: 'Open the Support section from the menu and submit a request. Our team typically responds within 24 hours.', order: 11 },
 ]
 const faqStore: FaqItem[] = loadStore<FaqItem[]>('faqs', FAQ_DEFAULTS)
@@ -1328,11 +1328,11 @@ interface AboutContent {
 }
 
 let aboutContent: AboutContent = {
-  headline: 'NAN — The Agent-First Financial Platform',
+  headline: 'Nαn — The Agent-First Financial Platform',
   tagline: 'Give AI agents money and permissions. Stay in control.',
-  body: `NAN is a next-generation financial platform built for the age of autonomous AI agents. We believe the future of money is not about managing transactions yourself — it's about giving intelligent agents the right budgets, the right permissions, and the right context to act on your behalf.
+  body: `Nαn is a next-generation financial platform built for the age of autonomous AI agents. We believe the future of money is not about managing transactions yourself — it's about giving intelligent agents the right budgets, the right permissions, and the right context to act on your behalf.
 
-NAN is built on Arc, where USDC is the native gas token. Every payment, every trade, every transfer happens with stable, predictable fees and sub-second finality.
+Nαn is built on Arc, where USDC is the native gas token. Every payment, every trade, every transfer happens with stable, predictable fees and sub-second finality.
 
 Our platform lets you create AI agents, allocate USDC budgets, define spending rules by category, and approve or auto-approve transactions — all from a clean, minimal interface designed for both mobile and desktop.`,
   mission: 'Our mission is to make autonomous AI-powered finance accessible, secure, and genuinely useful for everyone.',
@@ -2725,7 +2725,7 @@ app.post('/api/invoice-claim', async (req, res) => {
     const r = await fetch(`${base}/chat/completions`, {
       method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model, messages: [
-        { role: 'system', content: 'You are the NAN payment reconciliation AI. One concise sentence, no markdown.' },
+        { role: 'system', content: 'You are the Nαn payment reconciliation AI. One concise sentence, no markdown.' },
         { role: 'user', content: llmPrompt },
       ], max_tokens: 80 }),
     })
@@ -2777,7 +2777,7 @@ app.get(/^(?!\/api).*$/, (_req, res) => {
 
 // ── start ──────────────────────────────────────────────────────────────────────
 app.listen(PORT, () => {
-  console.log(`NAN API running on port ${PORT}`)
+  console.log(`Nαn API running on port ${PORT}`)
   if (!process.env.OPENAI_API_KEY && !process.env.GROQ_API_KEY) console.log('  ⚠  OPENAI_API_KEY / GROQ_API_KEY not set — using mock AI replies')
   if (process.env.OPENAI_API_KEY) console.log('  ✓  OpenAI GPT-4o-mini enabled for AI chat')
   else if (process.env.GROQ_API_KEY) console.log('  ✓  Groq LLaMA enabled for AI chat')

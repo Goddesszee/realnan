@@ -24,9 +24,9 @@ const STATIC_RESULTS: SearchResult[] = [
   { id: 'agent',       title: 'AI Agents',            subtitle: 'Create and manage autonomous agents',    category: 'Agents',      icon: Bot,            iconColor: 'var(--nan-blue)', action: 'agent' },
   { id: 'faq',         title: 'FAQ',                  subtitle: 'Find answers to common questions',       category: 'Help',        icon: HelpCircle,     iconColor: '#F59E0B', action: 'faq' },
   { id: 'support',     title: 'Customer Support',     subtitle: 'Open a support ticket',                  category: 'Help',        icon: MessageSquare,  iconColor: 'var(--nan-blue)', action: 'support' },
-  { id: 'about',       title: 'About NAN',            subtitle: 'Learn about the NAN platform',           category: 'Info',        icon: Info,           iconColor: 'var(--nan-blue)', action: 'about' },
+  { id: 'about',       title: 'About Nαn',            subtitle: 'Learn about the Nαn platform',           category: 'Info',        icon: Info,           iconColor: 'var(--nan-blue)', action: 'about' },
   { id: 'feedback',    title: 'Leave Feedback',       subtitle: 'Rate your experience',                   category: 'Help',        icon: Star,           iconColor: '#F59E0B', action: 'feedback' },
-  { id: 'suggestions', title: 'Suggestion Box',       subtitle: 'Share ideas to improve NAN',             category: 'Help',        icon: Lightbulb,      iconColor: '#10B981', action: 'suggestions' },
+  { id: 'suggestions', title: 'Suggestion Box',       subtitle: 'Share ideas to improve Nαn',             category: 'Help',        icon: Lightbulb,      iconColor: '#10B981', action: 'suggestions' },
   { id: 'favorites',   title: 'Saved Items',          subtitle: 'View your bookmarked content',           category: 'Account',     icon: Bookmark,       iconColor: 'var(--nan-blue)', action: 'favorites' },
   { id: 'activity',    title: 'Transaction History',  subtitle: 'All past payments and activity',         category: 'Account',     icon: Clock,          iconColor: 'var(--nan-blue)', action: 'activity' },
 ]
@@ -76,7 +76,7 @@ export function SearchPage() {
           value={query}
           onChange={e => setQuery(e.target.value)}
           onKeyDown={e => { if (e.key === 'Escape') setActiveView('home') }}
-          placeholder="Search NAN…"
+          placeholder="Search Nαn…"
           style={{ width: '100%', padding: '13px 42px 13px 42px', background: C.surf, border: `1px solid ${query ? C.blueBd : C.bdr}`, borderRadius: 14, color: C.text, fontSize: 15, fontFamily: F, outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s' }}
         />
         {query ? (

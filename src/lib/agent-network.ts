@@ -265,7 +265,7 @@ export function checkMultiAgentPolicy(
     return {
       allowed: false,
       requiresConfirmation: false,
-      reason: 'NAN Agent is disabled. Enable it in the Policy tab.',
+      reason: 'Nαn Agent is disabled. Enable it in the Policy tab.',
       blockedSubtasks: estimate.subtaskBreakdown.map(s => s.label),
     }
   }

@@ -65,7 +65,7 @@ export function buildInvoiceHtml(inv: Invoice): string {
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>NAN ${docTitle} ${inv.number}</title>
+  <title>Nαn ${docTitle} ${inv.number}</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     *{box-sizing:border-box;margin:0;padding:0}
@@ -104,7 +104,7 @@ export function buildInvoiceHtml(inv: Invoice): string {
               <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
             </svg>
           </div>
-          <span style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.01em;">NAN</span>
+          <span style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.01em;">Nαn</span>
         </div>
         <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;">${inv.businessName}</div>
         ${inv.businessAddress ? `<div style="font-size:12px;color:rgba(255,255,255,0.7);line-height:1.5;">${inv.businessAddress.replace(/\n/g,'<br>')}</div>` : ''}
@@ -241,7 +241,7 @@ export function buildInvoiceHtml(inv: Invoice): string {
           <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
         </svg>
       </div>
-      <span style="font-size:12px;font-weight:600;color:#374151;">NAN · Powered by Circle &amp; Arc</span>
+      <span style="font-size:12px;font-weight:600;color:#374151;">Nαn · Powered by Circle &amp; Arc</span>
     </div>
     <div style="text-align:right;">
       <div style="font-size:11px;color:#9CA3AF;">${docTitle} ${inv.number} · Generated ${new Date().toLocaleDateString('en',{year:'numeric',month:'short',day:'numeric'})}</div>
@@ -272,7 +272,7 @@ export async function shareInvoice(inv: Invoice): Promise<void> {
   const isQuick = (inv as Invoice & { mode?: string }).mode === 'quick'
   await shareLink({
     title: isQuick ? `Payment Request ${inv.number}` : `Invoice ${inv.number}`,
-    text:  `${inv.businessName || 'NAN'} sent you ${isQuick ? 'a payment request' : 'an invoice'} for ${fmt(inv.total, inv.currency)}. Pay securely here:`,
+    text:  `${inv.businessName || 'Nαn'} sent you ${isQuick ? 'a payment request' : 'an invoice'} for ${fmt(inv.total, inv.currency)}. Pay securely here:`,
     url:   invoicePaymentLink(inv),
   })
 }
@@ -308,7 +308,7 @@ export function paymentRequestAsInvoice(req: {
   const issue = req.createdAt || new Date().toISOString()
   return {
     id: req.id, number: req.refNumber, status,
-    businessName: req.creatorName || (req.creatorNanHandle ? `@${req.creatorNanHandle}` : 'NAN'),
+    businessName: req.creatorName || (req.creatorNanHandle ? `@${req.creatorNanHandle}` : 'Nαn'),
     customerName: req.recipientName || 'Customer',
     customerEmail: req.recipientContact?.includes('@') ? req.recipientContact : undefined,
     issueDate: issue, dueDate: req.dueDate || issue,

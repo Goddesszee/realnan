@@ -22,7 +22,7 @@ export function RateNote({ amount, symbol }: { amount: number; symbol: string })
   return (
     <div aria-label="Transfer summary" style={{ marginBottom: 14, padding: '12px 14px', borderRadius: 12, background: 'var(--nan-surface2)', border: '1px solid var(--nan-bdr)' }}>
       <div style={row}><span style={{ color: 'var(--nan-text3)' }}>Recipient gets</span><strong style={{ color: 'var(--nan-text)' }}>{fmt} {symbol}</strong></div>
-      <div style={row}><span style={{ color: 'var(--nan-text3)' }}>NAN fee</span><strong style={{ color: 'var(--nan-text)' }}>Free</strong></div>
+      <div style={row}><span style={{ color: 'var(--nan-text3)' }}>Nαn fee</span><strong style={{ color: 'var(--nan-text)' }}>Free</strong></div>
       {local && perUsd && (
         <div style={row}>
           <span style={{ color: 'var(--nan-text3)' }}>Worth about</span>

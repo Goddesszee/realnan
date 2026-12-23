@@ -24,7 +24,7 @@ export function requireCircleKey(): string {
   const info = circleKeyInfo()
   if (!info) throw new Error('Circle API key is not configured. Add CIRCLE_API_KEY (a LIVE_API_KEY:… key) in Vercel and redeploy.')
   if (info.kind === 'test') {
-    throw new Error(`${info.env} is a TEST key, but NAN is on Arc mainnet. Create a mainnet (LIVE_API_KEY:…) key in Circle Console, set it as CIRCLE_API_KEY in Vercel, remove the old test key, and redeploy.`)
+    throw new Error(`${info.env} is a TEST key, but Nαn is on Arc mainnet. Create a mainnet (LIVE_API_KEY:…) key in Circle Console, set it as CIRCLE_API_KEY in Vercel, remove the old test key, and redeploy.`)
   }
   return info.key
 }

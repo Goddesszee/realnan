@@ -106,7 +106,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
 
   const NETWORKS = [
     { id: 'Solana', note: 'Native USDC on Solana', color: '#14F195' },
-    { id: 'Arc', note: 'Native USDC on Arc, added to your NAN balance', color: '#0B4FE0', isNew: true },
+    { id: 'Arc', note: 'Native USDC on Arc, added to your Nαn balance', color: '#0B4FE0', isNew: true },
     ...EVM_DEPOSIT_CHAINS.map(c => ({ id: c, note: `Native USDC on ${c}`, color: '#627EEA', isNew: false })),
   ]
   const disc = (name: string, color: string) => (
@@ -147,10 +147,10 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
             <div style={{ marginTop: 12 }}><Btn onClick={copy}>{copied ? <><Check size={18} /> Copied</> : <><Copy size={18} /> Copy address</>}</Btn></div>
             <p style={{ margin: '12px 0 0', fontSize: 12.5, lineHeight: 1.5, color: T2 }}>
               {isArc
-                ? 'This is your NAN account on Arc. USDC sent here is added to your NAN balance straight away.'
+                ? 'This is your Nαn account on Arc. USDC sent here is added to your Nαn balance straight away.'
                 : isSolana
-                  ? 'Added to your NAN balance as USDC on Arc after a few minutes.'
-                  : `Added to your NAN balance as USDC on Arc after a few minutes. The same address works on ${info?.evmChains.join(', ')}.`}
+                  ? 'Added to your Nαn balance as USDC on Arc after a few minutes.'
+                  : `Added to your Nαn balance as USDC on Arc after a few minutes. The same address works on ${info?.evmChains.join(', ')}.`}
             </p>
             {needsProxim && !isSolana && <div style={{ marginTop: 10 }}><Btn ghost onClick={() => void check()} disabled={checking}>{checking ? 'Checking…' : 'I sent it, check now'}</Btn></div>}
           </Card>
@@ -188,7 +188,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
       <Card>
-        <div style={label}>NAN balance</div>
+        <div style={label}>Nαn balance</div>
         <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em' }}>{bal ? `$${fmt(bal.arc)}` : '-'}</div>
         <div style={{ fontSize: 13, color: T2, marginTop: 2 }}>USDC on Arc{bal && bal.pending > 0 ? ` · $${fmt(bal.pending)} arriving` : ''}{bal && bal.solana > 0 ? ` · $${fmt(bal.solana)} on Solana` : ''}</div>
       </Card>
@@ -214,7 +214,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
               </div>
             )}
             {amount && !amountOk && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>The smallest withdrawal is 0.50 USDC.</div>}
-            {short && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>Your NAN balance has ${fmt(bal?.arc ?? 0)}.</div>}
+            {short && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>Your Nαn balance has ${fmt(bal?.arc ?? 0)}.</div>}
             <PinInput value={pin} onChange={setPin} label="Payments PIN" />
             {error && <Err text={error} />}
             <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || short || !/^\d{4,6}$/.test(pin)}>{busy ? 'Sending…' : `Withdraw to ${chain}`}</Btn>

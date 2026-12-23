@@ -45,7 +45,7 @@ export function buildReturningGreeting(g: GreetingInput): string {
 export function buildNewUserWelcome(name?: string): { title: string; body: string } {
   const who = firstName(name)
   return {
-    title: who ? `Hi ${who}, I'm NAN AI` : "Hi, I'm NAN AI",
-    body: 'Welcome to NAN. I can send and receive USDC, swap, bridge, pay for services and run payments from your Agent Wallet. Just tell me what you need.',
+    title: who ? `Hi ${who}, I'm Nαn AI` : "Hi, I'm Nαn AI",
+    body: 'Welcome to Nαn. I can send and receive USDC, swap, bridge, pay for services and run payments from your Agent Wallet. Just tell me what you need.',
   }
 }

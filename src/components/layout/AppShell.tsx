@@ -55,8 +55,8 @@ const ALL_RESULTS: SearchResult[] = [
   { id:'faq',         title:'FAQ',                  subtitle:'Common questions answered',          category:'Help',        Icon:HelpCircle,     iconColor:'#F59E0B', action:'faq' },
   { id:'support',     title:'Support',              subtitle:'Get help from our team',             category:'Help',        Icon:MessageSquare,  iconColor:NAN_BLUE,      action:'support' },
   { id:'feedback',    title:'Feedback',             subtitle:'Rate your experience',               category:'Help',        Icon:Star,           iconColor:'#F59E0B', action:'feedback' },
-  { id:'suggestions', title:'Suggestions',          subtitle:'Share ideas to improve NAN',         category:'Help',        Icon:Lightbulb,      iconColor:'#10B981', action:'suggestions' },
-  { id:'about',       title:'About NAN',            subtitle:'Platform info & contact',            category:'Info',        Icon:Info,           iconColor:NAN_BLUE,      action:'about' },
+  { id:'suggestions', title:'Suggestions',          subtitle:'Share ideas to improve Nαn',         category:'Help',        Icon:Lightbulb,      iconColor:'#10B981', action:'suggestions' },
+  { id:'about',       title:'About Nαn',            subtitle:'Platform info & contact',            category:'Info',        Icon:Info,           iconColor:NAN_BLUE,      action:'about' },
 ]
 
 // ── NAN Name badge (desktop topbar only) ──────────────────────────────────────
@@ -91,7 +91,7 @@ function NanNameBadge({ onClaim, C }: { onClaim: () => void; C: ReturnType<typeo
     return (
       <button
         onClick={onClaim}
-        title="Manage your NAN name"
+        title="Manage your Nαn name"
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
           padding: '6px 12px',
@@ -115,7 +115,7 @@ function NanNameBadge({ onClaim, C }: { onClaim: () => void; C: ReturnType<typeo
   return (
     <button
       onClick={onClaim}
-      title="Claim your NAN name"
+      title="Claim your Nαn name"
       style={{
         display: 'flex', alignItems: 'center', gap: 6,
         padding: '6px 12px',
@@ -205,7 +205,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={onKey}
-            placeholder="Search NAN…"
+            placeholder="Search Nαn…"
             style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', color: C.text, fontSize: 15, fontFamily: F }}
           />
           {query ? (
@@ -331,7 +331,7 @@ const SIDEBAR_SECTIONS = [
     { id: 'faq',         label: 'FAQ',         Icon: HelpCircle,    desc: 'Common questions' },
     { id: 'feedback',    label: 'Feedback',    Icon: Star,          desc: 'Rate your experience' },
     { id: 'suggestions', label: 'Suggestions', Icon: Lightbulb,     desc: 'Share an idea' },
-    { id: 'about',       label: 'About NAN',   Icon: Info,          desc: 'Platform info' },
+    { id: 'about',       label: 'About Nαn',   Icon: Info,          desc: 'Platform info' },
   ]},
 ]
 
@@ -511,7 +511,7 @@ function WrongChainBanner() {
     }}>
       <AlertTriangle size={13} color="#FF9500" strokeWidth={2.5} style={{ flexShrink: 0 }} />
       <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: '#FF9500', fontFamily: F }}>
-        Not on Arc. NAN needs Arc to send USDC.
+        Not on Arc. Nαn needs Arc to send USDC.
       </span>
       <button
         onClick={() => switchChain({ chainId: ARC_CHAIN_ID })}
@@ -660,7 +660,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
               {activeView === 'agent-wallet' ? 'Agent Wallet'
-                : activeView === 'nan-name' ? 'NAN Name'
+                : activeView === 'nan-name' ? 'Nαn Name'
                 : activeView === 'payment-requests' ? 'Invoices & Requests'
                 : activeView === 'trade' ? 'Trade'
                 : activeView.charAt(0).toUpperCase() + activeView.slice(1)}

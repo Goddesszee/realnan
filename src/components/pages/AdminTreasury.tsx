@@ -67,13 +67,13 @@ export function AdminTreasury() {
   }
 
   if (!enabled) return (
-    <div style={card}><div style={lbl}>NAN name treasury</div>
+    <div style={card}><div style={lbl}>Nαn name treasury</div>
       <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 8 }}>Set <code>VITE_NAME_REGISTRY</code> in Vercel to enable withdrawals.</div></div>
   )
 
   return (
     <div style={card}>
-      <div style={lbl}>NAN name treasury · withdraw</div>
+      <div style={lbl}>Nαn name treasury · withdraw</div>
       <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.03em', margin: '6px 0 2px' }}>{formatUnits(balance, 6)} USDC</div>
       <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 12, wordBreak: 'break-all' }}>
         In contract {registry.slice(0, 8)}…{registry.slice(-6)} · owner {owner ? `${owner.slice(0, 6)}…${owner.slice(-4)}` : '…'}

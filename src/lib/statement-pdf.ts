@@ -57,7 +57,7 @@ export function buildStatementPdf(d: StatementInput): Blob {
 
   // Header band
   pdf.rect(0, 0, PAGE_W, 74, BLUE)
-  pdf.text(MX, 40, 'NAN', { size: 22, bold: true, color: [255, 255, 255] })
+  pdf.text(MX, 40, 'Nαn', { size: 22, bold: true, color: [255, 255, 255] })
   pdf.text(MX, 58, 'Powered by Circle and Arc', { size: 9, color: [219, 234, 254] })
   pdf.text(RIGHT, 40, 'Account statement', { size: 14, bold: true, color: [255, 255, 255], align: 'right' })
   pdf.text(RIGHT, 58, d.periodLabel, { size: 9, color: [219, 234, 254], align: 'right' })

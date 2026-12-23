@@ -627,7 +627,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
               </span>
             </div>
           )}
-          <SummaryRow label={`NAN fee (${bpsToPercent(SWAP_FEE_BPS)})`} value={`${swapFee(parseFloat(reviewed.amountIn) || 0).toFixed(4)} ${reviewed.tokenIn}`} c={c} />
+          <SummaryRow label={`Nαn fee (${bpsToPercent(SWAP_FEE_BPS)})`} value={`${swapFee(parseFloat(reviewed.amountIn) || 0).toFixed(4)} ${reviewed.tokenIn}`} c={c} />
           {(reviewed.estimate.fees ?? []).map((f, i, arr) => (
             <SummaryRow key={f.type} label={`Network fee`} value={`${f.amount} ${f.token}`} c={c} last={i === arr.length - 1 && !(reviewed.slippageBps > 0)} />
           ))}

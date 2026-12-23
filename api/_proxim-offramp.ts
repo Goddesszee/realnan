@@ -480,7 +480,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
       if (e.status === 429) return bad(429, 'The payment partner is busy. Please try again in a moment.', e.code)
       if (e.status === 0) return bad(504, 'The payment partner took too long to answer. Check History before trying again.', e.code)
       if (e.code !== 'invalid_api_key' && /\bpin\b/i.test(`${e.code} ${e.message}`.replace(/_/g, ' '))) return bad(403, 'That PIN is not right.', 'bad_pin')
-      if (/insufficient|balance/i.test(`${e.code} ${e.message}`)) return bad(402, 'Your NAN balance is not enough for this payout.', 'insufficient_balance')
+      if (/insufficient|balance/i.test(`${e.code} ${e.message}`)) return bad(402, 'Your Nαn balance is not enough for this payout.', 'insufficient_balance')
       if (e.status === 401 || e.status === 403) { console.warn(`[proxim-offramp] ${e.status} ${e.code}: ${e.message}`); return refused(e, 'Sending to a bank') }
       return bad(e.status >= 400 && e.status < 500 ? e.status : 502, e.message || 'The payout could not be created. Please try again.', e.code)
     }

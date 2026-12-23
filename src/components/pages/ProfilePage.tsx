@@ -173,7 +173,7 @@ export function ProfilePage() {
             <ChevronRight size={18} color={C.t3} style={{ flexShrink: 0 }} />
           </button>
           {!(nanHandle && shownName === `@${nanHandle.replace(/^@/, '')}`) && <button onClick={() => setActiveView('nan-name')} style={{ marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 10px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', background: nanHandle ? C.blueDim : 'rgba(245,158,11,0.14)', color: nanHandle ? C.blue : '#F59E0B' }}>
-            {nanHandle ? <><AtSign size={12} strokeWidth={2.6} />{nanHandle.replace(/^@/, '')}</> : 'Get your Nan name'}
+            {nanHandle ? <><AtSign size={12} strokeWidth={2.6} />{nanHandle.replace(/^@/, '')}</> : 'Get your Nαn name'}
           </button>}
           {identity !== 'loading' && (
             <button onClick={() => setActiveView('verify')} aria-label="Identity verification" style={{ marginTop: 4, marginLeft: 0, display: 'flex', alignItems: 'center', gap: 5, padding: 0, border: 'none', background: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', color: identity === 'verified' ? '#159B59' : identity === 'pending' ? '#D97706' : C.t2 }}>
@@ -236,7 +236,7 @@ export function ProfilePage() {
         { key: 'faq', icon: <HelpCircle />, label: 'FAQ', sub: 'Common questions', onClick: () => setActiveView('faq') },
         { key: 'feedback', icon: <Star />, label: 'Feedback', sub: 'Rate your experience', onClick: () => setActiveView('feedback') },
         { key: 'suggestions', icon: <Lightbulb />, label: 'Suggestions', sub: 'Share an idea', onClick: () => setActiveView('suggestions') },
-        { key: 'about', icon: <Info />, label: 'About Nan', sub: 'Platform info', onClick: () => setActiveView('about') },
+        { key: 'about', icon: <Info />, label: 'About Nαn', sub: 'Platform info', onClick: () => setActiveView('about') },
       ])}
 
       {isAdmin && (

@@ -158,7 +158,7 @@ export function AgentPage() {
         {/* Name + status */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, letterSpacing: '-0.01em', lineHeight: 1.2 }}>
-            NAN Agent
+            Nαn Agent
           </div>
           <AgentStatusLine />
         </div>
@@ -1037,10 +1037,10 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       } else if (/payment request|invoice/.test(lower)) {
         addAgentMessage({ role: 'agent', content: "You can create and manage payment requests from the **Payment Requests** page. Tell me the amount and I'll set one up. For example: \"Create a payment request for 50 USDC\"", action: 'info' })
       } else if (/hello|hi|hey|good morning|good afternoon|good evening/.test(lower)) {
-        addAgentMessage({ role: 'agent', content: `Hey! I'm NAN, your financial assistant. Your main wallet has **${mainBal} USDC**. What can I help you with today?`, action: 'info' })
+        addAgentMessage({ role: 'agent', content: `Hey! I'm Nαn, your financial assistant. Your main wallet has **${mainBal} USDC**. What can I help you with today?`, action: 'info' })
       } else {
         const errMsg = chatErr instanceof Error ? chatErr.message : 'Unknown error'
-        console.warn('NAN chat fallback triggered:', errMsg)
+        console.warn('Nαn chat fallback triggered:', errMsg)
         addAgentMessage({ role: 'agent', content: `I can help you with your balance, recent transactions, recurring payments, sending USDC, bridging, swapping, payment requests, and downloading statements. What would you like to do?`, action: 'info' })
       }
       return
@@ -1054,7 +1054,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
     'Bridge 10 USDC to Base',
     'Set my daily spending limit to 50 USDC',
     'Create a payment request for 25 USDC',
-    'Enable the NAN Agent',
+    'Enable the Nαn Agent',
   ]
 
   return (
@@ -1261,7 +1261,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       }}>
         {/* Clear button */}
         <button
-          onClick={() => { if (window.confirm('Clear this chat? Your messages with NAN AI will be removed.')) clearAgentMessages() }}
+          onClick={() => { if (window.confirm('Clear this chat? Your messages with Nαn AI will be removed.')) clearAgentMessages() }}
           aria-label="Clear chat"
           style={{
             width: 40, height: 40, borderRadius: '50%',
@@ -1289,7 +1289,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }}
-            placeholder="Ask NAN anything about your money…"
+            placeholder="Ask Nαn anything about your money…"
             style={{
               flex: 1,
               border: 'none',

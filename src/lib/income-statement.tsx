@@ -50,7 +50,7 @@ export function buildIncomeStatementPdf(invoices: Invoice[], period: StatementPe
   const { from, to, label } = periodRange(period)
   const rows = collectPayments(invoices, from, to)
   const latest = [...invoices].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))[0]
-  const business = latest?.businessName || 'NAN user'
+  const business = latest?.businessName || 'Nαn user'
   const totals = new Map<string, number>()
   rows.forEach(r => totals.set(r.currency, (totals.get(r.currency) ?? 0) + r.amount))
 
@@ -58,7 +58,7 @@ export function buildIncomeStatementPdf(invoices: Invoice[], period: StatementPe
   const MX = 40, RIGHT = PAGE_W - MX
   const pdf = new Pdf()
   pdf.rect(0, 0, PAGE_W, 74, BLUE)
-  pdf.text(MX, 40, 'NAN', { size: 22, bold: true, color: [255, 255, 255] })
+  pdf.text(MX, 40, 'Nαn', { size: 22, bold: true, color: [255, 255, 255] })
   pdf.text(RIGHT, 40, 'Income statement', { size: 14, bold: true, color: [255, 255, 255], align: 'right' })
   pdf.text(RIGHT, 58, label, { size: 9, color: [219, 234, 254], align: 'right' })
   pdf.text(MX, 106, fit(business, 14, 330, true), { size: 14, bold: true })
@@ -97,7 +97,7 @@ export function buildIncomeStatementPdf(invoices: Invoice[], period: StatementPe
   }
   const total = pdf.pageCount
   for (let p = 0; p < total; p++) {
-    pdf.text(MX, PAGE_H - 40, 'Lists payments recorded in NAN for this account. Payments with a transaction reference can be checked on the Arc explorer.', { size: 7.5, color: GREY, page: p })
+    pdf.text(MX, PAGE_H - 40, 'Lists payments recorded in Nαn for this account. Payments with a transaction reference can be checked on the Arc explorer.', { size: 7.5, color: GREY, page: p })
     pdf.text(RIGHT, PAGE_H - 26, `Page ${p + 1} of ${total}`, { size: 7.5, color: GREY, align: 'right', page: p })
   }
   return { blob: pdf.toBlob(), count: rows.length }
@@ -115,7 +115,7 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
     try { saveFile(make().blob, filename); toast.success('Statement saved'); onClose() } catch { toast.error('Could not create the statement') }
   }
   const share = async () => {
-    try { await shareFile(make().blob, filename, 'NAN income statement'); onClose() } catch { toast.error('Could not share the statement') }
+    try { await shareFile(make().blob, filename, 'Nαn income statement'); onClose() } catch { toast.error('Could not share the statement') }
   }
   const btn = (primary: boolean): React.CSSProperties => ({
     flex: 1, minHeight: 50, borderRadius: 25, border: primary ? 'none' : '1px solid var(--nan-bdr, rgba(0,0,0,0.12))',

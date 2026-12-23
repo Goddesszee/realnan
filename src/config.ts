@@ -82,7 +82,7 @@ export const config = createConfig({
     ...(WC_PROJECT_ID ? [walletConnect({
       projectId: WC_PROJECT_ID,
       showQrModal: false, // ConnectKit draws its own QR / wallet list
-      metadata: { name: 'NAN', description: 'The Intelligent Payment Network', url: 'https://nanarc.xyz', icons: ['https://nanarc.xyz/favicon.ico'] },
+      metadata: { name: 'Nαn', description: 'The Intelligent Payment Network', url: 'https://nanarc.xyz', icons: ['https://nanarc.xyz/favicon.ico'] },
     })] : []),
   ],
   transports: {

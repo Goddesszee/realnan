@@ -256,7 +256,7 @@ export function detectDirectAction(message: string): { reply: string; action: Re
 
   // Faucet / free test USDC requests (not available on mainnet) → point to Buy USDC
   if (!/^(how|what|why|where|when|can|could|is|are|does|do|which)\b/.test(lower) && /\bfaucet\b|\bfree (?:test(?:net)? )?usdc\b|\b(?:get|claim|request)\b.*\btest(?:net)?\b.*\b(usdc|funds|tokens?)\b/.test(lower)) {
-    return { reply: 'NAN runs on Arc mainnet, so there is no free test USDC. Opening Buy USDC so you can add funds with a card or bank transfer.', action: { action: 'navigate', params: { page: 'onramp' } } }
+    return { reply: 'Nαn runs on Arc mainnet, so there is no free test USDC. Opening Buy USDC so you can add funds with a card or bank transfer.', action: { action: 'navigate', params: { page: 'onramp' } } }
   }
 
   // Export activity as CSV
@@ -299,7 +299,7 @@ export function detectDirectAction(message: string): { reply: string; action: Re
   {
     const m = lower.match(/(?:\bis\s+@?([a-z0-9-]{2,32})\s+(?:available|taken|free)\b|\bcheck\s+(?:if\s+)?(?:@([a-z0-9-]{2,32})\b|([a-z0-9-]{2,32})\s+(?:is\s+)?(?:available|free)\b))/)
     if (m && !/\b(usdc|balance|price|transaction)\b/.test(lower)) {
-      return { reply: 'Checking the NAN name registry…', action: { action: 'check_name', params: { name: (m[1] ?? m[2] ?? m[3]) } } }
+      return { reply: 'Checking the Nαn name registry…', action: { action: 'check_name', params: { name: (m[1] ?? m[2] ?? m[3]) } } }
     }
   }
 

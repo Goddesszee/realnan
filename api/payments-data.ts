@@ -67,7 +67,7 @@ async function buildClaimAiSummary(opts: { matched: boolean; txHash?: string; fo
   const call = async (key: string, base: string, model: string) => {
     const r = await fetch(`${base}/chat/completions`, {
       method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages: [{ role: 'system', content: 'NAN reconciliation AI. One sentence, no markdown.' }, { role: 'user', content: prompt }], max_tokens: 80 }),
+      body: JSON.stringify({ model, messages: [{ role: 'system', content: 'Nαn reconciliation AI. One sentence, no markdown.' }, { role: 'user', content: prompt }], max_tokens: 80 }),
     })
     const d = await r.json() as { choices?: Array<{ message: { content: string } }>; error?: { message: string } }
     if (d.error) throw new Error(d.error.message)
@@ -82,14 +82,14 @@ async function buildClaimAiSummary(opts: { matched: boolean; txHash?: string; fo
 
 async function sendClaimEmail(to: string, subject: string, html: string) {
   if (process.env.RESEND_API_KEY) {
-    try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'NAN Payments <notifications@nanarc.xyz>', to, subject, html }) }) } catch { /* ignore */ }
+    try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'Nαn Payments <notifications@nanarc.xyz>', to, subject, html }) }) } catch { /* ignore */ }
     return
   }
   if (process.env.SMTP_USER) {
     try {
       const nm = await import('nodemailer')
       const t = nm.default.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT ?? 587), secure: process.env.SMTP_PORT === '465', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } })
-      await t.sendMail({ from: `NAN <${process.env.SMTP_USER}>`, to, subject, html })
+      await t.sendMail({ from: `Nαn <${process.env.SMTP_USER}>`, to, subject, html })
     } catch { /* ignore */ }
   }
 }

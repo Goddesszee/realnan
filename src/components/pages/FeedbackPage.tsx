@@ -56,7 +56,7 @@ export function FeedbackPage() {
       </div>
       <div style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: '-0.02em', marginBottom: 8 }}>Thank you!</div>
       <div style={{ fontSize: 14, color: C.t2, textAlign: 'center', maxWidth: 280, lineHeight: 1.6, marginBottom: 32 }}>
-        Your feedback helps us make NAN better for everyone.
+        Your feedback helps us make Nαn better for everyone.
       </div>
       <button onClick={() => setActiveView('home')}
         style={{ padding: '12px 28px', borderRadius: 12, background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer' }}>
@@ -82,7 +82,7 @@ export function FeedbackPage() {
 
       {/* Star rating */}
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '24px 20px', marginBottom: 12, textAlign: 'center' }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, marginBottom: 16 }}>How would you rate NAN overall?</div>
+        <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, marginBottom: 16 }}>How would you rate Nαn overall?</div>
         <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginBottom: 8 }}>
           {[1,2,3,4,5].map(n => (
             <button key={n}

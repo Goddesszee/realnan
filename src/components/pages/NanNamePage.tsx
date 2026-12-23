@@ -108,7 +108,7 @@ function BalloonCelebration({ handle, onDone }: { handle: string; onDone: () => 
       >
         <div style={{ fontSize: 56, marginBottom: 8 }}>🎉</div>
         <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', fontWeight: 600, marginBottom: 4 }}>
-          Your NAN Name is ready!
+          Your Nαn Name is ready!
         </div>
         <div style={{
           fontSize: 34, fontWeight: 900, color: '#fff',
@@ -558,7 +558,7 @@ export function NanNamePage() {
         </button>
         </HideInFrame>
         <div>
-          <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>NAN Name</div>
+          <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Nαn Name</div>
           <div style={{ fontSize: 12, color: C.t3 }}>Your onchain identity handle</div>
         </div>
       </div>
@@ -608,7 +608,7 @@ export function NanNamePage() {
                 <AtSign size={24} color="#fff" />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Your NAN Name</div>
+                <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Your Nαn Name</div>
                 <div style={{ fontSize: 26, fontWeight: 900, color: C.text, letterSpacing: '-0.03em', lineHeight: 1, fontFamily: MONO }}>
                   @{myHandle}
                 </div>
@@ -792,9 +792,9 @@ export function NanNamePage() {
 
       {/* Info footer */}
       <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: C.t2, marginBottom: 6 }}>About NAN Names</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: C.t2, marginBottom: 6 }}>About Nαn Names</div>
         <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.6 }}>
-          NAN Names are onchain handles stored on Arc. Your @handle resolves to your wallet address. Anyone can send you USDC without a long hex address. Registration costs 2 USDC/yr and requires two wallet approvals (approve + register).
+          Nαn Names are onchain handles stored on Arc. Your @handle resolves to your wallet address. Anyone can send you USDC without a long hex address. Registration costs 2 USDC/yr and requires two wallet approvals (approve + register).
         </div>
       </div>
 

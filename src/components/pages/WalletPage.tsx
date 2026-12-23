@@ -45,7 +45,7 @@ type SendToken = typeof SEND_TOKENS[number]
 // ── "Transfer to" choices on the mobile Send screen ──────────────────────────
 const SEND_TO_OPTIONS: { id: RecipientMode; title: string; Icon: typeof AtSign }[] = [
   { id: 'bank', title: 'Bank account', Icon: Landmark },
-  { id: 'name', title: 'NAN name', Icon: AtSign },
+  { id: 'name', title: 'Nαn name', Icon: AtSign },
   { id: 'address', title: 'Crypto address', Icon: Wallet },
 ]
 
@@ -666,8 +666,8 @@ function SendFlow({
     if (recipient.trim().startsWith('@')) {
       const handle = `@${recipient.trim().replace(/^@/, '').replace(/\s+/g, '').toLowerCase()}`
       const { address: resolved, failed } = await lookup(handle)
-      if (failed) { setRecipientError('Could not reach the NAN registry. Check your connection and try again.'); return false }
-      if (!resolved) { setRecipientError(`"${handle}" is not registered on NAN`); return false }
+      if (failed) { setRecipientError('Could not reach the Nαn registry. Check your connection and try again.'); return false }
+      if (!resolved) { setRecipientError(`"${handle}" is not registered on Nαn`); return false }
       setRecipient(resolved); setResolvedName(handle)
       setRecipientError(''); return true
     }
@@ -995,7 +995,7 @@ function SendFlow({
               </div>
               {recipient.startsWith('@') && !nameResolving && !resolvedName && !recipientError && (
                 <div style={{ fontSize: 12, color: 'var(--nan-blue)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <AtSign size={11} /> NAN handle. Will be resolved onchain
+                  <AtSign size={11} /> Nαn handle. Will be resolved onchain
                 </div>
               )}
               {nameResolving && <p style={{ fontSize: 12, color: 'var(--nan-text3)', marginTop: 6 }}>Resolving {recipient}…</p>}
@@ -1233,7 +1233,7 @@ function SendFlow({
           {/* NAN name hint */}
           {recipient.startsWith('@') && !nameResolving && !resolvedName && !recipientError && (
             <div style={{ fontSize: 12, color: 'var(--nan-blue)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
-              <AtSign size={11} /> NAN handle. Will be resolved onchain
+              <AtSign size={11} /> Nαn handle. Will be resolved onchain
             </div>
           )}
           {nameResolving && (
@@ -1413,7 +1413,7 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
 
   const nativeShare = () => {
     void navigator.share?.({
-      title: 'My NAN Wallet',
+      title: 'My Nαn Wallet',
       text: `Send me USDC on Arc: ${address}`,
       url: window.location.href,
     })

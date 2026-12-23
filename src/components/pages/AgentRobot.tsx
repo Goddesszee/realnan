@@ -11,7 +11,7 @@ interface Props {
   label?: string
 }
 
-export function AgentRobot({ size = 96, mood = 'idle', label = 'NAN agent robot' }: Props) {
+export function AgentRobot({ size = 96, mood = 'idle', label = 'Nαn agent robot' }: Props) {
   return (
     <span
       role="img"

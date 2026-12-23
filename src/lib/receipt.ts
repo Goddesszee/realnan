@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { BRAND_FONT } from './brand'
 import { saveFile, shareFile } from './files'
 
 /**
@@ -65,7 +66,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
   const detailRows: [string, string, boolean?][] = [
     ['Date', dateStr],
     ['Network', network],
-    ['NAN reference', refCode],
+    ['Nαn reference', refCode],
     ...(senderAddr   ? [['Sender',   senderAddr,   true] as [string, string, boolean]] : []),
     ...(receiverAddr ? [['Receiver', receiverAddr, true] as [string, string, boolean]] : []),
     ...(shortTx ? [['Transaction', shortTx, true] as [string, string, boolean]] : []),
@@ -89,7 +90,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>NAN Receipt · ${dateStr}</title>
+  <title>Nαn Receipt · ${dateStr}</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     *{box-sizing:border-box;margin:0;padding:0}
@@ -110,14 +111,14 @@ export function buildReceiptHtml(r: ReceiptData): string {
             <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
           </svg>
         </div>
-        <span style="font-size:17px;font-weight:700;color:#111;letter-spacing:-0.01em;">NAN</span>
+        <span style="font-size:17px;font-weight:700;color:#111;letter-spacing:-0.01em;">Nαn</span>
       </div>
       <span style="font-size:12px;font-weight:600;color:${statusClr};background:${statusBg};border-radius:20px;padding:5px 13px;">${statusLabel}</span>
     </div>
 
     <!-- ② Receipt label + amount -->
     <div style="margin-bottom:6px;">
-      <div style="font-size:13px;color:#888;margin-bottom:8px;">NAN receipt</div>
+      <div style="font-size:13px;color:#888;margin-bottom:8px;">Nαn receipt</div>
       <div style="font-size:clamp(34px,12vw,52px);font-weight:800;color:#111;letter-spacing:-0.04em;line-height:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;word-break:break-all;">
         <span>${r.amount}</span>
         <span style="font-size:22px;font-weight:600;color:#888;">${token}</span>
@@ -135,7 +136,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
 
     <!-- ⑥ Footer -->
     <div style="text-align:center;font-size:11px;color:#ccc;margin-top:20px;padding-top:14px;border-top:1px solid #f0f0f0;">
-      Powered by NAN &nbsp;·&nbsp; nanarc.xyz
+      Powered by Nαn &nbsp;·&nbsp; nanarc.xyz
     </div>
 
   </div>
@@ -146,6 +147,11 @@ export function buildReceiptHtml(r: ReceiptData): string {
 // ── Receipt as a picture ─────────────────────────────────────────────────────
 // The receipt is drawn on a canvas in the browser. No server, no popup, no pop-up blocker:
 // a PNG can be saved with one tap and shared to WhatsApp or any app as a real image.
+
+/** Canvas only uses a web font once it is loaded, so ask for it (and its Greek letter) before drawing the name. */
+async function loadBrandFont() {
+  try { await document.fonts?.load(`800 32px ${BRAND_FONT}`, 'Nαn') } catch { /* the system font is used instead */ }
+}
 
 const SANS = "Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 const MONO_FONT = "Menlo, 'Courier New', monospace"
@@ -164,7 +170,7 @@ function receiptFields(r: ReceiptData) {
   const rows: { label: string; value: string; mono?: boolean }[] = [
     { label: 'Date', value: ts.toLocaleString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) },
     { label: 'Network', value: r.chain ? r.chain.charAt(0).toUpperCase() + r.chain.slice(1) : 'Arc' },
-    { label: 'NAN reference', value: `NAN-${idSuffix}-${ts.getTime().toString(36).toUpperCase().slice(-4)}` },
+    { label: 'Nαn reference', value: `NAN-${idSuffix}-${ts.getTime().toString(36).toUpperCase().slice(-4)}` },
   ]
   const sender = isIn ? r.counterparty : r.sender
   const receiver = !isIn ? r.counterparty : r.sender
@@ -208,6 +214,7 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
 
 /** Draws the receipt and returns it as a PNG. */
 export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
+  await loadBrandFont()
   if (data.transfer) return buildTransferImage(data)
   const f = receiptFields(data)
   const W = 720
@@ -260,10 +267,10 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.fill(new Path2D('M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z'))
   ctx.restore()
   ctx.fillStyle = '#FFFFFF'
-  ctx.font = `800 36px ${SANS}`
+  ctx.font = `800 36px ${BRAND_FONT}`
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
-  ctx.fillText('NAN', PAD + 24 + 64 + 16, y + 32)
+  ctx.fillText('Nαn', PAD + 24 + 64 + 16, y + 32)
 
   // status pill
   ctx.font = `600 22px ${SANS}`
@@ -281,7 +288,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = '#888888'
   ctx.font = `500 24px ${SANS}`
-  ctx.fillText('NAN receipt', PAD + 24, y)
+  ctx.fillText('Nαn receipt', PAD + 24, y)
   y += 76
   const amountText = `${f.sign}${f.amount}`
   let size = 76
@@ -331,7 +338,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = '#B5B5B5'
   ctx.font = `500 20px ${SANS}`
-  ctx.fillText('Powered by NAN  ·  nanarc.xyz', W / 2, H - 24 - 36)
+  ctx.fillText('Powered by Nαn  ·  nanarc.xyz', W / 2, H - 24 - 36)
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not create the image'))), 'image/png')
@@ -340,6 +347,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
 
 /** The picture of a bank transfer: the same layout as the screen (logo band, tick, amount, status, progress steps, details). */
 async function buildTransferImage(data: ReceiptData): Promise<Blob> {
+  await loadBrandFont()
   const t = data.transfer!
   const rows = data.rows ?? []
   const BLUE = t.bad ? '#EF4444' : '#0B4FE0', SOFT = t.bad ? 'rgba(239,68,68,0.12)' : 'rgba(11,79,224,0.10)'
@@ -372,8 +380,8 @@ async function buildTransferImage(data: ReceiptData): Promise<Blob> {
   ctx.fill(new Path2D('M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z'))
   ctx.fill(new Path2D('M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z'))
   ctx.restore()
-  ctx.fillStyle = '#FFFFFF'; ctx.font = `800 32px ${SANS}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
-  ctx.fillText('NAN', PAD + 16 + 56 + 14, by + 28)
+  ctx.fillStyle = '#FFFFFF'; ctx.font = `800 32px ${BRAND_FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
+  ctx.fillText('Nαn', PAD + 16 + 56 + 14, by + 28)
 
   const cx = W / 2
   let y = 24 + BAND + 40
@@ -436,7 +444,7 @@ async function buildTransferImage(data: ReceiptData): Promise<Blob> {
     if (i < rows.length - 1) { ctx.strokeStyle = '#EEF0F3'; ctx.beginPath(); ctx.moveTo(left + 14, y + rowH * (i + 1)); ctx.lineTo(right - 14, y + rowH * (i + 1)); ctx.stroke() }
   })
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#B5B5B5'; ctx.font = `500 20px ${SANS}`
-  ctx.fillText('Powered by NAN  ·  nanarc.xyz', W / 2, H - 24 - 30)
+  ctx.fillText('Powered by Nαn  ·  nanarc.xyz', W / 2, H - 24 - 30)
   return new Promise((resolve, reject) => { canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not create the image'))), 'image/png') })
 }
 
@@ -466,5 +474,5 @@ export async function shareReceipt(data: ReceiptData) {
     toast.error('Could not create the receipt. Please try again.')
     return
   }
-  await shareFile(blob, fileName(data), 'NAN receipt')
+  await shareFile(blob, fileName(data), 'Nαn receipt')
 }

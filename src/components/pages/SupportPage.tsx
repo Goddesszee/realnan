@@ -305,7 +305,7 @@ export function SupportPage() {
           <div key={msg.id} style={{ display: 'flex', justifyContent: msg.author === 'customer' ? 'flex-end' : 'flex-start' }}>
             <div style={{ maxWidth: '78%' }}>
               <div style={{ fontSize: 10, color: 'var(--nan-text3)', marginBottom: 3, textAlign: msg.author === 'customer' ? 'right' : 'left', fontWeight: 500 }}>
-                {msg.author === 'customer' ? 'You' : 'NAN Support'} · {fmtTime(msg.timestamp)}
+                {msg.author === 'customer' ? 'You' : 'Nαn Support'} · {fmtTime(msg.timestamp)}
               </div>
               <div style={{
                 padding: '11px 14px', borderRadius: msg.author === 'customer' ? '14px 14px 4px 14px' : '14px 14px 14px 4px',

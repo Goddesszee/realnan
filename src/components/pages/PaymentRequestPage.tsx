@@ -39,7 +39,7 @@ interface PaymentParams {
   to: string
   amount?: string
   note?: string
-  prId?: string   // ?pr=<id> from a NAN payment request link
+  prId?: string   // ?pr=<id> from a Nαn payment request link
 }
 
 function parsePaymentParams(): PaymentParams | null {
@@ -175,7 +175,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
             onClick={() => setActiveView('home')}
             style={{ display: 'block', width: '100%', padding: '14px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 12, border: 'none', fontFamily: FONT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
           >
-            Back to NAN
+            Back to Nαn
           </button>
         </div>
       </FullPage>
@@ -215,7 +215,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
           <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--nan-text)', marginBottom: 12 }}>{msg.title}</div>
           <p style={{ fontSize: 14, color: TEXT2, marginBottom: 28 }}>{msg.body}</p>
           <button onClick={() => setActiveView('home')} style={{ padding: '12px 28px', background: 'var(--nan-blue)', color: '#fff', borderRadius: 12, border: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
-            Go to NAN
+            Go to Nαn
           </button>
         </div>
       </FullPage>
@@ -226,7 +226,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
     <FullPage>
       {/* NAN wordmark */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 }}>
-        <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--nan-text)' }}>NAN</span>
+        <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--nan-text)' }}>Nαn</span>
         <span style={{ fontSize: 11, color: TEXT3, background: SURFACE, padding: '3px 10px', borderRadius: 20, fontWeight: 600 }}>Arc</span>
       </div>
 
@@ -391,7 +391,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
       {/* Footer */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 20 }}>
         <div style={{ width: 6, height: 6, borderRadius: '50%', background: TEXT3 }} />
-        <span style={{ fontSize: 11, color: TEXT3, fontFamily: FONT }}>Secured by NAN · Built on Arc · Powered by Circle</span>
+        <span style={{ fontSize: 11, color: TEXT3, fontFamily: FONT }}>Secured by Nαn · Built on Arc · Powered by Circle</span>
       </div>
     </FullPage>
   )

@@ -24,7 +24,7 @@ interface Props {
 /** Where a dispute stands, from what NAN has recorded for the order. */
 function caseLabel(info: CaseStatus | null | undefined): { label: string; tone: 'red' | 'amber' | 'green' | 'grey' } {
   if (info === undefined) return { label: 'Checking…', tone: 'grey' }
-  if (info?.status === 'closed') return { label: 'Resolved by NAN', tone: 'green' }
+  if (info?.status === 'closed') return { label: 'Resolved by Nαn', tone: 'green' }
   if (info?.exists) return { label: 'Under review', tone: 'amber' }
   return { label: 'Open', tone: 'red' }
 }
@@ -46,9 +46,9 @@ function DisputeCard({ C, order, me, reload }: { C: NanTheme; order: ChainOrder;
 
   const notices = (
     <>
-      {info?.publicNote && <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: C.blueDim, fontSize: 13, color: C.text, lineHeight: 1.5 }}><strong>Note from NAN:</strong> {info.publicNote}</div>}
+      {info?.publicNote && <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: C.blueDim, fontSize: 13, color: C.text, lineHeight: 1.5 }}><strong>Note from Nαn:</strong> {info.publicNote}</div>}
       {info === null && <div style={{ marginTop: 10, fontSize: 12.5, color: C.t3 }}>Could not check for updates right now.</div>}
-      {info && <div style={{ marginTop: 10, fontSize: 12.5, color: C.t3, lineHeight: 1.5 }}>{sent > 0 ? `Your message${sent > 1 ? 's' : ''} and evidence ${sent > 1 ? 'were' : 'was'} sent to NAN.` : 'You have not sent NAN any message or evidence yet.'}</div>}
+      {info && <div style={{ marginTop: 10, fontSize: 12.5, color: C.t3, lineHeight: 1.5 }}>{sent > 0 ? `Your message${sent > 1 ? 's' : ''} and evidence ${sent > 1 ? 'were' : 'was'} sent to Nαn.` : 'You have not sent Nαn any message or evidence yet.'}</div>}
     </>
   )
   const actions = info && sent === 0 ? (
@@ -68,7 +68,7 @@ function DisputeCard({ C, order, me, reload }: { C: NanTheme; order: ChainOrder;
         </div>
       </div>
       <div style={{ marginTop: 12 }}><StatusPill C={C} label={st.label} tone={st.tone} /></div>
-      <div style={{ marginTop: 10, fontSize: 13, color: C.t2, lineHeight: 1.5 }}>The money stays held while NAN reviews this order.</div>
+      <div style={{ marginTop: 10, fontSize: 13, color: C.t2, lineHeight: 1.5 }}>The money stays held while Nαn reviews this order.</div>
       {notices}
       {actions && <div style={{ marginTop: 14 }}>{actions}</div>}
       <button onClick={() => setOpen(true)} style={{ marginTop: 12, width: '100%', minHeight: 44, padding: 0, border: 'none', borderTop: `1px solid ${C.bdr}`, background: 'none', color: C.blue, fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'pointer' }}>View dispute details <ChevronRight size={16} /></button>

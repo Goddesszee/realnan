@@ -358,7 +358,7 @@ export function ExportsPage() {
 
   async function shareExport() {
     try {
-      await shareFile(buildStatementBlob(), statementFilename(), 'NAN statement')
+      await shareFile(buildStatementBlob(), statementFilename(), 'Nαn statement')
     } catch {
       toast.error('Could not share the statement. Please try again.')
     }
@@ -398,7 +398,7 @@ export function ExportsPage() {
       }
     })
     return buildStatementPdf({
-      accountName: displayName ?? shortAddr ?? 'NAN account holder',
+      accountName: displayName ?? shortAddr ?? 'Nαn account holder',
       accountLine2: displayName && email ? email : undefined,
       address: walletAddr ?? undefined,
       periodLabel: periodStr,

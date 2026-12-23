@@ -152,9 +152,9 @@ const proofUrl = (handle: string, txHash: string) => `${window.location.origin}/
 const shortAddr = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '')
 
 function shareReceipt(url: string, handle: string, amount: number) {
-  const text = `I just sent ${fmt(amount)} USDC to @${handle} on NAN ⚡`
+  const text = `I just sent ${fmt(amount)} USDC to @${handle} on Nαn ⚡`
   if (navigator.share) {
-    void navigator.share({ title: 'NAN Payment Receipt', text, url }).catch(() => {})
+    void navigator.share({ title: 'Nαn Payment Receipt', text, url }).catch(() => {})
   } else {
     void navigator.clipboard.writeText(`${text}\n${url}`)
     toast.success('Receipt link copied!')
@@ -614,7 +614,7 @@ function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; 
             style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 12, background: SURF2,
               border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600,
               textDecoration: 'none', fontFamily: F }}>
-            Get your own NAN name
+            Get your own Nαn name
           </a>
         </div>
       </div>
@@ -629,8 +629,8 @@ function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: Paymen
   const when = proof.at ? new Date(proof.at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' }) : ''
   const copy = () => { void navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); toast.success('Proof link copied!') }
   const share = () => {
-    const text = `Proof of payment: ${fmt(proof.amount)} USDC to @${handle} on NAN`
-    if (navigator.share) void navigator.share({ title: 'NAN proof of payment', text, url: link }).catch(() => {})
+    const text = `Proof of payment: ${fmt(proof.amount)} USDC to @${handle} on Nαn`
+    if (navigator.share) void navigator.share({ title: 'Nαn proof of payment', text, url: link }).catch(() => {})
     else copy()
   }
   const row = (label: string, value: string) => (
@@ -672,7 +672,7 @@ function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: Paymen
         </div>
         <div style={{ marginTop: 20 }}>
           <a href="https://nanarc.xyz" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none', fontFamily: F }}>
-            Get your own NAN name
+            Get your own Nαn name
           </a>
         </div>
       </div>
@@ -782,14 +782,14 @@ export function PayByNamePage({ handle }: { handle: string }) {
         <h2 style={{ fontSize: 20, fontWeight: 700, color: TEXT, marginBottom: 8 }}>@{cleanHandle} not found</h2>
         <p style={{ fontSize: 14, color: TEXT2, lineHeight: 1.6 }}>
           {resolveState === 'noregistry'
-            ? 'The NAN Name Registry is not configured on this deployment.'
-            : "This NAN name doesn't exist or hasn't been registered yet."}
+            ? 'The Nαn Name Registry is not configured on this deployment.'
+            : "This Nαn name doesn't exist or hasn't been registered yet."}
         </p>
         <a href="https://nanarc.xyz"
           style={{ display: 'inline-block', marginTop: 20, padding: '11px 24px', borderRadius: 12,
             background: BLUE, color: '#fff', fontSize: 14, fontWeight: 700, textDecoration: 'none', fontFamily: F,
             boxShadow: '0 4px 16px rgba(0,102,255,0.30)' }}>
-          Open NAN
+          Open Nαn
         </a>
       </div>
     </Shell>
@@ -823,7 +823,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
           </div>
           <div style={{ fontSize: 12, color: TEXT3, marginTop: 3, display: 'flex', alignItems: 'center', gap: 5 }}>
             <AtSign size={11} />
-            NAN Pay · USDC on Arc
+            Nαn Pay · USDC on Arc
           </div>
         </div>
       </div>
@@ -950,7 +950,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       {/* Footer */}
       <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 7, opacity: 0.5 }}>
         <NanLogo height={13} />
-        <span style={{ fontSize: 11, color: TEXT2 }}>Powered by NAN · Circle · Arc</span>
+        <span style={{ fontSize: 11, color: TEXT2 }}>Powered by Nαn · Circle · Arc</span>
       </div>
     </div>
   )

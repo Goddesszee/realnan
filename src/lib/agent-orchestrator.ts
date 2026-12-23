@@ -110,7 +110,7 @@ export function classifyIntent(userRequest: string): TaskType {
 
 export function checkPolicy(service: NanService, policy: AgentPolicy): PolicyCheck {
   if (!policy.enabled) {
-    return { allowed: false, reason: 'NAN Agent is disabled. Enable it in the Policy tab.', requiresConfirmation: false, estimatedCost: service.price_usdc }
+    return { allowed: false, reason: 'Nαn Agent is disabled. Enable it in the Policy tab.', requiresConfirmation: false, estimatedCost: service.price_usdc }
   }
   if (service.price_usdc > policy.perServiceLimit) {
     return { allowed: false, reason: `Service costs ${service.price_usdc} USDC but your per-service limit is ${policy.perServiceLimit} USDC.`, requiresConfirmation: false, estimatedCost: service.price_usdc }
@@ -141,7 +141,7 @@ export function buildPlan(
   }
 
   const steps = taskType === 'direct_answer'
-    ? ['Answering directly from NAN Agent knowledge.']
+    ? ['Answering directly from Nαn Agent knowledge.']
     : [
         `Identified task type: ${taskType.replace(/_/g, ' ')}`,
         `Discovered ${services.length} matching service${services.length !== 1 ? 's' : ''}`,

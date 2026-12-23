@@ -8,7 +8,7 @@ import { ArrowLeft, Fingerprint, Loader } from 'lucide-react'
 import { AuthError, passkeyAuth, signWithNonce } from '../lib/auth-client'
 import { authFromUser } from '../lib/session-restore'
 import { useAppStore } from '../store/appStore'
-import { getClientKey, clientKeyProblem } from '../lib/circle-session'
+import { getClientKey, clientKeyProblem, explainPasskeyError } from '../lib/circle-session'
 import { createPasskey, loginWithPasskey, signWithPasskeyWallet } from './CirclePasskeyLogin'
 import { AuthHeading, F, TEXT2, TEXT3, btnPrimary, btnSecondary, textLink } from './auth/AuthFrame'
 import { GoogleAccountLogin } from './GoogleAccountLogin'
@@ -40,7 +40,8 @@ export function PasskeyAccountLogin({ onBack }: Props) {
       const msg = e instanceof Error ? e.message : String(e)
       if (e instanceof AuthError) setError(e.message)
       else if (/NotAllowed|cancel/i.test(msg)) setError('The passkey prompt was cancelled. Try again.')
-      else setError('Passkey did not work. Please try again.')
+      else if (/SecurityError|domain|origin|relying party|rpid/i.test(msg)) setError('This site is not allowed to make passkeys yet: set the Passkey Domain in Circle Console to nanarc.xyz.')
+      else setError(explainPasskeyError(msg).slice(0, 320) || 'Passkey did not work. Please try again.')
     } finally { setBusy(false) }
   }
 

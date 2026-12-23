@@ -87,7 +87,7 @@ export function OnboardingPage() {
         {step === 'connect' && (
           <div>
             <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 01</div>
-            <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Welcome to NAN</h2>
+            <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Welcome to Nαn</h2>
             <p style={{ color: T2, fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
               Sign in with your email. A Circle wallet is created automatically on Arc.
             </p>
@@ -117,7 +117,7 @@ export function OnboardingPage() {
         {step === 'usecases' && (
           <div>
             <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 02</div>
-            <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>What will you use NAN for?</h2>
+            <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>What will you use Nαn for?</h2>
             <p style={{ color: T2, fontSize: 13, marginBottom: 20 }}>Select all that apply.</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
               {USE_CASES.map(({ id, label, icon, desc }) => {
@@ -156,7 +156,7 @@ export function OnboardingPage() {
             <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 03</div>
             <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Set up your AI Agent?</h2>
             <p style={{ color: T2, fontSize: 14, lineHeight: 1.65, marginBottom: 28 }}>
-              NAN's AI agent can find products, execute recurring payments, and purchase items within limits you control.
+              Nαn's AI agent can find products, execute recurring payments, and purchase items within limits you control.
             </p>
             <div style={{ display: 'flex', gap: 10, flexDirection: 'column' }}>
               <Button fullWidth onClick={() => setStep('limits')}>Yes, set up my agent</Button>
@@ -232,7 +232,7 @@ export function OnboardingPage() {
               setAgentPermissions({ dailyLimit:parseFloat(dailyLimit)||20, perTxLimit:parseFloat(perTxLimit)||10 })
               finish()
             }}>
-              Launch NAN →
+              Launch Nαn →
             </Button>
           </div>
         )}

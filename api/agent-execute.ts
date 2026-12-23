@@ -125,7 +125,7 @@ async function executeNanopayment(
         action: 'spend',
         toAddress: payment_address,
         amount: cost_usdc.toFixed(6),
-        note: `NAN Agent — ${service_id} — ${randomUUID().slice(0, 8)}`,
+        note: `Nαn Agent — ${service_id} — ${randomUUID().slice(0, 8)}`,
       }),
     })
     const d = await r.json() as { ok?: boolean; txId?: string; challengeId?: string; error?: string }
@@ -179,7 +179,7 @@ function flightEstimate(origin: string, dest: string): string {
   if (route) {
     return `**Flights from ${origin} to ${dest}** (estimate):\n\n✈️ Price: **${route.price}** · Duration: **${route.duration}**\nAirlines: ${route.airlines}\n\n_Add SKYSCANNER_API_KEY for real-time results._`
   }
-  return `**Flights from ${origin} to ${dest}**:\n\nPrices typically range from **$150–$900** depending on route and date. Check Skyscanner or Google Flights.\n\n_Add SKYSCANNER_API_KEY to NAN for live results._`
+  return `**Flights from ${origin} to ${dest}**:\n\nPrices typically range from **$150–$900** depending on route and date. Check Skyscanner or Google Flights.\n\n_Add SKYSCANNER_API_KEY to Nαn for live results._`
 }
 
 function hotelEstimate(city: string): string {
@@ -238,7 +238,7 @@ function fxFallback(from: string, to: string): string {
     'GBP-NGN': 2090, 'EUR-NGN': 1795,
   }
   const rate = RATES[`${from}-${to}`]
-  if (rate) return `**${from} → ${to}** (estimate, late 2026):\n\n1 ${from} ≈ **${rate.toLocaleString()} ${to}**\n\n_Add EXCHANGERATE_API_KEY for live rates in NAN._`
+  if (rate) return `**${from} → ${to}** (estimate, late 2026):\n\n1 ${from} ≈ **${rate.toLocaleString()} ${to}**\n\n_Add EXCHANGERATE_API_KEY for live rates in Nαn._`
   return `Exchange rate for ${from}/${to} not available. Check xe.com for the live rate.`
 }
 
@@ -473,7 +473,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       // ── Supplier search ───────────────────────────────────────────────────
       case 'alibaba-suppliers': {
-        result = `**Supplier search for "${query}":**\n\nTop platforms:\n1. **Alibaba.com** — largest B2B marketplace, MOQ from 50–500 units\n2. **Global Sources** — verified Asian manufacturers\n3. **Made-in-China.com** — factory direct pricing\n4. **DHgate** — smaller MOQs, faster shipping\n\nTips: Request samples, verify certifications, use escrow payments.\n\n_Add ALIBABA_APP_KEY for live supplier data in NAN._`
+        result = `**Supplier search for "${query}":**\n\nTop platforms:\n1. **Alibaba.com** — largest B2B marketplace, MOQ from 50–500 units\n2. **Global Sources** — verified Asian manufacturers\n3. **Made-in-China.com** — factory direct pricing\n4. **DHgate** — smaller MOQs, faster shipping\n\nTips: Request samples, verify certifications, use escrow payments.\n\n_Add ALIBABA_APP_KEY for live supplier data in Nαn._`
         break
       }
 
@@ -482,7 +482,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const key = process.env.OPENWEATHER_API_KEY
         const city = (extractCity(query) ?? params.city ?? query.replace(/weather|forecast|temperature|today|in|for/gi, '').trim()) || 'Lagos'
         if (!key) {
-          result = `**Weather in ${city}** (knowledge estimate, late 2026):\n\nAdd OPENWEATHER_API_KEY to NAN for live conditions.\n\nTypical conditions: Lagos is tropical — 26–33°C year-round with high humidity. Rainy season Apr–Oct.`
+          result = `**Weather in ${city}** (knowledge estimate, late 2026):\n\nAdd OPENWEATHER_API_KEY to Nαn for live conditions.\n\nTypical conditions: Lagos is tropical — 26–33°C year-round with high humidity. Rainy season Apr–Oct.`
           break
         }
         try {
@@ -511,7 +511,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const jobQuery = query.replace(/find|search|look for|jobs?|positions?|roles?|linkedin/gi, '').trim() || query
         const city = extractCity(query)
         const locationHint = city ? ` in ${city}` : ''
-        result = `**Jobs for "${jobQuery}"${locationHint}:**\n\nSearch live on:\n1. **LinkedIn** — linkedin.com/jobs\n2. **Indeed** — indeed.com\n3. **Jobberman** (Nigeria) — jobberman.com\n4. **MyJobMag** — myjobmag.com\n\n**Search tip:** Use exact job title + location filters for best results.\n\n_LinkedIn's API requires partner access. Add LINKEDIN_ACCESS_TOKEN for live job listings in NAN._`
+        result = `**Jobs for "${jobQuery}"${locationHint}:**\n\nSearch live on:\n1. **LinkedIn** — linkedin.com/jobs\n2. **Indeed** — indeed.com\n3. **Jobberman** (Nigeria) — jobberman.com\n4. **MyJobMag** — myjobmag.com\n\n**Search tip:** Use exact job title + location filters for best results.\n\n_LinkedIn's API requires partner access. Add LINKEDIN_ACCESS_TOKEN for live job listings in Nαn._`
         raw = { query: jobQuery, location: city, source: 'knowledge' }
         break
       }

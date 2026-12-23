@@ -72,7 +72,7 @@ function receiptOf(o: RampOrder): ReceiptData {
       ...(usdc > 0 ? [{ label: 'You paid', value: `$${fmt(usdc, 2)}` }] : [{ label: 'Paid from', value: 'Naira account' }]),
       ...(rate ? [{ label: 'Rate', value: `$1 ≈ ₦${fmt(rate, 0)}` }] : []),
       ...(o.paymentReference ? [{ label: 'Bank reference', value: o.paymentReference, mono: true }] : []),
-      { label: 'NAN reference', value: `NAN-${o.id.slice(-6).toUpperCase()}`, mono: true },
+      { label: 'Nαn reference', value: `NAN-${o.id.slice(-6).toUpperCase()}`, mono: true },
     ],
   }
 }

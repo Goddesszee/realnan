@@ -101,11 +101,11 @@ export function SettingsPage() {
   return (
     <div style={{ width: '100%', minHeight: '100%', fontFamily:F, paddingBottom:80 }}>
       <h1 style={{ fontSize:22, fontWeight:700, letterSpacing:'-0.025em', color:TEXT, marginBottom:2 }}>Settings</h1>
-      <p style={{ fontSize:13, color:T3, marginBottom:16 }}>NAN · Arc · Circle USDC</p>
+      <p style={{ fontSize:13, color:T3, marginBottom:16 }}>Nαn · Arc · Circle USDC</p>
 
       {!isConnected && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:'16px', marginTop:16 }}>
-          <p style={{ fontSize:13, color:T2, marginBottom:12 }}>Connect a wallet to use NAN.</p>
+          <p style={{ fontSize:13, color:T2, marginBottom:12 }}>Connect a wallet to use Nαn.</p>
           <ConnectKitButton />
         </div>
       )}
@@ -114,7 +114,7 @@ export function SettingsPage() {
       <CardBlock>
         <RowItem
           icon={<Wallet />}
-          label={wagmiConnected ? 'Connected wallet' : 'NAN wallet'}
+          label={wagmiConnected ? 'Connected wallet' : 'Nαn wallet'}
           sub={isConnected ? (address ? formatAddress(address) : (auth?.email ?? 'Signed in')) : 'Not connected'}
           right={isConnected ? <Badge variant="success" size="sm">{wagmiConnected ? 'Connected' : 'Signed in'}</Badge> : null}
         />
@@ -141,7 +141,7 @@ export function SettingsPage() {
           onClick={() => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode)}
           right={<span style={{ fontSize:13, fontWeight:700, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{ccy.code === 'USD' ? 'None' : `${currencyFlag(ccy.code)} ${ccy.code}`} ▾</span>}
         />
-        <RowItem icon={<HelpCircle />} label="Language" sub="Translate NAN into your language" onClick={openLanguagePicker}
+        <RowItem icon={<HelpCircle />} label="Language" sub="Translate Nαn into your language" onClick={openLanguagePicker}
           right={<span className="notranslate" translate="no" style={{ fontSize:13, fontWeight:700, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{currentLanguageLabel()} ▾</span>}
           noBorder
         />
@@ -192,8 +192,8 @@ export function SettingsPage() {
       <CardBlock>
         <RowItem icon={<HelpCircle />} label="Arc documentation" sub="docs.arc.io" onClick={() => window.open('https://docs.arc.io','_blank')} />
         <RowItem icon={<ExternalLink />} label="Arc explorer" sub={chain.explorerBase} onClick={() => window.open(chain.explorerBase,'_blank')} />
-        <RowItem icon={<Mail />} label="Email NAN" sub={CONTACT_EMAIL} onClick={() => { window.location.href = CONTACT_MAILTO }} />
-        <RowItem icon={<ExternalLink />} label="Follow NAN on X" sub={X_HANDLE} onClick={() => window.open(X_URL,'_blank','noopener')} noBorder />
+        <RowItem icon={<Mail />} label="Email Nαn" sub={CONTACT_EMAIL} onClick={() => { window.location.href = CONTACT_MAILTO }} />
+        <RowItem icon={<ExternalLink />} label="Follow Nαn on X" sub={X_HANDLE} onClick={() => window.open(X_URL,'_blank','noopener')} noBorder />
       </CardBlock>
 
       <SectionLabel>Account</SectionLabel>

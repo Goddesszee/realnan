@@ -126,7 +126,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
     const when = new Date(arrived.at).toLocaleString('en', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     const rows: Array<[string, string]> = [
       ['You paid', `₦${fmt(arrived.ngn, 0)}`],
-      ...(fee > 0 ? [['NAN fee', `₦${fmt(fee, 0)}`] as [string, string]] : []),
+      ...(fee > 0 ? [['Nαn fee', `₦${fmt(fee, 0)}`] as [string, string]] : []),
       ...(arrived.rate ? [['Rate', `$1 ≈ ₦${fmt(arrived.rate, 0)}`] as [string, string]] : []),
       ['You received', `$${fmt(arrived.usdc)} USDC`],
       ['Sent to', short(address)],
@@ -140,7 +140,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
         { label: 'Date', value: when },
         { label: 'Type', value: 'Naira deposit' },
         { label: 'You paid', value: `₦${fmt(arrived.ngn, 0)}` },
-        ...(fee > 0 ? [{ label: 'NAN fee', value: `₦${fmt(fee, 0)}` }] : []),
+        ...(fee > 0 ? [{ label: 'Nαn fee', value: `₦${fmt(fee, 0)}` }] : []),
         ...(arrived.rate ? [{ label: 'Rate', value: `$1 ≈ ₦${fmt(arrived.rate, 0)}` }] : []),
         { label: 'You received', value: `${fmt(arrived.usdc)} USDC` },
         { label: 'Sent to', value: short(address), mono: true },
@@ -207,7 +207,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
       {est > 0 && !bad && (
         <div style={{ fontFamily: F, fontSize: 14, color: T2, marginTop: 8 }}>
           You receive about <b style={{ color: TEXT }}>${fmt(Math.max(0, n - nairaFeeNgn(n)) / (status?.rate || 1))}</b> USDC in your wallet on Arc{status?.rate ? <span style={{ color: T3 }}> · $1 ≈ ₦{fmt(status.rate, 0)}</span> : null}
-          <div style={{ fontSize: 12.5, color: T3, marginTop: 2 }}>Includes NAN fee of ₦{fmt(nairaFeeNgn(n), 0)} (0.6%, never more than ₦1,000)</div>
+          <div style={{ fontSize: 12.5, color: T3, marginTop: 2 }}>Includes Nαn fee of ₦{fmt(nairaFeeNgn(n), 0)} (0.6%, never more than ₦1,000)</div>
         </div>
       )}
       {bad && <div style={{ fontFamily: F, fontSize: 13, color: '#EF4444', marginTop: 8 }}>{bad}</div>}

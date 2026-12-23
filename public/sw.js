@@ -63,9 +63,9 @@ self.addEventListener('push', (e) => {
   if (!e.data) return;
 
   let data = {};
-  try { data = e.data.json(); } catch { data = { title: 'NAN', body: e.data.text() }; }
+  try { data = e.data.json(); } catch { data = { title: 'Nαn', body: e.data.text() }; }
 
-  const title   = data.title   || 'NAN Payment';
+  const title   = data.title   || 'Nαn Payment';
   const body    = data.body    || 'You have a new transaction';
   const txHash  = data.txHash  || '';
   const amount  = data.amount  || '';

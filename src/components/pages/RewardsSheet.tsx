@@ -124,7 +124,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
     if (!referralLink) return
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Join me on NAN', text: 'Send and receive USDC instantly. Earn $1 USDC for signing up!', url: referralLink })
+        await navigator.share({ title: 'Join me on Nαn', text: 'Send and receive USDC instantly. Earn $1 USDC for signing up!', url: referralLink })
         return
       } catch { /* dismissed */ }
     }
@@ -319,7 +319,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                       <AtSign size={22} color={C.blue} />
                     </div>
                     <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>
-                      Claim your NAN name first
+                      Claim your Nαn name first
                     </div>
                     <button
                       onClick={() => { onClose(); setActiveView('nan-name') }}
@@ -330,7 +330,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                         letterSpacing: '-0.01em',
                       }}
                     >
-                      Get my NAN name →
+                      Get my Nαn name →
                     </button>
                   </div>
                 ) : (

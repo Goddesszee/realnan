@@ -16,14 +16,14 @@ export function pdfSafe(input: string): string {
   return String(input ?? '')
     .replace(/…/g, '...').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
     .replace(/₦/g, 'NGN ').replace(/€/g, 'EUR ').replace(/£/g, 'GBP ')
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '?')
+    .replace(/[^\x20-\x7E\xA0-\xFF\u03B1]/g, '?')
 }
 
 export function textWidth(text: string, size: number, bold = false): number {
   let w = 0
   for (const ch of pdfSafe(text)) {
     const c = ch.charCodeAt(0)
-    w += c >= 32 && c <= 126 ? W[c - 32] : 556
+    w += c >= 32 && c <= 126 ? W[c - 32] : c === 0x3b1 ? 631 : 556
   }
   return (w / 1000) * size * (bold ? 1.06 : 1)
 }
@@ -54,7 +54,14 @@ export class Pdf {
     const w = textWidth(t, size, o.bold)
     const px = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x
     const target = o.page === undefined ? this.cur() : this.pages[o.page]
-    target.push(`BT /${o.bold ? 'F2' : 'F1'} ${num(size)} Tf ${col(o.color ?? [17, 24, 39])} rg ${num(px)} ${num(PAGE_H - y)} Td (${esc(t)}) Tj ET`)
+    // The brand name has a Greek alpha, which Helvetica does not have: that one letter is drawn with the built-in Symbol font.
+    const f = o.bold ? 'F2' : 'F1'
+    let ops = `BT ${col(o.color ?? [17, 24, 39])} rg ${num(px)} ${num(PAGE_H - y)} Td`
+    t.split('\u03B1').forEach((run, i) => {
+      if (i > 0) ops += ` /F3 ${num(size)} Tf (a) Tj`
+      if (run) ops += ` /${f} ${num(size)} Tf (${esc(run)}) Tj`
+    })
+    target.push(`${ops} ET`)
   }
 
   rect(x: number, y: number, w: number, h: number, fill: Rgb) {
@@ -77,9 +84,10 @@ export class Pdf {
     objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'
     for (let i = 0; i < n; i++) {
       const content = this.pages[i].join('\n')
-      objs[5 + i * 2] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(PAGE_W)} ${num(PAGE_H)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`
+      objs[5 + i * 2] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(PAGE_W)} ${num(PAGE_H)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 ${5 + n * 2} 0 R >> >> /Contents ${6 + i * 2} 0 R >>`
       objs[6 + i * 2] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
     }
+    objs[5 + n * 2] = '<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>'
     let out = '%PDF-1.4\n'
     const offsets: number[] = []
     for (let i = 1; i < objs.length; i++) {

@@ -30,8 +30,8 @@ export function ReferralCard() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Join me on NAN',
-          text: 'Send and receive USDC instantly with NAN. The Intelligent Payment Layer',
+          title: 'Join me on Nαn',
+          text: 'Send and receive USDC instantly with Nαn. The Intelligent Payment Layer',
           url: referralLink,
         })
         return
@@ -51,7 +51,7 @@ export function ReferralCard() {
           <Gift size={18} color={BLUE} />
         </div>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 1 }}>Invite friends to NAN</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 1 }}>Invite friends to Nαn</div>
           <div style={{ fontSize: 12, color: C.t3 }}>
             {data.uses === 0 ? 'Share your code. No invites yet' : `${data.uses} friend${data.uses === 1 ? '' : 's'} joined with your code`}
           </div>

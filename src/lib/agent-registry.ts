@@ -339,9 +339,9 @@ const SERVICE_REGISTRY: NanService[] = [
 const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
   {
     agent_id: 'nan-research-agent',
-    name: 'NAN Research Agent',
+    name: 'Nαn Research Agent',
     description: 'Deep research, synthesis, and structured report generation.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     // Replace with real provider wallet on mainnet
     payment_address: '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42',
     categories: ['research'],
@@ -375,9 +375,9 @@ const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
   },
   {
     agent_id: 'nan-supplier-agent',
-    name: 'NAN Supplier Agent',
+    name: 'Nαn Supplier Agent',
     description: 'Find and compare product manufacturers, suppliers, and wholesalers globally.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     payment_address: '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42',
     categories: ['supplier'],
     capabilities: [
@@ -410,9 +410,9 @@ const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
   },
   {
     agent_id: 'nan-data-agent',
-    name: 'NAN Data Agent',
+    name: 'Nαn Data Agent',
     description: 'Company verification, market data, structured datasets, and business intelligence.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     payment_address: '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42',
     categories: ['data'],
     capabilities: [
@@ -445,9 +445,9 @@ const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
   },
   {
     agent_id: 'nan-career-agent',
-    name: 'NAN Career Agent',
+    name: 'Nαn Career Agent',
     description: 'Job discovery, matching, CV analysis, and career opportunity research.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     payment_address: '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42',
     categories: ['career'],
     capabilities: [
@@ -472,9 +472,9 @@ const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
   },
   {
     agent_id: 'nan-translate-agent',
-    name: 'NAN Translate & Write Agent',
+    name: 'Nαn Translate & Write Agent',
     description: 'Document translation, content generation, summarisation, and rewriting.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     payment_address: '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42',
     categories: ['ai'],
     capabilities: [
@@ -507,9 +507,9 @@ const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
   },
   {
     agent_id: 'nan-developer-agent',
-    name: 'NAN Developer Agent',
+    name: 'Nαn Developer Agent',
     description: 'Code search, repository analysis, open-source discovery, and developer tools.',
-    provider: 'NAN Network',
+    provider: 'Nαn Network',
     // Free service — no payment address required
     categories: ['developer'],
     capabilities: [

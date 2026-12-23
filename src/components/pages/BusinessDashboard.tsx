@@ -62,7 +62,7 @@ export function BusinessDashboard() {
   const sharePayPage = async () => {
     if (!payUrl) return
     if (navigator.share) {
-      try { await navigator.share({ title: 'Pay me with NAN', url: payUrl }); return } catch { /* dismissed */ }
+      try { await navigator.share({ title: 'Pay me with Nαn', url: payUrl }); return } catch { /* dismissed */ }
     }
     await navigator.clipboard.writeText(payUrl)
     toast.success('Payment link copied!')

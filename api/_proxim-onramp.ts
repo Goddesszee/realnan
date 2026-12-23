@@ -174,10 +174,10 @@ export async function handleProximOnramp(req: VercelRequest, res: VercelResponse
   if (!kv) return fail(res, 503, 'storage_not_configured', 'Naira bank transfer is temporarily unavailable. Please try again later.')
 
   // Orders are made from a signed-in NAN account (see createAccountOnramp), so the money is credited to that account's balance.
-  if (action === 'create') return fail(res, 410, 'use_account', 'Add money from your NAN account. Open Add money and choose Bank transfer.')
+  if (action === 'create') return fail(res, 410, 'use_account', 'Add money from your Nαn account. Open Add money and choose Bank transfer.')
 
   // Reading an order also needs the account (see readAccountOnramp), so bank details are never handed to someone who only knows an id and an address.
-  if (action === 'order') return fail(res, 410, 'use_account', 'Open Add money in your NAN account to see this order.')
+  if (action === 'order') return fail(res, 410, 'use_account', 'Open Add money in your Nαn account to see this order.')
 
   return fail(res, 400, 'unknown_action', 'Unknown action.')
 }

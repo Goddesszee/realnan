@@ -1229,7 +1229,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       </div>
       <div style={{ fontSize: 18, fontWeight: 700, color: c.text, marginBottom: 6, letterSpacing: '-0.02em' }}>Connect your wallet</div>
       <div style={{ fontSize: 12, color: c.t2, marginBottom: 24, lineHeight: 1.65, maxWidth: 280, margin: '0 auto 24px' }}>
-        Connect a browser wallet or log in with your NAN account to bridge USDC across chains via CCTP V2.
+        Connect a browser wallet or log in with your Nαn account to bridge USDC across chains via CCTP V2.
       </div>
       <ConnectKitButton />
     </div>
@@ -1391,7 +1391,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         {isCircleUser && fromChain.chainId !== 5042 && (
           <div style={{ margin: '0 12px 8px', padding: '8px 10px', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, fontSize: 11, color: '#F59E0B', lineHeight: 1.5 }}>
             {UCW_CHAIN_ENUM[fromChain.chainId]
-              ? `To bridge from ${fromChain.label}, NAN creates a ${fromChain.label} wallet for you (one PIN approval), then you send USDC to it and bridge. Gas on ${fromChain.label} is needed.`
+              ? `To bridge from ${fromChain.label}, Nαn creates a ${fromChain.label} wallet for you (one PIN approval), then you send USDC to it and bridge. Gas on ${fromChain.label} is needed.`
               : `Email wallets can't bridge from ${fromChain.label} yet. Connect MetaMask or a browser wallet instead.`}
           </div>
         )}

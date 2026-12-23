@@ -416,8 +416,8 @@ function NanPanel({ req }: { req: PaymentRequest }) {
           </svg>
         </div>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', marginBottom: 2 }}>Pay with your NAN wallet</div>
-          <div style={{ fontSize: 12, color: '#6B7280' }}>Send directly from your NAN account</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', marginBottom: 2 }}>Pay with your Nαn wallet</div>
+          <div style={{ fontSize: 12, color: '#6B7280' }}>Send directly from your Nαn account</div>
         </div>
       </div>
 
@@ -439,7 +439,7 @@ function NanPanel({ req }: { req: PaymentRequest }) {
       {/* Steps */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {[
-          'Tap the button below to open NAN',
+          'Tap the button below to open Nαn',
           'Log in or create a free wallet (takes 30 seconds)',
           'Send the payment. It arrives instantly on Arc',
           'Come back and tap "I\'ve paid" below',
@@ -460,7 +460,7 @@ function NanPanel({ req }: { req: PaymentRequest }) {
             height: 54, borderRadius: 14, background: BLUE, color: '#fff',
             fontSize: 15, fontWeight: 700, textDecoration: 'none',
             boxShadow: '0 4px 24px rgba(0,102,255,0.35)' }}>
-          Open NAN to pay <ChevronRight size={17} />
+          Open Nαn to pay <ChevronRight size={17} />
         </a>
       ) : (
         <div style={{ fontSize: 13, color: '#DC2626', textAlign: 'center' }}>No wallet address on this request.</div>
@@ -589,7 +589,7 @@ export function PaymentRequestPayPage({
     const url = `https://explorer.arc.io/tx/${txHash}`
     const text = `Payment sent for "${req?.title ?? 'request'}". Settled on Arc USDC`
     if (navigator.share) {
-      void navigator.share({ title: 'NAN Payment Receipt', text, url }).catch(() => {})
+      void navigator.share({ title: 'Nαn Payment Receipt', text, url }).catch(() => {})
     } else {
       void navigator.clipboard.writeText(`${text}\n${url}`)
       toast.success('Receipt link copied!')
@@ -657,7 +657,7 @@ export function PaymentRequestPayPage({
         </div>
         <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 6, opacity: 0.35 }}>
           <NanLogo height={13} />
-          <span style={{ fontSize: 11, color: '#6B7280', fontFamily: F }}>Powered by NAN</span>
+          <span style={{ fontSize: 11, color: '#6B7280', fontFamily: F }}>Powered by Nαn</span>
         </div>
       </div>
     )
@@ -690,7 +690,7 @@ export function PaymentRequestPayPage({
               Payment request from
             </div>
             <div style={{ fontSize: 20, fontWeight: 700, color: '#111827', letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {req.creatorName || req.title || (req.creatorAddress ? `${req.creatorAddress.slice(0, 10)}…${req.creatorAddress.slice(-6)}` : 'NAN User')}
+              {req.creatorName || req.title || (req.creatorAddress ? `${req.creatorAddress.slice(0, 10)}…${req.creatorAddress.slice(-6)}` : 'Nαn User')}
             </div>
             {(req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle && (
               <div style={{ fontSize: 13, color: 'var(--nan-blue)', fontWeight: 700, marginTop: 2 }}>@{(req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle}</div>
@@ -753,7 +753,7 @@ export function PaymentRequestPayPage({
               <MethodTab icon={<CreditCard size={18} />} label="Card"       active={method === 'card'}      onClick={() => setMethod('card')} />
               <MethodTab icon={<Wallet size={18} />}     label="Wallet"     active={method === 'wallet'}   onClick={() => setMethod('wallet')} />
               <MethodTab icon={<Globe size={18} />}      label="Any chain"  active={method === 'universal'} onClick={() => setMethod('universal')} />
-              <MethodTab icon={<span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1 }}>N</span>} label="NAN" active={method === 'nan'} onClick={() => setMethod('nan')} />
+              <MethodTab icon={<span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1 }}>N</span>} label="Nαn" active={method === 'nan'} onClick={() => setMethod('nan')} />
             </div>
 
             {/* Secondary: QR + Copy */}
@@ -794,7 +794,7 @@ export function PaymentRequestPayPage({
       {/* Powered by NAN footer */}
       <div style={{ marginTop: 24, display: 'flex', alignItems: 'center', gap: 7, opacity: 0.35 }}>
         <NanLogo height={14} />
-        <span style={{ fontSize: 11, color: '#6B7280', fontFamily: F }}>Powered by NAN · Circle · Arc</span>
+        <span style={{ fontSize: 11, color: '#6B7280', fontFamily: F }}>Powered by Nαn · Circle · Arc</span>
       </div>
 
       {/* Spinner animation */}

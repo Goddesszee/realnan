@@ -54,7 +54,7 @@ export function MerchantQRPage() {
   const handleShare = async () => {
     if (navigator.share) {
       try {
-        await navigator.share({ title: businessName || 'Pay me with NAN', url: payUrl })
+        await navigator.share({ title: businessName || 'Pay me with Nαn', url: payUrl })
         return
       } catch { /* user dismissed */ }
     }
@@ -67,7 +67,7 @@ export function MerchantQRPage() {
     if (!win) return
     win.document.write(`
       <!DOCTYPE html><html><head>
-        <title>${businessName || 'NAN Payment'}. Pay</title>
+        <title>${businessName || 'Nαn Payment'}. Pay</title>
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <style>
           body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; font-family: -apple-system, sans-serif; }
@@ -139,7 +139,7 @@ export function MerchantQRPage() {
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, padding: '24px', textAlign: 'center', marginBottom: 16 }}>
         {/* Hidden printable block */}
         <div ref={printRef} style={{ display: 'none' }}>
-          <div className="logo">NAN</div>
+          <div className="logo">Nαn</div>
           {businessName && <div className="biz">{businessName}</div>}
           <div className="addr">{formatAddress(address)}</div>
           <div className="qr"><QRCanvas value={payUrl} size={220} /></div>
@@ -149,7 +149,7 @@ export function MerchantQRPage() {
         </div>
 
         {/* Visible preview */}
-        <div style={{ fontSize: 22, fontWeight: 900, color: BLUE, letterSpacing: '-0.04em', marginBottom: businessName ? 4 : 12 }}>NAN</div>
+        <div style={{ fontSize: 22, fontWeight: 900, color: BLUE, letterSpacing: '-0.04em', marginBottom: businessName ? 4 : 12 }}>Nαn</div>
         {businessName && <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 4 }}>{businessName}</div>}
         <div style={{ fontSize: 11, color: C.t3, fontFamily: "'JetBrains Mono',monospace", marginBottom: 16 }}>{formatAddress(address)}</div>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>

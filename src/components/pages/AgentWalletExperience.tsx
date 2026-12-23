@@ -240,7 +240,7 @@ function ActionDrawer({ view, onClose, C }: {
       return (
         <div>
           <div style={{ fontSize: 13, color: C.t2, marginBottom: 18, lineHeight: 1.5 }}>
-            Control exactly what your NAN Agent is allowed to do autonomously.
+            Control exactly what your Nαn Agent is allowed to do autonomously.
           </div>
           {caps.map(({ key, label, note, icon }) => {
             const enabled = perms[key] !== false
@@ -454,8 +454,8 @@ function AgentWelcome({ C, onClose, onFund, onLimits }: { C: ReturnType<typeof u
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div style={{ width: '100%', maxWidth: 520, background: C.bg, borderRadius: '24px 24px 0 0', padding: '8px 22px max(26px, env(safe-area-inset-bottom))', boxSizing: 'border-box', textAlign: 'center' }}>
         <div style={{ margin: '0 auto 6px', width: 40, height: 4, borderRadius: 2, background: C.bdr }} />
-        <div style={{ margin: '10px 0 2px' }}><AgentRobot size={120} mood="wave" label="NAN AI robot waving hello" /></div>
-        <div style={{ fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Hi! I'm NAN AI.</div>
+        <div style={{ margin: '10px 0 2px' }}><AgentRobot size={120} mood="wave" label="Nαn AI robot waving hello" /></div>
+        <div style={{ fontSize: 24, fontWeight: 700, color: C.text, letterSpacing: '-0.02em' }}>Hi! I'm Nαn AI.</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left', marginBottom: 20 }}>
           {steps.map(st => (
             <div key={st.n} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -644,7 +644,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: AMBER, marginBottom: 3 }}>Agent Wallet update needed</div>
             <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5, marginBottom: 10 }}>
-              Your Agent Wallet currently shares the same address as your main NAN wallet. Tap "Fix Now" to disconnect and reconnect. This creates a separate dedicated address.
+              Your Agent Wallet currently shares the same address as your main Nαn wallet. Tap "Fix Now" to disconnect and reconnect. This creates a separate dedicated address.
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
@@ -844,12 +844,12 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                 : balance <= 0
                   ? 'My wallet is empty. Add USDC to get started.'
                   : rows.length === 0
-                    ? 'I am NAN AI, ready to pay, send or swap for you.'
+                    ? 'I am Nαn AI, ready to pay, send or swap for you.'
                     : `I have handled ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'} so far. What next?`
             return (
               <>
                 <button onClick={() => ask('')} style={{ width: '100%', minHeight: 52, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 10, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
-                  <AgentRobot size={38} mood={robotMood} label={robotMood === 'cheer' ? 'NAN AI robot celebrating' : robotMood === 'warn' ? 'NAN AI robot warning about the daily limit' : undefined} />
+                  <AgentRobot size={38} mood={robotMood} label={robotMood === 'cheer' ? 'Nαn AI robot celebrating' : robotMood === 'warn' ? 'Nαn AI robot warning about the daily limit' : undefined} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{msg}</span>
                   </span>
@@ -859,7 +859,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                 <StartChecklist C={C} steps={[
                   { id: 'fund', label: 'Fund your wallet', hint: 'Add USDC so your agent can pay', done: balance > 0 || rows.length > 0, onClick: () => setFundOpen(true) },
                   { id: 'limits', label: 'Set spending limits', hint: 'Choose how much it may spend', done: limitsSet, onClick: () => setPolicyOpen(true) },
-                  { id: 'task', label: 'Give it a first task', hint: 'Ask NAN AI to pay or send', done: rows.length > 0, onClick: () => ask('Find a service I can pay for and run it for me. ') },
+                  { id: 'task', label: 'Give it a first task', hint: 'Ask Nαn AI to pay or send', done: rows.length > 0, onClick: () => ask('Find a service I can pay for and run it for me. ') },
                 ]} />
 
                 {(balance > 0 || spentToday > 0) && (
@@ -1082,7 +1082,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
           if (execErr) {
             const msg = execErr instanceof Error ? execErr.message : String(execErr)
             setErrorMsg(msg.toLowerCase().includes('cancel')
-              ? 'Agent Wallet creation was cancelled. Your main NAN balance has not been affected.'
+              ? 'Agent Wallet creation was cancelled. Your main Nαn balance has not been affected.'
               : 'Could not create your Agent Wallet. Please try again.')
             setScreen('error')
             return
@@ -1348,7 +1348,7 @@ export function AgentWalletExperience({ backView = 'home' }: AgentWalletExperien
       `}</style>
 
       {screen === 'dashboard' ? inner : (
-        <PageShell title="Agent Wallet" subtitle="Let NAN AI pay for things, within your limits" onBack={() => { if (screen === 'setup') setScreen('edu'); else setActiveView(backView) }} hideInnerTitle>
+        <PageShell title="Agent Wallet" subtitle="Let Nαn AI pay for things, within your limits" onBack={() => { if (screen === 'setup') setScreen('edu'); else setActiveView(backView) }} hideInnerTitle>
           {inner}
         </PageShell>
       )}

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { buildNewUserWelcome, buildReturningGreeting, firstName, greetingWord } from '../src/lib/agent-greeting'
 
-describe('NAN AI greetings', () => {
+describe('Nαn AI greetings', () => {
   test('time of day', () => {
     expect(greetingWord(8)).toBe('Good morning')
     expect(greetingWord(14)).toBe('Good afternoon')
@@ -20,7 +20,7 @@ describe('NAN AI greetings', () => {
     expect(buildReturningGreeting({ hour: 9, mainBalance: 0, agentProvisioned: false, agentBalance: 0 })).not.toContain('Agent Wallet has')
   })
   test('new users get a welcome card', () => {
-    expect(buildNewUserWelcome('Ada').title).toBe("Hi Ada, I'm NAN AI")
-    expect(buildNewUserWelcome().title).toBe("Hi, I'm NAN AI")
+    expect(buildNewUserWelcome('Ada').title).toBe("Hi Ada, I'm Nαn AI")
+    expect(buildNewUserWelcome().title).toBe("Hi, I'm Nαn AI")
   })
 })

@@ -145,7 +145,7 @@ function ServiceCard({
               onClick={() => onUse(service)}
               className="flex-1 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs text-white font-medium transition-colors flex items-center justify-center gap-1"
             >
-              <Zap className="w-3 h-3" /> Use with NAN Agent
+              <Zap className="w-3 h-3" /> Use with Nαn Agent
             </button>
           </div>
         </div>

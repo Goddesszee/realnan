@@ -984,9 +984,9 @@ export function InvoicePage() {
           <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Where should the money go?</div>
-              <div style={{ fontSize: 13, color: T2, marginTop: 3, lineHeight: 1.5 }}>Add your NAN handle, a wallet address, or both so payers can send crypto.</div>
+              <div style={{ fontSize: 13, color: T2, marginTop: 3, lineHeight: 1.5 }}>Add your Nαn handle, a wallet address, or both so payers can send crypto.</div>
             </div>
-            <Field t2={T2} red={RED} label="Your NAN handle">
+            <Field t2={T2} red={RED} label="Your Nαn handle">
               <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))}
                 placeholder="@yourname" style={inputBase} />
             </Field>
@@ -1024,14 +1024,14 @@ export function InvoicePage() {
             <input value={form.businessEmail} onChange={e => setForm(f => ({ ...f, businessEmail: e.target.value }))} placeholder="you@email.com" style={inputBase} />
           </Field>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
-            <Field t2={T2} red={RED} label="NAN handle (optional)">
+            <Field t2={T2} red={RED} label="Nαn handle (optional)">
               <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))} placeholder="@yourname" style={inputBase} />
             </Field>
             <Field t2={T2} red={RED} label="Wallet address (optional)">
               <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))} placeholder="0x…" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 12 }} />
             </Field>
           </div>
-          <div style={{ fontSize: 11, color: T3 }}>Payers can use either your NAN handle or wallet address.</div>
+          <div style={{ fontSize: 11, color: T3 }}>Payers can use either your Nαn handle or wallet address.</div>
         </div>
 
         <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>

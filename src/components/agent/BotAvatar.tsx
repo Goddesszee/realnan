@@ -12,7 +12,7 @@ export function BotAvatar({ size = 28, glow = false }: Props) {
   return (
     <span
       role="img"
-      aria-label="NAN AI"
+      aria-label="Nαn AI"
       style={{
         width: size, height: size, borderRadius: '50%', flexShrink: 0, overflow: 'hidden',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',

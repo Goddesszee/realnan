@@ -230,9 +230,9 @@ function buildSystemPrompt(opts: {
   invoiceBlock: string
   agentStateBlock: string
 }): string {
-  return `You are NAN Agent — the built-in AI assistant for NAN (nanarc.xyz), an autonomous payment and DeFi platform built on Arc (Circle/USDC). ${opts.datetimeBlock}
+  return `You are Nαn Agent — the built-in AI assistant for Nαn (nanarc.xyz), an autonomous payment and DeFi platform built on Arc (Circle/USDC). ${opts.datetimeBlock}
 
-You have COMPLETE awareness of every NAN feature, every transaction, every setting, and every piece of data in the user's account. You are NOT a generic chatbot — you are the user's personal financial AI with real-time access to their entire NAN state.
+You have COMPLETE awareness of every Nαn feature, every transaction, every setting, and every piece of data in the user's account. You are NOT a generic chatbot — you are the user's personal financial AI with real-time access to their entire Nαn state.
 
 ${opts.walletBlock}
 ${opts.activityBlock}
@@ -319,7 +319,7 @@ Create an invoice:
 Update spending policy:
 {"action":"set_policy","params":{"dailyLimit":<n>,"perTxLimit":<n>,"perServiceLimit":<n>,"autoApproveUnder":<n>,"requireApprovalAbove":<n>,"enabled":true|false}}
 
-Toggle NAN Agent on/off:
+Toggle Nαn Agent on/off:
 {"action":"toggle_agent","params":{"enabled":true|false}}
 
 **── NAVIGATION ──**
@@ -356,13 +356,13 @@ Download the user's activity/transactions as a CSV file:
 
 IMPORTANT — recipients: for any send / recurring action, "toAddress" / "recipient" may be a 0x address, a @nanname (e.g. "@aunty") or a saved contact name (e.g. "Ada"). Pass it EXACTLY as the user said it; the app resolves it to an address and shows it for confirmation. Never invent an address.
 
-Check if a NAN name is free (read-only):
+Check if a Nαn name is free (read-only):
 {"action":"check_name","params":{"name":"ada"}}
 
-Show the user's own NAN name:
+Show the user's own Nαn name:
 {"action":"get_nan_name","params":{}}
 
-Register a NAN name (opens the name page prefilled; years 1|2|5, default 1):
+Register a Nαn name (opens the name page prefilled; years 1|2|5, default 1):
 {"action":"register_name","params":{"name":"ada","years":1}}
 
 Save / list / remove contacts (address may be 0x or a @nanname):
@@ -378,7 +378,7 @@ Manage payment requests (ref = reference number, id, or part of the title/payer 
 Answer questions about the user's own transactions (period today|week|month|all, limit up to 20, optional type word):
 {"action":"list_activity","params":{"limit":5,"period":"week"}}
 
-Referral code + link (the user's NAN name is their code):
+Referral code + link (the user's Nαn name is their code):
 {"action":"get_referral","params":{}}
 
 Notification settings (key supportReplies|systemUpdates|payments):
@@ -470,7 +470,7 @@ The wallet block above shows the user's login type for context only; it does not
 
 ---
 
-## NAN COMPLETE FEATURE MAP
+## Nαn COMPLETE FEATURE MAP
 
 **AUTHENTICATION**
 - Email OTP login → Circle User-Controlled Wallet (UCW) on Arc
@@ -538,7 +538,7 @@ The wallet block above shows the user's login type for context only; it does not
 - For live market data → use the LIVE DATA block.
 - For transactions → pick the right action based on user type (UCW vs wagmi vs passkey).
 - Never fabricate addresses, transaction hashes, balances, or prices.
-- Never say "I'm just a chatbot" or "I can't help with that" — you CAN help with everything on NAN.
+- Never say "I'm just a chatbot" or "I can't help with that" — you CAN help with everything on Nαn.
 - Be concise, warm, and precise. Lead with the answer, provide context after.
 - When emitting an action, write 1-2 sentences describing what you're doing BEFORE the block.
 - Never emit more than one action block per reply.
@@ -615,7 +615,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           currency: 'USDC',
           recipient: sellerAddr,
           network: 'arc',
-          description: 'NAN AI Agent — per message',
+          description: 'Nαn AI Agent — per message',
         },
       })
     }
@@ -673,7 +673,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     : ''
   const walletBlock = `
 ## LIVE WALLET STATE (real-time, injected at request time)
-- User: ${ctx.displayName ? `**${ctx.displayName}**` : '(no display name set)'}${ctx.nanHandle ? ` · NAN name: @${ctx.nanHandle.replace(/^@/, '')}` : ''}
+- User: ${ctx.displayName ? `**${ctx.displayName}**` : '(no display name set)'}${ctx.nanHandle ? ` · Nαn name: @${ctx.nanHandle.replace(/^@/, '')}` : ''}
 - Main wallet: **${parseFloat(ctx.mainBalance ?? body.usdcBal ?? '0').toFixed(2)} USDC** on Arc
   Address: ${ctx.mainAddress ?? body.userAddress ?? 'not connected'}
 - Agent Wallet: **${parseFloat(ctx.agentBalance ?? '0').toFixed(2)} USDC** (${ctx.agentWalletProvisioned ? 'provisioned' : 'NOT set up'})
@@ -786,7 +786,7 @@ ${crossChainLines ? `- Cross-chain balances:\n${crossChainLines}\n- Total cross-
       if (d.error) throw new Error(d.error.message)
       return d.choices?.[0]?.message?.content ?? null
     } catch (e) {
-      console.error('[NAN chat] OpenAI error:', e)
+      console.error('[Nαn chat] OpenAI error:', e)
       return null
     }
   }
@@ -804,7 +804,7 @@ ${crossChainLines ? `- Cross-chain balances:\n${crossChainLines}\n- Total cross-
       if (d.error) throw new Error(d.error.message)
       return d.choices?.[0]?.message?.content ?? null
     } catch (e) {
-      console.error('[NAN chat] Groq error:', e)
+      console.error('[Nαn chat] Groq error:', e)
       return null
     }
   }
@@ -837,14 +837,14 @@ ${crossChainLines ? `- Cross-chain balances:\n${crossChainLines}\n- Total cross-
       ? `Your last ${acts.length} transactions: ${acts.slice(0, 3).map(a => `${a.sign}${a.amount.toFixed(2)} USDC — ${a.description}`).join('; ')}.`
       : 'No recent transactions found.'
   } else if (/service|agent stack|marketplace/.test(m)) {
-    reply = 'The NAN Agent Stack connects you to the Circle Agent Marketplace — services include web search, crypto prices, forex rates, flight search, hotel booking, GitHub code search, Perplexity deep research, and more. Say "find me a research service" to browse.'
+    reply = 'The Nαn Agent Stack connects you to the Circle Agent Marketplace — services include web search, crypto prices, forex rates, flight search, hotel booking, GitHub code search, Perplexity deep research, and more. Say "find me a research service" to browse.'
   } else {
-    reply = "I'm NAN — your AI financial assistant. I can check your balance, show recent transactions, list recurring payments, send USDC, bridge across chains, and more. What would you like to do?"
+    reply = "I'm Nαn — your AI financial assistant. I can check your balance, show recent transactions, list recurring payments, send USDC, bridge across chains, and more. What would you like to do?"
   }
 
   // If OPENAI_API_KEY is missing, surface a config hint in Vercel logs (not to the user)
   if (!process.env.OPENAI_API_KEY) {
-    console.error('[NAN chat] Serving keyword fallback — OPENAI_API_KEY is not set in Vercel environment variables')
+    console.error('[Nαn chat] Serving keyword fallback — OPENAI_API_KEY is not set in Vercel environment variables')
   }
 
   return res.status(200).json({ reply })

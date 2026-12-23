@@ -61,7 +61,7 @@ function NotFound() {
         </div>
         <div style={{ fontSize: 17, fontWeight: 700, color: '#111827', marginBottom: 8 }}>Invoice not found</div>
         <div style={{ fontSize: 13, color: GREY, lineHeight: 1.5 }}>This invoice link may have expired or doesn't exist.</div>
-        <a href="https://nanarc.xyz" style={{ display: 'inline-block', marginTop: 20, fontSize: 13, fontWeight: 600, color: BLUE }}>Go to NAN →</a>
+        <a href="https://nanarc.xyz" style={{ display: 'inline-block', marginTop: 20, fontSize: 13, fontWeight: 600, color: BLUE }}>Go to Nαn →</a>
       </div>
     </div>
   )
@@ -119,7 +119,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   const shareReceipt = (txHash: string) => {
     const url = buildTxExplorerUrl(ARC, txHash)
     const text = `Payment confirmed for ${invoice?.businessName ?? 'invoice'}. Settled on Arc USDC`
-    if (navigator.share) void navigator.share({ title: 'NAN Payment Receipt', text, url }).catch(() => {})
+    if (navigator.share) void navigator.share({ title: 'Nαn Payment Receipt', text, url }).catch(() => {})
     else { void navigator.clipboard.writeText(`${text}\n${url}`); toast.success('Receipt link copied!') }
   }
 
@@ -172,7 +172,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             <div style={{ width: 28, height: 28, borderRadius: 8, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="10" height="15"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
             </div>
-            <span style={{ fontSize: 15, fontWeight: 700, color: '#111827', letterSpacing: '-0.02em' }}>NAN</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: '#111827', letterSpacing: '-0.02em' }}>Nαn</span>
           </div>
 
           <div style={{ background: '#fff', borderRadius: 24, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', padding: '32px 28px', textAlign: 'center', marginBottom: 16 }}>
@@ -189,7 +189,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
 
           {claimResult && (
             <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', padding: '16px 20px', marginBottom: 16 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>NAN AI Reconciliation</div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Nαn AI Reconciliation</div>
               <div style={{ fontSize: 13, color: '#374151', lineHeight: 1.6 }}>{claimResult.aiSummary}</div>
               {isConfirmed && (
                 <div style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 6, background: GREEN_L, borderRadius: 20, padding: '4px 10px' }}>
@@ -219,7 +219,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
           </div>
 
           <a href="https://nanarc.xyz" style={{ display: 'block', padding: '14px', background: BLUE, color: '#fff', borderRadius: 14, fontSize: 14, fontWeight: 700, textDecoration: 'none', textAlign: 'center', boxShadow: '0 4px 16px rgba(11,79,224,0.25)' }}>
-            Get your own NAN wallet
+            Get your own Nαn wallet
           </a>
         </div>
       </div>
@@ -228,7 +228,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
 
   // ── Main invoice page ──────────────────────────────────────────────────────
   const looksLikeAddr = /^0x[0-9a-fA-F]{20,}$/.test(invoice.businessName ?? '')
-  const senderName = looksLikeAddr ? shortAddr(invoice.businessName) : (invoice.businessName || 'NAN user')
+  const senderName = looksLikeAddr ? shortAddr(invoice.businessName) : (invoice.businessName || 'Nαn user')
   const initial = looksLikeAddr ? '0x' : (senderName.trim()[0] ?? 'N').toUpperCase()
   const [c1, c2] = avatarColors(invoice.businessName || invoice.number || 'nan')
   const amountStr = invoice.amountDue.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -242,7 +242,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
           <div style={{ width: 30, height: 30, borderRadius: 8, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="11" height="16"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
           </div>
-          <span style={{ fontSize: 15, fontWeight: 700, color: '#111827', letterSpacing: '-0.02em' }}>NAN</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: '#111827', letterSpacing: '-0.02em' }}>Nαn</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: GREEN_L, borderRadius: 20, padding: '5px 12px' }}>
           <div style={{ width: 6, height: 6, borderRadius: '50%', background: GREEN }} />
@@ -354,7 +354,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                 ['card',      <CreditCard key="c" size={14} />, 'Card'],
                 ['address',   <QrCode     key="q" size={14} />, 'Crypto'],
                 ['universal', <Globe      key="u" size={14} />, 'Any chain'],
-                ['nan',       <Wallet     key="n" size={14} />, 'NAN'],
+                ['nan',       <Wallet     key="n" size={14} />, 'Nαn'],
               ] as const).map(([id, icon, label]) => (
                 <button key={id} onClick={() => setTab(id)} style={{
                   height: 46, borderRadius: 12,
@@ -485,7 +485,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="12" height="18"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
                       </div>
                       <div>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-blue)', marginBottom: 2 }}>Pay with your NAN wallet</div>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-blue)', marginBottom: 2 }}>Pay with your Nαn wallet</div>
                         <div style={{ fontSize: 13, color: '#0B4FE0', lineHeight: 1.5 }}>Instant USDC payment. No card needed.</div>
                       </div>
                     </div>
@@ -503,7 +503,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                     </div>
 
                     <div style={{ marginBottom: 20 }}>
-                      {['Tap "Open NAN" below', 'Log in or create a free wallet (30 sec)', 'Send payment. Arrives instantly', 'Come back and tap "I\'ve paid"'].map((step, i) => (
+                      {['Tap "Open Nαn" below', 'Log in or create a free wallet (30 sec)', 'Send payment. Arrives instantly', 'Come back and tap "I\'ve paid"'].map((step, i) => (
                         <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: i < 3 ? 10 : 0 }}>
                           <div style={{ width: 22, height: 22, borderRadius: '50%', background: BLUE, color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>{i + 1}</div>
                           <div style={{ fontSize: 13, color: '#374151', lineHeight: 1.4 }}>{step}</div>
@@ -517,7 +517,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                           : `https://nanarc.xyz/?send=1&to=${encodeURIComponent(invoice.payToAddress!)}&amount=${invoice.amountDue}&note=${encodeURIComponent(`${isRequest ? 'Payment Request' : 'Invoice'} ${invoice.number ?? ''}. ${invoice.businessName ?? ''}`)}&currency=${invoice.currency ?? 'USDC'}`}
                         target="_blank" rel="noopener noreferrer"
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 52, background: BLUE, color: '#fff', border: 'none', borderRadius: 14, fontSize: 15, fontWeight: 700, textDecoration: 'none', boxSizing: 'border-box', marginBottom: 12, boxShadow: '0 4px 16px rgba(11,79,224,0.3)' }}>
-                        Open NAN to pay <ChevronRight size={17} />
+                        Open Nαn to pay <ChevronRight size={17} />
                       </a>
                     ) : (
                       <div style={{ fontSize: 13, color: RED, textAlign: 'center', marginBottom: 12 }}>No wallet address on this invoice.</div>
@@ -544,7 +544,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
 
         {/* Footer */}
         <div style={{ textAlign: 'center', marginTop: 24, fontSize: 11, color: GREY }}>
-          Powered by <a href="https://nanarc.xyz" style={{ color: BLUE, textDecoration: 'none', fontWeight: 600 }}>NAN</a> · Circle · Arc
+          Powered by <a href="https://nanarc.xyz" style={{ color: BLUE, textDecoration: 'none', fontWeight: 600 }}>Nαn</a> · Circle · Arc
         </div>
       </div>
 

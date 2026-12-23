@@ -158,7 +158,7 @@ export function WelcomeBalloon() {
           WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
           backgroundClip: 'text',
         }}>
-          NAN
+          Nαn
         </div>
         <div style={{
           fontSize: 13, color: 'rgba(255,255,255,0.45)',
@@ -189,7 +189,7 @@ export function WelcomeBalloon() {
           display: 'flex', gap: 7, justifyContent: 'center',
           flexWrap: 'wrap', marginBottom: 28,
         }}>
-          {['Send USDC','Bridge','Swap','AI Agent','NAN Names'].map(tag => (
+          {['Send USDC','Bridge','Swap','AI Agent','Nαn Names'].map(tag => (
             <span key={tag} style={{
               fontSize: 11, fontWeight: 600,
               color: 'rgba(255,255,255,0.55)',

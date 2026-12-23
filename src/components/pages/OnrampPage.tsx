@@ -339,7 +339,7 @@ export function OnrampPage() {
           <div style={{ marginBottom: 12, padding: '4px 16px', background: SURF, borderRadius: 14, border: `1px solid ${BDR}` }}>
             {[
               { label: 'You pay',             value: `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD` },
-              { label: 'NAN fee (1%)',         value: `-$${onrampFee(amount).toFixed(2)} USD`, note: 'Platform fee' },
+              { label: 'Nαn fee (1%)',         value: `-$${onrampFee(amount).toFixed(2)} USD`, note: 'Platform fee' },
               { label: 'Est. USDC received',  value: `≈ ${(amount - onrampFee(amount)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`, note: 'Rate provided by Circle at checkout' },
               { label: 'Destination network', value: 'Arc' },
               { label: 'Provider fees',       value: 'Shown at checkout', note: 'Circle discloses fees before confirmation' },

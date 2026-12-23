@@ -26,7 +26,7 @@ const STATUS: Record<ChainOrder['state'], string> = {
   none: 'Not found',
   held: 'Paid. The money is held safely until the buyer confirms.',
   released: 'Done. The seller has been paid.',
-  disputed: 'A problem was reported. NAN is reviewing it.',
+  disputed: 'A problem was reported. Nαn is reviewing it.',
   refunded: 'Refunded to the buyer.',
 }
 
@@ -73,7 +73,7 @@ export function SafeCheckoutPage({ safe, order }: { safe?: string; order?: strin
             <div role="status" style={{ ...cardBox(C), padding: 16, marginBottom: 12, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
               <CheckCircle2 size={22} color={C.green} style={{ flexShrink: 0, marginTop: 1 }} />
               <div style={{ fontSize: 14, color: C.text, lineHeight: 1.5 }}>
-                <strong>Payment sent.</strong> Your money is held safely. Your order reference is <strong>{orderRef(paidId)}</strong>. Keep it, it is how the seller and NAN find your order. When you have your item, tap <strong>I got my item</strong> below to pay the seller.
+                <strong>Payment sent.</strong> Your money is held safely. Your order reference is <strong>{orderRef(paidId)}</strong>. Keep it, it is how the seller and Nαn find your order. When you have your item, tap <strong>I got my item</strong> below to pay the seller.
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
@@ -112,9 +112,9 @@ export function SafeCheckoutPage({ safe, order }: { safe?: string; order?: strin
         )}
 
         <div style={{ marginTop: 20, textAlign: 'center', fontSize: 12.5, color: C.t3, lineHeight: 1.6 }}>
-          Payments are held by NAN on Arc and released only when you confirm.
+          Payments are held by Nαn on Arc and released only when you confirm.
           <br />
-          <a href="/" style={{ color: C.blue, fontWeight: 600, textDecoration: 'none' }}>Open the NAN app</a>
+          <a href="/" style={{ color: C.blue, fontWeight: 600, textDecoration: 'none' }}>Open the Nαn app</a>
         </div>
       </div>
     </div>

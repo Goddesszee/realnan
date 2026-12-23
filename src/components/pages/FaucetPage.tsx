@@ -54,7 +54,7 @@ export function FaucetPage() {
           Buy USDC
         </h2>
         <p style={{ textAlign: 'center', fontSize: 14, color: PW_TEXT_2, marginBottom: 32, lineHeight: 1.6 }}>
-          NAN runs on mainnet. Add real USDC to your wallet using a card,
+          Nαn runs on mainnet. Add real USDC to your wallet using a card,
           Apple Pay, Google Pay, or bank transfer.
         </p>
 

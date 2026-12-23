@@ -58,9 +58,9 @@ export function ReportProblemSheet({ C, orderId, side, startsReport, wallet, bef
         <p style={{ margin: '0 0 14px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>
           {side === 'buyer'
             ? (startsReport
-              ? 'The seller will not be paid while we look into it. Tell us what happened and NAN will contact you. Your message is only seen by NAN.'
-              : 'Your money is already on hold. Tell us what happened so NAN can decide fairly. Your message is only seen by NAN.')
-            : 'The buyer reported a problem with this order. Tell NAN your side, with a photo if you can (for example proof of delivery). Only NAN sees your message.'}
+              ? 'The seller will not be paid while we look into it. Tell us what happened and Nαn will contact you. Your message is only seen by Nαn.'
+              : 'Your money is already on hold. Tell us what happened so Nαn can decide fairly. Your message is only seen by Nαn.')
+            : 'The buyer reported a problem with this order. Tell Nαn your side, with a photo if you can (for example proof of delivery). Only Nαn sees your message.'}
         </p>
 
         <label style={{ display: 'block', fontSize: 12.5, color: C.t2, marginBottom: 6 }}>What went wrong?</label>
@@ -80,7 +80,7 @@ export function ReportProblemSheet({ C, orderId, side, startsReport, wallet, bef
         {error && <div role="alert" style={{ marginTop: 12, fontSize: 13, color: C.red }}>{error}</div>}
 
         <button onClick={() => { void send() }} disabled={!ready || busy} style={{ marginTop: 16, width: '100%', height: 48, minHeight: 0, borderRadius: 24, border: 'none', background: ready && !busy ? C.blue : C.surf2, color: ready && !busy ? '#fff' : C.t3, fontFamily: F, fontSize: 15, fontWeight: 600 }}>
-          {busy ? 'Sending…' : side === 'buyer' && startsReport ? 'Report the problem' : 'Send to NAN'}
+          {busy ? 'Sending…' : side === 'buyer' && startsReport ? 'Report the problem' : 'Send to Nαn'}
         </button>
         {side === 'buyer' && startsReport && <div style={{ marginTop: 8, fontSize: 12, color: C.t3, textAlign: 'center' }}>Your wallet will ask you to confirm once.</div>}
       </div>

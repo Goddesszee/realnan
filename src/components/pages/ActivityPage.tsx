@@ -87,7 +87,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             </div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>Payment Receipt</div>
-              <div style={{ fontSize: 11, color: C.t3 }}>NAN · {new Date(item.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+              <div style={{ fontSize: 11, color: C.t3 }}>Nαn · {new Date(item.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
             </div>
           </div>
           <button onClick={onClose} style={{ width: 30, height: 30, borderRadius: 8, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>

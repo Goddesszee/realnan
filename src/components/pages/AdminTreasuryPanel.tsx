@@ -151,7 +151,7 @@ export function AdminTreasuryPanel() {
       <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 14 }}>
         Withdraw USDC held by the platform contracts. Only the contract&apos;s owner wallet can do this. Connect it below and approve in your wallet.
       </div>
-      <ContractCard kind="registry" address={REGISTRY as `0x${string}`} label="NAN Name Registry" />
+      <ContractCard kind="registry" address={REGISTRY as `0x${string}`} label="Nαn Name Registry" />
       {isAddress(ESCROW) && <ContractCard kind="escrow" address={ESCROW} label="Paywell Escrow (surplus only)" />}
     </div>
   )
