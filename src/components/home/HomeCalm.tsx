@@ -59,7 +59,7 @@ interface Props {
 }
 
 /** Page background that fills the shell's side padding so the white cards stand out. */
-const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F7F6F2')
+const pageBg = (C: NanTheme) => (C.isDark ? C.bg : '#F3F5F9')
 
 /** A round action that sits on the blue header: translucent white, with the main one solid white. */
 function Round({ Icon, label, onClick, primary }: { Icon: ElementType; label: string; onClick: () => void; primary?: boolean }) {

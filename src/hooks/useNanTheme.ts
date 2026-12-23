@@ -60,12 +60,12 @@ const DARK: NanTheme = {
 // ── LIGHT palette ─────────────────────────────────────────────────────────────
 // Clean white + electric blue. High contrast, minimal shadows.
 const LIGHT: NanTheme = {
-  bg:      '#F7F6F2',
+  bg:      '#F3F5F9',
   surf:    '#FFFFFF',
-  surf2:   '#F1F0EB',
-  surf3:   '#E7E5DF',
-  bdr:     '#E7E5DF',
-  bdr2:    '#D7D4CC',
+  surf2:   '#EBEEF4',
+  surf3:   '#E1E6EE',
+  bdr:     '#E1E6EE',
+  bdr2:    '#CDD4E0',
   text:    '#090B10',
   t2:      '#5B6472',
   t3:      '#929BAA',

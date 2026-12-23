@@ -622,7 +622,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
     : null
 
   return (
-    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.isDark ? C.bg : '#F7F6F2' }}>
+    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.isDark ? C.bg : '#F3F5F9' }}>
 
       {/* ── Blue header: back, title, settings ───────────────────────────── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 30px', minHeight: 52, flexShrink: 0, color: '#fff', background: 'radial-gradient(120% 90% at 88% -10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(165deg, #0B4FE0 0%, #0839B5 100%)' }}>
@@ -666,7 +666,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {/* ── Scrollable content ──────────────────────────────────────────────── */}
       <div style={{
-        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', marginTop: -22, borderRadius: '28px 28px 0 0', background: C.isDark ? C.bg : '#F7F6F2',
+        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', marginTop: -22, borderRadius: '28px 28px 0 0', background: C.isDark ? C.bg : '#F3F5F9',
         padding: '6px 16px 0',
         paddingBottom: 'max(96px, calc(env(safe-area-inset-bottom) + 84px))',
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',

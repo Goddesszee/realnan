@@ -66,13 +66,13 @@
 
 /* ── Light mode token overrides ── */
 [data-theme="light"] {
-  --nan-bg:        #F7F6F2;
+  --nan-bg:        #F3F5F9;
   --nan-bg-2:      #EFEEE9;
   --nan-surface:   #FFFFFF;
-  --nan-surface2:  #F1F0EB;
-  --nan-surface3:  #E7E5DF;
-  --nan-surface-2: #F1F0EB;
-  --nan-surface-3: #E7E5DF;
+  --nan-surface2:  #EBEEF4;
+  --nan-surface3:  #E1E6EE;
+  --nan-surface-2: #EBEEF4;
+  --nan-surface-3: #E1E6EE;
   --nan-blue:      #0B4FE0;
   --nan-blue-dim:  rgba(11,79,224,0.08);
   --nan-blue-bd:   rgba(11,79,224,0.15);

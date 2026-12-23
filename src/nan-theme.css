@@ -58,13 +58,13 @@
 
 /* ── Light mode ── */
 [data-theme="light"] {
-  --nan-bg:        #F7F6F2;
+  --nan-bg:        #F3F5F9;
   --nan-bg-2:      #EFEEE9;
   --nan-surface:   #FFFFFF;
-  --nan-surface-2: #F1F0EB;
-  --nan-surface-3: #E7E5DF;
-  --nan-border:    #E7E5DF;
-  --nan-border-2:  #D7D4CC;
+  --nan-surface-2: #EBEEF4;
+  --nan-surface-3: #E1E6EE;
+  --nan-border:    #E1E6EE;
+  --nan-border-2:  #CDD4E0;
   --nan-blue:       #0B4FE0;
   --nan-blue-dim:   rgba(11,79,224,0.08);
   --nan-blue-glow:  rgba(11,79,224,0.18);
@@ -79,10 +79,10 @@
   --nan-gold:      #D97706;
   --nan-gold-dim:  rgba(217,119,6,0.09);
   /* v3 no-dash aliases */
-  --nan-bdr:      #E7E5DF;
-  --nan-bdr2:     #D7D4CC;
-  --nan-surface2: #F1F0EB;
-  --nan-surface3: #E7E5DF;
+  --nan-bdr:      #E1E6EE;
+  --nan-bdr2:     #CDD4E0;
+  --nan-surface2: #EBEEF4;
+  --nan-surface3: #E1E6EE;
   --nan-text2:    #5B6472;
   --nan-text3:    #929BAA;
 }

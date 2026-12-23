@@ -137,7 +137,7 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
             const on = o.id === period
             return (
               <button key={o.id} onClick={() => setPeriod(o.id)} aria-pressed={on}
-                style={{ minHeight: 48, borderRadius: 14, border: on ? '1.5px solid #0B4FE0' : '1.5px solid transparent', background: on ? 'rgba(11,79,224,0.08)' : 'var(--nan-surface2, #F7F6F2)', color: on ? '#0B4FE0' : 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                style={{ minHeight: 48, borderRadius: 14, border: on ? '1.5px solid #0B4FE0' : '1.5px solid transparent', background: on ? 'rgba(11,79,224,0.08)' : 'var(--nan-surface2, #F3F5F9)', color: on ? '#0B4FE0' : 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
                 {o.label}
               </button>
             )

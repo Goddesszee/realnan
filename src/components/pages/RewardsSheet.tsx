@@ -178,7 +178,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
 
   const claimable = parseFloat(data?.claimable ?? '0')
   const hasReward  = claimable > 0
-  const pageBg = C.isDark ? C.bg : '#F7F6F2'
+  const pageBg = C.isDark ? C.bg : '#F3F5F9'
   const cardLook = { border: C.isDark ? `1px solid ${C.bdr}` : 'none', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)', borderRadius: 20 } as const
 
   return (

@@ -19,7 +19,7 @@ export function ShopPage({ shop: payload }: { shop: string }) {
   const C = useNanTheme()
   const shop = useMemo(() => decodeShop(payload), [payload])
   const perUsd = useFxRate('NGN')
-  const bg = C.isDark ? C.bg : '#F7F6F2'
+  const bg = C.isDark ? C.bg : '#F3F5F9'
 
   const usdOf = (it: ShopItem): number | null => (it.c === 'USD' ? it.p : perUsd ? it.p / perUsd : null)
   const priceText = (it: ShopItem) => (it.c === 'NGN' ? `₦${Math.round(it.p).toLocaleString('en')}` : `$${it.p.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)

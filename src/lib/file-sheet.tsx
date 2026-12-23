@@ -36,7 +36,7 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
           <button onClick={close} aria-label="Close" style={{ background: 'none', border: 'none', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: 'var(--nan-text3, #9CA3AF)', minWidth: 40, minHeight: 40 }}>×</button>
         </div>
         <div style={{ fontSize: 13, color: 'var(--nan-text2, #6B7280)', marginBottom: 14, wordBreak: 'break-all' }}>{filename}</div>
-        {isImage && <img src={url} alt="Receipt preview" style={{ width: '100%', maxHeight: '48dvh', objectFit: 'contain', borderRadius: 14, background: 'var(--nan-surface2, #F7F6F2)', marginBottom: 14 }} />}
+        {isImage && <img src={url} alt="Receipt preview" style={{ width: '100%', maxHeight: '48dvh', objectFit: 'contain', borderRadius: 14, background: 'var(--nan-surface2, #F3F5F9)', marginBottom: 14 }} />}
         <div style={{ display: 'flex', gap: 10 }}>
           {canShare && <button onClick={() => { void share() }} style={btn(false)}>Share</button>}
           <a href={url} download={filename} style={btn(true)}>Download</a>

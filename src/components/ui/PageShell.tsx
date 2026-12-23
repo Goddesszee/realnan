@@ -29,7 +29,7 @@ interface PageShellProps {
 
 export function PageShell({ title, onBack, action, hero, noBack, hideInnerTitle, children }: PageShellProps) {
   const C = useNanTheme()
-  const pageBg = C.isDark ? C.bg : '#F7F6F2'
+  const pageBg = C.isDark ? C.bg : '#F3F5F9'
   return (
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg, transition: 'background-color .25s ease' }}>
       <div style={{ padding: '10px 16px clamp(30px, 4dvh, 36px)', color: '#fff', background: HERO_BG }}>

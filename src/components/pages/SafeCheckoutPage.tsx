@@ -51,7 +51,7 @@ export function SafeCheckoutPage({ safe, order }: { safe?: string; order?: strin
   const [paidId, setPaidId] = useState('')
   const orderId = paidId || (order ? parseOrderRef(order) ?? '' : '')
 
-  const bg = C.isDark ? C.bg : '#F7F6F2'
+  const bg = C.isDark ? C.bg : '#F3F5F9'
   const copyLink = () => { navigator.clipboard.writeText(orderUrl(orderId)).then(() => toast.success('Order link copied')).catch(() => toast.error('Could not copy the link')) }
   const shareOrder = () => { void shareLink({ title: 'My order', text: `My order reference is ${orderRef(orderId)}. Track it here:`, url: orderUrl(orderId) }) }
   const btn = { flex: 1, height: 44, minHeight: 0, borderRadius: 22, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 } as const

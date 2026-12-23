@@ -360,7 +360,7 @@ async function buildTransferImage(data: ReceiptData): Promise<Blob> {
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas not supported')
   ctx.scale(scale, scale)
-  ctx.fillStyle = '#F7F6F2'; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#F3F5F9'; ctx.fillRect(0, 0, W, H)
   ctx.fillStyle = '#FFFFFF'; roundRect(ctx, 24, 24, W - 48, H - 48, 36); ctx.fill()
   ctx.strokeStyle = '#E4E4E4'; ctx.lineWidth = 2; ctx.stroke()
 
