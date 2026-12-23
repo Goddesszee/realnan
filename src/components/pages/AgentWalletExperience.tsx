@@ -625,15 +625,15 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.isDark ? C.bg : '#FFFFFF' }}>
 
       {/* ── Blue header: back, title, settings ───────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 30px', minHeight: 52, flexShrink: 0, color: '#fff', background: 'radial-gradient(110% 80% at 85% -10%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%), linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)' }}>
-        <button onClick={onBack} aria-label="Close" style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-          <X size={18} color="#fff" />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 8px', minHeight: 52, flexShrink: 0, color: 'var(--nan-text)', background: 'transparent' }}>
+        <button onClick={onBack} aria-label="Close" style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: 'var(--nan-surface)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+          <X size={18} color="var(--nan-text)" />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, color: '#fff', letterSpacing: '-0.03em', lineHeight: 1.15 }}>Agent Wallet</h1>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.03em', lineHeight: 1.15 }}>Agent Wallet</h1>
         </div>
-        <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, background: 'rgba(255,255,255,0.18)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-          <Settings size={16} color="#fff" />
+        <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, background: 'var(--nan-surface)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+          <Settings size={16} color="var(--nan-text)" />
         </button>
       </div>
 
@@ -666,7 +666,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {/* ── Scrollable content ──────────────────────────────────────────────── */}
       <div style={{
-        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', marginTop: -22, borderRadius: '28px 28px 0 0', background: C.isDark ? C.bg : '#FFFFFF',
+        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', background: C.isDark ? C.bg : '#FFFFFF',
         padding: '6px 16px 0',
         paddingBottom: 'max(96px, calc(env(safe-area-inset-bottom) + 84px))',
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',

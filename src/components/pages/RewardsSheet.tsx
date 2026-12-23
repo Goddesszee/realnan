@@ -195,28 +195,28 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
         boxSizing: 'border-box',
       }}>
         {/* Blue header, the same family as Home */}
-        <div style={{ padding: '10px max(16px, calc((100vw - 560px) / 2)) clamp(32px, 4.4dvh, 40px)', color: '#fff', background: 'radial-gradient(110% 80% at 85% -10%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%), linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)' }}>
+        <div style={{ padding: '10px max(16px, calc((100vw - 560px) / 2)) 6px', color: 'var(--nan-text)', background: 'transparent' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+            <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'var(--nan-surface)', border: 'none', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
               <ArrowLeft size={18} />
             </button>
             <div style={{ minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: '#fff', letterSpacing: '-0.03em' }}>Rewards</h1>
-              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Earn USDC by referring friends</div>
+              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.03em' }}>Rewards</h1>
+              <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 2 }}>Earn USDC by referring friends</div>
             </div>
           </div>
           {!loading && !claimed && (
             <div style={{ marginTop: 20, textAlign: 'center' }}>
-              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.82)' }}>Available to claim</div>
+              <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Available to claim</div>
               <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
                 <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>${data?.claimable ?? '0.00'}</span>
-                <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>USDC</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>USDC</span>
               </div>
             </div>
           )}
         </div>
 
-        <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) max(16px, calc((100vw - 560px) / 2)) max(40px, env(safe-area-inset-bottom))', background: pageBg, borderRadius: '28px 28px 0 0', minHeight: 'calc(100% - 140px)', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', padding: 'clamp(16px, 2.4dvh, 22px) max(16px, calc((100vw - 560px) / 2)) max(40px, env(safe-area-inset-bottom))', background: pageBg, minHeight: 'calc(100% - 140px)', boxSizing: 'border-box' }}>
         {loading ? (
           <div style={{ textAlign: 'center', padding: '40px 0', color: C.t3, fontSize: 14 }}>Loading…</div>
         ) : claimed ? (

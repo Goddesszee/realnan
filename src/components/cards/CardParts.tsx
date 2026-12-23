@@ -13,14 +13,9 @@ export function Skeleton({ w = '100%', h = 14, r = 8, style }: { w?: number | st
   )
 }
 
-/** A section heading with an optional action on the right. */
-export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, margin: '26px 2px 10px', fontFamily: F }}>
-      <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT }}>{children}</h2>
-      {action}
-    </div>
-  )
+/** Space between sections, with an optional action on the right. No heading text. */
+export function SectionTitle({ action }: { action?: ReactNode }) {
+  return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', minHeight: action ? 20 : 0, margin: '20px 2px 10px', fontFamily: F }}>{action}</div>
 }
 
 /** A rounded group of rows with thin dividers. */

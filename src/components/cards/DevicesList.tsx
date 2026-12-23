@@ -19,7 +19,7 @@ export function DevicesList({ address }: { address: string }) {
   }
   return (
     <div style={{ fontFamily: F, paddingBottom: 8 }}>
-      <SectionTitle>Your devices</SectionTitle>
+      <SectionTitle />
       {error && <Err text={error} />}
       {rows === null ? (
         <Group>{[0, 1].map(i => <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px' }}><Skeleton w={38} h={38} r={19} /><div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}><Skeleton w="50%" h={13} /><Skeleton w="30%" h={11} /></div></div>)}</Group>

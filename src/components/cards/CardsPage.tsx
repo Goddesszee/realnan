@@ -17,13 +17,10 @@ export function CardsPage() {
 
   return (
     <div style={{ ...themeVars(C), fontFamily: F, color: C.text, background: C.isDark ? C.bg : '#FFFFFF', margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box' }}>
-      {/* NAN header, like the other pages */}
-      <div style={{ padding: '14px 16px 30px', color: '#fff', background: 'radial-gradient(110% 80% at 85% -10%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%), linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', minHeight: 36 }}>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2, color: '#fff' }}>Cards</h1>
-        </div>
+      <div style={{ padding: '14px 16px 4px' }}>
+        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2, color: C.text }}>Cards</h1>
       </div>
-      <div style={{ position: 'relative', marginTop: -24, padding: '14px 16px 24px', background: C.isDark ? C.bg : '#FFFFFF', borderRadius: '28px 28px 0 0' }}>
+      <div style={{ position: 'relative', padding: '10px 16px 24px', background: C.isDark ? C.bg : '#FFFFFF' }}>
       {state === 'loading' && <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
       {state === 'ready' && <CardsTab address={address} arc={arc} />}
       {(state === 'off' || state === 'locked' || state === 'setup') && !setupOpen && (

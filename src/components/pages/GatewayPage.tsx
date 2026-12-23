@@ -305,59 +305,58 @@ export function GatewayPage() {
   const handleBack = () => { refetchAll(); setTab('balance') }
 
   const pageBg = themeC.isDark ? themeC.bg : '#FFFFFF'
-  const white = (a: number) => `rgba(255,255,255,${a})`
   return (
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg }}>
 
       {/* ── Blue header with the unified balance ── */}
-      <div style={{ padding: '10px 16px clamp(32px, 4.4dvh, 40px)', color: '#fff', background: 'radial-gradient(110% 80% at 85% -10%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%), linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)' }}>
+      <div style={{ padding: '10px 16px 6px', color: 'var(--nan-text)', background: 'transparent' }}>
         <div style={{ maxWidth: 520, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: white(0.2), border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+            <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: 'var(--nan-surface)', border: 'none', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
               <ArrowLeft size={18} />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: '#fff', letterSpacing: '-0.03em' }}>Gateway</h1>
-              <div style={{ fontSize: 13, color: white(0.8), marginTop: 2 }}>One dollar balance across every network</div>
+              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.03em' }}>Gateway</h1>
+              <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 2 }}>One dollar balance across every network</div>
             </div>
-            <button onClick={refetchAll} aria-label="Refresh balance" style={{ width: 40, height: 40, borderRadius: 20, background: white(0.2), border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-              <RefreshCw size={16} color="#fff" />
+            <button onClick={refetchAll} aria-label="Refresh balance" style={{ width: 40, height: 40, borderRadius: 20, background: 'var(--nan-surface)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+              <RefreshCw size={16} color="var(--nan-text)" />
             </button>
           </div>
 
           <div style={{ marginTop: 20, textAlign: 'center' }}>
-            <div style={{ fontSize: 14, color: white(0.82) }}>Gateway balance</div>
+            <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Gateway balance</div>
             {!address ? (
               <>
                 <div style={{ marginTop: 4, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, lineHeight: 1.1 }}>-</div>
-                <div style={{ marginTop: 6, fontSize: 13, color: white(0.8) }}>Connect your wallet to view your unified balance</div>
+                <div style={{ marginTop: 6, fontSize: 13, color: 'var(--nan-text2)' }}>Connect your wallet to view your unified balance</div>
               </>
             ) : isLoading ? (
-              <div aria-hidden="true" style={{ margin: '10px auto 0', height: 40, width: 150, borderRadius: 10, background: white(0.22), animation: 'nan-shimmer 1.4s ease infinite' }} />
+              <div aria-hidden="true" style={{ margin: '10px auto 0', height: 40, width: 150, borderRadius: 10, background: 'var(--nan-surface)', animation: 'nan-shimmer 1.4s ease infinite' }} />
             ) : (
               <>
                 <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
                   <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{display}</span>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: white(0.8) }}>USDC</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>USDC</span>
                 </div>
                 {hasPending ? (
-                  <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#FFE08A' }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#FFE08A' }} />
+                  <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#D97706' }}>
+                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#D97706' }} />
                     {pending} USDC pending finalization
                   </div>
                 ) : (
-                  <div style={{ marginTop: 6, fontSize: 13, color: white(0.8) }}>
+                  <div style={{ marginTop: 6, fontSize: 13, color: 'var(--nan-text2)' }}>
                     {parseFloat(display) > 0 ? 'Available across all supported chains' : 'Deposit USDC to build your unified balance'}
                   </div>
                 )}
-                <div style={{ marginTop: 10, fontSize: 12, color: white(0.7), fontFamily: MONO }}>{address.slice(0, 8)}…{address.slice(-6)} · Arc</div>
+                <div style={{ marginTop: 10, fontSize: 12, color: 'var(--nan-text2)', fontFamily: MONO }}>{address.slice(0, 8)}…{address.slice(-6)} · Arc</div>
               </>
             )}
           </div>
         </div>
       </div>
 
-      <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 96px', background: pageBg, borderRadius: '28px 28px 0 0' }}>
+      <div style={{ position: 'relative', padding: 'clamp(12px, 2dvh, 18px) 16px 96px', background: pageBg }}>
       <div style={{ maxWidth: 520, margin: '0 auto' }}>
 
       {/* ── Action buttons ── */}

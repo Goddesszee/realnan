@@ -59,7 +59,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
         <OverlayHeader title="Transactions" onBack={onClose} backRef={backRef} action={
           <button onClick={() => setDownloadOpen(true)} aria-label="Download activity" style={{ width: 40, height: 40, borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><Download size={18} /></button>
         } />
-        <header style={{ padding: '14px 16px 8px', position: 'relative', marginTop: -24, background: C.isDark ? C.bg : '#FFFFFF', borderRadius: '30px 30px 0 0' }}>
+        <header style={{ padding: '14px 16px 8px', position: 'relative', background: C.isDark ? C.bg : '#FFFFFF' }}>
 
           <label style={{ marginTop: 10, height: 40, borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', color: C.t3 }}>
             <Search size={17} aria-hidden />

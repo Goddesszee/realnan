@@ -11,7 +11,6 @@ import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
 
 const BUSINESS_VIEWS = ['more', 'business-account', 'invoices', 'payroll', 'safe-sale', 'recurring', 'gateway', 'accounts']
-const BLUE_HEADER_VIEWS = ['home', 'cards', 'more', 'invoices', 'payroll', 'safe-sale', 'recurring', 'gateway', 'accounts', 'converter', 'agent-wallet']
 import { useAppStore } from '../../store/appStore'
 import { useEscrowAlerts } from '../../hooks/useEscrowAlerts'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -602,9 +601,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const navActive = (id: string) => activeView === id
 
-  // Colour the phone's status bar to match the page: blue behind the Home header, plain elsewhere
+  // Colour the phone's status bar to match the page: blue behind the Home header only, plain elsewhere
   useEffect(() => {
-    const color = BLUE_HEADER_VIEWS.includes(activeView) || activeView in FRAMED_VIEWS ? '#0B4FE0' : C.bg
+    const color = activeView === 'home' ? '#0B4FE0' : C.bg
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(m => { m.content = color })
   }, [activeView, C.bg])
 

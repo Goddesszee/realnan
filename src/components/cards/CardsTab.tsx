@@ -112,8 +112,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   return (
     <div style={{ fontFamily: F }}>
       {/* Header: the page's one clear way to add a card */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, margin: '2px 2px 12px' }}>
-        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT }}>Your cards{list.length > 1 ? ` · ${list.length}` : ''}</h2>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, margin: '2px 2px 12px' }}>
         <button onClick={newCard} disabled={loading} className="nan-home-hit" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1 }}>
           <Plus size={16} strokeWidth={2.2} /> Add new card
         </button>
@@ -197,12 +196,12 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       </Group>
 
       {/* The wallet that fills the cards, kept apart from what a card can spend */}
-      <SectionTitle>Card funding wallet</SectionTitle>
+      <SectionTitle />
       <div style={{ padding: 16, borderRadius: 22, background: 'var(--nan-surface)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Wallet size={20} strokeWidth={1.9} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12.5, color: T3 }}>Balance</div>
+            <div style={{ fontSize: 12.5, color: T3 }}>Card funding wallet</div>
             {balance === null && !error ? <Skeleton w={90} h={24} r={8} style={{ marginTop: 3 }} /> : <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{balance === null ? 'Unavailable' : money(balance)}</div>}
           </div>
           <button onClick={() => setOpen('fund')} className="nan-home-hit" style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: '#0B0D12', color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>Add money</button>
@@ -211,7 +210,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       </div>
 
       {/* Recent card payments */}
-      <SectionTitle action={card && list.length > 0 ? <button onClick={() => setOpen('history')} style={{ border: 'none', background: 'none', padding: 0, color: 'var(--nan-blue)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer' }}>Show all</button> : undefined}>Recent card transactions</SectionTitle>
+      <SectionTitle action={card && list.length > 0 ? <button onClick={() => setOpen('history')} style={{ border: 'none', background: 'none', padding: 0, color: 'var(--nan-blue)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer' }}>Show all</button> : undefined} />
       {!card ? (
         <div style={{ padding: '22px 16px', borderRadius: 22, background: 'var(--nan-surface)', textAlign: 'center', fontSize: 13.5, color: T3 }}>{loading ? 'Loading…' : 'Add a card to see what you spend.'}</div>
       ) : recent === null ? (

@@ -37,7 +37,6 @@ const cardLook = (dark: boolean, bdr: string): React.CSSProperties => ({
   borderRadius: 20,
 })
 const fieldFill = (dark: boolean, surf2: string) => (dark ? surf2 : 'rgba(11,79,224,0.06)')
-const HERO_BG = 'radial-gradient(110% 80% at 85% -10%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%), linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)'
 
 function RoundBack({ onClick, bg, border, color }: { onClick: () => void; bg: string; border: string; color: string }) {
   return (
@@ -622,31 +621,31 @@ export function InvoicePage() {
   )
   return (
     <div style={{ background: pageBg, margin: '-12px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
-      <div style={{ padding: '10px 16px clamp(32px, 4.4dvh, 40px)', color: '#fff', background: HERO_BG }}>
+      <div style={{ padding: '10px 16px 6px', color: 'var(--nan-text)', background: 'transparent' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <RoundBack onClick={goBackFromInvoices} bg="rgba(255,255,255,0.2)" border="none" color="#fff" />
+          <RoundBack onClick={goBackFromInvoices} bg="var(--nan-surface)" border="none" color="var(--nan-text)" />
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', color: '#fff' }}>Invoices &amp; Requests</h1>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Get paid with a link</div>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Invoices &amp; Requests</h1>
+            <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 2 }}>Get paid with a link</div>
           </div>
         </div>
         <div style={{ marginTop: 20, textAlign: 'center' }}>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.82)' }}>Waiting to be paid</div>
+          <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Waiting to be paid</div>
           <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
             <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{fmt0(outstanding)}</span>
-            <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>USDC</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>USDC</span>
           </div>
           {invoices.length > 0 && (
-            <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap', fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>
-              <span><b style={{ color: '#fff' }}>{stats.unpaid}</b> unpaid</span>
-              <span><b style={{ color: '#fff' }}>{stats.overdue}</b> overdue</span>
-              <span><b style={{ color: '#fff' }}>{fmt0(stats.revenue)}</b> collected</span>
+            <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap', fontSize: 13, color: 'var(--nan-text2)' }}>
+              <span><b style={{ color: 'var(--nan-text)' }}>{stats.unpaid}</b> unpaid</span>
+              <span><b style={{ color: 'var(--nan-text)' }}>{stats.overdue}</b> overdue</span>
+              <span><b style={{ color: 'var(--nan-text)' }}>{fmt0(stats.revenue)}</b> collected</span>
             </div>
           )}
         </div>
       </div>
 
-      <div style={{ position: 'relative', marginTop: -24, padding: 'clamp(16px, 2.4dvh, 22px) 16px 96px', background: pageBg, borderRadius: '28px 28px 0 0' }}>
+      <div style={{ position: 'relative', padding: 'clamp(16px, 2.4dvh, 22px) 16px 96px', background: pageBg }}>
       <div style={{ display: 'flex', gap: 10, marginBottom: 'clamp(14px, 2dvh, 20px)' }}>
         {action(Zap, 'Quick request', 'Amount and a note', startQuick)}
         {action(FileText, 'Full invoice', 'Items, tax, PDF', startFull)}

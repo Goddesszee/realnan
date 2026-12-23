@@ -56,20 +56,20 @@ export function AccountsPage() {
   return (
     <div style={{ ...themeVars(C), fontFamily: F, margin: '-12px calc(-1 * max(16px, env(safe-area-inset-left))) 0' }}>
       {/* Header: currency strip, balance, actions */}
-      <div style={{ background: 'radial-gradient(110% 80% at 85% -10%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 60%), linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)', color: '#fff', padding: '14px 16px 26px', borderRadius: '0 0 28px 28px' }}>
+      <div style={{ background: 'transparent', color: 'var(--nan-text)', padding: '14px 16px 8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 }}>
-          <button onClick={goBack} aria-label="Back" style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: 'rgba(255,255,255,0.14)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><ArrowLeft size={18} /></button>
+          <button onClick={goBack} aria-label="Back" style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: 'var(--nan-surface)', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}><ArrowLeft size={18} /></button>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: 18, overflowX: 'auto', scrollbarWidth: 'none' }}>
             {accts.map((a, i) => (
-              <button key={a.code} onClick={() => setSel(i)} aria-pressed={sel === i} style={{ border: 'none', background: 'transparent', color: '#fff', opacity: sel === i ? 1 : 0.55, fontFamily: F, fontSize: sel === i ? 17 : 14, fontWeight: sel === i ? 600 : 500, whiteSpace: 'nowrap', cursor: 'pointer', padding: 0 }}>{formatBalance(a.code, a.balance)}</button>
+              <button key={a.code} onClick={() => setSel(i)} aria-pressed={sel === i} style={{ border: 'none', background: 'transparent', color: 'var(--nan-text)', opacity: sel === i ? 1 : 0.55, fontFamily: F, fontSize: sel === i ? 17 : 14, fontWeight: sel === i ? 600 : 500, whiteSpace: 'nowrap', cursor: 'pointer', padding: 0 }}>{formatBalance(a.code, a.balance)}</button>
             ))}
             {accts.length === 0 && <span style={{ fontSize: 15, opacity: 0.8 }}>Accounts</span>}
           </div>
           <span style={{ width: 36, flexShrink: 0 }} />
         </div>
-        {accts.length > 1 && <div style={{ display: 'flex', justifyContent: 'center', gap: 5, marginTop: 8 }}>{accts.map((a, i) => <span key={a.code} style={{ width: i === sel ? 14 : 5, height: 5, borderRadius: 3, background: '#fff', opacity: i === sel ? 1 : 0.4 }} />)}</div>}
+        {accts.length > 1 && <div style={{ display: 'flex', justifyContent: 'center', gap: 5, marginTop: 8 }}>{accts.map((a, i) => <span key={a.code} style={{ width: i === sel ? 14 : 5, height: 5, borderRadius: 3, background: 'var(--nan-text)', opacity: i === sel ? 1 : 0.4 }} />)}</div>}
 
-        <button onClick={() => setOpen('all')} disabled={state !== 'ready'} aria-label="Open all accounts" style={{ width: '100%', border: 'none', background: 'transparent', color: '#fff', cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '34px 0 8px', position: 'relative' }}>
+        <button onClick={() => setOpen('all')} disabled={state !== 'ready'} aria-label="Open all accounts" style={{ width: '100%', border: 'none', background: 'transparent', color: 'var(--nan-text)', cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '34px 0 8px', position: 'relative' }}>
           <span style={{ textAlign: 'center' }}>
             <span style={{ display: 'block', fontSize: 46, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.05 }}>
               {cur ? (cur.balance === undefined ? cur.code : <><span style={{ fontSize: 24, fontWeight: 500, marginRight: 8 }}>{cur.code}</span>{cur.balance.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</>) : <span style={{ fontSize: 24, fontWeight: 500 }}>No accounts yet</span>}
@@ -81,8 +81,8 @@ export function AccountsPage() {
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: 70, marginTop: 28 }}>
           {([['Fund', Plus, 'fund'], ['All accounts', LayoutList, 'all']] as const).map(([label, Icon, to]) => (
-            <button key={label} onClick={() => setOpen(to)} disabled={state !== 'ready' || (to === 'fund' && !cur)} style={{ border: 'none', background: 'transparent', color: '#fff', fontFamily: F, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, opacity: state !== 'ready' || (to === 'fund' && !cur) ? 0.5 : 1 }}>
-              <span style={{ width: 62, height: 62, borderRadius: 31, background: 'linear-gradient(145deg, #2D8CFF, #0B4FE0)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={26} /></span>
+            <button key={label} onClick={() => setOpen(to)} disabled={state !== 'ready' || (to === 'fund' && !cur)} style={{ border: 'none', background: 'transparent', color: 'var(--nan-text)', fontFamily: F, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, opacity: state !== 'ready' || (to === 'fund' && !cur) ? 0.5 : 1 }}>
+              <span style={{ width: 62, height: 62, borderRadius: 31, background: 'linear-gradient(145deg, #2D8CFF, #0B4FE0)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}><Icon size={26} /></span>
               <span style={{ fontSize: 15, opacity: 0.85 }}>{label}</span>
             </button>
           ))}
