@@ -1,6 +1,6 @@
 import type { ElementType } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, AtSign, ChevronRight, Eye, EyeOff, Plus, Send, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, ChevronRight, Eye, EyeOff, Gift, Plus, Send, SlidersHorizontal } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM, cardBox } from './shared'
@@ -37,6 +37,8 @@ interface Props {
   onAddName: () => void
   onScan: () => void
   onMyCode: () => void
+  /** Opens the referral rewards sheet. */
+  onReferrals: () => void
   onSeeAll: () => void
   onSelectTx: (i: ActivityItem) => void
   /** Currency strip above the balance: the wallet first, then every bank account currency. */
@@ -149,14 +151,14 @@ export function HomeCalm(p: Props) {
       {p.nanHandle ? (
         <PayLinkCard C={C} nanHandle={p.nanHandle} onGetName={() => p.go('nan-name')} />
       ) : (
-        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your Nαn name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: 'clamp(8px, 1.2dvh, 12px) 10px clamp(8px, 1.2dvh, 12px) 14px', marginTop: 0, background: 'linear-gradient(120deg, #0B4FE0 0%, #4C9AFF 100%)', border: 'none', boxShadow: '0 6px 18px rgba(11,79,224,0.28)' }}>
-          <span style={{ width: 32, height: 32, borderRadius: 10, flexShrink: 0, background: C.surf, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={18} strokeWidth={2.2} /></span>
+        <button onClick={() => p.go('nan-name')} className="nan-home-hit" aria-label="Claim your Nαn name" style={{ ...card, width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 12px 12px 14px', marginTop: 0 }}>
+          <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, background: C.isDark ? 'rgba(76,154,255,0.16)' : '#E8EFFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={22} strokeWidth={2.2} /></span>
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, color: '#fff' }}>Claim your Nαn name</span>
-            <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(255,255,255,0.85)', marginTop: 1 }}>Your own pay link, like @you</span>
+            <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: C.text }}>Claim your Nαn name</span>
+            <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 2 }}>Get a pay link like @you</span>
           </span>
-          <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2, height: 30, padding: '0 8px 0 12px', borderRadius: 15, background: '#0B0F1A', color: '#fff', fontSize: 13, fontWeight: 700 }}>
-            Claim <ChevronRight size={14} />
+          <span aria-hidden style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2, height: 36, padding: '0 10px 0 16px', borderRadius: 18, background: C.blue, color: '#fff', fontSize: 14, fontWeight: 700 }}>
+            Claim <ChevronRight size={16} />
           </span>
         </button>
       )}
@@ -170,6 +172,26 @@ export function HomeCalm(p: Props) {
       <div style={{ marginTop: 'clamp(4px, 1dvh, 10px)' }}>
         <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} received={p.received} spent={p.spent} netText={p.netText} />
       </div>
+
+      {/* Refer and earn */}
+      <section aria-label="Refer and earn" style={{ position: 'relative', overflow: 'hidden', marginTop: 'clamp(8px, 1.4dvh, 14px)', borderRadius: 22, padding: '18px 16px', background: 'linear-gradient(135deg, #0B2A8A 0%, #0839B5 55%, #0B4FE0 100%)', color: '#fff', boxShadow: '0 8px 22px rgba(8,57,181,0.28)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em' }}>
+              <Gift size={20} color="#FFC83D" aria-hidden /> Refer &amp; Earn
+            </div>
+            <div style={{ margin: '8px 0 14px', fontSize: 13.5, lineHeight: 1.45, color: 'rgba(255,255,255,0.86)' }}>
+              Share your referral link with friends and earn USDC when they join.
+            </div>
+            <button onClick={p.onReferrals} className="nan-home-hit" style={{ minHeight: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: '#fff', color: '#0839B5', fontFamily: F, fontSize: 14, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              View referrals <ArrowRight size={16} />
+            </button>
+          </div>
+          <span aria-hidden style={{ width: 76, height: 76, borderRadius: 38, flexShrink: 0, background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Gift size={36} strokeWidth={1.7} />
+          </span>
+        </div>
+      </section>
 
       </div>
     </div>
