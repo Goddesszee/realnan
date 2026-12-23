@@ -8,7 +8,7 @@ import { ArrowLeft, Fingerprint, Loader } from 'lucide-react'
 import { AuthError, passkeyAuth, signWithNonce } from '../lib/auth-client'
 import { authFromUser } from '../lib/session-restore'
 import { useAppStore } from '../store/appStore'
-import { getClientKey, clientKeyProblem, explainPasskeyError } from '../lib/circle-session'
+import { getClientKey, clientKeyProblem, explainPasskeyError, passkeyErrorKind } from '../lib/circle-session'
 import { createPasskey, loginWithPasskey, signWithPasskeyWallet } from './CirclePasskeyLogin'
 import { AuthHeading, F, TEXT2, TEXT3, btnPrimary, btnSecondary, textLink } from './auth/AuthFrame'
 import { GoogleAccountLogin } from './GoogleAccountLogin'
@@ -38,9 +38,11 @@ export function PasskeyAccountLogin({ onBack }: Props) {
     setBusy(true); setError('')
     try { await fn() } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
+      const kind = passkeyErrorKind(e)
       if (e instanceof AuthError) setError(e.message)
-      else if (/NotAllowed|cancel/i.test(msg)) setError('The passkey prompt was cancelled. Try again.')
-      else if (/SecurityError|domain|origin|relying party|rpid/i.test(msg)) setError('This site is not allowed to make passkeys yet: set the Passkey Domain in Circle Console to nanarc.xyz.')
+      else if (kind === 'cancelled') setError('The passkey prompt was cancelled. Try again.')
+      else if (kind === 'domain') setError('This site is not allowed to make passkeys yet: set the Passkey Domain in Circle Console to nanarc.xyz.')
+      else if (kind === 'exists') setError('This device already has a passkey for Nαn. Tap "Continue with passkey" to sign in.')
       else setError(explainPasskeyError(msg).slice(0, 320) || 'Passkey did not work. Please try again.')
     } finally { setBusy(false) }
   }
@@ -55,9 +57,10 @@ export function PasskeyAccountLogin({ onBack }: Props) {
     const key = keyOrThrow()
     let address: string
     try { address = await loginWithPasskey({ clientKey: key }) } catch (e) {
-      if (/NotAllowed|cancel/i.test(e instanceof Error ? e.message : String(e))) throw e
+      // Browsers report "no passkey here" and "you closed the prompt" with the same error, so both lead to the create option.
+      if (passkeyErrorKind(e) === 'domain') throw e
       setCanCreate(true)
-      setError('No passkey found on this device.')
+      setError(passkeyErrorKind(e) === 'cancelled' ? 'No passkey was chosen. Try again, or create a new passkey account.' : 'No passkey found on this device.')
       return
     }
     try {

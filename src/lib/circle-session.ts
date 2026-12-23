@@ -84,6 +84,21 @@ export function clientKeyProblem(key: string | undefined): string | undefined {
   return undefined
 }
 
+/**
+ * What a passkey failure means. The browser throws a DOMException whose NAME says what happened (NotAllowedError,
+ * SecurityError, InvalidStateError); its message is plain English ("The operation either timed out or was not allowed")
+ * and never contains that name, so matching the message alone misses the common cancel case.
+ */
+export function passkeyErrorKind(e: unknown): 'cancelled' | 'domain' | 'exists' | 'other' {
+  const err = e as { name?: string; message?: string } | undefined
+  const name = err?.name ?? ''
+  const msg = err?.message ?? (typeof e === 'string' ? e : '')
+  if (name === 'NotAllowedError' || /NotAllowed|not allowed|timed out|cancel/i.test(msg)) return 'cancelled'
+  if (name === 'SecurityError' || /SecurityError|relying party|rpid|domain|origin/i.test(msg)) return 'domain'
+  if (name === 'InvalidStateError' || /InvalidStateError/i.test(msg)) return 'exists'
+  return 'other'
+}
+
 /** Turns Circle's terse RPC failures into something the developer/user can act on. */
 export function explainPasskeyError(msg: string): string {
   const host = typeof window !== 'undefined' ? window.location.hostname : ''

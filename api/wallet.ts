@@ -30,7 +30,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { initiateUserControlledWalletsClient, Blockchain } from '@circle-fin/user-controlled-wallets'
 import { circleKeyInfo, requireCircleKey } from './_circle-key.js'
 import { AppKit } from '@circle-fin/app-kit'
-import { sameOrigin } from './_auth-core.js'
+import { clientIp, rateLimit, sameOrigin } from './_auth-core.js'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -164,6 +164,12 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
   if (action === 'device-token') {
     const { deviceId } = body
     if (!deviceId) return err(res, 400, 'deviceId required')
+    // This route needs no sign-in (it runs before one exists), so it is rate-limited per address to protect the Circle quota.
+    try {
+      const { getRedis } = await import('./_redis.js')
+      const kv = getRedis()
+      if (kv && !(await rateLimit(kv, 'devtoken', clientIp(req), 40, 600))) return res.status(429).json({ error: 'Too many tries. Please wait a few minutes.' })
+    } catch { /* Redis unavailable: allow, like the email code limit below */ }
     try {
       const client = ucwClient()
       const response = await client.createDeviceTokenForSocialLogin({ deviceId })

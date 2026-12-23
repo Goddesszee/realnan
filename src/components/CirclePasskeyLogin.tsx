@@ -18,6 +18,7 @@ import {
 import type { BundlerClient } from 'viem/account-abstraction'
 import { ArrowLeft, Fingerprint, LogIn } from 'lucide-react'
 import { getClientKey, clientKeyProblem, explainPasskeyError } from '../lib/circle-session'
+import { useAppStore } from '../store/appStore'
 
 const F       = "'DM Sans', -apple-system, sans-serif"
 const BLUE    = 'var(--nan-blue)'
@@ -47,6 +48,18 @@ interface PasskeyClientCache {
   credentialId: string // invalidate if credential rotates
 }
 let _passkeyClientCache: PasskeyClientCache | null = null
+
+/**
+ * The passkey stored on this device can belong to a different Nαn account than the one signed in now (several passkey
+ * accounts can share a device). Before anything is signed or sent, make sure the passkey's wallet is the signed-in wallet.
+ */
+function assertSignedInWallet(address: string): void {
+  const auth = useAppStore.getState().auth
+  const expected = (auth?.circleWalletAddress ?? auth?.walletAddress ?? '').toLowerCase()
+  if (auth?.isPasskeyUser && expected && expected !== address.toLowerCase()) {
+    throw new Error('The passkey on this device belongs to a different wallet than the one you are signed in to. Sign out, then sign in with the passkey for this account.')
+  }
+}
 
 function getStoredCredential(): P256Credential | null {
   try {
@@ -275,6 +288,8 @@ export async function getPasskeyAdapter({
     _passkeyClientCache = { account, bundlerClient, clientKey, credentialId }
   }
 
+  assertSignedInWallet(account.address)
+
   // Step 3: Circle's EIP1193Provider wrapping bundlerClient + readClient.
   // Important: EIP1193Provider.request() returns a full JSON-RPC envelope
   // { jsonrpc, id, result } rather than a bare result value. The viem-based
@@ -338,6 +353,7 @@ export async function sendFromPasskeyWallet({
     client: publicClient,
     owner: toWebAuthnAccount({ credential }),
   })
+  assertSignedInWallet(account.address)
   // Bind account to bundlerClient so it is always available for signing
   const bundlerClient = createBundlerClient({ account, chain: arc, transport: modularTransport })
   // Use the Arc USDC address directly — ContractAddress.ArcTestnet_USDC is testnet-only in the SDK
@@ -425,6 +441,7 @@ export async function registerPasskeyRecovery({ clientKey }: { clientKey: string
   const modularTransport = toModularTransport(`${CIRCLE_MODULAR_URL}/arc`, clientKey)
   const publicClient = createPublicClient({ chain: arc, transport: modularTransport })
   const account = await toCircleSmartAccount({ client: publicClient, owner: toWebAuthnAccount({ credential }) })
+  assertSignedInWallet(account.address)
   const recoveryClient = createBundlerClient({ account, chain: arc, transport: modularTransport }).extend(recoveryActions)
   const mnemonic = generateMnemonic(english)
   const recoveryAddress = mnemonicToAccount(mnemonic).address
