@@ -3,6 +3,7 @@
  * Shows claimable balance, a Claim button, and balloon confetti on success.
  */
 import { useState, useEffect } from 'react'
+import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import { ArrowLeft, CheckCircle2, Share2, Copy, Check as CheckIcon, AtSign } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAccount } from 'wagmi'
@@ -98,6 +99,7 @@ interface RewardsData {
 }
 
 export function RewardsSheet({ onClose }: { onClose: () => void }) {
+  useCloseOnNav(onClose)
   const C = useNanTheme()
   const { address: wagmiAddress } = useAccount()
   const { auth, nanHandle, setActiveView } = useAppStore()

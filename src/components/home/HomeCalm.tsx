@@ -65,9 +65,10 @@ interface Props {
 const BLACK = '#0B0D12'
 
 /** A black pill on the white sheet: icon and label side by side. */
-function Pill({ Icon, label, onClick }: { Icon: ElementType; label: string; onClick: () => void }) {
+function Pill({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
+  // Black on the white sheet; on the dark sheet black would vanish, so it flips to a light pill.
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: 'none', background: BLACK, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '0 6px', fontFamily: F, fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap' }}>
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: 'none', background: C.isDark ? '#F2F4F8' : BLACK, color: C.isDark ? BLACK : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '0 6px', fontFamily: F, fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap' }}>
       <Icon size={17} strokeWidth={1.8} /> {label}
     </button>
   )
@@ -122,13 +123,13 @@ export function HomeCalm(p: Props) {
       <div style={{ position: 'relative', flex: 1, marginTop: -26, background: sheet, borderRadius: '30px 30px 0 0', padding: '18px 16px 16px' }}>
         {!p.hideActions && (
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
-            <Pill Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
-            <Pill Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
-            <Pill Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />
+            <Pill C={C} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
+            <Pill C={C} Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
+            <Pill C={C} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />
           </div>
         )}
         {p.hideActions && p.bankAction && (
-          <button onClick={p.bankAction.onClick} className="nan-home-hit" style={{ width: '100%', height: 44, borderRadius: 22, border: 'none', background: BLACK, color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500 }}>{p.bankAction.label}</button>
+          <button onClick={p.bankAction.onClick} className="nan-home-hit" style={{ width: '100%', height: 44, borderRadius: 22, border: 'none', background: C.isDark ? '#F2F4F8' : BLACK, color: C.isDark ? BLACK : '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500 }}>{p.bankAction.label}</button>
         )}
 
         <div role="group" aria-label="Shortcuts" style={{ marginTop: 16, display: 'flex', gap: 8 }}>

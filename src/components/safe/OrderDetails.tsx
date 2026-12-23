@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import { ArrowLeft, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import type { NanTheme } from '../../hooks/useNanTheme'
@@ -24,6 +25,7 @@ interface Props {
 
 /** One order in full: amounts, the escrow timeline built from the chain, who is involved, and the rules. */
 export function OrderDetails({ C, order, note, role, status, onClose, notices, actions, party }: Props) {
+  useCloseOnNav(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)

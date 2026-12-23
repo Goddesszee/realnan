@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import { Download, Search } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
@@ -18,6 +19,7 @@ function dayLabel(d: Date): string {
 
 /** Full-screen transactions list, opened from "See all" in the balance card. */
 export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: NanTheme; items: ActivityItem[]; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string }) {
+  useCloseOnNav(onClose)
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ActivityItem | null>(null)
@@ -77,7 +79,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
               const active = filter === f.key
               return (
                 <button key={f.key} role="tab" aria-selected={active} onClick={() => setFilter(f.key)} className="nan-home-hit"
-                  style={{ flexShrink: 0, height: 30, minHeight: 30, padding: '0 14px', borderRadius: 15, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 500, background: active ? '#0B0D12' : (C.isDark ? C.surf2 : '#F5F6F8'), color: active ? '#fff' : C.t2 }}>
+                  style={{ flexShrink: 0, height: 30, minHeight: 30, padding: '0 14px', borderRadius: 15, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 500, background: active ? (C.isDark ? '#F2F4F8' : '#0B0D12') : (C.isDark ? C.surf2 : '#F5F6F8'), color: active ? (C.isDark ? '#0B0D12' : '#fff') : C.t2 }}>
                   {f.label}
                 </button>
               )

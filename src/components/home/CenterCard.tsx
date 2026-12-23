@@ -82,7 +82,7 @@ export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClo
       </div>
       {error && <div role="alert" style={{ marginTop: 8, fontSize: 12.5, color: '#DC4652' }}>{error}</div>}
       <button onClick={() => void next()} disabled={!value.trim() || busy} className="nan-home-hit"
-        style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: '#0B0D12', color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: !value.trim() || busy ? 0.45 : 1 }}>
+        style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: C.isDark ? '#F2F4F8' : '#0B0D12', color: C.isDark ? '#0B0D12' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: !value.trim() || busy ? 0.45 : 1 }}>
         {busy ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Continue <ArrowRight size={17} /></>}
       </button>
 
@@ -121,7 +121,7 @@ export function ReceiveCryptoCard({ C, address, onClose }: { C: NanTheme; addres
           </div>
           <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Wallet address</div>
           <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 18, padding: '12px 14px', fontFamily: "'JetBrains Mono', 'SF Mono', Menlo, monospace", fontSize: 12.5, lineHeight: 1.55, color: C.text, overflowWrap: 'anywhere' }}>{address}</div>
-          <button onClick={copy} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: copied ? C.green : '#0B0D12', color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <button onClick={copy} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: copied ? C.green : C.isDark ? '#F2F4F8' : '#0B0D12', color: copied ? '#fff' : C.isDark ? '#0B0D12' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             {copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Copied' : 'Copy address'}
           </button>
           <p style={{ margin: '14px 2px 0', fontSize: 12.5, lineHeight: 1.5, color: C.t3 }}>Send only USDC or EURC on the Arc network to this address. Funds sent on another network will not arrive.</p>

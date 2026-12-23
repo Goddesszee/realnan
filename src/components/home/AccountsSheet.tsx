@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F } from './shared'
 import { OverlayHeader } from '../ui/PageShell'
@@ -18,6 +19,7 @@ interface Props {
  * Goes back on the arrow or Escape, and returns focus to what opened it.
  */
 export function AccountsSheet({ C, title, onClose, children, flush }: Props) {
+  useCloseOnNav(onClose)
   const backRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose }, [onClose])

@@ -3,10 +3,11 @@
  * and help. Anything already on Home or in the bottom bar is left out on purpose.
  */
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, ArrowRight, AtSign, BadgeCheck, Camera, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, ArrowRight, AtSign, BadgeCheck, Camera, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { useGoBack } from '../../hooks/useGoBack'
 import { useNanName } from '../../hooks/useNanName'
 import { useIdentityStatus } from '../../hooks/useIdentityStatus'
 import { pushProfile } from '../../lib/profile-sync'
@@ -24,6 +25,7 @@ type RowOpts = { key: string; icon: React.ReactElement<{ size?: number; color?: 
 
 export function ProfilePage() {
   const C = useNanTheme()
+  const goBack = useGoBack('profile')
   const { address } = useAccount()
   const { disconnect } = useDisconnect()
   const { auth, profile, setProfile, setActiveView, theme, setTheme, nanHandle, setNanHandle, logout } = useAppStore()
@@ -145,7 +147,11 @@ export function ProfilePage() {
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 24 }}>
       {/* Who you are: photo, name and your Nαn name */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '4px 2px 14px', marginBottom: 4, borderBottom: `1px solid ${C.bdr}`, fontFamily: F }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 2px 12px', marginBottom: 2, borderBottom: `1px solid ${C.bdr}`, fontFamily: F }}>
+        <button onClick={goBack} aria-label="Back"
+          style={{ width: 40, height: 40, minHeight: 0, minWidth: 0, borderRadius: 20, flexShrink: 0, padding: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+          <ArrowLeft size={18} />
+        </button>
         <div style={{ position: 'relative', flexShrink: 0 }}>
           {profile.avatarUrl ? (
             <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
@@ -157,7 +163,7 @@ export function ProfilePage() {
           )}
           <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
           <button onClick={() => fileInputRef.current?.click()} disabled={avatarUploading} aria-label="Change photo"
-            style={{ position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `1.5px solid ${C.bg}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+            style={{ position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, minWidth: 0, minHeight: 0, lineHeight: 0, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `1.5px solid ${C.bg}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <Camera size={8} color="#fff" />
           </button>
         </div>
@@ -167,7 +173,7 @@ export function ProfilePage() {
           {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
         </div>
         <button onClick={() => setActiveView('settings')} aria-label="Settings"
-          style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, padding: 0, background: circle, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+          style={{ width: 40, height: 40, minHeight: 0, minWidth: 0, borderRadius: 20, flexShrink: 0, padding: 0, background: circle, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
           <Settings size={20} color={C.blue} />
         </button>
       </div>

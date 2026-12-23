@@ -6,6 +6,7 @@
  * confirmed / pending / unavailable status, and quick actions.
  */
 import React, { useState } from 'react'
+import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import {
   ArrowLeft, ExternalLink,
   CheckCircle2, Clock, AlertCircle,
@@ -98,6 +99,7 @@ export function TokenNetworkSheet({
   gatewayAvailable: _gatewayAvailable, gatewayPending: _gatewayPending,
   hidden, onClose,
 }: Props) {
+  useCloseOnNav(onClose)
   const C = useNanTheme()
 
   const color = TOKEN_COLOR[symbol] ?? '#2775CA'

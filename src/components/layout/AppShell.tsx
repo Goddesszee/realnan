@@ -23,6 +23,7 @@ import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 import { RewardsSheet } from '../pages/RewardsSheet'
+import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
 
 const F = "'DM Sans',-apple-system,sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
@@ -791,7 +792,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {activeView === 'agent' ? children : <div key={activeView} className="nan-view-in" style={{ display: 'contents' }}>{children}</div>}
       </main>
 
-      {/* Mobile bottom nav: four items. The current one is dark, the rest grey. */}
+      {/* Mobile bottom nav: five items, all the same icon size and line weight. The current one is brand blue, the rest grey. */}
       <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{
         flexShrink: 0, zIndex: 100, background: C.surf, borderTop: `1px solid ${C.bdr}`,
       }}>
@@ -805,7 +806,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ].map(({ id, label, Icon, active, onClick }) => (
             <button
               key={id}
-              onClick={onClick}
+              onClick={() => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); onClick() }}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
               className="nan-home-hit"
@@ -813,10 +814,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 flex: 1, minWidth: 0, height: 58, minHeight: 0, padding: 0,
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
                 border: 'none', background: 'transparent', fontFamily: F,
-                color: active ? C.text : C.t3,
+                color: active ? C.blue : C.t3,
               }}
             >
-              <Icon size={24} strokeWidth={active ? 2.3 : 1.8} aria-hidden="true" />
+              <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
               <span style={{ fontSize: 12, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
             </button>
           ))}

@@ -40,7 +40,6 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const [hasPin, setHasPin] = useState(false)
   const [error, setError] = useState('')
   /** What was tried when no card was found, so a missing card can be traced. */
-  const [note, setNote] = useState('')
   /** The registered name, for the card face. */
   const [holder, setHolder] = useState('')
   /** Cards need the person's own identity check first. */
@@ -58,7 +57,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const load = useCallback(async (): Promise<VirtualCard[]> => {
     const readBalance = (left: number): void => { callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => { if (left > 0) setTimeout(() => readBalance(left - 1), 2500); else setBalance(null) }) }
     readBalance(1)
-    try { const r = await callCustomer<{ cards?: VirtualCard[]; note?: string; holder?: string; pinMode?: CardPinMode; hasPin?: boolean }>(address, 'cards'); const l = r.cards ?? []; setNote(l.length ? '' : r.note ?? ''); setHolder(r.holder ?? ''); setPinMode(r.pinMode === 'owner' ? 'owner' : 'none'); setHasPin(r.hasPin === true); setCards(l); setError(''); setNeedsVerify(false); return l } catch (e) {
+    try { const r = await callCustomer<{ cards?: VirtualCard[]; note?: string; holder?: string; pinMode?: CardPinMode; hasPin?: boolean }>(address, 'cards'); const l = r.cards ?? []; setHolder(r.holder ?? ''); setPinMode(r.pinMode === 'owner' ? 'owner' : 'none'); setHasPin(r.hasPin === true); setCards(l); setError(''); setNeedsVerify(false); return l } catch (e) {
       setCards([])
       if (e instanceof CustomerError && e.code === 'kyc_required') { setNeedsVerify(true); setError('') } else setError(errText(e))
       return []
@@ -124,7 +123,6 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           <button onClick={() => { setError(''); void load() }} className="nan-home-hit" style={{ margin: '-6px 0 14px', height: 36, padding: '0 16px', borderRadius: 18, border: '1px solid var(--nan-bdr2)', background: 'transparent', color: TEXT, fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer' }}>Try again</button>
         </div>
       )}
-      {!error && !needsVerify && cards !== null && cards.length === 0 && note && <div style={{ fontSize: 11, color: T3, textAlign: 'center', margin: '0 0 8px', wordBreak: 'break-word' }}>{note}</div>}
       {needsVerify && (
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Verify your identity to get a card</div>
@@ -148,7 +146,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
             <div style={{ textAlign: 'center', margin: '16px auto 4px', maxWidth: 300 }}>
               <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>No card yet</div>
               <div style={{ fontSize: 13.5, color: T2, marginTop: 4, lineHeight: 1.5 }}>Create a virtual card to pay online in dollars.</div>
-              <button onClick={newCard} className="nan-home-hit" style={{ marginTop: 14, height: 46, padding: '0 22px', borderRadius: 23, border: 'none', background: '#0B0D12', color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>Create your first card</button>
+              <button onClick={newCard} className="nan-home-hit" style={{ marginTop: 14, height: 46, padding: '0 22px', borderRadius: 23, border: 'none', background: 'var(--nan-solid-bg, #0B0D12)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>Create your first card</button>
               <div><button onClick={() => setOpen('link')} style={{ marginTop: 10, background: 'none', border: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 500, fontSize: 13.5, cursor: 'pointer', fontFamily: F }}>Add a card you already have</button></div>
             </div>
           )}
@@ -204,7 +202,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
             <div style={{ fontSize: 12.5, color: T3 }}>Card funding wallet</div>
             {balance === null && !error ? <Skeleton w={90} h={24} r={8} style={{ marginTop: 3 }} /> : <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{balance === null ? 'Unavailable' : money(balance)}</div>}
           </div>
-          <button onClick={() => setOpen('fund')} className="nan-home-hit" style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: '#0B0D12', color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>Add money</button>
+          <button onClick={() => setOpen('fund')} className="nan-home-hit" style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: 'var(--nan-solid-bg, #0B0D12)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>Add money</button>
         </div>
         <div style={{ marginTop: 12, fontSize: 12.5, lineHeight: 1.45, color: T3 }}>{fundSub}</div>
       </div>

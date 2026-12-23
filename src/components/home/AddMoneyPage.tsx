@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useCloseOnNav } from '../../hooks/useCloseOnNav'
 import { X } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F } from './shared'
@@ -6,6 +7,7 @@ import { OverlayHeader } from '../ui/PageShell'
 
 /** Full-screen page, laid out like the Send screen: close button, title with a step line, then the content. */
 export function AddMoneyPage({ C, onClose, children, title = 'Add money', subtitle = 'Choose how to add funds' }: { C: NanTheme; onClose: () => void; children: ReactNode; title?: string; subtitle?: string }) {
+  useCloseOnNav(onClose)
   const closeRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
