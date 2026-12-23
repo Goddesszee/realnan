@@ -5,7 +5,7 @@
 import { useAppStore, type PaywellAuth } from '../store/appStore'
 import { circleSignIn, getSession, type AuthUser } from './auth-client'
 
-type Restored = 'signed-in' | 'signed-out' | 'unknown'
+type Restored = 'signed-in' | 'needs-wallet' | 'signed-out' | 'unknown'
 
 /** Fields every sign-in method shares once the server has accepted it. */
 export function authFromUser(user: AuthUser, method: string, prev: PaywellAuth | null): PaywellAuth {
@@ -23,7 +23,8 @@ export function authFromUser(user: AuthUser, method: string, prev: PaywellAuth |
     sessionToken: user.uid,
     walletAddress,
     walletId: prev?.walletId ?? walletAddress,
-    ...(method === 'passkey' ? { isPasskeyUser: true } : {}),
+    // A passkey account stays a passkey account when it is opened with Google on another device.
+    ...(method === 'passkey' || (user.methods.includes('passkey') && !prev?.circleWalletAddress) ? { isPasskeyUser: true } : {}),
   }
 }
 
@@ -47,6 +48,8 @@ export async function restoreSession(): Promise<Restored> {
   if (s.circle) void useAppStore.getState().refreshCircleToken()
   // Rewrites the saved state so any token an older version left in localStorage is gone.
   useAppStore.setState({})
+  // A Google account whose wallet step never finished: it is signed in but has nowhere to hold money yet.
+  if (!s.circle && s.user.wallets.length === 0) return 'needs-wallet'
   return 'signed-in'
 }
 

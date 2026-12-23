@@ -7,6 +7,7 @@ import { CircleEmailLogin } from '../CircleEmailLogin'
 import { CircleGoogleLogin } from '../CircleGoogleLogin'
 import { GoogleAccountLogin } from '../GoogleAccountLogin'
 import { PasskeyAccountLogin } from '../PasskeyAccountLogin'
+import { Wordmark } from '../Wordmark'
 import { AuthFrame, AuthHeading, btnPrimary, btnSecondary, textLink, F, TEXT2, TEXT3 } from '../auth/AuthFrame'
 import { AuthError, prefersPasskey, signWithNonce, walletSignIn, type AuthUser } from '../../lib/auth-client'
 import { authFromUser, restoreSession } from '../../lib/session-restore'
@@ -23,9 +24,16 @@ export function LoginPage() {
   const { setAuth, setActiveView, setShowWelcome } = useAppStore()
   const [mode, setMode] = useState<LoginMode>(() => (returningFromGoogleWallet() ? 'google-wallet' : 'choose'))
   const [more, setMore] = useState(false)
+  const [fromGoogle, setFromGoogle] = useState(false)
   const [walletBusy, setWalletBusy] = useState(false)
   const [walletError, setWalletError] = useState('')
   const signingFor = useRef('')
+  const needsWallet = useAppStore(st => !!st.auth?.uid && !st.auth.walletAddress && !st.auth.circleWalletAddress)
+
+  // Signed in with Google but the wallet step never finished (closed the tab, popup blocked): pick up where it stopped.
+  useEffect(() => {
+    if (needsWallet && mode === 'choose') { setFromGoogle(true); setMode('google-wallet') }
+  }, [needsWallet, mode])
 
   const enter = () => { setShowWelcome(true); setActiveView('home') }
 
@@ -53,14 +61,14 @@ export function LoginPage() {
   const onGoogleSignedIn = (user: AuthUser, hasWallet: boolean) => {
     const prev = useAppStore.getState().auth
     setAuth({ ...authFromUser(user, 'google', prev), email: user.email })
-    if (!hasWallet) { setMode('google-wallet'); return }
+    if (!hasWallet) { setFromGoogle(true); setMode('google-wallet'); return }
     void restoreSession().then(enter)
   }
 
   const wrap = (children: React.ReactNode) => <AuthFrame>{children}</AuthFrame>
 
   if (mode === 'google') return wrap(<GoogleAccountLogin onBack={() => setMode('choose')} onSignedIn={onGoogleSignedIn} />)
-  if (mode === 'google-wallet') return wrap(<CircleGoogleLogin onBack={() => setMode('choose')} onSuccess={enter} />)
+  if (mode === 'google-wallet') return wrap(<CircleGoogleLogin onBack={() => { useAppStore.getState().logout(); setFromGoogle(false); setMode('choose') }} onSuccess={enter} autoStart={fromGoogle} />)
   if (mode === 'passkey') return wrap(<PasskeyAccountLogin onBack={() => setMode('choose')} />)
   if (mode === 'email') return wrap(<CircleEmailLogin onBack={() => setMode('choose')} onSuccess={enter} />)
 
@@ -109,14 +117,14 @@ export function LoginPage() {
   // Google and passkey create accounts; the older ways stay for people who already have a wallet or email login.
   return wrap(
     <div>
-      <AuthHeading accent="NAN" sub="Pay anyone with USDC. Sign in or create your account in seconds.">Welcome to </AuthHeading>
+      <AuthHeading accent={<Wordmark />} sub="Pay anyone with USDC. Sign in or create your account in seconds.">Welcome to </AuthHeading>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {passkeyFirst ? [passkeyBtn(true), googleBtn(false)] : [googleBtn(true), passkeyBtn(false)]}
       </div>
 
       <p style={{ fontSize: 13, color: TEXT3, textAlign: 'center', margin: '16px 0 0', lineHeight: 1.6 }}>
-        Your email is verified and tied to your NAN account.
+        Google verifies your email. A passkey needs no email at all.
       </p>
 
       <div style={{ textAlign: 'center', marginTop: 8 }}>

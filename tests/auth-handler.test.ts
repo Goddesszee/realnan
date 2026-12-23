@@ -123,26 +123,32 @@ test('Google creates the account once; the same email signs in to the same user 
   expect((await call({ action: 'google', credential: idToken('ada@example.com', 'someone-elses-nonce'), nonceId: third.body.nonceId })).code).toBe(401)
 })
 
-test('a passkey account needs a verified email, and one email gets one account', async () => {
+test('a passkey account is created with no email, signs in again, and can still carry a verified email', async () => {
   const acct = privateKeyToAccount(generatePrivateKey())
-  const register = async (proofId?: string) => {
-    const n = await call({ action: 'nonce', purpose: 'passkey', address: acct.address })
-    const signature = await acct.signMessage({ message: String(n.body.message) })
-    return call({ action: 'passkey', mode: 'register', address: acct.address, signature, nonceId: n.body.nonceId, proofId })
+  const signed = async (mode: 'register' | 'login', proofId?: string, who = acct) => {
+    const n = await call({ action: 'nonce', purpose: 'passkey', address: who.address })
+    const signature = await who.signMessage({ message: String(n.body.message) })
+    return call({ action: 'passkey', mode, address: who.address, signature, nonceId: n.body.nonceId, proofId })
   }
-  expect((await register()).code).toBe(401)
-  const sent = await call({ action: 'email-code', email: 'Zed@Example.com' })
-  expect((await call({ action: 'email-verify', email: 'zed@example.com', code: '000000' })).code).toBe(400)
-  const proof = await call({ action: 'email-verify', email: 'zed@example.com', code: String(sent.body.devCode) })
-  const ok = await register(String(proof.body.proofId))
-  expect(ok.code).toBe(200)
-  expect((ok.body.user as { email: string }).email).toBe('zed@example.com')
-  // the proof is single use, and the email cannot start a second account
-  expect((await register(String(proof.body.proofId))).code).toBe(401)
+  // signing in before an account exists is told so, not silently created
+  expect((await signed('login')).code).toBe(404)
+  const made = await signed('register')
+  expect(made.code).toBe(200)
+  expect(made.body.created).toBe(true)
+  expect((made.body.user as { email: string; legacy: boolean }).email).toBe('')
+  expect(made.cookie).toContain('HttpOnly')
+  // the same passkey signs in to the same user id
+  const again = await signed('login')
+  expect(again.code).toBe(200)
+  expect((again.body.user as { uid: string }).uid).toBe((made.body.user as { uid: string }).uid)
+  // a passkey that does give a verified email gets it, and that email cannot start a second account
   const other = privateKeyToAccount(generatePrivateKey())
+  const sent = await call({ action: 'email-code', email: 'Zed@Example.com' })
+  const proof = await call({ action: 'email-verify', email: 'zed@example.com', code: String(sent.body.devCode) })
+  const withEmail = await signed('register', String(proof.body.proofId), other)
+  expect((withEmail.body.user as { email: string }).email).toBe('zed@example.com')
+  const third = privateKeyToAccount(generatePrivateKey())
   const sent2 = await call({ action: 'email-code', email: 'zed@example.com' })
   const proof2 = await call({ action: 'email-verify', email: 'zed@example.com', code: String(sent2.body.devCode) })
-  const n = await call({ action: 'nonce', purpose: 'passkey', address: other.address })
-  const sig = await other.signMessage({ message: String(n.body.message) })
-  expect((await call({ action: 'passkey', mode: 'register', address: other.address, signature: sig, nonceId: n.body.nonceId, proofId: proof2.body.proofId })).code).toBe(409)
+  expect((await signed('register', String(proof2.body.proofId), third)).code).toBe(409)
 })

@@ -1,7 +1,8 @@
 /**
  * api/_auth.ts - NAN sign-in. One route, POST /api/auth { action }, plus GET /api/auth?action=session.
  *
- * Accounts can be created only by Google or a passkey. Each account is one user id tied to one verified email.
+ * Accounts can be created only by Google or a passkey. Each account is one user id; Google sets its verified email at once,
+ * and a passkey account can add one later (Settings > Account security).
  * Wallet and Circle email sign-in still work for wallets already linked to an account (and, while
  * AUTH_ALLOW_LEGACY_SIGNIN is not "off", for people who signed in that way before accounts existed).
  *
@@ -180,34 +181,28 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true, proofId })
     }
 
-    // ── passkey: creates the account on first use (needs a verified email) ──
+    // ── passkey: creates the account on first use. No email is asked; one can be added later (Settings) ──
     if (action === 'passkey') {
       if (!(await rateLimit(kv, 'passkey', ip, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
       const address = await checkSigned(kv, req, body, 'passkey')
       if (!address) return fail(res, 401, 'The passkey could not be verified. Please try again.')
       const existing = await uidByWallet(kv, address)
+      const known = existing ? await getUser(kv, existing) : null
       if (body.mode !== 'register') {
-        const u = existing ? await getUser(kv, existing) : null
-        if (!u) return fail(res, 404, 'No NAN account uses this passkey yet. Create one first.', 'no_account')
-        return startSession(kv, req, res, u, 'passkey')
+        if (!known) return fail(res, 404, 'No NAN account uses this passkey yet. Create one first.', 'no_account')
+        return startSession(kv, req, res, known, 'passkey')
       }
-      const proofKey = `auth:eproof:${String(body.proofId ?? '')}`
-      const proof = await kv.get<{ email: string }>(proofKey)
-      if (!proof?.email) return fail(res, 401, 'Verify your email first.')
-      await kv.del(proofKey)
-      const emailUid = await uidByEmail(kv, proof.email)
-      if (existing) {
-        const u = await getUser(kv, existing)
-        if (u && !u.email && !emailUid) { // an older passkey user gets a verified email and keeps its wallet
-          const upgraded = await attachEmailToLegacy(kv, u.uid, proof.email, 'passkey')
-          if (upgraded) return startSession(kv, req, res, upgraded, 'passkey', { created: false })
-        }
-        if (u && u.email === proof.email) return startSession(kv, req, res, u, 'passkey', { created: false })
-        return fail(res, 409, 'This passkey or email already has an account. Sign in instead.', 'exists')
+      if (known) return startSession(kv, req, res, known, 'passkey', { created: false })
+      // An email is optional here: with a proof from the emailed code it is attached now, otherwise the account has none yet.
+      let email = ''
+      if (typeof body.proofId === 'string' && body.proofId) {
+        const proofKey = `auth:eproof:${body.proofId}`
+        const proof = await kv.get<{ email: string }>(proofKey)
+        if (proof?.email) { email = proof.email; await kv.del(proofKey) }
       }
-      if (emailUid) return fail(res, 409, 'This email already has an account. Sign in with Google or your passkey.', 'exists')
-      const u = await createUser(kv, { email: proof.email, method: 'passkey', wallet: address })
-      if (!u) return fail(res, 409, 'This passkey or email already has an account. Sign in instead.', 'exists')
+      if (email && (await uidByEmail(kv, email))) return fail(res, 409, 'This email already has an account. Sign in with Google or your passkey.', 'exists')
+      const u = await createUser(kv, { ...(email ? { email } : {}), method: 'passkey', wallet: address })
+      if (!u) return fail(res, 409, 'This passkey already has an account. Sign in instead.', 'exists')
       return startSession(kv, req, res, u, 'passkey', { created: true })
     }
 

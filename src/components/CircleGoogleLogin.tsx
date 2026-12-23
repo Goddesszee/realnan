@@ -39,13 +39,18 @@ type Step = 'idle' | 'waiting' | 'creating' | 'done' | 'error'
 interface Props {
   onBack: () => void
   onSuccess: (walletAddress: string, userToken: string, email: string) => void
+  /** Start Circle's Google step straight away (used right after the Google account sign-in, so it is one flow). */
+  autoStart?: boolean
 }
 
-export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
+const clearDeviceKeys = () => { try { ['nan_g_deviceToken', 'nan_g_deviceEncryptionKey', 'nan_g_deviceId'].forEach(k => sessionStorage.removeItem(k)) } catch { /* ignore */ } }
+
+export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
   const { setAuth, profile } = useAppStore()
   const sdkRef     = useRef<W3SSdk | null>(null)
   const googleCbRef = useRef<never>()
   const loginRes   = useRef<LoginResult | null>(null)
+  const startRef   = useRef<() => Promise<void>>()
 
   // Persist device tokens across the OAuth redirect using sessionStorage
   const [step,    setStep]   = useState<Step>('idle')
@@ -140,7 +145,7 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
           google: {
             clientId: googleId,
             redirectUri: window.location.origin,
-            selectAccountPrompt: true,
+            selectAccountPrompt: false,
           },
         },
       },
@@ -152,8 +157,13 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
 
     // ensure deviceId is obtained so the SDK can process the OAuth return
     sdk.getDeviceId()
-      .then(id => sessionStorage.setItem('nan_g_deviceId', id))
+      .then(id => {
+        sessionStorage.setItem('nan_g_deviceId', id)
+        // Coming straight from the Google account sign-in: carry on to the wallet step without another tap.
+        if (autoStart && !sessionStorage.getItem('nan_g_deviceToken')) void startRef.current?.()
+      })
       .catch(() => setError('Could not initialise Circle SDK'))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishAuth])
 
   // ── start Google login ──────────────────────────────────────────────────────
@@ -184,7 +194,7 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
           google: {
             clientId: GOOGLE_CLIENT_ID ?? '',
             redirectUri: window.location.origin,
-            selectAccountPrompt: true,
+            selectAccountPrompt: false,
           },
         },
       }, googleCbRef.current)
@@ -197,13 +207,14 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
     }
   }
 
+  startRef.current = startGoogleLogin
   const notConfigured = !CIRCLE_APP_ID || !GOOGLE_CLIENT_ID
 
   return (
     <div style={{ width: '100%', maxWidth: 380, margin: '0 auto', fontFamily: F }}>
 
       {/* Back */}
-      <button onClick={onBack}
+      <button onClick={() => { clearDeviceKeys(); onBack() }}
         style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
           cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 28, padding: 0, fontFamily: F }}>
         <ArrowLeft size={14} /> Back
@@ -213,10 +224,10 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
       {(step === 'idle') && (
         <>
           <h2 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
-            Continue with Google
+            Create your wallet
           </h2>
           <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22 }}>
-            Sign in with your Google account. Circle will create a non-custodial wallet for you.
+            Last step. Confirm with Google once more so Circle can create your non-custodial wallet.
           </p>
           {error && <p style={errS}>{error}</p>}
           {notConfigured && (
@@ -269,7 +280,7 @@ export function CircleGoogleLogin({ onBack, onSuccess }: Props) {
       {step === 'error' && (
         <>
           <p style={errS}>{error}</p>
-          <button onClick={() => { setStep('idle'); setError(''); setLoading(false) }}
+          <button onClick={() => { clearDeviceKeys(); setStep('idle'); setError(''); setLoading(false) }}
             style={{ ...btnS(SURFACE, TEXT, BORDER), marginTop: 16 }}>
             Try again
           </button>

@@ -1,6 +1,6 @@
 import React from 'react'
 
-const FONT = "'DM Sans', -apple-system, sans-serif"
+const FONT = "'Manrope', 'DM Sans', -apple-system, sans-serif"
 
 interface LogoProps {
   size?: number
@@ -8,11 +8,11 @@ interface LogoProps {
   color?: string
   /** Wordmark colour. Defaults to the page text colour; use white on dark surfaces such as the card. */
   textColor?: string
-  /** The wordmark text. Defaults to "nan". */
+  /** The wordmark text. Defaults to "Nαn". */
   word?: string
 }
 
-export function NanLogo({ size = 30, showText = true, color = 'var(--nan-blue)', textColor = 'var(--nan-text)', word = 'nan' }: LogoProps) {
+export function NanLogo({ size = 30, showText = true, color = 'var(--nan-blue)', textColor = 'var(--nan-text)', word = 'Nαn' }: LogoProps) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <div style={{
@@ -26,7 +26,7 @@ export function NanLogo({ size = 30, showText = true, color = 'var(--nan-blue)',
         </svg>
       </div>
       {showText && (
-        <span style={{ fontWeight: 700, fontSize: size * 0.57, letterSpacing: '-0.04em', color: textColor, fontFamily: FONT }}>
+        <span className="notranslate" translate="no" style={{ fontWeight: 800, fontSize: size * 0.57, letterSpacing: '-0.03em', color: textColor, fontFamily: FONT }}>
           {word}
         </span>
       )}

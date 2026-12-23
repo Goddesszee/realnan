@@ -42,7 +42,7 @@ export function AccountSecurityCard() {
   }
 
   const signOutAll = async () => {
-    if (!window.confirm('Sign out of NAN on every device?')) return
+    if (!window.confirm('Sign out of Nαn on every device?')) return
     setBusy(true)
     await signOutEverywhere()
     logout()

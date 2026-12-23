@@ -1,9 +1,10 @@
 /**
- * AuthFrame - the shared page for every sign-in screen: language chip on the left, NAN logo on the right,
+ * AuthFrame - the shared page for every sign-in screen: Nαn logo on the left, language chip on the right,
  * content in the middle. Matches the landing page (blue accent, big heavy headings, 52px rounded buttons).
  */
 import React from 'react'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
+import { Wordmark } from '../Wordmark'
 
 export const F = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
 export const BLUE = 'var(--nan-blue)'
@@ -48,7 +49,7 @@ export const inputStyle: React.CSSProperties = {
 }
 
 /** Heading in the landing-page style: heavy, tight, with one blue word. */
-export function AuthHeading({ accent, children, sub }: { accent?: string; children: React.ReactNode; sub?: string }) {
+export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNode; children: React.ReactNode; sub?: string }) {
   return (
     <div style={{ marginBottom: 24 }}>
       <h1 style={{ fontSize: 'clamp(26px,7.5vw,34px)', fontWeight: 900, lineHeight: 1.1, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
@@ -66,11 +67,14 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
       padding: 'max(env(safe-area-inset-top,0px),16px) 24px max(env(safe-area-inset-bottom,0px),20px)', boxSizing: 'border-box',
     }}>
       <div style={{ width: '100%', maxWidth: 420, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <LogoMark size={40} />
+          <Wordmark size={22} color={TEXT} />
+        </div>
         <button onClick={openLanguagePicker} aria-label="Language" className="notranslate" translate="no"
           style={{ height: 34, padding: '0 12px', borderRadius: 999, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
           🌐 {currentLanguageLabel()}
         </button>
-        <LogoMark size={40} />
       </div>
       <div style={{ width: '100%', maxWidth: 420, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '24px 0' }}>
         {children}

@@ -30,10 +30,11 @@ function loadGsi(): Promise<GsiApi> {
 
 interface Props {
   onBack: () => void
+  hideBack?: boolean
   onSignedIn: (user: AuthUser, hasWallet: boolean) => void
 }
 
-export function GoogleAccountLogin({ onBack, onSignedIn }: Props) {
+export function GoogleAccountLogin({ onBack, onSignedIn, hideBack }: Props) {
   const holder = useRef<HTMLDivElement>(null)
   const done = useRef(onSignedIn)
   const [busy, setBusy] = useState(false)
@@ -72,11 +73,11 @@ export function GoogleAccountLogin({ onBack, onSignedIn }: Props) {
 
   return (
     <div style={{ fontFamily: F }}>
-      <button onClick={onBack}
+      {!hideBack && <button onClick={onBack}
         style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 20, padding: 0, fontFamily: F }}>
         <ArrowLeft size={14} /> Back
-      </button>
-      <AuthHeading accent="Google" sub="Your Google email becomes your NAN account. New here? We create it for you.">Continue with </AuthHeading>
+      </button>}
+      {!hideBack && <AuthHeading accent="Google" sub="Your Google email becomes your Nαn account. New here? We create it for you.">Continue with </AuthHeading>}
       {!GOOGLE_CLIENT_ID && (
         <p style={{ fontSize: 12, color: TEXT2, lineHeight: 1.5 }}>Google sign-in is not switched on yet. Set <code>VITE_GOOGLE_CLIENT_ID</code> and redeploy.</p>
       )}

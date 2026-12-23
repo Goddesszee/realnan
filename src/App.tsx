@@ -190,6 +190,7 @@ export default function App() {
     void restoreSession().then(r => {
       const st = useAppStore.getState()
       if (r === 'signed-in' && (st.activeView === 'landing' || st.activeView === 'login') && !returningFromGoogle) st.setActiveView('home')
+      if (r === 'needs-wallet' && st.activeView !== 'login') st.setActiveView('login')
       if (r === 'signed-out' && st.activeView !== 'landing' && st.activeView !== 'login' && st.activeView !== 'admin') st.setActiveView('login')
     })
     if (returningFromGoogle && useAppStore.getState().activeView === 'landing') useAppStore.getState().setActiveView('login')
