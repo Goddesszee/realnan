@@ -88,7 +88,9 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
 
     const onLoginComplete = (err: unknown, result: unknown) => {
       if (err) {
-        setError('Google login failed. Please try again.')
+        // Circle says why (wrong Google Client ID in Circle Console, unregistered redirect, expired login). Show it.
+        const e = err as { code?: number | string; message?: string }
+        setError(`Google login failed${e?.code ? ` (code ${e.code})` : ''}${e?.message ? `: ${String(e.message).slice(0, 200)}` : ''}. Please try again.`)
         setStep('error')
         return
       }
