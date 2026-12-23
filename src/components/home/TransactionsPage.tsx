@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Download, Search } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { OverlayHeader } from '../ui/PageShell'
-import { F, R, cardBox } from './shared'
+import { F } from './shared'
 import { FILTERS, matches, label, type Filter } from './RecentActivity'
 import { TransactionRow } from './TransactionRow'
 import { TxDetailSheet } from './TxDetailSheet'
+import { ActivityDownload } from './ActivityDownload'
 
 function dayLabel(d: Date): string {
   const today = new Date(); const y = new Date(); y.setDate(today.getDate() - 1)
@@ -20,15 +21,17 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ActivityItem | null>(null)
+  const [downloadOpen, setDownloadOpen] = useState(false)
   const backRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef(onClose)
   const selectedRef = useRef(selected)
-  useEffect(() => { closeRef.current = onClose; selectedRef.current = selected })
+  const downloadRef = useRef(false)
+  useEffect(() => { closeRef.current = onClose; selectedRef.current = selected; downloadRef.current = downloadOpen })
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
     backRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !selectedRef.current) closeRef.current() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !selectedRef.current && !downloadRef.current) closeRef.current() }
     document.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('keydown', onKey); prev?.focus?.() }
   }, [])
@@ -51,19 +54,21 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
   }, [items, filter, query])
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, display: 'flex', flexDirection: 'column', fontFamily: F }}>
+    <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.isDark ? C.bg : '#FFFFFF', display: 'flex', flexDirection: 'column', fontFamily: F }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' }}>
-        <OverlayHeader title="Transactions" onBack={onClose} backRef={backRef} />
-        <header style={{ padding: '14px 16px 8px', position: 'relative', marginTop: -24, background: C.bg, borderRadius: '28px 28px 0 0' }}>
+        <OverlayHeader title="Transactions" onBack={onClose} backRef={backRef} action={
+          <button onClick={() => setDownloadOpen(true)} aria-label="Download activity" style={{ width: 40, height: 40, borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><Download size={18} /></button>
+        } />
+        <header style={{ padding: '14px 16px 8px', position: 'relative', marginTop: -24, background: C.isDark ? C.bg : '#FFFFFF', borderRadius: '30px 30px 0 0' }}>
 
-          <label style={{ marginTop: 10, height: 42, borderRadius: R.control, background: C.surf2, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', color: C.t3 }}>
+          <label style={{ marginTop: 10, height: 40, borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', color: C.t3 }}>
             <Search size={17} aria-hidden />
             <input
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search"
               aria-label="Search transactions"
-              style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', outline: 'none', fontFamily: F, fontSize: 15, color: C.text }}
+              style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', outline: 'none', fontFamily: F, fontSize: 13.5, color: C.text }}
             />
           </label>
 
@@ -72,7 +77,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
               const active = filter === f.key
               return (
                 <button key={f.key} role="tab" aria-selected={active} onClick={() => setFilter(f.key)} className="nan-home-hit"
-                  style={{ flexShrink: 0, height: 34, minHeight: 34, padding: '0 14px', borderRadius: 17, border: 'none', fontFamily: F, fontSize: 14, fontWeight: 600, background: active ? C.blue : C.surf2, color: active ? '#fff' : C.t2 }}>
+                  style={{ flexShrink: 0, height: 30, minHeight: 30, padding: '0 14px', borderRadius: 15, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 500, background: active ? '#0B0D12' : (C.isDark ? C.surf2 : '#F5F6F8'), color: active ? '#fff' : C.t2 }}>
                   {f.label}
                 </button>
               )
@@ -83,19 +88,20 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
           {groups.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 14 }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>{items.length === 0 ? 'No transactions yet' : 'Nothing matches'}</div>
+              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{items.length === 0 ? 'No transactions yet' : 'Nothing matches'}</div>
               {items.length === 0 ? 'When you send, receive or swap, your activity shows up here.' : 'Try a different filter or search.'}
             </div>
           ) : groups.map(g => (
             <section key={g.key} aria-label={g.label} style={{ marginBottom: 14 }}>
-              <h2 style={{ margin: '8px 4px 8px', fontSize: 13, fontWeight: 600, color: C.t2 }}>{g.label}</h2>
-              <div style={{ ...cardBox(C), padding: '2px 16px', marginBottom: 0 }}>
-                {g.rows.map((i, n) => <TransactionRow key={i.id} C={C} fmt={fmt} item={i} divider={n > 0} onClick={() => setSelected(i)} />)}
+              <h2 style={{ margin: '8px 2px 10px', fontSize: 13, fontWeight: 500, color: C.t2 }}>{g.label}</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {g.rows.map(i => <TransactionRow key={i.id} C={C} compact fmt={fmt} item={i} onClick={() => setSelected(i)} />)}
               </div>
             </section>
           ))}
         </div>
       </div>
+      {downloadOpen && <ActivityDownload C={C} items={items} onClose={() => setDownloadOpen(false)} />}
       {selected && <TxDetailSheet C={C} item={selected} fmt={fmt} ownAddress={ownAddress} onClose={() => setSelected(null)} />}
     </div>
   )

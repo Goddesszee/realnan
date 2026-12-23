@@ -60,7 +60,7 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
   const inc = item.sign === '+'
   const good = C.isDark ? '#3DD68C' : '#159B59', bad = C.isDark ? '#FF7A85' : '#DC4652'
   const goodBg = C.isDark ? 'rgba(34,197,94,0.14)' : '#E5F7ED', badBg = C.isDark ? 'rgba(239,68,68,0.14)' : '#FCEAEC'
-  const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Done'
+  const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Successful'
   if (compact) {
     // Calm Home row: a soft grey card, a black round icon, title and date on the left, amount and status on the right.
     return (
@@ -79,7 +79,7 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0, textAlign: 'right' }}>
           <span style={{ fontSize: 14, fontWeight: 500, lineHeight: '19px', whiteSpace: 'nowrap', color: C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>
-          {st !== 'done' && <span style={{ marginTop: 1, fontSize: 13, fontWeight: 500, lineHeight: '18px', color: st === 'pending' ? C.blue : bad }}>{statusText}</span>}
+          <span style={{ marginTop: 1, fontSize: 12, fontWeight: 500, lineHeight: '16px', color: st === 'pending' ? C.gold : st === 'failed' ? bad : good }}>{statusText}</span>
         </span>
       </button>
     )

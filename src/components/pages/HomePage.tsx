@@ -16,6 +16,7 @@ import { MyCodeSheet } from '../home/MyCodeSheet'
 import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
 import { AccountsSheet } from '../home/AccountsSheet'
+import { PayLinkCard } from '../home/PayLinkCard'
 import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
 import { Sheet } from '../cards/Sheet'
@@ -167,6 +168,7 @@ export function HomePage() {
   const [scanOpen, setScanOpen] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
   const [myCodeOpen, setMyCodeOpen] = useState(false)
+  const [payLinkOpen, setPayLinkOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [selectedTx, setSelectedTx] = useState<ActivityItem | null>(null)
   const [period, setPeriod] = useState<Period>('week')
@@ -188,7 +190,7 @@ export function HomePage() {
     return {
       id: `bank_${t.id}`, type: t.kind === 'credit' ? 'received' : 'sent', description: t.note || 'Bank transfer',
       amount: rate ? t.amount / rate : 0, sign: t.kind === 'credit' ? '+' : '-', timestamp: new Date(t.at),
-      status: /complet|success|settled|paid/.test(t.status) ? 'confirmed' : /fail|declin|reject|cancel|revers/.test(t.status) ? 'failed' : 'pending',
+      status: /fail|declin|reject|cancel|revers|expire/.test(t.status) ? 'failed' : /pend|process|initiat|queue|await|wait|hold|review|submitted|in[_ ]?progress/.test(t.status) ? 'pending' : 'confirmed',
       counterparty: t.from || undefined, chain: `${t.code} bank account`, fiat: { code: t.code, amount: t.amount },
     }
   }), [prox.transactions, perUsd])
@@ -315,6 +317,7 @@ export function HomePage() {
         onAddName={() => setNameOpen(true)}
         onScan={() => setScanOpen(true)}
         onMyCode={() => setMyCodeOpen(true)}
+        onNanName={() => nanHandle ? setPayLinkOpen(true) : setActiveView('nan-name')}
         onSeeAll={() => setHistoryOpen(true)}
         onSelectTx={setSelectedTx}
       />
@@ -332,6 +335,11 @@ export function HomePage() {
 
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
+      {payLinkOpen && nanHandle && (
+        <AccountsSheet C={C} title="Nαn name" onClose={() => setPayLinkOpen(false)}>
+          <PayLinkCard C={C} nanHandle={nanHandle} onGetName={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />
+        </AccountsSheet>
+      )}
       {myCodeOpen && <MyCodeSheet C={C} address={address} nanHandle={nanHandle} onClose={() => setMyCodeOpen(false)} />}
 
       {historyOpen && (

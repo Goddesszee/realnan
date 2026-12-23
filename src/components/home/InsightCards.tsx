@@ -53,14 +53,14 @@ function InsightCard({ C, insight, hidden }: { C: NanTheme; insight: Insight; hi
   return (
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}${insight.sub ? `, ${insight.sub}` : ''}`}
-      style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: 'clamp(26px, 5.2dvh, 40px) 14px', minHeight: 118, borderRadius: 20, background: t.bg, color: t.fg, fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}
+      style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '12px 14px', borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}
     >
-      <span style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: C.isDark ? C.surf : '#fff', color: t.icon, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(0,0,0,0.10)' }}>
-        <t.Icon size={19} strokeWidth={2.2} />
+      <span style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: '#0B0D12', color: t.icon, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <t.Icon size={17} strokeWidth={2} />
       </span>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.2, color: t.soft, ...ellipsis }}>{insight.label}</div>
-        <div style={{ marginTop: 2, fontSize: 20, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.2, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
+        <div style={{ fontSize: 11.5, fontWeight: 400, lineHeight: '16px', color: C.t3, ...ellipsis }}>{insight.label}</div>
+        <div style={{ fontSize: 14, fontWeight: 500, lineHeight: '19px', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
       </div>
     </article>
   )
@@ -73,11 +73,11 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
   const tabs: { key: Period; label: string }[] = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }]
   return (
     <section aria-label="Insights" style={{ marginBottom: 6, fontFamily: F }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 'clamp(8px, 1.4dvh, 12px)' }}>
-        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: C.text }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+        <h2 title={period === 'week' ? `Last 7 days · ${rangeLabel}` : rangeLabel} style={{ margin: 0, fontSize: 13, fontWeight: 500, color: C.text }}>
           Financial overview
         </h2>
-        <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 3, gap: 2, borderRadius: 10, background: C.surf2, flexShrink: 0 }}>
+        <div role="tablist" aria-label="Period" style={{ display: 'inline-flex', padding: 2, gap: 2, borderRadius: 16, background: C.isDark ? C.surf2 : '#F5F6F8', flexShrink: 0 }}>
           {tabs.map(({ key, label }) => {
             const active = period === key
             return (
@@ -88,10 +88,9 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
                 onClick={() => onPeriod(key)}
                 className="nan-home-hit"
                 style={{
-                  height: 28, minHeight: 28, padding: '0 12px', borderRadius: 8, border: 'none', fontFamily: F, fontSize: 13,
-                  fontWeight: active ? 600 : 500, color: active ? C.blue : C.t2,
-                  background: active ? (C.isDark ? C.surf3 : C.surf) : 'transparent',
-                  boxShadow: active && !C.isDark ? '0 1px 2px rgba(16,24,40,0.10)' : 'none',
+                  height: 26, minHeight: 26, padding: '0 12px', borderRadius: 13, border: 'none', fontFamily: F, fontSize: 12,
+                  fontWeight: 500, color: active ? '#fff' : C.t2,
+                  background: active ? '#0B0D12' : 'transparent',
                 }}
               >
                 {label}
@@ -102,22 +101,22 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
       </div>
 
       {insights.length === 0 ? (
-        <div style={{ padding: '14px 16px', borderRadius: 14, background: C.surf2, fontSize: 13, color: C.t2 }}>{emptyText ?? 'No activity in this period yet.'}</div>
+        <div style={{ padding: '12px 14px', borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', fontSize: 12.5, color: C.t2 }}>{emptyText ?? 'No activity in this period yet.'}</div>
       ) : (
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, insights.length)}, minmax(0, 1fr))`, gap: 10 }}
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, insights.length)}, minmax(0, 1fr))`, gap: 8 }}
       >
         {insights.map(i => <InsightCard key={i.id} C={C} insight={i} hidden={hidden} />)}
       </div>
       )}
       {total > 0 && !hidden && (
-        <div style={{ marginTop: 'clamp(8px, 1.4dvh, 12px)' }}>
-          <div aria-hidden style={{ display: 'flex', height: 8, borderRadius: 4, overflow: 'hidden', background: C.surf2 }}>
+        <div style={{ marginTop: 10 }}>
+          <div aria-hidden style={{ display: 'flex', height: 6, borderRadius: 3, overflow: 'hidden', background: C.surf2 }}>
             <span style={{ width: `${(received / total) * 100}%`, background: C.isDark ? '#3DD68C' : '#159B59', transition: 'width .4s ease' }} />
             <span style={{ flex: 1, background: C.isDark ? '#FF7A85' : '#DC4652' }} />
           </div>
-          <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', fontSize: 13, color: C.t2, ...NUM }}>
+          <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', fontSize: 12, color: C.t3, ...NUM }}>
             <span>{period === 'week' ? 'This week' : 'This month'}</span>
-            <span style={{ fontWeight: 600, color: netUp ? (C.isDark ? '#3DD68C' : '#159B59') : (C.isDark ? '#FF7A85' : '#DC4652') }}>{netUp ? 'Saved' : 'Overspent'} {netText}</span>
+            <span style={{ fontWeight: 500, color: netUp ? (C.isDark ? '#3DD68C' : '#159B59') : (C.isDark ? '#FF7A85' : '#DC4652') }}>{netUp ? 'Saved' : 'Overspent'} {netText}</span>
           </div>
         </div>
       )}

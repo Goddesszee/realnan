@@ -5,7 +5,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
 import { HomeHeader } from './HomeHeader'
-import type { Insight, Period } from './InsightCards'
+import { InsightCards, type Insight, type Period } from './InsightCards'
 import { TransactionsPreview } from './TransactionsPreview'
 
 interface Props {
@@ -36,6 +36,8 @@ interface Props {
   onAddName: () => void
   onScan: () => void
   onMyCode: () => void
+  /** Opens the pay link page when a name is claimed, the claim page when not. */
+  onNanName: () => void
   onSeeAll: () => void
   onSelectTx: (i: ActivityItem) => void
   /** Currency strip above the balance: the wallet first, then every bank account currency. */
@@ -71,11 +73,11 @@ function Pill({ Icon, label, onClick }: { Icon: ElementType; label: string; onCl
 /** A soft square shortcut with a line icon and its name underneath. */
 function Tile({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: '100%', aspectRatio: '1 / 0.95', borderRadius: 18, background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={28} strokeWidth={1.3} />
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
+      <span style={{ width: '100%', height: 52, borderRadius: 16, background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon size={22} strokeWidth={1.4} />
       </span>
-      <span style={{ fontSize: 12.5, fontWeight: 500, lineHeight: 1.3, color: C.text, textAlign: 'center' }}>{label}</span>
+      <span style={{ fontSize: 12, fontWeight: 500, lineHeight: 1.25, color: C.text, textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -130,16 +132,20 @@ export function HomeCalm(p: Props) {
           <button onClick={p.bankAction.onClick} className="nan-home-hit" style={{ width: '100%', height: 44, borderRadius: 22, border: 'none', background: BLACK, color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500 }}>{p.bankAction.label}</button>
         )}
 
-        <div role="group" aria-label="Shortcuts" style={{ marginTop: 20, display: 'flex', gap: 10 }}>
+        <div role="group" aria-label="Shortcuts" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
           <Tile C={C} Icon={ScanLine} label="Scan to pay" onClick={p.onScan} />
           <Tile C={C} Icon={QrCode} label="My code" onClick={p.onMyCode} />
-          <Tile C={C} Icon={AtSign} label="Nαn name" onClick={() => p.go('nan-name')} />
+          <Tile C={C} Icon={AtSign} label="Nαn name" onClick={p.onNanName} />
           <Tile C={C} Icon={CreditCard} label="Cards" onClick={() => p.go('cards')} />
         </div>
 
         <div aria-hidden style={{ height: 1, background: C.bdr, margin: '18px -16px 14px' }} />
 
         <TransactionsPreview C={C} fmt={p.formatTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
+
+        <div style={{ marginTop: 22 }}>
+          <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} received={p.received} spent={p.spent} netText={p.netText} />
+        </div>
       </div>
     </div>
   )
