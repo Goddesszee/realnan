@@ -52,8 +52,18 @@ const queryClient = new QueryClient()
 
 // Register service worker for PWA offline support
 if ('serviceWorker' in navigator) {
+  // When a newer version of the app takes over from an older one, reload once so nobody keeps looking at the old screens.
+  const hadController = !!navigator.serviceWorker.controller
+  let reloaded = false
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return
+    reloaded = true
+    window.location.reload()
+  })
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {/* ignore in dev */})
+    navigator.serviceWorker.register('/sw.js', { scope: '/' })
+      .then(reg => { void reg.update() })
+      .catch(() => {/* ignore in dev */})
   })
 }
 

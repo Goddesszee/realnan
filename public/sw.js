@@ -1,4 +1,4 @@
-const CACHE = 'nan-v2';
+const CACHE = 'nan-v3';
 const PRECACHE = ['/', '/manifest.json'];
 
 self.addEventListener('install', (e) => {
