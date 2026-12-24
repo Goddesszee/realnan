@@ -9,13 +9,14 @@ import { GoogleAccountLogin } from '../GoogleAccountLogin'
 import { PasskeyAccountLogin } from '../PasskeyAccountLogin'
 import { Wordmark } from '../Wordmark'
 import { AuthFrame, AuthHeading, btnPrimary, btnSecondary, textLink, inputStyle, F, TEXT2, TEXT3 } from '../auth/AuthFrame'
-import { AuthError, prefersPasskey, signWithNonce, walletSignIn, type AuthUser } from '../../lib/auth-client'
+import { AuthError, getSession, prefersPasskey, signWithNonce, walletSignIn, type AuthUser } from '../../lib/auth-client'
 import { authFromUser, restoreSession } from '../../lib/session-restore'
+import { RETURNING_FROM_GOOGLE_WALLET } from '../../lib/google-return'
 
 type LoginMode = 'choose' | 'google' | 'google-wallet' | 'passkey' | 'email' | 'wallet'
 
 /** Coming back from Google's wallet step (a full-page redirect), the wallet screen has to be open to finish it. */
-const returningFromGoogleWallet = () => { try { return !!sessionStorage.getItem('nan_g_deviceToken') } catch { return false } }
+const returningFromGoogleWallet = () => RETURNING_FROM_GOOGLE_WALLET
 
 export function LoginPage() {
   const { address, isConnected } = useAccount()
@@ -62,7 +63,16 @@ export function LoginPage() {
     const prev = useAppStore.getState().auth
     setAuth({ ...authFromUser(user, 'google', prev), email: user.email })
     if (!hasWallet) { setFromGoogle(true); setMode('google-wallet'); return }
-    void restoreSession().then(enter)
+    void (async () => {
+      // A wallet only signs with a live Circle login (its user token and key). If this Google account has a Circle wallet
+      // but the server holds no Circle session for it (after signing out, say), Circle's Google login has to run again.
+      const s = await getSession()
+      if (s?.authenticated && !s.circle && user.methods.includes('circle') && user.methods.includes('google') && !user.methods.includes('passkey')) {
+        setFromGoogle(true); setMode('google-wallet'); return
+      }
+      await restoreSession()
+      enter()
+    })()
   }
 
   const wrap = (children: React.ReactNode) => <AuthFrame>{children}</AuthFrame>

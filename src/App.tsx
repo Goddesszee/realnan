@@ -3,6 +3,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { useAppStore } from './store/appStore'
 import { getCircleCreds, fetchPrimaryWallet } from './lib/circle-session'
 import { restoreSession } from './lib/session-restore'
+import { RETURNING_FROM_GOOGLE_WALLET } from './lib/google-return'
 import { PaymentRequestPayPage } from './components/pages/PaymentRequestPayPage'
 import { PayByNamePage } from './components/pages/PayByNamePage'
 import { LanguageFab } from './components/LanguageFab'
@@ -186,7 +187,7 @@ export default function App() {
     }
     // The signed-in cookie is the only proof of a session. Ask the server who this is; it also hands back a fresh
     // Circle session (kept in memory only) so PIN approvals work after a reload.
-    const returningFromGoogle = (() => { try { return !!sessionStorage.getItem('nan_g_deviceToken') } catch { return false } })()
+    const returningFromGoogle = RETURNING_FROM_GOOGLE_WALLET
     void restoreSession().then(r => {
       const st = useAppStore.getState()
       if (r === 'signed-in' && (st.activeView === 'landing' || st.activeView === 'login') && !returningFromGoogle) st.setActiveView('home')
