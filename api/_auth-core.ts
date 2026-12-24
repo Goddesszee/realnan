@@ -224,7 +224,7 @@ export const publicUser = (u: UserRec) => ({ uid: u.uid, email: u.email, legacy:
 
 // ── sessions ─────────────────────────────────────────────────────────────────
 
-export interface SessionRec { uid: string; method: string; createdAt: number; ipHash: string; /** Seconds of no activity after which the session ends. Absent or 0: no idle limit. */ idleSec?: number; /** When the person was last seen using the app. */ seen?: number }
+export interface SessionRec { uid: string; method: string; createdAt: number; ipHash: string; /** Locked: the person must prove it is them again (device unlock) before any request is served. */ locked?: boolean; /** Seconds of no activity after which the session ends. Absent or 0: no idle limit. */ idleSec?: number; /** When the person was last seen using the app. */ seen?: number }
 
 /** The person's saved lock choice, or null if they never set one. */
 export async function loadLockChoice(kv: Kv, uid: string): Promise<number | null> {
@@ -244,14 +244,16 @@ export async function createSession(kv: Kv, req: VercelRequest, res: VercelRespo
   setSessionCookie(req, res, sid)
 }
 
-export async function getSession(kv: Kv, req: VercelRequest): Promise<(SessionRec & { sidHash: string }) | null> {
+export async function getSession(kv: Kv, req: VercelRequest, opts: { allowLocked?: boolean } = {}): Promise<(SessionRec & { sidHash: string }) | null> {
   const sid = readCookie(req, cookieName(req))
   if (!/^[A-Za-z0-9_-]{40,64}$/.test(sid)) return null
   const sidHash = sha256(sid)
   const rec = await kv.get<SessionRec>(`auth:sess:${sidHash}`)
   if (!rec?.uid) return null
+  // A locked session serves nothing until it is unlocked (only the unlock and sign-out routes ask for it).
+  if (rec.locked && !opts.allowLocked) return null
   // Away for longer than the person's chosen time: the session is over, not just hidden.
-  if (rec.idleSec && Date.now() - (rec.seen ?? rec.createdAt) > rec.idleSec * 1000) {
+  if (!rec.locked && rec.idleSec && Date.now() - (rec.seen ?? rec.createdAt) > rec.idleSec * 1000) {
     await kv.del(`auth:sess:${sidHash}`)
     await kv.srem(`auth:sessions:${rec.uid}`, sidHash)
     return null
@@ -271,6 +273,14 @@ export async function touchSession(kv: Kv, s: SessionRec & { sidHash: string }):
   await kv.set(`auth:sess:${sidHash}`, { ...rec, seen: now }, { ex: remainingSec(rec) })
 }
 
+/** Locks or unlocks a session. Unlocking counts as being seen now. */
+export async function setSessionLocked(kv: Kv, s: SessionRec & { sidHash: string }, locked: boolean): Promise<void> {
+  const { sidHash, ...rec } = s
+  const next: SessionRec = { ...rec, seen: Date.now() }
+  if (locked) next.locked = true; else delete next.locked
+  await kv.set(`auth:sess:${sidHash}`, next, { ex: remainingSec(rec) })
+}
+
 /** Saves the person's lock choice and applies it to the session they are using now. */
 export async function saveLockChoice(kv: Kv, s: SessionRec & { sidHash: string }, choice: number): Promise<void> {
   await kv.set(`auth:idle:${s.uid}`, choice)
@@ -281,7 +291,7 @@ export async function saveLockChoice(kv: Kv, s: SessionRec & { sidHash: string }
 }
 
 export async function destroySession(kv: Kv, req: VercelRequest, res: VercelResponse): Promise<string | null> {
-  const s = await getSession(kv, req)
+  const s = await getSession(kv, req, { allowLocked: true })
   if (s) {
     await kv.del(`auth:sess:${s.sidHash}`)
     await kv.srem(`auth:sessions:${s.uid}`, s.sidHash)

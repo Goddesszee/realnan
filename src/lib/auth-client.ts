@@ -33,6 +33,8 @@ export interface SessionInfo {
   circleBiz?: { address: string; walletId: string } | null
   /** The person's saved "ask me to sign in again" time in seconds (see app-lock), or null if they never chose one. */
   lock?: number | null
+  /** True when the account is locked and waiting for the phone's own lock (the account is not shared until then). */
+  locked?: boolean
 }
 
 /** null means "could not reach the server" (stay as you are); authenticated:false means the server says you are signed out. */
@@ -91,6 +93,15 @@ export const signOutEverywhere = () => call<{ ok: true }>('logout-all').catch(()
 export const pingSession = () => call<{ ok: true }>('ping')
 /** Saves how long the person can be away before they must sign in again. */
 export const saveLockChoice = (choice: number) => call<{ ok: true; lock: number }>('set-lock', { choice })
+
+// ── phone unlock (fingerprint, face, PIN or pattern of this phone) ──
+export const deviceRegisterOptions = () => call<{ options: unknown }>('dev-register-options')
+export const deviceRegister = (response: unknown) => call<{ ok: true; id: string }>('dev-register', { response })
+export const deviceRemove = (id: string) => call<{ ok: true }>('dev-remove', { id })
+/** Locks the session on the server until the phone proves it is the person. Fails with code no_device_key when none is set up. */
+export const lockSessionServer = () => call<{ ok: true }>('lock')
+export const deviceUnlockOptions = () => call<{ options: unknown }>('dev-unlock-options')
+export const deviceUnlock = (response: unknown) => call<{ ok: true }>('dev-unlock', { response })
 export const signOutServer = () => call<{ ok: true }>('logout').catch(() => undefined)
 
 /** Asks the wallet to sign the server's one-time message. `sign` is the wallet's own sign function. */

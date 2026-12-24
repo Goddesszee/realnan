@@ -25,7 +25,20 @@ const fakeKv = {
   incrbyfloat: async () => 1, decr: async () => 0, lpush: async () => 1, ltrim: async () => 'OK', lrange: async () => [],
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
-const { handleAuth, useCircleClientForTests } = await import('../api/_auth')
+// The phone's fingerprint/face check is the phone's own (WebAuthn); here it is a switch the test controls, so what is tested is the session rules around it.
+const devKeys = new Map<string, string[]>()
+let phoneAccepts = false
+const fakeDeviceKeys = {
+  deviceKeyIds: async (_kv: unknown, uid: string) => devKeys.get(uid) ?? [],
+  registerOptions: async () => ({ challenge: 'c' }),
+  registerKey: async (_kv: unknown, _req: unknown, uid: string) => { devKeys.set(uid, [...(devKeys.get(uid) ?? []), 'cred1']); return 'cred1' },
+  unlockOptions: async (_kv: unknown, _req: unknown, uid: string) => ((devKeys.get(uid) ?? []).length ? { challenge: 'c' } : null),
+  checkUnlock: async () => phoneAccepts,
+  removeKey: async (_kv: unknown, uid: string, id: string) => { const l = devKeys.get(uid) ?? []; if (!l.includes(id)) return false; devKeys.set(uid, l.filter(x => x !== id)); return true },
+  removeAllKeys: async (_kv: unknown, uid: string) => { devKeys.delete(uid) },
+}
+const { handleAuth, useCircleClientForTests, setDeviceKeysForTests } = await import('../api/_auth')
+setDeviceKeysForTests(fakeDeviceKeys)
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 })
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1' }
@@ -38,7 +51,7 @@ const idToken = (email: string, nonce: string, sub = 'sub-1') => {
 const realFetch = globalThis.fetch
 
 beforeEach(() => {
-  store.clear(); sets.clear()
+  store.clear(); sets.clear(); devKeys.clear(); phoneAccepts = false
   globalThis.fetch = (async (url: string) => String(url).includes('googleapis.com/oauth2/v3/certs')
     ? new Response(JSON.stringify({ keys: [jwk] })) : realFetch(url)) as unknown as typeof fetch
 })
@@ -350,4 +363,60 @@ test('using the app keeps the session open; sitting idle past the time does not'
   // 3 minutes of nothing: over
   store.set(sessKey, { ...sessRec(sessKey), seen: Date.now() - 180_000 })
   expect((await call({ action: 'ping' }, { cookie })).code).toBe(401)
+})
+
+// ── phone unlock: a locked session serves nothing until the phone's own lock opens it ──
+test('locking needs a phone lock to come back with, then the session serves nothing until the phone unlocks it', async () => {
+  const { cookie, sessKey } = await knownWalletSession()
+  const uid = (store.get(sessKey) as { uid: string }).uid
+  expect((await call({ action: 'lock' }, { cookie })).body.code).toBe('no_device_key')
+  expect((await call({ action: 'session' }, { cookie })).body.authenticated).toBe(true)
+
+  expect((await call({ action: 'dev-register', response: {} }, { cookie })).body.id).toBe('cred1')
+  expect((await call({ action: 'lock' }, { cookie })).code).toBe(200)
+
+  // locked: the account is not shared, and every other request is refused
+  const locked = await call({ action: 'session' }, { cookie })
+  expect(locked.body).toEqual({ authenticated: false, locked: true })
+  for (const action of ['ping', 'set-lock', 'dev-register-options', 'link-wallet', 'circle-session']) {
+    const r = await call({ action, choice: 0 }, { cookie })
+    expect(r.code).toBe(401)
+    expect(r.body.code).toBe('locked')
+  }
+
+  // a phone that does not pass its lock does not open it
+  expect((await call({ action: 'dev-unlock-options' }, { cookie })).code).toBe(200)
+  expect((await call({ action: 'dev-unlock', response: {} }, { cookie })).code).toBe(401)
+  expect((await call({ action: 'session' }, { cookie })).body.locked).toBe(true)
+
+  // one that does, opens it again as the same person
+  phoneAccepts = true
+  expect((await call({ action: 'dev-unlock', response: {} }, { cookie })).code).toBe(200)
+  const back = await call({ action: 'session' }, { cookie })
+  expect(back.body.authenticated).toBe(true)
+  expect((store.get(sessKey) as { locked?: boolean }).locked).toBeUndefined()
+  expect(devKeys.get(uid)).toEqual(['cred1'])
+})
+
+test('a locked session cannot be unlocked without a cookie, stays locked however long it sits, and can still be signed out', async () => {
+  const { cookie, sessKey } = await knownWalletSession()
+  await call({ action: 'dev-register', response: {} }, { cookie })
+  await call({ action: 'lock' }, { cookie })
+  phoneAccepts = true
+  expect((await call({ action: 'dev-unlock', response: {} })).code).toBe(401)
+  // away for two days: a locked session is not cleaned up by the idle limit, so the phone can still open it
+  store.set(sessKey, { ...(store.get(sessKey) as object), seen: Date.now() - 48 * 3600_000 })
+  expect((await call({ action: 'session' }, { cookie })).body.locked).toBe(true)
+  expect((await call({ action: 'logout' }, { cookie })).code).toBe(200)
+  expect(store.has(sessKey)).toBe(false)
+  expect((await call({ action: 'session' }, { cookie })).body.authenticated).toBe(false)
+})
+
+test('signing out everywhere removes the phone locks', async () => {
+  const { cookie, sessKey } = await knownWalletSession()
+  const uid = (store.get(sessKey) as { uid: string }).uid
+  await call({ action: 'dev-register', response: {} }, { cookie })
+  expect(devKeys.get(uid)).toEqual(['cred1'])
+  await call({ action: 'logout-all' }, { cookie })
+  expect(devKeys.has(uid)).toBe(false)
 })

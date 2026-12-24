@@ -8,7 +8,8 @@
  * Nothing secret is kept here: only the chosen time and the time the app was last in use, both in localStorage.
  */
 import { useSyncExternalStore } from 'react'
-import { saveLockChoice, signOutServer } from './auth-client'
+import { AuthError, lockSessionServer, saveLockChoice, signOutServer } from './auth-client'
+import { forgetDeviceKey, hasDeviceKey } from './device-unlock'
 import { useAppStore } from '../store/appStore'
 
 /** Seconds. 1 = as soon as the person leaves, 0 = never (the 7-day session limit still applies). */
@@ -78,15 +79,24 @@ export const awayTooLong = (): boolean => { const t = lastActive(); return t > 0
 export const hasAccount = (): boolean => !!useAppStore.getState().auth?.uid
 
 /**
- * Locks the app: covers it, signs the session out on the server (skipped when the server already ended it) and drops the
+ * Locks the app: covers it, locks (phone unlock) or ends the session on the server (skipped when the server already did) and drops the
  * wallet keys held in memory. The person's own data on this device is kept.
  */
 export function lockNow(opts: { serverAlready?: boolean } = {}): void {
   if (locked || !hasAccount()) return
   locked = true
   emit()
-  if (!opts.serverAlready) void signOutServer()
   const st = useAppStore.getState()
+  if (!opts.serverAlready) {
+    const uid = st.auth?.uid
+    // With phone unlock on, the session is locked and waits for the phone's lock. Without it, the only way back is to sign in, so the session ends.
+    if (hasDeviceKey(uid)) {
+      void lockSessionServer().catch(e => {
+        if (e instanceof AuthError && e.code === 'no_device_key') forgetDeviceKey(uid)
+        void signOutServer()
+      })
+    } else void signOutServer()
+  }
   if (st.auth) st.setAuth({ ...st.auth, encryptionKey: undefined, userToken: undefined })
 }
 

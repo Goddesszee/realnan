@@ -17,10 +17,11 @@ import { getRedis } from './_redis.js'
 import { requireCircleKey } from './_circle-key.js'
 import { verifyOwnership } from './_proxim-device.js'
 import {
-  ADDR_RE, EMAIL_RE, LOCK_CHOICES, loadLockChoice, saveLockChoice, touchSession, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropBizCircleCreds, dropCircleCreds, getSession, getUser,
+  ADDR_RE, EMAIL_RE, LOCK_CHOICES, loadLockChoice, saveLockChoice, setSessionLocked, touchSession, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropBizCircleCreds, dropCircleCreds, getSession, getUser,
   isKnownWallet, issueNonce, legacySigninAllowed, linkWallet, loadBizCircleCreds, loadCircleCreds, noStore, normEmail, publicUser, rateLimit, saveBizCircleCreds, saveCircleCreds, sameOrigin,
   sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, verifyGoogleIdToken, type UserRec,
 } from './_auth-core.js'
+import * as realDeviceKeys from './_device-key.js'
 
 const PURPOSES = new Set(['google', 'passkey', 'wallet', 'link'])
 
@@ -53,6 +54,9 @@ const safeEq = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.
 type CircleClient = ReturnType<typeof initiateUserControlledWalletsClient>
 let circleOverride: CircleClient | null = null
 /** Tests only: stands in for Circle so the Circle sign-in paths can run without the network. */
+let deviceKeys: typeof realDeviceKeys = realDeviceKeys
+/** Tests only: stands in for the phone's secure hardware, so the session rules around phone unlock can be tested on their own. */
+export const setDeviceKeysForTests = (d: unknown) => { deviceKeys = (d as typeof realDeviceKeys | null) ?? realDeviceKeys }
 export const useCircleClientForTests = (c: unknown) => { circleOverride = (c as CircleClient | null) ?? null }
 const circleClient = (): CircleClient => circleOverride ?? initiateUserControlledWalletsClient({ apiKey: requireCircleKey() })
 
@@ -98,7 +102,9 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
   try {
     // ── who am I ──
     if (action === 'session') {
-      const s = await getSession(kv, req)
+      const s = await getSession(kv, req, { allowLocked: true })
+      // Locked: nothing about the account is shared, only that it is waiting for the phone's lock.
+      if (s?.locked) return res.status(200).json({ authenticated: false, locked: true })
       const u = s ? await getUser(kv, s.uid) : null
       if (!s || !u) return res.status(200).json({ authenticated: false })
       const circle = await loadCircleCreds(kv, u.uid)
@@ -277,8 +283,10 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
     }
 
     // ── cookie required from here ──
-    const s = await getSession(kv, req)
+    const s = await getSession(kv, req, { allowLocked: true })
     if (!s) return fail(res, 401, 'Please sign in.', 'no_session')
+    // A locked session can only be unlocked or signed out.
+    if (s.locked && !['dev-unlock-options', 'dev-unlock', 'logout', 'logout-all'].includes(action)) return fail(res, 401, 'The app is locked.', 'locked')
 
     // Fresh Circle session for a PIN approval. Handed to the page only for as long as the page needs it.
     if (action === 'circle-session') {
@@ -348,6 +356,43 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true, user: u ? publicUser(u) : null })
     }
 
+    // ── device unlock: the phone's own lock (fingerprint, face, PIN or pattern) opens the app ──
+    if (action === 'dev-register-options') {
+      const u = await getUser(kv, s.uid)
+      if (!u) return fail(res, 401, 'Please sign in.', 'no_session')
+      const options = await deviceKeys.registerOptions(kv, req, { uid: u.uid, email: u.email })
+      if (!options) return fail(res, 409, 'This account already has the most phone locks it can have. Remove one first.', 'too_many')
+      return res.status(200).json({ options })
+    }
+    if (action === 'dev-register') {
+      if (!(await rateLimit(kv, 'devreg', s.uid, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const id = await deviceKeys.registerKey(kv, req, s.uid, body.response as never)
+      if (!id) return fail(res, 400, 'Your phone could not be verified. Please try again.')
+      return res.status(200).json({ ok: true, id })
+    }
+    if (action === 'dev-remove') {
+      if (typeof body.id !== 'string' || !(await deviceKeys.removeKey(kv, s.uid, body.id))) return fail(res, 404, 'That phone lock was not found.')
+      return res.status(200).json({ ok: true })
+    }
+    if (action === 'lock') {
+      // A lock with no way back in would strand the person, so it needs at least one phone lock.
+      if (!(await deviceKeys.deviceKeyIds(kv, s.uid)).length) return fail(res, 409, 'Turn on phone unlock first.', 'no_device_key')
+      await setSessionLocked(kv, s, true)
+      return res.status(200).json({ ok: true })
+    }
+    if (action === 'dev-unlock-options') {
+      if (!(await rateLimit(kv, 'devunlock', s.uid, 30, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const options = await deviceKeys.unlockOptions(kv, req, s.uid)
+      if (!options) return fail(res, 409, 'This account has no phone unlock.', 'no_device_key')
+      return res.status(200).json({ options })
+    }
+    if (action === 'dev-unlock') {
+      if (!(await rateLimit(kv, 'devunlock', s.uid, 30, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      if (!(await deviceKeys.checkUnlock(kv, req, s.uid, body.response as never))) return fail(res, 401, 'Your phone could not be verified. Please try again.', 'unlock_failed')
+      await setSessionLocked(kv, s, false)
+      return res.status(200).json({ ok: true })
+    }
+
     // ── the app is being used: keeps a session with an idle limit alive ──
     if (action === 'ping') {
       await touchSession(kv, s)
@@ -373,6 +418,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       const hashes = (await kv.smembers(`auth:sessions:${s.uid}`)) as string[]
       for (const h of hashes) await kv.del(`auth:sess:${h}`)
       await kv.del(`auth:sessions:${s.uid}`)
+      await deviceKeys.removeAllKeys(kv, s.uid)
       await dropCircleCreds(kv, s.uid)
       await dropBizCircleCreds(kv, s.uid)
       await destroySession(kv, req, res)

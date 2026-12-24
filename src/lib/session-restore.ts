@@ -4,7 +4,7 @@
  */
 import { useAppStore, type PaywellAuth } from '../store/appStore'
 import { circleSignIn, getSession, type AuthUser } from './auth-client'
-import { applyServerLock } from './app-lock'
+import { applyServerLock, lockNow } from './app-lock'
 
 type Restored = 'signed-in' | 'needs-wallet' | 'signed-out' | 'unknown'
 
@@ -50,6 +50,8 @@ export async function restoreSession(): Promise<Restored> {
   // A sign-in finished while this answer was on its way: it is out of date, so leave the newer sign-in alone.
   if (asked !== signInCount) return 'unknown'
   const store = useAppStore.getState()
+  // The server holds this session locked (the person has phone unlock): show the lock screen, do not sign them out.
+  if (s.locked && store.auth?.uid) { lockNow({ serverAlready: true }); return 'unknown' }
   if (!s.authenticated || !s.user) {
     if (store.auth) store.setAuth(null)
     return 'signed-out'

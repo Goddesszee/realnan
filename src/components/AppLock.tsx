@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Fingerprint, Loader2 } from 'lucide-react'
+import { forgetDeviceKey, hasDeviceKey, unlockWithDevice } from '../lib/device-unlock'
 import { useAppStore } from '../store/appStore'
 import { AuthError, passkeyAuth, pingSession, signWithNonce } from '../lib/auth-client'
 import { restoreSession } from '../lib/session-restore'
@@ -11,7 +12,7 @@ import { clientKeyProblem, getClientKey } from '../lib/circle-session'
 import {
   awayLimitMs, awayTooLong, getLockChoice, hasAccount, idleViewLimitMs, isAppLocked, lockNow, markActive, unlockApp, useAppLocked,
 } from '../lib/app-lock'
-import { Wordmark } from './Wordmark'
+import { LogoMark } from './auth/AuthFrame'
 
 const F = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
 const HEARTBEAT_MS = 45_000
@@ -88,17 +89,19 @@ async function unlockWithPasskey(): Promise<void> {
 function LockScreen() {
   const auth = useAppStore(s => s.auth)
   const isPasskey = !!auth?.isPasskeyUser
+  // Email and Google accounts open with this phone's own lock once they have turned it on in Settings.
+  const [phoneKey, setPhoneKey] = useState(() => !isPasskey && hasDeviceKey(auth?.uid))
+  const canUnlock = isPasskey || phoneKey
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const passkey = async () => {
-    setBusy(true); setError('')
-    try { await unlockWithPasskey(); unlockApp() } catch (e) {
-      const msg = e instanceof Error ? e.message : ''
-      setError(/cancel|notallowed|not allowed|abort/i.test(msg) ? 'The passkey prompt was cancelled. Try again.' : (msg || 'Could not unlock. Please try again.').slice(0, 200))
-    }
-    setBusy(false)
+  /** After unlocking: the app picks up where it was, or opens Home if it was sitting on the first screen. */
+  const opened = () => {
+    unlockApp()
+    const st = useAppStore.getState()
+    if (st.activeView === 'landing' || st.activeView === 'login') st.setActiveView('home')
   }
+
   /** Other sign-in methods: the normal sign-in screen. The person's data on this device is kept. */
   const signInAgain = () => {
     const st = useAppStore.getState()
@@ -107,17 +110,32 @@ function LockScreen() {
     st.setActiveView('login')
   }
 
+  const unlock = async () => {
+    setBusy(true); setError('')
+    try {
+      if (isPasskey) await unlockWithPasskey()
+      else { await unlockWithDevice(); await restoreSession() }
+      opened()
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : ''
+      if (e instanceof AuthError && e.code === 'no_device_key') { forgetDeviceKey(auth?.uid); setPhoneKey(false); setError('Phone unlock is no longer set up. Sign in to turn it on again.') }
+      else if (e instanceof AuthError && (e.status === 401 && e.code !== 'unlock_failed')) { setPhoneKey(false); setError('Your session has ended. Sign in again.') }
+      else setError(/cancel|notallowed|not allowed|abort|timed out/i.test(msg) ? 'The unlock was cancelled. Try again.' : (msg || 'Could not unlock. Please try again.').slice(0, 200))
+    }
+    setBusy(false)
+  }
+
   return (
     <div role="dialog" aria-modal="true" aria-label="Welcome back"
       style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'var(--nan-bg, #F4F6FA)', color: 'var(--nan-text, #1A1A2E)', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 24px max(24px, env(safe-area-inset-bottom))', textAlign: 'center' }}>
-      <div style={{ fontSize: 34, color: 'var(--nan-blue, #0B4FE0)', marginBottom: 22 }}><Wordmark size={34} /></div>
+      <div style={{ marginBottom: 24 }}><LogoMark size={72} /></div>
       <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em' }}>Welcome back</h1>
       <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--nan-text2, #5B6475)', maxWidth: 300, lineHeight: 1.5 }}>
-        {isPasskey ? 'Use your passkey or fingerprint to open Nαn.' : 'For your safety, sign in again to open Nαn.'}
+        {isPasskey ? 'Use your passkey or fingerprint to open Nαn.' : phoneKey ? 'Use your fingerprint, face or phone lock to open Nαn.' : 'For your safety, sign in again to open Nαn.'}
       </p>
 
-      {isPasskey ? (
-        <button onClick={() => void passkey()} disabled={busy} aria-label="Unlock with passkey"
+      {canUnlock ? (
+        <button onClick={() => void unlock()} disabled={busy} aria-label={isPasskey ? 'Unlock with passkey' : 'Unlock with phone lock'}
           style={{ marginTop: 40, width: 112, height: 112, borderRadius: '50%', border: '1px solid var(--nan-bdr, #D9DEE8)', background: 'var(--nan-surface, #fff)', boxShadow: '0 8px 28px rgba(11,79,224,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: busy ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent' }}>
           {busy ? <Loader2 size={40} color="var(--nan-blue, #0B4FE0)" style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={48} strokeWidth={1.6} color="var(--nan-blue, #0B4FE0)" />}
         </button>
@@ -125,11 +143,11 @@ function LockScreen() {
 
       {error && <div role="alert" style={{ marginTop: 18, maxWidth: 320, fontSize: 13.5, color: '#DC4652', lineHeight: 1.45 }}>{error}</div>}
 
-      <div style={{ width: '100%', maxWidth: 340, marginTop: isPasskey ? 40 : 36 }}>
-        {isPasskey ? (
-          <button onClick={() => void passkey()} disabled={busy}
+      <div style={{ width: '100%', maxWidth: 340, marginTop: canUnlock ? 40 : 36 }}>
+        {canUnlock ? (
+          <button onClick={() => void unlock()} disabled={busy}
             style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: '#0B0D12', color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1 }}>
-            {busy ? 'Checking…' : 'Unlock with passkey'}
+            {busy ? 'Checking…' : isPasskey ? 'Unlock with passkey' : 'Unlock'}
           </button>
         ) : (
           <button onClick={signInAgain}
@@ -137,10 +155,13 @@ function LockScreen() {
             Sign in
           </button>
         )}
-        {isPasskey && (
+        {canUnlock && (
           <button onClick={signInAgain} style={{ marginTop: 16, background: 'none', border: 'none', padding: 8, color: 'var(--nan-text2, #5B6475)', fontFamily: F, fontSize: 14, cursor: 'pointer' }}>
             Use email, Google or another account instead
           </button>
+        )}
+        {!canUnlock && (
+          <p style={{ margin: '16px 0 0', fontSize: 12.5, color: 'var(--nan-text3, #8A92A3)', lineHeight: 1.5 }}>Turn on phone unlock in Settings, App lock, to open Nαn with your fingerprint or phone lock next time.</p>
         )}
       </div>
     </div>
