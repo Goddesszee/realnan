@@ -32,3 +32,21 @@ export function tripClear(): void {
     try { sessionStorage.removeItem(name) } catch { /* ignore */ }
   }
 }
+
+/**
+ * Starting Google's trip by itself (right after the first Google sign-in) may happen once. If the person comes back without
+ * a result, the screen waits for a tap instead of sending them to Google again and again.
+ */
+const AUTO_FLAG = 'nan_g_auto'
+export const autoStartUsed = (): boolean => {
+  try { if (document.cookie.split(';').some(p => p.trim().startsWith(`${AUTO_FLAG}=`))) return true } catch { /* ignore */ }
+  try { return sessionStorage.getItem(AUTO_FLAG) === '1' } catch { return false }
+}
+export const markAutoStart = (): void => {
+  try { document.cookie = `${AUTO_FLAG}=1; Path=/; Max-Age=${10 * 60}; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}` } catch { /* ignore */ }
+  try { sessionStorage.setItem(AUTO_FLAG, '1') } catch { /* ignore */ }
+}
+export const clearAutoStart = (): void => {
+  try { document.cookie = `${AUTO_FLAG}=; Path=/; Max-Age=0; SameSite=Lax` } catch { /* ignore */ }
+  try { sessionStorage.removeItem(AUTO_FLAG) } catch { /* ignore */ }
+}

@@ -12,6 +12,7 @@ import { AuthFrame, AuthHeading, btnPrimary, btnSecondary, textLink, inputStyle,
 import { AuthError, getSession, prefersPasskey, signWithNonce, walletSignIn, type AuthUser } from '../../lib/auth-client'
 import { authFromUser, restoreSession } from '../../lib/session-restore'
 import { RETURNING_FROM_GOOGLE_WALLET } from '../../lib/google-return'
+import { clearAutoStart } from '../../lib/google-trip'
 
 type LoginMode = 'choose' | 'google' | 'google-wallet' | 'passkey' | 'email' | 'wallet'
 
@@ -60,6 +61,7 @@ export function LoginPage() {
   }, [mode, isConnected, address])
 
   const onGoogleSignedIn = (user: AuthUser, hasWallet: boolean) => {
+    clearAutoStart() // this came from a tap, so one automatic trip to Google is allowed again
     const prev = useAppStore.getState().auth
     setAuth({ ...authFromUser(user, 'google', prev), email: user.email })
     if (!hasWallet) { setFromGoogle(true); setMode('google-wallet'); return }

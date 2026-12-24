@@ -19,7 +19,8 @@ import { executeWithGuard } from '../lib/circle-execute'
 import { fetchPrimaryWallet } from '../lib/circle-session'
 import { bindCircleLogin } from '../lib/session-restore'
 import { AuthError } from '../lib/auth-client'
-import { tripClear, tripGet, tripSet } from '../lib/google-trip'
+import { autoStartUsed, clearAutoStart, markAutoStart, tripClear, tripGet, tripSet } from '../lib/google-trip'
+import { GOOGLE_TRIP_CAME_BACK_EMPTY } from '../lib/google-return'
 import { ArrowLeft, Loader } from 'lucide-react'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -44,7 +45,7 @@ interface Props {
   autoStart?: boolean
 }
 
-const clearDeviceKeys = tripClear
+const clearDeviceKeys = () => { tripClear(); clearAutoStart() }
 
 export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
   const { setAuth, profile } = useAppStore()
@@ -60,7 +61,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
 
   // Device tokens are kept in cookies (Circle's guide) so they survive the OAuth redirect
   const [step,    setStep]   = useState<Step>('idle')
-  const [error,   setError]  = useState('')
+  const [error,   setError]  = useState(() => GOOGLE_TRIP_CAME_BACK_EMPTY ? 'Google sent you back without finishing the sign-in. Tap the button to try again.' : '')
   const [loading, setLoading] = useState(false)
 
   // ── load wallets and finish auth ────────────────────────────────────────────
@@ -76,7 +77,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       const prev = useAppStore.getState().auth
       setAuth({ ...prev, email: bound.user.email || prev?.email || '', uid: bound.user.uid, legacy: bound.user.legacy, sessionToken: bound.user.uid, userToken, encryptionKey, circleWalletAddress: addr, circleWalletId: wallet?.id ?? '', walletAddress: addr, walletId: wallet?.id ?? '' })
       // Circle's one-time device login secrets are not needed any more.
-      tripClear()
+      tripClear(); clearAutoStart()
       setStep('done')
       onSuccessRef.current(addr, userToken, '')
     } catch (e) {
@@ -170,7 +171,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       .then(id => {
         tripSet('nan_g_deviceId', id)
         // Coming straight from the Google account sign-in: carry on to the wallet step without another tap.
-        if (autoStart && !startedRef.current && !tripGet('nan_g_deviceToken')) { startedRef.current = true; void startRef.current?.() }
+        if (autoStart && !startedRef.current && !tripGet('nan_g_deviceToken') && !autoStartUsed()) { startedRef.current = true; markAutoStart(); void startRef.current?.() }
       })
       .catch(() => setError('Could not initialise Circle SDK'))
   // eslint-disable-next-line react-hooks/exhaustive-deps
