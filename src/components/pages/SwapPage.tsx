@@ -1,3 +1,6 @@
+import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { getBizCreds } from '../../lib/business-wallet'
+import { ensureCircleCreds } from '../../lib/circle-session'
 import React, { useState, useCallback, useRef } from 'react'
 import { swapKeyConfig } from '../../lib/swap-key'
 import { swapCustomFee } from '../../lib/fee-config'
@@ -242,12 +245,24 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
   const c = useNanTheme()
   const { connector, isConnected, address: wagmiAddress } = useAccount()
   const auth = useAppStore(s => s.auth)
-  const circleWalletAddress = auth?.circleWalletAddress as `0x${string}` | undefined
-  const isPasskeyUser = !wagmiAddress && !!auth?.isPasskeyUser
+  // In the business workspace the swap is made from the business wallet (a Circle wallet whatever the person signed in with).
+  const { business, wallet: bizWallet } = useBusinessMode()
+  const bizSwap = business && !!bizWallet
+  const circleWalletAddress = (bizSwap ? bizWallet.address : auth?.circleWalletAddress) as `0x${string}` | undefined
+  const isPasskeyUser = !bizSwap && !wagmiAddress && !!auth?.isPasskeyUser
   // Passkey users sign client-side (MSCA); email/Google users go server-side
-  const isCircleUser = !wagmiAddress && !!circleWalletAddress && !isPasskeyUser
+  const isCircleUser = bizSwap || (!wagmiAddress && !!circleWalletAddress && !isPasskeyUser)
   // Use wagmi address for connected wallets; fall back to Circle/passkey wallet address
-  const address = wagmiAddress ?? ((isCircleUser || isPasskeyUser) ? circleWalletAddress : undefined)
+  const address = bizSwap ? circleWalletAddress : (wagmiAddress ?? ((isCircleUser || isPasskeyUser) ? circleWalletAddress : undefined))
+  /** Whose Circle session and wallet make the swap: the business wallet's, or the person's own. */
+  const swapIdentity = async (): Promise<{ userToken?: string; encryptionKey?: string; walletId?: string }> => {
+    if (bizSwap) {
+      const c = bizWallet.session === 'biz' ? await getBizCreds().catch(() => ({ userToken: undefined, encryptionKey: undefined })) : await ensureCircleCreds()
+      return { userToken: c.userToken, encryptionKey: c.encryptionKey, walletId: bizWallet.walletId }
+    }
+    const a = useAppStore.getState().auth
+    return { userToken: a?.userToken, encryptionKey: a?.encryptionKey, walletId: a?.circleWalletId }
+  }
   const chainId = useChainId()
   const { switchChainAsync } = useSwitchChain()
   const addActivity = useAppStore(s => s.addActivity)
@@ -331,8 +346,8 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       setErrMsg('USDC and native gas are the same asset on Arc. No swap needed.')
       return
     }
-    const auth = useAppStore.getState().auth
-    if (!auth?.userToken || !auth?.circleWalletId) {
+    const auth = await swapIdentity()
+    if (!auth.userToken || !auth.walletId) {
       setPhase('error'); setErrMsg('SESSION_EXPIRED'); return
     }
     setPhase('estimating'); setErrMsg('')
@@ -344,7 +359,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
           action: 'ucw-swap-estimate',
           userToken: auth.userToken,
           walletAddress: circleWalletAddress,
-          walletId: auth.circleWalletId,
+          walletId: auth.walletId,
           tokenIn, tokenOut, amountIn,
           slippageBps,
         }),
@@ -360,8 +375,8 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
 
   const executeSwapCircle = async () => {
     if (!reviewed || !circleWalletAddress) return
-    const auth = useAppStore.getState().auth
-    if (!auth?.userToken || !auth?.circleWalletId) {
+    const auth = await swapIdentity()
+    if (!auth.userToken || !auth.walletId) {
       setPhase('error'); setErrMsg('SESSION_EXPIRED'); return
     }
     setPhase('swapping'); setErrMsg('')
@@ -374,7 +389,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
           action: 'ucw-swap-start',
           userToken: auth.userToken,
           walletAddress: circleWalletAddress,
-          walletId: auth.circleWalletId,
+          walletId: auth.walletId,
           tokenIn: reviewed.tokenIn,
           tokenOut: reviewed.tokenOut,
           amountIn: reviewed.amountIn,
@@ -413,7 +428,8 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       setPhase('done')
       const gross = parseFloat(reviewed.amountIn)
       void swapFee(gross)
-      addActivity({ type: 'swap', description: `Swap ${reviewed.tokenIn} → ${reviewed.tokenOut}`, amount: gross, sign: '-', status: 'confirmed', counterparty: reviewed.tokenOut, txHash: txId })
+      // The activity list is the personal wallet's, so a business swap is not written to it.
+      if (!bizSwap) addActivity({ type: 'swap', description: `Swap ${reviewed.tokenIn} → ${reviewed.tokenOut}`, amount: gross, sign: '-', status: 'confirmed', counterparty: reviewed.tokenOut, txHash: txId })
     } catch (e: unknown) {
       setPhase('error'); setErrMsg(friendlySwapError(e))
     }

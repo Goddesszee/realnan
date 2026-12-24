@@ -7,12 +7,15 @@ import { Btn, Err, F, Line, T2, T3, TEXT, errText, field } from './ui'
 import { Group, Skeleton } from './CardParts'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { useWalletFunding } from './useWalletFunding'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 
 interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
 /** The PIN box a card action needs: the owner's four-digit Proxim PIN, or nothing for a customer wallet. */
 const pinInput = (mode: CardPinMode, value: string, set: (v: string) => void) => (mode === 'owner' ? <PinInput value={value} onChange={set} label="Business account PIN" length={4} exact /> : null)
+/** "business " while the business workspace is open, for sentences about whose wallet pays. */
+const useBusinessModeLabel = () => (useBusinessMode().business ? 'business ' : '')
 const pinReady = (mode: CardPinMode, pin: string) => pin.length >= cardPinLength(mode)
 const useRun = () => {
   const [busy, setBusy] = useState(false)
@@ -57,6 +60,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(amount)))} />
         </div>
       )}
+      <div style={{ fontSize: 12.5, color: T3, marginBottom: 10, lineHeight: 1.45 }}>Paid from your {useBusinessModeLabel()}wallet in one step: the amount is sent to the card and loaded, nothing to move first.</div>
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
@@ -76,10 +80,26 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
   )
 }
 
+/**
+ * Takes the unused dollars off the card and, in the same step, sends them on to the person's own wallet (the business wallet in business).
+ * The dollars pass through the card wallet for a moment; nobody has to go and move them afterwards.
+ */
 export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: () => void }) {
   const [pin, setPin] = useState('')
+  const [movePin, setMovePin] = useState('')
+  const [progress, setProgress] = useState('')
   const { busy, error, run } = useRun()
   const attempt = useRef('')
+  const moveAttempt = useRef('')
+  const { business, wallet: bizWallet } = useBusinessMode()
+  // Where it lands: the personal wallet is the account's own address; business needs its business wallet.
+  const destination = business ? (bizWallet?.address ?? '') : address
+  const owner = pinMode === 'owner'
+  const amount = card.availableUsd ?? 0
+  // The account PIN that approves the move to the wallet: the business PIN already typed, or the account's own PIN.
+  const accountPin = owner ? pin : movePin
+  const moveOn = !!destination && amount >= 0.5
+  const ready = pinReady(pinMode, pin) && (!moveOn || owner || movePin.length >= 4)
   return (
     <div>
       {error && <Err text={error} />}
@@ -87,15 +107,42 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
         <div style={{ textAlign: 'center', padding: '4px 0 16px', fontFamily: F }}>
           <div style={{ fontSize: 12.5, color: T2 }}>On the card · you can withdraw all of it</div>
           <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{money(card.availableUsd)}</div>
-          <div style={{ fontSize: 12.5, color: T3, marginTop: 4 }}>It goes to your card wallet. Move it on to your own wallet from Accounts.</div>
+          <div style={{ fontSize: 12.5, color: T3, marginTop: 4 }}>
+            {moveOn ? `It goes straight to your ${business ? 'business ' : ''}wallet.` : business && !bizWallet ? 'It goes to your card wallet. Create your business wallet to have it paid straight into it.' : 'It goes to your card wallet.'}
+          </div>
         </div>
       )}
       {pinInput(pinMode, pin, setPin)}
+      {moveOn && !owner && <PinInput value={movePin} onChange={setMovePin} label="Account PIN" length={4} />}
+      {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
-        try { await act(address, card, 'card-unload', { ...(pinMode === 'owner' ? { pin } : {}), attemptId: attempt.current, amountUsd: card.availableUsd ?? 0 }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e }
-        attempt.current = ''; toast.success('Withdrawn to your card wallet'); onDone()
-      })} disabled={busy || !pinReady(pinMode, pin)}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
+        let taken: { amountUsd?: number; amount?: number } | undefined
+        try { setProgress('Taking it off the card…'); taken = await act<{ amountUsd?: number; amount?: number }>(address, card, 'card-unload', { ...(owner ? { pin } : {}), attemptId: attempt.current, amountUsd: amount }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; setProgress(''); throw e }
+        attempt.current = ''
+        const got = Number(taken?.amountUsd ?? taken?.amount)
+        const sendAmount = Math.floor(((Number.isFinite(got) && got > 0 ? got : amount) * 100)) / 100
+        if (moveOn && sendAmount >= 0.5) {
+          moveAttempt.current = moveAttempt.current || newAttemptId()
+          // The dollars can take a moment to show in the card wallet, so a "not enough balance" answer is tried again a few times.
+          for (let i = 0; i < 4; i++) {
+            try {
+              setProgress('Sending it to your wallet…')
+              await callCustomer(address, 'net-withdraw', { chain: 'Arc', destinationAddress: destination, amountUsdc: sendAmount, pin: accountPin, attemptId: moveAttempt.current, accountKind: business ? 'business' : 'personal' })
+              moveAttempt.current = ''; setProgress(''); setPin(''); setMovePin('')
+              toast.success('Withdrawn to your wallet'); onDone(); return
+            } catch (e) {
+              if (!attemptIsOpen(e)) moveAttempt.current = ''
+              if (/balance|insufficient|not enough/i.test(errText(e)) && i < 3) { await new Promise(r => setTimeout(r, 3000)); continue }
+              setProgress(''); setPin(''); setMovePin('')
+              toast.error(`It is off the card but the last step did not finish (${errText(e)}). It is safe in your card wallet. Tap "held on the bank side" under Accounts to send it to your wallet.`)
+              onDone(); return
+            }
+          }
+        }
+        setProgress(''); setPin(''); setMovePin('')
+        toast.success('Withdrawn to your card wallet'); onDone()
+      })} disabled={busy || !ready}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
     </div>
   )
 }

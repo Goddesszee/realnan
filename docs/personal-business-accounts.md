@@ -125,3 +125,8 @@ If any answer is no, the recommended model still holds but the business flow nar
 - Notifications are tagged with the workspace they were made in (`workspace`), and the bell, its unread count and the Notifications page show only the open workspace's. Payment notices from the personal wallet are personal; support replies belong to the person and show in both. "Mark all read" marks only the open workspace's.
 - The Agent Wallet is one wallet per sign-in and is the same in both workspaces (not split).
 - Google: right after the Google account sign-in, Circle's own Google step now first asks Google quietly (no prompt). If Google cannot answer quietly it asks the normal way once, automatically.
+
+## Update (24 Dec 2026): business Exchange, card withdraw straight to the wallet
+- Business Home shows Exchange once the business wallet exists. It opens a swap-only Trade page made from the business wallet (its own Circle session; bridge and convert stay personal). Business swaps are not written to the personal activity list.
+- Withdrawing from a card takes the dollars off the card and sends them on to the person's own wallet in the same step (business: the business wallet). If the second step fails, the dollars are safe in the card wallet and the "held on the bank side" row under Accounts moves them.
+- A card top-up is one step from the wallet: the amount goes from the wallet to the card wallet and onto the card in the same tap. The hop through the card wallet is Proxim's: a card can only be loaded from the balance at its own Arc address.

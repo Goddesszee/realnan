@@ -59,7 +59,7 @@ interface Props {
   /** One button on a bank tab that has no account yet: how to create it. */
   bankAction?: { label: string; onClick: () => void }
   /** Set while the business account is open: Home names it, and the shortcuts become business ones. */
-  business?: { name: string }
+  business?: { name: string; /** The business has its own wallet, so it can exchange USDC and EURC. */ canExchange?: boolean }
   /** Opens the Switch workspace sheet (tap on the profile). */
   onWorkspace?: () => void
   /** Opens the same sheet with the move-money step showing. */
@@ -131,7 +131,7 @@ export function HomeCalm(p: Props) {
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
             <Pill C={C} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
             <Pill C={C} Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
-            {!p.business && <Pill C={C} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />}
+            {(!p.business || p.business.canExchange) && <Pill C={C} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />}
           </div>
         )}
         {p.hideActions && p.bankAction && (

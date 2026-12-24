@@ -7,6 +7,7 @@
  * - RecentActivity rows tighter with a real empty state
  * - Tab icons replaced with cleaner ArrowUpDown / ArrowRightLeft
  */
+import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { Suspense, lazy, useState } from 'react'
 import { ArrowRightLeft, ArrowUpDown, Landmark } from 'lucide-react'
 import { useAccount } from 'wagmi'
@@ -39,13 +40,15 @@ function PageLoading() {
 }
 
 /** Two big pills to switch between Swap and Bridge, like the rest of the app's simple pages. */
-function TradeTabs({ tab, setTab, c, bridgeAvailable }: {
+function TradeTabs({ tab, setTab, c, bridgeAvailable, swapOnly }: {
   tab: Tab
   setTab: (t: Tab) => void
   c: ReturnType<typeof useNanTheme>
   bridgeAvailable: boolean
+  /** Business: only the swap, made from the business wallet. */
+  swapOnly?: boolean
 }) {
-  const tabs = (['swap', 'bridge', 'convert'] as Tab[]).filter(t => t !== 'bridge' || bridgeAvailable)
+  const tabs = (['swap', 'bridge', 'convert'] as Tab[]).filter(t => swapOnly ? t === 'swap' : (t !== 'bridge' || bridgeAvailable))
   if (tabs.length < 2) return null
   return (
     <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 26, marginBottom: 14, background: c.isDark ? c.surf2 : 'rgba(11,79,224,0.06)' }}>
@@ -168,11 +171,28 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   const isCircleUser  = !wagmiAddress && !!auth?.circleWalletAddress && !isPasskeyUser
   // Email/passkey users can only swap — bridge requires a browser wallet
   const bridgeAvailable = !isCircleUser && !isPasskeyUser
-  const [tab, setTab] = useState<Tab>(initialTab === 'bridge' && !bridgeAvailable ? 'swap' : initialTab)
+  // Business exchanges only through the business wallet, and only swaps: bridging and converting use the personal wallet.
+  const { business, wallet: bizWallet, bw } = useBusinessMode()
+  const setActiveView = useAppStore(s => s.setActiveView)
+  const [tab, setTab] = useState<Tab>(business ? 'swap' : initialTab === 'bridge' && !bridgeAvailable ? 'swap' : initialTab)
+
+  if (business && !bizWallet) {
+    return (
+      <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 40px', fontFamily: 'var(--nan-font)' }}>
+        <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 22, padding: 22 }}>
+          <div style={{ fontSize: 17, fontWeight: 600, color: c.text, marginBottom: 6 }}>Exchange from your business wallet</div>
+          <div style={{ fontSize: 14, color: c.t2, lineHeight: 1.5, marginBottom: 16 }}>
+            {bw.canHaveWallet ? 'Create your business wallet first. It holds your USDC and EURC, and the exchange is made from it. You will find it under Accounts, then Stablecoins on Home.' : 'Sign in to your Nαn account to create a business wallet.'}
+          </div>
+          <button onClick={() => setActiveView('home')} style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: c.isDark ? '#F2F4F8' : '#0B0D12', color: c.isDark ? '#0B0D12' : '#fff', fontSize: 14, fontWeight: 500, fontFamily: 'var(--nan-font)', cursor: 'pointer' }}>Go to Home</button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 40px', fontFamily: 'var(--nan-font)' }}>
-      <TradeTabs tab={tab} setTab={setTab} c={c} bridgeAvailable={bridgeAvailable} />
+      <TradeTabs tab={tab} setTab={setTab} c={c} bridgeAvailable={bridgeAvailable} swapOnly={business} />
 
       {/* One simple card, like the currency converter */}
       <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
@@ -183,8 +203,8 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
         </ErrorBoundary>
       </div>
 
-      {/* Recent activity */}
-      <RecentActivity c={c} />
+      {/* Recent activity: the personal wallet's, so not shown in business */}
+      {!business && <RecentActivity c={c} />}
     </div>
   )
 }

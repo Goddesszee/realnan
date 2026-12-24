@@ -342,7 +342,7 @@ export function HomePage() {
         onToggleHidden={() => setHidden(h => !h)}
         onOpenAccounts={() => setAccountsOpen(true)}
         isLoading={homeLoading}
-        business={isBiz ? { name: ws.label } : undefined}
+        business={isBiz ? { name: ws.label, canExchange: !!bizWallet } : undefined}
         onWorkspace={() => setWorkspaceOpen(true)}
         onMoveMoney={() => setMoveOpen(true)}
         headline={onBank ? bankText : (totalLocalNumber ?? displayTotal)}
