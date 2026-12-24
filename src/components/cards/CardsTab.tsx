@@ -115,6 +115,21 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const isFrozen = frozen(card)
   const fundSub = 'Money here pays for new cards and top-ups. It is not what you can spend on a card. Add money first, then top up or create a card.'
 
+  // Not verified yet: cards need the identity check first, so show only that instead of a card, an "Add card" button and settings that cannot work.
+  if (needsVerify) {
+    return (
+      <div style={{ fontFamily: F }}>
+        <div style={{ margin: '2px 2px 16px' }}>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: TEXT }}>{business ? 'Business cards' : 'Cards'}</h1>
+          <div style={{ fontSize: 14, color: T2, marginTop: 3 }}>Verify your identity first to use cards.</div>
+        </div>
+        {error && <Err text={error} />}
+        <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Verify your identity to get a card</div>
+        <GlobalAccounts address={address} onChanged={() => void load()} />
+      </div>
+    )
+  }
+
   return (
     <div style={{ fontFamily: F }}>
       {/* Header: the page title on the left, the one clear way to add a card on the right */}
