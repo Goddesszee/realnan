@@ -23,6 +23,17 @@ export const ADDR_RE = /^0x[0-9a-fA-F]{40}$/
 export const SESSION_TTL_SEC = 60 * 60 * 24 * 7
 
 /**
+ * "Ask me to sign in again": how long a person can be away before the session ends, chosen in Settings. The values are seconds.
+ * 1 means as soon as they leave, 0 means never (the 7-day limit above still applies).
+ */
+export const LOCK_CHOICES = [1, 60, 300, 900, 3600, 0] as const
+export const DEFAULT_LOCK_CHOICE = 300
+/** The shortest idle time the server enforces, so a session never ends between two heartbeats of a person who is still using the app. */
+const MIN_IDLE_SEC = 120
+/** How long a session may sit unused for a chosen value. 0 means no idle limit. */
+export const idleLimitSec = (choice: number): number => (choice > 0 ? Math.max(choice, MIN_IDLE_SEC) : 0)
+
+/**
  * Wallet and Circle-email sign-in work without a prior account (a Circle email login creates one tied to its wallet).
  * Setting AUTH_ALLOW_LEGACY_SIGNIN=off closes that door, so only Google or a passkey can start an account.
  */
@@ -213,12 +224,21 @@ export const publicUser = (u: UserRec) => ({ uid: u.uid, email: u.email, legacy:
 
 // ── sessions ─────────────────────────────────────────────────────────────────
 
-export interface SessionRec { uid: string; method: string; createdAt: number; ipHash: string }
+export interface SessionRec { uid: string; method: string; createdAt: number; ipHash: string; /** Seconds of no activity after which the session ends. Absent or 0: no idle limit. */ idleSec?: number; /** When the person was last seen using the app. */ seen?: number }
+
+/** The person's saved lock choice, or null if they never set one. */
+export async function loadLockChoice(kv: Kv, uid: string): Promise<number | null> {
+  const raw = await kv.get(`auth:idle:${uid}`)
+  if (raw === null || raw === undefined) return null
+  const v = Number(raw)
+  return (LOCK_CHOICES as readonly number[]).includes(v) ? v : null
+}
 
 export async function createSession(kv: Kv, req: VercelRequest, res: VercelResponse, uid: string, method: string): Promise<void> {
   // A fresh random id on every sign-in: nothing an attacker planted earlier can survive a login.
   const sid = crypto.randomBytes(32).toString('base64url')
-  const rec: SessionRec = { uid, method, createdAt: Date.now(), ipHash: sha256(clientIp(req)).slice(0, 16) }
+  const choice = (await loadLockChoice(kv, uid)) ?? DEFAULT_LOCK_CHOICE
+  const rec: SessionRec = { uid, method, createdAt: Date.now(), ipHash: sha256(clientIp(req)).slice(0, 16), ...(idleLimitSec(choice) ? { idleSec: idleLimitSec(choice), seen: Date.now() } : {}) }
   await kv.set(`auth:sess:${sha256(sid)}`, rec, { ex: SESSION_TTL_SEC })
   await kv.sadd(`auth:sessions:${uid}`, sha256(sid))
   setSessionCookie(req, res, sid)
@@ -229,7 +249,35 @@ export async function getSession(kv: Kv, req: VercelRequest): Promise<(SessionRe
   if (!/^[A-Za-z0-9_-]{40,64}$/.test(sid)) return null
   const sidHash = sha256(sid)
   const rec = await kv.get<SessionRec>(`auth:sess:${sidHash}`)
-  return rec?.uid ? { ...rec, sidHash } : null
+  if (!rec?.uid) return null
+  // Away for longer than the person's chosen time: the session is over, not just hidden.
+  if (rec.idleSec && Date.now() - (rec.seen ?? rec.createdAt) > rec.idleSec * 1000) {
+    await kv.del(`auth:sess:${sidHash}`)
+    await kv.srem(`auth:sessions:${rec.uid}`, sidHash)
+    return null
+  }
+  return { ...rec, sidHash }
+}
+
+/** Seconds left before the 7-day limit, so a rewrite of the session never lengthens it. */
+const remainingSec = (rec: SessionRec) => Math.max(60, Math.ceil((rec.createdAt + SESSION_TTL_SEC * 1000 - Date.now()) / 1000))
+
+/** The person is using the app: moves "last seen" forward (at most every 30 seconds). Only sessions with an idle limit need it. */
+export async function touchSession(kv: Kv, s: SessionRec & { sidHash: string }): Promise<void> {
+  if (!s.idleSec) return
+  const now = Date.now()
+  if (now - (s.seen ?? 0) < 30_000) return
+  const { sidHash, ...rec } = s
+  await kv.set(`auth:sess:${sidHash}`, { ...rec, seen: now }, { ex: remainingSec(rec) })
+}
+
+/** Saves the person's lock choice and applies it to the session they are using now. */
+export async function saveLockChoice(kv: Kv, s: SessionRec & { sidHash: string }, choice: number): Promise<void> {
+  await kv.set(`auth:idle:${s.uid}`, choice)
+  const { sidHash, ...rec } = s
+  const next: SessionRec = { ...rec, seen: Date.now() }
+  if (idleLimitSec(choice)) next.idleSec = idleLimitSec(choice); else delete next.idleSec
+  await kv.set(`auth:sess:${sidHash}`, next, { ex: remainingSec(rec) })
 }
 
 export async function destroySession(kv: Kv, req: VercelRequest, res: VercelResponse): Promise<string | null> {

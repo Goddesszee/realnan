@@ -132,3 +132,11 @@ If any answer is no, the recommended model still holds but the business flow nar
 - Business Home shows Exchange once the business wallet exists. It opens a swap-only Trade page made from the business wallet (its own Circle session; bridge and convert stay personal). Business swaps are not written to the personal activity list.
 - Withdrawing from a card takes the dollars off the card and sends them on to the person's own wallet in the same step (business: the business wallet). If the second step fails, the dollars are safe in the card wallet and the "held on the bank side" row under Accounts moves them.
 - A card top-up is one step from the wallet: the amount goes from the wallet to the card wallet and onto the card in the same tap. The hop through the card wallet is Proxim's: a card can only be loaded from the balance at its own Arc address.
+
+
+## App lock (24 Dec 2026)
+
+- Settings > App lock: the person chooses how long they can be away before they must sign in again (as soon as they leave, 1 minute, 5 minutes (default), 15 minutes, 1 hour, never = the 7-day limit).
+- The choice is saved on the account (`auth:idle:<uid>`) and follows the person to other devices. The server enforces it: a session carries an idle limit (never under 2 minutes) and ends when the person is not seen for that long. While the app is open and being used, the page sends a ping about every 45 seconds. See `api/_auth-core.ts` (`getSession`, `touchSession`, `saveLockChoice`) and `src/lib/app-lock.ts`.
+- When the time passes, the app is covered by "Welcome back" and the server session is ended. Passkey accounts unlock with one passkey or fingerprint prompt (a fresh sign-in). Email and Google accounts go to the normal sign-in screen. Data on the device is kept.
+- Sessions made before this change get their limit the next time the person opens Settings or signs in.

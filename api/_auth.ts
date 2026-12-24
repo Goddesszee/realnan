@@ -17,7 +17,7 @@ import { getRedis } from './_redis.js'
 import { requireCircleKey } from './_circle-key.js'
 import { verifyOwnership } from './_proxim-device.js'
 import {
-  ADDR_RE, EMAIL_RE, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropBizCircleCreds, dropCircleCreds, getSession, getUser,
+  ADDR_RE, EMAIL_RE, LOCK_CHOICES, loadLockChoice, saveLockChoice, touchSession, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropBizCircleCreds, dropCircleCreds, getSession, getUser,
   isKnownWallet, issueNonce, legacySigninAllowed, linkWallet, loadBizCircleCreds, loadCircleCreds, noStore, normEmail, publicUser, rateLimit, saveBizCircleCreds, saveCircleCreds, sameOrigin,
   sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, verifyGoogleIdToken, type UserRec,
 } from './_auth-core.js'
@@ -103,7 +103,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       if (!s || !u) return res.status(200).json({ authenticated: false })
       const circle = await loadCircleCreds(kv, u.uid)
       const biz = await loadBizCircleCreds(kv, u.uid)
-      return res.status(200).json({ authenticated: true, user: publicUser(u), method: s.method, circle: circle ? { address: circle.address, walletId: circle.walletId } : null, circleBiz: biz ? { address: biz.address, walletId: biz.walletId } : null })
+      return res.status(200).json({ authenticated: true, user: publicUser(u), method: s.method, lock: await loadLockChoice(kv, u.uid), circle: circle ? { address: circle.address, walletId: circle.walletId } : null, circleBiz: biz ? { address: biz.address, walletId: biz.walletId } : null })
     }
 
     // ── one-time challenge ──
@@ -346,6 +346,20 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       if (await linkWallet(kv, s.uid, address, 'wallet') === 'taken') return fail(res, 409, 'This wallet belongs to another account.')
       const u = await getUser(kv, s.uid)
       return res.status(200).json({ ok: true, user: u ? publicUser(u) : null })
+    }
+
+    // ── the app is being used: keeps a session with an idle limit alive ──
+    if (action === 'ping') {
+      await touchSession(kv, s)
+      return res.status(200).json({ ok: true })
+    }
+
+    // ── how long the person can be away before they must sign in again ──
+    if (action === 'set-lock') {
+      const choice = Number(body.choice)
+      if (!(LOCK_CHOICES as readonly number[]).includes(choice)) return fail(res, 400, 'Choose one of the listed times.')
+      await saveLockChoice(kv, s, choice)
+      return res.status(200).json({ ok: true, lock: choice })
     }
 
     if (action === 'logout') {

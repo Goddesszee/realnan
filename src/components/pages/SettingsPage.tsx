@@ -11,6 +11,7 @@ import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 import { AccountSecurityCard } from '../AccountSecurityCard'
+import { AppLockSetting } from '../AppLockSetting'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { pinStatus } from '../../lib/proxim-customer'
@@ -206,6 +207,8 @@ function PersonalSettings() {
       {auth?.uid && (<>
         <SectionLabel>Account security</SectionLabel>
         <AccountSecurityCard />
+        <SectionLabel>App lock</SectionLabel>
+        <AppLockSetting />
       </>)}
 
       <SectionLabel>Display</SectionLabel>

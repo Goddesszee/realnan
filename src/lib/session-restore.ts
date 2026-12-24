@@ -4,6 +4,7 @@
  */
 import { useAppStore, type PaywellAuth } from '../store/appStore'
 import { circleSignIn, getSession, type AuthUser } from './auth-client'
+import { applyServerLock } from './app-lock'
 
 type Restored = 'signed-in' | 'needs-wallet' | 'signed-out' | 'unknown'
 
@@ -61,6 +62,8 @@ export async function restoreSession(): Promise<Restored> {
     next.walletId = s.circle.walletId
   }
   store.setAuth(next)
+  // The "ask me to sign in again" time follows the account across devices.
+  applyServerLock(s.lock)
   if (s.circle) void useAppStore.getState().refreshCircleToken()
   // Rewrites the saved state so any token an older version left in localStorage is gone.
   useAppStore.setState({})

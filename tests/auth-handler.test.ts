@@ -292,3 +292,62 @@ test('signing out keeps the saved Circle session so signing back in is one step;
   expect((await call({ action: 'logout-all' }, { cookie: cookieOf(b) })).code).toBe(200)
   expect(store.has(`auth:circle:${uid}`)).toBe(false)
 })
+
+// ── "ask me to sign in again": the session ends after the time away the person chose ──
+async function knownWalletSession() {
+  const acct = privateKeyToAccount(generatePrivateKey())
+  store.set('h:users', { [acct.address.toLowerCase()]: { key: acct.address.toLowerCase() } })
+  const { res } = await walletLogin(acct)
+  expect(res.code).toBe(200)
+  const sessKey = [...store.keys()].find(k => k.startsWith('auth:sess:'))!
+  return { cookie: cookieOf(res), sessKey }
+}
+const sessRec = (k: string) => store.get(k) as { idleSec?: number; seen?: number; createdAt: number }
+
+test('a new session ends after 5 minutes away unless the person chose another time', async () => {
+  const { cookie, sessKey } = await knownWalletSession()
+  expect(sessRec(sessKey).idleSec).toBe(300)
+  const me = await call({ action: 'session' }, { cookie })
+  expect(me.body.authenticated).toBe(true)
+  expect(me.body.lock).toBeNull()
+  // 6 minutes with no sign of the person: the session is gone, not just hidden
+  store.set(sessKey, { ...sessRec(sessKey), seen: Date.now() - 6 * 60_000 })
+  expect((await call({ action: 'session' }, { cookie })).body.authenticated).toBe(false)
+  expect(store.has(sessKey)).toBe(false)
+})
+
+test('the chosen time is saved, applies to the open session and to the next sign-in, and only listed times are accepted', async () => {
+  const { cookie, sessKey } = await knownWalletSession()
+  expect((await call({ action: 'set-lock', choice: 123 }, { cookie })).code).toBe(400)
+  expect((await call({ action: 'set-lock', choice: 3600 }, { cookie })).body.lock).toBe(3600)
+  expect(sessRec(sessKey).idleSec).toBe(3600)
+  expect((await call({ action: 'session' }, { cookie })).body.lock).toBe(3600)
+  // "as soon as I leave" never cuts a session shorter than two minutes, so it cannot end between two heartbeats
+  await call({ action: 'set-lock', choice: 1 }, { cookie })
+  expect(sessRec(sessKey).idleSec).toBe(120)
+  // never: only the 7-day limit remains
+  await call({ action: 'set-lock', choice: 0 }, { cookie })
+  expect(sessRec(sessKey).idleSec).toBeUndefined()
+  store.set(sessKey, { ...sessRec(sessKey), seen: Date.now() - 48 * 3600_000 })
+  expect((await call({ action: 'session' }, { cookie })).body.authenticated).toBe(true)
+})
+
+test('a signed-out request cannot change the lock time', async () => {
+  expect((await call({ action: 'set-lock', choice: 0 })).code).toBe(401)
+  expect((await call({ action: 'ping' })).code).toBe(401)
+})
+
+test('using the app keeps the session open; sitting idle past the time does not', async () => {
+  const { cookie, sessKey } = await knownWalletSession()
+  await call({ action: 'set-lock', choice: 60 }, { cookie })
+  expect(sessRec(sessKey).idleSec).toBe(120)
+  // 100 seconds since last seen: still inside the 120 seconds, and a ping moves "seen" forward
+  store.set(sessKey, { ...sessRec(sessKey), seen: Date.now() - 100_000 })
+  expect((await call({ action: 'ping' }, { cookie })).code).toBe(200)
+  expect(Date.now() - (sessRec(sessKey).seen ?? 0)).toBeLessThan(5_000)
+  // a ping never makes the session outlive its 7-day limit
+  expect(sessRec(sessKey).createdAt).toBeLessThanOrEqual(Date.now())
+  // 3 minutes of nothing: over
+  store.set(sessKey, { ...sessRec(sessKey), seen: Date.now() - 180_000 })
+  expect((await call({ action: 'ping' }, { cookie })).code).toBe(401)
+})

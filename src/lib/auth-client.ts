@@ -31,6 +31,8 @@ export interface SessionInfo {
   circle?: { address: string; walletId: string } | null
   /** The business wallet's own Circle account (passkey and browser-wallet sign-ins). */
   circleBiz?: { address: string; walletId: string } | null
+  /** The person's saved "ask me to sign in again" time in seconds (see app-lock), or null if they never chose one. */
+  lock?: number | null
 }
 
 /** null means "could not reach the server" (stay as you are); authenticated:false means the server says you are signed out. */
@@ -85,6 +87,10 @@ export function fetchBizSession(): Promise<CircleLive> {
 }
 
 export const signOutEverywhere = () => call<{ ok: true }>('logout-all').catch(() => undefined)
+/** Tells the server the person is using the app, so a session with an idle limit stays open. Throws AuthError 401 when it has ended. */
+export const pingSession = () => call<{ ok: true }>('ping')
+/** Saves how long the person can be away before they must sign in again. */
+export const saveLockChoice = (choice: number) => call<{ ok: true; lock: number }>('set-lock', { choice })
 export const signOutServer = () => call<{ ok: true }>('logout').catch(() => undefined)
 
 /** Asks the wallet to sign the server's one-time message. `sign` is the wallet's own sign function. */

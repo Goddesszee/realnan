@@ -508,6 +508,26 @@ function useIsDesktop() {
   return isDesktop
 }
 
+type SendPrefill = { to: string; amount: string; note: string; currency: string }
+let lastPrefill: { v: SendPrefill; at: number } | null = null
+/**
+ * The recipient typed or scanned on Home, handed over through storage. It is read once and removed, but kept in memory for a few
+ * seconds so that if the Send screen is drawn a second time while opening, that draw still has the recipient and does not fall back
+ * to the "Transfer to" picker.
+ */
+function takeSendPrefill(): SendPrefill | null {
+  try {
+    const raw = localStorage.getItem('nan_send_prefill')
+    if (raw) {
+      localStorage.removeItem('nan_send_prefill')
+      const v = JSON.parse(raw) as SendPrefill
+      if (v && typeof v.to === 'string' && v.to) lastPrefill = { v, at: Date.now() }
+    }
+  } catch { /* storage unavailable */ }
+  if (lastPrefill && Date.now() - lastPrefill.at > 8000) lastPrefill = null
+  return lastPrefill?.v ?? null
+}
+
 function SendFlow({
   address: _address,
   chainId,
@@ -529,14 +549,7 @@ function SendFlow({
 }) {
   const isDesktop = useIsDesktop()
   // Read send prefill written by App.tsx when the user arrives via the invoice ?send=1 deep-link
-  const [initPrefill] = React.useState<{ to: string; amount: string; note: string; currency: string } | null>(() => {
-    try {
-      const raw = localStorage.getItem('nan_send_prefill')
-      if (!raw) return null
-      localStorage.removeItem('nan_send_prefill')
-      return JSON.parse(raw) as { to: string; amount: string; note: string; currency: string }
-    } catch { return null }
-  })
+  const [initPrefill] = React.useState<SendPrefill | null>(takeSendPrefill)
 
   const [step, setStep] = useState<SendStep>(initPrefill?.to ? 'amount' : 'recipient')
   const [selectedToken, setSelectedToken] = useState<SendToken>(SEND_TOKENS[0])

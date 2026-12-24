@@ -31,6 +31,7 @@ import { ConnectKitProvider } from 'connectkit'
 import { Toaster } from 'sonner'
 import { config } from './config'
 import App from './App'
+import { AppLock } from './components/AppLock'
 import { initTranslator } from './lib/i18n'
 import './index.css'
 
@@ -73,6 +74,7 @@ createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <ConnectKitProvider>
           <App />
+          <AppLock />
           <Toaster position="top-center" />
         </ConnectKitProvider>
       </QueryClientProvider>
