@@ -1,12 +1,13 @@
 /** Step 1 of a bank transfer: who gets the money. Account number, bank, then Next. Recent recipients sit underneath. */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronRight, Loader2, Search, X } from 'lucide-react'
+import { Activity, Check, ChevronRight, Loader2, Search, X } from 'lucide-react'
 import { spaced, type BankRecent } from '../../lib/bank-recents'
 import type { Bank } from '../../lib/naira-ramp'
 import { accountFromText } from '../../lib/bank-detect'
 import { Btn, Card, field, label } from '../cards/ui'
 import { useBankLogos } from '../../lib/bank-logos'
 import { BankLogo } from './BankLogo'
+import { BankRateMonitor } from './BankRateMonitor'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-blue)'
@@ -67,6 +68,7 @@ function BankPicker({ banks, onPick, onClose, logoOf }: { banks: Bank[]; onPick:
 
 export function RecipientStep(p: Props) {
   const [picker, setPicker] = useState(false)
+  const [monitor, setMonitor] = useState(false)
   const [find, setFind] = useState('')
   const [searching, setSearching] = useState(false)
   const bank = p.banks.find(b => b.code === p.bankCode)
@@ -180,6 +182,12 @@ export function RecipientStep(p: Props) {
         <Btn onClick={p.onNext} disabled={!p.canNext}>Next</Btn>
       </Card>
 
+      <button onClick={() => setMonitor(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px 16px', marginBottom: 14, borderRadius: 18, border: `1px solid ${BDR}`, background: 'var(--nan-surface)', fontFamily: F, cursor: 'pointer' }}>
+        <span style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--nan-blue-dim, rgba(11,79,224,0.12))', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Activity size={19} /></span>
+        <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: TEXT }}>Bank transfer success rate</span>
+        <ChevronRight size={18} color={T3} />
+      </button>
+
       <Card>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
           {searching ? (
@@ -201,6 +209,7 @@ export function RecipientStep(p: Props) {
         ))}
       </Card>
 
+      {monitor && <BankRateMonitor banks={p.banks} onClose={() => setMonitor(false)} />}
       {picker && <BankPicker logoOf={logoOf} banks={p.banks} onClose={() => setPicker(false)} onPick={b => { p.setBankCode(b.code); setPicker(false) }} />}
     </div>
   )

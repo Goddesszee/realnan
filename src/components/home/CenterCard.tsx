@@ -8,14 +8,16 @@ import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { F } from './shared'
 import { TokenPills, type SendCoin } from './TokenPills'
+import { AddMoneyPage } from './AddMoneyPage'
 
 /** A card in the middle of the screen over a dimmed page, with no header: a small close button and the content. Tap outside, the close button or Escape to dismiss. */
-export function CenterCard({ C, title, onClose, children, zIndex = 1100, sky }: { C: NanTheme; title: string; subtitle?: string; Icon?: ElementType; onClose: () => void; children: ReactNode; zIndex?: number; /** A soft sky-blue face that fades to white, for cards with a big title. */ sky?: boolean }) {
+export function CenterCard({ C, title, subtitle, onClose, children, zIndex = 1100, sky, full }: { C: NanTheme; title: string; subtitle?: string; Icon?: ElementType; onClose: () => void; children: ReactNode; zIndex?: number; /** A soft sky-blue face that fades to white, for cards with a big title. */ sky?: boolean; /** Opens as a full page with a back button instead of a card. */ full?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+  if (full) return <AddMoneyPage C={C} onClose={onClose} title={title} subtitle={subtitle}>{children}</AddMoneyPage>
   return (
     <div role="dialog" aria-modal="true" aria-label={title} onClick={onClose}
       style={{ position: 'fixed', inset: 0, zIndex, background: 'rgba(4,10,40,0.5)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px 18px' }}>
@@ -74,7 +76,7 @@ export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClo
   }
 
   return (
-    <CenterCard C={C} title="Send money" subtitle="Pay anyone, anywhere" Icon={Send} onClose={onClose}>
+    <CenterCard full C={C} title="Send money" subtitle="Pay anyone, anywhere" Icon={Send} onClose={onClose}>
       <TokenPills C={C} value={coin} onChange={setCoin} />
       <label htmlFor="send-to" style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Nαn name or wallet address</label>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', border: `1.5px solid ${error ? '#DC4652' : 'transparent'}` }}>
@@ -114,7 +116,7 @@ export function ReceiveCryptoCard({ C, address, onClose }: { C: NanTheme; addres
     }).catch(() => toast.error('Could not copy the address'))
   }
   return (
-    <CenterCard C={C} title="Receive crypto" subtitle="Your wallet address on Arc" Icon={QrCode} onClose={onClose}>
+    <CenterCard full C={C} title="Receive crypto" subtitle="Your wallet address on Arc" Icon={QrCode} onClose={onClose}>
       {address ? (
         <>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>

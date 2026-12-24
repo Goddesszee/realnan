@@ -200,29 +200,35 @@ function SendFlow({ address }: { address: string }) {
     let live = true
     const t = setTimeout(() => {
       if (!/^\d{10}$/.test(acct) || bankCode || !banks.length || !limits.configured) { setMatches([]); setDetectState('idle'); return }
+      // An account number already sent to before is known at once.
+      const known = isPhone ? undefined : recents.find(r => r.account === acct)
+      if (known) { autoBank.current = true; setBankCode(known.bankCode); setDetectState('idle'); return }
       setDetectState('busy')
-      void (async () => {
-        const ordered = banksByPopularity(banks)
-        const all: Array<{ bank: Bank; name: string }> = []
-        for (let i = 0; i < ordered.length && i < 48; i += 12) {
-          const batch = ordered.slice(i, i + 12)
-          const found = await detectAccount(acct, batch.map(b => b.code)).catch(() => [])
-          if (!live) return
-          const hits = found.map(f => ({ bank: batch.find(b => b.code === f.institution), name: f.accountName })).filter((h): h is { bank: Bank; name: string } => !!h.bank)
-          all.push(...hits)
-          // A bank account number belongs to one bank, so the search stops at the first hit. A phone number can have an account at several wallet apps: all banks are scanned.
-          if (all.length && !isPhone) break
-        }
+      // Every batch of banks is asked at the same time, so the answer takes as long as the slowest one, not all of them added up.
+      const ordered = banksByPopularity(banks)
+      const batches: Bank[][] = []
+      for (let i = 0; i < ordered.length && i < 48; i += 12) batches.push(ordered.slice(i, i + 12))
+      const all: Array<{ bank: Bank; name: string }> = []
+      let waiting = batches.length, done = false
+      const finish = () => {
+        done = true
         if (all.length) {
-          setMatches(all)
+          setMatches([...all])
           if (all.length === 1) { autoBank.current = true; setBankCode(all[0].bank.code); setDetectState('idle') } else setDetectState('many')
-          return
-        }
-        setMatches([]); setDetectState('none')
-      })()
-    }, 450)
+        } else { setMatches([]); setDetectState('none') }
+      }
+      for (const batch of batches) {
+        void detectAccount(acct, batch.map(b => b.code)).catch(() => []).then(found => {
+          if (!live || done) return
+          all.push(...found.map(f => ({ bank: batch.find(b => b.code === f.institution), name: f.accountName })).filter((h): h is { bank: Bank; name: string } => !!h.bank))
+          waiting--
+          // A bank account number belongs to one bank, so the first answer is enough. A phone number can have accounts at several wallet apps: wait for all of them.
+          if (waiting === 0 || (all.length > 0 && !isPhone)) finish()
+        })
+      }
+    }, 300)
     return () => { live = false; clearTimeout(t) }
-  }, [acct, bankCode, banks, limits.configured, isPhone])
+  }, [acct, bankCode, banks, limits.configured, isPhone, recents])
 
   // How often transfers to the chosen bank have gone through lately.
   useEffect(() => {

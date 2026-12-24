@@ -416,13 +416,13 @@ export function HomePage() {
       )}
 
       {addMoneyOpen && !addBank && (
-        <CenterCard C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
+        <CenterCard full C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
           <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }} bankAvailable onBank={() => setAddBank(true)} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
         </CenterCard>
       )}
 
       {addMoneyOpen && addBank && (
-        <CenterCard C={C} title="Bank transfer" subtitle="Choose the currency you will send" Icon={Landmark} onClose={() => setAddBank(false)}>
+        <CenterCard full C={C} title="Bank transfer" subtitle="Choose the currency you will send" Icon={Landmark} onClose={() => setAddBank(false)}>
           <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 22, overflow: 'hidden' }}>
             <BankAccountsList C={C} byCode={banks} onChanged={prox.reload} verified={prox.verified} onOpen={code => setAcctDetail(code)} />
           </div>
@@ -430,7 +430,7 @@ export function HomePage() {
       )}
 
       {abroadOpen && (
-        <CenterCard C={C} title="Send abroad" subtitle="Pay in another currency" Icon={Globe} onClose={() => setAbroadOpen(false)}>
+        <CenterCard full C={C} title="Send abroad" subtitle="Pay in another currency" Icon={Globe} onClose={() => setAbroadOpen(false)}>
           <SendAbroadPage />
         </CenterCard>
       )}

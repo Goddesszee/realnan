@@ -92,6 +92,12 @@ export const fetchSuccessRate = async (institution?: string): Promise<{ ok: numb
   return { ok: Number(r.ok) || 0, bad: Number(r.bad) || 0 }
 }
 
+/** The success tally of every bank that has had a transfer, and the total across all banks. */
+export const fetchAllRates = async (): Promise<{ banks: Record<string, { ok: number; bad: number }>; ok: number; bad: number }> => {
+  const r = await call<{ banks?: Record<string, { ok: number; bad: number }>; ok?: number; bad?: number }>('/api/naira-ramp?action=rates&all=1')
+  return { banks: r.banks ?? {}, ok: Number(r.ok) || 0, bad: Number(r.bad) || 0 }
+}
+
 export const fetchQuote = (input: { amountUsdc?: number; amountNgn?: number }): Promise<RampQuote> =>
   call<RampQuote>('/api/naira-ramp?action=quote', input)
 

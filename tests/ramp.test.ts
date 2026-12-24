@@ -169,5 +169,9 @@ describe('bank success rate', () => {
     expect(one.body).toMatchObject({ ok: 0, bad: 0 })
     expect((await call({ action: 'rates' })).code).toBe(200)
     expect((await call({ action: 'rates', institution: 'bad code!' })).code).toBe(400)
+    // The monitor asks for every bank at once; with no tallies yet it is simply empty.
+    const all = await call({ action: 'rates', all: '1' })
+    expect(all.code).toBe(200)
+    expect(all.body).toMatchObject({ banks: {}, ok: 0, bad: 0 })
   })
 })

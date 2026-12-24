@@ -119,7 +119,7 @@ async function countOutcome(o: RampOrder): Promise<void> {
     // One order is counted once, however many times it is saved.
     if (!(await kv.set(`ramp:counted:${o.id}`, '1', { nx: true, ex: 60 * 60 * 24 * 90 }))) return
     const m = monthOf()
-    await Promise.all([kv.incr(statKey(m, o.institution, kind)), kv.incr(statKey(m, 'all', kind))])
+    await Promise.all([kv.incr(statKey(m, o.institution, kind)), kv.incr(statKey(m, 'all', kind)), kv.sadd('ramp:stat:banks', o.institution)])
   } catch { /* a missed tally never blocks a payout */ }
 }
 
@@ -319,6 +319,15 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
   // How often payouts to a bank (or to all banks) have gone through lately. Only counts, no names or accounts.
   if (action === 'rates') {
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=900')
+    // Every bank with a tally, for the success rate monitor.
+    if (req.query.all === '1') {
+      const kv = getRedis()
+      let codes: string[] = []
+      try { codes = kv ? ((await kv.smembers('ramp:stat:banks')) as string[]).filter(c => BANK_CODE.test(String(c))).slice(0, 200) : [] } catch { /* no tallies yet */ }
+      const banks: Record<string, { ok: number; bad: number }> = {}
+      await Promise.all(codes.map(async c => { banks[c] = await readRate(c) }))
+      return res.status(200).json({ success: true, banks, ...(await readRate('all')) })
+    }
     const bank = String(req.query.institution ?? 'all')
     if (bank !== 'all' && !BANK_CODE.test(bank)) return fail(res, 400, 'Unknown bank.')
     return res.status(200).json({ success: true, ...(await readRate(bank)) })
@@ -331,7 +340,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     const account = String(body.accountIdentifier ?? '')
     const list = Array.isArray(body.institutions) ? [...new Set(body.institutions.map(x => String(x)))].filter(x => BANK_CODE.test(x)).slice(0, 12) : []
     if (!/^\d{10}$/.test(account) || list.length === 0) return fail(res, 400, 'Enter a 10-digit account number.')
-    if (!(await allow(`detect:${clientIp(req)}`, 60, 3600))) return fail(res, 429, 'Too many checks. Please choose the bank yourself, or wait a bit and try again.')
+    if (!(await allow(`detect:${clientIp(req)}`, 150, 3600))) return fail(res, 429, 'Too many checks. Please choose the bank yourself, or wait a bit and try again.')
     const found = await Promise.all(list.map(async institution => {
       try {
         const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: account, bankCode: institution } })

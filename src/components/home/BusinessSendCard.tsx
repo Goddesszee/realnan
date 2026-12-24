@@ -77,7 +77,7 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
   }
 
   return (
-    <CenterCard C={C} title="Transfer" subtitle="From your business account" Icon={Send} onClose={onClose}>
+    <CenterCard full C={C} title="Transfer" subtitle="From your business account" Icon={Send} onClose={onClose}>
       {done ? (
         <div style={{ fontFamily: F, display: 'flex', alignItems: 'center', gap: 8, color: C.green, fontSize: 15, fontWeight: 600, padding: '8px 0 4px' }}>
           <Check size={18} /> {wallet ? `${done.amount} ${token}` : money(done.amount)} is on its way to {done.to}.
