@@ -3,8 +3,8 @@
  *
  * Accounts can be created only by Google or a passkey. Each account is one user id; Google sets its verified email at once,
  * and a passkey account can add one later (Settings > Account security).
- * Wallet and Circle email sign-in still work for wallets already linked to an account (and, while
- * AUTH_ALLOW_LEGACY_SIGNIN is not "off", for people who signed in that way before accounts existed).
+ * Circle email sign-in (a code Circle emails to the person) also creates an account, tied to the wallet Circle verified. Setting
+ * AUTH_ALLOW_LEGACY_SIGNIN=off closes that door (and the unlinked-wallet door) so only Google or a passkey can start an account.
  *
  * The browser gets only an HttpOnly cookie. Circle tokens stay sealed on the server and are handed to the page
  * only for the moment a PIN approval needs them.
@@ -18,7 +18,7 @@ import { requireCircleKey } from './_circle-key.js'
 import { verifyOwnership } from './_proxim-device.js'
 import {
   ADDR_RE, EMAIL_RE, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropCircleCreds, getSession, getUser,
-  isKnownWallet, issueNonce, legacyCutoffMs, legacySigninAllowed, linkWallet, loadCircleCreds, noStore, normEmail, publicUser, rateLimit, saveCircleCreds, sameOrigin,
+  isKnownWallet, issueNonce, legacySigninAllowed, linkWallet, loadCircleCreds, noStore, normEmail, publicUser, rateLimit, saveCircleCreds, sameOrigin,
   sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, verifyGoogleIdToken, type UserRec,
 } from './_auth-core.js'
 
@@ -50,9 +50,15 @@ async function sendCode(to: string, code: string): Promise<boolean> {
 
 const safeEq = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y) }
 
+type CircleClient = ReturnType<typeof initiateUserControlledWalletsClient>
+let circleOverride: CircleClient | null = null
+/** Tests only: stands in for Circle so the Circle sign-in paths can run without the network. */
+export const useCircleClientForTests = (c: unknown) => { circleOverride = (c as CircleClient | null) ?? null }
+const circleClient = (): CircleClient => circleOverride ?? initiateUserControlledWalletsClient({ apiKey: requireCircleKey() })
+
 /** Picks the Arc wallet (never the agent wallet) the way the rest of the app does. */
 async function primaryWallet(userToken: string): Promise<{ id: string; address: string } | null> {
-  const client = initiateUserControlledWalletsClient({ apiKey: requireCircleKey() })
+  const client = circleClient()
   const list = (await client.listWallets({ userToken })).data?.wallets ?? []
   const w = [...list].sort((a, b) =>
     (Number(a.refId === 'agent') - Number(b.refId === 'agent')) || Number(/^ARC(-|$)/.test(String(b.blockchain))) - Number(/^ARC(-|$)/.test(String(a.blockchain))))[0]
@@ -254,12 +260,9 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       } else {
         user = mappedUid ? await getUser(kv, mappedUid) : null
         if (!user) {
-          // Only Circle logins made before accounts existed may sign in without one.
-          const client = initiateUserControlledWalletsClient({ apiKey: requireCircleKey() })
-          const made = Date.parse(String((await client.getUserStatus({ userToken }).catch(() => null))?.data?.createDate ?? ''))
-          if (!legacySigninAllowed() || !Number.isFinite(made) || made >= legacyCutoffMs()) {
-            return fail(res, 403, 'Create your account with Google or a passkey first.', 'account_required')
-          }
+          // Circle has just proved the person owns the inbox (the code it emailed) and the check above confirmed the wallet session with Circle.
+          // The account is tied to that wallet and starts with no email attached, like a passkey account; an email can be added later with a code.
+          if (!legacySigninAllowed()) return fail(res, 403, 'Create your account with Google or a passkey first.', 'account_required')
           user = await createUser(kv, { method: 'circle', wallet: addr })
         }
       }
@@ -285,7 +288,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       const lock = await kv.set(`auth:lock:${s.uid}`, '1', { nx: true, ex: 10 })
       if (!lock) return fail(res, 429, 'Please try again in a moment.')
       try {
-        const client = initiateUserControlledWalletsClient({ apiKey: requireCircleKey() })
+        const client = circleClient()
         const r = (await client.refreshUserToken({ userToken: c.userToken, refreshToken: c.refreshToken, deviceId: c.deviceId })).data as { userToken?: string; encryptionKey?: string; refreshToken?: string } | undefined
         if (!r?.userToken) return fail(res, 401, 'Your wallet session expired. Please sign in again.', 'circle_expired')
         await saveCircleCreds(kv, s.uid, { ...c, userToken: r.userToken, refreshToken: r.refreshToken ?? c.refreshToken })

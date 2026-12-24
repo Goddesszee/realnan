@@ -23,7 +23,7 @@ const fakeKv = {
   incrbyfloat: async () => 1, decr: async () => 0, lpush: async () => 1, ltrim: async () => 'OK', lrange: async () => [],
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
-const { handleAuth } = await import('../api/_auth')
+const { handleAuth, useCircleClientForTests } = await import('../api/_auth')
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 })
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1' }
@@ -151,4 +151,85 @@ test('a passkey account is created with no email, signs in again, and can still 
   const sent2 = await call({ action: 'email-code', email: 'zed@example.com' })
   const proof2 = await call({ action: 'email-verify', email: 'zed@example.com', code: String(sent2.body.devCode) })
   expect((await signed('register', String(proof2.body.proofId), third)).code).toBe(409)
+})
+
+
+// ── Circle email sign-in (a code Circle emails to the person) ──
+const circleWallet = (n: number) => ({ id: `w${n}`, address: `0x${n.toString(16).padStart(2, '0').repeat(20)}`, blockchain: 'ARC' })
+const fakeCircle = (wallets: Record<string, ReturnType<typeof circleWallet>>) => ({
+  listWallets: async ({ userToken }: { userToken: string }) => {
+    const w = wallets[userToken]
+    if (!w) throw new Error('invalid user token')
+    return { data: { wallets: [w] } }
+  },
+})
+const emailLogin = (userToken: string, cookie?: string) => call({ action: 'circle-login', userToken, refreshToken: 'r', deviceId: 'd' }, { cookie })
+
+test('a brand-new email user signs in, gets one account, and lands signed in with a cookie that survives a refresh', async () => {
+  useCircleClientForTests(fakeCircle({ 'new-user-token-aaaaaaaaaa': circleWallet(0xa1) }))
+  const a = await emailLogin('new-user-token-aaaaaaaaaa')
+  expect(a.code).toBe(200)
+  expect(a.cookie).toContain('HttpOnly')
+  const u = a.body.user as { uid: string; email: string; wallets: string[] }
+  expect(u.email).toBe('')
+  expect(u.wallets).toEqual([circleWallet(0xa1).address])
+  // a page refresh asks the server, which answers from the cookie
+  const me = await call({ action: 'session' }, { cookie: cookieOf(a) })
+  expect(me.body.authenticated).toBe(true)
+  expect((me.body.user as { uid: string }).uid).toBe(u.uid)
+  // sign out, then sign in again with the same email: the same account, not a duplicate
+  expect((await call({ action: 'logout' }, { cookie: cookieOf(a) })).code).toBe(200)
+  expect((await call({ action: 'session' }, { cookie: cookieOf(a) })).body.authenticated).toBe(false)
+  const b = await emailLogin('new-user-token-bbbbbbbbbb-again')
+  expect(b.code).toBe(401) // a token Circle does not know is never trusted
+  useCircleClientForTests(fakeCircle({ 'new-user-token-aaaaaaaaaa': circleWallet(0xa1), 'second-token-cccccccccccc': circleWallet(0xa1) }))
+  const c = await emailLogin('second-token-cccccccccccc')
+  expect(c.code).toBe(200)
+  expect((c.body.user as { uid: string }).uid).toBe(u.uid)
+})
+
+test('a Circle token that Circle does not accept never creates an account or a cookie', async () => {
+  useCircleClientForTests(fakeCircle({}))
+  const r = await emailLogin('forged-token-0123456789abcdef')
+  expect(r.code).toBe(401)
+  expect(r.cookie).toBe('')
+  expect((await emailLogin('short')).code).toBe(400)
+})
+
+test('closing the old door: with AUTH_ALLOW_LEGACY_SIGNIN=off a new email wallet is refused but a linked one still signs in', async () => {
+  useCircleClientForTests(fakeCircle({ 'linked-token-0123456789abcd': circleWallet(0xb1), 'fresh-token-0123456789abcd': circleWallet(0xb2) }))
+  const first = await emailLogin('linked-token-0123456789abcd')
+  expect(first.code).toBe(200)
+  process.env.AUTH_ALLOW_LEGACY_SIGNIN = 'off'
+  try {
+    const refused = await emailLogin('fresh-token-0123456789abcd')
+    expect(refused.code).toBe(403)
+    expect(refused.body.code).toBe('account_required')
+    expect(refused.cookie).toBe('')
+    expect((await emailLogin('linked-token-0123456789abcd')).code).toBe(200)
+  } finally { delete process.env.AUTH_ALLOW_LEGACY_SIGNIN }
+})
+
+test('Google first, then the Circle wallet: the wallet is linked to the same Google account', async () => {
+  const n = await call({ action: 'nonce', purpose: 'google' })
+  const g = await call({ action: 'google', credential: idToken('ada@example.com', String(n.body.nonce), 'sub-link'), nonceId: n.body.nonceId })
+  expect(g.code).toBe(200)
+  const uid = (g.body.user as { uid: string }).uid
+  useCircleClientForTests(fakeCircle({ 'google-wallet-token-0123456': circleWallet(0xc1) }))
+  const w = await emailLogin('google-wallet-token-0123456', cookieOf(g))
+  expect(w.code).toBe(200)
+  const user = w.body.user as { uid: string; email: string; wallets: string[] }
+  expect(user.uid).toBe(uid)
+  expect(user.email).toBe('ada@example.com')
+  expect(user.wallets).toEqual([circleWallet(0xc1).address])
+})
+
+test('Google sign-in is refused when the page is on a different site or the nonce was used already', async () => {
+  const n = await call({ action: 'nonce', purpose: 'google' })
+  const first = await call({ action: 'google', credential: idToken('ada@example.com', String(n.body.nonce), 'sub-replay'), nonceId: n.body.nonceId })
+  expect(first.code).toBe(200)
+  const replay = await call({ action: 'google', credential: idToken('ada@example.com', String(n.body.nonce), 'sub-replay'), nonceId: n.body.nonceId })
+  expect(replay.code).toBe(401)
+  expect(replay.cookie).toBe('')
+  expect((await call({ action: 'google', credential: 'x' }, { origin: 'https://evil.example' })).code).toBe(403)
 })

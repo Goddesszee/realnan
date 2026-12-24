@@ -9,6 +9,8 @@
  * - AgentCapability: typed capability declaration
  * - AGENT_NETWORK_REGISTRY: seed network agents discoverable by the A2A layer
  */
+import { NAN_FEE_WALLET } from './nan-wallet.js'
+
 
 export type ServiceCategory =
   | 'research'
@@ -342,8 +344,7 @@ const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
     name: 'Nαn Research Agent',
     description: 'Deep research, synthesis, and structured report generation.',
     provider: 'Nαn Network',
-    // Replace with real provider wallet on mainnet
-    payment_address: '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42',
+    payment_address: NAN_FEE_WALLET,
     categories: ['research'],
     capabilities: [
       {
@@ -378,7 +379,7 @@ const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
     name: 'Nαn Supplier Agent',
     description: 'Find and compare product manufacturers, suppliers, and wholesalers globally.',
     provider: 'Nαn Network',
-    payment_address: '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42',
+    payment_address: NAN_FEE_WALLET,
     categories: ['supplier'],
     capabilities: [
       {
@@ -413,7 +414,7 @@ const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
     name: 'Nαn Data Agent',
     description: 'Company verification, market data, structured datasets, and business intelligence.',
     provider: 'Nαn Network',
-    payment_address: '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42',
+    payment_address: NAN_FEE_WALLET,
     categories: ['data'],
     capabilities: [
       {
@@ -448,7 +449,7 @@ const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
     name: 'Nαn Career Agent',
     description: 'Job discovery, matching, CV analysis, and career opportunity research.',
     provider: 'Nαn Network',
-    payment_address: '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42',
+    payment_address: NAN_FEE_WALLET,
     categories: ['career'],
     capabilities: [
       {
@@ -475,7 +476,7 @@ const AGENT_NETWORK_REGISTRY: NetworkAgent[] = [
     name: 'Nαn Translate & Write Agent',
     description: 'Document translation, content generation, summarisation, and rewriting.',
     provider: 'Nαn Network',
-    payment_address: '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42',
+    payment_address: NAN_FEE_WALLET,
     categories: ['ai'],
     capabilities: [
       {

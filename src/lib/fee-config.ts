@@ -1,14 +1,12 @@
-import { SWAP_FEE_BPS, BRIDGE_FEE_BPS, bridgeFee } from './fees'
+import { SWAP_FEE_BPS, BRIDGE_FEE_BPS, FEE_WALLET, bridgeFee } from './fees'
 
 /**
  * Collects NAN's platform fee through Circle App Kit's built-in customFee (single transaction;
- * Circle keeps 10% of the fee, 90% goes to your wallet). It is OPT-IN: nothing is charged unless
- * VITE_FEE_WALLET is set to a valid 0x address in Vercel, so a missing/wrong value can never
- * send money to an address you don't control.
+ * Circle keeps 10% of the fee, 90% goes to the fee wallet). Fees go to VITE_FEE_WALLET when it is a valid
+ * address, otherwise to NAN's own wallet (src/lib/nan-wallet.ts), so a fee is never skipped or sent to an invalid address.
  */
 function feeRecipient(): string | null {
-  const raw = ((import.meta.env.VITE_FEE_WALLET as string | undefined) ?? '').trim().replace(/^["']|["']$/g, '').trim()
-  return /^0x[0-9a-fA-F]{40}$/.test(raw) ? raw : null
+  return FEE_WALLET
 }
 
 export function swapCustomFee(): { customFee?: { percentageBps: number; recipientAddress: string } } {
@@ -16,7 +14,7 @@ export function swapCustomFee(): { customFee?: { percentageBps: number; recipien
   return to && SWAP_FEE_BPS > 0 ? { customFee: { percentageBps: SWAP_FEE_BPS, recipientAddress: to } } : {}
 }
 
-/** True when a valid VITE_FEE_WALLET is set, i.e. a platform fee will really be charged. */
+/** True when a platform fee will really be charged (there is always a valid fee wallet). */
 export function feeCollectionActive(): boolean {
   return feeRecipient() !== null
 }

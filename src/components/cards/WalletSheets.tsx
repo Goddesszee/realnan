@@ -10,6 +10,7 @@ import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { SuccessSplash } from '../ui/SuccessSplash'
 import { useWalletFunding } from './useWalletFunding'
+import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 
 export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) {
   const { address, chainId, connector } = useAccount()
@@ -56,6 +57,7 @@ interface IssuedCard { cardId?: string; last4?: string; cardName?: string }
 /** Makes a new card. When it is made, a success screen shows it and offers its details, so the person can use it to pay straight away. */
 export function NewCardSheet({ address, arc, pinMode, onDone }: { address: string; arc: string; pinMode: CardPinMode; onDone: (made?: { cardId?: string; showDetails?: boolean }) => void }) {
   const ensureFunded = useWalletFunding(address, arc)
+  const { payFee, cardFee } = useCardFee()
   const [progress, setProgress] = useState('')
   const [form, setForm] = useState({ amount: '', name: '', pin: '', type: 'virtual' as 'virtual' | 'disposable' })
   const [fee, setFee] = useState<CardQuote | null>(null)
@@ -92,6 +94,8 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       setProgress('Creating your card…')
       const r = await callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, ...(pinMode === 'owner' ? { pin: form.pin } : {}), attemptId: attempt.current })
       attempt.current = ''
+      // The card is made; now the 2% Nαn fee on what was loaded goes to NAN's wallet.
+      await payFee(amt, setProgress)
       setMade({ cardId: r.card?.cardId ?? r.cardId, last4: r.card?.last4 ?? r.last4, name: form.name.trim(), loaded: amt, single: form.type === 'disposable' })
     } catch (e) {
       // No answer (timeout): keep the same reference so a retry cannot make a second card. A clear answer means nothing was made.
@@ -125,7 +129,8 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       <div style={{ marginBottom: 12 }}>
         <Line k="Card creation cost" v={creationCost !== undefined ? money(creationCost) : '-'} />
         <Line k="Loaded on the card" v={Number(form.amount) >= 1 ? money(Number(form.amount)) : '-'} />
-        <Line k="Total you pay" v={totalPay(Number(form.amount)) !== undefined ? money(totalPay(Number(form.amount))) : '-'} />
+        <Line k={CARD_FEE_LABEL} v={Number(form.amount) >= 1 ? money(cardFee(Number(form.amount))) : '-'} />
+        <Line k="Total you pay" v={totalPay(Number(form.amount)) !== undefined ? money((totalPay(Number(form.amount)) ?? 0) + cardFee(Number(form.amount))) : '-'} />
         {!fee && <div style={{ fontSize: 12.5, color: T2, marginTop: 4 }}>Enter at least $1 to see the cost.</div>}
       </div>
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}

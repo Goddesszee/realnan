@@ -31,6 +31,7 @@ import { initiateUserControlledWalletsClient, Blockchain } from '@circle-fin/use
 import { circleKeyInfo, requireCircleKey } from './_circle-key.js'
 import { AppKit } from '@circle-fin/app-kit'
 import { clientIp, rateLimit, sameOrigin } from './_auth-core.js'
+import { NAN_FEE_WALLET, cleanAddress } from '../src/lib/nan-wallet.js'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -43,10 +44,9 @@ function swapApiKey(fallback: string): string {
   return (process.env.KIT_KEY ?? process.env.CIRCLE_KIT_KEY ?? '').trim().replace(/^["']|["']$/g, '') || fallback
 }
 
-/** Opt-in platform fee: only charged when FEE_WALLET (or VITE_FEE_WALLET) is a valid address. */
+/** Platform fee wallet: FEE_WALLET (or VITE_FEE_WALLET) when valid, otherwise NAN's own wallet, so a fee is never skipped. */
 function feeWallet(): string | null {
-  const raw = (process.env.FEE_WALLET ?? process.env.VITE_FEE_WALLET ?? '').trim().replace(/^["']|["']$/g, '').trim()
-  return /^0x[0-9a-fA-F]{40}$/.test(raw) ? raw : null
+  return cleanAddress(process.env.FEE_WALLET ?? process.env.VITE_FEE_WALLET) ?? NAN_FEE_WALLET
 }
 function swapFeeCfg() {
   const to = feeWallet()

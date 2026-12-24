@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { attemptIsOpen, callCustomer, money, newAttemptId, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
-import { Btn, Err, F, T2, T3, TEXT, errText, field } from './ui'
+import { Btn, Err, F, Line, T2, T3, TEXT, errText, field } from './ui'
 import { Group, Skeleton } from './CardParts'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { useWalletFunding } from './useWalletFunding'
+import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 
 interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
 /** The PIN box a card action needs: the owner's four-digit Proxim PIN, or nothing for a customer wallet. */
@@ -37,6 +38,7 @@ export function DetailsSheet({ address, card, pinMode, onReveal }: P & { onRevea
 
 export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: string; onDone: () => void }) {
   const ensureFunded = useWalletFunding(address, arc)
+  const { payFee, cardFee } = useCardFee()
   const [progress, setProgress] = useState('')
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
@@ -47,6 +49,12 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
       {error && <Err text={error} />}
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USD" aria-label="Amount" style={field} />
       {pinInput(pinMode, pin, setPin)}
+      {Number(amount) > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <Line k="Added to your card" v={money(Number(amount))} />
+          <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(amount)))} />
+        </div>
+      )}
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
@@ -56,8 +64,11 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           await ensureFunded(Math.ceil((amt * 1.05 + 0.25) * 100) / 100, setProgress)
           setProgress('Topping up your card…')
           await act(address, card, 'card-topup', { ...(pinMode === 'owner' ? { pin } : {}), amountUsd: amt, attemptId: attempt.current })
+          attempt.current = ''
+          // The card is loaded; now the 2% Nαn fee goes to NAN's wallet.
+          await payFee(amt, setProgress)
         } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e } finally { setProgress('') }
-        attempt.current = ''; toast.success('Card topped up'); onDone()
+        toast.success('Card topped up'); onDone()
       })} disabled={busy || !(Number(amount) > 0) || !pinReady(pinMode, pin)}>{busy ? 'Topping up…' : 'Top up'}</Btn>
     </div>
   )
