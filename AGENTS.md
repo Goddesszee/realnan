@@ -4,7 +4,7 @@
 - App name: NAN (The Intelligent Payment Network)
 - Tagline: Your AI-powered money app on Arc
 - Stack: React + TypeScript + Vite + Tailwind + wagmi + ConnectKit + Bun/Express backend
-- Design: Black / white / electric-blue (#0866F5), Inter font, mobile-first
+- Design: Black / white / electric-blue (#0B4FE0), Inter font, mobile-first
 
 ## Live URLs
 - Production: https://nanarc.xyz

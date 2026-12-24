@@ -27,7 +27,7 @@ export function CardVisual({ single, frozen, last4, available, reveal }: { singl
   return (
     <div style={{
       position: 'relative', overflow: 'hidden', width: '100%', aspectRatio: '1.586', borderRadius: 24, boxSizing: 'border-box', color: '#fff',
-      background: 'linear-gradient(150deg, #1763F2 0%, #0B4FE0 48%, #0838A6 100%)',
+      background: 'linear-gradient(150deg, #0B5CEB 0%, #0B4FE0 48%, #0838A6 100%)',
       boxShadow: '0 14px 28px rgba(11,79,224,0.28)', fontFamily: "'DM Sans', -apple-system, sans-serif",
     }}>
       {/* soft shapes, like a printed card */}

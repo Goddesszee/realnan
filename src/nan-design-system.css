@@ -288,7 +288,7 @@ input, select, textarea {
 .nan-btn:active { transform: scale(0.97); }
 .nan-btn:disabled { opacity: 0.38; cursor: not-allowed; pointer-events: none; }
 .nan-btn-primary  { background: var(--nan-blue); color: #fff; box-shadow: 0 2px 12px rgba(11,79,224,0.25); }
-.nan-btn-primary:hover  { background: #083FB8; box-shadow: 0 4px 20px rgba(8,102,245,0.38); }
+.nan-btn-primary:hover  { background: #083FB8; box-shadow: 0 4px 20px rgba(11,79,224,0.38); }
 .nan-btn-secondary { background: var(--nan-surface2); color: var(--nan-text); border: 1px solid var(--nan-bdr2); }
 .nan-btn-secondary:hover { background: var(--nan-surface3); border-color: rgba(255,255,255,0.18); }
 .nan-btn-ghost { background: transparent; color: var(--nan-text2); border: 1px solid var(--nan-bdr); }

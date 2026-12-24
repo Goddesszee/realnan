@@ -50,7 +50,7 @@ export function MoveMoney({ address, kind, onDone, available }: { address: strin
       <div style={{ ...label, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>Amount (USD)</span>
         {available !== undefined && available >= 0.5 && (
-          <button type="button" onClick={() => setAmount((Math.floor(available * 100) / 100).toFixed(2))} style={{ border: 'none', background: 'none', padding: 0, fontFamily: F, fontSize: 13, fontWeight: 600, color: '#0866F5', cursor: 'pointer' }}>
+          <button type="button" onClick={() => setAmount((Math.floor(available * 100) / 100).toFixed(2))} style={{ border: 'none', background: 'none', padding: 0, fontFamily: F, fontSize: 13, fontWeight: 600, color: 'var(--nan-blue)', cursor: 'pointer' }}>
             Move all ${(Math.floor(available * 100) / 100).toFixed(2)}
           </button>
         )}

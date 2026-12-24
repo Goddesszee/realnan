@@ -1,220 +1,104 @@
 /**
- * WelcomeBalloon — full-screen celebration overlay shown once per login.
- * Triggered by appStore.showWelcome = true, dismissed on tap or after 5s.
+ * WelcomeBalloon - the welcome screen shown once per login, on the dashboard's electric blue.
+ * Triggered by appStore.showWelcome = true. It closes by itself after SHOW_MS, or on a tap, and always says how long is left
+ * (a bar that fills, the seconds, and a pulsing dot) so nobody thinks the app has frozen.
  * Works for all auth types: email, passkey, wagmi wallet.
  */
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useAppStore } from '../store/appStore'
-import { useNanTheme } from '../hooks/useNanTheme'
+import { BRAND_GRADIENT, BRAND_FONT, ALPHA_FONT } from '../lib/brand'
 
-const MONO = "'JetBrains Mono', Menlo, monospace"
-const F    = "'DM Sans', -apple-system, sans-serif"
-
-const FLOATERS = [
-  { emoji: '🎈', x: 6,  y: 8,  size: 52, delay: 0.0, dur: 3.2 },
-  { emoji: '🎉', x: 20, y: 4,  size: 40, delay: 0.3, dur: 2.8 },
-  { emoji: '🎊', x: 72, y: 7,  size: 46, delay: 0.5, dur: 3.5 },
-  { emoji: '🎈', x: 88, y: 15, size: 54, delay: 0.1, dur: 2.9 },
-  { emoji: '✨', x: 50, y: 3,  size: 36, delay: 0.7, dur: 2.6 },
-  { emoji: '🌟', x: 36, y: 74, size: 34, delay: 0.4, dur: 3.1 },
-  { emoji: '💫', x: 62, y: 70, size: 40, delay: 0.2, dur: 2.7 },
-  { emoji: '🎈', x: 12, y: 68, size: 44, delay: 0.6, dur: 3.3 },
-  { emoji: '🥳', x: 82, y: 62, size: 42, delay: 0.8, dur: 2.5 },
-  { emoji: '🎉', x: 92, y: 38, size: 36, delay: 0.9, dur: 3.0 },
-  { emoji: '✨', x: 3,  y: 44, size: 30, delay: 1.1, dur: 2.4 },
-  { emoji: '🎊', x: 46, y: 82, size: 38, delay: 1.0, dur: 2.9 },
-  { emoji: '🎈', x: 30, y: 20, size: 34, delay: 1.3, dur: 3.4 },
-  { emoji: '🌟', x: 75, y: 30, size: 32, delay: 0.6, dur: 2.8 },
-]
-
-const CONFETTI_COLORS = [
-  'var(--nan-blue)','#10B981','#FF6B35','#FFD600',
-  '#E040FB','#00BCD4','#FF4081','#69F0AE',
-]
+const F = "'DM Sans', -apple-system, sans-serif"
+/** How long the screen stays, and how long its fade out takes (inside that time). */
+const SHOW_MS = 4000
+const FADE_MS = 400
 
 export function WelcomeBalloon() {
   const { showWelcome, setShowWelcome, auth, nanHandle } = useAppStore()
-  const t = useNanTheme()
   const [visible, setVisible] = useState(false)
-  const [cardIn,  setCardIn]  = useState(false)
-  const [fading,  setFading]  = useState(false)
+  const [fading, setFading] = useState(false)
+  const [left, setLeft] = useState(Math.ceil(SHOW_MS / 1000))
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const ticker = useRef<ReturnType<typeof setInterval>>()
 
   const dismiss = useCallback(() => {
-    setFading(true); setCardIn(false)
-    const t = setTimeout(() => { setVisible(false); setFading(false); setShowWelcome(false) }, 400)
-    timers.current.push(t)
+    clearInterval(ticker.current)
+    setFading(true)
+    timers.current.push(setTimeout(() => { setVisible(false); setFading(false); setShowWelcome(false) }, FADE_MS))
   }, [setShowWelcome])
 
-  // showWelcome toggling is an external event — syncing animation state to it is
-  // exactly the use-case for useEffect.
+  // showWelcome toggling is an external event: syncing the screen and its countdown to it is what an effect is for.
   useEffect(() => {
     if (!showWelcome) return
     timers.current.forEach(clearTimeout); timers.current = []
-    setFading(false); setCardIn(false); setVisible(true)
-    const t1 = setTimeout(() => setCardIn(true), 60)
-    const t2 = setTimeout(() => dismiss(), 5500)
-    timers.current.push(t1, t2)
-    return () => { timers.current.forEach(clearTimeout) }
+    clearInterval(ticker.current)
+    const start = Date.now()
+    setFading(false); setLeft(Math.ceil(SHOW_MS / 1000)); setVisible(true)
+    ticker.current = setInterval(() => setLeft(Math.max(1, Math.ceil((SHOW_MS - (Date.now() - start)) / 1000))), 250)
+    timers.current.push(setTimeout(dismiss, SHOW_MS - FADE_MS))
+    return () => { timers.current.forEach(clearTimeout); clearInterval(ticker.current) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showWelcome])
 
   if (!visible) return null
 
   // The name they claimed, without the @, starting with a capital letter.
-  const raw = nanHandle
-    ? nanHandle.replace(/^@/, '')
-    : auth?.email?.includes('@')
-      ? auth.email.split('@')[0]
-      : 'friend'
+  const raw = nanHandle ? nanHandle.replace(/^@/, '') : auth?.email?.includes('@') ? auth.email.split('@')[0] : 'friend'
   const name = raw.charAt(0).toUpperCase() + raw.slice(1)
 
   return (
-    <div
-      onClick={dismiss}
+    <div role="status" aria-live="polite" aria-label="Welcome to Nαn" onClick={dismiss}
       style={{
-        position: 'fixed', inset: 0, zIndex: 99999,
-        background: t.isDark ? 'rgba(4,8,20,0.88)' : 'rgba(255,255,255,0.82)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        cursor: 'pointer',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
-        opacity: fading ? 0 : 1,
-        transition: 'opacity 0.4s ease',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Confetti rain */}
-      <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'hidden' }}>
-        {Array.from({ length: 45 }).map((_, i) => {
-          const x     = 2 + (i * 2.2) % 96
-          const delay = (i * 0.13) % 3.2
-          const color = CONFETTI_COLORS[i % CONFETTI_COLORS.length]
-          const w     = 4 + (i % 5) * 2
-          const h     = w * 0.45
-          return (
-            <rect key={i}
-              x={`${x}%`} y="-20"
-              width={w} height={h} rx="1"
-              fill={color}
-              style={{
-                animation: `wb-confetti ${2.2 + delay * 0.4}s ease-in ${delay}s infinite`,
-                opacity: 0.9,
-              }}
-            />
-          )
-        })}
-        <style>{`@keyframes wb-confetti{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(800deg);opacity:0}}`}</style>
-      </svg>
-
-      {/* Floating balloons */}
-      {FLOATERS.map((f, i) => (
-        <span key={i} style={{
-          position: 'absolute',
-          left: `${f.x}%`, top: `${f.y}%`,
-          fontSize: f.size,
-          pointerEvents: 'none', userSelect: 'none',
-          animation: `wb-float ${f.dur}s ease-in-out ${f.delay}s infinite alternate`,
-          filter: `drop-shadow(0 6px 14px rgba(0,0,0,${t.isDark ? 0.35 : 0.15}))`,
-        }}>{f.emoji}</span>
-      ))}
-
-      {/* Hero card */}
-      <div style={{
-        position: 'relative', zIndex: 1,
-        background: t.isDark
-          ? 'linear-gradient(155deg, #0B1330 0%, #101C44 55%, #0B1330 100%)'
-          : 'linear-gradient(155deg, #FFFFFF 0%, #F3F6FD 100%)',
-        border: 'none',
-        borderRadius: 26,
-        padding: '30px 24px 22px',
-        maxWidth: 276, width: '78%',
-        textAlign: 'center',
-        boxShadow: t.isDark
-          ? '0 30px 80px rgba(11,79,224,0.40)'
-          : '0 24px 60px rgba(11,79,224,0.18), 0 2px 10px rgba(9,11,16,0.06)',
-        transform: cardIn ? 'scale(1) translateY(0)' : 'scale(0.6) translateY(50px)',
-        opacity: cardIn ? 1 : 0,
-        transition: 'transform 0.5s cubic-bezier(0.34,1.56,0.64,1), opacity 0.35s ease',
+        position: 'fixed', inset: 0, zIndex: 99999, minHeight: '100dvh', cursor: 'pointer', overflow: 'hidden',
+        background: BRAND_GRADIENT, color: '#fff', fontFamily: F, textAlign: 'center',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        opacity: fading ? 0 : 1, transition: `opacity ${FADE_MS}ms ease`,
       }}>
-        {/* Big emoji */}
-        <div style={{ fontSize: 48, lineHeight: 1, marginBottom: 6, animation: 'wb-bounce 0.9s ease-in-out 0.4s 3' }}>
-          🎉
-        </div>
+      {/* Soft light behind the name */}
+      <span aria-hidden className="nan-wl-glow" style={{ position: 'absolute', top: '24%', left: '50%', width: 520, height: 520, marginLeft: -260, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 66%)' }} />
 
-        <div style={{
-          fontSize: 10, fontWeight: 600, color: t.t3,
-          textTransform: 'uppercase', letterSpacing: '0.14em',
-          marginBottom: 4, fontFamily: F,
-        }}>
-          Welcome to
+      <div className="nan-wl-rise" style={{ position: 'relative' }}>
+        <div className="notranslate" translate="no"
+          style={{ fontFamily: BRAND_FONT, fontWeight: 800, fontSize: 'clamp(96px, 30vw, 132px)', lineHeight: 0.9, letterSpacing: '-0.04em', color: '#fff' }}>
+          N<span style={{ fontFamily: ALPHA_FONT, fontWeight: 800 }}>α</span>n
         </div>
-        <div style={{
-          fontSize: 36, fontWeight: 600, lineHeight: 1,
-          letterSpacing: '-0.05em', marginBottom: 6,
-          fontFamily: MONO, color: t.text,
-        }}>
-          Nαn
-        </div>
-        <div style={{
-          fontSize: 12, fontWeight: 500, color: t.blue,
-          fontFamily: F, marginBottom: 16, lineHeight: 1.4,
-          letterSpacing: '0.02em',
-        }}>
-          Borderless payment
-        </div>
+        {/* The two slanted bars under the name */}
+        <svg viewBox="0 0 220 24" width="clamp(150px, 46vw, 200px)" aria-hidden style={{ display: 'block', margin: '18px auto 0' }}>
+          <path d="M14 2 H98 L84 22 H0 Z" fill="#fff" />
+          <path d="M136 2 H220 L206 22 H122 Z" fill="#fff" />
+        </svg>
+        <div style={{ marginTop: 22, fontSize: 'clamp(18px, 5.4vw, 22px)', fontWeight: 600, letterSpacing: '0.01em', color: '#fff' }}>Borderless payment</div>
+      </div>
 
-        {/* Name badge */}
-        <div style={{
-          display: 'inline-flex', alignItems: 'center', gap: 6,
-          background: t.blueDim,
-          border: 'none',
-          borderRadius: 50, padding: '7px 14px',
-          marginBottom: 16, maxWidth: '100%',
-        }}>
-          <span style={{ fontSize: 16 }}>👋</span>
-          <span style={{
-            fontSize: 13, fontWeight: 600, color: t.text,
-            fontFamily: nanHandle ? MONO : F,
-            overflowWrap: 'anywhere', textAlign: 'left',
-          }}>
-            Hey, {name}!
-          </span>
-        </div>
+      <div className="nan-wl-rise" style={{ marginTop: 34, animationDelay: '160ms', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 999, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', fontSize: 15, fontWeight: 600, maxWidth: '80%' }}>
+        <span aria-hidden>👋</span>
+        <span style={{ overflowWrap: 'anywhere' }}>Hey, {name}!</span>
+      </div>
 
-        {/* CTA button */}
-        <button
-          onClick={e => { e.stopPropagation(); dismiss() }}
-          style={{
-            width: '100%', padding: '12px',
-            background: '#0B4FE0',
-            border: 'none', borderRadius: 14,
-            color: '#fff', fontSize: 14, fontWeight: 600,
-            cursor: 'pointer', fontFamily: F,
-            letterSpacing: '-0.02em',
-            boxShadow: '0 8px 22px rgba(11,79,224,0.40)',
-          }}
-        >
-          Let's go 🚀
-        </button>
-
-        <div style={{
-          fontSize: 10, color: t.t3,
-          marginTop: 10, fontFamily: F,
-        }}>
-          Tap anywhere to continue
+      {/* How long is left: a bar that fills, the seconds, and a pulsing dot, so it never looks stuck */}
+      <div className="nan-wl-rise" style={{ position: 'absolute', bottom: 'max(44px, env(safe-area-inset-bottom))', left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, animationDelay: '240ms' }}>
+        <div style={{ width: 168, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.24)', overflow: 'hidden' }}>
+          <div className="nan-wl-bar" style={{ height: '100%', background: '#fff', borderRadius: 2 }} />
         </div>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'rgba(255,255,255,0.92)', fontVariantNumeric: 'tabular-nums' }}>
+          <span aria-hidden className="nan-wl-dot" style={{ width: 8, height: 8, borderRadius: 4, background: '#fff' }} />
+          <span className="nan-wl-blink">Opening in <strong style={{ fontWeight: 700 }}>{left}</strong> {left === 1 ? 'second' : 'seconds'}</span>
+        </div>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>Tap anywhere to continue</div>
       </div>
 
       <style>{`
-        @keyframes wb-float {
-          from { transform: translateY(0px) rotate(-8deg) scale(1); }
-          to   { transform: translateY(-24px) rotate(8deg) scale(1.07); }
-        }
-        @keyframes wb-bounce {
-          0%,100% { transform: translateY(0) scale(1); }
-          50%      { transform: translateY(-14px) scale(1.1); }
-        }
+        @keyframes nan-wl-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes nan-wl-blink { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+        @keyframes nan-wl-dot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: .35; } }
+        @keyframes nan-wl-glow { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.1); opacity: 1; } }
+        @keyframes nan-wl-bar { from { width: 0; } to { width: 100%; } }
+        .nan-wl-rise { animation: nan-wl-rise .6s cubic-bezier(.2,.8,.2,1) both; }
+        .nan-wl-blink { animation: nan-wl-blink 1.2s ease-in-out infinite; }
+        .nan-wl-dot { animation: nan-wl-dot 1.2s ease-in-out infinite; }
+        .nan-wl-glow { animation: nan-wl-glow 3s ease-in-out infinite; }
+        .nan-wl-bar { animation: nan-wl-bar ${SHOW_MS - FADE_MS}ms linear both; }
+        @media (prefers-reduced-motion: reduce) { .nan-wl-rise, .nan-wl-glow { animation: none; } }
       `}</style>
     </div>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Wordmark } from './Wordmark'
+import { BRAND_GRADIENT } from '../lib/brand'
 
 interface Props { onDone: () => void }
 
@@ -25,7 +26,7 @@ export function SplashScreen({ onDone }: Props) {
     <div role="status" aria-live="polite" aria-label="Welcome to Nαn"
       style={{
         position: 'fixed', inset: 0, zIndex: 9999, minHeight: '100dvh',
-        background: 'radial-gradient(120% 80% at 50% 28%, #1A63F5 0%, #0B4FE0 45%, #0734A8 100%)',
+        background: BRAND_GRADIENT,
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         fontFamily: F, color: '#fff', textAlign: 'center',
         opacity: out ? 0 : 1, transition: out ? `opacity ${FADE_MS}ms ease` : 'none',
