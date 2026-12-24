@@ -165,4 +165,8 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - Email code (Circle): unchanged Circle OTP flow; the server then checks the Circle session and sets the cookie.
 
 ## Fees (24 Dec 2026)
-- One fee wallet: `src/lib/nan-wallet.ts` (`NAN_FEE_WALLET`, the owner and fee wallet of the escrow contract on Arc mainnet). `VITE_FEE_WALLET` / `FEE_WALLET` override it. Swap 0.3%, bridge 0.5%, escrow 1% (contract), card load and top-up 2% (`VITE_FEE_CARD_BPS`, paid from the person's wallet after the card is loaded), agent payments go to the same wallet. Not collected: the 1% buy-USDC (onramp) fee is shown but cannot be taken from a Circle onramp delivery.
+- One fee wallet: `src/lib/nan-wallet.ts` (`NAN_FEE_WALLET`, the owner and fee wallet of the escrow contract on Arc mainnet). `VITE_FEE_WALLET` / `FEE_WALLET` override it when they are valid addresses.
+- Card fee 2% (creation and top-up) is enforced on the server (`api/_card-fee.ts`, used by `api/_proxim-customer.ts`): quote, pay on Arc, claim (the chain is read, one claim per transaction), spend (taken before the partner is called, once per attempt, given back if the partner refuses). `FEE_CARD_BPS` can change the rate but never switches it off. Tests: `tests/card-fee.test.ts`.
+- Swap 0.3% and bridge 0.5% ride on App Kit `customFee`. On Circle wallets the server sets them (`api/wallet.ts`); on a browser wallet the browser builds the transaction, so that fee can be dropped by modified code (no server can stop that).
+- Naira 0.6% (max N1,000) and other currencies 3% are Proxim `markupBps` set by the server (`api/_nan-fees.ts`). A dropped markup is logged as FEE NOT COLLECTED and counted in Redis (`nan:fees:markup_dropped:<day>`).
+- Escrow 1% is the contract's `FEE_BPS` constant, taken inside the contract. Agent payments go to the fee wallet. The 1% buy-USDC (onramp) fee is shown but cannot be taken from a Circle onramp delivery.

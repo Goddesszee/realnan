@@ -57,7 +57,7 @@ interface IssuedCard { cardId?: string; last4?: string; cardName?: string }
 /** Makes a new card. When it is made, a success screen shows it and offers its details, so the person can use it to pay straight away. */
 export function NewCardSheet({ address, arc, pinMode, onDone }: { address: string; arc: string; pinMode: CardPinMode; onDone: (made?: { cardId?: string; showDetails?: boolean }) => void }) {
   const ensureFunded = useWalletFunding(address, arc)
-  const { payFee, cardFee } = useCardFee()
+  const { ensureFeePaid, cardFee } = useCardFee(address)
   const [progress, setProgress] = useState('')
   const [form, setForm] = useState({ amount: '', name: '', pin: '', type: 'virtual' as 'virtual' | 'disposable' })
   const [fee, setFee] = useState<CardQuote | null>(null)
@@ -91,11 +91,11 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       // The card is paid from the card wallet. If it holds less than the card needs, the rest comes from the person's own wallet first.
       const amt = Number(form.amount)
       await ensureFunded(totalPay(amt) ?? Math.ceil((amt * 1.05 + 0.5) * 100) / 100, setProgress)
+      // The 2% Nαn fee is paid and confirmed on the network first; the server refuses to make the card without it.
+      await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current })
       setProgress('Creating your card…')
       const r = await callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, ...(pinMode === 'owner' ? { pin: form.pin } : {}), attemptId: attempt.current })
       attempt.current = ''
-      // The card is made; now the 2% Nαn fee on what was loaded goes to NAN's wallet.
-      await payFee(amt, setProgress)
       setMade({ cardId: r.card?.cardId ?? r.cardId, last4: r.card?.last4 ?? r.last4, name: form.name.trim(), loaded: amt, single: form.type === 'disposable' })
     } catch (e) {
       // No answer (timeout): keep the same reference so a retry cannot make a second card. A clear answer means nothing was made.

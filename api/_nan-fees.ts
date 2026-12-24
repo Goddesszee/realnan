@@ -9,6 +9,7 @@
  * Set NAN_FEES=off on the server to send no markup at all.
  */
 import { ProximError } from './_proxim.js'
+import { getRedis } from './_redis.js'
 
 export const NAIRA_FEE_BPS = 60
 export const NAIRA_FEE_CAP_NGN = 1000
@@ -47,7 +48,10 @@ export async function withMarkup<T>(bps: number, run: (markupBps: number | undef
   if (!(bps > 0)) return run(undefined, '')
   try { return await run(bps, '') } catch (e) {
     if (e instanceof ProximError && e.status >= 400 && e.status < 500 && e.status !== 429 && /markup/i.test(`${e.code} ${e.message} ${(e.fields ?? []).join(' ')}`)) {
-      console.warn('[nan-fees] Proxim refused markupBps, retrying without it:', e.message)
+      // Never silent: the payment still goes through, but the missed fee is logged loudly and counted per day so it shows up in an audit.
+      console.error('[nan-fees] FEE NOT COLLECTED: Proxim refused markupBps, retrying without it:', e.message)
+      const kv = getRedis()
+      if (kv) { const day = new Date().toISOString().slice(0, 10); await kv.incr(`nan:fees:markup_dropped:${day}`).catch(() => undefined) }
       return run(undefined, '_nm')
     }
     throw e

@@ -1,0 +1,125 @@
+/**
+ * api/_card-fee.ts - NAN's card fee, enforced on the server.
+ *
+ * The fee is 2% of every card load (creation and top-up). The server will not call the card partner until the fee has been paid on chain:
+ *   1. quote    the server says how much to pay and to which wallet (its own numbers, never the browser's)
+ *   2. pay      the person sends that USDC on Arc to the fee wallet
+ *   3. claim    the server reads the transaction on the chain: a USDC Transfer from the person's wallet to the fee wallet, made after the
+ *               quote, for at least the quoted amount. Each transaction can be claimed once, ever. The amount paid becomes credit.
+ *   4. spend    a card load takes its fee out of the credit before the partner is called. The same attempt id never takes it twice, and
+ *               a load the partner refuses outright gives the credit back, so a failed load never costs a fee.
+ * Credit and amounts are whole micro-USDC (1e-6) integers, so there is no rounding drift.
+ */
+import crypto from 'crypto'
+import { NAN_FEE_WALLET, cleanAddress } from '../src/lib/nan-wallet.js'
+import { verifyUsdcTransfer, type UsdcTransferVerification } from './_txverify.js'
+
+/** The slice of Redis this needs. */
+export interface FeeKv {
+  get: <T = unknown>(k: string) => Promise<T | null>
+  set: (k: string, v: unknown, o?: { nx?: boolean; ex?: number }) => Promise<unknown>
+  del: (k: string) => Promise<unknown>
+  incrby: (k: string, n: number) => Promise<number>
+  decrby: (k: string, n: number) => Promise<number>
+  getdel?: <T = unknown>(k: string) => Promise<T | null>
+}
+
+export const DEFAULT_CARD_FEE_BPS = 200
+
+/** The card fee in basis points. A missing, zero or invalid setting never switches the fee off: it falls back to 2%. */
+export function cardFeeBps(): number {
+  const raw = Number((process.env.FEE_CARD_BPS ?? process.env.VITE_FEE_CARD_BPS ?? '').toString().trim())
+  return Number.isInteger(raw) && raw > 0 && raw <= 2000 ? raw : DEFAULT_CARD_FEE_BPS
+}
+
+/** The wallet that receives the fee. Only a valid address from the server's own settings, else NAN's wallet. */
+export const feeWalletAddress = (): string => cleanAddress(process.env.FEE_WALLET ?? process.env.VITE_FEE_WALLET) ?? NAN_FEE_WALLET
+
+/** The fee for loading `amountUsd`, in micro-USDC, rounded up so it is never short. */
+export function requiredMicro(amountUsd: number): number {
+  const micro = Math.round(amountUsd * 1e6)
+  return Math.max(1, Math.ceil((micro * cardFeeBps()) / 10_000))
+}
+
+const lower = (a: string) => a.toLowerCase()
+const creditKey = (addr: string) => `cardfee:credit:${lower(addr)}`
+const quoteKey = (id: string) => `cardfee:quote:${id}`
+const hashKey = (h: string) => `cardfee:tx:${lower(h)}`
+const attemptKey = (addr: string, attempt: string) => `cardfee:att:${lower(addr)}:${attempt}`
+
+export async function creditMicro(kv: FeeKv, address: string): Promise<number> {
+  return Number(await kv.get(creditKey(address)) ?? 0) || 0
+}
+
+export interface FeeQuote { quoteId: string; to: string; payMicro: number; requiredMicro: number; creditMicro: number; bps: number }
+
+/** What the person has to pay before this load: the fee, less any credit they already hold. Zero means nothing is due. */
+export async function quoteFee(kv: FeeKv, address: string, amountUsd: number, attempt?: string): Promise<FeeQuote> {
+  const need = requiredMicro(amountUsd)
+  const have = await creditMicro(kv, address)
+  // A retry of a load whose fee was already taken owes nothing more, so a dropped answer never makes anyone pay twice.
+  const taken = attempt ? await kv.get(attemptKey(address, attempt)) : null
+  const payMicro = taken ? 0 : Math.max(0, need - have)
+  const quoteId = crypto.randomBytes(18).toString('base64url')
+  if (payMicro > 0) await kv.set(quoteKey(quoteId), { address: lower(address), micro: payMicro, at: Date.now() }, { ex: 60 * 60 * 24 })
+  return { quoteId, to: feeWalletAddress(), payMicro, requiredMicro: need, creditMicro: have, bps: cardFeeBps() }
+}
+
+export type ClaimResult =
+  | { ok: true; creditMicro: number; addedMicro: number }
+  | { ok: false; status: number; code: string; message: string }
+
+/** Turns a payment on the chain into credit. Verified against the chain, single use, and never counted twice. */
+export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHash: string, verify: (hash: string, from: string, to: string) => Promise<UsdcTransferVerification> = verifyUsdcTransfer): Promise<ClaimResult> {
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(quoteId)) return { ok: false, status: 400, code: 'bad_request', message: 'That fee quote is not valid.' }
+  const key = hashKey(txHash)
+  // Asked twice for the same payment (a retry after a dropped answer): say what it already gave, and add nothing.
+  const seen = await kv.get<{ address: string; micro: number }>(key)
+  if (seen) {
+    if (seen.address !== lower(address)) return { ok: false, status: 409, code: 'fee_used', message: 'That payment was already used.' }
+    return { ok: true, creditMicro: await creditMicro(kv, address), addedMicro: 0 }
+  }
+  const quote = await kv.get<{ address: string; micro: number; at: number }>(quoteKey(quoteId))
+  if (!quote || quote.address !== lower(address)) return { ok: false, status: 404, code: 'fee_quote_expired', message: 'That fee quote has expired. Please start again.' }
+  const v = await verify(txHash, address, feeWalletAddress())
+  if (!v.ok) {
+    if (v.reason === 'not_found' || v.reason === 'rpc_error') return { ok: false, status: 409, code: 'fee_pending', message: 'The payment has not appeared on the network yet. Please wait a moment.' }
+    return { ok: false, status: 402, code: 'fee_not_paid', message: 'We could not find a fee payment from your wallet in that transaction.' }
+  }
+  // Paid before the quote was made: it belongs to something else (an agent or an earlier load), not to this fee.
+  if (v.blockTime * 1000 < quote.at - 60_000) return { ok: false, status: 402, code: 'fee_not_paid', message: 'That payment was made before this fee was requested.' }
+  const paid = Number(v.micro)
+  if (paid < quote.micro) return { ok: false, status: 402, code: 'fee_short', message: 'That payment is less than the fee.' }
+  // Only the first claim wins. A second claim of the same transaction (even at the same moment) adds nothing.
+  const won = await kv.set(key, { address: lower(address), micro: paid, at: Date.now() }, { nx: true })
+  if (!won) return { ok: true, creditMicro: await creditMicro(kv, address), addedMicro: 0 }
+  const total = await kv.incrby(creditKey(address), paid)
+  await kv.del(quoteKey(quoteId))
+  return { ok: true, creditMicro: total, addedMicro: paid }
+}
+
+export type SpendResult = { ok: true; repeat: boolean } | { ok: false; requiredMicro: number; creditMicro: number }
+
+/** Takes the fee for one card load out of the credit. The same attempt never pays twice. */
+export async function spendFee(kv: FeeKv, address: string, attempt: string, amountUsd: number): Promise<SpendResult> {
+  const need = requiredMicro(amountUsd)
+  const mark = attemptKey(address, attempt)
+  const first = await kv.set(mark, need, { nx: true, ex: 60 * 60 * 24 * 7 })
+  if (!first) return { ok: true, repeat: true }
+  const left = await kv.decrby(creditKey(address), need)
+  if (left < 0) {
+    await kv.incrby(creditKey(address), need)
+    await kv.del(mark)
+    return { ok: false, requiredMicro: need, creditMicro: await creditMicro(kv, address) }
+  }
+  return { ok: true, repeat: false }
+}
+
+/** Gives the fee back after the partner refused the load outright, so a load that did not happen never costs a fee. */
+export async function refundFee(kv: FeeKv, address: string, attempt: string): Promise<void> {
+  const mark = attemptKey(address, attempt)
+  const taken = kv.getdel ? await kv.getdel<number>(mark) : await kv.get<number>(mark)
+  if (!kv.getdel) await kv.del(mark)
+  const n = Number(taken)
+  if (Number.isFinite(n) && n > 0) await kv.incrby(creditKey(address), n)
+}

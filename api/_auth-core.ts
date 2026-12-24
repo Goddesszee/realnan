@@ -23,13 +23,12 @@ export const ADDR_RE = /^0x[0-9a-fA-F]{40}$/
 export const SESSION_TTL_SEC = 60 * 60 * 24 * 7
 
 /**
- * Wallet and Circle-email sign-in still work for people who were already using NAN before accounts existed
- * (so nobody loses access to their funds). Anyone new has to create an account with Google or a passkey.
- * Setting AUTH_ALLOW_LEGACY_SIGNIN=off closes even the old door.
+ * Wallet and Circle-email sign-in work without a prior account (a Circle email login creates one tied to its wallet).
+ * Setting AUTH_ALLOW_LEGACY_SIGNIN=off closes that door, so only Google or a passkey can start an account.
  */
 export const legacySigninAllowed = () => (process.env.AUTH_ALLOW_LEGACY_SIGNIN ?? 'on').trim().toLowerCase() !== 'off'
 
-/** People whose Circle login was created before this moment count as existing users. */
+/** No longer used by sign-in (kept so older settings still load). */
 export const legacyCutoffMs = () => {
   const t = Date.parse((process.env.AUTH_LEGACY_CUTOFF ?? '').trim() || '2026-12-24T00:00:00Z')
   return Number.isFinite(t) ? t : Date.parse('2026-12-24T00:00:00Z')

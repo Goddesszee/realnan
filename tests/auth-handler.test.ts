@@ -13,6 +13,8 @@ const fakeKv = {
   set: async (k: string, v: unknown, o?: { nx?: boolean }) => { if (o?.nx && store.has(k)) return null; store.set(k, v); return 'OK' },
   getdel: async (k: string) => { const v = store.get(k) ?? null; store.delete(k); return v },
   del: async (k: string) => { store.delete(k); return 1 },
+  incrby: async (k: string, n: number) => { const v = Number(store.get(k) ?? 0) + n; store.set(k, v); return v },
+  decrby: async (k: string, n: number) => { const v = Number(store.get(k) ?? 0) - n; store.set(k, v); return v },
   incr: async (k: string) => { const n = Number(store.get(k) ?? 0) + 1; store.set(k, n); return n },
   expire: async () => 1,
   hget: async (h: string, f: string) => (store.get(`h:${h}`) as Record<string, unknown> | undefined)?.[f] ?? null,

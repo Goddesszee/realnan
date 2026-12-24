@@ -1,41 +1,68 @@
-/** NAN's card fee: 2% of what is loaded on a card, paid from the person's own wallet to NAN's fee wallet. */
+/**
+ * NAN's card fee: 2% of what is loaded on a card, paid on chain to NAN's fee wallet BEFORE the card is made or topped up.
+ * The server decides the amount and the wallet, checks the payment on the chain, and refuses the card load without it, so nothing here
+ * can be skipped by changing this code. This hook only does the paying.
+ */
 import { useCallback, useMemo } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
-import { toast } from 'sonner'
 import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
-import { CARD_FEE_BPS, FEE_WALLET, cardFee } from '../../lib/fees'
+import { callCustomer, CustomerError } from '../../lib/proxim-customer'
+import { CARD_FEE_BPS, cardFee } from '../../lib/fees'
 
 /** The fee line shown in the sheets, for example "Nαn fee (2%)". */
 export const CARD_FEE_LABEL = `Nαn fee (${CARD_FEE_BPS / 100}%)`
 
-export function useCardFee() {
-  const { address, chainId, connector } = useAccount()
+interface Quote { quoteId: string; to: string; payMicro: number; payUsd: number }
+interface Pending { quoteId: string; hash: string }
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+const pendingKey = (address: string) => `nan_card_fee_pending:${address.toLowerCase()}`
+const readPending = (address: string): Pending | null => {
+  try { const p = JSON.parse(localStorage.getItem(pendingKey(address)) ?? 'null') as Pending | null; return p && typeof p.quoteId === 'string' && /^0x[0-9a-fA-F]{64}$/.test(p.hash) ? p : null } catch { return null }
+}
+const savePending = (address: string, p: Pending) => { try { localStorage.setItem(pendingKey(address), JSON.stringify(p)) } catch { /* the claim below still runs */ } }
+const clearPending = (address: string) => { try { localStorage.removeItem(pendingKey(address)) } catch { /* nothing to clear */ } }
+
+export function useCardFee(address: string) {
+  const { address: from, chainId, connector } = useAccount()
   const { switchChainAsync } = useSwitchChain()
-  const env: WagmiEnv = useMemo(() => ({ address, chainId, connector, switchChainAsync }), [address, chainId, connector, switchChainAsync])
+  const env: WagmiEnv = useMemo(() => ({ address: from, chainId, connector, switchChainAsync }), [from, chainId, connector, switchChainAsync])
   const circleTx = useCircleTransaction()
 
-  /** Sends the fee for a card load. The card is already loaded, so a problem here never undoes it: the person is told instead. */
-  const payFee = useCallback(async (loadedUsd: number, notify: (message: string) => void): Promise<boolean> => {
-    const fee = cardFee(loadedUsd)
-    if (!(fee > 0)) return true
-    try {
-      notify(`Paying the Nαn fee of $${fee.toFixed(2)}…`)
-      await sendUsdcOnArc({
-        to: FEE_WALLET, amount: formatUsdc(fee), env, notify,
-        sendFromPinWallet: async (to, amt) => {
-          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC' })
-          if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
-          return hash
-        },
-      })
-      return true
-    } catch {
-      toast.error(`Your card is loaded, but the $${fee.toFixed(2)} Nαn fee could not be paid. Keep $${fee.toFixed(2)} in your wallet and it will be collected on your next load.`)
-      return false
+  /** Asks the server to read the payment on the chain. Waits while the network is still showing it. Throws if it is never confirmed. */
+  const claim = useCallback(async (p: Pending, notify: (m: string) => void) => {
+    for (let i = 0; i < 20; i++) {
+      try { await callCustomer(address, 'card-fee-claim', { quoteId: p.quoteId, txHash: p.hash }); clearPending(address); return } catch (e) {
+        if (e instanceof CustomerError && e.code === 'fee_pending') { notify('Confirming your fee payment…'); await sleep(3000); continue }
+        // A claim the server will never accept (expired, not a payment from this wallet) is dropped so it cannot block the next try.
+        if (e instanceof CustomerError && ['fee_quote_expired', 'fee_not_paid', 'fee_short', 'fee_used'].includes(e.code ?? '')) clearPending(address)
+        throw e
+      }
     }
-  }, [env, circleTx])
+    throw new Error('Your fee payment was sent and is still being confirmed. Try again in a minute. You will not be charged twice.')
+  }, [address])
 
-  return { payFee, cardFee }
+  /** Makes sure the fee for loading `loadUsd` has been paid. Throws, and nothing is loaded, if it could not be. */
+  const ensureFeePaid = useCallback(async (loadUsd: number, notify: (m: string) => void, load: { kind: 'issue' | 'topup'; cardId?: string; attemptId: string }): Promise<void> => {
+    // A payment an earlier try sent but could not confirm: finish counting it first, so it is never paid twice.
+    const earlier = readPending(address)
+    if (earlier) await claim(earlier, notify)
+    const q = await callCustomer<Quote>(address, 'card-fee-quote', { amountUsd: loadUsd, kind: load.kind, ...(load.cardId ? { cardId: load.cardId } : {}), attemptId: load.attemptId })
+    if (!(q.payMicro > 0)) return
+    notify(`Paying the Nαn fee of $${q.payUsd.toFixed(2)}…`)
+    const hash = await sendUsdcOnArc({
+      to: q.to, amount: formatUsdc(q.payMicro / 1e6), env, notify,
+      sendFromPinWallet: async (to, amt) => {
+        const h = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC' })
+        if (!h) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
+        return h
+      },
+    })
+    const p = { quoteId: q.quoteId, hash }
+    savePending(address, p)
+    await claim(p, notify)
+  }, [address, claim, env, circleTx])
+
+  return { ensureFeePaid, cardFee }
 }

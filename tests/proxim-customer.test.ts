@@ -7,6 +7,9 @@ const fakeKv = {
   incr: async (k: string) => { const n = Number(store.get(k) ?? 0) + 1; store.set(k, n); return n },
   expire: async () => 1,
   del: async (k: string) => { store.delete(k); return 1 },
+  incrby: async (k: string, n: number) => { const v = Number(store.get(k) ?? 0) + n; store.set(k, v); return v },
+  decrby: async (k: string, n: number) => { const v = Number(store.get(k) ?? 0) - n; store.set(k, v); return v },
+  getdel: async (k: string) => { const v = store.get(k) ?? null; store.delete(k); return v },
   // Other test files in the same process share this module mock, so it also answers the list and counter calls payouts make.
   incrbyfloat: async (k: string, by: number) => { const n = Number(store.get(k) ?? 0) + by; store.set(k, n); return n },
   decr: async (k: string) => { const n = Number(store.get(k) ?? 0) - 1; store.set(k, n); return n },
@@ -46,6 +49,8 @@ function call(body: Record<string, unknown>) {
   const res = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
   return handleProximCustomer({ method: 'POST', body, headers: {} } as never, res as never).then(() => res)
 }
+/** Card loads need the NAN fee paid first; these tests are about PINs, so they start with fee credit in hand. */
+const giveFeeCredit = (usd: number) => store.set(`cardfee:credit:${ME.toLowerCase()}`, Math.round(usd * 1e6))
 const activate = async () => (await call({ action: 'activate', address: ME, pin: '4829' })).body?.token as string
 
 test('activate makes a wallet with the chosen PIN, returns a token once, and refuses a second activation', async () => {
@@ -85,6 +90,7 @@ test('card actions on a card that is not yours are refused on a live key', async
 test('a customer wallet sends no PIN on card issue or top-up, whatever the browser sends', async () => {
   const token = await activate()
   expect((await call({ action: 'cards', address: ME, token })).body?.pinMode).toBe('none')
+  giveFeeCredit(1)
   await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'b'.repeat(20), pin: '4829' })
   expect(calls.filter(c => c.url.endsWith('/global/cards/issue')).at(-1)?.body).toEqual({ userId: -777, cardType: 'virtual', loadAmountUsd: 3 })
   await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'c'.repeat(20), pin: '4829' })
@@ -122,6 +128,7 @@ test('the business owner account uses its four-digit Proxim PIN on card details,
   expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_owner' })).code).toBe(400)
   expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_owner', pin: '1234' })).code).toBe(200)
   expect(calls.filter(c => c.url.endsWith('/details')).at(-1)?.body).toEqual({ userId: -2430174323, pin: '1234' })
+  giveFeeCredit(1)
   await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'd'.repeat(20), pin: '1234' })
   expect(calls.filter(c => c.url.endsWith('/global/cards/issue')).at(-1)?.body).toMatchObject({ userId: -2430174323, pin: '1234' })
   pinStatus = 401

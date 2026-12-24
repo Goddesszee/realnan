@@ -38,7 +38,7 @@ export function DetailsSheet({ address, card, pinMode, onReveal }: P & { onRevea
 
 export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: string; onDone: () => void }) {
   const ensureFunded = useWalletFunding(address, arc)
-  const { payFee, cardFee } = useCardFee()
+  const { ensureFeePaid, cardFee } = useCardFee(address)
   const [progress, setProgress] = useState('')
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
@@ -62,11 +62,11 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           // Top-ups come from the card wallet. If it holds less, the rest is added from the person's own wallet first.
           const amt = Number(amount)
           await ensureFunded(Math.ceil((amt * 1.05 + 0.25) * 100) / 100, setProgress)
+          // The 2% Nαn fee is paid and confirmed on the network first; the server refuses the top-up without it.
+          await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
           setProgress('Topping up your card…')
           await act(address, card, 'card-topup', { ...(pinMode === 'owner' ? { pin } : {}), amountUsd: amt, attemptId: attempt.current })
           attempt.current = ''
-          // The card is loaded; now the 2% Nαn fee goes to NAN's wallet.
-          await payFee(amt, setProgress)
         } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e } finally { setProgress('') }
         toast.success('Card topped up'); onDone()
       })} disabled={busy || !(Number(amount) > 0) || !pinReady(pinMode, pin)}>{busy ? 'Topping up…' : 'Top up'}</Btn>

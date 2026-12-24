@@ -192,3 +192,39 @@ export async function findRecentPaymentTo(to: string, minUsdc: number, sinceMs: 
     return { verified: true, amount: Number(best.raw) / 10 ** USDC_DECIMALS, from: best.from, blockNumber: best.block, at, txHash: best.hash }
   } catch { return { verified: false, reason: 'rpc_error', amount: 0 } }
 }
+
+export interface UsdcTransferVerification {
+  ok: boolean
+  reason?: 'bad_hash' | 'bad_address' | 'not_found' | 'reverted' | 'no_transfer' | 'rpc_error'
+  /** USDC (6 decimals, whole units of 1e-6) that `from` sent to `to` in this transaction, from the chain's Transfer logs. */
+  micro: bigint
+  /** Unix seconds of the block that holds the transaction, 0 when it could not be read. */
+  blockTime: number
+}
+
+/**
+ * Did `from` send USDC to `to` in this transaction? Only the chain is trusted. The payer is the `from` of the ERC-20 Transfer log
+ * (so a smart wallet or a Circle wallet is found, even though a bundler or relayer sent the transaction itself), and the amount
+ * is the sum of those logs, never a number from the request.
+ */
+export async function verifyUsdcTransfer(hash: string, from: string, to: string): Promise<UsdcTransferVerification> {
+  const none = (reason: UsdcTransferVerification['reason']): UsdcTransferVerification => ({ ok: false, reason, micro: 0n, blockTime: 0 })
+  if (!TX_HASH_RE.test(hash)) return none('bad_hash')
+  if (!ADDR_RE.test(from) || !ADDR_RE.test(to)) return none('bad_address')
+  let receipt: Receipt | null
+  try { receipt = await rpc('eth_getTransactionReceipt', [hash]) as Receipt | null } catch { return none('rpc_error') }
+  if (!receipt) return none('not_found')
+  if (receipt.status !== '0x1') return none('reverted')
+  const payer = from.toLowerCase(), payee = to.toLowerCase()
+  const micro = (receipt.logs ?? [])
+    .filter(l => l.address?.toLowerCase() === USDC_ARC && l.topics?.[0] === TRANSFER_SIG && l.topics.length >= 3 && topicAddr(l.topics[1]) === payer && topicAddr(l.topics[2]) === payee)
+    .reduce((s, l) => s + BigInt(l.data && l.data !== '0x' ? l.data : '0x0'), 0n)
+  if (micro <= 0n) return none('no_transfer')
+  let blockTime = 0
+  try {
+    const block = await rpc('eth_getBlockByNumber', [receipt.blockNumber, false]) as { timestamp?: string } | null
+    if (block?.timestamp) blockTime = Number(BigInt(block.timestamp))
+  } catch { return none('rpc_error') }
+  if (!blockTime) return none('rpc_error')
+  return { ok: true, micro, blockTime }
+}
