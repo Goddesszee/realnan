@@ -20,6 +20,7 @@ import { PageShell } from '../ui/PageShell'
 import { RecipientStep } from './RecipientStep'
 import { BankLine, BankLogo } from './BankLogo'
 import { AccountGate } from './AccountGate'
+import { NairaKycGate } from './NairaKycGate'
 import { useNanBalance } from './NanBalanceCard'
 import { TransferReceipt, describeTransfer } from './TransferReceipt'
 import { NanLogo } from '../NanLogo'
@@ -87,7 +88,7 @@ type Source = 'balance' | 'account'
 export function SendToBank() {
   const goBack = useGoBack('cashout')
   const frame = (node: ReactNode) => <PageShell title="Send to bank" onBack={goBack} hideInnerTitle>{node}</PageShell>
-  return <AccountGate wrap={frame}>{address => <SendFlow address={address} />}</AccountGate>
+  return <AccountGate wrap={frame}>{address => <NairaKycGate address={address}><SendFlow address={address} /></NairaKycGate>}</AccountGate>
 }
 
 function SendFlow({ address }: { address: string }) {

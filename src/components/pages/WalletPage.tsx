@@ -18,11 +18,12 @@ import { BackButton } from '../ui/BackButton'
 import { Textarea } from '../ui/Input'
 import { Badge } from '../ui/Badge'
 import { useAppStore, ActivityItem } from '../../store/appStore'
-import { formatAddress, formatUSDC, parseOnchainError } from '../../utils/format'
+import { formatAddress, formatBalance, formatUSDC, parseOnchainError } from '../../utils/format'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { sendFromPasskeyWallet } from '../CirclePasskeyLogin'
 import { TokenLogo } from '../ui/TokenLogo'
 import { RateNote } from '../ui/RateNote'
+import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
 import { downloadReceipt, shareReceipt } from '../../lib/receipt'
@@ -589,6 +590,12 @@ function SendFlow({
 
   const { switchChain } = useSwitchChain()
   const { rawNum, loaded: balanceLoaded, refetch: refetchBalance } = useTokenBalance(selectedToken.address, selectedToken.decimals, _address)
+  // The Home total adds up every network, EURC and bank balances. Only the selected token on Arc can be sent here, so say so.
+  const portfolio = usePortfolioBalances(_address)
+  const otherUsd = Number(String(portfolio.nonArcTotalUsd).replace(/[^0-9.-]/g, ''))
+  const otherHint = Number.isFinite(otherUsd) && otherUsd >= 0.01
+    ? `You also hold about $${otherUsd.toFixed(2)} on other networks. Only ${selectedToken.symbol} on Arc can be sent from here. Move it to Arc first.`
+    : `Only ${selectedToken.symbol} on Arc can be sent from here. Your Home total also counts other tokens, other networks and bank balances.`
   const { writeContract, data: txHash, isPending, error: writeError, reset } = useWriteContract()
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash, pollingInterval: 1000 })
   const isWrongChain = chainId !== undefined && chainId !== ARC_ID
@@ -696,7 +703,7 @@ function SendFlow({
     const n = parseFloat(amount)
     if (!amount || isNaN(n) || n <= 0) { setAmountError('Enter a valid amount'); return false }
     if (!balanceLoaded) { void refetchBalance(); setAmountError('Could not read your wallet balance. Check your connection and try again.'); return false }
-    if (n > rawNum) { setAmountError(`Insufficient balance. You have ${formatUSDC(rawNum)} ${selectedToken.symbol}`); return false }
+    if (n > rawNum) { setAmountError(`Insufficient balance. You have ${formatBalance(rawNum)} ${selectedToken.symbol}`); return false }
     setAmountError('')
     return true
   }
@@ -927,7 +934,8 @@ function SendFlow({
               </div>
             </div>
             <div style={{ textAlign: 'center', fontSize: 13, color: 'var(--nan-text3)', marginBottom: 20 }}>
-              {formatUSDC(rawNum)} {selectedToken.symbol} available
+              {formatBalance(rawNum)} {selectedToken.symbol} available
+              <div style={{ fontSize: 12, marginTop: 4, lineHeight: 1.4 }}>{otherHint}</div>
             </div>
             {amountError && <p style={{ fontSize: 12, color: '#EF4444', textAlign: 'center', marginBottom: 8 }}>{amountError}</p>}
 
@@ -1300,7 +1308,7 @@ function SendFlow({
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, marginBottom: 12 }}>
             <span style={{ fontSize: 13, color: 'var(--nan-text3)' }}>
-              Available: <strong style={{ color: 'var(--nan-text)' }}>{formatUSDC(rawNum)} {selectedToken.symbol}</strong>
+              Available: <strong style={{ color: 'var(--nan-text)' }}>{formatBalance(rawNum)} {selectedToken.symbol}</strong>
             </span>
             <button onClick={() => { setAmount(rawNum.toFixed(6)); setAmountError('') }}
               style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-blue)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: SANS }}>
@@ -1308,6 +1316,7 @@ function SendFlow({
             </button>
           </div>
 
+          <p style={{ fontSize: 12, color: 'var(--nan-text3)', lineHeight: 1.45, margin: '0 0 12px' }}>{otherHint}</p>
           <RateNote amount={parseFloat(amount)} symbol={selectedToken.symbol} />
 
           <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>

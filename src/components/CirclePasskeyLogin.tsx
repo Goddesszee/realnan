@@ -17,7 +17,7 @@ import {
 } from '@circle-fin/modular-wallets-core'
 import type { BundlerClient } from 'viem/account-abstraction'
 import { ArrowLeft, Fingerprint, LogIn } from 'lucide-react'
-import { getClientKey, clientKeyProblem, explainPasskeyError } from '../lib/circle-session'
+import { getClientKey, clientKeyProblem, explainPasskeyError, passkeyErrorKind } from '../lib/circle-session'
 import { useAppStore } from '../store/appStore'
 
 const F       = "'DM Sans', -apple-system, sans-serif"
@@ -67,6 +67,25 @@ function getStoredCredential(): P256Credential | null {
     return raw ? (JSON.parse(raw) as P256Credential) : null
   } catch {
     return null
+  }
+}
+
+/**
+ * The passkey this device holds for the signed-in wallet. A passkey account opened another way (Google, or a browser whose saved
+ * data was cleared) has no passkey on this device yet, so sending and swapping used to stop with "No passkey credential found".
+ * Ask the device for the passkey once (one fingerprint, face or phone-lock prompt), keep it, and carry on.
+ */
+async function requireCredential(clientKey: string): Promise<P256Credential> {
+  const stored = getStoredCredential()
+  if (stored) return stored
+  try {
+    const credential = await toWebAuthnCredential({ transport: toPasskeyTransport(CIRCLE_MODULAR_URL, clientKey), mode: WebAuthnMode.Login })
+    localStorage.setItem(CREDENTIAL_KEY, JSON.stringify(credential))
+    return credential
+  } catch (e) {
+    const kind = passkeyErrorKind(e)
+    if (kind === 'cancelled') throw new Error('Approve the passkey prompt with your fingerprint, face or phone lock to continue.')
+    throw new Error(explainPasskeyError(e instanceof Error ? e.message : String(e)))
   }
 }
 
@@ -249,8 +268,7 @@ export async function getPasskeyAdapter({
 }) {
   const { createViemAdapterFromProvider } = await import('@circle-fin/adapter-viem-v2')
 
-  const credential = getStoredCredential()
-  if (!credential) throw new Error('No passkey credential found. Please log in with your passkey first.')
+  const credential = await requireCredential(clientKey)
 
   // Derive a stable credential id for cache invalidation (use rawId if present, else hash)
   const credentialId = (credential as { rawId?: string }).rawId
@@ -325,8 +343,7 @@ export async function getPasskeyAdapter({
 
 /** Signs a message with the passkey wallet, to prove the wallet is yours. The server checks it against the wallet contract. */
 export async function signWithPasskeyWallet({ clientKey, message }: { clientKey: string; message: string }): Promise<string> {
-  const credential = getStoredCredential()
-  if (!credential) throw new Error('No passkey found on this device. Sign in with your passkey first.')
+  const credential = await requireCredential(clientKey)
   const modularTransport = toModularTransport(`${CIRCLE_MODULAR_URL}/arc`, clientKey)
   const publicClient = createPublicClient({ chain: arc, transport: modularTransport })
   const account = await toCircleSmartAccount({ client: publicClient, owner: toWebAuthnAccount({ credential }) })
@@ -344,15 +361,16 @@ export async function sendFromPasskeyWallet({
   amount: bigint
 }): Promise<string> {
   const { encodeTransfer } = await import('@circle-fin/modular-wallets-core')
-  const credential = getStoredCredential()
-  if (!credential) throw new Error('No passkey credential found. Please log in first.')
+  const credential = await requireCredential(clientKey)
 
   const modularTransport = toModularTransport(`${CIRCLE_MODULAR_URL}/arc`, clientKey)
   const publicClient = createPublicClient({ chain: arc, transport: modularTransport })
-  const account = await toCircleSmartAccount({
-    client: publicClient,
-    owner: toWebAuthnAccount({ credential }),
-  })
+  let account: ToCircleSmartAccountReturnType
+  try {
+    account = await toCircleSmartAccount({ client: publicClient, owner: toWebAuthnAccount({ credential }) })
+  } catch (e) {
+    throw new Error(explainPasskeyError(describePasskeyError(e)))
+  }
   assertSignedInWallet(account.address)
   // Bind account to bundlerClient so it is always available for signing
   const bundlerClient = createBundlerClient({ account, chain: arc, transport: modularTransport })
@@ -446,8 +464,7 @@ export async function loginWithPasskey({ clientKey }: { clientKey: string }): Pr
 export async function registerPasskeyRecovery({ clientKey }: { clientKey: string }): Promise<string> {
   const { recoveryActions } = await import('@circle-fin/modular-wallets-core')
   const { english, generateMnemonic, mnemonicToAccount } = await import('viem/accounts')
-  const credential = getStoredCredential()
-  if (!credential) throw new Error('No passkey found on this device. Sign in with your passkey first.')
+  const credential = await requireCredential(clientKey)
   const modularTransport = toModularTransport(`${CIRCLE_MODULAR_URL}/arc`, clientKey)
   const publicClient = createPublicClient({ chain: arc, transport: modularTransport })
   const account = await toCircleSmartAccount({ client: publicClient, owner: toWebAuthnAccount({ credential }) })

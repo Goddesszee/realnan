@@ -36,9 +36,45 @@ export async function enableDeviceUnlock(): Promise<void> {
   if (!uid) throw new Error('Sign in first.')
   const { startRegistration } = await import('@simplewebauthn/browser')
   const { options } = await deviceRegisterOptions()
-  const response = await startRegistration({ optionsJSON: options as Parameters<typeof startRegistration>[0]['optionsJSON'] })
-  const { id } = await deviceRegister(response)
+  let id: string
+  try {
+    const response = await startRegistration({ optionsJSON: options as Parameters<typeof startRegistration>[0]['optionsJSON'] })
+    id = (await deviceRegister(response)).id
+  } catch (e) {
+    // This phone already has a key for the account (set up earlier, then this browser's storage was cleared or it is another
+    // browser on the same phone). Prove it with the phone's lock and adopt that key instead of failing.
+    if (errCode(e) !== 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') throw new Error(explainDeviceError(e))
+    id = await adoptExistingKey()
+  }
   try { localStorage.setItem(flagKey(uid), id) } catch { /* the key works for this visit; it is forgotten after */ }
+}
+
+const asText = (v: unknown): string => (typeof v === 'string' ? v : '')
+const errCode = (e: unknown): string => asText((e as { code?: unknown } | null)?.code)
+const errName = (e: unknown): string =>
+  asText((e as { cause?: { name?: unknown } } | null)?.cause?.name) || asText((e as { name?: unknown } | null)?.name)
+
+/** Signs in with the key this phone already has and returns its id. */
+async function adoptExistingKey(): Promise<string> {
+  const { startAuthentication } = await import('@simplewebauthn/browser')
+  const { options } = await deviceUnlockOptions()
+  const response = await startAuthentication({ optionsJSON: options as Parameters<typeof startAuthentication>[0]['optionsJSON'] })
+  await deviceUnlock(response)
+  return response.id
+}
+
+/** Plain words for why the phone refused, so a failure is never reported as a cancel. */
+export function explainDeviceError(e: unknown): string {
+  const name = errName(e)
+  const code = errCode(e)
+  const msg = e instanceof Error ? e.message : ''
+  if (name === 'NotAllowedError' && /cancel|abort|dismiss/i.test(msg) === false && code !== 'ERROR_CEREMONY_ABORTED') {
+    return 'Your phone did not accept the request. Make sure a screen lock (fingerprint, face, PIN or pattern) is set up, then try again in Chrome.'
+  }
+  if (code === 'ERROR_CEREMONY_ABORTED') return 'Cancelled. Nothing was changed.'
+  if (name === 'SecurityError' || code === 'ERROR_INVALID_DOMAIN' || code === 'ERROR_INVALID_RP_ID') return 'This browser does not allow phone unlock here. Open nanarc.xyz in Chrome and try again.'
+  if (name === 'NotSupportedError') return 'This browser does not support phone unlock. Open the app in Chrome and try again.'
+  return msg || 'Could not change this. Please try again.'
 }
 
 /** Turns phone unlock off for this phone and removes its key on the server. */

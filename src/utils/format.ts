@@ -10,6 +10,17 @@ export function formatUSDC(amount: number): string {
   }).format(amount)
 }
 
+/**
+ * Spendable-balance display: never rounds up. Truncates to 6 decimals and keeps
+ * at least 2, so "0.176319" is shown as-is instead of "0.18" (which exceeds it).
+ */
+export function formatBalance(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return '0.00'
+  const [int, frac = ''] = amount.toFixed(8).split('.')
+  const trimmed = frac.slice(0, 6).replace(/0+$/, '').padEnd(2, '0')
+  return `${new Intl.NumberFormat('en-US').format(Number(int))}.${trimmed}`
+}
+
 export function formatRelativeTime(date: Date): string {
   const now = Date.now()
   const diff = now - new Date(date).getTime()

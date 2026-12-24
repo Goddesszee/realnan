@@ -160,14 +160,33 @@ export function SendAbroadPage() {
   if (state === 'locked') return <UnlockDevice onDone={reload} />
   if (state === 'setup') return <div style={{ fontFamily: F }}>{setupError && <Err text={setupError} />}<Setup address={address} onDone={a => ready(a)} /></div>
 
+  const verifySheet = verifyOpen && (
+        <Sheet title="Verify your identity" onClose={() => { setVerifyOpen(false); setError('') }}>
+          <GlobalAccounts address={address} onChanged={() => {
+            // Only an approved check clears the banner; a check that is still under review keeps it.
+            callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
+              .then(g => setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0))
+              .catch(() => undefined)
+          }} />
+        </Sheet>
+      )
+
+  // Not verified yet: ask for the identity check first, instead of letting the person fill in a payment and then meet an error.
+  if (verified === false && stage !== 'status') {
+    return (
+      <div style={{ fontFamily: F, color: TEXT }}>
+        <Card>
+          <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>Verify your identity first</div>
+          <div style={{ fontSize: 13.5, lineHeight: 1.5, color: T2, marginBottom: 14 }}>To send money abroad you need to verify your identity once. If you already submitted it, we will open sending as soon as it is approved.</div>
+          <Btn onClick={() => setVerifyOpen(true)}>Verify now</Btn>
+        </Card>
+        {verifySheet}
+      </div>
+    )
+  }
+
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
-      {verified === false && stage !== 'status' && (
-        <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: 'rgba(11,79,224,0.08)', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ flex: 1, fontSize: 13.5, lineHeight: 1.4, color: T2 }}>Verify your identity once to send money abroad.</span>
-          <button onClick={() => setVerifyOpen(true)} style={{ height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>Verify now</button>
-        </div>
-      )}
       {stage === 'pick' && (
         <>
           <div style={{ fontSize: 14, color: T2, marginBottom: 12 }}>Choose the currency your recipient should get.</div>
@@ -276,16 +295,7 @@ export function SendAbroadPage() {
         </Card>
       )}
 
-      {verifyOpen && (
-        <Sheet title="Verify your identity" onClose={() => { setVerifyOpen(false); setError('') }}>
-          <GlobalAccounts address={address} onChanged={() => {
-            // Only an approved check clears the banner; a check that is still under review keeps it.
-            callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
-              .then(g => setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0))
-              .catch(() => undefined)
-          }} />
-        </Sheet>
-      )}
+      {verifySheet}
 
       {fundOpen && (
         <Sheet title="Add USDC to payout wallet" onClose={() => setFundOpen(false)}>

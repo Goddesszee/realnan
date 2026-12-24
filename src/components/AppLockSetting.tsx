@@ -24,7 +24,7 @@ function PhoneUnlockRow() {
       if (on) { await disableDeviceUnlock(); setOn(false) } else { await enableDeviceUnlock(); setOn(true) }
     } catch (e) {
       const msg = e instanceof Error ? e.message : ''
-      setError(/cancel|notallowed|not allowed|abort|timed out/i.test(msg) ? 'Cancelled. Nothing was changed.' : (msg || 'Could not change this. Please try again.').slice(0, 160))
+      setError((msg || 'Could not change this. Please try again.').slice(0, 160))
     }
     setBusy(false)
   }
