@@ -20,7 +20,7 @@ import { fetchPrimaryWallet } from '../lib/circle-session'
 import { bindCircleLogin } from '../lib/session-restore'
 import { AuthError } from '../lib/auth-client'
 import { autoStartUsed, clearAutoStart, markAutoStart, tripClear, tripGet, tripSet } from '../lib/google-trip'
-import { GOOGLE_TRIP_CAME_BACK_EMPTY } from '../lib/google-return'
+import { GOOGLE_TRIP_CAME_BACK_EMPTY, RETURNING_FROM_GOOGLE_WALLET } from '../lib/google-return'
 import { ArrowLeft, Loader } from 'lucide-react'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -57,6 +57,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
   // render of the sign-in page, which could start two Google logins with two device tokens, and Circle then rejects the token.
   const onSuccessRef = useRef(onSuccess)
   const startedRef  = useRef(false)
+  const watchRef    = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => { onSuccessRef.current = onSuccess }, [onSuccess])
 
   // Device tokens are kept in cookies (Circle's guide) so they survive the OAuth redirect
@@ -71,7 +72,9 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       if (!wallet) throw new Error('wallet pending')
       const addr   = wallet.address
       let deviceId: string | undefined
-      try { deviceId = await sdkRef.current?.getDeviceId() } catch { /* optional */ }
+      // The device id was saved before the trip to Google. Asking the SDK again is only a fallback.
+      deviceId = tripGet('nan_g_deviceId') || undefined
+      if (!deviceId) { try { deviceId = await sdkRef.current?.getDeviceId() } catch { /* optional */ } }
       // The server checks the Circle session, ties this wallet to the signed-in Google account, and keeps the refresh token sealed.
       const bound = await bindCircleLogin({ userToken, refreshToken, deviceId })
       const prev = useAppStore.getState().auth
@@ -103,6 +106,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       }
       const r = result as LoginResult
       loginRes.current = r
+      if (watchRef.current) { clearTimeout(watchRef.current); watchRef.current = null }
       setStep('creating')
 
       void (async () => {
@@ -166,7 +170,28 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
     // W3SSdk is a singleton — keep our callback so it can be re-registered via updateConfigs
     googleCbRef.current = onLoginComplete as never
 
-    // ensure deviceId is obtained so the SDK can process the OAuth return
+    if (RETURNING_FROM_GOOGLE_WALLET) {
+      // Google just sent the person back. Creating the SDK above has already started Circle's check of Google's answer, and that check
+      // runs inside the SDK's single hidden frame. Asking the SDK for the device id now would re-use that same frame for another page
+      // and switch off its message listener, so the answer would never be checked and nothing would be reported at all: the
+      // person just lands on this screen again. The device id was saved before the trip, so it is not needed here.
+      // Network problems in that check come back through `onComplete`, not `onLoginComplete`, so they are listened for here too.
+      ;(sdk as unknown as { onComplete?: (e: unknown, r: unknown) => void }).onComplete = (err: unknown) => {
+        if (!err || loginRes.current) return
+        const e = err as { code?: number | string; message?: string }
+        setError(`Circle could not confirm your Google sign-in${e?.code ? ` (code ${e.code})` : ''}. Please tap the button to try again.`)
+        setStep('error')
+      }
+      const watchdog = setTimeout(() => {
+        if (loginRes.current) return
+        setError('Circle did not answer after Google sign-in. Please tap the button to try again.')
+        setStep('error')
+      }, 30_000)
+      watchRef.current = watchdog
+      return () => clearTimeout(watchdog)
+    }
+
+    // Not coming back from Google: get the device id (needed to start the login) and keep it for the trip.
     sdk.getDeviceId()
       .then(id => {
         tripSet('nan_g_deviceId', id)

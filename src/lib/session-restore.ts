@@ -7,8 +7,17 @@ import { circleSignIn, getSession, type AuthUser } from './auth-client'
 
 type Restored = 'signed-in' | 'needs-wallet' | 'signed-out' | 'unknown'
 
+/**
+ * Counts completed sign-ins. A session answer that was asked for before a sign-in finished describes the person as they were
+ * BEFORE it (for example "signed in, no wallet yet"), so applying it afterwards would undo the sign-in and send them back to the
+ * login screen. restoreSession drops such an answer.
+ */
+let signInCount = 0
+const noteSignIn = () => { signInCount++ }
+
 /** Fields every sign-in method shares once the server has accepted it. */
 export function authFromUser(user: AuthUser, method: string, prev: PaywellAuth | null): PaywellAuth {
+  noteSignIn()
   const prevAddr = (prev?.walletAddress ?? '').toLowerCase()
   const wallets = user.wallets
   const walletAddress = method === 'passkey' || !prevAddr || !wallets.includes(prevAddr)
@@ -34,8 +43,11 @@ export function authFromUser(user: AuthUser, method: string, prev: PaywellAuth |
 
 /** Reads the server session. Signed out on the server means signed out here too (local data is kept). */
 export async function restoreSession(): Promise<Restored> {
+  const asked = signInCount
   const s = await getSession()
   if (!s) return 'unknown'
+  // A sign-in finished while this answer was on its way: it is out of date, so leave the newer sign-in alone.
+  if (asked !== signInCount) return 'unknown'
   const store = useAppStore.getState()
   if (!s.authenticated || !s.user) {
     if (store.auth) store.setAuth(null)
@@ -60,5 +72,6 @@ export async function restoreSession(): Promise<Restored> {
 /** After Circle (email or Google) approves a login: the server checks the Circle session, then sets the cookie. */
 export async function bindCircleLogin(login: { userToken: string; refreshToken?: string; deviceId?: string }) {
   const r = await circleSignIn(login)
+  noteSignIn()
   return { user: r.user, wallet: r.wallet }
 }
