@@ -16,7 +16,7 @@ Read from https://proximfi.xyz/developer/docs/full.md, /wallets.md, /naira.md, /
 
 ## Switching on payouts from held naira
 
-Set `PROXIM_VA_WITHDRAW=on` on the server (your host's environment) and redeploy. Proxim says it verifies every PIN it receives. Check it once with a small amount:
+Payouts from held naira are on by default. Set `PROXIM_VA_WITHDRAW=off` on the server to switch them off. Proxim says it verifies every PIN it receives. Check it once with a small amount:
 
 1. Send ₦1,000 from Send to bank > Naira account with a **wrong** PIN. It must be refused and the balance must not move.
 2. Send ₦1,000 with the right PIN. The bank must be paid and the held balance must fall by ₦1,000.
@@ -26,4 +26,4 @@ Safeguards in the code: one attempt reaches Proxim once, daily cap `RAMP_DAILY_N
 ## Environment
 
 - `PROXIM_WEBHOOK_SECRET` (optional): the `whsec_...` webhook signing secret from the Proxim developer portal. Without it the default key-derived secret is used.
-- `PROXIM_VA_WITHDRAW` (optional): `on` allows paying a bank from held naira.
+- `PROXIM_VA_WITHDRAW` (optional): `off` stops paying a bank from held naira. Unset means on.

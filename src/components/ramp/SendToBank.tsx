@@ -158,6 +158,15 @@ function SendFlow({ address }: { address: string }) {
   const accountOffered = balance.canWithdrawNgn && balance.heldNgn >= limits.minNgn
   const fromAccount = source === 'account' && accountOffered && mode === 'ngn'
 
+  // Naira held in the naira account is spent first: when it can cover a payout, the screen starts on it (the person can still pick the wallet).
+  const autoSourced = useRef(false)
+  useEffect(() => {
+    if (!accountOffered || autoSourced.current) return
+    autoSourced.current = true
+    const t = setTimeout(() => { setSource('account'); setMode('ngn') }, 0)
+    return () => clearTimeout(t)
+  }, [accountOffered])
+
   useEffect(() => {
     let live = true
     void fetchRampStatus().then(s => { if (live) setLimits(s) })

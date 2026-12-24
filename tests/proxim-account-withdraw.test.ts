@@ -21,8 +21,8 @@ let n = 0
 const attempt = () => `attempt${String(++n).padStart(10, '0')}`
 const base = { address: '0x1111111111111111111111111111111111111111', userId: -104281, pin: '482910', institution: '058', account: '0123456789', bankName: 'GTBank', amountNgn: 15000 }
 
-test('is off until PROXIM_VA_WITHDRAW=on, and asks Proxim for nothing while off', async () => {
-  delete process.env.PROXIM_VA_WITHDRAW
+test('is on by default, and PROXIM_VA_WITHDRAW=off asks Proxim for nothing', async () => {
+  process.env.PROXIM_VA_WITHDRAW = 'off'
   mockProxim({ status: 200, body: {} })
   const out = await createAccountWithdrawal({ ...base, attempt: attempt() })
   expect(out.ok).toBe(false)

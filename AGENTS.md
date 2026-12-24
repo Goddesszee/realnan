@@ -131,7 +131,7 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 
 ## Held balances and paying from the naira account (22 Dec 2026)
 - Proxim holds money in three places: global accounts and the dedicated naira account hold fiat, on-ramp and crypto deposits are on-chain USDC. Details and what was checked: `docs/proxim-held-balances.md`.
-- Send to bank has a "Pay from" choice (NAN balance or Naira account). The naira-account route (`naira-withdraw` -> `createAccountWithdrawal` in `api/_proxim-offramp.ts` -> `POST /naira/virtual-account/withdraw`) is OFF unless `PROXIM_VA_WITHDRAW=on`, because Proxim lists `pin` only "for owner accounts". Run the wrong-PIN test in the doc before switching it on. Optional caps: `RAMP_MAX_NGN`, `RAMP_DAILY_NGN`. Tests: `tests/proxim-account-withdraw.test.ts`.
+- Send to bank has a "Pay from" choice (NAN balance or Naira account). The naira-account route (`naira-withdraw` -> `createAccountWithdrawal` in `api/_proxim-offramp.ts` -> `POST /naira/virtual-account/withdraw`) is ON by default (`PROXIM_VA_WITHDRAW=off` switches it off). Proxim's 24 Dec 2026 docs say a `pin` sent on any outbound route is always verified (wrong PIN = 401). Run the wrong-PIN test in the doc once with a small amount. Optional caps: `RAMP_MAX_NGN`, `RAMP_DAILY_NGN`. Tests: `tests/proxim-account-withdraw.test.ts`.
 - The balance read now falls back to Proxim's `nairaVaBalanceNgn` for the naira figure. `fiatBalances`, `/wallets/:id/convert` and `/wallets/:id/transactions` are not used (unit or shape not documented).
 - Personal and Business accounts (built): one NAN wallet holds two Proxim customers. Personal uses the old key; business uses `proxim:cust:<env>:<address>:business` (externalId `nanb_<hash>`, own PIN, same device token). Every `/api/proxim-customer` call takes `accountKind` ("business"; anything else is personal). There is no account switch: every screen is personal, and the business account is created and run only in the Business section (More tab > Business account, `src/components/pages/BusinessAccountPage.tsx`: open with PIN, company check, bank accounts, balance, move money). That page sets the open account to business while it is mounted (in memory only, `setKind` in `src/lib/proxim-customer.ts`) and back to personal on close. Business check actions `business-kyb-*`, `kinds` and `move` are in `api/_proxim-customer.ts`. Home is pinned to personal. Details: `docs/personal-business-accounts.md`. Tests: `tests/proxim-business.test.ts`.
 
@@ -144,7 +144,7 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 
 <!-- redeploy marker: 2026-12-22 retry -->
 
-- Proxim audit 22 Dec 2026: see `docs/proxim-api-audit-dec2026.md` (balance portfolio, payout routing by pocket, 202/422/409 handling, webhook upgrade, `changes` polling, read-only linked accounts). Balance helpers live in `api/_proxim-balance.ts`. Held-naira payouts stay off until `PROXIM_VA_WITHDRAW=on`.
+- Proxim audit 22 Dec 2026: see `docs/proxim-api-audit-dec2026.md` (balance portfolio, payout routing by pocket, 202/422/409 handling, webhook upgrade, `changes` polling, read-only linked accounts). Balance helpers live in `api/_proxim-balance.ts`. Held-naira payouts are on unless `PROXIM_VA_WITHDRAW=off`.
 
 
 ## Sign-in and sessions (23 Dec 2026)

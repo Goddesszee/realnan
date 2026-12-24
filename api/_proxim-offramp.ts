@@ -611,9 +611,9 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
  *   - the dedicated naira account (`nairaVaBalanceNgn`, pocket rail `naira_only`)  -> POST /payouts/naira with preferRail naira_virtual_account
  *   - a held NGN global account (pocket rail `global`)                             -> POST /payouts/naira with preferRail global_held_fiat
  * Never through /offramp/bank-transfer, which spends on-chain USDC. Proxim verifies any `pin` it receives and answers 401 on a wrong one, so the
- * route is safe to switch on: set PROXIM_VA_WITHDRAW=on after the wrong-PIN check in docs/proxim-held-balances.md.
+ * route is on by default. PROXIM_VA_WITHDRAW=off switches it off.
  */
-export const accountWithdrawEnabled = (): boolean => process.env.PROXIM_VA_WITHDRAW === 'on'
+export const accountWithdrawEnabled = (): boolean => process.env.PROXIM_VA_WITHDRAW !== 'off'
 /** Orders paid from the naira account carry this prefix. Proxim gives no status route for them, so they are never re-read from /offramp/status. */
 export const ACCOUNT_ORDER_PREFIX = 'vawd_'
 
