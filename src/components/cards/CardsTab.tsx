@@ -13,6 +13,7 @@ import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet, TxRow, UnloadSheet 
 import { Group, ListRow, MoveMenu, SectionTitle, SettingsMenu, Skeleton } from './CardParts'
 import { Sheet } from './Sheet'
 import { FundSheet, NewCardSheet } from './WalletSheets'
+import { CARD_READY_USD, FundFirst } from './FundFirst'
 import { DevicesList } from './DevicesList'
 import { Err, F, T2, T3, TEXT, errText } from './ui'
 import type { CardPinMode } from './PinInput'
@@ -53,6 +54,8 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const [shown, setShown] = useState<CardDetails | null>(null)
   const displayName = useAppStore(s => s.profile.displayName)
   const [busy, setBusy] = useState(false)
+  /** True from the moment money was sent to the card wallet until it shows up (or a minute passes). */
+  const [arriving, setArriving] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   /** The last few card payments, for the list on this page. Null while loading. */
   const [recent, setRecent] = useState<CardTx[] | null>(null)
@@ -110,7 +113,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
   const loading = cards === null
   const isFrozen = frozen(card)
-  const fundSub = 'Tops up your cards. This is not what you can spend on a card.'
+  const fundSub = 'Money here pays for new cards and top-ups. It is not what you can spend on a card. Add money first, then top up or create a card.'
 
   return (
     <div style={{ fontFamily: F }}>
@@ -151,14 +154,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       ) : (
         <div style={{ padding: '2px 0 4px' }}>
           <div style={{ maxWidth: 280, margin: '0 auto' }}><CardVisual muted holder={holderOf()} /></div>
-          {!needsVerify && (
-            <div style={{ textAlign: 'center', margin: '16px auto 4px', maxWidth: 300 }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>No card yet</div>
-              <div style={{ fontSize: 13.5, color: T2, marginTop: 4, lineHeight: 1.5 }}>Create a virtual card to pay online in dollars.</div>
-              <button onClick={newCard} className="nan-home-hit" style={{ marginTop: 14, height: 46, padding: '0 22px', borderRadius: 23, border: 'none', background: 'var(--nan-solid-bg, #0B0D12)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>Create your first card</button>
-              <div><button onClick={() => setOpen('link')} style={{ marginTop: 10, background: 'none', border: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 500, fontSize: 13.5, cursor: 'pointer', fontFamily: F }}>Add a card you already have</button></div>
-            </div>
-          )}
+          {!needsVerify && <FundFirst balance={balance} arriving={arriving && (balance === null || balance < CARD_READY_USD)} onFund={() => setOpen('fund')} onCreate={newCard} onLink={() => setOpen('link')} />}
         </div>
       )}
       {list.length > 1 && (
@@ -195,16 +191,8 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         <Action Icon={Snowflake} label={isFrozen ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} active={isFrozen} />
       </div>
 
-      {/* More */}
-      <Group>
-        <ListRow Icon={ReceiptText} title="Transactions" sub="Top-ups, withdrawals and spending" onClick={() => setOpen('history')} disabled={!card} />
-        <ListRow Icon={ArrowLeftRight} title="Move money" sub={card?.availableUsd !== undefined ? `On the card ${money(card.availableUsd)} · withdraw up to ${money(card.availableUsd)}` : 'Top up or withdraw'} onClick={() => setOpen('move')} disabled={!card} />
-        <ListRow Icon={Settings2} title="Card settings" sub="PIN, add a card, close card" onClick={() => setOpen('settings')} disabled={loading} last />
-      </Group>
-
       {/* The wallet that fills the cards, kept apart from what a card can spend */}
-      <SectionTitle />
-      <div style={{ padding: 16, borderRadius: 22, background: 'var(--nan-surface)' }}>
+      {card && <div style={{ padding: 16, borderRadius: 22, background: 'var(--nan-surface)', marginBottom: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Wallet size={20} strokeWidth={1.9} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -214,7 +202,14 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           <button onClick={() => setOpen('fund')} className="nan-home-hit" style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: 'var(--nan-solid-bg, #0B0D12)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>Add money</button>
         </div>
         <div style={{ marginTop: 12, fontSize: 12.5, lineHeight: 1.45, color: T3 }}>{fundSub}</div>
-      </div>
+      </div>}
+
+      {/* More */}
+      <Group>
+        <ListRow Icon={ReceiptText} title="Transactions" sub="Top-ups, withdrawals and spending" onClick={() => setOpen('history')} disabled={!card} />
+        <ListRow Icon={ArrowLeftRight} title="Move money" sub={card?.availableUsd !== undefined ? `On the card ${money(card.availableUsd)} · withdraw up to ${money(card.availableUsd)}` : 'Top up or withdraw'} onClick={() => setOpen('move')} disabled={!card} />
+        <ListRow Icon={Settings2} title="Card settings" sub="PIN, add a card, close card" onClick={() => setOpen('settings')} disabled={loading} last />
+      </Group>
 
       {/* Recent card payments */}
       <SectionTitle action={card && list.length > 0 ? <button onClick={() => setOpen('history')} style={{ border: 'none', background: 'none', padding: 0, color: 'var(--nan-blue)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer' }}>Show all</button> : undefined} />
@@ -250,7 +245,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           {open === 'new' && <NewCardSheet address={address} arc={arc} pinMode={pinMode} onDone={madeCard} />}
           {open === 'link' && <LinkCardSheet address={address} onDone={() => { setOpen(null); void load() }} />}
           {open === 'pin' && <ChangePinSheet address={address} hasPin={hasPin} onDone={() => { setHasPin(true); setOpen(null) }} />}
-          {open === 'fund' && <FundSheet arc={arc} onDone={() => { setOpen(null); setTimeout(() => { void load() }, 8000) }} />}
+          {open === 'fund' && <FundSheet arc={arc} onDone={() => { setOpen(null); setArriving(true); for (const ms of [4000, 9000, 16000, 26000]) setTimeout(() => { void load() }, ms); setTimeout(() => setArriving(false), 60_000) }} />}
         </Sheet>
       )}
     </div>

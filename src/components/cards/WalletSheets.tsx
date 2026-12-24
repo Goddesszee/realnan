@@ -12,13 +12,18 @@ import { SuccessSplash } from '../ui/SuccessSplash'
 import { useWalletFunding } from './useWalletFunding'
 import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
+import { CARD_FUND_SUGGEST_USD } from './FundFirst'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { walletOpts } from '../../lib/business-wallet'
 
 export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) {
   const { address, chainId, connector } = useAccount()
   const { switchChainAsync } = useSwitchChain()
   const env: WagmiEnv = useMemo(() => ({ address, chainId, connector, switchChainAsync }), [address, chainId, connector, switchChainAsync])
   const circleTx = useCircleTransaction()
-  const [amount, setAmount] = useState('')
+  // In the business workspace the money comes from the business wallet, never from the person's own wallet.
+  const { business, wallet: bizWallet } = useBusinessMode()
+  const [amount, setAmount] = useState(String(CARD_FUND_SUGGEST_USD))
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
@@ -26,10 +31,11 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
   const go = async () => {
     setBusy(true); setError('')
     try {
+      if (business && !bizWallet) throw new Error('Set up your business wallet on Home and add USDC to it first.')
       await sendUsdcOnArc({
-        to: arc, amount: formatUsdc(Number(amount)), env, notify: setProgress,
+        to: arc, amount: formatUsdc(Number(amount)), env, notify: setProgress, viaCircle: business && !!bizWallet,
         sendFromPinWallet: async (to, amt) => {
-          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC' })
+          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', ...(business ? walletOpts(bizWallet) : {}) })
           if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
           return hash
         },
@@ -41,10 +47,17 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
   }
   return (
     <div>
+      <div style={{ fontSize: 14, color: T2, lineHeight: 1.5, marginBottom: 14 }}>This is the first step to getting a card. The money comes from your {business ? 'business' : ''} wallet and sits in your card wallet, ready to pay for your card.</div>
       {error && <Err text={error} />}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 10 }}>
+        {[5, 10, 20, 50].map(v => (
+          <button key={v} onClick={() => setAmount(String(v))} disabled={busy} aria-pressed={Number(amount) === v}
+            style={{ height: 42, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${Number(amount) === v ? BLUE : BDR}`, background: Number(amount) === v ? 'rgba(11,79,224,0.14)' : 'transparent', color: Number(amount) === v ? BLUE : T2 }}>${v}</button>
+        ))}
+      </div>
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USDC" aria-label="Amount to add" style={field} />
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
-      <Btn onClick={() => void go()} disabled={busy || !(Number(amount) > 0)}>{busy ? 'Sending…' : 'Add to card wallet'}</Btn>
+      <Btn onClick={() => void go()} disabled={busy || !(Number(amount) > 0)}>{busy ? 'Sending…' : `Add ${Number(amount) > 0 ? money(Number(amount)) : 'money'}`}</Btn>
     </div>
   )
 }

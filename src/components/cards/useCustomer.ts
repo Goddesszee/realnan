@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAccount } from 'wagmi'
 import { payerAddress } from '../../lib/ramp-fund'
+import { useAppStore } from '../../store/appStore'
 import { useAccountKind } from '../../hooks/useAccountKind'
 import { callCustomer, CustomerError, fetchCustomerStatus, getToken, setToken } from '../../lib/proxim-customer'
 import { errText } from './ui'
@@ -11,6 +12,8 @@ export type CustomerState = 'loading' | 'off' | 'setup' | 'ready' | 'locked' | '
 
 export function useCustomer() {
   const { address: wagmiAddress } = useAccount()
+  // Read so this screen re-draws once a passkey or email session has been restored after a reload; the address below comes from it.
+  useAppStore(s => s.auth?.walletAddress ?? s.auth?.circleWalletAddress ?? '')
   const [state, setState] = useState<CustomerState>('loading')
   const [arc, setArc] = useState('')
   const [error, setError] = useState('')

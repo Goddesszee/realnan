@@ -40,7 +40,10 @@ export const formatUsdc = (n: number): string => n.toFixed(6)
 /** The address that identifies this person's payouts (their main NAN wallet). */
 export function payerAddress(env: WagmiEnv): string {
   const auth = useAppStore.getState().auth
-  const kind = kindOf(env)
+  // A signed-in session whose sign-in method is not known yet (right after a reload) still has its wallet address, so fall back to it
+  // instead of reporting the person as signed out.
+  let kind: Kind | null = null
+  try { kind = kindOf(env) } catch { /* decided by the address below */ }
   const a = kind === 'wagmi' ? env.address : kind === 'passkey' ? auth?.walletAddress : auth?.circleWalletAddress ?? auth?.walletAddress
   if (!a || !ADDR.test(a)) throw new Error('Could not find your wallet address. Please sign in again.')
   return a

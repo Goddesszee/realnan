@@ -50,6 +50,10 @@ export interface ContractExecParams {
   blockchain?: string
   /** Wallet address — required when blockchain is set for cross-chain execution. */
   walletAddress?: string
+  /** Run from this Circle wallet instead of the person's main one (the business wallet). */
+  walletId?: string
+  /** The wallet belongs to the business wallet's own Circle account, so its session is used. */
+  bizSession?: boolean
 }
 
 
@@ -284,7 +288,7 @@ export function useCircleTransaction() {
         body.blockchain = params.blockchain
         body.walletAddress = params.walletAddress
       }
-      const transactionId = await _execute('create-contract-exec', body)
+      const transactionId = await _execute('create-contract-exec', body, params.walletId, params.bizSession)
       if (!transactionId) return undefined
       return _poll(transactionId)
     },

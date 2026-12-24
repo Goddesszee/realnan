@@ -95,6 +95,8 @@ If any answer is no, the recommended model still holds but the business flow nar
 
 ## Update (24 Dec 2026): separation pass
 - Statements and the Activity page show only the open account: in business, the business account's own records (`useBusinessActivity`); the agent wallet, personal schedules and the personal wallet's activity are left out.
+- Every account has its own statement (Profile > Statements, `useStatementAccounts`): personal can print the wallet or any bank account; business can print only its own bank accounts. A PDF is one account in its own currency, with that holder's name and that account's balance. The "all accounts" view is CSV and JSON only.
+- A business has its own Nαn name, registered to the business wallet (Profile > Business Nαn name). It never changes the person's own name.
 - The daily bank-payout allowance is counted separately for the business account.
 - Still shared on purpose: the card fee and the buy-USDC fee are paid on chain from the personal NAN wallet; the account's sign-in and device token (one unlock opens both); the Nαn name (personal only).
 

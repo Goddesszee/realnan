@@ -18,6 +18,7 @@ import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 import { RewardsSheet } from './RewardsSheet'
 import { useWorkspace } from '../../hooks/useWorkspace'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
@@ -41,6 +42,17 @@ export function ProfilePage() {
   const ws = useWorkspace(payAddr ?? '')
   const biz = ws.kind === 'business'
   const identity = useIdentityStatus()
+  // The business has its own @name, held by its own wallet.
+  const { wallet: bizWallet } = useBusinessMode()
+  const [bizHandle, setBizHandle] = useState('')
+  const bizAddr = bizWallet?.address ?? ''
+  useEffect(() => {
+    if (!bizAddr || !registrySet) return
+    let on = true
+    resolveName(bizAddr).then(h => { if (on) setBizHandle(h) }).catch(() => {})
+    return () => { on = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bizAddr, registrySet])
   const isAdmin = ADMIN_ADDRESS !== '' && !!walletAddr && walletAddr === ADMIN_ADDRESS
 
   // The name shown at the top: the name they gave, else their @name, else the part of their email before the @
@@ -142,14 +154,14 @@ export function ProfilePage() {
     },
     { key: 'currency', icon: <Wallet />, label: 'Show balance in', sub: ccy.code === 'USD' ? 'US dollars only' : `${currencyFlag(ccy.code)} ${ccy.code}`, onClick: () => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode) },
     { key: 'language', icon: <Globe />, label: 'Language', sub: currentLanguageLabel(), onClick: openLanguagePicker },
-    ...(biz ? [] : [{ key: 'name', icon: <AtSign />, label: 'Nαn name', sub: nanHandle ? nanHandle.replace(/^@/, '') : 'Get your own pay link', onClick: () => setActiveView('nan-name') } as RowOpts]),
+    { key: 'name', icon: <AtSign />, label: biz ? 'Business Nαn name' : 'Nαn name', sub: biz ? (bizHandle ? bizHandle.replace(/^@/, '') : 'Get a pay link for your business') : nanHandle ? nanHandle.replace(/^@/, '') : 'Get your own pay link', onClick: () => setActiveView('nan-name') },
     ...(biz ? [{ key: 'businessacct', icon: <Briefcase />, label: 'Business account', sub: 'Company details, verification and bank accounts', onClick: () => setActiveView('business-account') } as RowOpts] : []),
     ...(identity !== 'loading' && !biz ? [{ key: 'verify', icon: identity === 'verified' ? <BadgeCheck /> : <ShieldAlert />, label: 'Identity verification', sub: identityLine, onClick: () => setActiveView('verify') } as RowOpts] : []),
     { key: 'statements', icon: <FileDown />, label: 'Statements', onClick: () => setActiveView('exports') },
     { key: 'pin', icon: <Shield />, label: biz ? 'Business PIN' : pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN', onClick: openPin },
     { key: 'converter', icon: <ArrowLeftRight />, label: 'Currency converter', onClick: () => setActiveView('converter') },
     ...(biz ? [] : [{ key: 'rewards', icon: <Gift />, label: 'Rewards', sub: 'Earn USDC for inviting friends', onClick: () => setRewardsOpen(true) } as RowOpts]),
-    { key: 'tools', icon: <Briefcase />, label: 'Business tools', sub: 'Invoices, payroll, recurring and more', onClick: () => setActiveView('more') },
+    ...(biz ? [{ key: 'tools', icon: <Briefcase />, label: 'Business tools', sub: 'Invoices, payroll, recurring and more', onClick: () => setActiveView('more') } as RowOpts] : []),
     { key: 'help', icon: <Headphones />, label: 'Help', onClick: () => setActiveView('support') },
     { key: 'faq', icon: <HelpCircle />, label: 'FAQ', onClick: () => setActiveView('faq') },
     { key: 'feedback', icon: <Star />, label: 'Feedback', onClick: () => setActiveView('feedback') },
@@ -193,7 +205,7 @@ export function ProfilePage() {
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName || 'Your name'}</div>
-          {biz && <div style={{ fontSize: 13, color: C.blue, fontWeight: 500, marginTop: 2 }}>{ws.info.businessName ? 'Business account' : 'Company name not added yet'}</div>}
+          {biz && <div style={{ fontSize: 13, color: C.blue, fontWeight: 500, marginTop: 2 }}>{bizHandle ? `@${bizHandle.replace(/^@/, '')}` : ws.info.businessName ? 'Business account' : 'Company name not added yet'}</div>}
           {auth?.email && !biz && <div style={{ fontSize: 13, color: C.t3, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{auth.email}</div>}
           {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
         </div>

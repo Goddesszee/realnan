@@ -23,6 +23,8 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { buildAddressExplorerUrl } from '../../onchain-facts'
 import { getClientKey } from '../../lib/circle-session'
+import { walletOpts } from '../../lib/business-wallet'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { HideInFrame } from '../ui/HideInFrame'
 
 const NAME_REGISTRY = ((import.meta.env.VITE_NAME_REGISTRY as string | undefined) ?? '').trim()
@@ -33,7 +35,7 @@ const ARC_CHAIN_ID  = 5042
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
-type Step = 'loading' | 'noWallet' | 'noRegistry' | 'lookup' | 'registered' | 'approving' | 'committing' | 'waitingBlocks' | 'registering' | 'success'
+type Step = 'loading' | 'noWallet' | 'noBizWallet' | 'noRegistry' | 'lookup' | 'registered' | 'approving' | 'committing' | 'waitingBlocks' | 'registering' | 'success'
 
 /** Generate a random 32-byte salt as a hex string */
 function generateSalt(): `0x${string}` {
@@ -157,10 +159,13 @@ export function NanNamePage() {
   const C = useNanTheme()
   const { setActiveView, auth, setNanHandle: setStoreHandle } = useAppStore()
   const { address: wagmiAddress } = useAccount()
-  const address = wagmiAddress ?? (auth?.circleWalletAddress as `0x${string}` | undefined)
+  // In the business workspace the name belongs to the business wallet, never to the person's own wallet.
+  const { business, wallet: bizWallet, bw } = useBusinessMode()
+  const personalAddress = wagmiAddress ?? (auth?.circleWalletAddress as `0x${string}` | undefined)
+  const address = business ? (bizWallet?.address as `0x${string}` | undefined) : personalAddress
 
-  const isCircleUser  = !wagmiAddress && !!auth?.circleWalletId && !auth?.isPasskeyUser
-  const isPasskeyUser = !!auth?.isPasskeyUser
+  const isCircleUser  = business || (!wagmiAddress && !!auth?.circleWalletId && !auth?.isPasskeyUser)
+  const isPasskeyUser = !business && !!auth?.isPasskeyUser
 
   const { resolveName, checkAvailable, registrySet } = useNanName()
   const circleTx = useCircleTransaction()
@@ -213,13 +218,15 @@ export function NanNamePage() {
 
   // ── load handle on mount ──────────────────────────────────────────────────
   const loadMyHandle = useCallback(async () => {
+    if (business && bw.wallet === undefined) { setStep('loading'); return }
+    if (business && !address) { setStep('noBizWallet'); return }
     if (!address) { setStep('noWallet'); return }
     if (!registrySet) { setStep('noRegistry'); return }
     setStep('loading')
     const handle = await resolveName(address)
     setMyHandle(handle)
     setStep(handle ? 'registered' : 'lookup')
-  }, [address, registrySet, resolveName])
+  }, [address, business, bw.wallet, registrySet, resolveName])
 
   useEffect(() => { void loadMyHandle() }, [loadMyHandle])
 
@@ -331,7 +338,8 @@ export function NanNamePage() {
   const onSuccess = useCallback((handle: string, txHash?: string) => {
     setJustRegistered(handle)
     setMyHandle(handle)
-    setStoreHandle(handle)   // update global store so ProfilePage shows it immediately
+    // The store holds the person's own name. A business name is read from the business wallet instead.
+    if (!business) setStoreHandle(handle)   // update global store so ProfilePage shows it immediately
     setShowCelebration(true)
     setStep('success')
     // Report the registration (price = revenue) to the admin ledger — fire-and-forget
@@ -352,7 +360,7 @@ export function NanNamePage() {
     approveWrite.reset()
     registerWrite.reset()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setStoreHandle])
+  }, [setStoreHandle, business])
 
   // ── Circle path: approve → commit → wait → register ──────────────────────
   const submitCircle = useCallback(async (h: string, dur: Dur, salt: `0x${string}`) => {
@@ -362,7 +370,7 @@ export function NanNamePage() {
 
     // Step 1: approve USDC spend
     const approveCallData = encodeFunctionData({ abi: ERC20_APPROVE_ABI, functionName: 'approve', args: [NAME_REGISTRY as `0x${string}`, PRICES[dur]] })
-    const approveTxId = await circleTx.executeContract({ contractAddress: USDC_ADDRESS, callData: approveCallData })
+    const approveTxId = await circleTx.executeContract({ contractAddress: USDC_ADDRESS, callData: approveCallData, ...(business ? walletOpts(bizWallet) : {}) })
     if (!approveTxId) {
       await new Promise(r => setTimeout(r, 60))
       const why = circleErrRef.current
@@ -374,7 +382,7 @@ export function NanNamePage() {
     setStep('committing')
     const commitment = makeCommitment(h, salt, address)
     const commitCallData = encodeFunctionData({ abi: REGISTRY_ABI, functionName: 'commit', args: [commitment] })
-    const commitTxId = await circleTx.executeContract({ contractAddress: NAME_REGISTRY, callData: commitCallData })
+    const commitTxId = await circleTx.executeContract({ contractAddress: NAME_REGISTRY, callData: commitCallData, ...(business ? walletOpts(bizWallet) : {}) })
     if (!commitTxId) {
       await new Promise(r => setTimeout(r, 60))
       toast.error(circleErrRef.current?.slice(0, 140) ?? 'Commit failed. Please try again.')
@@ -388,7 +396,7 @@ export function NanNamePage() {
     // Step 4: register
     setStep('registering')
     const registerCallData = encodeFunctionData({ abi: REGISTRY_ABI, functionName: 'register', args: [h, dur, salt] })
-    const regTxId = await circleTx.executeContract({ contractAddress: NAME_REGISTRY, callData: registerCallData })
+    const regTxId = await circleTx.executeContract({ contractAddress: NAME_REGISTRY, callData: registerCallData, ...(business ? walletOpts(bizWallet) : {}) })
     setAltBusy(false)
     if (regTxId) {
       onSuccess(h)
@@ -400,7 +408,7 @@ export function NanNamePage() {
         : msg.slice(0, 120))
       setStep('lookup')
     }
-  }, [circleTx, onSuccess, address])
+  }, [circleTx, onSuccess, address, business, bizWallet])
 
   // ── Passkey path: approve + commit (UserOp 1) → wait → register (UserOp 2) ─
   const submitPasskey = useCallback(async (h: string, dur: Dur, salt: `0x${string}`) => {
@@ -558,8 +566,8 @@ export function NanNamePage() {
         </button>
         </HideInFrame>
         <div>
-          <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Nαn Name</div>
-          <div style={{ fontSize: 12, color: C.t3 }}>Your onchain identity handle</div>
+          <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>{business ? 'Business Nαn Name' : 'Nαn Name'}</div>
+          <div style={{ fontSize: 12, color: C.t3 }}>{business ? 'Your business\'s own @name, separate from your personal one' : 'Your onchain identity handle'}</div>
         </div>
       </div>
 
@@ -587,6 +595,18 @@ export function NanNamePage() {
         </div>
       )}
 
+      {/* Business without its own wallet yet */}
+      {step === 'noBizWallet' && (
+        <div style={{ textAlign: 'center', padding: '48px 24px' }}>
+          <div style={{ width: 56, height: 56, borderRadius: 18, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+            <AtSign size={24} color={C.t3} />
+          </div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>Set up your business wallet first</div>
+          <div style={{ fontSize: 13, color: C.t3, marginBottom: 20, lineHeight: 1.5 }}>A business name is registered to the business wallet, so it can receive payments sent to @yourbusiness. Set the wallet up on Home, then come back.</div>
+          <button onClick={() => setActiveView('home')} style={{ height: 46, padding: '0 24px', borderRadius: 13, background: 'var(--nan-blue)', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Go to Home</button>
+        </div>
+      )}
+
       {/* Loading spinner */}
       {step === 'loading' && (
         <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
@@ -608,7 +628,7 @@ export function NanNamePage() {
                 <AtSign size={24} color="#fff" />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Your Nαn Name</div>
+                <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{business ? 'Your business Nαn Name' : 'Your Nαn Name'}</div>
                 <div style={{ fontSize: 26, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', lineHeight: 1, fontFamily: MONO }}>
                   @{myHandle}
                 </div>
@@ -661,7 +681,7 @@ export function NanNamePage() {
       {(step === 'lookup' || step === 'approving' || step === 'committing' || step === 'waitingBlocks' || step === 'registering') && (
         <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '20px', marginBottom: 20 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 2 }}>Register a handle</div>
-          <div style={{ fontSize: 12, color: C.t3, marginBottom: 16 }}>Claim a unique @handle linked to your wallet.</div>
+          <div style={{ fontSize: 12, color: C.t3, marginBottom: 16 }}>{business ? 'Claim a unique @handle for your business wallet.' : 'Claim a unique @handle linked to your wallet.'}</div>
 
           {/* Handle input */}
           <div style={{ position: 'relative', marginBottom: 10 }}>

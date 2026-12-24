@@ -6,7 +6,9 @@ import {
 } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
-import { useBusinessActivity } from '../../hooks/useBusinessActivity'
+import { useStatementAccounts } from '../../hooks/useStatementAccounts'
+import { useWorkspace } from '../../hooks/useWorkspace'
+import { BANK_TITLES } from '../../hooks/useProximAccounts'
 import { toast } from 'sonner'
 import { saveFile, shareFile } from '../../lib/files'
 import { buildStatementPdf } from '../../lib/statement-pdf'
@@ -74,11 +76,12 @@ interface ExportRecord {
   chain: string
   agentInitiated: string
   serviceName: string
+  currency: string
 }
 
 const CSV_HEADERS: (keyof ExportRecord)[] = [
   'date', 'source', 'type', 'description', 'amount', 'sign',
-  'status', 'counterparty', 'txHash', 'chain', 'agentInitiated', 'serviceName',
+  'status', 'counterparty', 'txHash', 'chain', 'agentInitiated', 'serviceName', 'currency',
 ]
 
 // ── Summary card ───────────────────────────────────────────────────────────────
@@ -135,7 +138,7 @@ function RecordRow({ rec, last }: { rec: ExportRecord; last: boolean }) {
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color, fontFamily: MONO }}>
-          {rec.sign}{rec.amount} USDC
+          {rec.sign}{rec.amount} {rec.currency}
         </div>
         <div style={{ fontSize: 10, color: rec.status === 'confirmed' || rec.status === 'complete' ? '#10B981' : C.t3, marginTop: 2 }}>
           {rec.status}
@@ -217,13 +220,28 @@ export function ExportsPage() {
     auth, profile, mainWalletBalance, mainWalletAddress, crossChainBalances,
   } = useAppStore()
 
-  // In the business workspace a statement holds only the business account's records, never the personal wallet's, agent's or schedules.
-  const businessItems = useBusinessActivity()
+  // Each account has its own statement. Business shows only its own bank accounts; personal shows the wallet and its bank accounts.
+  const { proxAddr, business, bankItems, codes, balanceOf } = useStatementAccounts()
+  const ws = useWorkspace(proxAddr)
+  const [chosen, setChosen] = useState<string | null>(null)
+  const accountOptions = useMemo(() => [
+    { value: 'all', label: 'All accounts' },
+    ...(business ? [] : [{ value: 'wallet', label: 'Wallet (USDC)' }]),
+    ...codes.map(c => ({ value: c, label: `${BANK_TITLES[c] ?? c} account (${c})` })),
+  ], [business, codes])
+  const defaultAccount = business ? (codes[0] ?? 'all') : 'wallet'
+  // A choice that is not in this workspace's list (after switching account) falls back to the default.
+  const account = chosen && accountOptions.some(o => o.value === chosen) ? chosen : defaultAccount
+  const accountLabel = accountOptions.find(o => o.value === account)?.label ?? account
+  const isBank = account !== 'all' && account !== 'wallet'
+  const currency = account === 'all' ? 'USD' : account === 'wallet' ? 'USDC' : account
   const [period,    setPeriod]    = useState<Period>('month')
   const [source,    setSource]    = useState<Source>('all')
   const [customFrom, setCustomFrom] = useState('')
   const [customTo,   setCustomTo]   = useState('')
   const [downloaded, setDownloaded] = useState<'csv' | 'json' | 'statement' | null>(null)
+  // The wallet's own sources only apply when the wallet is the account being printed.
+  const effectiveSource: Source = account === 'wallet' ? source : 'all'
 
   const from = useMemo(() => startOf(period, customFrom), [period, customFrom])
   const to   = useMemo(() => endOf(period, customTo),     [period, customTo])
@@ -232,11 +250,36 @@ export function ExportsPage() {
   const allRecords = useMemo((): ExportRecord[] => {
     const out: ExportRecord[] = []
 
-    // 1. Main wallet activity (or the business account's own records)
-    for (const a of businessItems ?? activity) {
+    // 1. Bank accounts of the open workspace (in the account's own currency, or in dollars for the combined view)
+    if (account === 'all' || isBank) {
+      for (const a of bankItems) {
+        if (isBank && a.fiat?.code !== account) continue
+        out.push({
+          date:           new Date(a.timestamp).toISOString(),
+          source:         business ? 'Business account' : 'Bank account',
+          type:           a.type,
+          description:    a.description,
+          amount:         isBank ? String(a.fiat?.amount ?? 0) : a.amount.toFixed(2),
+          sign:           a.sign,
+          status:         a.status,
+          counterparty:   a.counterparty ?? '',
+          txHash:         '',
+          chain:          a.chain ?? '',
+          agentInitiated: 'no',
+          serviceName:    '',
+          currency:       isBank ? account : 'USD',
+        })
+      }
+    }
+
+    // Business and single bank-account statements stop here: the wallet, agent wallet and personal schedules are not part of them.
+    if (business || isBank) return out
+
+    // 1b. Main wallet activity
+    for (const a of activity) {
       out.push({
         date:           new Date(a.timestamp).toISOString(),
-        source:         businessItems ? 'Business account' : a.agentInitiated ? 'Agent (Main Wallet)' : 'Main Wallet',
+        source:         a.agentInitiated ? 'Agent (Main Wallet)' : 'Main Wallet',
         type:           a.type,
         description:    a.description,
         amount:         String(a.fiat ? a.fiat.amount : a.amount),
@@ -247,11 +290,9 @@ export function ExportsPage() {
         chain:          a.chain ?? 'Arc',
         agentInitiated: a.agentInitiated ? 'yes' : 'no',
         serviceName:    '',
+        currency:       'USDC',
       })
     }
-
-    // Business statements stop here: the agent wallet and personal schedules are not the business account's.
-    if (businessItems) return out
 
     // 2. Agent wallet spend log
     for (const e of agentSpendLog) {
@@ -268,6 +309,7 @@ export function ExportsPage() {
         chain:          'Arc',
         agentInitiated: 'yes',
         serviceName:    e.service_name,
+        currency:       'USDC',
       })
     }
 
@@ -287,6 +329,7 @@ export function ExportsPage() {
           chain:          'Arc',
           agentInitiated: 'no',
           serviceName:    '',
+          currency:       'USDC',
         })
       }
     }
@@ -306,27 +349,28 @@ export function ExportsPage() {
         chain:          agentWallet.blockchain ?? 'Arc',
         agentInitiated: 'yes',
         serviceName:    '',
+        currency:       'USDC',
       })
     }
 
     return out
-  }, [activity, agentSpendLog, recurringTasks, agentWallet, businessItems])
+  }, [activity, agentSpendLog, recurringTasks, agentWallet, bankItems, account, isBank, business])
 
   // ── Filter ──────────────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
     return allRecords.filter(r => {
       const d = new Date(r.date)
       if (d < from || d > to) return false
-      if (source === 'all') return true
-      if (source === 'wallet')    return r.source === 'Main Wallet' || r.source === 'Agent (Main Wallet)'
-      if (source === 'agent')     return r.source === 'Agent Wallet'
-      if (source === 'bridge')    return r.type === 'bridge'
-      if (source === 'swap')      return r.type === 'swap'
-      if (source === 'recurring') return r.source === 'Recurring'
-      if (source === 'gateway')   return r.type === 'gateway'
+      if (effectiveSource === 'all') return true
+      if (effectiveSource === 'wallet')    return r.source === 'Main Wallet' || r.source === 'Agent (Main Wallet)'
+      if (effectiveSource === 'agent')     return r.source === 'Agent Wallet'
+      if (effectiveSource === 'bridge')    return r.type === 'bridge'
+      if (effectiveSource === 'swap')      return r.type === 'swap'
+      if (effectiveSource === 'recurring') return r.source === 'Recurring'
+      if (effectiveSource === 'gateway')   return r.type === 'gateway'
       return true
     }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-  }, [allRecords, from, to, source])
+  }, [allRecords, from, to, effectiveSource])
 
   // ── Summary ─────────────────────────────────────────────────────────────────
   const totalIn  = filtered.filter(r => r.sign === '+').reduce((s, r) => s + parseFloat(r.amount || '0'), 0)
@@ -338,7 +382,7 @@ export function ExportsPage() {
     const label = period === 'custom'
       ? `${customFrom}_to_${customTo}`
       : period
-    return `nan-export-${label}-${source}.${ext}`
+    return `nan-export-${account}-${label}-${effectiveSource}.${ext}`
   }
 
   // CSV and JSON are plain text, so a normal browser download works everywhere.
@@ -371,6 +415,10 @@ export function ExportsPage() {
   }
 
   // ── PDF statement ───────────────────────────────────────────────────────────
+  /** The balance a one-account PDF closes on. Undefined when it is not known yet, so a statement never shows a made-up figure. */
+  const closingBalance: number | undefined = isBank ? balanceOf(account) : account === 'wallet' ? parseFloat(mainWalletBalance || '0') : undefined
+  const canStatement = account !== 'all' && closingBalance !== undefined && filtered.length > 0
+
   function buildStatementBlob(): Blob {
     const periodStr   = periodLabel(period) ?? period
     const printedDate = new Date().toLocaleDateString('en', { year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -378,13 +426,8 @@ export function ExportsPage() {
     const email       = auth?.email || null
     const walletAddr  = mainWalletAddress || auth?.walletAddress || auth?.circleWalletAddress || null
     const shortAddr   = walletAddr ? `${walletAddr.slice(0, 8)}…${walletAddr.slice(-6)}` : null
-    const mainBal     = parseFloat(mainWalletBalance || '0')
-    const agentBal    = parseFloat(agentWallet.balance_usdc || '0')
-    const openingBal  = Math.max(0, mainBal - net)
-    const gatewayBal  = parseFloat(crossChainBalances['Gateway'] ?? crossChainBalances['gateway'] ?? '0')
-    const otherChains = Object.entries(crossChainBalances)
-      .filter(([name]) => !name.toLowerCase().includes('arc') && !name.toLowerCase().includes('gateway'))
-      .filter(([, v]) => parseFloat(v) > 0)
+    const closing     = closingBalance ?? 0
+    const openingBal  = Math.max(0, closing - net)
     const fmt  = (d: Date) => d.toISOString().slice(0, 10)
     const short = (v: string) => v.startsWith('0x') && v.length > 18 ? `${v.slice(0, 8)}…${v.slice(-6)}` : v
     const fmtD = (d: string) => new Date(d).toLocaleDateString('en', { year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -403,29 +446,46 @@ export function ExportsPage() {
         deposit, withdrawal, balance: run,
       }
     })
+
+    // The holder is whoever the open workspace belongs to: the company in business, the person in personal.
+    const holder = business ? (ws.info.businessName || 'Business account') : (displayName ?? shortAddr ?? 'Nαn account holder')
+    const line2 = business ? accountLabel : (displayName && email ? `${accountLabel} · ${email}` : accountLabel)
+
+    let balances: { label: string; detail: string; value: string }[]
+    if (isBank) {
+      balances = [{ label: accountLabel, detail: business ? 'Business bank account' : 'Bank account', value: `${closing.toFixed(2)} ${account}` }]
+    } else {
+      const agentBal    = parseFloat(agentWallet.balance_usdc || '0')
+      const gatewayBal  = parseFloat(crossChainBalances['Gateway'] ?? crossChainBalances['gateway'] ?? '0')
+      const otherChains = Object.entries(crossChainBalances)
+        .filter(([name]) => !name.toLowerCase().includes('arc') && !name.toLowerCase().includes('gateway'))
+        .filter(([, v]) => parseFloat(v) > 0)
+      balances = [
+        { label: 'Main Wallet', detail: walletAddr ? `${shortAddr} · Arc` : 'Arc', value: `${closing.toFixed(2)} USDC` },
+        { label: 'Agent Wallet', detail: agentWallet.provisioned ? (agentWallet.address ? short(agentWallet.address) : 'Live') : 'Not provisioned', value: `${agentBal.toFixed(2)} USDC` },
+        { label: 'Gateway (Unified)', detail: 'Circle Gateway', value: `${gatewayBal.toFixed(2)} USDC` },
+        ...otherChains.map(([name, bal]) => ({ label: name, detail: 'Cross-chain USDC', value: `${parseFloat(bal).toFixed(2)} USDC` })),
+      ]
+    }
     return buildStatementPdf({
-      accountName: displayName ?? shortAddr ?? 'Nαn account holder',
-      accountLine2: displayName && email ? email : undefined,
-      address: walletAddr ?? undefined,
+      accountName: holder,
+      accountLine2: line2,
+      address: isBank ? undefined : (walletAddr ?? undefined),
       periodLabel: periodStr,
       dateRange: `${fmt(from)} to ${fmt(to)}`,
       statementId: `NAN-${new Date().getTime().toString(36).toUpperCase()}`,
       printedDate,
       opening: openingBal,
-      closing: mainBal,
+      closing,
       rows,
-      balances: [
-        { label: 'Main Wallet', detail: walletAddr ? `${shortAddr} · Arc` : 'Arc', value: `${mainBal.toFixed(2)} USDC` },
-        { label: 'Agent Wallet', detail: agentWallet.provisioned ? (agentWallet.address ? short(agentWallet.address) : 'Live') : 'Not provisioned', value: `${agentBal.toFixed(2)} USDC` },
-        { label: 'Gateway (Unified)', detail: 'Circle Gateway', value: `${gatewayBal.toFixed(2)} USDC` },
-        ...otherChains.map(([name, bal]) => ({ label: name, detail: 'Cross-chain USDC', value: `${parseFloat(bal).toFixed(2)} USDC` })),
-      ],
+      balances,
+      currency,
     })
   }
 
   function statementFilename() {
     const label = period === 'custom' ? `${customFrom}_to_${customTo}` : period
-    return `nan-statement-${label}-${source}.pdf`
+    return `nan-statement-${account}-${label}-${effectiveSource}.pdf`
   }
 
   function downloadStatement() {
@@ -475,8 +535,9 @@ export function ExportsPage() {
         marginBottom: 16,
       }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+ <Dropdown<string>  label="Account" value={account} options={accountOptions} onChange={setChosen} />
           <Dropdown<Period>  label="Period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} />
-          <Dropdown<Source>  label="Source" value={source} options={SOURCE_OPTIONS} onChange={setSource} />
+          {account === 'wallet' && <Dropdown<Source>  label="Source" value={source} options={SOURCE_OPTIONS} onChange={setSource} />}
         </div>
 
         {/* Custom date range */}
@@ -504,8 +565,8 @@ export function ExportsPage() {
 
       {/* Summary cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginBottom: 16 }}>
-        <SummaryCard label="Total In"  value={`+${totalIn.toFixed(2)}`}  sub="USDC received" color="#10B981" />
-        <SummaryCard label="Total Out" value={`-${totalOut.toFixed(2)}`} sub="USDC sent"     color="#EF4444" />
+        <SummaryCard label="Total In"  value={`+${totalIn.toFixed(2)}`}  sub={`${currency} received`} color="#10B981" />
+        <SummaryCard label="Total Out" value={`-${totalOut.toFixed(2)}`} sub={`${currency} sent`} color="#EF4444" />
         <SummaryCard label="Net"       value={`${net >= 0 ? '+' : ''}${net.toFixed(2)}`} sub="Net flow" color={net >= 0 ? '#10B981' : '#EF4444'} />
       </div>
 
@@ -521,7 +582,7 @@ export function ExportsPage() {
             {filtered.length} record{filtered.length !== 1 ? 's' : ''}
           </div>
           <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>
-            {periodLabel(period)} · {SOURCE_OPTIONS.find(o => o.value === source)?.label}
+            {accountLabel} · {periodLabel(period)}{account === 'wallet' ? ` · ${SOURCE_OPTIONS.find(o => o.value === source)?.label}` : ''}
           </div>
         </div>
         {/* Buttons — 2-per-row grid so they never overflow on mobile */}
@@ -561,15 +622,15 @@ export function ExportsPage() {
           </button>
           <button
             onClick={downloadStatement}
-            disabled={filtered.length === 0}
+            disabled={!canStatement}
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
               padding: '11px 12px', borderRadius: 10,
               background: downloaded === 'statement' ? '#10B981' : C.surf2,
               border: `1px solid ${downloaded === 'statement' ? '#10B981' : C.bdr}`,
               color: downloaded === 'statement' ? '#fff' : C.text,
-              fontSize: 13, fontWeight: 600, cursor: filtered.length === 0 ? 'not-allowed' : 'pointer',
-              opacity: filtered.length === 0 ? 0.5 : 1,
+              fontSize: 13, fontWeight: 600, cursor: !canStatement ? 'not-allowed' : 'pointer',
+              opacity: !canStatement ? 0.5 : 1,
               fontFamily: F, transition: 'all 0.2s',
             }}
           >
@@ -590,6 +651,11 @@ export function ExportsPage() {
             Share
           </button>
         </div>
+        {!canStatement && filtered.length > 0 && (
+          <div style={{ fontSize: 11, color: C.t3, marginTop: 10, lineHeight: 1.5 }}>
+            {account === 'all' ? 'Pick one account to download its own PDF statement.' : 'The balance for this account is still loading. Try again in a moment.'}
+          </div>
+        )}
       </div>
 
       {/* Records list */}

@@ -18,6 +18,8 @@ export interface StatementInput {
   closing: number
   rows: StatementRow[]
   balances: StatementBalance[]
+  /** What the amounts are in. Defaults to USDC. */
+  currency?: string
 }
 
 const BLUE: Rgb = [22, 119, 255]
@@ -87,7 +89,7 @@ export function buildStatementPdf(d: StatementInput): Blob {
     pdf.text(x + 10, y + 18, label.toUpperCase(), { size: 7, bold: true, color: GREY })
     pdf.text(x + 10, y + 38, value, { size: 13, bold: true, color: i === 1 ? GREEN : INK })
   })
-  pdf.text(MX, y + 68, 'All amounts in USDC', { size: 8, color: GREY })
+  pdf.text(MX, y + 68, `All amounts in ${d.currency ?? 'USDC'}`, { size: 8, color: GREY })
   y += 92
 
   // Transactions
