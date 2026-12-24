@@ -49,6 +49,8 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const [holder, setHolder] = useState('')
   /** Cards need the person's own identity check first. */
   const [needsVerify, setNeedsVerify] = useState(false)
+  /** The person's identity check for cards: read from Proxim, so an unverified person is asked to verify before anything else. */
+  const [identity, setIdentity] = useState<'loading' | 'verified' | 'pending' | 'none' | 'unknown'>('loading')
   const [open, setOpen] = useState<Open>(null)
   /** The card whose details are showing on its face, after the PIN. Kept in memory only and hidden again after a minute. */
   const [shown, setShown] = useState<CardDetails | null>(null)
@@ -60,6 +62,21 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   /** The last few card payments, for the list on this page. Null while loading. */
   const [recent, setRecent] = useState<CardTx[] | null>(null)
   const [recentError, setRecentError] = useState(false)
+
+  const checkIdentity = useCallback(() => {
+    callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
+      .then(r => {
+        const st = String(r.kyc?.status ?? 'none').toLowerCase()
+        setIdentity(/approved|verified|active/.test(st) || (r.accounts ?? []).length > 0 ? 'verified' : /pending|review|submitted|progress/.test(st) ? 'pending' : 'none')
+      })
+      .catch(() => setIdentity('unknown'))
+  }, [address])
+  // A business is checked as a company by the server, so only a personal account is read here.
+  useEffect(() => {
+    if (business) return
+    const t = setTimeout(checkIdentity, 0)
+    return () => clearTimeout(t)
+  }, [business, checkIdentity])
 
   const load = useCallback(async (): Promise<VirtualCard[]> => {
     const readBalance = (left: number): void => { callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => { if (left > 0) setTimeout(() => readBalance(left - 1), 2500); else setBalance(null) }) }
@@ -115,17 +132,20 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const isFrozen = frozen(card)
   const fundSub = 'Money here pays for new cards and top-ups. It is not what you can spend on a card. Add money first, then top up or create a card.'
 
-  // Not verified yet: cards need the identity check first, so show only that instead of a card, an "Add card" button and settings that cannot work.
-  if (needsVerify) {
+  // Not verified yet: show the card and ask the person to verify to activate it. Anyone who already holds a card has passed the check.
+  const unverified = !business && (identity === 'none' || identity === 'pending') && cards !== null && cards.length === 0
+  if (needsVerify || unverified) {
     return (
       <div style={{ fontFamily: F }}>
         <div style={{ margin: '2px 2px 16px' }}>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: TEXT }}>{business ? 'Business cards' : 'Cards'}</h1>
-          <div style={{ fontSize: 14, color: T2, marginTop: 3 }}>Verify your identity first to use cards.</div>
+          <div style={{ fontSize: 14, color: T2, marginTop: 3 }}>{business ? 'Company spending · Mastercard' : 'Mastercard · Spend globally'}</div>
         </div>
+        <div style={{ maxWidth: 280, margin: '0 auto 18px' }}><CardVisual muted holder={holderOf()} /></div>
         {error && <Err text={error} />}
-        <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Verify your identity to get a card</div>
-        <GlobalAccounts address={address} onChanged={() => void load()} />
+        <div style={{ fontSize: 17, fontWeight: 600, color: TEXT, marginBottom: 4 }}>Verify your identity to activate your card</div>
+        <div style={{ fontSize: 14, color: T2, lineHeight: 1.5, marginBottom: 14 }}>Your card is ready as soon as you verify. It takes a few minutes, and you only do it once.</div>
+        <GlobalAccounts address={address} onChanged={() => { checkIdentity(); void load() }} />
       </div>
     )
   }
