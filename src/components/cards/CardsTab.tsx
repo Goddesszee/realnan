@@ -4,6 +4,7 @@ import { ArrowLeftRight, Copy, CreditCard, EyeOff, Plus, ReceiptText, Settings2,
 import { toast } from 'sonner'
 import { callCustomer, CustomerError, money, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
+import { useAccountKind } from '../../hooks/useAccountKind'
 import { GlobalAccounts } from './GlobalAccounts'
 import { CardVisual } from './CardVisual'
 import { ChangePinSheet } from './ChangePin'
@@ -31,6 +32,9 @@ function Action({ Icon, label, onClick, disabled, active }: { Icon: ElementType;
 }
 
 export function CardsTab({ address, arc }: { address: string; arc: string }) {
+  // The open workspace decides whose cards these are: every call below already goes to that account.
+  const [workspace] = useAccountKind(address)
+  const business = workspace === 'business'
   const [balance, setBalance] = useState<number | null>(null)
   const [cards, setCards] = useState<VirtualCard[] | null>(null)
   const [index, setIndex] = useState(0)
@@ -113,12 +117,12 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       {/* Header: the page title on the left, the one clear way to add a card on the right */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '2px 2px 16px' }}>
         <div style={{ minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: TEXT }}>Cards</h1>
-          <div style={{ fontSize: 14, color: T2, marginTop: 3 }}>Mastercard · Spend globally</div>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: TEXT }}>{business ? 'Business cards' : 'Cards'}</h1>
+          <div style={{ fontSize: 14, color: T2, marginTop: 3 }}>{business ? 'Company spending · Mastercard' : 'Mastercard · Spend globally'}</div>
         </div>
         <button onClick={newCard} disabled={loading} aria-label="Add card" className="nan-home-hit"
-          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 0, height: 48, minHeight: 48, padding: '0 22px', borderRadius: 24, border: 'none', background: 'var(--nan-solid-bg, #0B0D12)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 15, fontWeight: 500, letterSpacing: '-0.01em', cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, boxShadow: '0 6px 16px rgba(9,11,16,0.16)', WebkitTapHighlightColor: 'transparent' }}>
-          <Plus size={18} strokeWidth={2.2} /> Add card
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0, height: 36, minHeight: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-solid-bg, #0B0D12)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, WebkitTapHighlightColor: 'transparent' }}>
+          <Plus size={15} strokeWidth={2.2} /> Add card
         </button>
       </div>
 

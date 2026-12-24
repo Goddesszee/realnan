@@ -80,6 +80,8 @@ export interface RecurringTask {
   lastTxHash?: string
   runCount: number
   createdAt: string
+  /** 'business' when it was set up in the business workspace: paid from the business account (PIN each time), kept on this device, never run by the server. */
+  workspace?: 'business'
 }
 
 export type ActivityType = 'received' | 'sent' | 'purchase' | 'agent_purchase' | 'request' | 'bridge' | 'swap'
@@ -346,6 +348,8 @@ export interface Invoice {
   paymentRequestId?: string
   // 'quick' = simple payment request (amount + note); 'full' = itemized invoice
   mode?: 'quick' | 'full'
+  // 'business' when it was made in the business workspace: it is paid into the business account and listed only there.
+  workspace?: 'business'
   createdAt: string
   updatedAt: string
 }

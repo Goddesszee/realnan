@@ -81,3 +81,13 @@ If any answer is no, the recommended model still holds but the business flow nar
 - Not in Business, on purpose: Buy with card (the card purchase lands in the personal wallet, so it is hidden; top up personal and move it across), BVN and NIN naira steps, Exchange and Convert to USDC in my wallet, Rewards, Other chains, Scan to pay, My code and Nαn name (they belong to the personal wallet).
 - Still tied to the personal NAN wallet even while Business is open: Invoices, Batch payroll and Statements (they sign from the wallet), the 2% card fee and the 1% buy-USDC fee (paid from the wallet), and the daily bank-payout allowance (shared per wallet).
 - The company's registered name is saved when the company check is submitted and returned by the `kinds` call for the switch to show.
+
+
+## Update (24 Dec 2026, later): business tools follow the workspace
+
+- The Business and Rewards tabs are gone from the bottom bar (Home, Cards, Agent Wallet remain). Business tools are reached from the business Home shortcuts and from Me > Tools > Business tools. Rewards moved to Me > Tools.
+- Cards show only the open workspace's cards (titled "Business cards" in business). Business Home has no Cards button; Move money opens the move-money sheet directly.
+- Invoices: made in business, they pay into the business account's own Arc address, are tagged `workspace: business` and are listed only in business. Personal invoices are listed only in personal. A Nαn name is not used in business (it points at the personal wallet).
+- Payroll: in business each person is paid from the business account with the business PIN (`net-withdraw` on Arc, one attempt id per person, nobody is paid twice on retry). The server allows 100 business withdrawals an hour (10 for personal). Smallest payment 0.50 USDC.
+- Recurring: business schedules are kept on this device only, are never sent to the server (so the cron cannot run them) and are never run automatically, because the PIN is never stored. They show as due and are paid with a PIN each time.
+- The USDC in the personal Nαn wallet (on chain) is not the business account's balance. To use it in business, send it on chain to the business Arc address (Top up, Receive crypto), or use Move money for dollars held in the personal Proxim account.

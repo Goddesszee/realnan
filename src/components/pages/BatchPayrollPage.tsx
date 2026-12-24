@@ -21,6 +21,9 @@ import { getClientKey } from '../../lib/circle-session'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { attemptIsOpen, callCustomer, newAttemptId } from '../../lib/proxim-customer'
+import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 
 // ── Design tokens ────────────────────────────────────────────────────────────
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -91,7 +94,11 @@ export function BatchPayrollPage() {
   const address = wagmiAddress ?? circleAddress
   const isPasskeyUser = !!auth?.isPasskeyUser
   const isCircleUser  = !wagmiAddress && !!auth?.userToken
-  const isWrongChain  = !!wagmiAddress && chainId !== undefined && chainId !== ARC
+  // While the business workspace is open, payroll is paid from the business account with its PIN, not from the wallet.
+  const { proxAddr, business } = useBusinessMode()
+  const [pin, setPin] = useState('')
+  const attempts = useRef(new Map<string, string>())
+  const isWrongChain  = !business && !!wagmiAddress && chainId !== undefined && chainId !== ARC
 
   const usdcFact = getUsdc(ARC)
   const circleTx = useCircleTransaction()
@@ -144,6 +151,22 @@ export function BatchPayrollPage() {
 
   // ── Execute one row ───────────────────────────────────────────────────────
   const sendOne = async (row: PayrollRow): Promise<'done' | 'failed'> => {
+    if (business) {
+      // One attempt id per person in this batch: a retried tap can never pay the same person twice.
+      const attempt = attempts.current.get(row.id) ?? newAttemptId()
+      attempts.current.set(row.id, attempt)
+      updateRow(row.id, { status: 'sending' })
+      try {
+        await callCustomer(proxAddr, 'net-withdraw', { chain: 'Arc', destinationAddress: row.address, amountUsdc: Number(row.amount), pin, attemptId: attempt, accountKind: 'business' })
+        updateRow(row.id, { status: 'done' })
+        return 'done'
+      } catch (err) {
+        // A reply from the server means nothing moved, so the next try gets a new reference. No reply keeps it.
+        if (!attemptIsOpen(err)) attempts.current.delete(row.id)
+        updateRow(row.id, { status: 'failed', error: (err instanceof Error ? err.message : 'Payment failed').slice(0, 80) })
+        return 'failed'
+      }
+    }
     if (!usdcFact || !address) return 'failed'
     updateRow(row.id, { status: 'sending' })
     const raw = parseAmount(ARC, row.amount).raw
@@ -201,7 +224,8 @@ export function BatchPayrollPage() {
   const remainingTotal = remainingRows.reduce((sum, r) => sum + parseFloat(r.amount), 0)
 
   const runPayroll = async () => {
-    if (!address) { toast.error('Connect your wallet first'); return }
+    if (!(business ? proxAddr : address)) { toast.error('Connect your wallet first'); return }
+    if (business && pin.length < PIN_LENGTH) { toast.error('Enter your business account PIN'); return }
     if (isWrongChain) { switchChain({ chainId: ARC }); return }
     if (remainingRows.length === 0) { toast.error('Everyone in this batch has been paid'); return }
     const toSend = remainingRows
@@ -212,6 +236,7 @@ export function BatchPayrollPage() {
       if (await sendOne(row) === 'done') sent++
     }
     setRunning(false)
+    setPin('')
     setDone(true)
     if (sent === toSend.length) toast.success(`Payroll complete: ${sent} sent`)
     else toast.error(`${sent} sent, ${toSend.length - sent} failed. Nobody is paid twice if you retry.`)
@@ -222,7 +247,7 @@ export function BatchPayrollPage() {
   return (
     <PageShell
       title="Batch Payroll"
-      subtitle="Send USDC to multiple addresses at once"
+      subtitle={business ? 'Pay many people from your business account' : 'Send USDC to multiple addresses at once'}
       onBack={goBack}
       action={<HeroButton onClick={downloadTemplate}><Download size={15} /> Template</HeroButton>}
     >
@@ -354,6 +379,14 @@ export function BatchPayrollPage() {
             </div>
           )}
 
+          {/* Business: paid from the business account, approved with its PIN */}
+          {business && remainingRows.length > 0 && (
+            <div style={{ ...card, padding: '14px 16px', marginBottom: 14 }}>
+              <div style={{ fontSize: 13, color: T2, marginBottom: 10, lineHeight: 1.45 }}>Paid from your business account in USDC on Arc. The smallest payment is 0.50 USDC.</div>
+              <PinInput value={pin} onChange={setPin} label="Business account PIN" />
+            </div>
+          )}
+
           {/* Action row */}
           <div style={{ display: 'flex', gap: 8 }}>
             {!running && (
@@ -368,7 +401,7 @@ export function BatchPayrollPage() {
             )}
             <button
               onClick={() => { void runPayroll() }}
-              disabled={running || remainingRows.length === 0 || !address}
+              disabled={running || remainingRows.length === 0 || !(business ? proxAddr : address) || (business && pin.length < PIN_LENGTH)}
               style={{ flex: 2, height: 52, background: running ? SURF2 : BLUE, color: running ? T2 : '#fff', border: `1px solid ${running ? BDR : BLUE}`, borderRadius: 26, fontSize: 15, fontWeight: 600, cursor: running || !address ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: !address ? 0.5 : 1 }}
             >
               {running

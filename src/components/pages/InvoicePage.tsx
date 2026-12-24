@@ -24,6 +24,7 @@ import { useDisplayCurrency } from '../../lib/display-currency'
 import { showIncomeStatement } from '../../lib/income-statement'
 import { shareOnWhatsApp, invoiceChaseText, isInvoiceOverdue } from '../../lib/whatsapp'
 import { useAccount } from 'wagmi'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { TokenLogo } from '../ui/TokenLogo'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
@@ -403,7 +404,13 @@ export function InvoicePage() {
   const localCcy = useDisplayCurrency()
   const { address: wagmiAddress } = useAccount()
   const { auth, profile, invoices, addInvoice, updateInvoice, removeInvoice, addContact, recurringTasks, addRecurringTask, updateRecurringTask, groupPaymentRequests, addGroupPaymentRequest } = useAppStore()
-  const walletAddress = wagmiAddress ?? auth?.circleWalletAddress ?? auth?.walletAddress ?? ''
+  const personalWallet = wagmiAddress ?? auth?.circleWalletAddress ?? auth?.walletAddress ?? ''
+  // In the business workspace an invoice is paid into the business account's own Arc address and is listed only there.
+  const { business, bizArc } = useBusinessMode()
+  const walletAddress = business ? bizArc : personalWallet
+  const scope = business ? { workspace: 'business' as const } : {}
+  // The address an invoice pays to: the business address in business, otherwise what was typed or the wallet.
+  const payTo = (typed: string): string | undefined => business ? (bizArc || undefined) : (typed.trim() || undefined)
 
   type View = 'list' | 'new' | 'detail' | 'edit' | 'split'
   type NewMode = 'quick' | 'full'
@@ -418,19 +425,20 @@ export function InvoicePage() {
 
   const selected = useMemo(() => invoices.find(i => i.id === selectedId) ?? null, [invoices, selectedId])
   const totals   = useMemo(() => computeTotals(form.items), [form.items])
+  const scoped = useMemo(() => invoices.filter(i => business ? i.workspace === 'business' : i.workspace !== 'business'), [invoices, business])
   const filtered = useMemo(() => {
-    const list = [...invoices].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    const list = [...scoped].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     if (filterStatus === 'all') return list
     if (filterStatus === 'unpaid') return list.filter(i => ['sent', 'viewed', 'partially_paid', 'overdue'].includes(i.status))
     return list.filter(i => i.status === filterStatus)
-  }, [invoices, filterStatus])
+  }, [scoped, filterStatus])
 
   const stats = useMemo(() => ({
-    total:   invoices.length,
-    unpaid:  invoices.filter(i => ['sent', 'viewed', 'partially_paid', 'overdue'].includes(i.status)).length,
-    overdue: invoices.filter(i => i.status === 'overdue').length,
-    revenue: invoices.filter(i => i.status === 'paid').reduce((s, i) => s + i.total, 0),
-  }), [invoices])
+    total:   scoped.length,
+    unpaid:  scoped.filter(i => ['sent', 'viewed', 'partially_paid', 'overdue'].includes(i.status)).length,
+    overdue: scoped.filter(i => i.status === 'overdue').length,
+    revenue: scoped.filter(i => i.status === 'paid').reduce((s, i) => s + i.total, 0),
+  }), [scoped])
 
   // ── Validation ────────────────────────────────────────────────────────────
   const validateFull = (): boolean => {
@@ -456,6 +464,7 @@ export function InvoicePage() {
   // ── Create quick request ──────────────────────────────────────────────────
   const handleCreateQuick = () => {
     if (!validateQuick()) return
+    if (business && !bizArc) { toast.error('Your business address is still loading. Try again in a moment.'); return }
     const amount = parseFloat(form.quickAmount)
     const inv = addInvoice({
       businessName: profile?.displayName?.trim() || auth?.email || form.quickRecipient.trim(),
@@ -465,7 +474,8 @@ export function InvoicePage() {
       currency: form.currency,
       notes: form.quickNote.trim() || undefined,
       payToAddress: walletAddress || undefined,
-      payToNanHandle: form.payToNanHandle.trim().replace(/^@/, '') || undefined,
+      payToNanHandle: business ? undefined : form.payToNanHandle.trim().replace(/^@/, '') || undefined,
+      ...scope,
       items: [{ id: uid(), name: form.quickNote.trim() || 'Payment', quantity: 1, unitPrice: amount }],
       subtotal: amount, discountTotal: 0, taxTotal: 0, total: amount,
       payments: [], amountPaid: 0, amountDue: amount,
@@ -486,6 +496,7 @@ export function InvoicePage() {
   // ── Create full invoice ───────────────────────────────────────────────────
   const handleCreate = (status: InvoiceStatus = 'draft') => {
     if (!validateFull()) return
+    if (business && !bizArc) { toast.error('Your business address is still loading. Try again in a moment.'); return }
     const t = computeTotals(form.items)
     const inv = addInvoice({
       businessName: form.businessName.trim(),
@@ -498,8 +509,9 @@ export function InvoicePage() {
       currency: form.currency,
       notes: form.notes.trim() || undefined,
       paymentInstructions: form.paymentInstructions.trim() || undefined,
-      payToAddress: form.payToAddress.trim() || undefined,
-      payToNanHandle: form.payToNanHandle.trim().replace(/^@/, '') || undefined,
+      payToAddress: payTo(form.payToAddress),
+      payToNanHandle: business ? undefined : form.payToNanHandle.trim().replace(/^@/, '') || undefined,
+      ...scope,
       items: form.items.filter(i => i.name.trim()),
       ...t, payments: [], amountPaid: 0, amountDue: t.total,
       status, mode: 'full' as const,
@@ -529,8 +541,8 @@ export function InvoicePage() {
       currency: form.currency,
       notes: form.notes.trim() || undefined,
       paymentInstructions: form.paymentInstructions.trim() || undefined,
-      payToAddress: form.payToAddress.trim() || undefined,
-      payToNanHandle: form.payToNanHandle.trim().replace(/^@/, '') || undefined,
+      payToAddress: business ? (selected?.payToAddress ?? (bizArc || undefined)) : form.payToAddress.trim() || undefined,
+      payToNanHandle: business ? undefined : form.payToNanHandle.trim().replace(/^@/, '') || undefined,
       items: form.items.filter(i => i.name.trim()),
       ...t, amountDue: Math.max(0, t.total - (selected?.amountPaid ?? 0)),
       updatedAt: new Date().toISOString(),
@@ -985,6 +997,10 @@ export function InvoicePage() {
               <div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>Where should the money go?</div>
               <div style={{ fontSize: 13, color: T2, marginTop: 3, lineHeight: 1.5 }}>Add your Nαn handle, a wallet address, or both so payers can send crypto.</div>
             </div>
+            {business ? (
+              <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>Payers send USDC on Arc to your business account{bizArc ? `: ${bizArc.slice(0, 8)}…${bizArc.slice(-6)}` : ' (loading its address…)'}.</div>
+            ) : (
+              <>
             <Field t2={T2} red={RED} label="Your Nαn handle">
               <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))}
                 placeholder="@yourname" style={inputBase} />
@@ -993,6 +1009,8 @@ export function InvoicePage() {
               <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))}
                 placeholder="0x…" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 13 }} />
             </Field>
+              </>
+            )}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => setView('list')} style={btnGhost}>Cancel</button>
@@ -1022,6 +1040,10 @@ export function InvoicePage() {
           <Field t2={T2} red={RED} label="Email">
             <input value={form.businessEmail} onChange={e => setForm(f => ({ ...f, businessEmail: e.target.value }))} placeholder="you@email.com" style={inputBase} />
           </Field>
+          {business ? (
+            <div style={{ fontSize: 12, color: T3, lineHeight: 1.5 }}>Payers send USDC on Arc to your business account{bizArc ? `: ${bizArc.slice(0, 8)}…${bizArc.slice(-6)}` : ' (loading its address…)'}.</div>
+          ) : (
+            <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
             <Field t2={T2} red={RED} label="Nαn handle (optional)">
               <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))} placeholder="@yourname" style={inputBase} />
@@ -1031,6 +1053,8 @@ export function InvoicePage() {
             </Field>
           </div>
           <div style={{ fontSize: 11, color: T3 }}>Payers can use either your Nαn handle or wallet address.</div>
+            </>
+          )}
         </div>
 
         <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>

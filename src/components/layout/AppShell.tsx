@@ -2,15 +2,14 @@ import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
   Home, Activity, X, LayoutDashboard,
   ArrowLeftRight, Settings, ChevronRight,
-  Layers, Bot, Wallet, Briefcase,
+  Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift,
+  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft,
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
 
-const BUSINESS_VIEWS = ['more', 'business-account', 'invoices', 'payroll', 'safe-sale', 'recurring', 'gateway', 'accounts']
 import { useAppStore } from '../../store/appStore'
 import { useEscrowAlerts } from '../../hooks/useEscrowAlerts'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -800,9 +799,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {[
             { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
             { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'), onClick: () => go('cards') },
-            { id: 'more',         label: 'Business',     Icon: Briefcase, active: BUSINESS_VIEWS.includes(activeView), onClick: () => go('more') },
             { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
-            { id: 'rewards',      label: 'Rewards',      Icon: Gift,     active: rewardsOpen,               onClick: () => setRewardsOpen(true) },
           ].map(({ id, label, Icon, active: pageActive, onClick }) => {
             // While the Rewards screen is open it sits on top of the page, so only its tab is lit.
             const active = rewardsOpen ? id === 'rewards' : pageActive

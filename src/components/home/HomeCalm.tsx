@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, CreditCard, FileText, Landmark, Plus, QrCode, ScanLine, Users } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, CalendarSync, ChevronDown, FileText, Plus, QrCode, ScanLine, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
@@ -131,9 +131,7 @@ export function HomeCalm(p: Props) {
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
             <Pill C={C} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
             <Pill C={C} Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
-            {p.business
-              ? <Pill C={C} Icon={CreditCard} label="Cards" onClick={() => p.go('cards')} />
-              : <Pill C={C} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />}
+            {!p.business && <Pill C={C} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />}
           </div>
         )}
         {p.hideActions && p.bankAction && (
@@ -145,7 +143,7 @@ export function HomeCalm(p: Props) {
             <>
               <Tile C={C} Icon={FileText} label="Invoices" onClick={() => p.go('invoices')} />
               <Tile C={C} Icon={Users} label="Payroll" onClick={() => p.go('payroll')} />
-              <Tile C={C} Icon={Landmark} label="Accounts" onClick={p.onOpenAccounts} />
+              <Tile C={C} Icon={CalendarSync} label="Recurring" onClick={() => p.go('recurring')} />
               <Tile C={C} Icon={ArrowLeftRight} label="Move money" onClick={() => (p.onMoveMoney ? p.onMoveMoney() : p.go('accounts'))} />
             </>
           ) : (

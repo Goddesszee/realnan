@@ -13,6 +13,7 @@ import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeCalm } from '../home/HomeCalm'
 import { WorkspaceSheet } from '../home/WorkspaceSheet'
+import { MoveMoney } from '../cards/MoveMoney'
 import { BusinessSendCard } from '../home/BusinessSendCard'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { callCustomer, getToken } from '../../lib/proxim-customer'
@@ -135,7 +136,9 @@ export function HomePage() {
     callCustomer<{ arcAddress?: string }>(proxAddress, 'me', { accountKind: 'business' }).then(r => { if (on) setBizArc(r.arcAddress ?? '') }).catch(() => { if (on) setBizArc('') })
     return () => { on = false }
   }, [isBiz, proxAddress])
-  const [workspaceOpen, setWorkspaceOpen] = useState<null | 'switch' | 'move'>(null)
+  const [workspaceOpen, setWorkspaceOpen] = useState(false)
+  // Move money opens straight on its own sheet, never the workspace switch.
+  const [moveOpen, setMoveOpen] = useState(false)
 
   const portfolio = usePortfolioBalances(address)
   const localCcy  = useDisplayCurrency()
@@ -337,8 +340,8 @@ export function HomePage() {
         onOpenAccounts={() => setAccountsOpen(true)}
         isLoading={homeLoading}
         business={isBiz ? { name: ws.label } : undefined}
-        onWorkspace={() => setWorkspaceOpen('switch')}
-        onMoveMoney={() => setWorkspaceOpen('move')}
+        onWorkspace={() => setWorkspaceOpen(true)}
+        onMoveMoney={() => setMoveOpen(true)}
         headline={onBank ? bankText : (totalLocalNumber ?? displayTotal)}
         symbol={onBank ? bankSymbol : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
         currencyCode={onBank ? bank : shownCode}
@@ -403,7 +406,7 @@ export function HomePage() {
 
       {addMoneyOpen && !addBank && (
         <CenterCard C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
-          <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} onMove={() => { setAddMoneyOpen(false); setWorkspaceOpen('move') }} bankAvailable onBank={() => setAddBank(true)} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
+          <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }} bankAvailable onBank={() => setAddBank(true)} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
         </CenterCard>
       )}
 
@@ -470,13 +473,19 @@ export function HomePage() {
 
       {workspaceOpen && (
         <WorkspaceSheet
-          C={C} address={proxAddress} kind={ws.kind} info={ws.info} personalName={name} openMove={workspaceOpen === 'move'}
+          C={C} address={proxAddress} kind={ws.kind} info={ws.info} personalName={name}
           onSwitch={ws.switchTo}
-          onOpenBusiness={() => { setWorkspaceOpen(null); setActiveView('business-account') }}
-          onProfile={() => { setWorkspaceOpen(null); setActiveView('profile') }}
-          onClose={() => setWorkspaceOpen(null)}
+          onOpenBusiness={() => { setWorkspaceOpen(false); setActiveView('business-account') }}
+          onProfile={() => { setWorkspaceOpen(false); setActiveView('profile') }}
+          onClose={() => setWorkspaceOpen(false)}
           onMoved={() => { prox.reload(); void ws.refresh() }}
         />
+      )}
+
+      {moveOpen && (
+        <Sheet title="Move money" onClose={() => setMoveOpen(false)} zIndex={1300}>
+          <MoveMoney address={proxAddress} kind={ws.kind} onDone={() => { prox.reload(); void ws.refresh() }} />
+        </Sheet>
       )}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}

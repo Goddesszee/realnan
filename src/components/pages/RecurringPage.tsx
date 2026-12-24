@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import {
   Repeat, Plus, Play, Pause, Trash2, Clock, Check,
   AlertCircle, X, ChevronRight,
@@ -9,6 +9,10 @@ import { erc20Abi, isAddress } from 'viem'
 import { toast } from 'sonner'
 import { useAppStore, type RecurringFrequency } from '../../store/appStore'
 import { useNanName } from '../../hooks/useNanName'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { attemptIsOpen, callCustomer, newAttemptId } from '../../lib/proxim-customer'
+import { PinInput, PIN_LENGTH } from '../cards/PinInput'
+import { Sheet } from '../cards/Sheet'
 import { syncRtCreate, syncRtUpdate, syncRtDelete } from '../../hooks/useBackendSync'
 import { getUsdc, buildTxExplorerUrl } from '@/onchain-facts'
 import { parseAmount } from '@/onchain-money'
@@ -129,9 +133,19 @@ export function RecurringPage() {
   const { address: wagmiAddress, chainId } = useAccount()
   const { switchChain }      = useSwitchChain()
   const {
-    addActivity, recurringTasks, auth,
+    addActivity, recurringTasks: allTasks, auth,
     addRecurringTask, updateRecurringTask, removeRecurringTask, recordRecurringRun,
   } = useAppStore()
+
+  // The open workspace decides which schedules show. Business schedules are paid from the business account and approved with its PIN
+  // each time: the PIN is never stored, so they stay on this device and nothing runs them unattended.
+  const { proxAddr, business } = useBusinessMode()
+  const recurringTasks = useMemo(() => allTasks.filter(t => business ? t.workspace === 'business' : t.workspace !== 'business'), [allTasks, business])
+  const [payTask, setPayTask] = useState<typeof allTasks[0] | null>(null)
+  const [bizPin, setBizPin] = useState('')
+  const [bizBusy, setBizBusy] = useState(false)
+  const [bizError, setBizError] = useState('')
+  const bizAttempts = useRef(new Map<string, string>())
 
   // Support Circle/passkey users who don't connect via wagmi
   const circleAddress = auth?.circleWalletAddress as `0x${string}` | undefined
@@ -213,7 +227,7 @@ export function RecurringPage() {
     const check = () => {
       // Auto-scheduler only runs for wagmi users — Circle/passkey users must tap "Run now"
       // because their transaction paths require user interaction (PIN popup / biometric)
-      if (!wagmiAddress || !usdcFact || runningId) return
+      if (business || !wagmiAddress || !usdcFact || runningId) return
       const now = new Date()
       for (const task of recurringTasks) {
         if (!task.active || task.frequency === 'manual' || !task.nextRunAt) continue
@@ -233,7 +247,7 @@ export function RecurringPage() {
     check()
     const t = setInterval(check, 60_000)
     return () => clearInterval(t)
-  }, [recurringTasks, wagmiAddress, usdcFact, runningId]) // eslint-disable-line
+  }, [recurringTasks, wagmiAddress, usdcFact, runningId, business]) // eslint-disable-line
 
   useEffect(() => {
     if (isSuccess && txHash && runningRef.current) {
@@ -297,14 +311,36 @@ export function RecurringPage() {
   const confirmCreate = () => {
     const nextRunAt = nextRunDate(newFreq)
     const effectiveAddr = isAddress(newRecipient) ? newRecipient.trim() : (resolvedAddr ?? newRecipient.trim())
-    const id = addRecurringTask({ name: newName.trim(), recipient: effectiveAddr, amount: newAmount.trim(), active: true, frequency: newFreq, nextRunAt })
+    const id = addRecurringTask({ name: newName.trim(), recipient: effectiveAddr, amount: newAmount.trim(), active: true, frequency: newFreq, nextRunAt, ...(business ? { workspace: 'business' as const } : {}) })
     const created = useAppStore.getState().recurringTasks.find(t => t.id === id)
-    if (created && address) void syncRtCreate(address, created)
+    // Business schedules are never sent to the server, so nothing there can ever run them.
+    if (created && address && !business) void syncRtCreate(address, created)
     setLastCreated({ name: newName.trim(), amount: newAmount.trim(), freq: freqLabel(newFreq) })
     setStep('success')
   }
 
+  /** Pays a business schedule from the business account. One attempt id per run, so a retried tap can never pay twice. */
+  const payBusiness = async () => {
+    if (!payTask || bizBusy) return
+    const attempt = bizAttempts.current.get(payTask.id) ?? newAttemptId()
+    bizAttempts.current.set(payTask.id, attempt)
+    setBizBusy(true); setBizError('')
+    try {
+      await callCustomer(proxAddr, 'net-withdraw', { chain: 'Arc', destinationAddress: payTask.recipient, amountUsdc: Number(payTask.amount), pin: bizPin, attemptId: attempt, accountKind: 'business' })
+      bizAttempts.current.delete(payTask.id)
+      recordRecurringRun(payTask.id, 'business-account')
+      toast.success(`Sent ${payTask.amount} USDC. ${payTask.name}`)
+      setPayTask(null); setBizPin('')
+    } catch (e) {
+      setBizPin('')
+      if (!attemptIsOpen(e)) bizAttempts.current.delete(payTask.id)
+      setBizError(e instanceof Error ? e.message : 'The payment did not go through.')
+    }
+    setBizBusy(false)
+  }
+
   const runNow = (task: typeof recurringTasks[0]) => {
+    if (business) { setPayTask(task); setBizPin(''); setBizError(''); return }
     if (!usdcFact || !address) return
     if (isWrongChain) { switchChain({ chainId: ARC }); return }
     if (runningId)    { toast.error('A payment is already in progress'); return }
@@ -358,7 +394,7 @@ export function RecurringPage() {
     setPausingId(task.id)
     const newActive = !task.active
     updateRecurringTask(task.id, { active: newActive })
-    if (address) void syncRtUpdate(address, task.id, { active: newActive })
+    if (address && task.workspace !== 'business') void syncRtUpdate(address, task.id, { active: newActive })
     toast.success(task.active ? 'Payment paused' : 'Payment resumed')
     setTimeout(() => setPausingId(null), 600)
   }
@@ -367,7 +403,7 @@ export function RecurringPage() {
     setDeletingId(id)
     setTimeout(() => {
       removeRecurringTask(id)
-      if (address) void syncRtDelete(address, id)
+      if (address && !business) void syncRtDelete(address, id)
       setDeletingId(null)
       setConfirmDel(null)
       toast.success('Recurring payment deleted')
@@ -855,6 +891,19 @@ export function RecurringPage() {
             </div>
           </div>
         </div>
+      )}
+      {payTask && (
+        <Sheet title="Pay from business account" onClose={() => { if (!bizBusy) setPayTask(null) }} zIndex={1300}>
+          <div style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.5 }}>
+            {payTask.name.replace(/^agent:/, '')}: <b style={{ color: TEXT }}>{payTask.amount} USDC</b> to {formatAddress(payTask.recipient)}. Approve it with your business account PIN. Business payments are never sent on their own.
+          </div>
+          <PinInput value={bizPin} onChange={setBizPin} label="Business account PIN" />
+          {bizError && <div role="alert" style={{ fontSize: 13, color: RED, marginBottom: 10 }}>{bizError}</div>}
+          <button onClick={() => { void payBusiness() }} disabled={bizBusy || bizPin.length < PIN_LENGTH}
+            style={{ width: '100%', height: 50, borderRadius: 25, border: 'none', background: BLUE, color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, cursor: bizBusy ? 'default' : 'pointer', opacity: bizBusy || bizPin.length < PIN_LENGTH ? 0.5 : 1 }}>
+            {bizBusy ? 'Sending…' : `Pay ${payTask.amount} USDC`}
+          </button>
+        </Sheet>
       )}
     </PageShell>
   )

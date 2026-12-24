@@ -166,3 +166,13 @@ test('a business send on Arc leaves the business wallet with the business PIN, o
   expect((await send({ amountUsdc: 0.1 })).code).toBe(400)
   expect((await send({ destinationAddress: 'nope' })).code).toBe(400)
 })
+
+test('a business can pay a whole payroll: more than ten sends in an hour, each with its own key, every one needing the PIN', async () => {
+  const token = await setup(); await openBusiness(token)
+  const dest = '0x4444444444444444444444444444444444444444'
+  const send = (i: number, pin = '1357') => call({ action: 'net-withdraw', address: ME, token, accountKind: 'business', chain: 'Arc', destinationAddress: dest, amountUsdc: 1, pin, attemptId: `p${String(i).padStart(19, '0')}` })
+  for (let i = 0; i < 15; i++) expect((await send(i)).code).toBe(200)
+  const keys = calls.filter(c => c.url.endsWith('/transfers')).map(c => c.headers['Idempotency-Key'] ?? c.headers['idempotency-key'])
+  expect(new Set(keys).size).toBe(15)
+  expect((await send(99, 'abc')).code).toBe(400)
+})

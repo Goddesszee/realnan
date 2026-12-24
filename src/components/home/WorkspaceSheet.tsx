@@ -19,8 +19,6 @@ interface Props {
   /** The business account is not opened yet: go and open it. */
   onOpenBusiness: () => void
   onProfile: () => void
-  /** Open with the move-money step already showing. */
-  openMove?: boolean
   onClose: () => void
   /** Called after money moved between the accounts, so balances read again. */
   onMoved: () => void
@@ -40,9 +38,9 @@ function Row({ C, Icon, title, sub, tag, selected, active, onClick }: { C: NanTh
   )
 }
 
-export function WorkspaceSheet({ C, address, kind, info, personalName, onSwitch, onOpenBusiness, onProfile, openMove, onClose, onMoved }: Props) {
+export function WorkspaceSheet({ C, address, kind, info, personalName, onSwitch, onOpenBusiness, onProfile, onClose, onMoved }: Props) {
   const [picked, setPicked] = useState<AccountKind>(kind)
-  const [moving, setMoving] = useState(openMove === true)
+  const [moving, setMoving] = useState(false)
   const hasBusiness = info.hasBusiness === true
   const count = hasBusiness ? 2 : 1
   const target = picked

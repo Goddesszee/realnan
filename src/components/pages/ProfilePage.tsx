@@ -3,7 +3,7 @@
  * and help. Anything already on Home or in the bottom bar is left out on purpose.
  */
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, ArrowRight, AtSign, BadgeCheck, Camera, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet, X } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet, X } from 'lucide-react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -17,6 +17,7 @@ import { ChangePinSheet } from '../cards/ChangePin'
 import { pinStatus } from '../../lib/proxim-customer'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
+import { RewardsSheet } from './RewardsSheet'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
@@ -89,6 +90,7 @@ export function ProfilePage() {
   }
 
   const payAddr = address ?? auth?.circleWalletAddress
+  const [rewardsOpen, setRewardsOpen] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [pinInfo, setPinInfo] = useState<{ hasPin: boolean; owner: boolean } | null>(null)
   const [pinErr, setPinErr] = useState('')
@@ -134,6 +136,8 @@ export function ProfilePage() {
     { key: 'statements', icon: <FileDown />, label: 'Statements', onClick: () => setActiveView('exports') },
     { key: 'pin', icon: <Shield />, label: pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN', onClick: openPin },
     { key: 'converter', icon: <ArrowLeftRight />, label: 'Currency converter', onClick: () => setActiveView('converter') },
+    { key: 'rewards', icon: <Gift />, label: 'Rewards', sub: 'Earn USDC for inviting friends', onClick: () => setRewardsOpen(true) },
+    { key: 'tools', icon: <Briefcase />, label: 'Business tools', sub: 'Invoices, payroll, recurring and more', onClick: () => setActiveView('more') },
     { key: 'help', icon: <Headphones />, label: 'Help', onClick: () => setActiveView('support') },
     { key: 'faq', icon: <HelpCircle />, label: 'FAQ', onClick: () => setActiveView('faq') },
     { key: 'feedback', icon: <Star />, label: 'Feedback', onClick: () => setActiveView('feedback') },
@@ -147,7 +151,7 @@ export function ProfilePage() {
   const groups: { title: string; keys: string[] }[] = [
     { title: 'Preferences', keys: ['dark', 'currency', 'language'] },
     { title: 'Account', keys: ['name', 'verify', 'statements', 'pin'] },
-    { title: 'Tools', keys: ['converter'] },
+    { title: 'Tools', keys: ['converter', 'rewards', 'tools'] },
     { title: 'Support', keys: ['help', 'faq', 'feedback', 'suggestions'] },
     { title: 'About', keys: ['about', 'legal', 'admin'] },
     { title: '', keys: ['logout'] },
@@ -197,6 +201,8 @@ export function ProfilePage() {
           </section>
         )
       })}
+
+      {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
 
       {pinOpen && (
         <Sheet title={pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN'} onClose={() => setPinOpen(false)} zIndex={1100}>
