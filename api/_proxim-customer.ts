@@ -409,7 +409,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     // someone else's wallet first and become its owner on their own device.
     const who = await getCaller(kv, req)
     if (!who) return fail(res, 401, 'not_signed_in', 'Please sign in first.')
-    if (!owns(who, address)) return fail(res, 403, 'not_your_wallet', 'This wallet is not on your account. Sign in with the account that owns it.')
+    if (!owns(who, address)) return fail(res, 403, 'not_your_wallet', 'This wallet is not linked to your account yet. Open Settings, then Account security, and link this wallet. Then try again.')
     if (!(await allow(`activate:${address.toLowerCase()}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
     // A business account is added on top of a personal one that is already set up, by someone who holds this device's token.
     const owner = kind === 'business' ? await authenticate(address, str(b.token, 64), 'personal') : null
