@@ -82,6 +82,10 @@ export const fetchBanks = async (): Promise<Bank[]> => (await call<{ banks: Bank
 export const verifyAccount = async (institution: string, accountIdentifier: string): Promise<string | null> =>
   (await call<{ accountName: string | null }>('/api/naira-ramp?action=verify', { institution, accountIdentifier })).accountName
 
+/** Which of these banks hold this account number. Each match carries the holder's name. Nothing is sent or saved. */
+export const detectAccount = async (accountIdentifier: string, institutions: string[]): Promise<Array<{ institution: string; accountName: string }>> =>
+  (await call<{ matches: Array<{ institution: string; accountName: string }> }>('/api/naira-ramp?action=detect', { accountIdentifier, institutions })).matches
+
 export const fetchQuote = (input: { amountUsdc?: number; amountNgn?: number }): Promise<RampQuote> =>
   call<RampQuote>('/api/naira-ramp?action=quote', input)
 

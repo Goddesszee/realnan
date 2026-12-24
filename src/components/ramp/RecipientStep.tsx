@@ -1,8 +1,9 @@
 /** Step 1 of a bank transfer: who gets the money. Account number, bank, then Next. Recent recipients sit underneath. */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, Loader2, Search, X } from 'lucide-react'
 import { spaced, type BankRecent } from '../../lib/bank-recents'
 import type { Bank } from '../../lib/naira-ramp'
+import { accountFromText } from '../../lib/bank-detect'
 import { Btn, Card, field, label } from '../cards/ui'
 import { useBankLogos } from '../../lib/bank-logos'
 import { BankLogo } from './BankLogo'
@@ -22,6 +23,8 @@ interface Props {
   typedName: string; setTypedName: (v: string) => void
   canNext: boolean; onNext: () => void
   recents: BankRecent[]; onPickRecent: (r: BankRecent) => void
+  /** Banks that know the account number (found from the number alone), and where the search is. */
+  matches: Array<{ bank: Bank; name: string }>; detectState: 'idle' | 'busy' | 'none' | 'many'; onPickMatch: (m: { bank: Bank; name: string }) => void
 }
 
 function BankPicker({ banks, onPick, onClose, logoOf }: { banks: Bank[]; onPick: (b: Bank) => void; onClose: () => void; logoOf: (b: Bank) => string | undefined }) {
@@ -64,18 +67,58 @@ export function RecipientStep(p: Props) {
   const [searching, setSearching] = useState(false)
   const bank = p.banks.find(b => b.code === p.bankCode)
   const logoOf = useBankLogos()
+  // An account number copied from a chat or a bank app is filled in when this screen opens or is returned to. Each copied number is used once,
+  // so clearing the field is respected. Browsers that do not allow reading the clipboard simply skip this; pasting into the field still works.
+  const acctRef = useRef(p.acct)
+  const setAcctRef = useRef(p.setAcct)
+  useEffect(() => { acctRef.current = p.acct; setAcctRef.current = p.setAcct })
+  const lastClip = useRef('')
+  const [fromClip, setFromClip] = useState(false)
+  useEffect(() => {
+    const read = async () => {
+      if (acctRef.current || document.visibilityState !== 'visible' || !navigator.clipboard?.readText) return
+      try {
+        const n = accountFromText(await navigator.clipboard.readText())
+        if (n && n !== lastClip.current) { lastClip.current = n; setAcctRef.current(n); setFromClip(true) }
+      } catch { /* not allowed, or nothing to read */ }
+    }
+    const run = () => { void read() }
+    run()
+    window.addEventListener('focus', run)
+    document.addEventListener('visibilitychange', run)
+    return () => { window.removeEventListener('focus', run); document.removeEventListener('visibilitychange', run) }
+  }, [])
   const shown = useMemo(() => { const s = find.trim().toLowerCase(); return s ? p.recents.filter(r => r.name.toLowerCase().includes(s) || r.bankName.toLowerCase().includes(s) || r.account.includes(s)) : p.recents }, [find, p.recents])
 
   return (
     <div style={{ fontFamily: F }}>
       <Card>
         <div style={label}>Recipient account</div>
-        <input value={p.acct} onChange={e => p.setAcct(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" placeholder="10-digit account number" aria-label="Account number"
+        <input value={p.acct} onChange={e => { setFromClip(false); p.setAcct(e.target.value.replace(/\D/g, '').slice(0, 10)) }} inputMode="numeric" placeholder="10-digit account number" aria-label="Account number"
+          onPaste={e => { const n = accountFromText(e.clipboardData.getData('text')); if (n) { e.preventDefault(); lastClip.current = n; setFromClip(false); p.setAcct(n) } }}
           style={{ ...field, fontSize: 18, letterSpacing: p.acct ? '0.04em' : 0 }} />
+        {fromClip && p.acct && <div style={{ fontSize: 12.5, color: T3, margin: '-4px 0 10px' }}>Pasted from your clipboard</div>}
         <button onClick={() => setPicker(true)} aria-label="Select bank"
           style={{ ...field, display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: bank ? TEXT : T3, cursor: 'pointer', textAlign: 'left' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>{bank && <BankLogo name={bank.name} src={logoOf(bank)} size={28} />}<span>{bank ? bank.name : 'Select bank'}</span></span><ChevronRight size={18} color={T3} />
         </button>
+
+        {!bank && p.detectState === 'busy' && <div style={{ minHeight: 24, marginBottom: 10, fontSize: 14, color: T3, display: 'flex', alignItems: 'center', gap: 6 }}><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Finding the bank…</div>}
+        {!bank && p.detectState === 'none' && <div style={{ marginBottom: 10, fontSize: 13.5, color: T2 }}>We could not find the bank for this number. Select it above.</div>}
+        {!bank && p.detectState === 'many' && (
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ fontSize: 13, color: T2, marginBottom: 6 }}>This number matches more than one bank. Choose the right one.</div>
+            {p.matches.map(m => (
+              <button key={m.bank.code} onClick={() => p.onPickMatch(m)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 12px', marginBottom: 6, borderRadius: 14, border: `1px solid ${BDR}`, background: SURF2, fontFamily: F, cursor: 'pointer' }}>
+                <BankLogo name={m.bank.name} src={logoOf(m.bank)} size={34} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</span>
+                  <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 2 }}>{m.bank.name}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {p.holderState !== 'idle' && (
           <div style={{ minHeight: 24, marginBottom: 10, fontSize: 14, fontWeight: 600, color: p.holderState === 'bad' ? RED : GREEN, display: 'flex', alignItems: 'center', gap: 6 }}>

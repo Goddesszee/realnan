@@ -143,3 +143,21 @@ describe('following a payout', () => {
     expect((r.body?.orders?.[0] as { accountName: string }).accountName).toBe('Ada O.')
   })
 })
+
+describe('finding the bank from an account number', () => {
+  test('every bank that knows the number answers with the holder name; a bad batch or number is refused', async () => {
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json' } })
+      if (String(url).endsWith('/naira/banks/resolve')) {
+        const code = JSON.parse(String(init?.body)).bankCode
+        return code === '058' ? json({ success: true, accountName: 'ADA OKAFOR' }) : json({ success: false, error: 'not found' }, 404)
+      }
+      return json({ success: true })
+    }) as unknown as typeof fetch
+    const ok = await call({ action: 'detect' }, { accountIdentifier: '0123456789', institutions: ['044', '058', '057'] })
+    expect(ok.code).toBe(200)
+    expect((ok.body as unknown as { matches: unknown[] }).matches).toEqual([{ institution: '058', accountName: 'ADA OKAFOR' }])
+    expect((await call({ action: 'detect' }, { accountIdentifier: '123', institutions: ['058'] })).code).toBe(400)
+    expect((await call({ action: 'detect' }, { accountIdentifier: '0123456789', institutions: ['bad code!'] })).code).toBe(400)
+  })
+})

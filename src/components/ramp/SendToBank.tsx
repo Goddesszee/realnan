@@ -11,8 +11,9 @@ import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import {
   createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
-  verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
+  detectAccount, verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
+import { banksByPopularity } from '../../lib/bank-detect'
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { HistoryPage } from './HistoryPage'
@@ -128,6 +129,11 @@ function SendFlow({ address }: { address: string }) {
   const [typedName, setTypedName] = useState('')
   const [holderState, setHolderState] = useState<'idle' | 'checking' | 'ok' | 'manual' | 'bad'>('idle')
   const [holderError, setHolderError] = useState('')
+  // The bank found for the number typed or pasted: one match is chosen for the person, several are offered to pick from.
+  const [matches, setMatches] = useState<Array<{ bank: Bank; name: string }>>([])
+  const [detectState, setDetectState] = useState<'idle' | 'busy' | 'none' | 'many'>('idle')
+  /** True while the chosen bank was found by the app (not picked by the person), so a different number starts the search again. */
+  const autoBank = useRef(false)
   const [memo, setMemo] = useState('')
   const [quote, setQuote] = useState<RampQuote | null>(null)
   const [quoteError, setQuoteError] = useState('')
@@ -184,6 +190,31 @@ function SendFlow({ address }: { address: string }) {
     }, n > 0 ? 400 : 0)
     return () => clearTimeout(t)
   }, [n, mode, tick])
+
+  // Find the bank from the account number alone: the most used banks are asked first, a few at a time, and every bank that knows the number answers with the holder's name.
+  useEffect(() => {
+    let live = true
+    const t = setTimeout(() => {
+      if (!/^\d{10}$/.test(acct) || bankCode || !banks.length || !limits.configured) { setMatches([]); setDetectState('idle'); return }
+      setDetectState('busy')
+      void (async () => {
+        const ordered = banksByPopularity(banks)
+        for (let i = 0; i < ordered.length && i < 48; i += 12) {
+          const batch = ordered.slice(i, i + 12)
+          const found = await detectAccount(acct, batch.map(b => b.code)).catch(() => [])
+          if (!live) return
+          const hits = found.map(f => ({ bank: batch.find(b => b.code === f.institution), name: f.accountName })).filter((h): h is { bank: Bank; name: string } => !!h.bank)
+          if (hits.length) {
+            setMatches(hits)
+            if (hits.length === 1) { autoBank.current = true; setBankCode(hits[0].bank.code); setDetectState('idle') } else setDetectState('many')
+            return
+          }
+        }
+        setMatches([]); setDetectState('none')
+      })()
+    }, 250)
+    return () => { live = false; clearTimeout(t) }
+  }, [acct, bankCode, banks, limits.configured])
 
   // Check the account name as soon as bank and number are complete
   useEffect(() => {
@@ -381,10 +412,13 @@ function SendFlow({ address }: { address: string }) {
         <>
           {!limits.configured && <Card><div style={{ fontSize: 14, color: T2, fontFamily: F }}>Bank payouts are not available right now. Please try again later.</div></Card>}
           <RecipientStep
-            banks={banks} acct={acct} setAcct={v => { setAcct(v); setPickedName('') }} bankCode={bankCode} setBankCode={setBankCode}
+            banks={banks} acct={acct} bankCode={bankCode}
+            setAcct={v => { setAcct(v); setPickedName(''); if (autoBank.current && v !== acct) { autoBank.current = false; setBankCode('') }; setMatches([]) }}
+            setBankCode={c => { autoBank.current = false; setBankCode(c); setMatches([]) }}
+            matches={matches} detectState={detectState} onPickMatch={m => { autoBank.current = true; setBankCode(m.bank.code); setMatches([]) }}
             holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}
             canNext={canNext && limits.configured} onNext={() => setStage('amount')}
-            recents={recents} onPickRecent={r => { setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); setStage('amount') }}
+            recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); setStage('amount') }}
           />
         </>
       ) : (

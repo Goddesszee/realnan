@@ -288,6 +288,24 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     }
   }
 
+  // Which bank an account number belongs to: the number is checked against the banks the app names (a short batch at a time) and every bank that
+  // knows it answers with the holder's name. The person picks (or the app picks when only one answers). Nothing is sent or saved here.
+  if (action === 'detect') {
+    if (req.method !== 'POST') return fail(res, 405, 'POST only')
+    const account = String(body.accountIdentifier ?? '')
+    const list = Array.isArray(body.institutions) ? [...new Set(body.institutions.map(x => String(x)))].filter(x => BANK_CODE.test(x)).slice(0, 12) : []
+    if (!/^\d{10}$/.test(account) || list.length === 0) return fail(res, 400, 'Enter a 10-digit account number.')
+    if (!(await allow(`detect:${clientIp(req)}`, 60, 3600))) return fail(res, 429, 'Too many checks. Please choose the bank yourself, or wait a bit and try again.')
+    const found = await Promise.all(list.map(async institution => {
+      try {
+        const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: account, bankCode: institution } })
+        const name = typeof r.data.accountName === 'string' ? r.data.accountName.trim() : ''
+        return name ? { institution, accountName: name } : null
+      } catch { return null }
+    }))
+    return res.status(200).json({ success: true, matches: found.filter((m): m is { institution: string; accountName: string } => m !== null) })
+  }
+
   // Bank payouts are funded from the person's own wallet on Arc: this creates the order and returns the Arc address and exact USDC amount the wallet then
   // sends. Proxim holds no USDC for the person. (Paying from held naira in the naira account goes through /api/proxim-customer with a PIN.)
   if (action === 'create') {
