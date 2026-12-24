@@ -34,16 +34,26 @@ export function PasskeyAccountLogin({ onBack }: Props) {
     setActiveView('home')
   }
 
-  const run = async (fn: () => Promise<void>) => {
+  /** The phone's own error name and message (and where it came from), so a failed prompt can be told apart from a cancelled one. */
+  const detail = (e: unknown, step: string) => {
+    const err = e as { name?: string; message?: string; cause?: { name?: string; message?: string } } | undefined
+    const own = [err?.name, err?.message].filter(Boolean).join(': ')
+    const cause = err?.cause ? [err.cause.name, err.cause.message].filter(Boolean).join(': ') : ''
+    return `[${step}] ${[own, cause].filter(Boolean).join(' / ')}`.slice(0, 220)
+  }
+
+  const run = async (step: string, fn: () => Promise<void>) => {
     setBusy(true); setError('')
     try { await fn() } catch (e) {
+      console.error('[passkey]', step, e)
       const msg = e instanceof Error ? e.message : String(e)
       const kind = passkeyErrorKind(e)
+      const why = e instanceof AuthError ? '' : ` (${detail(e, step)})`
       if (e instanceof AuthError) setError(e.message)
-      else if (kind === 'cancelled') setError('The passkey prompt was cancelled. Try again.')
-      else if (kind === 'domain') setError('This site is not allowed to make passkeys yet: set the Passkey Domain in Circle Console to nanarc.xyz.')
-      else if (kind === 'exists') setError('This device already has a passkey for Nαn. Tap "Continue with passkey" to sign in.')
-      else setError(explainPasskeyError(msg).slice(0, 320) || 'Passkey did not work. Please try again.')
+      else if (kind === 'cancelled') setError(`The passkey prompt was cancelled. Try again.${why}`)
+      else if (kind === 'domain') setError(`This site is not allowed to make passkeys yet: set the Passkey Domain in Circle Console to nanarc.xyz.${why}`)
+      else if (kind === 'exists') setError(`This device already has a passkey for Nαn. Tap "Continue with passkey" to sign in.${why}`)
+      else setError(`${explainPasskeyError(msg).slice(0, 320) || 'Passkey did not work. Please try again.'}${why}`)
     } finally { setBusy(false) }
   }
 
@@ -53,14 +63,15 @@ export function PasskeyAccountLogin({ onBack }: Props) {
     return clientKey
   }
 
-  const signIn = () => run(async () => {
+  const signIn = () => run('sign-in', async () => {
     const key = keyOrThrow()
     let address: string
     try { address = await loginWithPasskey({ clientKey: key }) } catch (e) {
       // Browsers report "no passkey here" and "you closed the prompt" with the same error, so both lead to the create option.
       if (passkeyErrorKind(e) === 'domain') throw e
       setCanCreate(true)
-      setError(passkeyErrorKind(e) === 'cancelled' ? 'No passkey was chosen. Try again, or create a new passkey account.' : 'No passkey found on this device.')
+      console.error('[passkey] choose', e)
+      setError(`${passkeyErrorKind(e) === 'cancelled' ? 'No passkey was chosen. Try again, or create a new passkey account.' : 'No passkey found on this device.'} (${detail(e, 'choose')})`)
       return
     }
     try {
@@ -73,7 +84,7 @@ export function PasskeyAccountLogin({ onBack }: Props) {
     }
   })
 
-  const create = () => run(async () => {
+  const create = () => run('create', async () => {
     const key = keyOrThrow()
     const address = await createPasskey({ clientKey: key, username: `nan-${new Date().toISOString().slice(0, 10)}-${Math.random().toString(36).slice(2, 6)}` })
     const proof = await signWithNonce('passkey', address, message => signWithPasskeyWallet({ clientKey: key, message }))
