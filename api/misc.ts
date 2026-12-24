@@ -348,7 +348,8 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
     const load = async (k: string): Promise<Entry | null> => {
       const raw = await redis.get<Entry | string>(`ref:${k}`)
       if (!raw) return null
-      return (typeof raw === 'string' ? JSON.parse(raw) : raw) as Entry
+      // A saved entry that cannot be read counts as no entry, so one bad record never takes the whole Rewards screen down.
+      try { return (typeof raw === 'string' ? JSON.parse(raw) : raw) as Entry } catch { return null }
     }
     // Every referral and reward action is about the signed-in person's own wallet: the wallet named in the request must be on their account.
     const refCaller = await getCaller(redis, req)
@@ -497,8 +498,13 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
         const handle = keyOf(req.query.handle).replace(/^@/, '')
         if (!wallet) return res.status(403).json({ success: false, error: 'That wallet is not on your account.' })
         const b = await balanceFor(wallet, handle, false)
-        const ids = (await redis.lrange<string>(`rewards:claims:${wallet}`, 0, 9)) ?? []
-        const claims = (await Promise.all(ids.map(async id => { const c = await redis.get<Claim | string>(`rewards:claim:${id}`); return c ? (typeof c === 'string' ? JSON.parse(c) : c) as Claim : null }))).filter((c): c is Claim => !!c)
+        // The payout history is a nice-to-have: if it cannot be read, the balance still shows.
+        const claims = await (async () => {
+          try {
+            const ids = (await redis.lrange<string>(`rewards:claims:${wallet}`, 0, 9)) ?? []
+            return (await Promise.all(ids.map(async id => { try { const c = await redis.get<Claim | string>(`rewards:claim:${id}`); return c ? (typeof c === 'string' ? JSON.parse(c) : c) as Claim : null } catch { return null } }))).filter((c): c is Claim => !!c)
+          } catch { return [] as Claim[] }
+        })()
         return res.json({
           success: true,
           claimable: b.available.toFixed(2),          // available to request a payout for
@@ -531,7 +537,7 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
       await redis.set(`rewards:requested:${wallet}`, String(b.requested + claim.amount))
       return res.json({ success: true, id, amount: claim.amount.toFixed(2), status: 'pending', nextPayout: nextPayoutISO() })
     } catch (e) {
-      console.error('[misc/referral]', e)
+      console.error(`[misc/${route}] ${e instanceof Error ? e.name + ': ' + e.message.slice(0, 200) : 'failed'}`)
       return res.status(500).json({ success: false, error: 'Rewards are temporarily unavailable' })
     }
   }

@@ -161,9 +161,11 @@ export function HomePage() {
   // Personal: the wallet's on-chain balance. Business: the business account's own USDC. Never both.
   // Business: the wallet's USDC and EURC plus whatever the bank side holds. EURC is valued in dollars at today's rate.
   const bizWalletUsd = bizWallet ? bw.usdc + (eurPerUsd ? bw.eurc / eurPerUsd : bw.eurc) : 0
-  const walletUsdNum = isBiz ? (prox.balanceUsd ?? 0) + bizWalletUsd : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
+  // USDC held on the bank side is the person's own money, so the Unified balance counts it in both workspaces (it was left out of the personal one).
+  const heldOnBankUsd = Math.max(0, prox.balanceUsd ?? 0)
+  const walletUsdNum = isBiz ? heldOnBankUsd + bizWalletUsd : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, '')) + heldOnBankUsd
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
-  const displayTotal = bankUsd > 0 || isBiz ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
+  const displayTotal = bankUsd > 0 || heldOnBankUsd > 0 || isBiz ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
   // Where USDC held on the bank side goes back to: the person's own wallet (business: the business wallet, when it exists).
   const heldDestination = isBiz ? (bizWallet?.address ?? '') : proxAddress
   const homeLoading = isBiz ? prox.balanceUsd === null && !prox.balanceFailed : portfolio.isLoading
