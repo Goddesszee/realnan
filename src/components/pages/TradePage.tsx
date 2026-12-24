@@ -168,9 +168,9 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   const { address: wagmiAddress } = useAccount()
   const auth = useAppStore(s => s.auth)
   const isPasskeyUser = !wagmiAddress && !!auth?.isPasskeyUser
-  const isCircleUser  = !wagmiAddress && !!auth?.circleWalletAddress && !isPasskeyUser
-  // Email/passkey users can only swap — bridge requires a browser wallet
-  const bridgeAvailable = !isCircleUser && !isPasskeyUser
+  // Browser-wallet and email/Google users can bridge. A passkey wallet cannot yet: USDC bridged out of Arc would land at an
+  // address the app has no way to sign for on the other chain.
+  const bridgeAvailable = !isPasskeyUser
   // Business exchanges only through the business wallet, and only swaps: bridging and converting use the personal wallet.
   const { business, wallet: bizWallet, bw } = useBusinessMode()
   const setActiveView = useAppStore(s => s.setActiveView)

@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { ArrowRight, ArrowLeftRight, CheckCircle2, ExternalLink, Loader2, AlertCircle, Info, RefreshCw } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
-import { executeWithGuard } from '../../lib/circle-execute'
+import { executeWithGuard, primeCircleSdk } from '../../lib/circle-execute'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -107,6 +107,7 @@ export function AgentBridgeTab({ C }: Props) {
     let sdk: InstanceType<typeof W3SSdk>
     try {
       sdk = new W3SSdk({ appSettings: { appId } })
+      await primeCircleSdk(sdk)
       if (agentWallet.encryptionKey) sdk.setAuthentication({ userToken, encryptionKey: agentWallet.encryptionKey })
     } catch {
       setErrMsg('Circle SDK not available. Ensure VITE_CIRCLE_APP_ID is set.')

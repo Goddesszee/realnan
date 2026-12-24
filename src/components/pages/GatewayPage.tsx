@@ -1,3 +1,4 @@
+import { isGenericInternalRpcError } from '../CirclePasskeyLogin'
 import React, { useState, useEffect } from 'react'
 import { ArrowLeft, RefreshCw, ArrowDownToLine, ArrowLeftRight, ExternalLink, Check, AlertCircle, Copy, ChevronDown } from 'lucide-react'
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useReadContract } from 'wagmi'
@@ -665,12 +666,7 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
           paymaster: true,
         })
       } catch (paymasterErr: unknown) {
-        const isInternal = (e: unknown) => {
-          const err = e as { code?: number; name?: string; shortMessage?: string; message?: string } | undefined
-          return err?.code === -32603 || err?.name === 'InternalRpcError'
-            || /internal error/i.test(err?.shortMessage ?? err?.message ?? '')
-        }
-        if (!isInternal(paymasterErr)) throw paymasterErr
+        if (!isGenericInternalRpcError(paymasterErr)) throw paymasterErr
         // Retry without paymaster sponsorship
         userOpHash = await bundlerClient.sendUserOperation({
           account,

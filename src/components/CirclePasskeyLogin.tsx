@@ -398,11 +398,17 @@ export async function sendFromPasskeyWallet({
   return receipt.transactionHash
 }
 
-function isGenericInternalRpcError(e: unknown): boolean {
-  const err = e as { code?: number; name?: string; shortMessage?: string; message?: string } | undefined
-  return err?.code === -32603
-    || err?.name === 'InternalRpcError'
-    || /internal error/i.test(err?.shortMessage ?? err?.message ?? '')
+/**
+ * True when Circle's bundler or paymaster refused a SPONSORED operation in a way that says nothing about the payment itself:
+ * a generic internal error (-32603), or "JSON is not a valid request object" (-32600), which is what the paymaster answers when
+ * no gas sponsorship policy covers the request. The same operation can then be sent unsponsored, paying its gas in USDC.
+ */
+export function isGenericInternalRpcError(e: unknown): boolean {
+  const err = e as { code?: number; name?: string; shortMessage?: string; details?: string; message?: string } | undefined
+  const text = [err?.shortMessage, err?.details, err?.message].filter(Boolean).join(' ')
+  return err?.code === -32603 || err?.code === -32600
+    || err?.name === 'InternalRpcError' || err?.name === 'InvalidRequestRpcError'
+    || /internal error|not a valid request object|invalid request/i.test(text)
 }
 
 /** Turn viem / bundler errors into a message a person can act on. */
@@ -412,7 +418,7 @@ export function describePasskeyError(e: unknown): string {
   if (/NotAllowedError|cancel/i.test(raw)) return 'Passkey prompt was cancelled.'
   if (/insufficient|exceeds balance|AA21|AA31/i.test(raw)) return 'Not enough USDC in your passkey wallet to cover the amount plus network fee.'
   if (/AA23|AA24|signature/i.test(raw)) return 'Passkey signature was rejected. Sign out, sign in with your passkey again, then retry.'
-  if (/internal error/i.test(raw)) return 'Circle\'s network service returned an internal error. Please retry in a moment.'
+  if (/internal error|not a valid request object|invalid request/i.test(raw)) return 'Circle\'s network service could not process this payment. Please retry in a moment. If it keeps failing, make sure your wallet holds a little extra USDC to cover the network fee.'
   return err?.shortMessage ?? err?.message ?? 'Passkey transaction failed'
 }
 

@@ -31,7 +31,7 @@ import { ConnectKitButton } from 'connectkit'
 import { safeJson } from '../../lib/safe-json'
 import { bridgeCustomFee, feeCollectionActive } from '../../lib/fee-config'
 import { useAppStore } from '../../store/appStore'
-import { executeWithGuard } from '../../lib/circle-execute'
+import { executeWithGuard, primeCircleSdk } from '../../lib/circle-execute'
 import { getPasskeyAdapter } from '../CirclePasskeyLogin'
 import { bridgeFee, BRIDGE_FEE_BPS, bpsToPercent } from '../../lib/fees'
 import { getClientKey, ensureCircleCreds, SESSION_EXPIRED_MSG } from '../../lib/circle-session'
@@ -151,6 +151,7 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
       if (!resp.ok || !data.challengeId) throw new Error(data.error ?? 'Could not create transfer')
 
       const sdk = new W3SSdk({ appSettings: { appId } })
+      await primeCircleSdk(sdk)
       sdk.setAuthentication({ userToken, encryptionKey })
       await new Promise<void>((resolve, reject) => {
         executeWithGuard(sdk, data.challengeId!, (err) => { if (err) { reject(new Error(err instanceof Error ? err.message : 'PIN failed')) } else { resolve() } })
@@ -885,6 +886,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             const cd = await safeJson<{ challengeId?: string; error?: string }>(cr)
             if (!cr.ok || cd.error || !cd.challengeId) throw new Error(cd.error ?? 'Could not start wallet creation')
             const sdk0 = new W3SSdk({ appSettings: { appId: (import.meta.env.VITE_CIRCLE_APP_ID as string | undefined) ?? '' } })
+            await primeCircleSdk(sdk0)
             sdk0.setAuthentication({ userToken: tok, encryptionKey: creds.encryptionKey })
             await new Promise<void>((resolve, reject) => {
               executeWithGuard(sdk0, cd.challengeId!, (err) => { if (err) { reject(new Error(err instanceof Error ? err.message : 'PIN approval failed')) } else { resolve() } })
@@ -931,6 +933,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             const cd = await safeJson<{ challengeId?: string; error?: string }>(cr)
             if (!cr.ok || cd.error || !cd.challengeId) throw new Error(cd.error ?? 'Could not start wallet creation')
             const sdkD = new W3SSdk({ appSettings: { appId: (import.meta.env.VITE_CIRCLE_APP_ID as string | undefined) ?? '' } })
+            await primeCircleSdk(sdkD)
             sdkD.setAuthentication({ userToken: tok, encryptionKey: creds.encryptionKey })
             await new Promise<void>((resolve, reject) => {
               executeWithGuard(sdkD, cd.challengeId!, (err) => { if (err) { reject(new Error(err instanceof Error ? err.message : 'PIN approval failed')) } else { resolve() } })
@@ -958,6 +961,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
 
         const appId = (import.meta.env.VITE_CIRCLE_APP_ID as string | undefined) ?? ''
         const sdk = new W3SSdk({ appSettings: { appId } })
+        await primeCircleSdk(sdk)
         sdk.setAuthentication({ userToken: creds.userToken ?? authState.userToken, encryptionKey: creds.encryptionKey })
 
         updateStep('approve', { status: 'active' })
@@ -1281,9 +1285,10 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   }
 
   // ── Main bridge UI ────────────────────────────────────────────────────────
-  // ── Wagmi-only gate ───────────────────────────────────────────────────────
-  // Bridge requires a browser wallet for now. Email/passkey users see a prompt.
-  if (isCircleUser || isPasskeyUser) {
+  // ── Passkey gate ──────────────────────────────────────────────────────────
+  // Browser wallets and email/Google wallets can bridge. A passkey wallet cannot yet: bridged USDC would arrive at an address
+  // this app cannot sign for on the destination chain, so passkey users are pointed to a browser wallet instead.
+  if (isPasskeyUser) {
     return (
       <div style={{ fontFamily: F, padding: inCard ? '0 0 2px' : '0 16px 80px' }}>
         {!inCard && (
@@ -1298,11 +1303,11 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         }}>
           <div style={{ fontSize: 32 }}>🌉</div>
           <div style={{ fontSize: 15, fontWeight: 600, color: c.text, letterSpacing: '-0.02em' }}>
-            Connect a browser wallet to bridge
+            Bridging is not available for passkey wallets yet
           </div>
           <div style={{ fontSize: 13, color: c.t2, lineHeight: 1.6, maxWidth: 280 }}>
-            Bridging is currently available for browser wallets (MetaMask, Coinbase Wallet, etc.).
-            Connect one using the button below.
+            To keep your money safe, passkey wallets cannot bridge out of Arc yet. You can still send and swap on Arc.
+            To bridge now, connect a browser wallet (MetaMask, Coinbase Wallet, etc.) below.
           </div>
           <ConnectKitButton />
         </div>

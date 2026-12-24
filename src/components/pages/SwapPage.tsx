@@ -12,7 +12,7 @@ import { ArrowUpDown, ChevronDown, Settings, CheckCircle, ExternalLink, RefreshC
 import { safeJson } from '../../lib/safe-json'
 import { confirmWithRetry } from '../../lib/poll-confirm'
 import { useAppStore } from '../../store/appStore'
-import { executeWithGuard } from '../../lib/circle-execute'
+import { executeWithGuard, primeCircleSdk } from '../../lib/circle-execute'
 import { getPasskeyAdapter } from '../CirclePasskeyLogin'
 import { swapFee, SWAP_FEE_BPS, bpsToPercent } from '../../lib/fees'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
@@ -402,6 +402,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       // Step 2 — open Circle PIN popup.
       const appId: string = (import.meta.env.VITE_CIRCLE_APP_ID as string | undefined) ?? ''
       const sdk = new W3SSdk({ appSettings: { appId } })
+      await primeCircleSdk(sdk)
       if (auth.encryptionKey) {
         sdk.setAuthentication({ userToken: auth.userToken, encryptionKey: auth.encryptionKey })
       } else {

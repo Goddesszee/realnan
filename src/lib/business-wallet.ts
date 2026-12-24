@@ -9,7 +9,7 @@
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useAppStore } from '../store/appStore'
 import { fetchBizSession, getSession } from './auth-client'
-import { executeWithGuard } from './circle-execute'
+import { executeWithGuard, primeCircleSdk } from './circle-execute'
 import { ensureCircleCreds, SESSION_EXPIRED_MSG } from './circle-session'
 import { safeJson } from './safe-json'
 
@@ -91,6 +91,7 @@ export async function createBusinessWallet(): Promise<BusinessWallet> {
   const appId = (import.meta.env.VITE_CIRCLE_APP_ID as string | undefined) ?? ''
   if (!appId) throw new Error('VITE_CIRCLE_APP_ID is not set')
   const sdk = new W3SSdk({ appSettings: { appId } })
+  await primeCircleSdk(sdk)
   sdk.setAuthentication({ userToken: creds.userToken, encryptionKey: creds.encryptionKey })
   await new Promise<void>((resolve, reject) => {
     executeWithGuard(sdk, data.challengeId as string, (err) => { if (err) reject(new Error(err instanceof Error ? err.message : 'PIN approval failed')); else resolve() })

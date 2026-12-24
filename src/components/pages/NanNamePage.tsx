@@ -8,6 +8,7 @@
  * Prices (6-decimal USDC): 1yr = 2 USDC, 2yr = 3 USDC, 5yr = 8 USDC
  * Name rules: 2-32 chars, lowercase letters + digits + hyphens only.
  */
+import { isGenericInternalRpcError } from '../CirclePasskeyLogin'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import {
   AtSign, CheckCircle2, AlertCircle, ArrowLeft,
@@ -445,9 +446,7 @@ export function NanNamePage() {
       try {
         op1Hash = await bundler.sendUserOperation({ account, calls: calls1, paymaster: true })
       } catch (e1: unknown) {
-        const e = e1 as { code?: number; name?: string; shortMessage?: string; message?: string } | undefined
-        const internal = e?.code === -32603 || e?.name === 'InternalRpcError' || /internal error/i.test(e?.shortMessage ?? e?.message ?? '')
-        if (!internal) throw e1
+        if (!isGenericInternalRpcError(e1)) throw e1
         op1Hash = await bundler.sendUserOperation({ account, calls: calls1 })
       }
       await bundler.waitForUserOperationReceipt({ hash: op1Hash })
@@ -464,9 +463,7 @@ export function NanNamePage() {
       try {
         op2Hash = await bundler.sendUserOperation({ account, calls: calls2, paymaster: true })
       } catch (e2: unknown) {
-        const e = e2 as { code?: number; name?: string; shortMessage?: string; message?: string } | undefined
-        const internal = e?.code === -32603 || e?.name === 'InternalRpcError' || /internal error/i.test(e?.shortMessage ?? e?.message ?? '')
-        if (!internal) throw e2
+        if (!isGenericInternalRpcError(e2)) throw e2
         op2Hash = await bundler.sendUserOperation({ account, calls: calls2 })
       }
       const op2Receipt = await bundler.waitForUserOperationReceipt({ hash: op2Hash })

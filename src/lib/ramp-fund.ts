@@ -12,7 +12,7 @@ import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { createWalletClient, custom, defineChain, erc20Abi, type EIP1193Provider } from 'viem'
 import { sendFromPasskeyWallet } from '../components/CirclePasskeyLogin'
 import { useAppStore } from '../store/appStore'
-import { executeWithGuard } from './circle-execute'
+import { executeWithGuard, primeCircleSdk } from './circle-execute'
 import { getClientKey } from './circle-session'
 import type { WagmiEnv } from './agent-exec'
 
@@ -57,6 +57,7 @@ function isBurnAddress(a: string): boolean {
 
 async function pin(challengeId: string, userToken: string, encryptionKey: string): Promise<void> {
   const sdk = new W3SSdk({ appSettings: { appId: (import.meta.env.VITE_CIRCLE_APP_ID as string | undefined) ?? '' } })
+  await primeCircleSdk(sdk)
   sdk.setAuthentication({ userToken, encryptionKey })
   await new Promise<void>((resolve, reject) => {
     executeWithGuard(sdk, challengeId, (err) => { if (err) reject(new Error(err instanceof Error ? err.message : 'PIN approval failed')); else resolve() })

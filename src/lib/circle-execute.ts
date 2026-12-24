@@ -65,3 +65,13 @@ export function executeWithGuard<S extends ExecSdk>(
     },
   )
 }
+
+/**
+ * Circle's web SDK needs `getDeviceId()` called once right after it is created: it opens the iframe session that `execute` uses, and
+ * without it an approval can fail silently. A slow or failing answer must never block a payment, so this gives up after a few seconds.
+ */
+export async function primeCircleSdk(sdk: { getDeviceId: () => Promise<string> }, timeoutMs = 4000): Promise<void> {
+  try {
+    await Promise.race([sdk.getDeviceId(), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))])
+  } catch { /* optional: carry on and let execute report any real problem */ }
+}

@@ -18,7 +18,7 @@ import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import type { EIP1193Provider } from 'viem'
 import { getPasskeyAdapter } from '../components/CirclePasskeyLogin'
 import { useAppStore } from '../store/appStore'
-import { executeWithGuard } from './circle-execute'
+import { executeWithGuard, primeCircleSdk } from './circle-execute'
 import { ensureCircleCreds, getChallengeTransactionId, SESSION_EXPIRED_MSG, getClientKey } from './circle-session'
 
 const ARC_CHAIN_ID = 5042
@@ -86,6 +86,7 @@ async function executeCircleChallenge(challengeId: string, userToken: string, _e
   const creds = await ensureCircleCreds()
   if (!creds.encryptionKey) throw new Error(SESSION_EXPIRED_MSG)
   const sdk = new W3SSdk({ appSettings: { appId } })
+  await primeCircleSdk(sdk)
   sdk.setAuthentication({ userToken: creds.userToken ?? userToken, encryptionKey: creds.encryptionKey })
   return new Promise<string>((resolve, reject) => {
     executeWithGuard(sdk, challengeId, (err, result) => {
