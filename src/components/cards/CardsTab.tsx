@@ -1,4 +1,5 @@
 /** Virtual card tab: the card, its number, the action buttons, and the card wallet. */
+import { BrandLockup } from '../BrandLockup'
 import { useCallback, useEffect, useRef, useState, type ElementType } from 'react'
 import { ArrowLeftRight, Copy, CreditCard, EyeOff, Plus, ReceiptText, Settings2, Snowflake, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
@@ -259,6 +260,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         </div>
       ) : recent.length === 0 ? (
         <div style={{ padding: '24px 16px', borderRadius: 22, background: 'var(--nan-surface)', textAlign: 'center' }}>
+          <div style={{ marginBottom: 14 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={38} /></div>
           <div style={{ fontSize: 14.5, fontWeight: 500, color: TEXT }}>No card payments yet</div>
           <div style={{ fontSize: 13, color: T3, marginTop: 3 }}>Your purchases will show up here.</div>
         </div>

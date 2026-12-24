@@ -1,4 +1,4 @@
-/** The virtual card: flat dashboard blue, the Nαn logo with its tagline, a gold chip opposite it, the last four digits, the cardholder and the card network. */
+/** The virtual card: flat brand blue, the big Nαn logo with its tagline, a gold chip under it, the masked number ending in the last four digits, and the cardholder. */
 import { Snowflake } from 'lucide-react'
 import { NanMark } from '../NanMark'
 
@@ -19,61 +19,60 @@ export interface CardFace { number?: string; expiry?: string; cvv?: string }
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 /**
- * The virtual card. It shows the balance and the last four digits. The full number, expiry and CVV are drawn on the face only
+ * The virtual card. It shows the last four digits and the cardholder. The full number, expiry and CVV are drawn on the face only
  * while `reveal` is set, which the Cards page does after the person enters their PIN.
+ * Everything is sized in `cqw` (1% of the card width) so the card keeps its proportions at any size.
  */
 export function CardVisual({ single, frozen, last4, reveal, holder }: { single?: boolean; frozen?: boolean; /** Kept for callers; the card looks the same either way. */ muted?: boolean; /** The cardholder, printed bottom left. */ holder?: string; last4?: string; reveal?: CardFace | null }) {
   const spaced = reveal?.number ? reveal.number.replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim() : ''
   const SANS = "'DM Sans', -apple-system, sans-serif"
+  const left = '6.6cqw'
   return (
-    <div style={{
-      position: 'relative', overflow: 'hidden', width: '100%', aspectRatio: '1.586', borderRadius: 24, boxSizing: 'border-box', color: '#fff',
-      background: '#1259F5', containerType: 'inline-size',
-      boxShadow: '0 10px 24px rgba(18,89,245,0.22)', fontFamily: SANS,
-    }}>
-      {/* the logo and its tagline, top left */}
-      <div style={{ position: 'absolute', left: '7%', top: '8%', width: '34%' }}>
-        <NanMark height={0} color="#fff" style={{ width: '100%', height: 'auto' }} />
-        <div style={{ marginTop: '9%', fontSize: 'clamp(8px, 3.5cqw, 13px)', fontWeight: 500, letterSpacing: '0.03em', color: 'rgba(255,255,255,0.92)', whiteSpace: 'nowrap' }}>Borderless payment</div>
-      </div>
+    <div style={{ width: '100%', containerType: 'inline-size' }}>
+      <div style={{
+        position: 'relative', overflow: 'hidden', width: '100%', aspectRatio: '1.586', borderRadius: '5.5cqw', boxSizing: 'border-box', color: '#fff',
+        background: '#1259F5', boxShadow: '0 10px 24px rgba(18,89,245,0.22)', fontFamily: SANS,
+      }}>
+        {/* the logo, big, top left */}
+        <NanMark height={0} color="#fff" style={{ position: 'absolute', left: '7.8cqw', top: '6.1cqw', width: '26.4cqw', height: 'auto' }} />
+        {/* the tagline under the logo */}
+        <div style={{ position: 'absolute', left: '7.2cqw', top: '25.3cqw', transform: 'translateY(-50%)', fontSize: '3.1cqw', fontWeight: 500, letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>Borderless payment</div>
 
-      {/* the gold chip, top right, opposite the logo */}
-      <div aria-hidden style={{ position: 'absolute', right: '7%', top: '9%', width: '15%', aspectRatio: '42 / 32', borderRadius: '16%', background: 'linear-gradient(135deg, #D8AE45 0%, #F8DA85 38%, #F3D27A 62%, #CFA03A 100%)', boxShadow: '0 2px 6px rgba(0,0,0,0.22), inset 0 0 0 1px rgba(110,76,8,0.30)', overflow: 'hidden' }}>
-        <svg viewBox="0 0 42 32" width="100%" height="100%" style={{ display: 'block' }} preserveAspectRatio="none">
-          <g stroke="rgba(110,76,8,0.62)" strokeWidth="1.1" fill="none"><path d="M0 11 H13 M29 11 H42 M0 21 H13 M29 21 H42 M21 0 V9 M21 23 V32" /><rect x="13" y="9" width="16" height="14" rx="4" /></g>
-        </svg>
-      </div>
-      {single && <div style={{ position: 'absolute', right: '7%', top: 'calc(9% + 15% * 32 / 42 + 8px)', fontSize: 10.5, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.88)' }}>Single use</div>}
-
-      {reveal ? (
-        <div style={{ position: 'absolute', left: '7%', right: '7%', top: '54%' }}>
-          <div style={{ fontFamily: MONO, fontSize: 'clamp(16px, 5.4vw, 21px)', fontWeight: 600, letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>{spaced || '•••• •••• •••• ••••'}</div>
-          <div style={{ display: 'flex', gap: 26, marginTop: 8, fontFamily: MONO, fontSize: 14 }}>
-            <span><span style={{ fontFamily: SANS, fontSize: 9, letterSpacing: '0.1em', opacity: 0.7, marginRight: 6 }}>EXP</span>{reveal.expiry || '--/--'}</span>
-            <span><span style={{ fontFamily: SANS, fontSize: 9, letterSpacing: '0.1em', opacity: 0.7, marginRight: 6 }}>CVV</span>{reveal.cvv || '---'}</span>
-          </div>
+        {/* the gold chip, left, under the tagline */}
+        <div aria-hidden style={{ position: 'absolute', left, top: '29.2cqw', width: '13.5cqw', height: '10.3cqw', borderRadius: '2.1cqw', background: 'linear-gradient(135deg, #D8AE45 0%, #F8DA85 38%, #F3D27A 62%, #CFA03A 100%)', overflow: 'hidden' }}>
+          <svg viewBox="0 0 42 32" width="100%" height="100%" style={{ display: 'block' }} preserveAspectRatio="none">
+            <g stroke="rgba(110,76,8,0.75)" strokeWidth="1.1" fill="none"><path d="M0 11 H13 M29 11 H42 M0 21 H13 M29 21 H42 M21 0 V9 M21 23 V32" /><rect x="13" y="9" width="16" height="14" rx="4" /></g>
+          </svg>
         </div>
-      ) : (
-        <>
-          {/* •••• •••• •••• 5764 */}
-          <div style={{ position: 'absolute', left: '7%', bottom: holder ? '23%' : '11%', display: 'flex', alignItems: 'center', gap: '5cqw', fontSize: 'clamp(15px, 6.4cqw, 24px)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+        {single && <div style={{ position: 'absolute', right: '6.6cqw', top: '7cqw', fontSize: '2.6cqw', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.9)' }}>Single use</div>}
+
+        {reveal ? (
+          <>
+            <div style={{ position: 'absolute', left, right: '6.6cqw', top: '47cqw', transform: 'translateY(-50%)', fontFamily: MONO, fontSize: '4.4cqw', fontWeight: 600, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>{spaced || '•••• •••• •••• ••••'}</div>
+            <div style={{ position: 'absolute', left, top: '52cqw', transform: 'translateY(-50%)', display: 'flex', gap: '5cqw', fontFamily: MONO, fontSize: '2.8cqw' }}>
+              <span><span style={{ fontFamily: SANS, fontSize: '2cqw', letterSpacing: '0.1em', opacity: 0.7, marginRight: '1cqw' }}>EXP</span>{reveal.expiry || '--/--'}</span>
+              <span><span style={{ fontFamily: SANS, fontSize: '2cqw', letterSpacing: '0.1em', opacity: 0.7, marginRight: '1cqw' }}>CVV</span>{reveal.cvv || '---'}</span>
+            </div>
+          </>
+        ) : (
+          /* •••• •••• •••• 5764 */
+          <div style={{ position: 'absolute', left, top: '48cqw', transform: 'translateY(-50%)', display: 'flex', alignItems: 'center', gap: '4.4cqw', fontSize: '5.4cqw', fontWeight: 500, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
             {[0, 1, 2].map(i => (
-              <span key={i} aria-hidden style={{ display: 'inline-flex', gap: '1.1cqw' }}>
-                {[0, 1, 2, 3].map(j => <span key={j} style={{ width: '1.9cqw', height: '1.9cqw', minWidth: 4, minHeight: 4, borderRadius: '50%', background: '#fff' }} />)}
+              <span key={i} aria-hidden style={{ display: 'inline-flex', gap: '0.6cqw' }}>
+                {[0, 1, 2, 3].map(j => <span key={j} style={{ width: '1.4cqw', height: '1.4cqw', borderRadius: '50%', background: '#fff' }} />)}
               </span>
             ))}
-            <span aria-label={`Card ending ${last4 ?? ''}`} style={{ letterSpacing: '0.04em' }}>{last4 ?? '••••'}</span>
+            <span aria-label={`Card ending ${last4 ?? ''}`}>{last4 ?? '••••'}</span>
           </div>
-        </>
-      )}
+        )}
 
-      {holder && <div style={{ position: 'absolute', left: '7%', bottom: '9%', right: '30%', fontSize: 'clamp(10px, 4cqw, 15px)', fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{holder}</div>}
-      <div style={{ position: 'absolute', right: '6%', bottom: '8%' }}><Mastercard /></div>
-      {frozen && (
-        <div style={{ position: 'absolute', inset: 0, background: 'rgba(6,24,74,0.62)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontWeight: 600, fontSize: 16 }}>
-          <Snowflake size={20} color="#fff" /> Frozen
-        </div>
-      )}
+        {holder && <div style={{ position: 'absolute', left, right: '6.6cqw', top: '56.4cqw', transform: 'translateY(-50%)', fontSize: '3.4cqw', fontWeight: 500, letterSpacing: '0.02em', textTransform: 'uppercase', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{holder}</div>}
+        {frozen && (
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(6,24,74,0.62)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontWeight: 600, fontSize: 16 }}>
+            <Snowflake size={20} color="#fff" /> Frozen
+          </div>
+        )}
+      </div>
     </div>
   )
 }

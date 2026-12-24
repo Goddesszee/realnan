@@ -1,3 +1,4 @@
+import { BrandLockup } from '../BrandLockup'
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bot, ChevronRight, ExternalLink, Repeat2, ShoppingBag,
@@ -135,17 +136,9 @@ function Row({ item, C, open, onToggle, divider }: { item: ActivityItem; C: NanT
 
 function EmptyState({ C, filter }: { C: NanTheme; filter: Filter }) {
   const base = filter === 'all'
-  const disc = (Icon: typeof ArrowUpRight, fg: string, bg: string, offset: number) => (
-    <span style={{ width: 44, height: 44, borderRadius: 22, background: bg, color: fg, border: `3px solid ${C.bg}`, marginLeft: offset, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <Icon size={18} />
-    </span>
-  )
   return (
     <div style={{ textAlign: 'center', padding: '28px 8px 8px' }}>
-      <div style={{ display: 'inline-flex', marginBottom: 14 }}>
-        {disc(ArrowUpRight, C.text, C.surf2, 0)}
-        {disc(ArrowDownLeft, C.green, 'rgba(34,197,94,0.14)', -12)}
-      </div>
+      <div style={{ marginBottom: 16 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={38} /></div>
       <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 4 }}>
         {base ? 'No transactions yet' : `No ${FILTERS.find(f => f.key === filter)?.label.toLowerCase()} transactions`}
       </div>

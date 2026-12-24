@@ -1,3 +1,4 @@
+import { BrandLockup } from '../BrandLockup'
 import type { ReactNode } from 'react'
 import { Check, Loader2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
@@ -35,10 +36,10 @@ export function Spin({ size = 16 }: { size?: number }) {
 }
 
 /** A friendly empty state with an icon disc, a title, a short line and an optional action. */
-export function EmptyState({ C, icon, title, body, action }: { C: NanTheme; icon: ReactNode; title: string; body: string; action?: ReactNode }) {
+export function EmptyState({ C, title, body, action }: { C: NanTheme; /** Kept for callers; empty pages show the Nαn logo instead. */ icon?: ReactNode; title: string; body: string; action?: ReactNode }) {
   return (
     <div style={{ textAlign: 'center', padding: '32px 20px', fontFamily: F }}>
-      <span aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 14px', background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</span>
+      <div style={{ marginBottom: 18 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={38} /></div>
       <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>{title}</div>
       <div style={{ fontSize: 13.5, color: C.t2, lineHeight: 1.55, maxWidth: 300, margin: '0 auto' }}>{body}</div>
       {action && <div style={{ marginTop: 16 }}>{action}</div>}

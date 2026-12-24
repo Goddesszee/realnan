@@ -1,8 +1,9 @@
+import { BrandLockup } from '../BrandLockup'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Copy, ArrowUpRight, ArrowDownLeft, Check, ExternalLink,
-  AlertCircle, X, ChevronRight, Wallet, Share2, Activity, Download,
+  AlertCircle, X, ChevronRight, Wallet, Share2, Download,
   AtSign, CheckCircle2, ScanLine,
 } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
@@ -456,9 +457,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
         </div>
         {activity.length === 0 ? (
           <div style={{ padding: '24px 16px', textAlign: 'center' }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--nan-surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
-              <Activity size={16} color="var(--nan-text3)" />
-            </div>
+            <div style={{ marginBottom: 14 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={38} /></div>
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 3 }}>No transactions yet</div>
             <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>Send or receive USDC to get started</div>
           </div>
