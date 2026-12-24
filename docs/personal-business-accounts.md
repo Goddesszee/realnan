@@ -97,3 +97,11 @@ If any answer is no, the recommended model still holds but the business flow nar
 - Statements and the Activity page show only the open account: in business, the business account's own records (`useBusinessActivity`); the agent wallet, personal schedules and the personal wallet's activity are left out.
 - The daily bank-payout allowance is counted separately for the business account.
 - Still shared on purpose: the card fee and the buy-USDC fee are paid on chain from the personal NAN wallet; the account's sign-in and device token (one unlock opens both); the Nαn name (personal only).
+
+## Update (24 Dec 2026): business USDC and EURC wallet
+- For people signed in with a Circle account (email or Google), the business account gets its own Circle wallet on Arc (EOA, made with the reference `nan-business`), approved with the person's own PIN. Nαn holds no key. It is created from Home > Accounts > Stablecoins ("Create your business wallet").
+- That wallet holds the business's USDC and EURC. Transfers, payroll and recurring payments in business are sent from it. Invoices and "Receive crypto" pay into it. Home's business balance is the wallet plus the Proxim side.
+- Proxim keeps only the fiat side for business: bank accounts, cards, payouts. "Move money" has a "Wallet and bank side" section to move USDC between them (wallet to bank side is an on-chain transfer, bank side to wallet uses the business PIN).
+- Browser-wallet and passkey sign-ins have no Circle user, so they keep the Proxim-held business balance exactly as before.
+- Not yet covered: the business wallet's own transaction history on Home, and the card and buy-USDC fees (still paid from the personal wallet).
+- Untested against live Circle in the sandbox (no keys): wallet creation, listing by reference, and PIN-approved transfers need a testnet run before mainnet.

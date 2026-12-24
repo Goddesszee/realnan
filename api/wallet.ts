@@ -32,6 +32,7 @@ import { circleKeyInfo, requireCircleKey } from './_circle-key.js'
 import { AppKit } from '@circle-fin/app-kit'
 import { clientIp, rateLimit, sameOrigin } from './_auth-core.js'
 import { bridgeFeeConfig, swapFeeConfig } from './_fee-config.js'
+import { BUSINESS_WALLET_NAME, BUSINESS_WALLET_REF, findBusinessWallet, type WalletRow } from './_business-wallet.js'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -232,6 +233,45 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
       return res.json({ challengeId: response.data?.challengeId })
     } catch (e) {
       return err(res, 500, e instanceof Error ? e.message : 'Could not create wallet')
+    }
+  }
+
+  // ── business wallet: the business account's own USDC and EURC wallet on Arc ──────────────
+  // A second user-controlled wallet under the same person, told apart by its reference id. The person's PIN approves it; Nαn holds no key.
+  if (action === 'ucw-business-wallet-create') {
+    const { userToken } = body
+    if (!userToken) return err(res, 400, 'userToken required')
+    try {
+      const client = ucwClient()
+      const existing = await client.listWallets({ userToken })
+      if (findBusinessWallet((existing.data?.wallets ?? []) as WalletRow[])) return res.json({ code: 'exists', message: 'The business wallet already exists' })
+      const response = await client.createWallet({
+        userToken,
+        blockchains: [Blockchain.Arc],
+        // EOA on Arc: gas is USDC from the wallet itself, so no gas policy is needed and it never collides with the personal SCA wallet.
+        accountType: 'EOA',
+        metadata: [{ name: BUSINESS_WALLET_NAME, refId: BUSINESS_WALLET_REF }],
+      })
+      return res.json({ challengeId: response.data?.challengeId })
+    } catch (e) {
+      const code = (e as { response?: { data?: { code?: number } } })?.response?.data?.code
+      if (code === 155104) return res.status(401).json({ error: 'Circle session expired — please log in again', code: 155104 })
+      return err(res, 500, e instanceof Error ? e.message : 'Could not create the business wallet')
+    }
+  }
+
+  if (action === 'ucw-business-wallet') {
+    const { userToken } = body
+    if (!userToken) return err(res, 400, 'userToken required')
+    try {
+      const client = ucwClient()
+      const r = await client.listWallets({ userToken })
+      const found = findBusinessWallet((r.data?.wallets ?? []) as WalletRow[])
+      return res.json({ wallet: found })
+    } catch (e) {
+      const code = (e as { response?: { data?: { code?: number } } })?.response?.data?.code
+      if (code === 155104) return res.status(401).json({ error: 'Circle session expired — please log in again', code: 155104 })
+      return err(res, 500, e instanceof Error ? e.message : 'Could not read wallets')
     }
   }
 

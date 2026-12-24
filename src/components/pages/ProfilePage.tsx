@@ -193,8 +193,8 @@ export function ProfilePage() {
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName || 'Your name'}</div>
-          {biz && <div style={{ fontSize: 13, color: C.blue, fontWeight: 500, marginTop: 2 }}>Business account</div>}
-          {auth?.email && <div style={{ fontSize: 13, color: C.t3, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{auth.email}</div>}
+          {biz && <div style={{ fontSize: 13, color: C.blue, fontWeight: 500, marginTop: 2 }}>{ws.info.businessName ? 'Business account' : 'Company name not added yet'}</div>}
+          {auth?.email && !biz && <div style={{ fontSize: 13, color: C.t3, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{auth.email}</div>}
           {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
         </div>
         <button onClick={() => setActiveView('settings')} aria-label="Settings"

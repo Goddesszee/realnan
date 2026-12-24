@@ -32,6 +32,8 @@ export interface TransferParams {
   amount: string
   tokenAddress?: string        // empty string = native (USDC on Arc)
   blockchain?: string          // default: ARC
+  /** Send from this Circle wallet instead of the person's main one (the business wallet). */
+  walletId?: string
 }
 
 export interface ContractExecParams {
@@ -78,12 +80,12 @@ export function useCircleTransaction() {
 
   /** Calls the backend to create a challenge, then executes it via the SDK */
   const _execute = useCallback(
-    async (action: string, extraBody: Record<string, string>): Promise<string | undefined> => {
+    async (action: string, extraBody: Record<string, string>, walletIdOverride?: string): Promise<string | undefined> => {
       let userToken     = auth?.userToken
       // encryptionKey is wiped from the persisted store on reload for security.
       // It is never stored in the browser: resolveCircleSession() asks the server for a fresh one.
       let encryptionKey = auth?.encryptionKey
-      const walletId      = auth?.circleWalletId
+      const walletId      = walletIdOverride ?? auth?.circleWalletId
       const appId         = import.meta.env.VITE_CIRCLE_APP_ID as string | undefined
 
       // Only userToken + walletId are required to create the challenge.
@@ -251,7 +253,7 @@ export function useCircleTransaction() {
         amount: params.amount,
         tokenAddress: params.tokenAddress ?? '',
         blockchain: params.blockchain ?? 'ARC',
-      })
+      }, params.walletId)
       if (!transactionId) return undefined
       return _poll(transactionId)
     },

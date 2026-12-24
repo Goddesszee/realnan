@@ -15,8 +15,9 @@ import { HomeCalm } from '../home/HomeCalm'
 import { WorkspaceSheet } from '../home/WorkspaceSheet'
 import { MoveMoney } from '../cards/MoveMoney'
 import { BusinessSendCard } from '../home/BusinessSendCard'
+import { WalletFunding } from '../home/WalletFunding'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useWorkspace } from '../../hooks/useWorkspace'
-import { callCustomer, getToken } from '../../lib/proxim-customer'
 import { MyCodeSheet } from '../home/MyCodeSheet'
 import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
@@ -128,14 +129,8 @@ export function HomePage() {
   const ws = useWorkspace(proxAddress)
   const isBiz = ws.kind === 'business'
   const prox = useProximAccounts(proxAddress)
-  // The business account has its own deposit address on Arc. It is read only while that workspace is open.
-  const [bizArc, setBizArc] = useState('')
-  useEffect(() => {
-    if (!isBiz || !proxAddress || !getToken(proxAddress)) return
-    let on = true
-    callCustomer<{ arcAddress?: string }>(proxAddress, 'me', { accountKind: 'business' }).then(r => { if (on) setBizArc(r.arcAddress ?? '') }).catch(() => { if (on) setBizArc('') })
-    return () => { on = false }
-  }, [isBiz, proxAddress])
+  // The business account's own wallet (USDC and EURC, approved with the person's PIN) and its deposit address. Read only while that workspace is open.
+  const { bizArc, proxArc, wallet: bizWallet, bw } = useBusinessMode()
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
   // Move money opens straight on its own sheet, never the workspace switch.
   const [moveOpen, setMoveOpen] = useState(false)
@@ -160,7 +155,9 @@ export function HomePage() {
   const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
 
   // Personal: the wallet's on-chain balance. Business: the business account's own USDC. Never both.
-  const walletUsdNum = isBiz ? (prox.balanceUsd ?? 0) : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
+  // Business: the wallet's USDC and EURC plus whatever the bank side holds. EURC is valued in dollars at today's rate.
+  const bizWalletUsd = bizWallet ? bw.usdc + (eurPerUsd ? bw.eurc / eurPerUsd : bw.eurc) : 0
+  const walletUsdNum = isBiz ? (prox.balanceUsd ?? 0) + bizWalletUsd : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
   const displayTotal = bankUsd > 0 || isBiz ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
   const homeLoading = isBiz ? prox.balanceUsd === null && !prox.balanceFailed : portfolio.isLoading
@@ -387,7 +384,7 @@ export function HomePage() {
         </TopCard>
       )}
 
-      {sendOpen && isBiz && <BusinessSendCard C={C} address={proxAddress} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onSent={prox.reload} />}
+      {sendOpen && isBiz && <BusinessSendCard C={C} address={proxAddress} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onSent={() => { prox.reload(); void bw.refetchBalances() }} wallet={bizWallet} />}
 
       {sendOpen && !isBiz && <SendMoneyCard C={C} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
 
@@ -439,12 +436,13 @@ export function HomePage() {
             verified={prox.verified}
             onOpenAccount={setAcctDetail}
             stables={isBiz ? [
-              { symbol: 'USDC', name: 'USD Coin', amount: (prox.balanceUsd ?? 0).toFixed(2), prefix: '$' },
-              { symbol: 'EURC', name: 'Euro Coin', amount: prox.balanceEurc.toFixed(2), prefix: '€' },
+              { symbol: 'USDC', name: 'USD Coin', amount: ((prox.balanceUsd ?? 0) + (bizWallet ? bw.usdc : 0)).toFixed(2), prefix: '$' },
+              { symbol: 'EURC', name: 'Euro Coin', amount: (prox.balanceEurc + (bizWallet ? bw.eurc : 0)).toFixed(2), prefix: '€' },
             ] : [
               { symbol: 'USDC', name: 'USD Coin', amount: portfolio.byToken.USDC.quantity, prefix: '$' },
               { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
             ]}
+            walletAction={isBiz && bw.canHaveWallet && bw.wallet === null ? { creating: bw.creating, error: bw.error, onCreate: () => void bw.create() } : undefined}
             nairaBalance={nairaBalance}
             balanceFailed={prox.balanceFailed}
             balanceError={prox.balanceError}
@@ -484,6 +482,14 @@ export function HomePage() {
 
       {moveOpen && (
         <Sheet title="Move money" onClose={() => setMoveOpen(false)} zIndex={1300}>
+          {isBiz && bizWallet && (
+            <>
+              <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.t3, margin: '2px 0 10px' }}>Wallet and bank side</div>
+              <WalletFunding C={C} address={proxAddress} wallet={bizWallet} proxArc={proxArc} walletUsdc={bw.usdc} bankSideUsdc={prox.balanceUsd ?? 0} onDone={() => { prox.reload(); void bw.refetchBalances() }} />
+              <div style={{ height: 1, background: C.bdr, margin: '22px 0 16px' }} />
+              <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.t3, margin: '0 0 10px' }}>Between your personal and business accounts</div>
+            </>
+          )}
           <MoveMoney address={proxAddress} kind={ws.kind} onDone={() => { prox.reload(); void ws.refresh() }} />
         </Sheet>
       )}

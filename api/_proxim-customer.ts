@@ -21,6 +21,17 @@ import { intlMarkupBps, nairaMarkupBps, withMarkup } from './_nan-fees.js'
 import { claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
 
+/** The company's registered name inside a company-check reply, wherever Proxim nests it (two levels down at most). */
+function findCompanyName(v: unknown, depth = 0): string {
+  if (!isObj(v) || depth > 2) return ''
+  for (const k of ['legalName', 'businessName', 'companyName']) {
+    const x = (v as Record<string, unknown>)[k]
+    if (typeof x === 'string' && x.trim()) return x.trim().slice(0, 120)
+  }
+  for (const x of Object.values(v)) { const f = findCompanyName(x, depth + 1); if (f) return f }
+  return ''
+}
+
 /** A NAN wallet can hold two separate Proxim customers: the person's own (personal) and their company (business). */
 type Kind = 'personal' | 'business'
 const ADDR = /^0x[0-9a-fA-F]{40}$/
@@ -882,7 +893,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
 
       // which of the person's accounts exist (asked from the personal account, which always exists first)
-      case 'kinds': { const biz = await load(address, 'business'); return res.status(200).json({ success: true, personal: true, business: !!biz, ...(biz?.businessName ? { businessName: biz.businessName } : {}) }) }
+      case 'kinds': {
+        const biz = await load(address, 'business')
+        let name = biz?.businessName
+        // A business account opened before the name was kept: read it once from the company check and keep it.
+        if (biz && !name) {
+          const k = await get<unknown>(`/global/kyb/${biz.userId}`).catch(() => null)
+          const found = findCompanyName(k)
+          if (found) { name = found; biz.businessName = found; await kv.set(ckey(address, 'business'), JSON.stringify(biz)).catch(() => undefined) }
+        }
+        return res.status(200).json({ success: true, personal: true, business: !!biz, ...(name ? { businessName: name } : {}) })
+      }
 
       // business check (KYB): the company's details, its documents, then a final submit
       case 'business-kyb-submit': {

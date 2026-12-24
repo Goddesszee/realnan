@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Wallet, Bot, Shield, HelpCircle, ExternalLink, ChevronRight, LogOut, Save, Mail } from 'lucide-react'
+import { Wallet, Bot, Shield, HelpCircle, ExternalLink, ChevronRight, LogOut, Save, Mail, Briefcase, Copy, KeyRound } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAccount } from 'wagmi'
 import { ConnectKitButton } from 'connectkit'
 import { useAppStore } from '../../store/appStore'
@@ -10,6 +11,11 @@ import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 import { AccountSecurityCard } from '../AccountSecurityCard'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { useWorkspace } from '../../hooks/useWorkspace'
+import { pinStatus } from '../../lib/proxim-customer'
+import { ChangePinSheet } from '../cards/ChangePin'
+import { Sheet } from '../cards/Sheet'
 import { CONTACT_EMAIL, CONTACT_MAILTO, X_HANDLE, X_URL } from '../../lib/contact'
 
 const ARC  = 5042
@@ -71,7 +77,77 @@ function RowItem({
   )
 }
 
+/**
+ * Settings while the business workspace is open. It shows the business account only: the company, its Arc address and PIN.
+ * Nothing here comes from the personal wallet, the sign-in methods or the agent wallet.
+ */
+function BusinessSettings() {
+  const { setActiveView } = useAppStore()
+  const { proxAddr, bizArc } = useBusinessMode()
+  const ws = useWorkspace(proxAddr)
+  const ccy = useDisplayCurrency()
+  const chain = requireChain(ARC)
+  const [pinOpen, setPinOpen] = useState(false)
+  const [hasPin, setHasPin] = useState<boolean | null>(null)
+  const [pinErr, setPinErr] = useState('')
+
+  const openPin = () => {
+    setPinOpen(true); setPinErr(''); setHasPin(null)
+    pinStatus(proxAddr).then(r => setHasPin(r.hasPin)).catch(() => setPinErr('Open the business account once to finish setting it up, then try again.'))
+  }
+  const copy = () => { if (bizArc) navigator.clipboard.writeText(bizArc).then(() => toast.success('Address copied'), () => toast.error('Could not copy')) }
+
+  return (
+    <div style={{ width: '100%', minHeight: '100%', fontFamily: F, paddingBottom: 80 }}>
+      <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', color: TEXT, marginBottom: 2 }}>Business settings</h1>
+      <p style={{ fontSize: 13, color: T3, marginBottom: 16 }}>{ws.info.businessName || 'Your business account'}</p>
+
+      <SectionLabel>Business account</SectionLabel>
+      <CardBlock>
+        <RowItem icon={<Briefcase />} label="Company" sub={ws.info.businessName || 'Name not set yet'} />
+        <RowItem icon={<Wallet />} label="Business wallet address (Arc)" sub={bizArc ? formatAddress(bizArc) : 'Loading…'} right={bizArc ? <Copy size={15} color={T2} /> : null} onClick={bizArc ? copy : undefined} />
+        <RowItem icon={<Shield />} label="Network" sub={chain.name} right={<Badge variant={chain.isTestnet ? 'default' : 'success'} size="sm">{chain.isTestnet ? 'Testnet' : 'Mainnet'}</Badge>} />
+        <RowItem icon={<Briefcase />} label="Company details and verification" sub="Company check, documents, bank accounts" onClick={() => setActiveView('business-account')} noBorder />
+      </CardBlock>
+
+      <SectionLabel>Security</SectionLabel>
+      <CardBlock>
+        <RowItem icon={<KeyRound />} label="Business PIN" sub="Approves every business payment" onClick={openPin} noBorder />
+      </CardBlock>
+
+      <SectionLabel>Display</SectionLabel>
+      <CardBlock>
+        <RowItem icon={<Wallet />} label="Show balance in" sub={ccy.code === 'USD' ? 'US dollars only' : `${currencyFlag(ccy.code)} ${ccy.code}`} onClick={() => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode)} />
+        <RowItem icon={<HelpCircle />} label="Language" sub={currentLanguageLabel()} onClick={openLanguagePicker} noBorder />
+      </CardBlock>
+
+      <SectionLabel>Workspace</SectionLabel>
+      <CardBlock>
+        <RowItem icon={<Wallet />} label="Switch to Personal" sub="Your own money, cards and settings" onClick={() => { ws.switchTo('personal'); setActiveView('home') }} noBorder />
+      </CardBlock>
+
+      <SectionLabel>Resources</SectionLabel>
+      <CardBlock>
+        <RowItem icon={<Mail />} label="Email Nαn" sub={CONTACT_EMAIL} onClick={() => { window.location.href = CONTACT_MAILTO }} noBorder />
+      </CardBlock>
+
+      {pinOpen && (
+        <Sheet title={hasPin === false ? 'Set business PIN' : 'Change business PIN'} onClose={() => setPinOpen(false)} zIndex={1300}>
+          {pinErr ? <div style={{ fontSize: 14, color: T2 }}>{pinErr}</div>
+            : hasPin === null ? <div style={{ fontSize: 14, color: T2 }}>Loading…</div>
+            : <ChangePinSheet address={proxAddr} hasPin={hasPin} onDone={() => { setHasPin(true); setPinOpen(false) }} />}
+        </Sheet>
+      )}
+    </div>
+  )
+}
+
 export function SettingsPage() {
+  const { business } = useBusinessMode()
+  return business ? <BusinessSettings /> : <PersonalSettings />
+}
+
+function PersonalSettings() {
   const { address: wagmiAddress, isConnected: wagmiConnected } = useAccount()
   const { agentPermissions, setAgentPermissions, setOnboarding, setActiveView, auth, mainWalletAddress } = useAppStore()
   // Email / Google / passkey users have a Circle wallet instead of a browser-wallet connection

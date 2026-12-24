@@ -95,7 +95,7 @@ export function BatchPayrollPage() {
   const isPasskeyUser = !!auth?.isPasskeyUser
   const isCircleUser  = !wagmiAddress && !!auth?.userToken
   // While the business workspace is open, payroll is paid from the business account with its PIN, not from the wallet.
-  const { proxAddr, business } = useBusinessMode()
+  const { proxAddr, business, wallet: bizWallet } = useBusinessMode()
   const [pin, setPin] = useState('')
   const attempts = useRef(new Map<string, string>())
   const isWrongChain  = !business && !!wagmiAddress && chainId !== undefined && chainId !== ARC
@@ -151,6 +151,14 @@ export function BatchPayrollPage() {
 
   // ── Execute one row ───────────────────────────────────────────────────────
   const sendOne = async (row: PayrollRow): Promise<'done' | 'failed'> => {
+    if (business && bizWallet) {
+      // The business wallet: Circle asks for the person's PIN for each payment, and EURC-free payroll is paid in USDC.
+      updateRow(row.id, { status: 'sending' })
+      const txHash = await circleTx.sendTransfer({ destinationAddress: row.address, amount: row.amount, tokenAddress: usdcFact?.address, walletId: bizWallet.walletId })
+      if (!txHash) { updateRow(row.id, { status: 'failed', error: String(circleTx.getLastError?.() || 'Payment was not completed').slice(0, 80) }); return 'failed' }
+      updateRow(row.id, { status: 'done', txHash })
+      return 'done'
+    }
     if (business) {
       // One attempt id per person in this batch: a retried tap can never pay the same person twice.
       const attempt = attempts.current.get(row.id) ?? newAttemptId()
@@ -225,7 +233,7 @@ export function BatchPayrollPage() {
 
   const runPayroll = async () => {
     if (!(business ? proxAddr : address)) { toast.error('Connect your wallet first'); return }
-    if (business && pin.length < PIN_LENGTH) { toast.error('Enter your business account PIN'); return }
+    if (business && !bizWallet && pin.length < PIN_LENGTH) { toast.error('Enter your business account PIN'); return }
     if (isWrongChain) { switchChain({ chainId: ARC }); return }
     if (remainingRows.length === 0) { toast.error('Everyone in this batch has been paid'); return }
     const toSend = remainingRows
@@ -379,8 +387,14 @@ export function BatchPayrollPage() {
             </div>
           )}
 
+          {business && bizWallet && remainingRows.length > 0 && (
+            <div style={{ ...card, padding: '14px 16px', marginBottom: 14 }}>
+              <div style={{ fontSize: 13, color: T2, lineHeight: 1.45 }}>Paid from your business wallet in USDC on Arc. Circle asks for your PIN for each payment.</div>
+            </div>
+          )}
+
           {/* Business: paid from the business account, approved with its PIN */}
-          {business && remainingRows.length > 0 && (
+          {business && !bizWallet && remainingRows.length > 0 && (
             <div style={{ ...card, padding: '14px 16px', marginBottom: 14 }}>
               <div style={{ fontSize: 13, color: T2, marginBottom: 10, lineHeight: 1.45 }}>Paid from your business account in USDC on Arc. The smallest payment is 0.50 USDC.</div>
               <PinInput value={pin} onChange={setPin} label="Business account PIN" />
@@ -401,7 +415,7 @@ export function BatchPayrollPage() {
             )}
             <button
               onClick={() => { void runPayroll() }}
-              disabled={running || remainingRows.length === 0 || !(business ? proxAddr : address) || (business && pin.length < PIN_LENGTH)}
+              disabled={running || remainingRows.length === 0 || !(business ? proxAddr : address) || (business && !bizWallet && pin.length < PIN_LENGTH)}
               style={{ flex: 2, height: 52, background: running ? SURF2 : BLUE, color: running ? T2 : '#fff', border: `1px solid ${running ? BDR : BLUE}`, borderRadius: 26, fontSize: 15, fontWeight: 600, cursor: running || !address ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: !address ? 0.5 : 1 }}
             >
               {running

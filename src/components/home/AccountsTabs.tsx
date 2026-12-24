@@ -1,6 +1,6 @@
 import { UnlockPrompt } from '../cards/UnlockPrompt'
 import { useState, type ReactNode } from 'react'
-import { Banknote, ChevronRight, Coins, Gift, Layers } from 'lucide-react'
+import { Banknote, ChevronRight, Coins, Gift, Layers, Wallet } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { BANK_CURRENCIES, BANK_TITLES } from '../../hooks/useProximAccounts'
@@ -19,6 +19,8 @@ interface Props {
   /** Opens one currency account on its own page. */
   onOpenAccount: (code: string) => void
   stables: StableRow[]
+  /** Business only: the business wallet is missing or being made. Shown above the USDC and EURC rows. */
+  walletAction?: { creating: boolean; error: string; onCreate: () => void }
   /** The naira value of the bank balance, used when the naira account does not report its own figure. */
   nairaBalance?: number
   /** What each account holds in its own currency, when Proxim reports it. */
@@ -63,7 +65,7 @@ const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
 )
 
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
-export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, nairaBalance, amounts, balanceFailed, balanceError, onRefresh, onConvert, other, onOtherChains, onRewards }: Props) {
+export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, walletAction, nairaBalance, amounts, balanceFailed, balanceError, onRefresh, onConvert, other, onOtherChains, onRewards }: Props) {
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
   // A currency counts as active when it has an account, or when money is held in it even without an account listed.
   const isHeld = (c: string) => !!byCode[c] || (amounts?.[c] ?? 0) > 0
@@ -140,6 +142,12 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
 
       {tab === 'stable' && (
         <>
+          {walletAction && (
+            <Row C={C} icon={disc(Wallet)} title={walletAction.creating ? 'Creating your wallet…' : 'Create your business wallet'}
+              sub={walletAction.error || 'Holds your USDC and EURC. You approve with your PIN.'}
+              onClick={walletAction.creating ? undefined : walletAction.onCreate}
+              right={<span style={{ fontSize: 14, fontWeight: 500, color: C.blue }}>{walletAction.creating ? '' : 'Create'}</span>} />
+          )}
           <Heading C={C}>Active wallets</Heading>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {stables.map(s => (

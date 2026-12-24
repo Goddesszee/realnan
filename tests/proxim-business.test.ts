@@ -176,3 +176,16 @@ test('a business can pay a whole payroll: more than ten sends in an hour, each w
   expect(new Set(keys).size).toBe(15)
   expect((await send(99, 'abc')).code).toBe(400)
 })
+
+test('a business account opened before the name was kept gets its name from the company check, once', async () => {
+  const token = await setup(); await openBusiness(token)
+  const inner = globalThis.fetch
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/global/kyb/-888')) return new Response(JSON.stringify({ success: true, status: 'approved', data: { business: { legalName: 'Imperial Ltd' } } }), { status: 200, headers: { 'content-type': 'application/json' } })
+    return inner(url, init)
+  }) as unknown as typeof fetch
+  expect((await call({ action: 'kinds', address: ME, token, accountKind: 'personal' })).body).toMatchObject({ business: true, businessName: 'Imperial Ltd' })
+  const reads = calls.filter(c => c.url.endsWith('/global/kyb/-888')).length
+  expect((await call({ action: 'kinds', address: ME, token, accountKind: 'personal' })).body).toMatchObject({ businessName: 'Imperial Ltd' })
+  expect(calls.filter(c => c.url.endsWith('/global/kyb/-888')).length).toBe(reads)
+})

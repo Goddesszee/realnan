@@ -139,7 +139,7 @@ export function RecurringPage() {
 
   // The open workspace decides which schedules show. Business schedules are paid from the business account and approved with its PIN
   // each time: the PIN is never stored, so they stay on this device and nothing runs them unattended.
-  const { proxAddr, business } = useBusinessMode()
+  const { proxAddr, business, wallet: bizWallet } = useBusinessMode()
   const recurringTasks = useMemo(() => allTasks.filter(t => business ? t.workspace === 'business' : t.workspace !== 'business'), [allTasks, business])
   const [payTask, setPayTask] = useState<typeof allTasks[0] | null>(null)
   const [bizPin, setBizPin] = useState('')
@@ -326,9 +326,17 @@ export function RecurringPage() {
     bizAttempts.current.set(payTask.id, attempt)
     setBizBusy(true); setBizError('')
     try {
-      await callCustomer(proxAddr, 'net-withdraw', { chain: 'Arc', destinationAddress: payTask.recipient, amountUsdc: Number(payTask.amount), pin: bizPin, attemptId: attempt, accountKind: 'business' })
+      let ref = 'business-account'
+      if (bizWallet) {
+        // The business wallet: Circle asks for the person's PIN, then the payment is sent from that wallet.
+        const hash = await circleTx.sendTransfer({ destinationAddress: payTask.recipient, amount: payTask.amount, tokenAddress: usdcFact?.address, walletId: bizWallet.walletId })
+        if (!hash) throw new Error(circleTx.getLastError?.() || 'The payment was not completed.')
+        ref = hash
+      } else {
+        await callCustomer(proxAddr, 'net-withdraw', { chain: 'Arc', destinationAddress: payTask.recipient, amountUsdc: Number(payTask.amount), pin: bizPin, attemptId: attempt, accountKind: 'business' })
+      }
       bizAttempts.current.delete(payTask.id)
-      recordRecurringRun(payTask.id, 'business-account')
+      recordRecurringRun(payTask.id, ref)
       toast.success(`Sent ${payTask.amount} USDC. ${payTask.name}`)
       setPayTask(null); setBizPin('')
     } catch (e) {
@@ -897,10 +905,12 @@ export function RecurringPage() {
           <div style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.5 }}>
             {payTask.name.replace(/^agent:/, '')}: <b style={{ color: TEXT }}>{payTask.amount} USDC</b> to {formatAddress(payTask.recipient)}. Approve it with your business account PIN. Business payments are never sent on their own.
           </div>
-          <PinInput value={bizPin} onChange={setBizPin} label="Business account PIN" />
+          {bizWallet
+            ? <div style={{ fontSize: 13, color: T2, marginBottom: 12, lineHeight: 1.45 }}>Paid from your business wallet. Circle asks for your PIN.</div>
+            : <PinInput value={bizPin} onChange={setBizPin} label="Business account PIN" />}
           {bizError && <div role="alert" style={{ fontSize: 13, color: RED, marginBottom: 10 }}>{bizError}</div>}
-          <button onClick={() => { void payBusiness() }} disabled={bizBusy || bizPin.length < PIN_LENGTH}
-            style={{ width: '100%', height: 50, borderRadius: 25, border: 'none', background: BLUE, color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, cursor: bizBusy ? 'default' : 'pointer', opacity: bizBusy || bizPin.length < PIN_LENGTH ? 0.5 : 1 }}>
+          <button onClick={() => { void payBusiness() }} disabled={bizBusy || (!bizWallet && bizPin.length < PIN_LENGTH)}
+            style={{ width: '100%', height: 50, borderRadius: 25, border: 'none', background: BLUE, color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, cursor: bizBusy ? 'default' : 'pointer', opacity: bizBusy || (!bizWallet && bizPin.length < PIN_LENGTH) ? 0.5 : 1 }}>
             {bizBusy ? 'Sending…' : `Pay ${payTask.amount} USDC`}
           </button>
         </Sheet>
