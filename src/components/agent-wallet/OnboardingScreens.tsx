@@ -178,11 +178,11 @@ export function EmailScreen({ onBack, onSend, C }: {
 
           style={{
             width: '100%', padding: '11px 14px 11px 42px',
-            border: `1.5px solid ${error ? '#EF4444' : focused ? BLUE : C.bdr}`,
+            border: `1.5px solid ${error ? '#EF4444' : C.bdr}`,
             borderRadius: 12, fontSize: 15, fontFamily: F,
             color: C.text, background: C.surf, outline: 'none',
             boxSizing: 'border-box', transition: 'border-color 0.2s',
-            boxShadow: focused ? `0 0 0 3px rgba(11,79,224,0.12)` : 'none',
+            boxShadow: 'none',
           }}
         />
       </div>

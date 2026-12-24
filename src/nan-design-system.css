@@ -310,7 +310,7 @@ input, select, textarea {
   outline: none; transition: border-color 0.15s, box-shadow 0.15s;
   -webkit-appearance: none;
 }
-.nan-input:focus { border-color: var(--nan-blue); box-shadow: 0 0 0 3px rgba(11,79,224,0.12); }
+.nan-input:focus { box-shadow: none; outline: none; }
 .nan-input::placeholder { color: var(--nan-text3); }
 .nan-input-big { font-size: 28px; font-weight:600; letter-spacing: -0.02em; padding: 14px; font-family: var(--nan-mono); }
 .nan-input-error { border-color: var(--nan-red) !important; }

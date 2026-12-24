@@ -250,7 +250,7 @@ body::after{display:none;}
 .flbl{display:block;font-family:'DM Sans','DM Sans',sans-serif;font-variant-numeric:tabular-nums;font-size:1rem;color:var(--text2);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;}
 input{width:100%;background:#171A21;border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans','DM Sans',sans-serif;font-variant-numeric:tabular-nums;font-size:.95rem;padding:10px 13px;outline:none;transition:all .2s;-webkit-appearance:none;appearance:none;cursor:pointer;}
 select{width:100%;background:#171A21;border:1px solid #1a1a1a;border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans','DM Sans',sans-serif;font-variant-numeric:tabular-nums;font-size:.95rem;padding:10px 13px;outline:none;transition:all .2s;-webkit-appearance:auto;appearance:auto;cursor:pointer;}
-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,79,224,0.15),0 0 0 1px rgba(11,79,224,0.45);}
+input:focus{box-shadow:none;outline:none;}
 input::placeholder{color:var(--text3);opacity:.7;}
 input:disabled{opacity:.5;cursor:not-allowed;}
 .type-sel{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;}
@@ -2006,7 +2006,7 @@ input[style*="fontSize:2"] {
 
 /* Form boxes: a soft blue ring when focused, so each box feels alive and clear. */
 .nan-fld { transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; outline: none; }
-.nan-fld:focus, .nan-fld:focus-visible { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 4px rgba(11,79,224,0.14); }
+.nan-fld:focus, .nan-fld:focus-visible { box-shadow: none !important; outline: none !important; }
 
 /* ── Soft rounded fields everywhere ──
    Same look as the rest of the app's friendly forms: filled, no hard border, a clear blue ring on focus.
@@ -2028,8 +2028,7 @@ select:not([style*="background: transparent"]):not([style*="border: none"]) {
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([data-pin]):not(.amt-input):not(.swap-input):not(.nan-bare-input):not([style*="background: transparent"]):not([style*="border: none"]):focus,
 textarea:not([style*="background: transparent"]):not([style*="border: none"]):focus,
 select:not([style*="background: transparent"]):not([style*="border: none"]):focus {
-  border-color: var(--nan-blue) !important;
-  box-shadow: 0 0 0 4px rgba(11,79,224, 0.14) !important;
+  box-shadow: none !important;
   outline: none;
 }
 input:not([data-pin])::placeholder, textarea::placeholder { color: var(--nan-text3); opacity: 0.85; }
@@ -2072,7 +2071,7 @@ input.nan-bare-input:focus {
   border-radius: 0 !important;
 }
 .nan-bare-wrap { background: var(--nan-surface2) !important; transition: border-color .15s ease, box-shadow .15s ease; }
-.nan-bare-wrap:focus-within { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 4px rgba(11,79,224, 0.14); }
+.nan-bare-wrap:focus-within { box-shadow: none !important; }
 
 /* One typeface everywhere: form controls use the app font instead of the browser default. */
 button, input, select, textarea { font-family: inherit; }
@@ -2082,6 +2081,13 @@ input[style*="border: none"]:focus,
 input[style*="border:none"]:focus,
 input[style*="border: 0"]:focus,
 input[style*="border:0"]:focus {
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* No focus ring on anywhere you type: no blue glow, no blue border. The caret shows where you are. */
+input:focus, textarea:focus, select:focus, [contenteditable]:focus,
+input:focus-visible, textarea:focus-visible, select:focus-visible {
   box-shadow: none !important;
   outline: none !important;
 }

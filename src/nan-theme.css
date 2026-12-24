@@ -567,4 +567,4 @@ input.nan-bare-input,
   box-shadow: none !important;
   padding: 0 !important;
 }
-.nan-bare-wrap:focus-within { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 3px rgba(11,79,224,0.15); }
+.nan-bare-wrap:focus-within { box-shadow: none !important; }
