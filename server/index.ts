@@ -19,6 +19,8 @@ import { handleProximCustomer } from '../api/_proxim-customer.js'
 import { bridgeFeeConfig, swapFeeConfig } from '../api/_fee-config.js'
 import { handleOnrampFee, onrampFeeBlock, feeDueBody } from '../api/_onramp-fee.js'
 import { handleAuth } from '../api/_auth.js'
+import { getRedis } from '../api/_redis.js'
+import { getCaller, owns } from '../api/_caller.js'
 
 // ── Persistence helpers ───────────────────────────────────────────────────────
 // Stores are persisted to DATA_DIR as JSON files so they survive Railway restarts.
@@ -54,10 +56,21 @@ const app = express()
 const PORT = Number(process.env.PORT ?? 3001)
 
 const allowedOrigin = process.env.ALLOWED_ORIGIN ?? '*'
-app.use(cors({ origin: allowedOrigin, credentials: true }))
+// With no ALLOWED_ORIGIN set, no other website gets CORS access (the app is served from this same server). A wildcard with cookies is never sent.
+app.use(cors({ origin: allowedOrigin === '*' ? false : allowedOrigin, credentials: true }))
 // Proxim webhooks are signed over the exact raw bytes, so this route must see the body before express.json().
 app.post('/api/proxim/webhook', express.raw({ type: '*/*', limit: '1mb' }), proximWebhook)
 app.use(express.json({ limit: '5mb' }))
+// The same baseline headers the Vercel deployment sends.
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+  res.setHeader('Content-Security-Policy', "object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
+  res.setHeader('Permissions-Policy', 'microphone=(), geolocation=(), usb=(), payment=()')
+  if (process.env.NODE_ENV === 'production') res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
+  next()
+})
 
 // Naira ramps and customer accounts. On Vercel these run through api/misc.ts (see vercel.json); here the same handlers serve the same paths,
 // so a Railway or local server works too.
@@ -73,6 +86,62 @@ app.all('/api/naira-ramp', asVercel(handleProximOfframp))
 app.all('/api/proxim-onramp', asVercel(handleProximOnramp))
 app.all('/api/proxim-customer', asVercel(handleProximCustomer))
 app.all('/api/onramp-fee', asVercel(handleOnrampFee))
+
+// ── Who is calling ────────────────────────────────────────────────────────────
+// The routes below keep a wallet's data. A wallet address in a header, a query or a body is public, so it proves nothing: the caller must be
+// signed in (the HttpOnly cookie from /api/auth), and the wallet named must be one of that account's own wallets.
+type PickWallet = (req: express.Request) => string | undefined
+const walletGuard = (pick: PickWallet) => async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  try {
+    const kv = getRedis()
+    const caller = kv ? await getCaller(kv, req as unknown as VercelRequest) : null
+    if (!caller) { res.status(401).json({ success: false, error: 'Please sign in.' }); return }
+    const named = pick(req)
+    if (!named || !owns(caller, named)) { res.status(403).json({ success: false, error: 'That wallet is not on your account.' }); return }
+    next()
+  } catch { res.status(503).json({ success: false, error: 'Please try again.' }) }
+}
+const headerWallet: PickWallet = req => String(req.headers['x-wallet-address'] ?? '')
+const queryWallet: PickWallet = req => String(req.query.wallet ?? req.query.address ?? '')
+const anyWallet: PickWallet = req => String(req.query.wallet ?? (req.body as { wallet?: string } | undefined)?.wallet ?? '')
+const bodyWallet = (key: string): PickWallet => req => String((req.body as Record<string, unknown> | undefined)?.[key] ?? '')
+app.use('/api/payment-requests', walletGuard(headerWallet))
+app.use('/api/recurring-tasks', walletGuard(headerWallet))
+app.post('/api/invoices', walletGuard(headerWallet))
+app.delete('/api/invoices/:id', walletGuard(headerWallet))
+app.get('/api/activity-feed', walletGuard(queryWallet))
+app.get('/api/activity-stream', walletGuard(queryWallet))
+app.use('/api/referral', walletGuard(anyWallet))
+app.use('/api/rewards', walletGuard(anyWallet))
+app.post('/api/push/subscribe', walletGuard(bodyWallet('address')))
+app.post('/api/push/unsubscribe', walletGuard(bodyWallet('address')))
+// These two move funds from server-held wallets, so they stay off unless the server owner switches them on, and then only for the caller's own wallet.
+const appkitOff = (_req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (process.env.ENABLE_APPKIT_ROUTES !== '1') { res.status(404).json({ success: false, error: 'Not available.' }); return }
+  next()
+}
+app.post('/api/appkit/swap', appkitOff, walletGuard(bodyWallet('walletAddress')))
+app.post('/api/appkit/bridge', appkitOff, walletGuard(bodyWallet('walletAddress')), walletGuard(bodyWallet('destAddr')))
+// Money bought with a card goes to a wallet on the caller's own account, and Circle is only asked on behalf of a signed-in person.
+app.post(['/api/circle-services', '/api/onramp-session'], walletGuard(bodyWallet('destinationAddress')))
+app.post('/api/gateway-proxy', async (req, res, next) => {
+  const kv = getRedis()
+  const caller = kv ? await getCaller(kv, req as unknown as VercelRequest) : null
+  if (!caller) { res.status(401).json({ error: 'Please sign in.' }); return }
+  next()
+})
+// A pay link can be claimed by anyone who has it, so claims are limited per person and per invoice.
+const claimHits = new Map<string, { n: number; reset: number }>()
+app.post('/api/invoice-claim', (req, res, next) => {
+  const hit = (key: string, max: number, windowMs: number) => {
+    const now = Date.now(); const cur = claimHits.get(key)
+    if (!cur || cur.reset < now) { claimHits.set(key, { n: 1, reset: now + windowMs }); return true }
+    cur.n += 1; return cur.n <= max
+  }
+  const inv = String((req.body as { invoiceId?: string } | undefined)?.invoiceId ?? '')
+  if (!hit(`ip:${req.ip}`, 10, 3_600_000) || !hit(`inv:${inv}`, 20, 86_400_000)) { res.status(429).json({ success: false, error: 'Too many claims. Please wait and try again.' }); return }
+  next()
+})
 
 // ── x402 Circle Gateway Nanopayments ──────────────────────────────────────────
 // SELLER_ADDRESS: replace with your real EVM address to receive USDC payments.
@@ -192,15 +261,16 @@ function requireSession(req: express.Request, res: express.Response) {
 const ADMIN_SECRET = process.env.ADMIN_SECRET ?? ''
 
 function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const provided = (req.headers['x-admin-secret'] as string | undefined) ?? req.query.secret as string | undefined ?? ''
+  // The header only: a secret in the address would end up in logs and browser history.
+  const provided = (req.headers['x-admin-secret'] as string | undefined) ?? ''
   if (!ADMIN_SECRET) {
     // No secret configured — block all admin access rather than allowing open access
     res.status(403).json({ success: false, error: 'Admin access not configured (ADMIN_SECRET not set)' })
     return
   }
   // Constant-time comparison to prevent timing attacks
-  const aBuffer = Buffer.from(provided.padEnd(64))
-  const bBuffer = Buffer.from(ADMIN_SECRET.padEnd(64))
+  const aBuffer = Buffer.from(provided)
+  const bBuffer = Buffer.from(ADMIN_SECRET)
   if (aBuffer.length !== bBuffer.length || !crypto.timingSafeEqual(aBuffer, bBuffer)) {
     res.status(403).json({ success: false, error: 'Forbidden' })
     return
@@ -233,10 +303,12 @@ app.post('/api/download', (req, res) => {
   if (!html || typeof html !== 'string') {
     res.status(400).json({ error: 'html required' }); return
   }
+  if (html.length > 2_000_000 || downloadStore.size >= 200) { res.status(413).json({ error: 'Too large or too many downloads waiting. Try again in a few minutes.' }); return }
   const id = crypto.randomBytes(16).toString('hex')
   downloadStore.set(id, {
     html,
-    filename: filename || 'download.html',
+    // Only plain file-name characters: the name goes into a response header.
+    filename: String(filename || 'download.html').replace(/[^A-Za-z0-9._ -]/g, '_').slice(0, 80) || 'download.html',
     expiresAt: Date.now() + 5 * 60_000,
   })
   res.json({ url: `/api/download/${id}` })
@@ -254,6 +326,7 @@ app.get('/api/download/:id', (req, res) => {
 })
 
 // ── OTP auth ─────────────────────────────────────────────────────────────────
+const otpTries = new Map<string, number>()
 app.post('/api/otp', async (req, res) => {
   try {
     const { action, email, otp, token, expiresAt } = req.body as {
@@ -335,9 +408,14 @@ app.post('/api/otp', async (req, res) => {
         return
       }
       if (stored.otp !== otp.trim()) {
+        // Five wrong guesses and the code is gone, so a six-digit code cannot be found by trying them all.
+        const tries = (otpTries.get(email) ?? 0) + 1
+        otpTries.set(email, tries)
+        if (tries >= 5) { otpStore.delete(email); otpTries.delete(email); res.status(429).json({ success: false, error: 'Too many wrong codes. Request a new one.' }); return }
         res.status(400).json({ success: false, error: 'Incorrect code' })
         return
       }
+      otpTries.delete(email)
 
       otpStore.delete(email)
 
@@ -1101,14 +1179,14 @@ function resolveIdentity(req: express.Request): { email: string; walletAddress: 
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : ''
   const session = token ? sessionStore.get(token) : undefined
   if (session) return { email: session.email, walletAddress: session.walletAddress }
-  const wallet = (req.headers['x-wallet-address'] as string | undefined ?? req.body?.walletAddress ?? '').toLowerCase()
-  const email = wallet ? `wallet:${wallet}` : 'anonymous'
-  return { email, walletAddress: wallet }
+  // A wallet address sent by the page is not proof of who is asking, so without a session the caller is nobody.
+  return { email: 'anonymous', walletAddress: '' }
 }
 
 // Create ticket (no auth required — wallet address used as identity fallback)
 app.post('/api/support/tickets', (req, res) => {
   const identity = resolveIdentity(req)
+  if (identity.email === 'anonymous') { res.status(401).json({ success: false, error: 'Sign in to contact support.' }); return }
   const { subject, message } = req.body as { subject: string; message: string }
   if (!subject || !message) { res.status(400).json({ success: false, error: 'subject and message required' }); return }
   const id = `TKT-${Date.now().toString(36).toUpperCase()}`
@@ -1134,12 +1212,14 @@ app.post('/api/support/tickets', (req, res) => {
 // Get tickets for current user (session or wallet)
 app.get('/api/support/tickets', (req, res) => {
   const identity = resolveIdentity(req)
+  if (identity.email === 'anonymous') { res.status(401).json({ success: false, error: 'Unauthorized' }); return }
   res.json({ success: true, tickets: getTicketsByEmail(identity.email) })
 })
 
 // Get single ticket
 app.get('/api/support/tickets/:id', (req, res) => {
   const identity = resolveIdentity(req)
+  if (identity.email === 'anonymous') { res.status(401).json({ success: false, error: 'Unauthorized' }); return }
   const ticket = supportStore.get(req.params.id)
   if (!ticket) { res.status(404).json({ success: false, error: 'Not found' }); return }
   if (ticket.userEmail !== identity.email) { res.status(403).json({ success: false, error: 'Forbidden' }); return }
@@ -1150,6 +1230,7 @@ app.get('/api/support/tickets/:id', (req, res) => {
 // Customer reply
 app.post('/api/support/tickets/:id/reply', (req, res) => {
   const identity = resolveIdentity(req)
+  if (identity.email === 'anonymous') { res.status(401).json({ success: false, error: 'Unauthorized' }); return }
   const ticket = supportStore.get(req.params.id)
   if (!ticket) { res.status(404).json({ success: false, error: 'Not found' }); return }
   if (ticket.userEmail !== identity.email) { res.status(403).json({ success: false, error: 'Forbidden' }); return }
@@ -1653,7 +1734,6 @@ app.get('/api/activity-stream', (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream')
   res.setHeader('Cache-Control', 'no-cache')
   res.setHeader('Connection', 'keep-alive')
-  res.setHeader('Access-Control-Allow-Origin', '*')
   res.flushHeaders()
   const client: SSEClient = { write: (d) => res.write(d), close: () => res.end() }
   if (!sseMap.has(wallet)) sseMap.set(wallet, new Set())
@@ -2614,7 +2694,10 @@ const invoiceStore = new Map<string, StoredInvoice>(
 app.get('/api/invoices/:id', (req, res) => {
   const inv = invoiceStore.get(req.params.id)
   if (!inv) { res.status(404).json({ success: false, error: 'Invoice not found' }); return }
-  res.json({ success: true, invoice: inv })
+  // The person paying sees the invoice, not who owns it or the customer's email.
+  const { creatorAddress: _c, customerEmail: _e, ...publicInvoice } = inv as StoredInvoice & { customerEmail?: string }
+  void _c; void _e
+  res.json({ success: true, invoice: publicInvoice })
 })
 
 // Upsert — called by the client whenever an invoice is created or updated
@@ -2625,6 +2708,8 @@ app.post('/api/invoices', (req, res) => {
   }
   const creator = (req.headers['x-wallet-address'] as string | undefined ?? '').toLowerCase()
   const existing = invoiceStore.get(body.id)
+  // An invoice can only be changed by the wallet that made it.
+  if (existing?.creatorAddress && existing.creatorAddress !== creator) { res.status(403).json({ success: false, error: 'This invoice belongs to another account.' }); return }
   const inv: StoredInvoice = {
     ...(existing ?? {}),
     ...body,
@@ -2658,7 +2743,7 @@ app.delete('/api/invoices/:id', (req, res) => {
   const creator = (req.headers['x-wallet-address'] as string | undefined ?? '').toLowerCase()
   const inv = invoiceStore.get(req.params.id)
   if (!inv) { res.status(404).json({ success: false, error: 'Not found' }); return }
-  if (inv.creatorAddress && creator && inv.creatorAddress !== creator) {
+  if (inv.creatorAddress !== creator) {
     res.status(403).json({ success: false, error: 'Forbidden' }); return
   }
   invoiceStore.delete(req.params.id)

@@ -180,8 +180,16 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
         if (count > 5) {
           return res.status(429).json({ error: 'Too many code requests. Please wait 10 minutes and try again.' })
         }
+        // Also per person (by address): one machine cannot send login emails to thousands of different inboxes.
+        const ipKey = `otp_rl_ip:${String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()}`
+        const ipCount = await kv.incr(ipKey)
+        if (ipCount === 1) await kv.expire(ipKey, 3600)
+        if (ipCount > 15) return res.status(429).json({ error: 'Too many code requests. Please try again later.' })
+      } else {
+        return res.status(503).json({ error: 'Sign-in is not available right now. Please try again later.' })
       }
-    } catch { /* Redis unavailable — allow request through */ }
+    } catch { return res.status(503).json({ error: 'Sign-in is not available right now. Please try again later.' }) }
+    if (!/^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/.test(String(email)) || String(email).length > 254) return err(res, 400, 'A valid email is required')
 
     try {
       const client = ucwClient()

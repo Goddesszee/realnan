@@ -25,7 +25,16 @@ const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
   cancelled:      { bg: '#F3F4F6', color: '#9CA3AF' },
 }
 
-export function buildInvoiceHtml(inv: Invoice): string {
+/** Turns every text value into harmless text. An invoice can be saved by one person and opened by another, so nothing in it may become page markup. */
+function escDeep<T>(v: T): T {
+  if (typeof v === 'string') return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;') as unknown as T
+  if (Array.isArray(v)) return v.map(escDeep) as unknown as T
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, escDeep(x)])) as T
+  return v
+}
+
+export function buildInvoiceHtml(invoice: Invoice): string {
+  const inv = escDeep(invoice)
   const isQuick = (inv as Invoice & { mode?: string }).mode === 'quick'
   const docTitle = isQuick ? 'PAYMENT REQUEST' : 'INVOICE'
   const ss = STATUS_STYLES[inv.status] ?? STATUS_STYLES.draft

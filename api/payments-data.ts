@@ -7,8 +7,10 @@
  * The id for PATCH/DELETE is passed as ?id=<id>.
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { randomBytes } from 'crypto'
 import { getRedis } from './_redis.js'
 import { invoiceClaimEmail, invoiceReceiptEmail } from './_emails.js'
+import { clientIpOf, getCaller, limit, sameSiteOnly, walletFor } from './_caller.js'
 
 // ── Invoice-claim helpers (merged from api/invoice-claim.ts) ──────────────────
 const ARC_CHAIN_ID  = 5042
@@ -114,6 +116,17 @@ interface StoredTask {
   lastRun?: string; lastTxHash?: string; runCount: number; createdAt: string
 }
 
+/** Only these fields can be changed by an update; ids, owners and anything else the page sends are ignored. */
+const PR_FIELDS = ['title', 'description', 'recipientName', 'amount', 'currency', 'note', 'reference', 'dueDate', 'status', 'paidAt', 'paidTxHash', 'paidAmount']
+const TASK_FIELDS = ['name', 'recipient', 'amount', 'active', 'frequency', 'nextRunAt', 'lastRun', 'lastTxHash', 'runCount']
+const GROUP_FIELDS = ['title', 'description', 'amount', 'currency', 'note', 'status', 'members', 'participants', 'dueDate', 'updatedAt', 'paid', 'payments', 'total', 'splitType']
+function pick(body: Record<string, unknown> | undefined, keys: string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const k of keys) if (body && Object.prototype.hasOwnProperty.call(body, k)) out[k] = body[k]
+  return out
+}
+const INV_ID = /^[A-Za-z0-9_-]{6,80}$/
+
 function rand() { return `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }
 
 // ── NAN AI chat history (private to the signed-in user) ─────────────────────
@@ -124,15 +137,19 @@ const CHAT_MAX_MESSAGES = 60
 const CHAT_MAX_BYTES = 150_000
 
 async function handleAgentChat(req: VercelRequest, res: VercelResponse) {
-  const auth = req.headers.authorization
-  const token = typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
-  if (!token || token.length > 200) return res.status(401).json({ success: false, error: 'Sign in to sync your chat' })
   const kv = getRedis()
   if (!kv) return res.json({ success: true, messages: [], warning: 'storage_not_configured' })
-
-  let session: ChatSession | null = null
-  try { session = await kv.get<ChatSession>(`session:${token}`) } catch { /* treated as signed out */ }
-  const identity = (session?.email || session?.walletAddress || '').toLowerCase()
+  // The signed-in cookie first. Older email-code logins keep working through their own session record.
+  const caller = await getCaller(kv, req)
+  let identity = caller ? (caller.email || caller.wallets[0] || '').toLowerCase() : ''
+  if (!identity) {
+    const auth = req.headers.authorization
+    const token = typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
+    if (!token || token.length > 200) return res.status(401).json({ success: false, error: 'Sign in to sync your chat' })
+    let session: ChatSession | null = null
+    try { session = await kv.get<ChatSession>(`session:${token}`) } catch { /* treated as signed out */ }
+    identity = (session?.email || session?.walletAddress || '').toLowerCase()
+  }
   if (!identity) return res.status(401).json({ success: false, error: 'Session expired. Sign in again.' })
   const key = `chat:${identity}`
 
@@ -162,25 +179,36 @@ async function handleAgentChat(req: VercelRequest, res: VercelResponse) {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
+  // Only the app's own pages may call this from a browser, and the answer is never shared with another site.
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-wallet-address, authorization')
-  if (req.method === 'OPTIONS') return res.status(200).end()
+  if (req.method === 'OPTIONS') return res.status(204).end()
 
   const type = (req.query.type ?? '') as string
-  if (type === 'agent-chat') return handleAgentChat(req, res)
-  const wallet = walletKey(req)
-
-  // Public routes — no wallet header required:
-  //  • GET /api/invoices/:id   — pay-link recipients read invoice
-  //  • POST /api/invoice-claim — pay-link payers claim payment (no account needed)
+  // A pay link is opened by people who are not signed in (and may be on another site): the public invoice read and the payer's claim.
   const isPublicRoute =
-    (type === 'invoices' && req.method === 'GET' && !!req.query.id) ||
+    (type === 'invoices' && req.method === 'GET' && !!(req.query.id ?? '')) ||
     (type === 'invoice-claim' && req.method === 'POST')
-  if (!wallet && !isPublicRoute)
-    return res.status(401).json({ success: false, error: 'x-wallet-address header required' })
+  if (!isPublicRoute && !sameSiteOnly(req, res)) return
+  if (isPublicRoute) res.setHeader('Access-Control-Allow-Origin', '*')
+  if (type === 'agent-chat') return handleAgentChat(req, res)
 
   const kv = getRedis()
+
+  // Everything else belongs to a signed-in person. The wallet the page names (x-wallet-address) is only a hint: it is used
+  // when it is one of the caller's own wallets and refused otherwise, so nobody can read or change another wallet's data.
+  let caller: Awaited<ReturnType<typeof getCaller>> = null
+  let wallet = ''
+  if (!isPublicRoute && kv) {
+    caller = await getCaller(kv, req)
+    if (!caller) return res.status(401).json({ success: false, error: 'Please sign in.', code: 'no_session' })
+    const w = walletFor(caller, walletKey(req), res)
+    if (!w) return
+    wallet = w
+  } else if (!isPublicRoute) {
+    wallet = walletKey(req)
+    if (!wallet) return res.status(401).json({ success: false, error: 'Please sign in.' })
+  }
 
   // ── PAYMENT REQUESTS ────────────────────────────────────────────────────────
   if (type === 'payment-requests') {
@@ -223,7 +251,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const list = (await kv.get<StoredPR[]>(storeKey)) ?? []
       const idx = list.findIndex(r => r.id === id)
       if (idx === -1) return res.status(404).json({ success: false, error: 'Not found' })
-      list[idx] = { ...list[idx], ...(req.body as Partial<StoredPR>), id, updatedAt: new Date().toISOString() }
+      list[idx] = { ...list[idx], ...pick(req.body as Record<string, unknown>, PR_FIELDS) as Partial<StoredPR>, id, updatedAt: new Date().toISOString() }
       await kv.set(storeKey, list, { ex: 60 * 60 * 24 * 90 })
       return res.json({ success: true, request: list[idx] })
     }
@@ -278,7 +306,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const list = (await kv.get<StoredTask[]>(storeKey)) ?? []
       const idx = list.findIndex(t => t.id === id)
       if (idx === -1) return res.status(404).json({ success: false, error: 'Not found' })
-      list[idx] = { ...list[idx], ...(req.body as Partial<StoredTask>), id }
+      list[idx] = { ...list[idx], ...pick(req.body as Record<string, unknown>, TASK_FIELDS) as Partial<StoredTask>, id }
       await kv.set(storeKey, list, { ex: 60 * 60 * 24 * 365 })
       return res.json({ success: true, task: list[idx] })
     }
@@ -301,35 +329,44 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Extract id from query or URL path segment
     const id = (req.query.id ?? (req.url ?? '').split('?')[0].split('/').filter(Boolean).pop()) as string | undefined
 
-    // GET by id — public, no wallet required
+    // GET by id — public: the person paying opens a pay link. Owner details and the customer's email are not part of it.
     if (req.method === 'GET' && id) {
       if (!kv) return res.json({ success: false, error: 'storage_not_configured' })
-      const inv = await kv.get<object>(`inv:${id}`)
+      if (!INV_ID.test(id)) return res.status(404).json({ success: false, error: 'Invoice not found' })
+      if (!(await limit(kv, 'invget', clientIpOf(req), 120, 600))) return res.status(429).json({ success: false, error: 'Too many requests. Please wait a moment.' })
+      const inv = await kv.get<Record<string, unknown>>(`inv:${id}`)
       if (!inv) return res.status(404).json({ success: false, error: 'Invoice not found' })
-      return res.json({ success: true, invoice: inv })
+      const { _owner: _o, _ownerEmail: _e, customerEmail: _c, ...publicInvoice } = inv
+      void _o; void _e; void _c
+      return res.json({ success: true, invoice: publicInvoice })
     }
 
-    // POST — upsert invoice (wallet required)
+    // POST — create or update an invoice. Only the wallet that made it can change it.
     if (req.method === 'POST') {
-      const body = req.body as Record<string, unknown>
+      const body = (req.body ?? {}) as Record<string, unknown>
       const invId = (body.id as string | undefined) ?? `inv-${rand()}`
+      if (!INV_ID.test(invId)) return res.status(400).json({ success: false, error: 'Invalid invoice id' })
       if (!body.businessName || !body.customerName) {
         return res.status(400).json({ success: false, error: 'businessName and customerName required' })
       }
-      const ownerEmail = (req.headers['x-owner-email'] as string | undefined ?? '').toLowerCase().trim()
-      const toStore = { ...body, id: invId, _owner: wallet || 'anon', _ownerEmail: ownerEmail || undefined, _savedAt: new Date().toISOString() }
+      if (kv) {
+        const existing = await kv.get<Record<string, unknown>>(`inv:${invId}`)
+        // An existing invoice belongs to whoever made it. Anyone else (and any older invoice saved with no owner) gets a refusal, not an overwrite.
+        if (existing && existing._owner !== wallet) return res.status(403).json({ success: false, error: 'This invoice belongs to another account.' })
+      }
+      // The owner and the owner's email come from the sign-in, never from what the page sends.
+      const toStore = { ...body, id: invId, _owner: wallet, _ownerEmail: caller?.email || undefined, _savedAt: new Date().toISOString() }
       if (kv) {
         await kv.set(`inv:${invId}`, toStore, { ex: 60 * 60 * 24 * 180 }) // 180 days TTL
       }
       return res.json({ success: true, invoice: toStore })
     }
 
-    // DELETE — requires matching wallet
+    // DELETE — only the wallet that made it
     if (req.method === 'DELETE' && id) {
-      if (!wallet) return res.status(401).json({ success: false, error: 'x-wallet-address required' })
       if (!kv) return res.json({ success: true })
       const existing = await kv.get<Record<string, unknown>>(`inv:${id}`)
-      if (existing && existing._owner && existing._owner !== wallet)
+      if (existing && existing._owner !== wallet)
         return res.status(403).json({ success: false, error: 'Forbidden' })
       await kv.del(`inv:${id}`)
       return res.json({ success: true })
@@ -344,8 +381,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'POST only' })
     const { invoiceId, txHash: claimedTxHash, payerName } =
       (req.body ?? {}) as { invoiceId?: string; txHash?: string; payerName?: string }
-    if (!invoiceId) return res.status(400).json({ success: false, error: 'invoiceId required' })
+    if (!invoiceId || !INV_ID.test(invoiceId)) return res.status(400).json({ success: false, error: 'invoiceId required' })
     if (!kv) return res.status(503).json({ success: false, error: 'storage_not_configured' })
+    // Anyone with the pay link can claim, so each claim is limited per person and per invoice (it sends an email and runs the summary).
+    if (!(await limit(kv, 'claimip', clientIpOf(req), 10, 3600)) || !(await limit(kv, 'claiminv', invoiceId, 20, 86400)))
+      return res.status(429).json({ success: false, error: 'Too many claims. Please wait and try again.' })
+    if (claimedTxHash !== undefined && !/^0x[0-9a-fA-F]{64}$/.test(String(claimedTxHash))) return res.status(400).json({ success: false, error: 'Invalid transaction hash' })
 
     interface ClaimInvoice {
       id: string; number: string; businessName: string; businessEmail?: string
@@ -362,7 +403,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const inv = await kv.get<ClaimInvoice>(`inv:${invoiceId}`)
     if (!inv) return res.status(404).json({ success: false, error: 'Invoice not found' })
 
-    const claimId  = `claim-${Math.random().toString(36).slice(2, 10)}`
+    const claimId  = `claim-${randomBytes(6).toString('hex')}`
     const issuedAt = inv.issuedDate ?? inv.createdAt ?? new Date(Date.now() - 7 * 86400_000).toISOString()
 
     const { matched, txHash: foundTxHash, foundAmount } = inv.payToAddress
@@ -370,7 +411,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       : { matched: false, txHash: undefined, foundAmount: undefined }
 
     const resolvedTxHash = foundTxHash ?? claimedTxHash
-    const customerDisplay = payerName ?? inv.customerName ?? 'Your customer'
+    const customerDisplay = String(payerName ?? inv.customerName ?? 'Your customer').replace(/[\u0000-\u001f<>]/g, '').slice(0, 60)
     const currency = inv.currency ?? 'USDC'
 
     const aiSummary = await buildClaimAiSummary({
@@ -456,7 +497,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const list = (await kv.get<Record<string, unknown>[]>(storeKey)) ?? []
       const idx = list.findIndex(g => g.id === id)
       if (idx === -1) return res.status(404).json({ success: false, error: 'Not found' })
-      list[idx] = { ...list[idx], ...(req.body as Record<string, unknown>), id }
+      list[idx] = { ...list[idx], ...pick(req.body as Record<string, unknown>, GROUP_FIELDS), id }
       await kv.set(storeKey, list, { ex: 60 * 60 * 24 * 90 })
       return res.json({ success: true, group: list[idx] })
     }

@@ -99,10 +99,10 @@ async function mintOnrampSession(opts: {
 // ── main handler ──────────────────────────────────────────────────────────────
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-  if (req.method === 'OPTIONS') return res.status(200).end()
+  if (req.method === 'OPTIONS') return res.status(204).end()
+  { const { sameSiteOnly } = await import('./_caller.js'); if (!sameSiteOnly(req, res)) return }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' })
 
   const service = (req.query.service ?? '') as string
@@ -149,9 +149,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === 'transfer') {
-      if (!to || !amount) return res.status(400).json({ success: false, error: 'to and amount required' })
-      const txId = `pending-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-      return res.status(200).json({ success: true, txId, message: `Transfer of ${amount} ${tokenSymbol} to ${to} is being processed.` })
+      // This route never moved money, so it must not say it did. Payments are made from the wallet itself, with the owner's PIN.
+      void to; void amount; void tokenSymbol
+      return res.status(501).json({ success: false, error: 'Not available. Send from your wallet in the app.' })
     }
 
     return res.status(400).json({ success: false, error: 'Unknown action' })
@@ -172,6 +172,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (!destinationAddress) {
       return res.status(400).json({ error: 'destinationAddress is required — connect a wallet first' })
+    }
+    // Same rule as /api/onramp-session: signed in, and the money goes to a wallet on the caller's own account.
+    {
+      const { getCaller, owns, limit } = await import('./_caller.js')
+      const { getRedis } = await import('./_redis.js')
+      const kv = getRedis()
+      const who = kv ? await getCaller(kv, req) : null
+      if (!who) return res.status(401).json({ error: 'Please sign in to add money.' })
+      if (!owns(who, destinationAddress)) return res.status(403).json({ error: 'That wallet is not on your account.' })
+      if (!(await limit(kv, 'onramp', who.uid, 20, 3600))) return res.status(429).json({ error: 'Too many requests. Please try again later.' })
     }
 
     const amount = amountRaw !== undefined ? String(amountRaw) : undefined

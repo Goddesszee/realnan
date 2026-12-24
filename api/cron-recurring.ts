@@ -17,6 +17,7 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { timingSafeEqual } from 'crypto'
 import { getRedis } from './_redis.js'
 
 interface StoredTask {
@@ -47,13 +48,13 @@ function nextRunDate(frequency: string, from: Date): Date {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Verify Vercel Cron secret when configured
+  // The job runs only for the scheduler that holds the secret. With no secret set it refuses everyone.
   const secret = process.env.CRON_SECRET
-  if (secret) {
-    const auth = req.headers.authorization ?? ''
-    if (auth !== `Bearer ${secret}`) {
-      return res.status(401).json({ error: 'Unauthorized' })
-    }
+  if (!secret) return res.status(503).json({ error: 'Not configured' })
+  const given = Buffer.from(String(req.headers.authorization ?? ''))
+  const want = Buffer.from(`Bearer ${secret}`)
+  if (given.length !== want.length || !timingSafeEqual(given, want)) {
+    return res.status(401).json({ error: 'Unauthorized' })
   }
 
   const kv = getRedis()
@@ -104,25 +105,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             ? `https://${process.env.VERCEL_URL}`
             : 'https://nanarc.xyz'
 
-          // Try developer-controlled agent wallet first (no PIN needed, fully automated)
-          const agentWalletId = process.env.AGENT_WALLET_ID
+          // Money never leaves a wallet without its owner: the job only prepares a challenge that the owner approves with their PIN in the app.
           let data: { challengeId?: string; ok?: boolean; error?: string }
 
-          if (agentWalletId) {
-            // Developer-controlled: spend directly, no PIN challenge
-            const spendRes = await fetch(`${origin}/api/agent-wallet`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'spend',
-                toAddress: task.recipient,
-                amount: task.amount,
-                walletId: agentWalletId,
-                note: `Recurring: ${task.name}`,
-              }),
-            })
-            data = await spendRes.json() as typeof data
-          } else {
+          {
             // User-controlled: create a challenge the user must sign in-app
             const transferRes = await fetch(`${origin}/api/agent-wallet`, {
               method: 'POST',
@@ -160,7 +146,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             lastTxHash: txHash,
             runCount: (task.runCount ?? 0) + 1,
             nextRunAt: newNextRun.toISOString(),
-            status: agentWalletId ? 'sent' : 'challenge_created',
+            status: 'challenge_created',
           }
           changed = true
           processed++
@@ -176,7 +162,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               amount: parseFloat(task.amount),
               sign: '-',
               timestamp: now.toISOString(),
-              status: agentWalletId ? 'confirmed' : 'pending',
+              status: 'pending',
               counterparty: task.recipient,
               txHash,
               agentInitiated: true,

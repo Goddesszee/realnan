@@ -1,3 +1,4 @@
+import { signedInCookie } from './_signed-in'
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 
 const store = new Map<string, unknown>()
@@ -46,7 +47,7 @@ afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KE
 
 function call(body: Record<string, unknown>) {
   const res = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
-  return handleProximCustomer({ method: 'POST', body, headers: {} } as never, res as never).then(() => res)
+  return handleProximCustomer({ method: 'POST', body, headers: { cookie: signedInCookie(store, [ME]) } } as never, res as never).then(() => res)
 }
 const setup = async () => {
   const token = (await call({ action: 'activate', address: ME, pin: '4829' })).body?.token as string

@@ -298,13 +298,24 @@ const STATIC_SERVICES = [
   { id: 'openai-completion',   name: 'OpenAI GPT-4o',         category: 'ai',       price_usdc: 0.001, description: 'General-purpose AI reasoning',  endpoint: 'https://api.openai.com', payment_methods: ['x402', 'usdc'] },
 ]
 
+/** True for an https address on a public host. Anything else (http, a local or private address, an option-looking value) is refused. */
+function isPublicHttps(endpoint: string): boolean {
+  try {
+    const u = new URL(endpoint)
+    const h = u.hostname.toLowerCase()
+    const inside = h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[)/.test(h) || h.includes(':')
+    return u.protocol === 'https:' && !inside && !endpoint.startsWith('-')
+  } catch { return false }
+}
+
 // ── main handler ─────────────────────────────────────────────────────────────
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-user-token')
-  if (req.method === 'OPTIONS') return res.status(200).end()
+  if (req.method === 'OPTIONS') return res.status(204).end()
+  // Only the app's own pages (and the server itself) may call this from a browser.
+  { const { sameSiteOnly } = await import('./_caller.js'); if (!sameSiteOnly(req, res)) return }
 
   const body = (req.body ?? {}) as Record<string, string>
   const action = body.action ?? (req.query.action as string)
@@ -350,7 +361,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (action === 'marketplace-inspect') {
     const { endpoint } = body
     if (!endpoint) return err(res, 400, 'endpoint URL required')
-    try { new URL(endpoint) } catch { return err(res, 400, 'endpoint must be a valid URL') }
+    // Only public https addresses: the command line tool fetches this on the server, so an address pointing inside the network, or one that looks like an option, is refused.
+    if (!isPublicHttps(endpoint)) return err(res, 400, 'endpoint must be a public https URL')
     try {
       const service = await cliInspect(endpoint)
       if (!service) return res.status(200).json({ ok: false, error: 'Service not found or restricted.' })
@@ -364,6 +376,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (action === 'policy-read') {
     const { address, chain } = body
     if (!address || !chain) return err(res, 400, 'address and chain required')
+    if (!/^0x[0-9a-fA-F]{40}$/.test(address) || !/^[A-Za-z0-9_-]{2,30}$/.test(chain)) return err(res, 400, 'address or chain is not valid')
     if (/testnet|sepolia|amoy|fuji|devnet/i.test(chain)) {
       return res.status(200).json({
         mainnet_only: true,
@@ -389,6 +402,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (action === 'policy-budget') {
     const { address, chain } = body
     if (!address) return err(res, 400, 'address required')
+    if (!/^0x[0-9a-fA-F]{40}$/.test(address) || (chain && !/^[A-Za-z0-9_-]{2,30}$/.test(chain))) return err(res, 400, 'address or chain is not valid')
     if (/testnet|sepolia|amoy|fuji|devnet/i.test(chain ?? '')) {
       return res.status(200).json({ mainnet_only: true, message: 'Circle spending budgets require a mainnet agent wallet.', chain })
     }
@@ -557,7 +571,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // Step 1: authoritative service metadata
     let serviceCard: MarketplaceServiceCard | null = null
-    if (svcEndpoint) {
+    if (svcEndpoint && isPublicHttps(svcEndpoint)) {
       try { serviceCard = await cliInspect(svcEndpoint) } catch { /* ignore */ }
     }
 

@@ -67,7 +67,7 @@ export function MerchantQRPage() {
     if (!win) return
     win.document.write(`
       <!DOCTYPE html><html><head>
-        <title>${businessName || 'Nαn Payment'}. Pay</title>
+        <title>${(businessName || 'Nαn Payment').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)}. Pay</title>
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <style>
           body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; font-family: -apple-system, sans-serif; }

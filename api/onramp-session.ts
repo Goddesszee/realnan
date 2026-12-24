@@ -21,25 +21,13 @@ function cleanEnv(v?: string): string {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-  if (req.method === 'OPTIONS') return res.status(200).end()
-  // GET = non-secret setup check (open /api/onramp-session in a browser): shows what we send to Circle.
-  if (req.method === 'GET') {
-    const k = process.env.CIRCLE_STABLECOIN_KIT_API_KEY ?? process.env.ONRAMP_API_KEY ?? process.env.CIRCLE_API_KEY ?? ''
-    const clean = (v?: string) => (v ?? '').trim().replace(/^["']|["']$/g, '')
-    const referrer = clean(process.env.ONRAMP_REFERRER_DOMAIN) || 'nanarc.xyz'
-    return res.status(200).json({
-      keyConfigured: !!k,
-      keyType: /^LIVE_/i.test(k) ? 'LIVE' : /^TEST_/i.test(k) ? 'TEST' : k ? 'unknown' : 'none',
-      referrerDomain: referrer,
-      referrerLooksValid: /^[a-z0-9.-]+$/i.test(referrer) && !/^https?:|\/|:/.test(referrer),
-      widgetBaseUrl: clean(process.env.ONRAMP_WIDGET_BASE_URL) || 'https://onramp.arc.io',
-      apiBaseUrl: clean(process.env.ONRAMP_API_BASE_URL) || 'https://api.circle.com',
-      destinationChain: process.env.ONRAMP_DESTINATION_CHAIN ?? 'Arc',
-    })
-  }
+  if (req.method === 'OPTIONS') return res.status(204).end()
+  // Sessions are made on the app's own Circle key, so only signed-in people from the app's own pages can ask for one.
+  const { sameSiteOnly, getCaller, owns, limit } = await import('./_caller.js')
+  if (!sameSiteOnly(req, res)) return
+  if (req.method === 'GET') return res.status(200).json({ ok: true })
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
   try {
@@ -55,7 +43,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const body = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body ?? {}) as {
       destinationAddress?: string; amount?: string | number; appUserId?: string
     }
-    const { destinationAddress, amount, appUserId } = body
+    const { destinationAddress, amount } = body
+    const { getRedis } = await import('./_redis.js')
+    const kv = getRedis()
+    const who = kv ? await getCaller(kv, req) : null
+    if (!who) return res.status(401).json({ error: 'Please sign in to add money.' })
+    // The money goes to a wallet on the caller's own account, and the session is made for that account.
+    if (!owns(who, destinationAddress)) return res.status(403).json({ error: 'That wallet is not on your account.' })
+    if (!(await limit(kv, 'onramp', who.uid, 20, 3600))) return res.status(429).json({ error: 'Too many requests. Please try again later.' })
+    const appUserId = who.uid
 
     // NAN's 1% fee is collected after the purchase (Circle has no partner-fee option and sends no webhook):
     // the browser reports the deposit, the server reads it on the chain, and a new session is refused

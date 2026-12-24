@@ -19,6 +19,8 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { getRedis } from './_redis.js'
+import { getCaller, limit, sameSiteOnly } from './_caller.js'
 import type { MarketplaceServiceCard } from './agent-wallet.js'
 import { detectDirectAction } from '../src/lib/agent-intents.js'
 
@@ -568,11 +570,16 @@ The main wallet always requires a wallet signature popup. The Agent Wallet requi
 
 // ── main handler ─────────────────────────────────────────────────────────────
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Payment')
-  if (req.method === 'OPTIONS') return res.status(200).end()
+  if (req.method === 'OPTIONS') return res.status(204).end()
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+  // Each message can spend the app's AI and search budget, so it is for signed-in people only, a few per minute, from the app's own pages.
+  if (!sameSiteOnly(req, res)) return
+  const chatKv = getRedis()
+  const chatCaller = chatKv ? await getCaller(chatKv, req) : null
+  if (!chatCaller) return res.status(401).json({ error: 'Please sign in to use the assistant.' })
+  if (!(await limit(chatKv, 'chat', chatCaller.uid, 30, 600))) return res.status(429).json({ error: 'You are sending messages very quickly. Please wait a moment.' })
 
   const body = req.body as {
     message?: string
@@ -594,10 +601,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     message = body.message ?? ''
     history = body.history ?? []
   }
-  if (!message) return res.status(400).json({ error: 'message required' })
+  if (!message || typeof message !== 'string') return res.status(400).json({ error: 'message required' })
+  // Size limits, and only the person's own and the assistant's turns: a page cannot slip in a "system" instruction through the history.
+  message = message.slice(0, 4000)
+  history = (Array.isArray(history) ? history : [])
+    .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .slice(-30).map(m => ({ role: m.role, content: m.content.slice(0, 4000) }))
 
   const ctx = body.context ?? {}
-  const host = req.headers.host ?? 'localhost:3001'
+  const hostHeader = String(req.headers.host ?? 'localhost:3001')
+  const host = /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(hostHeader) ? hostHeader : 'localhost:3001'
   const proto = host.includes('localhost') ? 'http' : 'https'
   const baseUrl = `${proto}://${host}`
 

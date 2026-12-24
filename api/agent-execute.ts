@@ -25,6 +25,8 @@
 import { circleKeyInfo } from './_circle-key.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { randomUUID } from 'crypto'
+import { getRedis } from './_redis.js'
+import { getCaller, limit, sameSiteOnly } from './_caller.js'
 
 // ── Nanopayment ───────────────────────────────────────────────────────────────
 
@@ -245,11 +247,16 @@ function fxFallback(from: string, to: string): string {
 // ── Main handler ──────────────────────────────────────────────────────────────
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-  if (req.method === 'OPTIONS') return res.status(200).end()
+  if (req.method === 'OPTIONS') return res.status(204).end()
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+  // These services run on the app's own keys (AI, search, flights, weather), so only signed-in people can use them, a few at a time.
+  if (!sameSiteOnly(req, res)) return
+  const execKv = getRedis()
+  const execCaller = execKv ? await getCaller(execKv, req) : null
+  if (!execCaller) return res.status(401).json({ error: 'Please sign in to use this service.' })
+  if (!(await limit(execKv, 'agentexec', execCaller.uid, 30, 600))) return res.status(429).json({ error: 'Too many requests. Please wait a moment.' })
 
   const { service_id, query, params = {} } = req.body as {
     service_id: string
@@ -258,7 +265,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (!service_id || !query) return res.status(400).json({ error: 'service_id and query required' })
 
-  const host = (req.headers.host as string) ?? 'localhost:3001'
+  const hostHeader = String(req.headers.host ?? 'localhost:3001')
+  const host = /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(hostHeader) ? hostHeader : 'localhost:3001'
 
   try {
     let result: string

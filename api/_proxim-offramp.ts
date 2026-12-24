@@ -12,6 +12,7 @@
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
+import { getCaller, owns } from './_caller.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 import { readFiatPockets } from './_proxim-balance.js'
 import { nairaMarkupBps, withMarkup } from './_nan-fees.js'
@@ -212,6 +213,18 @@ async function payoutRate(): Promise<number | null> {
 }
 
 
+/**
+ * A wallet address is public, so it proves nothing. Starting a payout against a wallet, or reading its payouts, needs the signed-in
+ * person whose account owns that wallet. Answers the request itself and returns false when that is not so.
+ */
+async function ownerOnly(req: VercelRequest, res: VercelResponse, address: string): Promise<boolean> {
+  const kv = getRedis()
+  const who = kv ? await getCaller(kv, req) : null
+  if (!who) { fail(res, 401, 'Please sign in.'); return false }
+  if (!owns(who, address)) { fail(res, 403, 'That wallet is not on your account.'); return false }
+  return true
+}
+
 export async function handleProximOfframp(req: VercelRequest, res: VercelResponse) {
   const action = String(req.query.action ?? req.body?.action ?? '')
   const body = (req.body ?? {}) as Record<string, unknown>
@@ -279,6 +292,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     const account = String(body.accountIdentifier ?? '')
     const memo = String(body.memo ?? '').replace(/[^\w .,'-]/g, '').slice(0, 40)
     if (!ADDR.test(address)) return fail(res, 400, 'A valid wallet address is required.')
+    if (!(await ownerOnly(req, res, address))) return
     if (!BANK_CODE.test(institution) || !/^\d{10}$/.test(account)) return fail(res, 400, 'Enter a bank and a 10-digit account number.')
     const usdcIn = num(body.amountUsdc), ngnIn = num(body.amountNgn)
     if (!(usdcIn > 0) && !(ngnIn > 0)) return fail(res, 400, 'Enter an amount.')
@@ -366,6 +380,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
   if (action === 'order') {
     const id = String(req.query.id ?? ''), address = String(req.query.address ?? '').toLowerCase()
     if (!ORDER_ID.test(id) || !ADDR.test(address)) return fail(res, 400, 'id and address required')
+    if (!(await ownerOnly(req, res, address))) return
     const o = await loadOrder(id)
     if (!o || o.address !== address) return fail(res, 404, 'Order not found')
     return res.status(200).json({ success: true, order: await refresh(o) })
@@ -374,6 +389,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
   if (action === 'orders') {
     const address = String(req.query.address ?? '').toLowerCase()
     if (!ADDR.test(address)) return fail(res, 400, 'address required')
+    if (!(await ownerOnly(req, res, address))) return
     const kv = getRedis()
     if (!kv) return res.status(200).json({ success: true, orders: [] })
     const ids = (await kv.lrange<string>(`proxim:payout:wallet:${address}`, 0, 19)) ?? []

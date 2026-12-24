@@ -23,21 +23,34 @@ import { handleProximOnramp } from './_proxim-onramp.js'
 import { handleProximCustomer } from './_proxim-customer.js'
 import { handleAuth } from './_auth.js'
 import { handleOnrampFee } from './_onramp-fee.js'
+import { clientIpOf, getCaller, limit, owns, sameSiteOnly } from './_caller.js'
+
+/** The browsers' own push services. A subscription pointing anywhere else would make the server send requests to a host the caller picked. */
+function isPushEndpoint(endpoint: string): boolean {
+  try {
+    const u = new URL(endpoint)
+    if (u.protocol !== 'https:' || u.port) return false
+    const h = u.hostname.toLowerCase()
+    return h === 'fcm.googleapis.com' || h.endsWith('.push.apple.com') || h === 'updates.push.services.mozilla.com' || h.endsWith('.push.services.mozilla.com') || h.endsWith('.notify.windows.com')
+  } catch { return false }
+}
 
 const OTP_TTL_SECONDS = 10 * 60
+const OTP_MAX_TRIES = 5
 const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
 
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Sign-in sets cookies, so it answers before the open CORS headers below and never allows another website in.
   if (req.query?.route === 'auth') return handleAuth(req, res)
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Proxim-Signature')
-  if (req.method === 'OPTIONS') return res.status(200).end()
-
   // Proxim webhooks are signed over the raw bytes, so this must run before anything touches req.body.
   if (req.query?.route === 'proxim-webhook' || (req.url ?? '').includes('/api/proxim/webhook')) return handleProximWebhook(req, res)
+
+  // No wildcard origin: these routes use the signed-in cookie, so only the app's own pages may call them from a browser.
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Proxim-Signature')
+  if (req.method === 'OPTIONS') return res.status(204).end()
+  if (!sameSiteOnly(req, res)) return
 
   const route = (req.query.route ?? req.body?.route) as string | undefined
 
@@ -142,6 +155,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // No Redis — return empty; client falls back to onchain getLogs
       return res.status(200).json({ success: true, activities: [] })
     }
+    // A wallet's history is private to the account that owns the wallet.
+    const who = await getCaller(kv, req)
+    if (!who) return res.status(401).json({ success: false, error: 'Please sign in.' })
+    if (!owns(who, walletAddr)) return res.status(403).json({ success: false, error: 'That wallet is not on your account.' })
     type TxRecord = {
       id: string; type: string; description: string; amount: number
       sign?: string; status?: string; counterparty?: unknown
@@ -177,6 +194,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (route === 'gateway') {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
+    // Signed-in people only: this forwards requests to Circle on the app's behalf.
+    {
+      const gk = getRedis()
+      if (!gk || !(await getCaller(gk, req))) return res.status(401).json({ error: 'Please sign in.' })
+      if (!(await limit(gk, 'gateway', clientIpOf(req), 120, 600))) return res.status(429).json({ error: 'Too many requests. Please wait a moment.' })
+    }
     const GATEWAY_API = 'https://gateway-api.circle.com/v1'
     const MODULAR_SDK = 'https://modular-sdk.circle.com/v1/rpc/w3s/buidl'
     const action = req.query.action as string | undefined
@@ -185,6 +208,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (action === 'modular-rpc') {
         const { chain, clientKey, body } = req.body as { chain: string; clientKey: string; body: unknown }
         if (!chain || !clientKey || !body) return res.status(400).json({ error: 'chain, clientKey, and body are required' })
+        if (!/^[A-Za-z0-9_-]{2,40}$/.test(String(chain))) return res.status(400).json({ error: 'invalid chain' })
         const upstream = await fetch(`${MODULAR_SDK}/${chain}?clientKey=${encodeURIComponent(clientKey)}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
         })
@@ -208,7 +232,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       if (action === 'gateway-poll') {
         const { transferId } = req.body as { transferId: string }
-        if (!transferId) return res.status(400).json({ error: 'transferId required' })
+        if (!transferId || !/^[A-Za-z0-9_-]{8,80}$/.test(String(transferId))) return res.status(400).json({ error: 'transferId required' })
         const upstream = await fetch(`${GATEWAY_API}/transfer/${transferId}`)
         if (!upstream.ok) return res.status(upstream.status).json({ error: 'poll failed' })
         return res.status(200).json(await upstream.json())
@@ -326,6 +350,10 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
       if (!raw) return null
       return (typeof raw === 'string' ? JSON.parse(raw) : raw) as Entry
     }
+    // Every referral and reward action is about the signed-in person's own wallet: the wallet named in the request must be on their account.
+    const refCaller = await getCaller(redis, req)
+    const ownWallet = (v: unknown): string => { const k = keyOf(v); return /^0x[0-9a-f]{40}$/.test(k) && owns(refCaller, k) ? k : '' }
+    if (!refCaller) return res.status(401).json({ success: false, error: 'Please sign in.' })
     const ip = String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
     const rateLimit = async (bucket: string, max: number) => {
       const k = `rl:${bucket}:${ip}`
@@ -372,8 +400,8 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
     try {
       // ── referral (get or create entry) ──
       if (route === 'referral') {
-        const wallet = keyOf(req.query.wallet)
-        if (!wallet) return res.status(400).json({ success: false, error: 'wallet required' })
+        const wallet = ownWallet(req.query.wallet)
+        if (!wallet) return res.status(403).json({ success: false, error: 'That wallet is not on your account.' })
         let entry = await load(wallet)
         if (!entry) {
           const prefix = wallet.startsWith('0x') ? wallet.slice(2, 8) : wallet.replace(/[^a-z0-9]/gi, '').slice(0, 6)
@@ -400,8 +428,8 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
           referrerKey = `nan:${codeRaw.toLowerCase()}`
         }
 
-        const joined = keyOf(wallet)
-        if (!joined) return res.status(400).json({ success: false, error: 'wallet required' })
+        const joined = ownWallet(wallet)
+        if (!joined) return res.status(403).json({ success: false, error: 'That wallet is not on your account.' })
         if (joined === referrerKey) return res.status(400).json({ success: false, error: 'You cannot refer yourself' })
         const first = await redis.set(`ref:joined:${joined}`, referrerKey, { nx: true })   // one referrer per wallet, ever
         if (!first) return res.json({ success: true, counted: false })
@@ -419,7 +447,7 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
       // ── referral-qualify: the friend's $100+ transfer, verified on-chain ──
       if (route === 'referral-qualify') {
         const { wallet, txHash } = (req.body ?? {}) as { wallet?: string; txHash?: string }
-        const joined = keyOf(wallet)
+        const joined = ownWallet(wallet)
         const hash = String(txHash ?? '').trim().toLowerCase()
         if (!joined || !/^0x[0-9a-f]{64}$/.test(hash)) return res.status(400).json({ success: false, error: 'wallet and txHash required' })
         if (await rateLimit('refqual', 60)) return res.status(429).json({ success: false, error: 'Too many attempts' })
@@ -465,9 +493,9 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
 
       // ── rewards-balance ──
       if (route === 'rewards-balance') {
-        const wallet = keyOf(req.query.wallet)
+        const wallet = ownWallet(req.query.wallet)
         const handle = keyOf(req.query.handle).replace(/^@/, '')
-        if (!wallet) return res.status(400).json({ success: false, error: 'wallet required' })
+        if (!wallet) return res.status(403).json({ success: false, error: 'That wallet is not on your account.' })
         const b = await balanceFor(wallet, handle, false)
         const ids = (await redis.lrange<string>(`rewards:claims:${wallet}`, 0, 9)) ?? []
         const claims = (await Promise.all(ids.map(async id => { const c = await redis.get<Claim | string>(`rewards:claim:${id}`); return c ? (typeof c === 'string' ? JSON.parse(c) : c) as Claim : null }))).filter((c): c is Claim => !!c)
@@ -487,15 +515,15 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
 
       // ── rewards-claim: request a payout (admin approves; paid monthly) ──
       const { wallet: w, handle: hnd } = (req.body ?? {}) as { wallet?: string; handle?: string }
-      const wallet = keyOf(w)
+      const wallet = ownWallet(w)
       const handle = keyOf(hnd).replace(/^@/, '')
-      if (!/^0x[0-9a-f]{40}$/.test(wallet)) return res.status(400).json({ success: false, error: 'A wallet address is required' })
+      if (!wallet) return res.status(403).json({ success: false, error: 'That wallet is not on your account.' })
       if (await rateLimit('refclaim', 10)) return res.status(429).json({ success: false, error: 'Too many attempts' })
       if (!(await redis.set(`rewards:lock:${wallet}`, '1', { nx: true, ex: 10 }))) return res.status(429).json({ success: false, error: 'Please wait a moment' })
 
       const b = await balanceFor(wallet, handle, true)   // handle earnings count only if the handle is verifiably yours
       if (b.available < 1) return res.status(400).json({ success: false, error: b.qualified > 0 ? 'No unrequested rewards left.' : 'No rewards to claim yet — a friend must make a $' + MIN_TX + ' transfer first.' })
-      const id = `rc_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
+      const id = `rc_${Date.now().toString(36)}${crypto.randomBytes(5).toString('hex')}`
       const claim: Claim = { id, wallet, handle: b.handleUsed || undefined, amount: Math.round(b.available * 100) / 100, status: 'pending', createdAt: new Date().toISOString() }
       await redis.set(`rewards:claim:${id}`, JSON.stringify(claim))
       await redis.lpush(`rewards:claims:${wallet}`, id)
@@ -520,11 +548,12 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
   // Called after each recorded transaction, and safe for any scheduler to call. When CRON_SECRET is set, the caller must send it
   // as `Authorization: Bearer <secret>` (Vercel Cron does this) or as `?secret=`.
   if (route === 'push-scan') {
+    // Only the scheduler that holds the secret (sent in the Authorization header, never in the address) can start a scan.
     const secret = (process.env.CRON_SECRET ?? '').trim()
-    if (secret) {
-      const given = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '') || String(req.query.secret ?? '')
-      if (given !== secret) return res.status(401).json({ success: false, error: 'Unauthorized' })
-    }
+    if (!secret) return res.status(503).json({ success: false, error: 'Not configured' })
+    const given = Buffer.from(String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, ''))
+    const want = Buffer.from(secret)
+    if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) return res.status(401).json({ success: false, error: 'Unauthorized' })
     const result = await scanAndPush()
     return res.status(200).json({ success: result.ok, ...result })
   }
@@ -535,6 +564,9 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
     if (!address || !subscription?.endpoint) return res.status(400).json({ success: false, error: 'address and subscription required' })
     const redis = getRedis()
     if (!redis) return res.status(503).json({ success: false, ...REDIS_NOT_CONFIGURED })
+    // Alerts about a wallet go only to the person who owns it, and only to a real browser push service.
+    if (!owns(await getCaller(redis, req), address)) return res.status(403).json({ success: false, error: 'That wallet is not on your account.' })
+    if (!isPushEndpoint(subscription.endpoint)) return res.status(400).json({ success: false, error: 'Unsupported push service.' })
     const key = `push:${address.toLowerCase()}`
     const existing = await redis.get<string[]>(key) ?? []
     const merged = Array.from(new Set([...existing, JSON.stringify(subscription)])).slice(0, 10)
@@ -548,6 +580,7 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
     if (!address) return res.status(200).json({ success: true })
     const redis = getRedis()
     if (!redis) return res.status(200).json({ success: true })
+    if (!owns(await getCaller(redis, req), address)) return res.status(403).json({ success: false, error: 'That wallet is not on your account.' })
     const key = `push:${address.toLowerCase()}`
     const existing = await redis.get<string[]>(key) ?? []
     const filtered = existing.filter(s => s !== JSON.stringify(subscription))
@@ -563,7 +596,10 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
     const kv = getRedis()
     const otpKey = `otp:${email.toLowerCase()}`
 
+    if (!/^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/.test(String(email)) || String(email).length > 254) return res.status(400).json({ error: 'A valid email is required' })
     if (action === 'send' || !action) {
+      // Each email can be sent a code a few times an hour, and each person (by address) only so many in total, so this cannot be used to flood someone's inbox.
+      if (kv && (!(await limit(kv, 'otpsend', String(email).toLowerCase(), 5, 3600)) || !(await limit(kv, 'otpsendip', clientIpOf(req), 20, 3600)))) return res.status(429).json({ error: 'Too many codes requested. Please try again later.' })
       const isProd = process.env.VERCEL_ENV === 'production'
       if (isProd && !process.env.SMTP_HOST) return res.status(503).json({ error: 'Email delivery not configured.' })
       const otp = crypto.randomInt(100000, 1000000).toString()
@@ -586,7 +622,16 @@ Nαn integrates deeply with the Circle stack: Circle Agent Stack for agent payme
         if (kv) await kv.del(otpKey); else fallbackOtpStore.delete(email)
         return res.status(400).json({ error: 'Code expired.' })
       }
-      if (entry.code !== code) return res.status(400).json({ error: 'Incorrect code.' })
+      // A few wrong guesses and the code is gone: a six-digit code cannot be guessed by trying them all.
+      const triesKey = `otptries:${String(email).toLowerCase()}`
+      const wrong = entry.code.length === String(code ?? '').length && crypto.timingSafeEqual(Buffer.from(entry.code), Buffer.from(String(code ?? ''))) ? false : true
+      if (wrong) {
+        let tries = 1
+        if (kv) { tries = Number(await kv.incr(triesKey)); if (tries === 1) await kv.expire(triesKey, OTP_TTL_SECONDS) }
+        if (tries >= OTP_MAX_TRIES) { if (kv) { await kv.del(otpKey); await kv.del(triesKey) } else fallbackOtpStore.delete(email); return res.status(429).json({ error: 'Too many wrong codes. Request a new one.' }) }
+        return res.status(400).json({ error: 'Incorrect code.' })
+      }
+      if (kv) await kv.del(triesKey)
       if (kv) await kv.del(otpKey); else fallbackOtpStore.delete(email)
       // A random token: the old email:timestamp form could be guessed by anyone who knew an email address.
       const token = crypto.randomBytes(32).toString('base64url')

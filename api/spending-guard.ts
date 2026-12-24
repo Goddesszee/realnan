@@ -331,6 +331,8 @@ export async function recordDirectSpend(walletId: string, amount: number, note: 
 export async function handleSpendingGuardRoute(
   req: VercelRequest,
   res: VercelResponse,
+  /** The signed-in account making the request. A wallet's spending ledger belongs to the first account that uses it. */
+  uid: string,
 ): Promise<void> {
   const body   = (req.body ?? {}) as Record<string, unknown>
   const action = (body.action ?? req.query.action) as string | undefined
@@ -340,7 +342,16 @@ export async function handleSpendingGuardRoute(
   const walletId = String(body.walletId ?? '').trim().toLowerCase()
   if (!walletId) { res.status(400).json({ success: false, error: 'walletId required' }); return }
 
-  const policy: SpendingPolicy = {
+  if (!/^[a-z0-9-]{8,64}$/.test(walletId)) { res.status(400).json({ success: false, error: 'walletId is not valid' }); return }
+  // The ledger of a wallet belongs to the account that first uses it: nobody else can add to it, cancel from it or read it.
+  try {
+    await kv.set(`spendowner:${walletId}`, uid, { nx: true })
+    if ((await kv.get<string>(`spendowner:${walletId}`)) !== uid) { res.status(403).json({ success: false, error: 'This wallet is not on your account.' }); return }
+  } catch { res.status(503).json({ success: false, error: 'Please try again.' }); return }
+
+  // The limits the owner saved on the server win over any numbers the page sends, so a modified page cannot raise them.
+  const stored = await getStoredLimits(walletId)
+  const policy: SpendingPolicy = stored ?? {
     perTxLimit:   Number(body.perTxLimit   ?? 0) || 0,
     dailyLimit:   Number(body.dailyLimit   ?? 0) || 0,
     weeklyLimit:  Number(body.weeklyLimit  ?? 0) || 0,

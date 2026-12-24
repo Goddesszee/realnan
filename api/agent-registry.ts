@@ -20,7 +20,10 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { randomBytes } from 'crypto'
 import { getRedis } from './_redis.js'
+import { getCaller, limit, sameSiteOnly } from './_caller.js'
+import { verifyAdminToken } from './_admin-token.js'
 
 const REDIS_KEY = 'nan:agent-registry:v1'
 
@@ -293,7 +296,7 @@ void loadFromRedis()
 
 function isValidEndpoint(url: string): boolean {
   if (url.startsWith('/api/')) return true
-  try { new URL(url); return true } catch { return false }
+  try { return new URL(url).protocol === 'https:' } catch { return false }
 }
 
 function isValidEthAddress(addr: string): boolean {
@@ -302,11 +305,13 @@ function isValidEthAddress(addr: string): boolean {
 
 // ── Handler ───────────────────────────────────────────────────────────────────
 
-export default function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  // The list is public. Registering needs a signed-in account, and approving or suspending an agent is for the admin only.
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,x-admin-token')
   if (req.method === 'OPTIONS') return res.status(204).end()
+  if (req.method === 'GET') res.setHeader('Access-Control-Allow-Origin', '*')
+  else if (!sameSiteOnly(req, res)) return
 
   // ── GET ──────────────────────────────────────────────────────────────────────
   if (req.method === 'GET') {
@@ -321,8 +326,8 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     let agents = Array.from(REGISTRY.values())
     if (category) agents = agents.filter(a => a.categories.includes(category as AgentCategory))
     if (statusFilter) agents = agents.filter(a => a.status === statusFilter)
-    // Exclude suspended/inactive from default discovery
-    if (!statusFilter) agents = agents.filter(a => a.status === 'active' || a.status === 'pending')
+    // Only approved agents are listed by default. New ones wait as pending until the admin approves them.
+    if (!statusFilter) agents = agents.filter(a => a.status === 'active')
 
     return res.status(200).json({
       agents,
@@ -333,6 +338,10 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
 
   // ── POST — register a new agent ───────────────────────────────────────────
   if (req.method === 'POST') {
+    const kvr = getRedis()
+    const who = kvr ? await getCaller(kvr, req) : null
+    if (!who) return res.status(401).json({ error: 'Sign in to register an agent.' })
+    if (!(await limit(kvr, 'agentreg', who.uid, 5, 86400))) return res.status(429).json({ error: 'You have registered the most agents allowed today.' })
     const body = req.body as Partial<RegisteredAgent> & { capabilities?: AgentCapability[] }
 
     const required = ['name', 'description', 'provider', 'endpoint', 'capabilities']
@@ -350,7 +359,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'At least one capability is required.' })
     }
 
-    const agent_id = `agent-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const agent_id = `agent-${Date.now()}-${randomBytes(5).toString('hex')}`
     const now = new Date().toISOString()
 
     const newAgent: RegisteredAgent = {
@@ -380,6 +389,8 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
 
   // ── PATCH — update status / metadata ─────────────────────────────────────
   if (req.method === 'PATCH') {
+    const adminToken = String(req.headers['x-admin-token'] ?? '').trim()
+    if (!adminToken || !verifyAdminToken(adminToken)) return res.status(401).json({ error: 'Admin only.' })
     const { agent_id, status, verification_status } = req.body as {
       agent_id?: string; status?: AgentStatus; verification_status?: AgentVerification
     }

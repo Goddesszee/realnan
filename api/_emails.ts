@@ -141,7 +141,15 @@ export function invoiceClaimEmail(opts: {
   aiSummary: string
   invoiceId: string
 }): { subject: string; html: string } {
-  const { invoiceNumber, customerName, amount, currency, matched, txHash, aiSummary, invoiceId } = opts
+  // Everything here can come from a stranger who knows the invoice link, so none of it goes into the email as markup.
+  const escHtml = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+  const invoiceNumber = escHtml(opts.invoiceNumber)
+  const customerName = escHtml(opts.customerName)
+  const currency = escHtml(opts.currency)
+  const aiSummary = escHtml(opts.aiSummary)
+  const txHash = opts.txHash ? escHtml(opts.txHash) : undefined
+  const { amount, matched } = opts
+  const invoiceId = opts.invoiceId
   const fmtAmt = `${amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
   const statusColor = matched ? '#16a34a' : '#d97706'
   const statusBg = matched ? 'rgba(34,197,94,0.12)' : 'rgba(245,158,11,0.12)'

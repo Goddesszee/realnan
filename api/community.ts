@@ -17,14 +17,16 @@ import crypto from 'crypto'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { listKyc, decideKyc } from './_kyc.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
+import { getCaller, limit, owns, sameSiteOnly } from './_caller.js'
+import { ADMIN_TTL_MS, adminSecret, cleanSecret, signAdminToken, verifyAdminToken } from './_admin-token.js'
 import { verifyArcTx, verifyPaymentTo, findRecentPaymentTo, TX_HASH_RE } from './_txverify.js'
 import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js'
 import { scanSoon } from './_pushscan.js'
 import { handleProximAdmin } from './_proxim-admin.js'
 import { getSession, getUser } from './_auth-core.js'
 
+// No wildcard origin: these routes use the signed-in cookie, so only the app's own pages may call them from a browser.
 const CORS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 }
@@ -86,31 +88,9 @@ async function resolveSession(authHeader: string | undefined, kv: RedisClient, r
     if (stored?.email) return { ...stored, verified: true }
   } catch { /* fall through */ }
 
-  // 2. JWT decode — handles Circle userToken (3-part dot-separated JWT)
-  try {
-    const parts = token.split('.')
-    if (parts.length === 3) {
-      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as Record<string, unknown>
-      const identity = (payload.sub ?? payload.email ?? payload.userId ?? '') as string
-      if (identity) return { email: identity, walletAddress: '', walletId: '', createdAt: 0 }
-    }
-  } catch { /* fall through */ }
-
-  // 3. base64 fallback — wallets produce btoa("address:timestamp"), OTP login produces btoa("email:timestamp")
-  try {
-    const decoded = Buffer.from(token, 'base64').toString('utf8')
-    const colonIdx = decoded.indexOf(':')
-    if (colonIdx > 0) {
-      const identity = decoded.slice(0, colonIdx)
-      if (identity.includes('@') || /^0x[0-9a-fA-F]{40}$/.test(identity) || identity.startsWith('passkey:')) {
-        const addr = identity.startsWith('0x') ? identity : ''
-        return { email: identity, walletAddress: addr, walletId: '', createdAt: 0 }
-      }
-    }
-  } catch { /* fall through */ }
-
-  // 4. Last resort — use token prefix as identity key (avoids 401 for unknown token formats)
-  return { email: token.slice(0, 64), walletAddress: '', walletId: '', createdAt: 0 }
+  // Nothing else counts as proof of who is calling. A token the server did not issue, a decoded JWT, or an address or email
+  // wrapped in base64 can all be made by anyone, so they get no identity.
+  return null
 }
 
 async function pushNotif(kv: RedisClient, email: string, n: Omit<AppNotification, 'id' | 'userEmail' | 'read' | 'createdAt'>) {
@@ -124,33 +104,9 @@ async function pushNotif(kv: RedisClient, email: string, n: Omit<AppNotification
 // Set ADMIN_PASSWORD in Vercel (falls back to VITE_ADMIN_PASSWORD so existing
 // setups keep working). Tokens are HMAC-signed and expire after 8 hours.
 
-const ADMIN_TTL_MS = 8 * 60 * 60 * 1000
-
-// Trim whitespace and stray quotes — a pasted value often carries a trailing newline or wrapping quotes.
-function cleanSecret(v: string | undefined): string { return (v ?? '').trim().replace(/^(["'])(.*)\1$/, '$2').trim() }
-function adminPassword(): string { return cleanSecret(process.env.ADMIN_PASSWORD) || cleanSecret(process.env.VITE_ADMIN_PASSWORD) }
-function adminSecret(): string { return process.env.ADMIN_SESSION_SECRET ?? adminPassword() }
+function adminPassword(): string { return cleanSecret(process.env.ADMIN_PASSWORD) }
 
 function sha256(v: string) { return crypto.createHash('sha256').update(v).digest() }
-
-function signAdminToken(): string {
-  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + ADMIN_TTL_MS })).toString('base64url')
-  const sig = crypto.createHmac('sha256', adminSecret()).update(payload).digest('base64url')
-  return `${payload}.${sig}`
-}
-
-function verifyAdminToken(token: string): boolean {
-  if (!adminSecret()) return false
-  const [payload, sig] = token.split('.')
-  if (!payload || !sig) return false
-  const expected = crypto.createHmac('sha256', adminSecret()).update(payload).digest('base64url')
-  const a = Buffer.from(sig), b = Buffer.from(expected)
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false
-  try {
-    const { exp } = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { exp: number }
-    return typeof exp === 'number' && exp > Date.now()
-  } catch { return false }
-}
 
 function adminGate(req: VercelRequest): { status: number; error: string } | null {
   if (!adminPassword()) return { status: 503, error: 'Admin is not configured. Set ADMIN_PASSWORD in your Vercel environment variables and redeploy.' }
@@ -304,7 +260,8 @@ async function loadCase(kv: RedisClient, orderId: string): Promise<EscrowCase | 
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   Object.entries(CORS).forEach(([k, v]) => res.setHeader(k, v))
-  if (req.method === 'OPTIONS') return res.status(200).end()
+  if (req.method === 'OPTIONS') return res.status(204).end()
+  if (!sameSiteOnly(req, res)) return
 
   try {
     return await routeHandler(req, res)
@@ -324,9 +281,10 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
   if (route === 'admin/login') {
     if (req.method === 'GET') {
       // Diagnostic: open /api/admin/login in a browser to see whether the server is set up
-      return res.status(200).json({ success: true, passwordConfigured: Boolean(adminPassword()), storageConfigured: Boolean(getRedis()) })
+      return res.status(200).json({ success: true })
     }
     if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' })
+    if (!adminSecret()) return res.status(503).json({ success: false, error: 'Admin is not configured. Set ADMIN_SESSION_SECRET (or AUTH_SECRET) in your environment variables and redeploy.' })
     if (!adminPassword()) return res.status(503).json({ success: false, error: 'Admin is not configured. Set ADMIN_PASSWORD in your Vercel environment variables and redeploy.' })
     const rk = getRedis()
     const ip = String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
@@ -349,6 +307,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
   const id = (req.query._id as string | undefined) ?? ''
   const auth = req.headers.authorization as string | undefined
   const sess = await resolveSession(auth, kv, req)
+  // The signed-in account and the wallets on it. Anything that is about "this person" is decided from this, never from an address or email in the request.
+  const caller = await getCaller(kv, req)
 
   // ── admin: gate ──────────────────────────────────────────────────────────────
   if (route.startsWith('admin/')) {
@@ -361,14 +321,17 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
 
   // ── identify: register / refresh a user + their wallets ──────────────────────
   if (route === 'identify' && req.method === 'POST') {
+    // Only for a signed-in person, and only for their own account and wallets. Anyone else's address or email is ignored.
+    if (!caller) return res.status(200).json({ success: true, skipped: true })
     const b = (req.body ?? {}) as Record<string, unknown>
-    const key = pickUserKey(b.email, b.walletAddress, b.circleWalletAddress)
+    const mine = (v: unknown) => (owns(caller, String(v ?? '')) ? addr(v) : '')
+    const key = pickUserKey(caller.email, caller.wallets[0])
     if (!key) return res.status(200).json({ success: true, skipped: true })
     const lt = String(b.loginType ?? '')
     await upsertUser(kv, key, {
-      email: EMAIL_RE.test(String(b.email ?? '').trim()) ? String(b.email).trim().toLowerCase() : undefined,
+      email: EMAIL_RE.test(caller.email) ? caller.email : undefined,
       loginType: (['email', 'passkey', 'wallet'].includes(lt) ? lt : 'unknown') as UserProfile['loginType'],
-      mainWallet: addr(b.walletAddress), circleWallet: addr(b.circleWalletAddress), agentWallet: addr(b.agentWalletAddress),
+      mainWallet: mine(b.walletAddress), circleWallet: mine(b.circleWalletAddress), agentWallet: addr(b.agentWalletAddress),
     }, { session: b.newSession === true })
     return res.status(200).json({ success: true })
   }
@@ -376,9 +339,14 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
   // ── account/profile: name, bio and photo saved to the account so they survive a cleared browser or a new device ──
   // The person is found by their signed-in email when the session is real, otherwise by their wallet address.
   if (route === 'account/profile' && (req.method === 'GET' || req.method === 'PATCH' || req.method === 'POST')) {
+    // A profile belongs to the signed-in account. The address the page sends is used only when it is one of that account's own wallets.
+    if (!caller) return res.status(401).json({ success: false, error: 'Please sign in.' })
     const src = (req.method === 'GET' ? req.query : (req.body ?? {})) as Record<string, unknown>
-    const verifiedEmail = sess?.verified && sess.email.includes('@') ? sess.email : ''
-    const key = pickUserKey(verifiedEmail, src.address, src.circleWalletAddress)
+    const named = [src.address, src.circleWalletAddress].map(v => String(v ?? '')).filter(v => owns(caller, v))
+    // Older profiles were saved under the wallet address, newer ones under the email: use whichever already has a profile.
+    const candidates = [caller.email, ...named, ...caller.wallets].map(validKey).filter(Boolean)
+    let key = candidates[0] ?? ''
+    for (const c of candidates) { if (await kv.get<unknown>(`profile:${c}`).catch(() => null)) { key = c; break } }
     if (!key) return res.status(200).json({ success: true, profile: null })
     const ip = String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
     try { const rl = `rl:profile:${ip}`; const n = num(await kv.incr(rl)); if (n === 1) await kv.expire(rl, 3600); if (n > 60) return res.status(429).json({ success: false, error: 'Too many requests. Try again later.' }) } catch { /* best effort */ }
@@ -476,6 +444,9 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     if (!order) return res.status(404).json({ success: false, error: 'Order not found.' })
     // Only orders that are really in dispute can have a case, so this cannot be used to spam random orders.
     if (order.state !== 'disputed') return res.status(409).json({ success: false, error: 'This order has no problem reported on it.' })
+    // The statement counts for the side it names only when the signed-in person's own wallet is that side of the order.
+    if (!caller) return res.status(401).json({ success: false, error: 'Please sign in to send a statement.' })
+    if (!owns(caller, side === 'buyer' ? order.buyer : order.merchant)) return res.status(403).json({ success: false, error: `Only the ${side} of this order can send a statement for it.` })
 
     const orderId = oid.toString()
     const existing = await loadCase(kv, orderId)
@@ -564,6 +535,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
   // ── feedback ─────────────────────────────────────────────────────────────────
 
   if (route === 'feedback' && req.method === 'POST') {
+    if (!(await limit(kv, 'feedback', caller?.uid ?? String(req.headers['x-forwarded-for'] ?? 'x').split(',')[0].trim(), 10, 3600))) return res.status(429).json({ success: false, error: 'Too many messages. Please try again later.' })
     const { rating, comment = '', category = 'general' } = req.body as { rating: number; comment?: string; category?: string }
     if (!rating || rating < 1 || rating > 5) return res.status(400).json({ success: false, error: 'rating 1-5 required' })
     const entry: FeedbackEntry = {
@@ -598,6 +570,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
   // ── suggestions ──────────────────────────────────────────────────────────────
 
   if (route === 'suggestions' && req.method === 'POST') {
+    if (!(await limit(kv, 'suggest', caller?.uid ?? String(req.headers['x-forwarded-for'] ?? 'x').split(',')[0].trim(), 10, 3600))) return res.status(429).json({ success: false, error: 'Too many messages. Please try again later.' })
     const { title, description = '', category = 'general' } = req.body as { title: string; description?: string; category?: string }
     if (!title?.trim()) return res.status(400).json({ success: false, error: 'title required' })
     const entry: SuggestionEntry = {
@@ -640,17 +613,28 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
 
   // ── support tickets ───────────────────────────────────────────────────────────
 
+  // Tickets belong to the signed-in account. A wallet address in a header is not proof of anything, so it is not used.
+  // Tickets made before this change were filed under "wallet:<address>"; the signed-in owner of that wallet still sees them.
+  const ticketOwners = (): string[] => {
+    if (!sess?.verified) return []
+    const out = new Set<string>()
+    if (sess.email) out.add(sess.email)
+    for (const w of caller?.wallets ?? []) out.add(`wallet:${w}`)
+    return [...out]
+  }
+
   if (route === 'support/tickets' && req.method === 'POST') {
-    // Allow wallet-only users — use wallet address as identity when no email session
-    const walletAddr = (req.headers['x-wallet-address'] as string | undefined ?? req.body?.walletAddress ?? '').toLowerCase()
-    const identity = sess?.email ?? (walletAddr ? `wallet:${walletAddr}` : 'anonymous')
-    const { subject, message } = req.body as { subject: string; message: string }
+    const owners = ticketOwners()
+    if (!owners.length) return res.status(401).json({ success: false, error: 'Sign in to contact support.' })
+    if (!(await limit(kv, 'ticket', caller?.uid ?? owners[0], 10, 3600))) return res.status(429).json({ success: false, error: 'Too many requests. Please try again later.' })
+    const identity = owners[0]
+    const { subject, message } = (req.body ?? {}) as { subject: string; message: string }
     if (!subject || !message) return res.status(400).json({ success: false, error: 'subject and message required' })
     const now = new Date().toISOString()
     const ticket: SupportTicket = {
       id: `TKT-${Date.now().toString(36).toUpperCase()}`,
-      userEmail: identity, subject, status: 'open',
-      messages: [{ id: genId('msg'), author: 'customer', content: message, timestamp: now }],
+      userEmail: identity, subject: String(subject).slice(0, 200), status: 'open',
+      messages: [{ id: genId('msg'), author: 'customer', content: String(message).slice(0, 4000), timestamp: now }],
       createdAt: now, updatedAt: now, hasUnreadAdmin: false, hasUnreadCustomer: true,
     }
     await kv.set(`ticket:${ticket.id}`, ticket)
@@ -658,30 +642,29 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     await kv.lpush('tickets:all', ticket.id)
     await pushNotif(kv, identity, {
       type: 'support', title: 'Support request received',
-      body: `Your request "${subject}" has been submitted. We'll get back to you shortly.`,
+      body: `Your request "${ticket.subject}" has been submitted. We'll get back to you shortly.`,
       ticketId: ticket.id,
     })
     return res.status(200).json({ success: true, ticket })
   }
 
   if (route === 'support/tickets' && req.method === 'GET') {
-    const walletAddr2 = (req.headers['x-wallet-address'] as string | undefined ?? '').toLowerCase()
-    const identity2 = sess?.email ?? (walletAddr2 ? `wallet:${walletAddr2}` : null)
-    if (!identity2) return res.status(401).json({ success: false, error: 'Unauthorized' })
-    const ids = (await kv.lrange<string>(`tickets:user:${identity2}`, 0, 49)) ?? []
+    const owners = ticketOwners()
+    if (!owners.length) return res.status(401).json({ success: false, error: 'Unauthorized' })
+    const idLists = await Promise.all(owners.map(o => kv.lrange<string>(`tickets:user:${o}`, 0, 49)))
+    const ids = [...new Set(idLists.flatMap(l => l ?? []))]
     const tickets = (await Promise.all(ids.map(tid => kv.get<SupportTicket>(`ticket:${tid}`)))).filter(Boolean) as SupportTicket[]
     return res.status(200).json({ success: true, tickets: tickets.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()) })
   }
 
   // route=support/tickets/item&_id=TKT-xxx  (GET a single ticket)
   if (route === 'support/tickets/item' && req.method === 'GET') {
-    const wa3 = (req.headers['x-wallet-address'] as string | undefined ?? '').toLowerCase()
-    const id3 = sess?.email ?? (wa3 ? `wallet:${wa3}` : null)
-    if (!id3) return res.status(401).json({ success: false, error: 'Unauthorized' })
+    const owners = ticketOwners()
+    if (!owners.length) return res.status(401).json({ success: false, error: 'Unauthorized' })
     if (!id) return res.status(400).json({ success: false, error: 'id required' })
     const ticket = await kv.get<SupportTicket>(`ticket:${id}`)
     if (!ticket) return res.status(404).json({ success: false, error: 'Not found' })
-    if (ticket.userEmail !== id3) return res.status(403).json({ success: false, error: 'Forbidden' })
+    if (!owners.includes(ticket.userEmail)) return res.status(403).json({ success: false, error: 'Forbidden' })
     ticket.hasUnreadAdmin = false
     await kv.set(`ticket:${id}`, ticket)
     return res.status(200).json({ success: true, ticket })
@@ -689,15 +672,16 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
 
   // route=support/tickets/reply&_id=TKT-xxx  (customer replies)
   if (route === 'support/tickets/reply' && req.method === 'POST') {
-    if (!sess) return res.status(401).json({ success: false, error: 'Unauthorized' })
+    const owners = ticketOwners()
+    if (!owners.length) return res.status(401).json({ success: false, error: 'Unauthorized' })
     if (!id) return res.status(400).json({ success: false, error: 'id required' })
     const ticket = await kv.get<SupportTicket>(`ticket:${id}`)
     if (!ticket) return res.status(404).json({ success: false, error: 'Not found' })
-    if (ticket.userEmail !== sess.email) return res.status(403).json({ success: false, error: 'Forbidden' })
-    const { message } = req.body as { message: string }
+    if (!owners.includes(ticket.userEmail)) return res.status(403).json({ success: false, error: 'Forbidden' })
+    const { message } = (req.body ?? {}) as { message: string }
     if (!message) return res.status(400).json({ success: false, error: 'message required' })
     const now = new Date().toISOString()
-    ticket.messages.push({ id: genId('msg'), author: 'customer', content: message, timestamp: now })
+    ticket.messages.push({ id: genId('msg'), author: 'customer', content: String(message).slice(0, 4000), timestamp: now })
     ticket.updatedAt = now
     if (ticket.status === 'resolved') ticket.status = 'open'
     ticket.hasUnreadCustomer = true
@@ -1111,7 +1095,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
 
   // ── spending-guard (proxied here to stay under Vercel's 12-function limit) ───
   if (route === 'spending-guard') {
-    return handleSpendingGuardRoute(req, res)
+    if (!caller) return res.status(401).json({ success: false, error: 'Please sign in.' })
+    return handleSpendingGuardRoute(req, res, caller.uid)
   }
 
   return res.status(404).json({ success: false, error: `Unknown route: ${route}` })

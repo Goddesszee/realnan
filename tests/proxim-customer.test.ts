@@ -1,3 +1,4 @@
+import { signedInCookie } from './_signed-in'
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 
 const store = new Map<string, unknown>()
@@ -47,7 +48,7 @@ afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KE
 
 function call(body: Record<string, unknown>) {
   const res = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
-  return handleProximCustomer({ method: 'POST', body, headers: {} } as never, res as never).then(() => res)
+  return handleProximCustomer({ method: 'POST', body, headers: { cookie: signedInCookie(store, [ME, OTHER]) } } as never, res as never).then(() => res)
 }
 /** Card loads need the NAN fee paid first; these tests are about PINs, so they start with fee credit in hand. */
 const giveFeeCredit = (usd: number) => store.set(`cardfee:credit:${ME.toLowerCase()}`, Math.round(usd * 1e6))
@@ -569,6 +570,7 @@ test('a new device signs a one-time message, gets its own code, and every device
   const { privateKeyToAccount, generatePrivateKey } = await import('viem/accounts')
   const owner = privateKeyToAccount(generatePrivateKey())
   const addr = owner.address
+  signedInCookie(store, [addr])
   const first = (await call({ action: 'activate', address: addr, pin: '4829' })).body?.token as string
   // Another device with no code cannot get in.
   expect((await call({ action: 'me', address: addr, token: 'a'.repeat(64) })).code).toBe(401)
@@ -659,4 +661,35 @@ test('a card made elsewhere is added by its id only when Proxim shows it is this
   globalThis.fetch = (async () => new Response(JSON.stringify({ success: false, code: 'not_found', error: 'no' }), { status: 404, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch
   expect((await call({ action: 'card-link', address: ME, token, cardId: 'card_other' })).code).toBe(404)
   globalThis.fetch = real
+})
+
+// ── only the owner can set a wallet up, and a stolen device code cannot guess the PIN forever ──
+test('nobody can set up a wallet that is not on their account, and a signed-out request cannot set up any', async () => {
+  const strangers = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { strangers.code = c; return strangers }, json(b: never) { strangers.body = b; return strangers }, setHeader() {} }
+  await handleProximCustomer({ method: 'POST', body: { action: 'activate', address: ME, pin: '4829' }, headers: {} } as never, strangers as never)
+  expect(strangers.code).toBe(401)
+  // signed in, but the wallet named is someone else's
+  const r = await call({ action: 'activate', address: '0x00000000000000000000000000000000000000bb', pin: '4829' })
+  expect(r.code).toBe(403)
+  expect(r.body?.code).toBe('not_your_wallet')
+  expect([...store.keys()].filter(k => k.startsWith('proxim:cust:') && !k.includes(':rl:'))).toEqual([])
+})
+
+test('five wrong PINs lock spending for everything, even with the right device code; the right PIN works again after', async () => {
+  const token = await activate()
+  for (let i = 0; i < 5; i++) {
+    const r = await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '9999' })
+    expect(r.code).toBe(401)
+  }
+  // locked: the correct PIN is refused too, and nothing reaches the partner
+  const before = calls.length
+  const locked = await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '4829' })
+  expect(locked.code).toBe(429)
+  expect(locked.body?.code).toBe('pin_locked')
+  void before
+  expect(calls.filter(c => c.url.endsWith('/details')).length).toBe(0)
+  // the lock ends: the right PIN works again and the count is cleared
+  store.delete(`proxim:cust:pinfail:${ME.toLowerCase()}:personal`)
+  expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '4829' })).code).toBe(200)
+  expect(store.has(`proxim:cust:pinfail:${ME.toLowerCase()}:personal`)).toBe(false)
 })

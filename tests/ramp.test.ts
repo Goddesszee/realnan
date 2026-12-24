@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { phaseLabel, isFinalPhase } from '../src/lib/naira-ramp'
+import { signedInCookie } from './_signed-in'
 
 // In-memory stand-in for Upstash Redis.
 const store = new Map<string, unknown>()
@@ -21,12 +22,13 @@ const realFetch = globalThis.fetch
 const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
 const REAL_FUNDING = '0x1111111111111111111111111111111111111111'
 
+let signedIn = true
 let funding: Record<string, unknown> = {}
 let status = 'awaiting_funding'
 let upstream: Array<{ method: string; url: string; body?: Record<string, unknown> }> = []
 
 beforeEach(() => {
-  store.clear(); lists.clear(); upstream = []; status = 'awaiting_funding'
+  store.clear(); lists.clear(); upstream = []; status = 'awaiting_funding'; signedIn = true
   process.env.PROXIM_API_KEY = 'prx_live_abc123'
   funding = { success: true, mode: 'awaiting_funding', orderId: 'offramp_1', fundingAddress: REAL_FUNDING, fundingChain: 'ARC', fundingAmountUsdc: 20, estimatedNgn: 30200, rate: 1510 }
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
@@ -43,7 +45,7 @@ afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KE
 
 function call(query: Record<string, string>, body?: unknown) {
   const res = { code: 0, body: undefined as { error?: string; order?: { id: string; phase: string; receiveAddress: string; amountToTransfer: string; network: string }; orders?: unknown[] } | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
-  const req = { query, body, method: body === undefined ? 'GET' : 'POST', headers: { 'x-forwarded-for': '9.9.9.9' } }
+  const req = { query, body, method: body === undefined ? 'GET' : 'POST', headers: { 'x-forwarded-for': '9.9.9.9', ...(signedIn ? { cookie: signedInCookie(store, [ME]) } : {}) } }
   return handleProximOfframp(req as never, res as never).then(() => res)
 }
 
@@ -72,6 +74,22 @@ const seed = (o: Record<string, unknown>) => {
   store.set('proxim:payout:offramp_1', JSON.stringify(order)); lists.set(`proxim:payout:wallet:${ME.toLowerCase()}`, ['offramp_1'])
 }
 
+describe('payouts belong to the signed-in owner of the wallet', () => {
+  test('a stranger, or nobody signed in, can neither read nor start a payout for a wallet address', async () => {
+    seed({})
+    signedIn = false
+    expect((await call({ action: 'orders', address: ME })).code).toBe(401)
+    expect((await call({ action: 'order', id: 'offramp_1', address: ME })).code).toBe(401)
+    expect((await call({ action: 'create' }, { address: ME, institution: '058', accountIdentifier: '0123456789', amountUsdc: 20 })).code).toBe(401)
+    signedIn = true
+    // signed in, but asking about a wallet that is not on the account
+    const other = '0x0000000000000000000000000000000000000002'
+    expect((await call({ action: 'orders', address: other })).code).toBe(403)
+    expect((await call({ action: 'create' }, { address: other, institution: '058', accountIdentifier: '0123456789', amountUsdc: 20 })).code).toBe(403)
+    expect(upstream.filter(u => u.url.endsWith('/offramp/bank-transfer'))).toHaveLength(0)
+  })
+})
+
 describe('a payout paid from the wallet', () => {
   const body = { address: ME, institution: '058', accountIdentifier: '0123456789', bankName: 'GTBank', amountUsdc: 20 }
   test('creates an order with no userId, so Proxim debits nobody and gives a funding address', async () => {
@@ -99,7 +117,7 @@ describe('a payout paid from the wallet', () => {
 describe('following a payout', () => {
   test('only the owner can read it and the state comes from Proxim', async () => {
     seed({})
-    expect((await call({ action: 'order', id: 'offramp_1', address: '0x0000000000000000000000000000000000000001' })).code).toBe(404)
+    expect((await call({ action: 'order', id: 'offramp_1', address: '0x0000000000000000000000000000000000000001' })).code).toBe(403)
     expect((await call({ action: 'order', id: 'offramp_1', address: ME })).body?.order?.phase).toBe('processing')
     status = 'completed'
     expect((await call({ action: 'order', id: 'offramp_1', address: ME })).body?.order?.phase).toBe('paid')
