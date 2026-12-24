@@ -10,6 +10,7 @@ import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { SuccessSplash } from '../ui/SuccessSplash'
 import { useWalletFunding } from './useWalletFunding'
+import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 
 export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) {
@@ -68,7 +69,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   useEffect(() => {
     const amt = Number(form.amount)
     const t = setTimeout(() => {
-      if (!(amt >= 1)) { setFee(null); return }
+      if (!(amt >= CARD_MIN_USD)) { setFee(null); return }
       callCustomer<{ quote?: CardQuote }>(address, 'card-quote', { amountUsd: amt, kind: 'issue', cardType: form.type })
         .then(r => setFee(r.quote ?? null)).catch(() => setFee(null))
     }, 400)
@@ -78,7 +79,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   /** What the person pays: the card's load plus its creation cost. Never less than the load, even when the quote leaves a figure out. */
   const creationCost = fee ? firstNumber(fee.creationFeeUsd, fee.feeUsd) : undefined
   const totalPay = (amt: number): number | undefined => {
-    if (!(amt >= 1) || !fee) return undefined
+    if (!(amt >= CARD_MIN_USD) || !fee) return undefined
     // Proxim's own total ($4.50 for a $3 reusable card: load, creation cost and load fee). Without one, the load plus the creation cost is the least it can be.
     return firstNumber(fee.userTotalUsd, fee.totalDebitUsd) ?? Math.round((amt + (creationCost ?? 0)) * 100) / 100
   }
@@ -124,17 +125,17 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
         ))}
       </div>
       <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />
-      <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder="Amount to load in USD" aria-label="Amount" style={field} />
+      <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder={`Amount to load in USD (minimum $${CARD_MIN_USD})`} aria-label="Amount" style={field} />
       {pinMode === 'owner' && <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label="Business account PIN" length={4} exact />}
       <div style={{ marginBottom: 12 }}>
         <Line k="Card creation cost" v={creationCost !== undefined ? money(creationCost) : '-'} />
-        <Line k="Loaded on the card" v={Number(form.amount) >= 1 ? money(Number(form.amount)) : '-'} />
-        <Line k={CARD_FEE_LABEL} v={Number(form.amount) >= 1 ? money(cardFee(Number(form.amount))) : '-'} />
+        <Line k="Loaded on the card" v={Number(form.amount) >= CARD_MIN_USD ? money(Number(form.amount)) : '-'} />
+        <Line k={CARD_FEE_LABEL} v={Number(form.amount) >= CARD_MIN_USD ? money(cardFee(Number(form.amount))) : '-'} />
         <Line k="Total you pay" v={totalPay(Number(form.amount)) !== undefined ? money((totalPay(Number(form.amount)) ?? 0) + cardFee(Number(form.amount))) : '-'} />
-        {!fee && <div style={{ fontSize: 12.5, color: T2, marginTop: 4 }}>Enter at least $1 to see the cost.</div>}
+        {!fee && <div style={{ fontSize: 12.5, color: Number(form.amount) > 0 && Number(form.amount) < CARD_MIN_USD ? '#EF4444' : T2, marginTop: 4 }}>{Number(form.amount) > 0 && Number(form.amount) < CARD_MIN_USD ? `The smallest amount is $${CARD_MIN_USD}.` : `Enter at least $${CARD_MIN_USD} to see the cost.`}</div>}
       </div>
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
-      <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= 1) || form.pin.length < cardPinLength(pinMode)}>{busy ? 'Creating…' : 'Create card'}</Btn>
+      <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= CARD_MIN_USD) || form.pin.length < cardPinLength(pinMode)}>{busy ? 'Creating…' : 'Create card'}</Btn>
     </div>
   )
 }

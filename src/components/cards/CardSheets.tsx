@@ -7,6 +7,7 @@ import { Btn, Err, F, Line, T2, T3, TEXT, errText, field } from './ui'
 import { Group, Skeleton } from './CardParts'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { useWalletFunding } from './useWalletFunding'
+import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 
 interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
@@ -47,9 +48,10 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
   return (
     <div>
       {error && <Err text={error} />}
-      <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USD" aria-label="Amount" style={field} />
+      <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder={`Amount in USD (minimum $${CARD_MIN_USD})`} aria-label="Amount" style={field} />
+      {Number(amount) > 0 && Number(amount) < CARD_MIN_USD && <div role="alert" style={{ fontSize: 12.5, color: '#EF4444', margin: '-6px 0 10px' }}>The smallest top-up is ${CARD_MIN_USD}.</div>}
       {pinInput(pinMode, pin, setPin)}
-      {Number(amount) > 0 && (
+      {Number(amount) >= CARD_MIN_USD && (
         <div style={{ marginBottom: 12 }}>
           <Line k="Added to your card" v={money(Number(amount))} />
           <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(amount)))} />
@@ -69,7 +71,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           attempt.current = ''
         } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e } finally { setProgress('') }
         toast.success('Card topped up'); onDone()
-      })} disabled={busy || !(Number(amount) > 0) || !pinReady(pinMode, pin)}>{busy ? 'Topping up…' : 'Top up'}</Btn>
+      })} disabled={busy || !(Number(amount) >= CARD_MIN_USD) || !pinReady(pinMode, pin)}>{busy ? 'Topping up…' : 'Top up'}</Btn>
     </div>
   )
 }

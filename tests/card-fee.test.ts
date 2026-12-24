@@ -234,3 +234,19 @@ test('the same payment claimed twice at the same moment is counted once', async 
   expect([a.code, b.code]).toEqual([200, 200])
   expect(credit()).toBe(60_000)
 })
+
+test('the card provider\'s $2 minimum is enforced by the server for creating a card and for a top-up', async () => {
+  const token = await activate()
+  store.set(`cardfee:credit:${ME.toLowerCase()}`, 1_000_000)
+  const low = await issue(token, 'm'.repeat(20), 1.99)
+  expect(low.code).toBe(400)
+  expect(issues()).toBe(0)
+  const lowTop = await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 1, attemptId: 'n'.repeat(20) })
+  expect(lowTop.code).toBe(400)
+  expect((await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 1.5 })).code).toBe(400)
+  expect((await call({ action: 'card-quote', address: ME, token, amountUsd: 1, kind: 'issue' })).code).toBe(400)
+  // nothing was charged for the refused tries, and exactly $2 goes through
+  expect(credit()).toBe(1_000_000)
+  expect((await issue(token, 'o'.repeat(20), 2)).code).toBe(200)
+  expect(credit()).toBe(1_000_000 - 40_000)
+})
