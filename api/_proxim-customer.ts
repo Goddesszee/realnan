@@ -119,6 +119,14 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
   return fail(res, 502, err.code, `The payment partner had a problem${short}. Please try again.`)
 }
 
+const balCacheKey = (address: string, kind: Kind) => `proxim:balcache:${proximEnvironment()}:${address.toLowerCase()}:${kind}`
+/** Forgets the saved balance of both of a person's accounts, so the next read is fresh. Called when money moves. */
+async function dropBalanceCache(address: string): Promise<void> {
+  const kv = getRedis(); if (!kv) return
+  await Promise.all([kv.del(balCacheKey(address, 'personal')), kv.del(balCacheKey(address, 'business'))]).catch(() => undefined)
+}
+const changedAt = async (id: number | string): Promise<number> => { const kv = getRedis(); return kv ? Number(await kv.get(`proxim:changed:${id}`).catch(() => 0)) || 0 : 0 }
+
 /** The fields a payout quote and a payout share: rail, currency and the amount the recipient gets. Returns a message when something is wrong. */
 function payoutBase(b: Record<string, unknown>): { railKey: string; targetCurrency: string; targetAmountMajor: number } | string {
   const railKey = str(b.railKey, 60), targetCurrency = str(b.targetCurrency, 3).toUpperCase()
@@ -611,6 +619,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   // BVN / NIN checks and the naira account are for a person. A company gets its NGN account through its business check instead.
   if (kind === 'business' && /^naira-(kyc|account)/.test(action)) return fail(res, 400, 'personal_only', 'A business account opens its naira account after the business check.')
   // A wallet that was only linked by email (`linkedIdentity`, scope accounts_read) shows balances but can never be debited: stop before asking Proxim.
+  if (OUTBOUND.has(action)) {
+    // Money is about to move: forget the saved balance now, and again once the answer is sent (a read in between could have saved the old one).
+    await dropBalanceCache(address)
+    ;(res as unknown as { once?: (e: string, f: () => void) => void }).once?.('finish', () => { void dropBalanceCache(address) })
+  }
   if (OUTBOUND.has(action) && (await readOnlyAccount(uid))) return fail(res, 403, 'linked_read_only', 'This account is linked for viewing only, so nothing can be sent from it.')
 
 
@@ -651,6 +664,18 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'balance': {
         // Read the account the deposits actually land in: for a wallet using the owner's business account (accounts pulled from it), that is the
         // business account, the same one cards and payouts already use. Reading the wallet's own empty account here showed zero.
+        // A balance read a moment ago is served as it was, so reopening or reloading a screen is instant. It is dropped the moment money moves or
+        // Proxim says something changed (the same marker the screens poll), and a read with `fresh` skips it.
+        const ownerId0 = kind === 'business' ? await ownerLedgerId(address) : null
+        const mark = Math.max(await changedAt(uid), await changedAt(gid), ownerId0 !== null ? await changedAt(ownerId0) : 0)
+        const cacheKey = balCacheKey(address, kind)
+        if (b.fresh !== true) {
+          const saved = await kv.get<unknown>(cacheKey).catch(() => null)
+          try {
+            const hit = (typeof saved === 'string' ? JSON.parse(saved) : saved) as { at?: number; mark?: number; body?: unknown } | null
+            if (hit && typeof hit.at === 'number' && Number(hit.mark ?? 0) >= mark && Date.now() - hit.at < 60_000 && hit.body) return res.status(200).json(hit.body)
+          } catch { /* an unreadable saved balance is simply read again */ }
+        }
         type Bal = { totalUsdc?: number; arcUsdc?: number; arcEurc?: number; solanaSplUsdc?: number; pendingBridgeUsdc?: number; nairaVaBalanceNgn?: number; onchainUsdc?: number; fiatBalances?: unknown; totalUsd?: number; totalNgn?: number; usdToNgnRate?: number; baseUsdc?: number; gatewayUsdc?: number; fiatHoldingUsd?: number; byAccount?: unknown; linkedIdentity?: boolean }
         // The independent reads go out together, not one after the other: this balance is read often, and each Proxim call takes a moment.
         const linkedWallet = String(uid) !== String(gid)
@@ -664,15 +689,22 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           ])
           return normaliseLinked({ naira, global: global?.accounts ?? [] })
         })()
-        const historyRead = get<unknown>(`/wallets/${gid}/transactions?limit=100`).catch(() => null)
+        // The owner's own account lists personal and company rows together: each row names its account, and the read asks for this account's rows only.
+        const ownerShared = kind === 'personal' && (c.owner === true || linkedWallet)
+        const historyRead = get<unknown>(`/wallets/${gid}/transactions?limit=100${ownerShared ? '&accountType=personal' : ''}`).catch(() => null)
         // The dedicated naira account's own history: its deposits are not always in the unified one.
         const vaHistoryRead = kind === 'business' ? Promise.resolve(null) : get<unknown>(`/naira/virtual-account/${uid}/transactions?limit=50`).catch(() => null)
-        const [r, own, accRead] = await Promise.all([
+        // The company's accounts on the owner's own account are asked for together with everything else, not after it.
+        const ownerBizRead = ownerId0 !== null
+          ? Promise.all([get<Bal>(`/wallets/${ownerId0}/balance?accountType=business`).catch(() => null), get<Record<string, unknown>>('/accounts/me').then(normaliseLinked).catch(() => null)])
+          : Promise.resolve(null)
+        const [r, own, accRead, ownerBiz] = await Promise.all([
           readBalanceWithRetry(`/wallets/${gid}/balance`),
           // A wallet that also has its own Proxim account (set up before it was linked to the business account) can hold money there too, for example
           // a deposit sent to the naira account number it was given. Those are two separate balances, so both count.
           linkedWallet ? get<Bal>(`/wallets/${uid}/balance`).catch(() => null) : Promise.resolve(null),
           accountsRead,
+          ownerBizRead,
         ])
         // Proxim's newer balance reply names the on-chain dollars `onchainUsdc` (older replies say `arcUsdc` and `totalUsdc`). Read either, so a
         // change of spelling never turns a real balance into $0.
@@ -699,13 +731,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }
         if (own) for (const k of ['totalUsdc', 'arcUsdc', 'arcEurc', 'solanaSplUsdc', 'pendingBridgeUsdc'] as const) r[k] = Number(r[k] ?? 0) + Number(own[k] ?? 0)
         // The company's bank accounts sit on the owner's own Proxim account. The business workspace reads them from there, business-tagged only.
-        const ownerBizId = kind === 'business' ? await ownerLedgerId(address) : null
+        const ownerBizId = ownerId0
         const ownerCodes = new Set<string>()
         if (ownerBizId !== null) {
-          const [ob, oa] = await Promise.all([
-            get<Bal>(`/wallets/${ownerBizId}/balance?accountType=business`).catch(() => null),
-            get<Record<string, unknown>>('/accounts/me').then(normaliseLinked).catch(() => null),
-          ])
+          const [ob, oa] = ownerBiz ?? [null, null]
           const ownCodes = new Set((acc?.global ?? []).map(a => String(a.currency)))
           const bizAccts = (oa?.global ?? []).filter(a => acctIsBusiness(a) && !ownCodes.has(String(a.currency)))
           for (const a of bizAccts) ownerCodes.add(String(a.currency))
@@ -744,9 +773,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const unified = readWalletTransactions(await historyRead)
         const have = new Set(transactions.map(t => t.id))
         // Personal leaves out rows of a currency only the company's accounts use; business adds the company's own rows from the owner's account.
-        for (const t of unified) if (!have.has(t.id) && !(bizTagged.has(t.code) && !codes.includes(t.code))) transactions.push(t)
+        for (const t of unified) if (!have.has(t.id) && t.scope !== (kind === 'personal' ? 'business' : 'personal') && !(bizTagged.has(t.code) && !codes.includes(t.code))) transactions.push(t)
         if (ownerBizId !== null && ownerCodes.size) {
-          for (const t of readWalletTransactions(await get<unknown>(`/wallets/${ownerBizId}/transactions?limit=100`).catch(() => null))) if (ownerCodes.has(t.code) && !have.has(t.id)) { transactions.push(t); have.add(t.id) }
+          // Only rows Proxim tags as the company's. Naira rows are the person's own naira account, so an untagged one never lands in business.
+          for (const t of readWalletTransactions(await get<unknown>(`/wallets/${ownerBizId}/transactions?limit=100&accountType=business`).catch(() => null))) if ((t.scope === 'business' || (!t.scope && ownerCodes.has(t.code) && t.code !== 'NGN')) && !have.has(t.id)) { transactions.push(t); have.add(t.id) }
         }
         // The same deposit can arrive under two ids, so a row with the same currency, direction, amount and minute is not added twice.
         const sig = (t: { code: string; kind: string; amount: number; at: string }) => `${t.code}|${t.kind}|${t.amount.toFixed(2)}|${new Date(t.at).toISOString().slice(0, 16)}`
@@ -797,7 +827,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // An account read only through an email link (`scope: accounts_read`) can show balances but never be debited.
         const readOnly = r.linkedIdentity === true
         if (readOnly) await kv.set(roKey(uid), '1', { ex: 60 * 60 }).catch(() => undefined); else await kv.del(roKey(uid)).catch(() => undefined)
-        return res.status(200).json({ success: true, portfolio, readOnly, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, fiatHeld, canWithdrawNgn: accountWithdrawEnabled(), transactions: transactions.slice(0, 100) })
+        const body = { success: true, portfolio, readOnly, arcUsdc: usdc, totalUsdc: Math.max(Number(r.totalUsdc ?? 0), usdc + solana + pending), eurc: Number(r.arcEurc ?? 0), solanaUsdc: Number(r.solanaSplUsdc ?? 0), pendingBridgeUsdc: Number(r.pendingBridgeUsdc ?? 0), byCurrency, fiatHeld, canWithdrawNgn: accountWithdrawEnabled(), transactions: transactions.slice(0, 100) }
+        await kv.set(cacheKey, JSON.stringify({ at: Date.now(), mark, body }), { ex: 120 }).catch(() => undefined)
+        return res.status(200).json(body)
       }
 
       // A read-only report of where this person's naira is, for their own screen: each place naira can be held, and what it says. It moves nothing.

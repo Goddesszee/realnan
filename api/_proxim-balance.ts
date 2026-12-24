@@ -53,7 +53,7 @@ export function plain(v: unknown, depth = 0): unknown {
   return out
 }
 
-export interface WalletTx { id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string }
+export interface WalletTx { id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string; /** Which account Proxim says the row belongs to, when it says. */ scope?: 'personal' | 'business' }
 /**
  * Proxim's unified history (GET /wallets/:id/transactions: fiat deposits, naira account, payouts, cards, transfers). It lists the amount in the currency the
  * money was in (`sourceAmount` + `sourceCurrency`) next to the dollar value (`amountUsdc`, already exact to 18 places): the source amount is the one shown,
@@ -74,7 +74,7 @@ export function readWalletTransactions(raw: unknown): WalletTx[] {
     const dir = `${text(e.direction)} ${text(e.type)} ${text(e.kind)}`.toLowerCase()
     const kind: 'credit' | 'debit' | null = /out|debit|payout|withdraw|sent|send|spend|card|fee/.test(dir) ? 'debit' : /in\b|credit|deposit|receiv|inbound|topup|refund/.test(dir) ? 'credit' : null
     if (!id || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(amount) || !/^[A-Z]{3}$/.test(code) || !kind) continue
-    out.push({ id, code, at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: text(e.status) || 'completed', note: text(e.narration) || text(e.description) || text(e.type), from: text(e.senderName) || text(e.counterparty) || text(e.merchant) })
+    out.push({ id, code, at, kind, amount, fee: Math.abs(Number(e.fee)) || 0, status: text(e.status) || 'completed', note: text(e.narration) || text(e.description) || text(e.type), from: text(e.senderName) || text(e.counterparty) || text(e.merchant), ...(/^(personal|business)$/i.test(text(e.accountType) || text(e.account_type)) ? { scope: (text(e.accountType) || text(e.account_type)).toLowerCase() as 'personal' | 'business' } : {}) })
   }
   return out
 }

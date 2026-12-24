@@ -533,7 +533,7 @@ test('the newer balance reply (onchainUsdc) is read, and a reply with no dollar 
   const ok = await call({ action: 'balance', address: ME, token })
   expect(ok.code).toBe(200); expect(ok.body?.arcUsdc).toBe(32.89); expect((ok.body?.byCurrency as Record<string, number>).NGN).toBe(5000)
   answer({ success: true, userId: -777, fiatBalances: { USD: 12.5 } })
-  const none = await call({ action: 'balance', address: ME, token })
+  const none = await call({ action: 'balance', address: ME, token, fresh: true })
   expect(none.code).toBe(502); expect(none.body?.code).toBe('bad_partner_reply')
 })
 

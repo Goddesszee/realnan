@@ -360,3 +360,24 @@ test('the personal view of an owner-linked account leaves out business-tagged po
   expect(readFiatPockets(scopePockets(balance.fiatBalances, 'business')).map(p => p.currency)).toEqual(['USD'])
   expect(token).toBeTruthy()
 })
+
+test('a balance read is served from the saved one until money moves or Proxim reports a change, and `fresh` always reads again', async () => {
+  const token = await activate()
+  const reads = () => calls.filter(c => c.url.endsWith('/wallets/-777/balance')).length
+  calls = []
+  await call({ action: 'balance', address: ME, token })
+  const first = reads()
+  expect(first).toBe(1)
+  await call({ action: 'balance', address: ME, token })
+  expect(reads()).toBe(first)
+  await call({ action: 'balance', address: ME, token, fresh: true })
+  expect(reads()).toBe(first + 1)
+  // Money moving drops the saved balance, so the next read is new.
+  await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 5, pin: '4829', attemptId: 'z1b2c3d4e5f60718' })
+  await call({ action: 'balance', address: ME, token })
+  expect(reads()).toBe(first + 2)
+  // A change reported by Proxim also drops it.
+  store.set('proxim:changed:-777', Date.now() + 1000)
+  await call({ action: 'balance', address: ME, token })
+  expect(reads()).toBe(first + 3)
+})

@@ -1,5 +1,5 @@
 /** Your Proxim bank accounts for the Home page: naira plus USD, EUR, GBP, CAD and AED. Quiet when not set up. */
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { callCustomer, fetchCustomerStatus, getToken, type AccountKind, type GlobalAccount, type NairaStatus } from '../lib/proxim-customer'
 import { useAccountKind } from './useAccountKind'
 import { buildAccounts, type Acct } from '../components/cards/accounts-model'
@@ -53,25 +53,43 @@ function watchChanges(address: string, kind: AccountKind, onChange: () => void):
 }
 
 /** `only` pins the hook to one account (Home shows the personal account whatever is open elsewhere). Without it the open account is followed. */
+/** What the last read of an account's balance said, kept on this device, so a screen opens with the last known figures and refreshes them quietly. */
+interface Saved { balanceUsd: number | null; balanceEurc: number; pendingUsd: number; held: Record<string, number>; fiatHeld: Record<string, number>; portfolio: Portfolio | null; transactions: BankTx[] }
+const savedKey = (address: string, kind: AccountKind) => `nan_prox_bal:${address.toLowerCase()}:${kind}`
+function readSaved(address: string, kind: AccountKind): Saved | null {
+  if (!address) return null
+  try {
+    const v = JSON.parse(localStorage.getItem(savedKey(address, kind)) ?? 'null') as Saved | null
+    return v && typeof v === 'object' && (v.balanceUsd === null || Number.isFinite(v.balanceUsd)) ? v : null
+  } catch { return null }
+}
+function writeSaved(address: string, kind: AccountKind, v: Saved): void {
+  try { localStorage.setItem(savedKey(address, kind), JSON.stringify({ ...v, transactions: v.transactions.slice(0, 40) })) } catch { /* storage full or blocked */ }
+}
+
 export function useProximAccounts(address: string, only?: AccountKind) {
+  /** The account that is open: personal or business. Everything below is that account's own. */
+  const [open] = useAccountKind(address)
+  const kind = only ?? open
+  const saved = useMemo(() => readSaved(address, kind), [address, kind])
   const [byCode, setByCode] = useState<Record<string, Acct>>({})
   const [live, setLive] = useState(false)
   /** True once the person's identity check for the global accounts is approved. */
   const [verified, setVerified] = useState(false)
   /** Dollars held in the Proxim balance (where naira and global deposits land). Null until it has been read. */
-  const [balanceUsd, setBalanceUsd] = useState<number | null>(null)
+  const [balanceUsd, setBalanceUsd] = useState<number | null>(saved?.balanceUsd ?? null)
   /** Deposits and payments on the bank accounts, newest first. */
-  const [transactions, setTransactions] = useState<BankTx[]>([])
+  const [transactions, setTransactions] = useState<BankTx[]>(saved?.transactions ?? [])
   /** Euro coin held in the Proxim balance. */
-  const [balanceEurc, setBalanceEurc] = useState(0)
+  const [balanceEurc, setBalanceEurc] = useState(saved?.balanceEurc ?? 0)
   /** USDC that is on Solana or still crossing to Arc: shown as arriving, never as spendable. */
-  const [pendingUsd, setPendingUsd] = useState(0)
+  const [pendingUsd, setPendingUsd] = useState(saved?.pendingUsd ?? 0)
   /** What each account holds in its own currency, when Proxim reports it (for example { NGN: 1013 }). */
-  const [held, setHeld] = useState<Record<string, number>>({})
+  const [held, setHeld] = useState<Record<string, number>>(saved?.held ?? {})
   /** The part of `held` that Proxim's own balance reports. It is money held apart from the on-chain dollars, so it adds to them. */
-  const [fiatHeld, setFiatHeld] = useState<Record<string, number>>({})
+  const [fiatHeld, setFiatHeld] = useState<Record<string, number>>(saved?.fiatHeld ?? {})
   /** Proxim's unified portfolio (null until read). */
-  const [portfolio, setPortfolio] = useState<Portfolio | null>(null)
+  const [portfolio, setPortfolio] = useState<Portfolio | null>(saved?.portfolio ?? null)
   /** True for an account that was only linked by email: balances show, but nothing can be sent from it. */
   const [readOnly, setReadOnly] = useState(false)
   /** True when the server has switched on paying a bank from the naira held in the person's naira account. */
@@ -82,17 +100,16 @@ export function useProximAccounts(address: string, only?: AccountKind) {
   const [balanceError, setBalanceError] = useState('')
   /** Bumped by reload() so a freshly created account shows up without leaving the page. */
   const [tick, setTick] = useState(0)
-  /** The account that is open: personal or business. Everything below is that account's own. */
-  const [open] = useAccountKind(address)
-  const kind = only ?? open
 
   // Switching account clears the other account's figures at once, so one account's money is never shown under the other's name.
   useEffect(() => {
     const t = setTimeout(() => {
-      setByCode({}); setLive(false); setVerified(false); setBalanceUsd(null); setTransactions([]); setBalanceEurc(0); setPendingUsd(0); setHeld({}); setFiatHeld({}); setPortfolio(null); setReadOnly(false); setCanWithdrawNgn(false); setBalanceFailed(false)
+      // The other account starts from its own last known figures (never this one's), then refreshes.
+      const was = readSaved(address, kind)
+      setByCode({}); setLive(false); setVerified(false); setBalanceUsd(was?.balanceUsd ?? null); setTransactions(was?.transactions ?? []); setBalanceEurc(was?.balanceEurc ?? 0); setPendingUsd(was?.pendingUsd ?? 0); setHeld(was?.held ?? {}); setFiatHeld(was?.fiatHeld ?? {}); setPortfolio(was?.portfolio ?? null); setReadOnly(false); setCanWithdrawNgn(false); setBalanceFailed(false)
     }, 0)
     return () => clearTimeout(t)
-  }, [kind])
+  }, [kind, address])
 
   useEffect(() => {
     if (!address) return
@@ -126,7 +143,8 @@ export function useProximAccounts(address: string, only?: AccountKind) {
       const r = await callCustomer<{ arcUsdc?: number; solanaUsdc?: number; pendingBridgeUsdc?: number; eurc?: number; byCurrency?: Record<string, number>; fiatHeld?: Record<string, number>; portfolio?: Portfolio; readOnly?: boolean; canWithdrawNgn?: boolean; transactions?: BankTx[] }>(address, 'balance', { accountKind: kind }).catch((e: unknown) => { if ((e as { code?: string })?.code === 'business_not_set_up') notOpened = true; else setBalanceError(String((e as { code?: string })?.code ?? (e instanceof Error ? e.message : 'error')).slice(0, 60)); return null })
       if (!on) return
       if (notOpened) { setBalanceFailed(false); return }
-      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false); setBalanceError('') } else setBalanceFailed(true)
+      if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false); setBalanceError('')
+        writeSaved(address, kind, { balanceUsd: Number(r.arcUsdc), balanceEurc: Number(r.eurc) || 0, pendingUsd: (Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0), held: r.byCurrency ?? {}, fiatHeld: r.fiatHeld ?? {}, portfolio: r.portfolio ?? null, transactions: r.transactions ?? [] }) } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
     // Proxim tells the server when something changed (a deposit, a payout, an approval). One shared, slow check for that answer replaces
@@ -150,6 +168,5 @@ export function useProximAccounts(address: string, only?: AccountKind) {
     // Proxim can take a moment to show a new deposit or payment, so a reload also reads again a few seconds later.
     setTick(t => t + 1)
     setTimeout(() => setTick(t => t + 1), 4_000)
-    setTimeout(() => setTick(t => t + 1), 12_000)
   } }
 }
