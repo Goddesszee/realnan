@@ -73,7 +73,7 @@ export function useCircleTransaction() {
   }, [])
   const getLastError = useCallback(() => errorRef.current, [])
   // The session token the challenge was created with. It can be newer than `auth` (it is refreshed when the page was
-  // reloaded or the hour ran out), so the status poll must use this one or it asks Circle with an expired token.
+  // reloaded or the session was renewed), so the status poll must use this one or it asks Circle with an expired token.
   const tokenRef = useRef<string | undefined>(undefined)
 
   /** Calls the backend to create a challenge, then executes it via the SDK */

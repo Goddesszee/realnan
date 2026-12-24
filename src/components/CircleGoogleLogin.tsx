@@ -152,7 +152,9 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
           google: {
             clientId: googleId,
             redirectUri: window.location.origin,
-            selectAccountPrompt: false,
+            // Circle's guide uses true. With false the SDK asks Google for prompt=none, which Google answers with an error
+            // (and the SDK reports it as code 155140) whenever the person has not already approved this app silently.
+            selectAccountPrompt: true,
           },
         },
       },
@@ -201,7 +203,9 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
           google: {
             clientId: GOOGLE_CLIENT_ID ?? '',
             redirectUri: window.location.origin,
-            selectAccountPrompt: false,
+            // Circle's guide uses true. With false the SDK asks Google for prompt=none, which Google answers with an error
+            // (and the SDK reports it as code 155140) whenever the person has not already approved this app silently.
+            selectAccountPrompt: true,
           },
         },
       }, googleCbRef.current)
