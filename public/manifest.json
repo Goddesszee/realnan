@@ -4,8 +4,8 @@
   "description": "Send, receive and manage USDC with AI agents. Powered by Circle on Arc.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B4FE0",
-  "theme_color": "#0B4FE0",
+  "background_color": "#1259F5",
+  "theme_color": "#1259F5",
   "orientation": "portrait-primary",
   "categories": ["finance", "utilities"],
   "icons": [

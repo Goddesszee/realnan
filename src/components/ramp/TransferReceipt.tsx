@@ -31,7 +31,7 @@ export function TransferReceipt({ order, rows, amountText, onShare, onDownload, 
 }) {
   const d = describeTransfer(order)
   const tone = d.tone === 'bad' ? RED : BLUE
-  const soft = d.tone === 'bad' ? 'rgba(239,68,68,0.12)' : 'rgba(11,79,224,0.10)'
+  const soft = d.tone === 'bad' ? 'rgba(239,68,68,0.12)' : 'rgba(18,89,245,0.10)'
   const steps = ['Initiated', 'Verified', d.step === 3 ? 'Paid' : 'Settling…']
   const canShare = d.tone !== 'bad'
   const btn = { minHeight: 46, borderRadius: 23, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' } as const

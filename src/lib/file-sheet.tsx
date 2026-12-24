@@ -24,7 +24,7 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
   const btn = (primary: boolean): React.CSSProperties => ({
     flex: 1, minHeight: 50, borderRadius: 25, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none',
     border: primary ? 'none' : '1px solid var(--nan-bdr, rgba(0,0,0,0.12))', cursor: 'pointer', fontFamily: F, fontSize: 15, fontWeight: 600,
-    background: primary ? '#0B4FE0' : 'transparent', color: primary ? '#fff' : 'var(--nan-text, #111827)',
+    background: primary ? '#1259F5' : 'transparent', color: primary ? '#fff' : 'var(--nan-text, #111827)',
   })
 
   return (

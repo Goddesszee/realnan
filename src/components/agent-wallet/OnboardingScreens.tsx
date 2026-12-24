@@ -60,11 +60,11 @@ export function BackButton({ onBack, C }: { onBack: () => void; C: ReturnType<ty
 export function WalletIllustration({ size = 80 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 80 80" fill="none" aria-hidden="true">
-      <circle cx="40" cy="40" r="40" fill="rgba(11,79,224,0.10)" />
-      <rect x="16" y="26" width="48" height="32" rx="8" fill="rgba(11,79,224,0.20)" stroke={BLUE} strokeWidth="1.5" />
-      <rect x="16" y="26" width="48" height="12" rx="8" fill="rgba(11,79,224,0.30)" />
+      <circle cx="40" cy="40" r="40" fill="rgba(18,89,245,0.10)" />
+      <rect x="16" y="26" width="48" height="32" rx="8" fill="rgba(18,89,245,0.20)" stroke={BLUE} strokeWidth="1.5" />
+      <rect x="16" y="26" width="48" height="12" rx="8" fill="rgba(18,89,245,0.30)" />
       <rect x="44" y="38" width="14" height="8" rx="4" fill={BLUE} opacity="0.85" />
-      <circle cx="58" cy="24" r="9" fill="rgba(11,79,224,0.12)" />
+      <circle cx="58" cy="24" r="9" fill="rgba(18,89,245,0.12)" />
       <path d="M58 19 L59.2 22.8 L63 24 L59.2 25.2 L58 29 L56.8 25.2 L53 24 L56.8 22.8 Z" fill={BLUE} opacity="0.9" />
     </svg>
   )
@@ -76,7 +76,7 @@ export function FeatureCard({ Icon, title, body, C }: {
 }) {
   return (
     <div style={{ display: 'flex', gap: 12, padding: '14px 16px', background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16 }}>
-      <div style={{ width: 38, height: 38, borderRadius: 11, flexShrink: 0, background: 'rgba(11,79,224,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 38, height: 38, borderRadius: 11, flexShrink: 0, background: 'rgba(18,89,245,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Icon size={17} color={BLUE} strokeWidth={1.8} />
       </div>
       <div>
@@ -97,11 +97,11 @@ export function PrimaryBtn({ label, onClick, disabled, loading, C: _C }: {
       disabled={disabled || loading}
       style={{
         width: '100%', height: 54,
-        background: disabled || loading ? 'rgba(11,79,224,0.45)' : BLUE,
+        background: disabled || loading ? 'rgba(18,89,245,0.45)' : BLUE,
         border: 'none', borderRadius: 16,
         fontSize: 15, fontWeight: 600, color: '#fff',
         fontFamily: F, cursor: disabled || loading ? 'not-allowed' : 'pointer',
-        boxShadow: disabled || loading ? 'none' : '0 6px 22px rgba(11,79,224,0.40)',
+        boxShadow: disabled || loading ? 'none' : '0 6px 22px rgba(18,89,245,0.40)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         WebkitTapHighlightColor: 'transparent', transition: 'opacity 0.2s',
       }}
@@ -206,7 +206,7 @@ export function EmailScreen({ onBack, onSend, C }: {
           borderRadius: 16, fontSize: 15, fontWeight: 600,
           cursor: canSubmit ? 'pointer' : 'not-allowed',
           fontFamily: F,
-          boxShadow: canSubmit ? '0 6px 22px rgba(11,79,224,0.32)' : 'none',
+          boxShadow: canSubmit ? '0 6px 22px rgba(18,89,245,0.32)' : 'none',
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           WebkitTapHighlightColor: 'transparent', transition: 'all 0.2s',
         }}
@@ -251,13 +251,13 @@ export function OtpSentScreen({ email, onVerify, onResend, onChangeEmail, C }: {
         Tap the button below. A popup will open where you enter the code.
       </p>
 
-      <div style={{ background: 'rgba(11,79,224,0.08)', border: '1px solid rgba(11,79,224,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
+      <div style={{ background: 'rgba(18,89,245,0.08)', border: '1px solid rgba(18,89,245,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
         Code sent. Check your inbox and spam folder.
       </div>
 
       <button
         onClick={onVerify}
-        style={{ width: '100%', padding: '13px 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 16px rgba(11,79,224,0.28)', WebkitTapHighlightColor: 'transparent' }}
+        style={{ width: '100%', padding: '13px 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 16px rgba(18,89,245,0.28)', WebkitTapHighlightColor: 'transparent' }}
       >
         Enter verification code →
       </button>
@@ -306,7 +306,7 @@ export function WelcomeScreen({ onStart, C }: { onStart: () => void; C: ReturnTy
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0 16px' }}>
         {tiles.map(({ Icon, title, body }) => (
           <div key={title} style={{ padding: '12px', borderRadius: 18, background: C.isDark ? C.surf2 : '#F5F6F8' }}>
-            <span aria-hidden style={{ width: 32, height: 32, borderRadius: 16, background: 'rgba(11,79,224,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+            <span aria-hidden style={{ width: 32, height: 32, borderRadius: 16, background: 'rgba(18,89,245,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
               <Icon size={16} color={BLUE} strokeWidth={1.9} />
             </span>
             <div style={{ fontSize: 13, fontWeight: 600, color: C.text, lineHeight: 1.25 }}>{title}</div>
@@ -335,7 +335,7 @@ export function EduScreen({ onSetup, C }: { onSetup: () => void; C: ReturnType<t
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
         {tiles.map(({ Icon, title }) => (
           <div key={title} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', minHeight: 52, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14 }}>
-            <span style={{ width: 30, height: 30, borderRadius: 9, flexShrink: 0, background: 'rgba(11,79,224,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ width: 30, height: 30, borderRadius: 9, flexShrink: 0, background: 'rgba(18,89,245,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Icon size={15} color={BLUE} strokeWidth={1.9} />
             </span>
             <span style={{ fontSize: 13, fontWeight: 600, color: C.text, lineHeight: 1.25 }}>{title}</span>
@@ -399,14 +399,14 @@ export function CreatingScreen({ C, statusMsg }: { C: ReturnType<typeof useNanTh
             <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{
                 width: 28, height: 28, borderRadius: 9, flexShrink: 0,
-                background: done ? 'rgba(16,185,129,0.12)' : current ? 'rgba(11,79,224,0.10)' : C.surf2,
+                background: done ? 'rgba(16,185,129,0.12)' : current ? 'rgba(18,89,245,0.10)' : C.surf2,
                 border: `1.5px solid ${done ? GREEN : current ? BLUE : C.bdr}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.3s',
               }}>
                 {done
                   ? <Check size={13} color={GREEN} strokeWidth={2.5} />
                   : current
-                    ? <svg width="14" height="14" viewBox="0 0 14 14" style={{ animation: 'aw-spin 0.9s linear infinite' }}><circle cx="7" cy="7" r="5" fill="none" stroke="rgba(11,79,224,0.22)" strokeWidth="2" /><path d="M7 2 A5 5 0 0 1 12 7" fill="none" stroke={BLUE} strokeWidth="2" strokeLinecap="round" /></svg>
+                    ? <svg width="14" height="14" viewBox="0 0 14 14" style={{ animation: 'aw-spin 0.9s linear infinite' }}><circle cx="7" cy="7" r="5" fill="none" stroke="rgba(18,89,245,0.22)" strokeWidth="2" /><path d="M7 2 A5 5 0 0 1 12 7" fill="none" stroke={BLUE} strokeWidth="2" strokeLinecap="round" /></svg>
                     : <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.t3 }} />}
               </div>
               <span style={{ fontSize: 13, fontWeight: done ? 600 : current ? 700 : 500, color: done ? C.t2 : current ? C.text : C.t3, transition: 'color 0.3s' }}>

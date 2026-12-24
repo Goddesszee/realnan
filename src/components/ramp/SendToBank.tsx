@@ -474,7 +474,7 @@ function SendFlow({ address }: { address: string }) {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 {([['balance', 'Wallet (USDC)', walletReady ? (balance.perUsd ? `₦${fmt(available * balance.perUsd, 0)}` : `$${fmt(available)}`) : '…'], ['account', 'Naira account', `₦${fmt(balance.heldNgn, 0)}`]] as const).map(([id, name, held]) => (
                   <button key={id} onClick={() => { setSource(id); if (id === 'account') { setMode('ngn'); setAmount('') } }} aria-pressed={source === id}
-                    style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer', fontFamily: F, border: `1px solid ${source === id ? BLUE : BDR}`, background: source === id ? 'rgba(11,79,224,0.10)' : 'transparent' }}>
+                    style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 12, cursor: 'pointer', fontFamily: F, border: `1px solid ${source === id ? BLUE : BDR}`, background: source === id ? 'rgba(18,89,245,0.10)' : 'transparent' }}>
                     <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: TEXT }}>{name}</span>
                     <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 2 }}>{held}</span>
                   </button>
@@ -528,7 +528,7 @@ function SendFlow({ address }: { address: string }) {
     </div>
   ), stage === 'recipient' ? (
     <button onClick={() => { loadHistory(); setStage('history') }} aria-label="Transfer history"
-      style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-blue-dim, rgba(11,79,224,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+      style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-blue-dim, rgba(18,89,245,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
       <History size={16} />History
     </button>
   ) : undefined)

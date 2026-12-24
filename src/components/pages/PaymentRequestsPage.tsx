@@ -28,7 +28,7 @@ const GOLD  = 'var(--nan-gold)'
 // ── Status helpers ─────────────────────────────────────────────────────────────
 const STATUS_META: Record<PaymentRequestStatus, { label: string; color: string; bg: string; Icon: React.ElementType }> = {
   pending:   { label: 'Pending',   color: GOLD,  bg: 'rgba(245,158,11,0.10)',   Icon: Clock },
-  viewed:    { label: 'Viewed',    color: BLUE,  bg: 'rgba(11,79,224,0.08)',   Icon: Eye },
+  viewed:    { label: 'Viewed',    color: BLUE,  bg: 'rgba(18,89,245,0.08)',   Icon: Eye },
   paid:      { label: 'Paid',      color: GREEN, bg: 'rgba(16,185,129,0.10)',    Icon: CheckCircle2 },
   expired:   { label: 'Expired',   color: RED,   bg: 'rgba(239,68,68,0.08)',   Icon: XCircle },
   cancelled: { label: 'Cancelled', color: '#8A8FA8', bg: 'rgba(138,143,168,0.08)', Icon: XCircle },
@@ -196,7 +196,7 @@ function ListView({
               padding: '10px 14px', borderRadius: 12,
               background: BLUE, border: 'none', color: '#fff',
               fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F,
-              boxShadow: '0 4px 16px rgba(11,79,224,0.28)',
+              boxShadow: '0 4px 16px rgba(18,89,245,0.28)',
               WebkitTapHighlightColor: 'transparent',
             }}
           >
@@ -223,7 +223,7 @@ function ListView({
                     <div style={{ position: 'relative', width: 44, height: 44, flexShrink: 0 }}>
                       {g.splits.slice(0, 3).map((sp, i) => {
                         const colors = ['#DBEAFE','#D1FAE5','#FEF3C7','#FCE7F3']
-                        const textColors = ['#083FB8','#065F46','#92400E','#9D174D']
+                        const textColors = ['#0E47CC','#065F46','#92400E','#9D174D']
                         return (
                           <div key={sp.id} style={{
                             position: 'absolute',
@@ -355,7 +355,7 @@ function ListView({
               padding: '13px 24px', borderRadius: 12,
               background: BLUE, border: 'none', color: '#fff',
               fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F,
-              boxShadow: '0 4px 16px rgba(11,79,224,0.25)',
+              boxShadow: '0 4px 16px rgba(18,89,245,0.25)',
               WebkitTapHighlightColor: 'transparent',
             }}>
               <Plus size={15} /> Create Request
@@ -391,8 +391,8 @@ function ListView({
               {/* Icon — Link2 distinguishes pay-link requests from invoices */}
               <div style={{
                 width: 44, height: 44, borderRadius: 13, flexShrink: 0,
-                background: 'rgba(11,79,224,0.07)',
-                border: '1px solid rgba(11,79,224,0.15)',
+                background: 'rgba(18,89,245,0.07)',
+                border: '1px solid rgba(18,89,245,0.15)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 <Link2 size={18} color={BLUE} />
@@ -401,7 +401,7 @@ function ListView({
               {/* Info */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                  <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: 'rgba(11,79,224,0.08)', color: BLUE, whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', padding: '2px 7px', borderRadius: 99, background: 'rgba(18,89,245,0.08)', color: BLUE, whiteSpace: 'nowrap' }}>
                     PAY LINK
                   </span>
                 </div>
@@ -630,7 +630,7 @@ function CreateForm({
             background: BLUE, border: 'none', color: '#fff',
             fontSize: 15, fontWeight: 600, cursor: submitting ? 'not-allowed' : 'pointer',
             fontFamily: F, opacity: submitting ? 0.7 : 1,
-            boxShadow: '0 4px 16px rgba(11,79,224,0.28)',
+            boxShadow: '0 4px 16px rgba(18,89,245,0.28)',
           }}
         >
           {submitting ? 'Creating…' : 'Create Payment Request'}
@@ -756,7 +756,7 @@ function DetailView({
             padding: '14px', borderRadius: 13,
             background: BLUE, border: 'none', color: '#fff',
             fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F,
-            boxShadow: '0 4px 14px rgba(11,79,224,0.25)', WebkitTapHighlightColor: 'transparent',
+            boxShadow: '0 4px 14px rgba(18,89,245,0.25)', WebkitTapHighlightColor: 'transparent',
           }}>
             {copied ? <Check size={15} /> : <Copy size={15} />}
             {copied ? 'Copied!' : 'Copy Link'}
@@ -995,13 +995,13 @@ export function SplitCreateForm({ onBack, onCreated }: { onBack: () => void; onC
       </div>
 
       {totalAmt > 0 && (
-        <div style={{ margin: '12px 0', padding: '12px 16px', background: 'rgba(11,79,224,0.06)', border: '1px solid rgba(11,79,224,0.12)', borderRadius: 12, display: 'flex', justifyContent: 'space-between' }}>
+        <div style={{ margin: '12px 0', padding: '12px 16px', background: 'rgba(18,89,245,0.06)', border: '1px solid rgba(18,89,245,0.12)', borderRadius: 12, display: 'flex', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 13, color: C.t2 }}>Total</span>
           <span style={{ fontSize: 14, fontWeight: 600, color: BLUE }}>{totalAmt.toFixed(2)} {currency}</span>
         </div>
       )}
 
-      <button onClick={handleCreate} style={{ width: '100%', padding: '14px', borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, marginTop: 8, boxShadow: '0 4px 16px rgba(11,79,224,0.28)' }}>
+      <button onClick={handleCreate} style={{ width: '100%', padding: '14px', borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, marginTop: 8, boxShadow: '0 4px 16px rgba(18,89,245,0.28)' }}>
         <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}><Users size={16} /> Create Split Bill</span>
       </button>
     </div>
@@ -1063,7 +1063,7 @@ export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest;
         </div>
       </div>
 
-      <button onClick={shareAll} style={{ width: '100%', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '13px', borderRadius: 13, background: BLUE, border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 14px rgba(11,79,224,0.25)' }}>
+      <button onClick={shareAll} style={{ width: '100%', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '13px', borderRadius: 13, background: BLUE, border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 14px rgba(18,89,245,0.25)' }}>
         <Share2 size={15} /> Share all links
       </button>
 
@@ -1083,7 +1083,7 @@ export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest;
               </div>
             </div>
             {sp.status !== 'paid' && (
-              <button onClick={() => copyLink(sp)} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px', borderRadius: 10, background: 'rgba(11,79,224,0.06)', border: '1px solid rgba(11,79,224,0.15)', color: BLUE, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+              <button onClick={() => copyLink(sp)} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px', borderRadius: 10, background: 'rgba(18,89,245,0.06)', border: '1px solid rgba(18,89,245,0.15)', color: BLUE, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
                 {copiedId === sp.id ? <Check size={14} /> : <Copy size={14} />}
                 {copiedId === sp.id ? 'Copied!' : 'Copy pay link'}
               </button>

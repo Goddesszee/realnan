@@ -54,8 +54,8 @@ function Change({ C, pct, upIsGood }: { C: NanTheme; pct: number | null | undefi
 function InsightCard({ C, insight, hidden, pct }: { C: NanTheme; insight: Insight; hidden: boolean; pct?: number | null }) {
   const income = insight.tone === 'income'
   const Icon = income ? ArrowDownLeft : ArrowUpRight
-  const tint = income ? (C.isDark ? 'rgba(11,79,224,0.16)' : '#E8EFFD') : (C.isDark ? C.surf2 : '#F5F6F8')
-  const circle = income ? (C.isDark ? 'rgba(11,79,224,0.35)' : '#CFDDFB') : (C.isDark ? 'rgba(239,68,68,0.2)' : '#FADADD')
+  const tint = income ? (C.isDark ? 'rgba(18,89,245,0.16)' : '#E8EFFD') : (C.isDark ? C.surf2 : '#F5F6F8')
+  const circle = income ? (C.isDark ? 'rgba(18,89,245,0.35)' : '#CFDDFB') : (C.isDark ? 'rgba(239,68,68,0.2)' : '#FADADD')
   const arrow = income ? C.blue : BAD(C.isDark)
   return (
     <article
@@ -109,7 +109,7 @@ export function InsightCards({ C, period, onPeriod, rangeLabel, hidden, insights
             const h = max > 0 && b.value > 0 ? Math.max(8, Math.round((b.value / max) * MAXH)) : 4
             return (
               <div key={b.label} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-                <div style={{ width: '70%', maxWidth: 34, height: h, borderRadius: '8px 8px 0 0', background: b.active ? `linear-gradient(180deg, #0B5CEB 0%, ${C.blue} 100%)` : C.isDark ? 'rgba(11,79,224,0.35)' : 'linear-gradient(180deg, #A9C3FB 0%, #D5E2FD 100%)', opacity: b.value > 0 ? 1 : 0.5 }} />
+                <div style={{ width: '70%', maxWidth: 34, height: h, borderRadius: '8px 8px 0 0', background: b.active ? `linear-gradient(180deg, #1259F5 0%, ${C.blue} 100%)` : C.isDark ? 'rgba(18,89,245,0.35)' : 'linear-gradient(180deg, #A9C3FB 0%, #D5E2FD 100%)', opacity: b.value > 0 ? 1 : 0.5 }} />
               </div>
             )
           })}

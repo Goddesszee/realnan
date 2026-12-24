@@ -13,7 +13,7 @@ export const CARD_FUND_SUGGEST_USD = 5
 function Step({ n, done, title, sub, children }: { n: number; done?: boolean; title: string; sub: string; children?: ReactNode }) {
   return (
     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-      <span aria-hidden style={{ width: 28, height: 28, borderRadius: 14, flexShrink: 0, marginTop: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 600, fontFamily: F, background: done ? '#10B981' : 'rgba(11,79,224,0.10)', color: done ? '#fff' : 'var(--nan-blue)' }}>
+      <span aria-hidden style={{ width: 28, height: 28, borderRadius: 14, flexShrink: 0, marginTop: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 600, fontFamily: F, background: done ? '#10B981' : 'rgba(18,89,245,0.10)', color: done ? '#fff' : 'var(--nan-blue)' }}>
         {done ? <Check size={16} strokeWidth={2.6} /> : n}
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>

@@ -31,7 +31,7 @@ export function DevicesList({ address }: { address: string }) {
             const Icon = /iphone|android|phone|mobile|ipad|tablet/i.test(d.label) ? Smartphone : Monitor
             return (
               <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '13px 16px', borderBottom: i === rows.length - 1 ? 'none' : '1px solid var(--nan-bdr)' }}>
-                <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} strokeWidth={1.9} /></span>
+                <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} strokeWidth={1.9} /></span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 14.5, fontWeight: 500, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.label}</div>
                   <div style={{ fontSize: 12.5, color: T3, marginTop: 1 }}>{d.current ? <span style={{ color: 'var(--nan-blue)', fontWeight: 500 }}>This device</span> : 'Other device'} · Added {new Date(d.at).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</div>

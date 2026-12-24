@@ -30,7 +30,7 @@ function PhoneUnlockRow() {
   }
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderTop: '1px solid var(--nan-bdr)' }}>
-      <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Fingerprint size={18} /></span>
+      <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Fingerprint size={18} /></span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Unlock with phone lock</div>
         <div style={{ fontSize: 12.5, color: error ? '#DC4652' : 'var(--nan-text3)', marginTop: 1, lineHeight: 1.4 }}>
@@ -50,7 +50,7 @@ export function AppLockSetting() {
   return (
     <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, overflow: 'hidden', fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: '1px solid var(--nan-bdr)' }}>
-        <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Lock size={18} /></span>
+        <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Lock size={18} /></span>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Ask me to sign in again</div>
           <div style={{ fontSize: 12.5, color: 'var(--nan-text3)', marginTop: 1, lineHeight: 1.4 }}>When you leave the app and come back after this time, you sign in again.</div>

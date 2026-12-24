@@ -26,7 +26,7 @@ function Action({ Icon, label, onClick, disabled, active }: { Icon: ElementType;
   return (
     <button onClick={onClick} disabled={disabled} className="nan-home-hit"
       style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 4px 12px', border: 'none', borderRadius: 20, background: 'var(--nan-surface)', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1, fontFamily: F, color: TEXT }}>
-      <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: active ? 'var(--nan-blue)' : 'rgba(11,79,224,0.10)', color: active ? '#fff' : 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.9} /></span>
+      <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: active ? 'var(--nan-blue)' : 'rgba(18,89,245,0.10)', color: active ? '#fff' : 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.9} /></span>
       <span style={{ fontSize: 13, fontWeight: 500 }}>{label}</span>
     </button>
   )
@@ -159,7 +159,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           <div style={{ fontSize: 14, color: T2, marginTop: 3 }}>{business ? 'Company spending · Mastercard' : 'Mastercard · Spend globally'}</div>
         </div>
         <button onClick={newCard} disabled={loading} aria-label="Add card" className="nan-home-hit"
-          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0, height: 36, minHeight: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-solid-bg, #0B4FE0)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, WebkitTapHighlightColor: 'transparent' }}>
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0, height: 36, minHeight: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-solid-bg, #1259F5)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, WebkitTapHighlightColor: 'transparent' }}>
           <Plus size={15} strokeWidth={2.2} /> Add card
         </button>
       </div>
@@ -212,7 +212,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
       {/* A frozen card says so plainly and offers the way back */}
       {card && isFrozen && (
-        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '14px 0 0', padding: '12px 14px', borderRadius: 18, background: 'rgba(11,79,224,0.08)' }}>
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '14px 0 0', padding: '12px 14px', borderRadius: 18, background: 'rgba(18,89,245,0.08)' }}>
           <Snowflake size={20} color="var(--nan-blue)" style={{ flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0, fontSize: 13.5, lineHeight: 1.4, color: TEXT }}><b style={{ fontWeight: 600 }}>This card is frozen.</b> Payments are paused until you unfreeze it.</div>
           <button onClick={() => void toggleFreeze()} disabled={busy} style={{ border: 'none', background: 'transparent', color: 'var(--nan-blue)', fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>{busy ? '…' : 'Unfreeze'}</button>
@@ -229,12 +229,12 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       {/* The wallet that fills the cards, kept apart from what a card can spend */}
       {card && <div style={{ padding: 16, borderRadius: 22, background: 'var(--nan-surface)', marginBottom: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Wallet size={20} strokeWidth={1.9} /></span>
+          <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Wallet size={20} strokeWidth={1.9} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 12.5, color: T3 }}>Card funding wallet</div>
             {balance === null && !error ? <Skeleton w={90} h={24} r={8} style={{ marginTop: 3 }} /> : <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{balance === null ? 'Unavailable' : money(balance)}</div>}
           </div>
-          <button onClick={() => setOpen('fund')} className="nan-home-hit" style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: 'var(--nan-solid-bg, #0B4FE0)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>Add money</button>
+          <button onClick={() => setOpen('fund')} className="nan-home-hit" style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: 'var(--nan-solid-bg, #1259F5)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>Add money</button>
         </div>
         <div style={{ marginTop: 12, fontSize: 12.5, lineHeight: 1.45, color: T3 }}>{fundSub}</div>
       </div>}

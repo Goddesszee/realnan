@@ -77,7 +77,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
   const rowsHtml = detailRows.map(([label, value, mono], i, arr) => {
     const isLink = label === 'Explorer'
     const cellContent = isLink
-      ? `<a href="${value}" style="font-size:12px;font-weight:600;color:#0B4FE0;text-decoration:none;word-break:break-all;">View transaction ↗</a>`
+      ? `<a href="${value}" style="font-size:12px;font-weight:600;color:#1259F5;text-decoration:none;word-break:break-all;">View transaction ↗</a>`
       : `<span style="font-size:13px;font-weight:600;color:#111;text-align:right;word-break:break-all;${mono ? 'font-family:Menlo,Courier New,monospace;font-size:12px;' : ''}">${value}</span>`
     return `
     <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:13px 0;border-bottom:${i < arr.length - 1 ? '1px solid #ebebeb' : 'none'};gap:16px;">
@@ -106,7 +106,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
     <!-- ① Top bar: logo + name left, status badge right -->
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
       <div style="display:flex;align-items:center;gap:10px;">
-        ${nanLogoSvg('#0B4FE0', 30)}
+        ${nanLogoSvg('#1259F5', 30)}
       </div>
       <span style="font-size:12px;font-weight:600;color:${statusClr};background:${statusBg};border-radius:20px;padding:5px 13px;">${statusLabel}</span>
     </div>
@@ -242,8 +242,8 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   roundRect(ctx, 24, 24, W - 48, H - 48, 36)
   ctx.clip()
   const grad = ctx.createLinearGradient(24, 24, W - 24, 24 + BAND)
-  grad.addColorStop(0, '#0B4FE0')
-  grad.addColorStop(1, '#0839B5')
+  grad.addColorStop(0, '#1259F5')
+  grad.addColorStop(1, '#0E47CC')
   ctx.fillStyle = grad
   ctx.fillRect(24, 24, W - 48, BAND)
   ctx.fillStyle = 'rgba(255,255,255,0.14)'
@@ -331,7 +331,7 @@ async function buildTransferImage(data: ReceiptData): Promise<Blob> {
   await loadBrandFont()
   const t = data.transfer!
   const rows = data.rows ?? []
-  const BLUE = t.bad ? '#EF4444' : '#0B4FE0', SOFT = t.bad ? 'rgba(239,68,68,0.12)' : 'rgba(11,79,224,0.10)'
+  const BLUE = t.bad ? '#EF4444' : '#1259F5', SOFT = t.bad ? 'rgba(239,68,68,0.12)' : 'rgba(18,89,245,0.10)'
   const W = 720, PAD = 48, BAND = 110, rowH = 66
   const stepsH = t.bad ? 0 : 150
   const H = 24 + BAND + 40 + 130 + 52 + 84 + 44 + 70 + stepsH + 30 + rows.length * rowH + 40 + 80
@@ -349,7 +349,7 @@ async function buildTransferImage(data: ReceiptData): Promise<Blob> {
   ctx.save()
   roundRect(ctx, 24, 24, W - 48, H - 48, 36); ctx.clip()
   const grad = ctx.createLinearGradient(24, 24, W - 24, 24 + BAND)
-  grad.addColorStop(0, '#0B4FE0'); grad.addColorStop(1, '#0839B5')
+  grad.addColorStop(0, '#1259F5'); grad.addColorStop(1, '#0E47CC')
   ctx.fillStyle = grad; ctx.fillRect(24, 24, W - 48, BAND)
   ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.arc(W - 80, 40, 120, 0, Math.PI * 2); ctx.fill()
   ctx.restore()
@@ -393,12 +393,12 @@ async function buildTransferImage(data: ReceiptData): Promise<Blob> {
     const names = ['Initiated', 'Verified', t.step === 3 ? 'Paid' : 'Settling…']
     const xs = [left + 56, cx, right - 56]
     for (let i = 0; i < 3; i++) {
-      if (i > 0) { ctx.strokeStyle = t.step >= i ? '#0B4FE0' : '#E5E7EB'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xs[i - 1] + 34, y + 38); ctx.lineTo(xs[i] - 34, y + 38); ctx.stroke() }
+      if (i > 0) { ctx.strokeStyle = t.step >= i ? '#1259F5' : '#E5E7EB'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xs[i - 1] + 34, y + 38); ctx.lineTo(xs[i] - 34, y + 38); ctx.stroke() }
       const done = t.step > i, cur = t.step === i
       ctx.beginPath(); ctx.arc(xs[i], y + 38, 20, 0, Math.PI * 2)
-      if (done) { ctx.fillStyle = '#0B4FE0'; ctx.fill() } else { ctx.strokeStyle = cur ? '#0B4FE0' : '#D1D5DB'; ctx.lineWidth = 4; ctx.stroke() }
+      if (done) { ctx.fillStyle = '#1259F5'; ctx.fill() } else { ctx.strokeStyle = cur ? '#1259F5' : '#D1D5DB'; ctx.lineWidth = 4; ctx.stroke() }
       if (done) { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(xs[i] - 8, y + 38); ctx.lineTo(xs[i] - 2, y + 44); ctx.lineTo(xs[i] + 9, y + 31); ctx.stroke() }
-      else if (cur) { ctx.fillStyle = '#0B4FE0'; ctx.beginPath(); ctx.arc(xs[i], y + 38, 7, 0, Math.PI * 2); ctx.fill() }
+      else if (cur) { ctx.fillStyle = '#1259F5'; ctx.beginPath(); ctx.arc(xs[i], y + 38, 7, 0, Math.PI * 2); ctx.fill() }
       ctx.fillStyle = done || cur ? '#111111' : '#9CA3AF'; ctx.font = `600 22px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
       ctx.fillText(names[i], xs[i], y + 94)
     }

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════
    NAN DESIGN SYSTEM — v6.0
-   Midnight #090B10 · Graphite #171B24 · Electric Blue #0B4FE0
+   Midnight #090B10 · Graphite #171B24 · Electric Blue #1259F5
    White #FFFFFF · Soft #F5F7FA · Grey #929BAA · Border #E7EAF0
    Black and white are the foundation. Blue is for actions and active states.
 ═══════════════════════════════════════════════════════ */
@@ -18,10 +18,10 @@
   --nan-border-2:  #363C4A;
 
   /* ── Brand blue — single source of truth ── */
-  --nan-blue:       #0B4FE0;
-  --nan-blue-dim:   rgba(11,79,224,0.12);
-  --nan-blue-glow:  rgba(11,79,224,0.24);
-  --nan-blue-hover: #083FB8;
+  --nan-blue:       #1259F5;
+  --nan-blue-dim:   rgba(18,89,245,0.12);
+  --nan-blue-glow:  rgba(18,89,245,0.24);
+  --nan-blue-hover: #0E47CC;
 
   /* ── Text ── */
   --nan-white:  #FFFFFF;
@@ -65,10 +65,10 @@
   --nan-surface-3: #E1E6EE;
   --nan-border:    #E6E9F0;
   --nan-border-2:  #D5DAE4;
-  --nan-blue:       #0B4FE0;
-  --nan-blue-dim:   rgba(11,79,224,0.08);
-  --nan-blue-glow:  rgba(11,79,224,0.18);
-  --nan-blue-hover: #083FB8;
+  --nan-blue:       #1259F5;
+  --nan-blue-dim:   rgba(18,89,245,0.08);
+  --nan-blue-glow:  rgba(18,89,245,0.18);
+  --nan-blue-hover: #0E47CC;
   --nan-text:   #090B10;
   --nan-text-2: #5B6472;
   --nan-text-3: #929BAA;
@@ -226,11 +226,11 @@ html, body, #root {
 
 .nan-btn-primary {
   background: var(--nan-blue); color: #fff;
-  box-shadow: 0 2px 12px rgba(11,79,224,0.28);
+  box-shadow: 0 2px 12px rgba(18,89,245,0.28);
 }
 .nan-btn-primary:hover:not(:disabled) {
   background: var(--nan-blue-hover);
-  box-shadow: 0 4px 20px rgba(11,79,224,0.38);
+  box-shadow: 0 4px 20px rgba(18,89,245,0.38);
 }
 
 .nan-btn-secondary {
@@ -399,7 +399,7 @@ html, body, #root {
 }
 .nan-action-btn:hover { background: var(--nan-surface-2); border-color: var(--nan-border-2); transform: translateY(-1px); }
 .nan-action-btn.primary-action { background: var(--nan-blue-dim); border-color: var(--nan-blue-glow); }
-.nan-action-btn.primary-action:hover { background: rgba(11,79,224,0.16); }
+.nan-action-btn.primary-action:hover { background: rgba(18,89,245,0.16); }
 .nan-action-icon {
   width: 36px; height: 36px; border-radius: 10px;
   display: flex; align-items: center; justify-content: center;

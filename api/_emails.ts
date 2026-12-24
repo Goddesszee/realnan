@@ -182,7 +182,7 @@ export function invoiceClaimEmail(opts: {
       </table>
     </div>
 
-    <div style="margin:0 0 20px;padding:16px 20px;background:rgba(8,102,245,0.08);border-radius:12px;border:1px solid rgba(8,102,245,0.2);">
+    <div style="margin:0 0 20px;padding:16px 20px;background:rgba(18,89,245,0.08);border-radius:12px;border:1px solid rgba(18,89,245,0.2);">
       <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${NAN_BLUE};">Nαn AI Reconciliation</p>
       <p style="margin:0;font-size:13px;color:${TEXT};line-height:1.6;">${aiSummary}</p>
       ${txHash ? `<p style="margin:10px 0 0;font-size:11px;color:${TEXT2};">Tx: ${txHash.slice(0, 14)}...${txHash.slice(-8)}</p>` : ''}

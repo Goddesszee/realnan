@@ -119,7 +119,7 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
   }
   const btn = (primary: boolean): React.CSSProperties => ({
     flex: 1, minHeight: 50, borderRadius: 25, border: primary ? 'none' : '1px solid var(--nan-bdr, rgba(0,0,0,0.12))',
-    background: primary ? '#0B4FE0' : 'transparent', color: primary ? '#fff' : 'inherit', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+    background: primary ? '#1259F5' : 'transparent', color: primary ? '#fff' : 'inherit', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F,
   })
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: F }}>
@@ -137,7 +137,7 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
             const on = o.id === period
             return (
               <button key={o.id} onClick={() => setPeriod(o.id)} aria-pressed={on}
-                style={{ minHeight: 48, borderRadius: 14, border: on ? '1.5px solid #0B4FE0' : '1.5px solid transparent', background: on ? 'rgba(11,79,224,0.08)' : 'var(--nan-surface2, #F3F5F9)', color: on ? '#0B4FE0' : 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                style={{ minHeight: 48, borderRadius: 14, border: on ? '1.5px solid #1259F5' : '1.5px solid transparent', background: on ? 'rgba(18,89,245,0.08)' : 'var(--nan-surface2, #F3F5F9)', color: on ? '#1259F5' : 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
                 {o.label}
               </button>
             )

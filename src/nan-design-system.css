@@ -10,11 +10,11 @@
   --nan-surface:  #171A21;
   --nan-surface2: #1D2029;
   --nan-surface3: #232731;
-  --nan-blue:     #0B4FE0;
-  --nan-blue-dim: rgba(11,79,224,0.10);
-  --nan-blue-bd:  rgba(11,79,224,0.22);
-  --nan-blue-glow:rgba(11,79,224,0.20);
-  --nan-blue-hover:#083FB8;
+  --nan-blue:     #1259F5;
+  --nan-blue-dim: rgba(18,89,245,0.10);
+  --nan-blue-bd:  rgba(18,89,245,0.22);
+  --nan-blue-glow:rgba(18,89,245,0.20);
+  --nan-blue-hover:#0E47CC;
 
   /* Text */
   --nan-text:   #F5F7FB;
@@ -73,11 +73,11 @@
   --nan-surface3:  #E1E6EE;
   --nan-surface-2: #ECEFF4;
   --nan-surface-3: #E1E6EE;
-  --nan-blue:      #0B4FE0;
-  --nan-blue-dim:  rgba(11,79,224,0.08);
-  --nan-blue-bd:   rgba(11,79,224,0.15);
-  --nan-blue-glow: rgba(11,79,224,0.14);
-  --nan-blue-hover:#083FB8;
+  --nan-blue:      #1259F5;
+  --nan-blue-dim:  rgba(18,89,245,0.08);
+  --nan-blue-bd:   rgba(18,89,245,0.15);
+  --nan-blue-glow: rgba(18,89,245,0.14);
+  --nan-blue-hover:#0E47CC;
   --nan-text:      #0A0C14;
   --nan-text2:     #4A5068;
   --nan-text3:     #8A8FA8;
@@ -287,8 +287,8 @@ input, select, textarea {
 }
 .nan-btn:active { transform: scale(0.97); }
 .nan-btn:disabled { opacity: 0.38; cursor: not-allowed; pointer-events: none; }
-.nan-btn-primary  { background: var(--nan-blue); color: #fff; box-shadow: 0 2px 12px rgba(11,79,224,0.25); }
-.nan-btn-primary:hover  { background: #083FB8; box-shadow: 0 4px 20px rgba(11,79,224,0.38); }
+.nan-btn-primary  { background: var(--nan-blue); color: #fff; box-shadow: 0 2px 12px rgba(18,89,245,0.25); }
+.nan-btn-primary:hover  { background: #0E47CC; box-shadow: 0 4px 20px rgba(18,89,245,0.38); }
 .nan-btn-secondary { background: var(--nan-surface2); color: var(--nan-text); border: 1px solid var(--nan-bdr2); }
 .nan-btn-secondary:hover { background: var(--nan-surface3); border-color: rgba(255,255,255,0.18); }
 .nan-btn-ghost { background: transparent; color: var(--nan-text2); border: 1px solid var(--nan-bdr); }
@@ -467,7 +467,7 @@ input, select, textarea {
 .nan-balance-card::before {
   content: ''; position: absolute; top: -40px; right: -40px;
   width: 180px; height: 180px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(11,79,224,0.10) 0%, transparent 65%);
+  background: radial-gradient(circle, rgba(18,89,245,0.10) 0%, transparent 65%);
   pointer-events: none;
 }
 

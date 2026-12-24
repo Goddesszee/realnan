@@ -22,9 +22,9 @@ import { UniversalPayPanel } from './UniversalPayPanel'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
-const BLUE  = '#0B4FE0'
-const BLUE_L = 'rgba(11,79,224,0.08)'
-const BLUE_M = 'rgba(11,79,224,0.18)'
+const BLUE  = '#1259F5'
+const BLUE_L = 'rgba(18,89,245,0.08)'
+const BLUE_M = 'rgba(18,89,245,0.18)'
 const BG    = '#F3F5F9'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
@@ -212,7 +212,7 @@ function WalletPanel({
           border: 'none', color: '#fff', fontSize: 16, fontWeight: 600,
           cursor: isDisabled ? 'not-allowed' : 'pointer', fontFamily: F,
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          boxShadow: isDisabled ? 'none' : '0 4px 20px rgba(11,79,224,0.28)',
+          boxShadow: isDisabled ? 'none' : '0 4px 20px rgba(18,89,245,0.28)',
           transition: 'all 0.15s',
         }}
       >
@@ -271,7 +271,7 @@ function QrPanel({ req }: { req: PaymentRequest }) {
             </div>
           </div>
           <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 10, padding: '8px 14px', width: '100%', textAlign: 'center' }}>
-            <div style={{ fontSize: 10, color: '#0B4FE0', marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Pre-fills amount</div>
+            <div style={{ fontSize: 10, color: '#1259F5', marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Pre-fills amount</div>
             <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-blue)', fontFamily: MONO }}>
               {fmt(req.amount)} {req.currency}
             </div>
@@ -698,7 +698,7 @@ export function PaymentRequestPayPage({
           {/* Amount hero */}
           <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 14, padding: '20px 22px', marginBottom: 20, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
             <div>
-              <div style={{ fontSize: 11, color: '#0B4FE0', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 600 }}>Amount due</div>
+              <div style={{ fontSize: 11, color: '#1259F5', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 600 }}>Amount due</div>
               <div style={{ fontSize: 40, fontWeight: 600, color: '#111827', letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
                 {fmt(req.amount)}
               </div>

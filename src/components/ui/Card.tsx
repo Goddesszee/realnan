@@ -16,7 +16,7 @@ export function Card({ variant = 'default', padding = 'md', className = '', styl
       variant === 'flat'     ? 'transparent'           :
                                'var(--nan-surface)',
     border:
-      variant === 'blue'  ? '1px solid rgba(11,79,224,0.20)' :
+      variant === 'blue'  ? '1px solid rgba(18,89,245,0.20)' :
       variant === 'flat'  ? 'none'                           :
                             '1px solid var(--nan-border)',
     padding: padding === 'none' ? undefined : padMap[padding],

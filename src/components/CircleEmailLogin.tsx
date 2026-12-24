@@ -427,7 +427,7 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
             Tap the button below. A popup will open where you enter the code.
           </p>
 
-          <div style={{ background: 'rgba(11,79,224,0.08)', border: '1px solid rgba(11,79,224,0.2)',
+          <div style={{ background: 'rgba(18,89,245,0.08)', border: '1px solid rgba(18,89,245,0.2)',
             borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>
             Code sent. Check inbox and spam folder.
           </div>

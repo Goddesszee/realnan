@@ -18,7 +18,7 @@ export function Setup({ address, onDone, kind = 'personal' }: { address: string;
   return (
     <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 20, padding: '16px 16px 14px', marginBottom: 14, fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-        <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(11,79,224,0.12)', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={20} /></span>
+        <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'rgba(18,89,245,0.12)', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={20} /></span>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, letterSpacing: '-0.01em' }}>{kind === 'business' ? 'Open your business account' : 'Create your payments PIN'}</div>
         </div>

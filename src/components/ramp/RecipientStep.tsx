@@ -140,7 +140,7 @@ export function RecipientStep(p: Props) {
             onPaste={e => { const text = e.clipboardData.getData('text'); const n = accountFromText(text, true); if (n) { e.preventDefault(); setFromClip(false); take(text, n) } }}
             style={{ flex: 1, minWidth: 0, height: 44, padding: 0, border: 'none', background: 'transparent', outline: 'none', color: TEXT, fontFamily: F, fontSize: 18, letterSpacing: p.acct ? '0.04em' : 0 }} />
           <button type="button" onClick={() => void pasteNow()} aria-label="Paste account number"
-            style={{ flexShrink: 0, height: 32, padding: '0 14px', borderRadius: 16, border: 'none', background: 'var(--nan-blue-dim, rgba(11,79,224,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>Paste</button>
+            style={{ flexShrink: 0, height: 32, padding: '0 14px', borderRadius: 16, border: 'none', background: 'var(--nan-blue-dim, rgba(18,89,245,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>Paste</button>
         </div>
         {pasteNote && <div style={{ fontSize: 12.5, color: RED, margin: '-4px 0 10px' }}>{pasteNote}</div>}
         {fromClip && p.acct && <div style={{ fontSize: 12.5, color: T3, margin: '-4px 0 10px' }}>Pasted from your clipboard</div>}
@@ -187,7 +187,7 @@ export function RecipientStep(p: Props) {
       </Card>
 
       <button onClick={() => setMonitor(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px 16px', marginBottom: 14, borderRadius: 18, border: `1px solid ${BDR}`, background: 'var(--nan-surface)', fontFamily: F, cursor: 'pointer' }}>
-        <span style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--nan-blue-dim, rgba(11,79,224,0.12))', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Activity size={19} /></span>
+        <span style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--nan-blue-dim, rgba(18,89,245,0.12))', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Activity size={19} /></span>
         <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: TEXT }}>Bank transfer success rate</span>
         <ChevronRight size={18} color={T3} />
       </button>

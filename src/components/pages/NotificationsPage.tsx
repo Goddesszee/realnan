@@ -104,7 +104,7 @@ export function NotificationsPage() {
                 style={{
                   display: 'flex', alignItems: open ? 'flex-start' : 'center', gap: 10, padding: '9px 12px', minHeight: 52,
                   borderRadius: 14, background: 'var(--nan-surface)', cursor: 'pointer',
-                  border: `1px solid ${n.read ? 'var(--nan-bdr)' : 'rgba(11,79,224,0.30)'}`,
+                  border: `1px solid ${n.read ? 'var(--nan-bdr)' : 'rgba(18,89,245,0.30)'}`,
                 }}
               >
                 <NanAppIcon size={32} />

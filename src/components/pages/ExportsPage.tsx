@@ -121,7 +121,7 @@ function RecordRow({ rec, last }: { rec: ExportRecord; last: boolean }) {
     }}>
       <div style={{
         width: 34, height: 34, borderRadius: 9, flexShrink: 0,
-        background: isIn ? 'rgba(16,185,129,0.08)' : rec.sign === '-' ? 'rgba(239,68,68,0.08)' : 'rgba(11,79,224,0.08)',
+        background: isIn ? 'rgba(16,185,129,0.08)' : rec.sign === '-' ? 'rgba(239,68,68,0.08)' : 'rgba(18,89,245,0.08)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
         <RowIcon size={15} color={color} />
@@ -192,7 +192,7 @@ function Dropdown<T extends string>({
                 onClick={() => { onChange(o.value); setOpen(false) }}
                 style={{
                   width: '100%', textAlign: 'left', padding: '10px 14px',
-                  background: o.value === value ? 'rgba(11,79,224,0.08)' : 'transparent',
+                  background: o.value === value ? 'rgba(18,89,245,0.08)' : 'transparent',
                   border: 'none',
                   borderBottom: i < options.length - 1 ? `1px solid ${C.bdr}` : 'none',
                   color: o.value === value ? 'var(--nan-blue)' : C.text,

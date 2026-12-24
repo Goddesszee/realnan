@@ -252,8 +252,8 @@ Line numbers marked `~` or given as ranges are approximate (taken from a read-th
 - Fix: one shared `Dialog` primitive with a focus trap, `aria-labelledby`, scroll lock and restore-focus. Add a "Discard changes?" guard for dirty forms. Raise tap targets to at least 44 px.
 
 ### F-35 [Medium] Brand blue text on dark backgrounds fails contrast
-- Files: `src/hooks/useNanTheme.ts:51, 72` (the same `#0B4FE0` is used in light and dark). `Max` chips, "Change" links and many link buttons use `color: c.blue` or `BLUE` at 11 to 14 px (for example `BridgePage.tsx:1448`, `SendToBank.tsx` `Change`).
-- What is wrong: `#0B4FE0` on a near-black surface is about 3:1 (calculated from the relative luminance of the two colours), under the 4.5:1 required for small text. White text on the brand blue is fine (about 6.6:1). Only blue-on-dark is the issue.
+- Files: `src/hooks/useNanTheme.ts:51, 72` (the same `#1259F5` is used in light and dark). `Max` chips, "Change" links and many link buttons use `color: c.blue` or `BLUE` at 11 to 14 px (for example `BridgePage.tsx:1448`, `SendToBank.tsx` `Change`).
+- What is wrong: `#1259F5` on a near-black surface is about 3:1 (calculated from the relative luminance of the two colours), under the 4.5:1 required for small text. White text on the brand blue is fine (about 6.6:1). Only blue-on-dark is the issue.
 - Fix: define a lighter accent (for example `#5B8CFF`, at least 4.5:1) for text on dark surfaces.
 
 ### F-36 [Low] Smaller accessibility items

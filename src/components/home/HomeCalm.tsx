@@ -98,7 +98,7 @@ export function HomeCalm(p: Props) {
   return (
     <div style={{ background: sheet, margin: '-6px -16px -20px', display: 'flex', flexDirection: 'column', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue header: hello, balance */}
-      <div style={{ position: 'relative', overflow: 'hidden', padding: '12px 16px clamp(48px, 7dvh, 60px)', background: 'linear-gradient(160deg, #0B5CEB 0%, #0B4FE0 55%, #0A43C6 100%)', color: '#fff' }}>
+      <div style={{ position: 'relative', overflow: 'hidden', padding: '12px 16px clamp(48px, 7dvh, 60px)', background: '#1259F5', color: '#fff' }}>
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <span aria-hidden style={{ position: 'absolute', top: 60, left: -150, width: 300, height: 300, background: 'rgba(255,255,255,0.04)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative' }}>

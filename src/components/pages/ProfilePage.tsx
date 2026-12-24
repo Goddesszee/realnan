@@ -116,7 +116,7 @@ export function ProfilePage() {
     else setPinErr('Sign in first.')
   }
 
-  const circle = C.isDark ? 'rgba(11,79,224,0.2)' : '#E3ECFD'
+  const circle = C.isDark ? 'rgba(18,89,245,0.2)' : '#E3ECFD'
   const arrow = C.isDark ? C.t3 : '#9DB8F2'
 
   /** One line of the list: a soft blue circle with the icon, the name, and a light arrow. */

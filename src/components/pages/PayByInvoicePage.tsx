@@ -20,9 +20,9 @@ import { UniversalPayPanel } from './UniversalPayPanel'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
 const MONO  = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
-const BLUE  = '#0B4FE0'
-const BLUE_L = 'rgba(11,79,224,0.08)'
-const BLUE_M = 'rgba(11,79,224,0.18)'
+const BLUE  = '#1259F5'
+const BLUE_L = 'rgba(18,89,245,0.08)'
+const BLUE_M = 'rgba(18,89,245,0.18)'
 const GREEN = '#16A34A'
 const GREEN_L = '#DCFCE7'
 const AMBER = '#D97706'
@@ -205,7 +205,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                 <ExternalLink size={13} /> View tx
               </a>
               <button onClick={() => shareReceipt(paidTx)}
-                style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, boxShadow: '0 4px 12px rgba(11,79,224,0.25)' }}>
+                style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, boxShadow: '0 4px 12px rgba(18,89,245,0.25)' }}>
                 <Share2 size={13} /> Share receipt
               </button>
             </div>
@@ -216,7 +216,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             <div style={{ fontSize: 13, color: '#374151', lineHeight: 1.5 }}>{invoice.businessName} received a payment notification with this reconciliation report.</div>
           </div>
 
-          <a href="https://nanarc.xyz" style={{ display: 'block', padding: '14px', background: BLUE, color: '#fff', borderRadius: 14, fontSize: 14, fontWeight: 600, textDecoration: 'none', textAlign: 'center', boxShadow: '0 4px 16px rgba(11,79,224,0.25)' }}>
+          <a href="https://nanarc.xyz" style={{ display: 'block', padding: '14px', background: BLUE, color: '#fff', borderRadius: 14, fontSize: 14, fontWeight: 600, textDecoration: 'none', textAlign: 'center', boxShadow: '0 4px 16px rgba(18,89,245,0.25)' }}>
             Get your own Nαn wallet
           </a>
         </div>
@@ -251,7 +251,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
         <div style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden', marginBottom: 20 }}>
 
           {/* Card header — blue gradient */}
-          <div style={{ background: `linear-gradient(135deg, #083FB8 0%, #0B4FE0 60%, #0B4FE0 100%)`, padding: '28px 24px 24px', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ background: `linear-gradient(135deg, #0E47CC 0%, #1259F5 60%, #1259F5 100%)`, padding: '28px 24px 24px', position: 'relative', overflow: 'hidden' }}>
             {/* Decorative circles */}
             <div aria-hidden style={{ position: 'absolute', top: -40, right: -40, width: 160, height: 160, borderRadius: '50%', background: 'rgba(255,255,255,0.06)', pointerEvents: 'none' }} />
             <div aria-hidden style={{ position: 'absolute', bottom: -30, left: -20, width: 100, height: 100, borderRadius: '50%', background: 'rgba(255,255,255,0.04)', pointerEvents: 'none' }} />
@@ -359,7 +359,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                   fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                   transition: 'all 0.15s',
-                  boxShadow: tab === id ? '0 4px 12px rgba(11,79,224,0.25)' : 'none',
+                  boxShadow: tab === id ? '0 4px 12px rgba(18,89,245,0.25)' : 'none',
                 }}>
                   {icon}{label}
                 </button>
@@ -479,7 +479,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                       <NanMark height={22} color={BLUE} />
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-blue)', marginBottom: 2 }}>Pay with your Nαn wallet</div>
-                        <div style={{ fontSize: 13, color: '#0B4FE0', lineHeight: 1.5 }}>Instant USDC payment. No card needed.</div>
+                        <div style={{ fontSize: 13, color: '#1259F5', lineHeight: 1.5 }}>Instant USDC payment. No card needed.</div>
                       </div>
                     </div>
 
@@ -509,7 +509,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                           ? `https://nanarc.xyz/@${invoice.payToNanHandle}?amount=${invoice.amountDue}&note=${encodeURIComponent(`${isRequest ? 'Payment Request' : 'Invoice'} ${invoice.number ?? ''}. ${invoice.businessName ?? ''}`)}`
                           : `https://nanarc.xyz/?send=1&to=${encodeURIComponent(invoice.payToAddress!)}&amount=${invoice.amountDue}&note=${encodeURIComponent(`${isRequest ? 'Payment Request' : 'Invoice'} ${invoice.number ?? ''}. ${invoice.businessName ?? ''}`)}&currency=${invoice.currency ?? 'USDC'}`}
                         target="_blank" rel="noopener noreferrer"
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 52, background: BLUE, color: '#fff', border: 'none', borderRadius: 14, fontSize: 15, fontWeight: 600, textDecoration: 'none', boxSizing: 'border-box', marginBottom: 12, boxShadow: '0 4px 16px rgba(11,79,224,0.3)' }}>
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 52, background: BLUE, color: '#fff', border: 'none', borderRadius: 14, fontSize: 15, fontWeight: 600, textDecoration: 'none', boxSizing: 'border-box', marginBottom: 12, boxShadow: '0 4px 16px rgba(18,89,245,0.3)' }}>
                         Open Nαn to pay <ChevronRight size={17} />
                       </a>
                     ) : (

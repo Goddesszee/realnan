@@ -165,7 +165,7 @@ export function LandingPage() {
               border: 'none', borderRadius: 16,
               fontSize: 16, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
-              boxShadow: '0 6px 24px rgba(11,79,224,0.40)',
+              boxShadow: '0 6px 24px rgba(18,89,245,0.40)',
               letterSpacing: '-0.01em',
             }}
           >
@@ -235,7 +235,7 @@ export function LandingPage() {
               border: 'none', borderRadius: 14,
               fontSize: 16, fontWeight: 600,
               cursor: 'pointer', fontFamily: F,
-              boxShadow: '0 6px 24px rgba(11,79,224,0.30)',
+              boxShadow: '0 6px 24px rgba(18,89,245,0.30)',
             }}
           >
             Sign up

@@ -52,7 +52,7 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 10 }}>
         {[5, 10, 20, 50].map(v => (
           <button key={v} onClick={() => setAmount(String(v))} disabled={busy} aria-pressed={Number(amount) === v}
-            style={{ height: 42, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${Number(amount) === v ? BLUE : BDR}`, background: Number(amount) === v ? 'rgba(11,79,224,0.14)' : 'transparent', color: Number(amount) === v ? BLUE : T2 }}>${v}</button>
+            style={{ height: 42, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${Number(amount) === v ? BLUE : BDR}`, background: Number(amount) === v ? 'rgba(18,89,245,0.14)' : 'transparent', color: Number(amount) === v ? BLUE : T2 }}>${v}</button>
         ))}
       </div>
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="Amount in USDC" aria-label="Amount to add" style={field} />
@@ -134,7 +134,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
         {([['virtual', 'Reusable'], ['disposable', 'Single use']] as const).map(([id, name]) => (
           <button key={id} onClick={() => setForm(f => ({ ...f, type: id }))} aria-pressed={form.type === id}
-            style={{ height: 42, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${form.type === id ? BLUE : BDR}`, background: form.type === id ? 'rgba(11,79,224,0.14)' : 'transparent', color: form.type === id ? BLUE : T2 }}>{name}</button>
+            style={{ height: 42, borderRadius: 12, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600, border: `1px solid ${form.type === id ? BLUE : BDR}`, background: form.type === id ? 'rgba(18,89,245,0.14)' : 'transparent', color: form.type === id ? BLUE : T2 }}>{name}</button>
         ))}
       </div>
       <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />

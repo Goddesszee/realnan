@@ -291,7 +291,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                   border: 'none', color: claiming ? C.t2 : '#fff',
                   fontSize: 15, fontWeight: 600, cursor: claiming ? 'not-allowed' : 'pointer',
                   fontFamily: F, letterSpacing: '-0.01em',
-                  boxShadow: claiming ? 'none' : '0 8px 20px rgba(11,79,224,0.28)',
+                  boxShadow: claiming ? 'none' : '0 8px 20px rgba(18,89,245,0.28)',
                   transition: 'all 0.15s',
                 }}
               >
@@ -309,12 +309,12 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                 {!nanCode ? (
                   /* ── No NAN name → CTA to claim one ── */
                   <div style={{
-                    background: 'rgba(11,79,224,0.06)', border: '1px solid rgba(11,79,224,0.15)',
+                    background: 'rgba(18,89,245,0.06)', border: '1px solid rgba(18,89,245,0.15)',
                     borderRadius: 16, padding: '16px 16px', marginBottom: 4,
                   }}>
                     <div style={{
                       width: 48, height: 48, borderRadius: 14,
-                      background: 'rgba(11,79,224,0.10)', border: '1px solid rgba(11,79,224,0.22)',
+                      background: 'rgba(18,89,245,0.10)', border: '1px solid rgba(18,89,245,0.22)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       margin: '0 auto 10px',
                     }}>
@@ -339,7 +339,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                   /* ── Has NAN name → show link + share ── */
                   <>
                     <div style={{
-                      background: C.surf, border: `1px dashed rgba(11,79,224,0.35)`,
+                      background: C.surf, border: `1px dashed rgba(18,89,245,0.35)`,
                       borderRadius: 16, padding: '12px 16px', marginBottom: 14,
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
                     }}>
@@ -368,7 +368,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
                         background: C.blue, border: 'none', color: '#fff',
                         fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F,
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                        boxShadow: '0 8px 20px rgba(11,79,224,0.28)',
+                        boxShadow: '0 8px 20px rgba(18,89,245,0.28)',
                       }}
                     >
                       <Share2 size={16} /> Share my referral link

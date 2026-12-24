@@ -18,7 +18,7 @@ function fmtDate(iso: string) {
 
 const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
   draft:          { bg: '#F3F4F6', color: '#374151' },
-  sent:           { bg: '#EFF6FF', color: '#0B4FE0' },
+  sent:           { bg: '#EFF6FF', color: '#1259F5' },
   viewed:         { bg: '#F0FDF4', color: '#15803D' },
   partially_paid: { bg: '#FFFBEB', color: '#B45309' },
   paid:           { bg: '#DCFCE7', color: '#15803D' },
@@ -103,7 +103,7 @@ export function buildInvoiceHtml(invoice: Invoice): string {
 <div class="page">
 
   <!-- ① Header -->
-  <div style="background:#0B4FE0;padding:28px 32px 24px;">
+  <div style="background:#1259F5;padding:28px 32px 24px;">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;">
       <!-- Logo + business -->
       <div>
@@ -194,8 +194,8 @@ export function buildInvoiceHtml(invoice: Invoice): string {
         <span style="font-size:13px;font-weight:600;color:#15803D;">−${fmt(inv.amountPaid, inv.currency)}</span>
       </div>
       <div style="display:flex;justify-content:space-between;padding:10px 0;background:#EFF6FF;margin-top:2px;border-radius:6px;padding:10px 12px;">
-        <span style="font-size:14px;font-weight:700;color:#0B4FE0;">Balance Due</span>
-        <span style="font-size:14px;font-weight:800;color:#0B4FE0;">${fmt(inv.amountDue, inv.currency)}</span>
+        <span style="font-size:14px;font-weight:700;color:#1259F5;">Balance Due</span>
+        <span style="font-size:14px;font-weight:800;color:#1259F5;">${fmt(inv.amountDue, inv.currency)}</span>
       </div>` : ''}
     </div>
   </div>
@@ -228,10 +228,10 @@ export function buildInvoiceHtml(invoice: Invoice): string {
       ${inv.paymentInstructions ? `<div style="font-size:13px;color:#374151;line-height:1.6;white-space:pre-wrap;margin-bottom:8px;">${inv.paymentInstructions}</div>` : ''}
       ${inv.payToAddress ? `
       <div style="font-size:11px;color:#6B7280;margin-bottom:4px;">Pay to (USDC · Arc):</div>
-      <div style="font-size:11px;font-family:monospace;color:#0B4FE0;word-break:break-all;">${inv.payToAddress}</div>` : ''}
+      <div style="font-size:11px;font-family:monospace;color:#1259F5;word-break:break-all;">${inv.payToAddress}</div>` : ''}
       ${inv.amountDue > 0 ? `
       <div class="no-print" style="margin-top:12px;">
-        <a href="${payLink}" style="display:inline-block;background:#0B4FE0;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;">Pay ${fmt(inv.amountDue, inv.currency)} →</a>
+        <a href="${payLink}" style="display:inline-block;background:#1259F5;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;">Pay ${fmt(inv.amountDue, inv.currency)} →</a>
       </div>` : ''}
     </div>` : ''}
   </div>` : ''}
@@ -239,7 +239,7 @@ export function buildInvoiceHtml(invoice: Invoice): string {
   <!-- ⑦ Footer -->
   <div style="padding:16px 32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#F9FAFB;">
     <div style="display:flex;align-items:center;gap:8px;">
-      ${nanLogoSvg('#0B4FE0', 18)}
+      ${nanLogoSvg('#1259F5', 18)}
       <span style="font-size:12px;font-weight:600;color:#374151;">Powered by Circle &amp; Arc</span>
     </div>
     <div style="text-align:right;">

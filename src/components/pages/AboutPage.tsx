@@ -28,7 +28,7 @@ export function AboutPage() {
       </div>
 
       {/* Hero card */}
-      <div style={{ background: 'linear-gradient(135deg, rgba(11,79,224,0.15) 0%, rgba(11,79,224,0.06) 100%)', border: '1px solid var(--nan-blue-bd)', borderRadius: 18, padding: '28px 24px', marginBottom: 20 }}>
+      <div style={{ background: 'linear-gradient(135deg, rgba(18,89,245,0.15) 0%, rgba(18,89,245,0.06) 100%)', border: '1px solid var(--nan-blue-bd)', borderRadius: 18, padding: '28px 24px', marginBottom: 20 }}>
         {/* NAN logo */}
         <div style={{ marginBottom: 16 }}><NanMark height={40} /></div>
         <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.04em', color: 'var(--nan-text)', marginBottom: 8, lineHeight: 1.2 }}>{about.headline}</div>

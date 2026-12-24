@@ -182,7 +182,7 @@ function ServiceCard({ svc, onView, C }: { svc: MarketplaceService; onView: (s: 
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
         <div style={{
           width: 38, height: 38, borderRadius: 11, flexShrink: 0,
-          background: 'rgba(11,79,224,0.10)', border: '1px solid rgba(11,79,224,0.14)',
+          background: 'rgba(18,89,245,0.10)', border: '1px solid rgba(18,89,245,0.14)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           <CategoryIcon cat={svc.category} size={16} color={BLUE} strokeWidth={1.8} />
@@ -209,7 +209,7 @@ function ServiceCard({ svc, onView, C }: { svc: MarketplaceService; onView: (s: 
             </div>
             <span style={{
               fontSize: 10, fontWeight: 600, color: BLUE,
-              background: 'rgba(11,79,224,0.08)', border: '1px solid rgba(11,79,224,0.15)',
+              background: 'rgba(18,89,245,0.08)', border: '1px solid rgba(18,89,245,0.15)',
               borderRadius: 6, padding: '1px 6px',
             }}>{paymentShort(svc.payment_methods)}</span>
           </div>
@@ -297,7 +297,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
           <div style={{
             width: 46, height: 46, borderRadius: 14, flexShrink: 0,
-            background: 'rgba(11,79,224,0.10)', border: '1px solid rgba(11,79,224,0.2)',
+            background: 'rgba(18,89,245,0.10)', border: '1px solid rgba(18,89,245,0.2)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             <CategoryIcon cat={svc.category} size={20} color={BLUE} strokeWidth={1.7} />
@@ -332,7 +332,7 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
 
       {/* Payment mechanism explanation */}
       <div style={{
-        background: 'rgba(11,79,224,0.05)', border: '1px solid rgba(11,79,224,0.12)',
+        background: 'rgba(18,89,245,0.05)', border: '1px solid rgba(18,89,245,0.12)',
         borderRadius: 12, padding: '11px 14px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}>
@@ -418,12 +418,12 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
         onClick={handleUse}
         style={{
           width: '100%', height: 52,
-          background: selected ? C.surf : (isReady ? BLUE : 'rgba(11,79,224,0.45)'),
+          background: selected ? C.surf : (isReady ? BLUE : 'rgba(18,89,245,0.45)'),
           border: selected ? `2px solid ${BLUE}` : 'none',
           borderRadius: 16, fontSize: 15, fontWeight: 600,
           color: selected ? BLUE : '#fff',
           fontFamily: F, cursor: 'pointer',
-          boxShadow: selected || !isReady ? 'none' : '0 6px 22px rgba(11,79,224,0.38)',
+          boxShadow: selected || !isReady ? 'none' : '0 6px 22px rgba(18,89,245,0.38)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           WebkitTapHighlightColor: 'transparent', transition: 'all 0.2s',
         }}
@@ -589,7 +589,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
 
       {/* Header */}
       <div style={{
-        background: 'rgba(11,79,224,0.07)', border: '1px solid rgba(11,79,224,0.14)',
+        background: 'rgba(18,89,245,0.07)', border: '1px solid rgba(18,89,245,0.14)',
         borderRadius: 14, padding: '14px 16px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
@@ -603,7 +603,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
           <button
             onClick={() => void load()}
             style={{
-              width: 28, height: 28, borderRadius: 8, background: 'rgba(11,79,224,0.10)',
+              width: 28, height: 28, borderRadius: 8, background: 'rgba(18,89,245,0.10)',
               border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
             }}

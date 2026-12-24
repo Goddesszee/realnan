@@ -250,7 +250,7 @@ function ActionDrawer({ view, onClose, C }: {
             return (
               <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '13px 0', borderBottom: `1px solid ${C.bdr}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{ width: 34, height: 34, borderRadius: 10, background: enabled ? 'rgba(11,79,224,0.10)' : C.surf2, border: `1px solid ${enabled ? 'rgba(11,79,224,0.2)' : C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>
+                  <div style={{ width: 34, height: 34, borderRadius: 10, background: enabled ? 'rgba(18,89,245,0.10)' : C.surf2, border: `1px solid ${enabled ? 'rgba(18,89,245,0.2)' : C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>
                     {icon}
                   </div>
                   <div>
@@ -781,7 +781,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                         return (
                           <div key={row.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', borderBottom: isLast ? 'none' : `1px solid ${C.bdr}` }}>
                             {/* Icon */}
-                            <div style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, background: 'rgba(11,79,224,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <div style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, background: 'rgba(18,89,245,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               <Coins size={13} color={BLUE} />
                             </div>
 
@@ -920,7 +920,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                     const nextDate = t.nextRunAt ? new Date(t.nextRunAt).toLocaleDateString('en', { month: 'short', day: 'numeric' }) : '-'
                     return (
                       <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: isLast ? 'none' : `1px solid ${C.bdr}` }}>
-                        <div style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, background: 'rgba(11,79,224,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, background: 'rgba(18,89,245,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <Repeat size={13} color={BLUE} />
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -1307,7 +1307,7 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
       <div style={{ width: '100%', minHeight: '100%', padding: 0, fontFamily: F, boxSizing: 'border-box', background: C.bg }}>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 320 }}>
           <svg width="28" height="28" viewBox="0 0 28 28" style={{ animation: 'aw-spin 0.9s linear infinite' }}>
-            <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(11,79,224,0.2)" strokeWidth="3" />
+            <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(18,89,245,0.2)" strokeWidth="3" />
             <path d="M14 3 A11 11 0 0 1 25 14" fill="none" stroke={BLUE} strokeWidth="3" strokeLinecap="round" />
           </svg>
         </div>
@@ -1356,8 +1356,8 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
           to   { transform: rotate(360deg); }
         }
         @keyframes aw-pulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(11,79,224,0.22); }
-          50%       { box-shadow: 0 0 0 16px rgba(11,79,224,0); }
+          0%, 100% { box-shadow: 0 0 0 0 rgba(18,89,245,0.22); }
+          50%       { box-shadow: 0 0 0 16px rgba(18,89,245,0); }
         }
         @keyframes drawer-up {
           from { transform: translateY(100%); opacity: 0.7; }

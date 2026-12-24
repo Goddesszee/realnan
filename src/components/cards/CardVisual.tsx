@@ -28,8 +28,8 @@ export function CardVisual({ single, frozen, last4, available, reveal, holder }:
   return (
     <div style={{
       position: 'relative', overflow: 'hidden', width: '100%', aspectRatio: '1.586', borderRadius: 24, boxSizing: 'border-box', color: '#fff',
-      background: '#0B4FE0', containerType: 'inline-size',
-      boxShadow: '0 18px 36px rgba(11,79,224,0.32), inset 0 0 0 1px rgba(255,255,255,0.10)', fontFamily: SANS,
+      background: '#1259F5', containerType: 'inline-size',
+      boxShadow: '0 18px 36px rgba(18,89,245,0.32), inset 0 0 0 1px rgba(255,255,255,0.10)', fontFamily: SANS,
     }}>
       {/* a soft sheen and a wide arc, so the flat blue still feels like a printed card */}
       <span aria-hidden style={{ position: 'absolute', inset: 0, background: 'linear-gradient(115deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 70%, rgba(255,255,255,0.07) 100%)' }} />

@@ -48,7 +48,7 @@ export function PinInput({ value, onChange, label, kind = 'current', autoFocus, 
                 flex: 1, maxWidth: 48, height: 46, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box',
                 background: SURF2, color: TEXT, fontSize: show ? 18 : 22, fontWeight: 600, lineHeight: 1,
                 border: `1.5px solid ${active ? BLUE : ok && filled ? '#10B981' : BDR}`,
-                boxShadow: active ? '0 0 0 4px rgba(11,79,224,0.16)' : 'none',
+                boxShadow: active ? '0 0 0 4px rgba(18,89,245,0.16)' : 'none',
                 transition: 'border-color .15s, box-shadow .15s, transform .15s',
                 transform: filled ? 'scale(1)' : 'scale(0.98)',
               }}>

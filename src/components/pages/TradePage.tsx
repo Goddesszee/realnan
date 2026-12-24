@@ -51,7 +51,7 @@ function TradeTabs({ tab, setTab, c, bridgeAvailable, swapOnly }: {
   const tabs = (['swap', 'bridge', 'convert'] as Tab[]).filter(t => swapOnly ? t === 'swap' : (t !== 'bridge' || bridgeAvailable))
   if (tabs.length < 2) return null
   return (
-    <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 26, marginBottom: 14, background: c.isDark ? c.surf2 : 'rgba(11,79,224,0.06)' }}>
+    <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 26, marginBottom: 14, background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)' }}>
       {tabs.map(t => (
         <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
           style={{
@@ -120,7 +120,7 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div style={{
                   width: 26, height: 26, borderRadius: 7, flexShrink: 0,
-                  background: a.type === 'swap' ? `rgba(11,79,224,0.10)` : `rgba(16,185,129,0.10)`,
+                  background: a.type === 'swap' ? `rgba(18,89,245,0.10)` : `rgba(16,185,129,0.10)`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
                   {a.type === 'swap'

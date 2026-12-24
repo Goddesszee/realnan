@@ -228,7 +228,7 @@ export function SendAbroadPage() {
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {cur.rails.map(r => (
                     <button key={r.railKey} onClick={() => { setRailKey(r.railKey); setValues({}) }} aria-pressed={rail.railKey === r.railKey}
-                      style={{ minHeight: 38, padding: '0 14px', borderRadius: 12, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1px solid ${rail.railKey === r.railKey ? BLUE : BDR}`, background: rail.railKey === r.railKey ? 'rgba(11,79,224,0.10)' : 'transparent', color: rail.railKey === r.railKey ? BLUE : T2 }}>{r.label}</button>
+                      style={{ minHeight: 38, padding: '0 14px', borderRadius: 12, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1px solid ${rail.railKey === r.railKey ? BLUE : BDR}`, background: rail.railKey === r.railKey ? 'rgba(18,89,245,0.10)' : 'transparent', color: rail.railKey === r.railKey ? BLUE : T2 }}>{r.label}</button>
                   ))}
                 </div>
               </div>
@@ -284,7 +284,7 @@ export function SendAbroadPage() {
       {stage === 'status' && cur && (
         <Card>
           <div style={{ textAlign: 'center', padding: '8px 0 12px' }}>
-            <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: phase === 'done' ? 'rgba(16,185,129,0.12)' : phase === 'failed' || phase === 'refunded' ? 'rgba(239,68,68,0.12)' : 'rgba(11,79,224,0.12)' }}>
+            <div style={{ width: 56, height: 56, borderRadius: 28, margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: phase === 'done' ? 'rgba(16,185,129,0.12)' : phase === 'failed' || phase === 'refunded' ? 'rgba(239,68,68,0.12)' : 'rgba(18,89,245,0.12)' }}>
               {phase === 'done' ? <Check size={28} color={GREEN} /> : phase === 'failed' || phase === 'refunded' ? <AlertTriangle size={26} color={RED} /> : <Loader2 size={26} color={BLUE} style={{ animation: 'spin 1s linear infinite' }} />}
             </div>
             <div style={{ fontSize: 22, fontWeight: 600 }}>{cur.code} {fmt(Number(amount))}</div>

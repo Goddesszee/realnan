@@ -258,7 +258,7 @@ export function AgentBridgeTab({ C }: Props) {
       </div>
 
       {/* Balance */}
-      <div style={{ background: 'rgba(11,79,224,0.06)', border: '1px solid rgba(11,79,224,0.14)', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ background: 'rgba(18,89,245,0.06)', border: '1px solid rgba(18,89,245,0.14)', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 12, color: C.t2 }}>Agent Wallet balance</span>
         <span style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: MONO }}>{balance.toFixed(4)} USDC</span>
       </div>

@@ -11,7 +11,7 @@ export function SendNetworkPicker({ value, onChange }: { value: string; onChange
       <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -2px', padding: '2px' }}>
         {SEND_NETWORKS.map(n => (
           <button key={n} type="button" onClick={() => onChange(n)} aria-pressed={value === n}
-            style={{ minHeight: 40, flexShrink: 0, padding: '0 14px 0 6px', display: 'inline-flex', alignItems: 'center', gap: 8, borderRadius: 20, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1px solid ${value === n ? BLUE : BDR}`, background: value === n ? 'rgba(11,79,224,0.10)' : SURF2, color: value === n ? BLUE : n === 'Arc' ? TEXT : T2 }}>
+            style={{ minHeight: 40, flexShrink: 0, padding: '0 14px 0 6px', display: 'inline-flex', alignItems: 'center', gap: 8, borderRadius: 20, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1px solid ${value === n ? BLUE : BDR}`, background: value === n ? 'rgba(18,89,245,0.10)' : SURF2, color: value === n ? BLUE : n === 'Arc' ? TEXT : T2 }}>
             <NetworkLogo name={n} size={26} />{n}
           </button>
         ))}

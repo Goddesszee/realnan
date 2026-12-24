@@ -17,7 +17,7 @@ export function BotAvatar({ size = 28, glow = false }: Props) {
         width: size, height: size, borderRadius: '50%', flexShrink: 0, overflow: 'hidden',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
         background: 'linear-gradient(135deg, var(--nan-blue) 0%, var(--nan-blue-hover) 100%)',
-        boxShadow: glow ? '0 2px 8px rgba(11,79,224,0.25)' : 'none',
+        boxShadow: glow ? '0 2px 8px rgba(18,89,245,0.25)' : 'none',
       }}
     >
       <svg viewBox="14 4 92 92" width={size} height={size} aria-hidden="true" focusable="false" style={{ display: 'block' }}>

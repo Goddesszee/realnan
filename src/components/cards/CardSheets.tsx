@@ -182,7 +182,7 @@ function LogRow({ e }: { e: CardLogEntry }) {
   const sign = e.type === 'withdraw' ? '-' : '+'
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', fontFamily: F }}>
-      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: 'rgba(11,79,224,0.12)', color: '#0B4FE0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 600 }}>{e.type === 'withdraw' ? '↓' : '↑'}</span>
+      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: 'rgba(18,89,245,0.12)', color: '#1259F5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 600 }}>{e.type === 'withdraw' ? '↓' : '↑'}</span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 14.5, fontWeight: 500, color: TEXT }}>{label}</span>
         <span style={{ display: 'block', marginTop: 1, fontSize: 12.5, color: T3 }}>{txWhen(e.at)}</span>

@@ -111,7 +111,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
               <span style={{ fontSize: 12, color: C.t3, flexShrink: 0, paddingTop: 1 }}>{label}</span>
               {label === 'Tx Hash' ? (
                 <button onClick={() => { void copyText(value, 'Transaction hash copied') }} aria-label="Copy transaction hash"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 10px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(11,79,224,0.08)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, fontFamily: "'JetBrains Mono', Menlo, monospace" }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 10px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(18,89,245,0.08)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, fontFamily: "'JetBrains Mono', Menlo, monospace" }}>
                   {shortHash(value)} <Copy size={14} />
                 </button>
               ) : (
@@ -125,7 +125,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             <a href={txUrl} target="_blank" rel="noreferrer" style={{
               display: 'flex', alignItems: 'center', gap: 6, marginTop: 12,
               padding: '10px 14px', borderRadius: 10,
-              background: 'rgba(11,79,224,0.07)', border: '1px solid rgba(11,79,224,0.15)',
+              background: 'rgba(18,89,245,0.07)', border: '1px solid rgba(18,89,245,0.15)',
               color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, textDecoration: 'none',
             }}>
               <ExternalLink size={13} /> View on Explorer
@@ -140,7 +140,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             padding: '13px', borderRadius: 12,
             background: 'var(--nan-blue)', border: 'none', color: '#fff',
             fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
-            boxShadow: '0 4px 16px rgba(11,79,224,0.28)',
+            boxShadow: '0 4px 16px rgba(18,89,245,0.28)',
           }}>
             <Download size={15} /> Download
           </button>

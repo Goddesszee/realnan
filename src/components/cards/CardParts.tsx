@@ -27,7 +27,7 @@ export function ListRow({ Icon, title, sub, onClick, disabled, danger, last, tra
   return (
     <button onClick={onClick} disabled={disabled} className="nan-home-hit"
       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '13px 16px', minHeight: 58, border: 'none', borderBottom: last ? 'none' : '1px solid var(--nan-bdr)', background: 'transparent', textAlign: 'left', fontFamily: F, cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1 }}>
-      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: danger ? 'rgba(220,70,82,0.12)' : 'rgba(11,79,224,0.10)', color: danger ? '#DC4652' : 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} strokeWidth={1.9} /></span>
+      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: danger ? 'rgba(220,70,82,0.12)' : 'rgba(18,89,245,0.10)', color: danger ? '#DC4652' : 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} strokeWidth={1.9} /></span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 15, fontWeight: 500, color: danger ? '#DC4652' : TEXT }}>{title}</span>
         {sub && <span style={{ display: 'block', marginTop: 1, fontSize: 12.5, color: T3 }}>{sub}</span>}

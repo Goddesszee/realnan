@@ -15,7 +15,7 @@ export function SuccessSplash({ title, amount, detail, rows, onDone, doneLabel =
   // Drawn on the page itself: inside a bottom sheet (which is animated) a fixed screen would be cut to the sheet's size.
   return createPortal(
     <motion.div role="dialog" aria-modal="true" aria-label={title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}
-      style={{ position: 'fixed', inset: 0, zIndex: 2000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 28px', boxSizing: 'border-box', fontFamily: F, color: '#fff', background: 'linear-gradient(160deg, #0B4FE0 0%, #0839B5 55%, #062A8A 100%)', overflow: 'hidden' }}>
+      style={{ position: 'fixed', inset: 0, zIndex: 2000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 28px', boxSizing: 'border-box', fontFamily: F, color: '#fff', background: 'linear-gradient(160deg, #1259F5 0%, #0E47CC 55%, #062A8A 100%)', overflow: 'hidden' }}>
       {/* soft rings that spread out from the check */}
       {[0, 1, 2].map(i => (
         <motion.span key={i} aria-hidden initial={{ scale: 0.4, opacity: 0.5 }} animate={{ scale: 2.6 + i * 0.8, opacity: 0 }} transition={{ duration: 2.2, delay: 0.25 + i * 0.35, repeat: Infinity, ease: 'easeOut' }}
@@ -49,7 +49,7 @@ export function SuccessSplash({ title, amount, detail, rows, onDone, doneLabel =
         </motion.button>
       )}
       <motion.button initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.9, duration: 0.4 }} onClick={onDone}
-        style={{ position: 'relative', marginTop: secondary ? 12 : 30, width: '100%', maxWidth: 340, minHeight: 54, borderRadius: 27, border: 'none', cursor: 'pointer', background: '#fff', color: '#0839B5', fontFamily: F, fontSize: 16, fontWeight: 600 }}>
+        style={{ position: 'relative', marginTop: secondary ? 12 : 30, width: '100%', maxWidth: 340, minHeight: 54, borderRadius: 27, border: 'none', cursor: 'pointer', background: '#fff', color: '#0E47CC', fontFamily: F, fontSize: 16, fontWeight: 600 }}>
         {doneLabel}
       </motion.button>
     </motion.div>,

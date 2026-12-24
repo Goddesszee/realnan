@@ -121,8 +121,8 @@ export function OnboardingPage() {
                   <button key={id} onClick={() => toggle(id)} style={{
                     display: 'flex', alignItems: 'center', gap: 14,
                     padding: '12px 14px', borderRadius: 12, cursor: 'pointer', textAlign: 'left',
-                    background: on ? 'rgba(11,79,224,0.10)' : SURF,
-                    border: `1px solid ${on ? 'rgba(11,79,224,0.22)' : BDR}`,
+                    background: on ? 'rgba(18,89,245,0.10)' : SURF,
+                    border: `1px solid ${on ? 'rgba(18,89,245,0.22)' : BDR}`,
                     transition: 'all 0.15s', fontFamily: F, color: TEXT,
                   }}>
                     <span style={{ fontSize: 18, flexShrink: 0, color: on ? BLUE : T2 }}>{icon}</span>

@@ -50,7 +50,7 @@ function Upload({ file, onFile, cta }: { file: File | null; onFile: (f: File | n
     <div style={{ background: SURF2, borderRadius: 14, minHeight: 120, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 12 }}>
       {file ? <Check size={30} color={GREEN} /> : <Camera size={30} color={TEXT} />}
       {file && <div style={{ fontSize: 13.5, color: T2, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</div>}
-      <button type="button" onClick={() => ref.current?.click()} style={{ padding: '10px 20px', borderRadius: 22, border: 'none', background: 'rgba(11,79,224,0.12)', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
+      <button type="button" onClick={() => ref.current?.click()} style={{ padding: '10px 20px', borderRadius: 22, border: 'none', background: 'rgba(18,89,245,0.12)', color: BLUE, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
         {file ? 'Change file' : cta}
       </button>
       <input className="nan-fld" ref={ref} type="file" accept={DOC_ACCEPT} aria-label={cta} onChange={e => onFile(e.target.files?.[0] ?? null)} style={{ display: 'none' }} />
@@ -267,7 +267,7 @@ export function VerifyIdentityPage() {
           )}
         </Block>
         <Block title="Proof of address" required>
-          <div style={{ fontSize: 13, color: T2, background: 'rgba(11,79,224,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>A utility bill or bank statement dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>
+          <div style={{ fontSize: 13, color: T2, background: 'rgba(18,89,245,0.08)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>A utility bill or bank statement dated after {since.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.</div>
           <Upload file={proofFile} onFile={pickProof} cta="Add proof of address" />
         </Block>
       </>)}

@@ -16,8 +16,8 @@ const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', Menlo, monospace"
 
 const BLUE  = 'var(--nan-blue)'
-const BDIM  = 'rgba(11,79,224,0.10)'
-const BBDR  = 'rgba(11,79,224,0.22)'
+const BDIM  = 'rgba(18,89,245,0.10)'
+const BBDR  = 'rgba(18,89,245,0.22)'
 const GREEN = 'var(--nan-green)'
 
 function doCopy(text: string, onDone: () => void) {

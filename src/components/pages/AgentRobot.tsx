@@ -47,7 +47,7 @@ export function AgentRobot({ size = 96, mood = 'idle', label = 'Nαn agent robot
         <g className="nr-body">
           {/* antenna */}
           <line x1="60" y1="18" x2="60" y2="28" stroke="#5B6B86" strokeWidth="3" strokeLinecap="round" />
-          <circle className="nr-tip" cx="60" cy="14" r="5" fill="#0B4FE0" />
+          <circle className="nr-tip" cx="60" cy="14" r="5" fill="#1259F5" />
           {/* head */}
           <rect x="26" y="28" width="68" height="52" rx="18" fill="#FFFFFF" stroke="#C9D3E3" strokeWidth="2.5" />
           <rect x="33" y="35" width="54" height="38" rx="13" fill="#0A1730" />
@@ -64,7 +64,7 @@ export function AgentRobot({ size = 96, mood = 'idle', label = 'Nαn agent robot
           <rect x="19" y="46" width="7" height="16" rx="3.5" fill="#C9D3E3" />
           <rect x="94" y="46" width="7" height="16" rx="3.5" fill="#C9D3E3" />
           {/* body */}
-          <rect x="40" y="82" width="40" height="22" rx="10" fill="#0B4FE0" />
+          <rect x="40" y="82" width="40" height="22" rx="10" fill="#1259F5" />
           <circle cx="60" cy="93" r="4" fill="#FFFFFF" opacity="0.9" />
           {/* resting arm */}
           <rect x="30" y="84" width="9" height="16" rx="4.5" fill="#C9D3E3" />
@@ -78,7 +78,7 @@ export function AgentRobot({ size = 96, mood = 'idle', label = 'Nαn agent robot
           <g aria-hidden="true">
             <circle className="nr-conf" cx="22" cy="24" r="3.5" fill="#22C55E" />
             <circle className="nr-conf" cx="98" cy="20" r="3.5" fill="#FF9500" style={{ animationDelay: '0.35s' }} />
-            <circle className="nr-conf" cx="12" cy="52" r="3" fill="#0B4FE0" style={{ animationDelay: '0.7s' }} />
+            <circle className="nr-conf" cx="12" cy="52" r="3" fill="#1259F5" style={{ animationDelay: '0.7s' }} />
             <circle className="nr-conf" cx="108" cy="50" r="3" fill="#22C55E" style={{ animationDelay: '1s' }} />
           </g>
         )}

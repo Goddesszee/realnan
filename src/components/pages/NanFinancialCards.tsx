@@ -97,7 +97,7 @@ export function BalanceCard({ data }: { data: BalanceCardData }) {
                 <Zap size={11} color={BLUE} />
                 <span style={{ fontSize:12, fontWeight:600, color:TEXT2 }}>Cross-chain USDC</span>
                 {nonZeroChains.length > 0 && (
-                  <span style={{ fontSize:10, fontWeight: 600, color:BLUE, background:'rgba(11,79,224,0.1)', borderRadius:6, padding:'1px 6px' }}>
+                  <span style={{ fontSize:10, fontWeight: 600, color:BLUE, background:'rgba(18,89,245,0.1)', borderRadius:6, padding:'1px 6px' }}>
                     {nonZeroChains.length} chain{nonZeroChains.length > 1 ? 's' : ''}
                   </span>
                 )}
@@ -231,7 +231,7 @@ export function PaymentCard({ data }: { data: PaymentCardData }) {
         <button
           onClick={data.onConfirm}
           disabled={insufficient || data.executing}
-          style={{ flex:2, height:42, background:insufficient?'rgba(11,79,224,0.28)':BLUE, color:'#fff', border:'none', borderRadius:11, fontSize:13, fontWeight: 600, cursor:insufficient||data.executing?'not-allowed':'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}
+          style={{ flex:2, height:42, background:insufficient?'rgba(18,89,245,0.28)':BLUE, color:'#fff', border:'none', borderRadius:11, fontSize:13, fontWeight: 600, cursor:insufficient||data.executing?'not-allowed':'pointer', fontFamily:F, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}
         >
           {data.executing
             ? <><Loader2 size={13} style={{ animation:'spin 1s linear infinite' }} /> Processing...</>
@@ -355,7 +355,7 @@ export function QuoteCard({ data }: { data: QuoteCardData }) {
           <div style={{ fontSize:12, fontWeight:600, color:TEXT3, marginTop:2 }}>{data.fromSymbol}</div>
         </div>
         <ArrowRight size={16} color={TEXT3} style={{ flexShrink:0 }} />
-        <div style={{ flex:1, background:'rgba(11,79,224,0.06)', border:'1px solid rgba(11,79,224,0.12)', borderRadius:12, padding:'10px 12px', textAlign:'center' }}>
+        <div style={{ flex:1, background:'rgba(18,89,245,0.06)', border:'1px solid rgba(18,89,245,0.12)', borderRadius:12, padding:'10px 12px', textAlign:'center' }}>
           <div style={{ fontSize:18, fontWeight: 600, color:BLUE, fontVariantNumeric:'tabular-nums' }}>{fmt2(data.toAmount)}</div>
           <div style={{ fontSize:12, fontWeight:600, color:TEXT3, marginTop:2 }}>{data.toSymbol}</div>
         </div>

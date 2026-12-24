@@ -32,7 +32,7 @@ interface SearchResult {
   id: string; title: string; subtitle: string; category: string
   Icon: React.ElementType; iconColor: string; action: string
 }
-const NAN_BLUE = '#0B4FE0'
+const NAN_BLUE = '#1259F5'
 const ALL_RESULTS: SearchResult[] = [
   { id:'send',        title:'Send USDC',           subtitle:'Transfer to any wallet',             category:'Payments',    Icon:ArrowRight,     iconColor:NAN_BLUE,      action:'send' },
   { id:'receive',     title:'Receive USDC',         subtitle:'Share your address',                 category:'Payments',    Icon:ArrowRight,     iconColor:'#10B981', action:'receive' },
@@ -96,8 +96,8 @@ function NanNameBadge({ onClaim, C }: { onClaim: () => void; C: ReturnType<typeo
           display: 'flex', alignItems: 'center', gap: 6,
           padding: '6px 12px',
           borderRadius: 20,
-          border: `1px solid rgba(11,79,224,0.28)`,
-          background: 'rgba(11,79,224,0.08)',
+          border: `1px solid rgba(18,89,245,0.28)`,
+          background: 'rgba(18,89,245,0.08)',
           cursor: 'pointer',
           fontFamily: F,
           WebkitTapHighlightColor: 'transparent',
@@ -253,8 +253,8 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
                     style={{
                       width: '100%', display: 'flex', alignItems: 'center', gap: 12,
                       padding: '9px 10px', borderRadius: 10,
-                      border: `1px solid ${active ? 'rgba(11,79,224,0.28)' : 'transparent'}`,
-                      background: active ? 'rgba(11,79,224,0.08)' : 'transparent',
+                      border: `1px solid ${active ? 'rgba(18,89,245,0.28)' : 'transparent'}`,
+                      background: active ? 'rgba(18,89,245,0.08)' : 'transparent',
                       cursor: 'pointer', fontFamily: F, textAlign: 'left', transition: 'all 0.08s',
                     }}
                   >
@@ -385,16 +385,16 @@ function SideNavBtn({
       style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 11,
         padding: '9px 12px', borderRadius: 10,
-        border: `1px solid ${isActive ? 'rgba(11,79,224,0.28)' : 'transparent'}`,
-        background: isActive ? 'rgba(11,79,224,0.1)' : 'transparent',
+        border: `1px solid ${isActive ? 'rgba(18,89,245,0.28)' : 'transparent'}`,
+        background: isActive ? 'rgba(18,89,245,0.1)' : 'transparent',
         cursor: 'pointer', transition: 'all 0.12s', fontFamily: F, marginBottom: 2,
         WebkitTapHighlightColor: 'transparent',
       }}
     >
       <div style={{
         width: 32, height: 32, borderRadius: 8, flexShrink: 0,
-        background: isActive ? 'rgba(11,79,224,0.15)' : C.surf2,
-        border: `1px solid ${isActive ? 'rgba(11,79,224,0.30)' : C.bdr}`,
+        background: isActive ? 'rgba(18,89,245,0.15)' : C.surf2,
+        border: `1px solid ${isActive ? 'rgba(18,89,245,0.30)' : C.bdr}`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
         <Icon size={15} color={isActive ? NAN_BLUE : C.t2} />
@@ -403,7 +403,7 @@ function SideNavBtn({
         <div style={{ fontSize: 13, fontWeight: 600, color: isActive ? NAN_BLUE : C.text, lineHeight: 1.2 }}>{label}</div>
         {showDesc && <div style={{ fontSize: 11, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{desc}</div>}
       </div>
-      <ChevronRight size={12} color={isActive ? 'rgba(11,79,224,0.45)' : C.t3} />
+      <ChevronRight size={12} color={isActive ? 'rgba(18,89,245,0.45)' : C.t3} />
     </button>
   )
 }
@@ -605,7 +605,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Colour the phone's status bar to match the page: blue behind the Home header only, plain elsewhere
   useEffect(() => {
-    const color = activeView === 'home' ? '#0B4FE0' : C.bg
+    const color = activeView === 'home' ? '#1259F5' : C.bg
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(m => { m.content = color })
   }, [activeView, C.bg])
 

@@ -52,7 +52,7 @@ const BORDER  = BDR
 
 /** Faint currency signs tiled behind the messages, in a tint that suits the light or dark theme. */
 function currencyPattern(dark: boolean): string {
-  const fill = dark ? 'rgba(255,255,255,0.06)' : 'rgba(11,79,224,0.07)'
+  const fill = dark ? 'rgba(255,255,255,0.06)' : 'rgba(18,89,245,0.07)'
   const t = (x: number, y: number, r: number, ch: string, size = 26) => `<text x='${x}' y='${y}' font-size='${size}' transform='rotate(${r} ${x} ${y})'>${ch}</text>`
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='${fill}' font-family='DM Sans, Arial, sans-serif' font-weight='600'>${t(24, 44, -12, '$')}${t(116, 34, 10, '€', 24)}${t(180, 96, -8, '£')}${t(70, 118, 14, '₦', 24)}${t(150, 168, -10, '¥', 24)}${t(28, 196, 8, '₿', 24)}${t(104, 206, -6, '$', 20)}${t(196, 30, 6, '¢', 18)}</svg>`
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
@@ -181,8 +181,8 @@ export function AgentPage() {
             style={{
               display: 'flex', alignItems: 'center', gap: 4,
               height: 28, padding: '0 10px',
-              background: 'rgba(11,79,224,0.1)',
-              border: '1px solid rgba(11,79,224,0.22)',
+              background: 'rgba(18,89,245,0.1)',
+              border: '1px solid rgba(18,89,245,0.22)',
               borderRadius: 20, cursor: 'pointer',
               fontSize: 11, fontWeight: 600, color: BLUE,
               fontFamily: F, flexShrink: 0,
@@ -197,7 +197,7 @@ export function AgentPage() {
           onClick={() => setMenuOpen(v => !v)}
           style={{
             width: 36, height: 36, borderRadius: '50%',
-            background: menuOpen ? 'rgba(11,79,224,0.08)' : 'transparent',
+            background: menuOpen ? 'rgba(18,89,245,0.08)' : 'transparent',
             border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
@@ -257,7 +257,7 @@ function AgentIntro({ onWake }: { onWake: () => void }) {
       </div>
       <button onClick={onWake} aria-label="Tap Nαn AI to start chatting" className="nan-home-hit"
         style={{ position: 'relative', width: 220, height: 220, padding: 0, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span aria-hidden className="nan-intro-ring" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: '2px solid rgba(11,79,224,0.7)', animation: 'nan-intro-pulse 2.2s ease-out infinite' }} />
+        <span aria-hidden className="nan-intro-ring" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: '2px solid rgba(18,89,245,0.7)', animation: 'nan-intro-pulse 2.2s ease-out infinite' }} />
         <AgentRobot size={200} mood="wave" label="Nαn AI robot waving hello" />
       </button>
       <div style={{ fontSize: 13, color: TEXT3 }}>Tap the robot to start</div>
@@ -1287,7 +1287,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
             fontSize: 12, fontWeight: 600,
             cursor: 'pointer',
             fontFamily: F,
-            boxShadow: '0 4px 16px rgba(11,79,224,0.35)',
+            boxShadow: '0 4px 16px rgba(18,89,245,0.35)',
             zIndex: 10,
             whiteSpace: 'nowrap',
           }}

@@ -22,7 +22,7 @@ const newAttempt = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${M
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} aria-pressed={on} style={{ minHeight: 38, padding: '0 14px', borderRadius: 19, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1px solid ${on ? BLUE : BDR}`, background: on ? 'rgba(11,79,224,0.10)' : 'transparent', color: on ? BLUE : T2 }}>{children}</button>
+    <button onClick={onClick} aria-pressed={on} style={{ minHeight: 38, padding: '0 14px', borderRadius: 19, fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: `1px solid ${on ? BLUE : BDR}`, background: on ? 'rgba(18,89,245,0.10)' : 'transparent', color: on ? BLUE : T2 }}>{children}</button>
   )
 }
 
@@ -106,7 +106,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
 
   const NETWORKS = [
     { id: 'Solana', note: 'Native USDC on Solana', color: '#14F195' },
-    { id: 'Arc', note: 'Native USDC on Arc', color: '#0B4FE0', isNew: true },
+    { id: 'Arc', note: 'Native USDC on Arc', color: '#1259F5', isNew: true },
     ...EVM_DEPOSIT_CHAINS.map(c => ({ id: c, note: `Native USDC on ${c}`, color: '#627EEA', isNew: false })),
   ]
   const disc = (name: string, color: string) => (

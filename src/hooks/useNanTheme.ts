@@ -11,7 +11,7 @@
  *
  * NAN Brand Direction
  * -------------------
- * Premium, professional, clean. Deep electric blue (#0B4FE0) as the sole
+ * Premium, professional, clean. Deep electric blue (#1259F5) as the sole
  * accent. Deep navy backgrounds. Restrained use of color — only for
  * meaningful signals (actions, status, highlights).
  */
@@ -48,9 +48,9 @@ const DARK: NanTheme = {
   text:    '#F5F7FA',
   t2:      '#A6AEBB',
   t3:      '#6B7384',
-  blue:    '#0B4FE0',
-  blueDim: 'rgba(11,79,224,0.12)',
-  blueBd:  'rgba(11,79,224,0.32)',
+  blue:    '#1259F5',
+  blueDim: 'rgba(18,89,245,0.12)',
+  blueBd:  'rgba(18,89,245,0.32)',
   green:   '#22C55E',
   red:     '#EF4444',
   gold:    '#F59E0B',
@@ -69,9 +69,9 @@ const LIGHT: NanTheme = {
   text:    '#090B10',
   t2:      '#5B6472',
   t3:      '#929BAA',
-  blue:    '#0B4FE0',
-  blueDim: 'rgba(11,79,224,0.08)',
-  blueBd:  'rgba(11,79,224,0.24)',
+  blue:    '#1259F5',
+  blueDim: 'rgba(18,89,245,0.08)',
+  blueBd:  'rgba(18,89,245,0.24)',
   green:   '#16A34A',
   red:     '#DC2626',
   gold:    '#D97706',

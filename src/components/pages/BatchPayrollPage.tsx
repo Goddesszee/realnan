@@ -263,7 +263,7 @@ export function BatchPayrollPage() {
 
       {/* Wrong chain */}
       {isWrongChain && (
-        <div style={{ background: 'rgba(11,79,224,0.06)', border: `1px solid rgba(11,79,224,0.12)`, borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+        <div style={{ background: 'rgba(18,89,245,0.06)', border: `1px solid rgba(18,89,245,0.12)`, borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <AlertCircle size={14} color={BLUE} />
           <span style={{ fontSize: 12, color: TEXT, flex: 1 }}>Switch to Arc to send payments.</span>
           <button onClick={() => switchChain({ chainId: ARC })} style={{ fontSize: 12, fontWeight: 600, color: '#fff', background: BLUE, border: 'none', borderRadius: 8, padding: '5px 12px', cursor: 'pointer', fontFamily: F }}>Switch</button>
@@ -286,13 +286,13 @@ export function BatchPayrollPage() {
           onDragLeave={() => setDragOver(false)}
           onClick={() => fileRef.current?.click()}
           style={{
-            border: `1.5px dashed ${dragOver ? BLUE : 'rgba(11,79,224,0.35)'}`,
+            border: `1.5px dashed ${dragOver ? BLUE : 'rgba(18,89,245,0.35)'}`,
             borderRadius: 20, padding: '32px 24px', textAlign: 'center',
-            background: dragOver ? 'rgba(11,79,224,0.08)' : SURF,
+            background: dragOver ? 'rgba(18,89,245,0.08)' : SURF,
             cursor: 'pointer', marginBottom: 16, transition: 'all 0.15s',
           }}
         >
-          <div style={{ width: 56, height: 56, borderRadius: 28, background: 'rgba(11,79,224,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}><Upload size={24} color={BLUE} /></div>
+          <div style={{ width: 56, height: 56, borderRadius: 28, background: 'rgba(18,89,245,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}><Upload size={24} color={BLUE} /></div>
           <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Upload a CSV file</div>
           <div style={{ fontSize: 13, color: T2 }}>Tap to choose a file · columns: name, address, amount</div>
           <input ref={fileRef} type="file" accept=".csv,.txt" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f) }} />
@@ -307,7 +307,7 @@ export function BatchPayrollPage() {
           <input value={manualAddress} onChange={e => setManualAddress(e.target.value)} placeholder="0x wallet address" aria-label="Wallet address" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 13 }} />
           <div style={{ display: 'flex', gap: 10 }}>
             <input type="number" inputMode="decimal" value={manualAmount} onChange={e => setManualAmount(e.target.value)} placeholder="Amount in USDC" aria-label="Amount in USDC" style={inputBase} />
-            <button onClick={addManual} style={{ minHeight: 50, padding: '0 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 25, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 8px 20px rgba(11,79,224,0.28)' }}>
+            <button onClick={addManual} style={{ minHeight: 50, padding: '0 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 25, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
               <Check size={16} /> Add
             </button>
           </div>

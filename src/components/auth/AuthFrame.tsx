@@ -29,7 +29,7 @@ export function LogoMark({ size = 40 }: { size?: number }) {
 export const btnPrimary = (busy = false): React.CSSProperties => ({
   width: '100%', height: 48, background: BLUE, color: '#fff', border: 'none', borderRadius: 14,
   fontSize: 15, fontWeight: 600, fontFamily: F, letterSpacing: '-0.01em', cursor: busy ? 'not-allowed' : 'pointer',
-  opacity: busy ? 0.65 : 1, boxShadow: '0 6px 18px rgba(11,79,224,0.30)',
+  opacity: busy ? 0.65 : 1, boxShadow: '0 6px 18px rgba(18,89,245,0.30)',
   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
 })
 
@@ -69,7 +69,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
     <div style={{
       ...LIGHT_VARS,
       minHeight: '100dvh', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center',
-      background: 'linear-gradient(180deg, #F7F8FC 0%, #E8EFFF 100%)', colorScheme: 'light',
+      background: '#FFFFFF', colorScheme: 'light',
       padding: 'max(env(safe-area-inset-top,0px),16px) 20px max(env(safe-area-inset-bottom,0px),20px)', boxSizing: 'border-box',
     }}>
       <div style={{ width: '100%', maxWidth: 380, display: 'flex', justifyContent: 'flex-end' }}>
@@ -81,7 +81,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
       <div style={{ width: '100%', maxWidth: 380, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '8px 0 20px' }}>
         <div style={{
           background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 22, padding: '18px 18px 16px',
-          boxShadow: '0 24px 60px rgba(11,79,224,0.12), 0 2px 8px rgba(9,11,16,0.05)',
+          boxShadow: '0 24px 60px rgba(18,89,245,0.12), 0 2px 8px rgba(9,11,16,0.05)',
         }}>
           {children}
         </div>

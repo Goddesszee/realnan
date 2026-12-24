@@ -162,7 +162,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
     return (
       <Card>
         <div style={{ textAlign: 'center', padding: '4px 0 12px' }}>
-          <div style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: processing ? 'rgba(16,185,129,0.12)' : dead ? 'rgba(239,68,68,0.10)' : 'rgba(11,79,224,0.10)' }}>
+          <div style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: processing ? 'rgba(16,185,129,0.12)' : dead ? 'rgba(239,68,68,0.10)' : 'rgba(18,89,245,0.10)' }}>
             {processing ? <Check size={26} color={GREEN} /> : open ? <Loader2 size={24} color="var(--nan-blue)" style={{ animation: 'spin 1s linear infinite' }} /> : null}
           </div>
           <div style={{ fontFamily: F, fontSize: 18, fontWeight: 600, color: TEXT }}>

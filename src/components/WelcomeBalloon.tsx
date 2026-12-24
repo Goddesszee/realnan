@@ -62,7 +62,7 @@ export function WelcomeBalloon() {
         <BrandLockup color="#fff" size={120} />
       </div>
 
-      <div className="nan-wl-rise" style={{ marginTop: 34, animationDelay: '160ms', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 999, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', fontSize: 15, fontWeight: 600, maxWidth: '80%' }}>
+      <div className="nan-wl-rise" style={{ marginTop: 34, animationDelay: '160ms', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 999, color: '#fff', background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', fontSize: 15, fontWeight: 600, maxWidth: '80%' }}>
         <span aria-hidden>👋</span>
         <span style={{ overflowWrap: 'anywhere' }}>Hey, {name}!</span>
       </div>

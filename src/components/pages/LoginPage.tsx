@@ -7,7 +7,6 @@ import { CircleEmailLogin } from '../CircleEmailLogin'
 import { CircleGoogleLogin } from '../CircleGoogleLogin'
 import { GoogleAccountLogin } from '../GoogleAccountLogin'
 import { PasskeyAccountLogin } from '../PasskeyAccountLogin'
-import { Wordmark } from '../Wordmark'
 import { AuthFrame, AuthHeading, btnPrimary, btnSecondary, textLink, inputStyle, F, TEXT2, TEXT3 } from '../auth/AuthFrame'
 import { AuthError, getSession, prefersPasskey, signWithNonce, walletSignIn, type AuthUser } from '../../lib/auth-client'
 import { authFromUser, restoreSession } from '../../lib/session-restore'
@@ -127,7 +126,7 @@ export function LoginPage() {
     </button>
   )
   const google = method('google', <GoogleIcon />, 'Continue with Google', () => setMode('google'))
-  const passkey = method('passkey', <Fingerprint size={19} color="#0B4FE0" />, 'Continue with passkey', () => setMode('passkey'))
+  const passkey = method('passkey', <Fingerprint size={19} color="#1259F5" />, 'Continue with passkey', () => setMode('passkey'))
 
   // One small card: Google or a passkey (these create the account), or an email code or a wallet you already had.
   return wrap(
@@ -136,7 +135,7 @@ export function LoginPage() {
         style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 13.5, marginBottom: 6, padding: 0, fontFamily: F }}>
         <ArrowLeft size={14} /> Back
       </button>
-      <AuthHeading accent={<Wordmark />} sub="Google or a passkey creates your account.">Welcome to </AuthHeading>
+      <AuthHeading sub="Google or a passkey creates your account.">Welcome</AuthHeading>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {passkeyFirst ? [passkey, google] : [google, passkey]}
@@ -151,7 +150,7 @@ export function LoginPage() {
       <input type="email" inputMode="email" autoComplete="email" value={emailInput} onChange={e => setEmailInput(e.target.value)}
         placeholder="Email address" aria-label="Email address" style={inputStyle} />
       <button onClick={() => setMode('email')} disabled={!validEmail}
-        style={{ ...btnPrimary(!validEmail), marginTop: 8, opacity: validEmail ? 1 : 0.45, boxShadow: validEmail ? '0 6px 18px rgba(11,79,224,0.30)' : 'none' }}>
+        style={{ ...btnPrimary(!validEmail), marginTop: 8, opacity: validEmail ? 1 : 0.45, boxShadow: validEmail ? '0 6px 18px rgba(18,89,245,0.30)' : 'none' }}>
         Continue with email
       </button>
 
