@@ -207,5 +207,5 @@ test('a verified owner opens the business workspace with no company check, and i
   expect(await status()).toBe('approved')
   calls = []
   expect((await call({ action: 'global-account-open', address: ME, token, accountKind: 'business', currency: 'GBP' })).code).toBe(200)
-  expect(calls.find(c => c.url.endsWith('/global/accounts') && c.method === 'POST')?.body).toEqual({ userId: -2430174323, currency: 'GBP' })
+  expect(calls.find(c => c.url.endsWith('/global/accounts') && c.method === 'POST')?.body).toEqual({ userId: -2430174323, currency: 'GBP', accountType: 'business' })
 })

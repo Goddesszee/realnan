@@ -113,7 +113,10 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
   }
   if (err.status === 0) return fail(res, 504, err.code, 'The payment partner took too long to answer. Please try again.')
   if (err.status >= 400 && err.status < 500) return fail(res, err.status, err.code, err.message)
-  return fail(res, 502, err.code, 'The payment partner had a problem. Please try again.')
+  // Say which problem it was (Proxim's own short code), so it can be fixed instead of guessed at. The details go to the server log.
+  console.warn(`[proxim-customer] ${err.status} ${err.code}: ${String(err.message).slice(0, 200)}`)
+  const short = /^[a-z0-9_]{3,40}$/i.test(err.code) && !/^http_\d+$/i.test(err.code) ? ` (${err.code})` : ''
+  return fail(res, 502, err.code, `The payment partner had a problem${short}. Please try again.`)
 }
 
 /** The fields a payout quote and a payout share: rail, currency and the amount the recipient gets. Returns a message when something is wrong. */
@@ -975,14 +978,15 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The business owner's wallet opens accounts on the owner's own approved Proxim account, so no second verification is asked.
         // The same goes for the verified owner's business workspace: its accounts are opened on the owner's own business account.
         const ownerBiz = kind === 'business' ? await ownerLedgerId(address) : null
-        if (ownerBiz !== null && (await ownerCompliance()).business) return res.status(200).json(await post('/global/accounts', { userId: ownerBiz, currency }))
+        if (ownerBiz !== null && (await ownerCompliance()).business) return res.status(200).json(await post('/global/accounts', { userId: ownerBiz, currency, accountType: 'business' }))
         const linked = await loadLinkedFor(address, kind)
         if (linked?.ownerUserId) {
-          const out = await post('/global/accounts', { userId: linked.ownerUserId, currency })
+          // The owner's account holds personal and company accounts. Say which one this is, or Proxim opens it as the company's.
+          const out = await post('/global/accounts', { userId: linked.ownerUserId, currency, accountType: kind })
           try { await storeLinkedAccounts(kv, address, (await proximRequest<Record<string, unknown>>('/accounts/me')).data, true) } catch { /* the list refreshes next time */ }
           return res.status(200).json(out)
         }
-        return res.status(200).json(await post('/global/accounts', { userId: uid, currency }))
+        return res.status(200).json(await post('/global/accounts', { userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) }))
       }
       // Already verified on Proxim: prove it with an emailed code, then show the account numbers (read-only, no spending).
       case 'link-start': {
@@ -1166,13 +1170,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const gate = await pinGate(pin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         // The destination is always the signed-in person's own wallet: it is never taken from the request.
-        // When the screen names the currency and the amount, that exact pocket is converted first (Proxim's own documented step), with NAN's fee on it.
+        // When the screen names the currency and the amount, that exact pocket is converted first (Proxim's own documented step).
         // The same attempt id is one Idempotency-Key for the conversion, so a retry replays it and never converts twice.
         const cur = str(b.currency, 3).toUpperCase(), major = Number(b.amountMajor)
         let sendUsdc = Number(rawAmt), converted = false
         if (cur && ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN', 'KES', 'GHS', 'TZS', 'MXN'].includes(cur) && major > 0 && major <= 1_000_000_000) {
-          const bps = cur === 'NGN' ? nairaMarkupBps(major) : intlMarkupBps()
-          const conv = await withMarkup(bps, (markupBps, sfx) => post<Record<string, unknown>>(`/wallets/${gid}/convert`, { currency: cur, amountMajor: major, accountType: kind, ...(gate.send ? { pin: gate.send } : {}), ...(markupBps ? { markupBps } : {}) }, `f2wc_nan_${gid}_${attempt}${sfx}`))
+          // Only the fields Proxim documents for a conversion (currency, amountMajor, accountType, pin). Proxim lists no markup on this call, and the extra field
+          // is what made it answer with a server error, so NAN's fee is not taken on this step.
+          const conv = await post<Record<string, unknown>>(`/wallets/${gid}/convert`, { currency: cur, amountMajor: major, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `f2wc_nan_${gid}_${attempt}`)
           converted = true
           // What the conversion really produced (after the rate and the fee) caps what is sent on, so the send never asks for more than exists.
           const got = Number(conv?.totalUsd)

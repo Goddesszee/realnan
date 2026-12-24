@@ -324,6 +324,9 @@ test('fiat to wallet with a currency converts that pocket first (one key), then 
   expect(r.code).toBe(200)
   const conv = calls.find(c => c.url.endsWith('/wallets/-777/convert'))
   expect(conv?.body).toMatchObject({ currency: 'USD', amountMajor: 25 })
+  // Only the documented fields: an extra one (a markup) is what Proxim answered with a server error.
+  expect(conv?.body).not.toHaveProperty('markupBps')
+  expect(Object.keys(conv?.body ?? {}).sort()).toEqual(['accountType', 'amountMajor', 'currency'])
   expect(conv?.headers['Idempotency-Key']).toContain('f2wc_nan_-777_k1b2c3d4e5f60718')
   // The send is capped at what the conversion produced.
   expect(calls.find(c => c.url.endsWith('/transfers'))?.body).toMatchObject({ fromUserId: -777, toAddress: ME, amountUsdc: 24.5, autoConvert: true })
