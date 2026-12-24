@@ -102,10 +102,10 @@ export function ProfilePage() {
   const arrow = C.isDark ? C.t3 : '#9DB8F2'
 
   /** One line of the list: a soft blue circle with the icon, the name, and a light arrow. */
-  const row = (o: RowOpts) => (
+  const row = (o: RowOpts, i: number, all: RowOpts[]) => (
     <div key={o.key} role="button" tabIndex={0} onClick={o.onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onClick() } }}
-      style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '9px 2px', minHeight: 60, boxSizing: 'border-box', cursor: 'pointer' }}>
+      style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', minHeight: 58, boxSizing: 'border-box', cursor: 'pointer', borderBottom: i < all.length - 1 ? `1px solid ${C.bdr}` : 'none' }}>
       <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, flexShrink: 0, background: o.danger ? (C.isDark ? 'rgba(239,68,68,0.18)' : '#FDE3E3') : circle, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {React.cloneElement(o.icon, { size: 19, color: o.danger ? '#DC4652' : C.blue })}
       </span>
@@ -144,10 +144,19 @@ export function ProfilePage() {
     { key: 'logout', icon: <LogOut />, label: 'Logout', onClick: handleLogout, chevron: false, danger: true },
   ]
 
+  const groups: { title: string; keys: string[] }[] = [
+    { title: 'Preferences', keys: ['dark', 'currency', 'language'] },
+    { title: 'Account', keys: ['name', 'verify', 'statements', 'pin'] },
+    { title: 'Tools', keys: ['converter'] },
+    { title: 'Support', keys: ['help', 'faq', 'feedback', 'suggestions'] },
+    { title: 'About', keys: ['about', 'legal', 'admin'] },
+    { title: '', keys: ['logout'] },
+  ]
+
   return (
     <div style={{ width: '100%', fontFamily: F, paddingBottom: 24 }}>
       {/* Who you are: photo, name and your Nαn name */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 2px 12px', marginBottom: 2, borderBottom: `1px solid ${C.bdr}`, fontFamily: F }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, marginBottom: 18, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, fontFamily: F }}>
         <div style={{ position: 'relative', flexShrink: 0 }}>
           {profile.avatarUrl ? (
             <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
@@ -159,7 +168,7 @@ export function ProfilePage() {
           )}
           <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
           <button onClick={() => fileInputRef.current?.click()} disabled={avatarUploading} aria-label="Change photo"
-            style={{ position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, minWidth: 0, minHeight: 0, lineHeight: 0, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `1.5px solid ${C.bg}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+            style={{ position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, minWidth: 0, minHeight: 0, lineHeight: 0, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `1.5px solid ${C.surf}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <Camera size={8} color="#fff" />
           </button>
         </div>
@@ -173,12 +182,21 @@ export function ProfilePage() {
           <Settings size={20} color={C.blue} />
         </button>
         <button onClick={goBack} aria-label="Close"
-          style={{ width: 40, height: 40, minHeight: 0, minWidth: 0, borderRadius: 20, flexShrink: 0, padding: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+          style={{ width: 40, height: 40, minHeight: 0, minWidth: 0, borderRadius: 20, flexShrink: 0, padding: 0, background: C.bg, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
           <X size={18} />
         </button>
       </div>
 
-      <div style={{ fontFamily: F }}>{rows.map(row)}</div>
+      {groups.map(g => {
+        const items = g.keys.map(k => rows.find(r => r.key === k)).filter((r): r is RowOpts => !!r)
+        if (!items.length) return null
+        return (
+          <section key={g.title} style={{ marginBottom: 18 }}>
+            {g.title && <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.t3, padding: '0 6px 8px' }}>{g.title}</div>}
+            <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, overflow: 'hidden', fontFamily: F }}>{items.map(row)}</div>
+          </section>
+        )
+      })}
 
       {pinOpen && (
         <Sheet title={pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN'} onClose={() => setPinOpen(false)} zIndex={1100}>
