@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
 import type { A2APaymentRecord, A2ATask } from '../lib/agent-network'
 import { fetchCircleSession, signOutServer } from '../lib/auth-client'
+import { clearAllDrafts } from '../lib/kyc-draft'
 
 // Older versions kept the Circle session key here. Remove any copy an earlier visit left behind.
 try { sessionStorage.removeItem('circle_ek') } catch { /* storage blocked */ }
@@ -532,12 +533,15 @@ export const useAppStore = create<AppState>()(
           const prevAddr = s.auth?.walletAddress ?? s.auth?.circleWalletAddress ?? ''
           const nextAddr = auth?.walletAddress ?? auth?.circleWalletAddress ?? ''
           const accountChanged = !!auth && !!prevAddr && prevAddr !== nextAddr
+          // Signing out, or switching to another account, must not leave saved identity-check details behind.
+          if (!auth || accountChanged) clearAllDrafts()
           return accountChanged ? { auth, ...USER_DEFAULTS } : { auth }
         })
       },
       logout: () => {
         void signOutServer()
         try { sessionStorage.removeItem('circle_ek'); localStorage.removeItem('nan_last_view') } catch { /* ignore */ }
+        clearAllDrafts()
         set({ auth: null, ...USER_DEFAULTS })
       },
       setWallet: (walletAddress, walletId) =>

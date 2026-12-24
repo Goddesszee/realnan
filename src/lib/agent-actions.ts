@@ -1159,55 +1159,26 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
         throw new Error(`Overall spending limit reached (${spentTotal.toFixed(2)}/${perms.overallLimit.toFixed(2)} USDC lifetime). Remaining: ${Math.max(0, perms.overallLimit - spentTotal).toFixed(2)} USDC.`)
       // ──────────────────────────────────────────────────────────────────────
 
-      // ── Also call server-side guard for authoritative check + race prevention
+      // The server checks the saved limits and reserves the amount itself when it starts the payment, so a page that skips this
+      // pre-check cannot get past them. The reservation id comes back with the PIN challenge.
       const agentWalletId = store.agentWallet.walletId ?? ''
       if (agentWalletId) {
-        const guardRes = await fetch('/api/spending-guard', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'reserve',
-            walletId: agentWalletId,
-            amount: txAmt,
-            note: note ?? `Send to ${toAddress.slice(0, 10)}…`,
-            perTxLimit:   perms.perTxLimit   || 0,
-            dailyLimit:   perms.dailyLimit   || 0,
-            weeklyLimit:  perms.weeklyLimit  || 0,
-            monthlyLimit: perms.monthlyLimit || 0,
-            overallLimit: perms.overallLimit || 0,
-          }),
-        }).then(r => r.json()).catch(() => ({ success: true, allowed: true })) as { success?: boolean; allowed?: boolean; reason?: string; reservationId?: string }
-
-        if (guardRes.allowed === false)
-          throw new Error(guardRes.reason ?? 'Spending limit exceeded (server-side check).')
-        const reservationId = guardRes.reservationId
-
-        // ── Submit the transaction ───────────────────────────────────────────
         const r = await fetch('/api/agent-wallet', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-user-token': userToken },
-          body: JSON.stringify({ action: 'send-usdc', userToken, toAddress, amount }),
+          body: JSON.stringify({ action: 'send-usdc', userToken, walletId: agentWalletId, toAddress, amount }),
         })
-        const d = await r.json() as { ok?: boolean; challengeId?: string; txHash?: string; transactionId?: string; error?: string; not_configured?: boolean }
+        const d = await r.json() as { ok?: boolean; challengeId?: string; reservationId?: string; txHash?: string; transactionId?: string; error?: string; not_configured?: boolean }
 
-        // If submission failed, cancel the reservation so limits aren't consumed
         if (!r.ok || d.error || d.not_configured) {
-          if (reservationId) void fetch('/api/spending-guard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel', walletId: agentWalletId, reservationId }) }).catch(() => {})
           if (d.not_configured) throw new Error('Agent Wallet API not configured (CIRCLE_API_KEY missing).')
           throw new Error(d.error ?? 'Transfer failed')
         }
 
         // agent-wallet send-usdc returns a challengeId (UCW PIN required) — signal caller
-        if (d.challengeId) {
-          // Cancel reservation — the PIN flow will record its own spend on confirmation
-          if (reservationId) void fetch('/api/spending-guard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel', walletId: agentWalletId, reservationId }) }).catch(() => {})
-          return `__AGENT_WALLET_CHALLENGE__:${d.challengeId}::${toAddress}::${amount}::${note ?? ''}`
-        }
+        if (d.challengeId) return `__AGENT_WALLET_CHALLENGE__:${d.challengeId}::${toAddress}::${amount}::${note ?? ''}::${d.reservationId ?? ''}`
 
         const txRef = d.txHash ?? d.transactionId ?? ''
-        // Confirm reservation with real txHash
-        if (reservationId && txRef) void fetch('/api/spending-guard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'confirm', walletId: agentWalletId, reservationId, txHash: txRef }) }).catch(() => {})
-
         const short = `${toAddress.slice(0, 10)}…`
         store.addAgentSpend({ id: `spend-${Date.now()}`, service_id: 'agent-send', service_name: note ?? `Send to ${short}`, amount_usdc: txAmt, txId: txRef || undefined, paid: true, timestamp: new Date().toISOString() })
         store.addActivity({ type: 'sent', description: note ?? 'Agent send', amount: txAmt, sign: '-', status: txRef ? 'confirmed' : 'pending', counterparty: short, txHash: txRef || undefined, agentInitiated: true })
@@ -1222,10 +1193,10 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
         headers: { 'Content-Type': 'application/json', 'x-user-token': userToken },
         body: JSON.stringify({ action: 'send-usdc', userToken, toAddress, amount }),
       })
-      const d = await r.json() as { ok?: boolean; challengeId?: string; txHash?: string; transactionId?: string; error?: string; not_configured?: boolean }
+      const d = await r.json() as { ok?: boolean; challengeId?: string; reservationId?: string; txHash?: string; transactionId?: string; error?: string; not_configured?: boolean }
       if (d.not_configured) throw new Error('Agent Wallet API not configured (CIRCLE_API_KEY missing).')
       if (!r.ok || d.error) throw new Error(d.error ?? 'Transfer failed')
-      if (d.challengeId) return `__AGENT_WALLET_CHALLENGE__:${d.challengeId}::${toAddress}::${amount}::${note ?? ''}`
+      if (d.challengeId) return `__AGENT_WALLET_CHALLENGE__:${d.challengeId}::${toAddress}::${amount}::${note ?? ''}::${d.reservationId ?? ''}`
       const txRef = d.txHash ?? d.transactionId ?? ''
       const short = `${toAddress.slice(0, 10)}…`
       store.addAgentSpend({ id: `spend-${Date.now()}`, service_id: 'agent-send', service_name: note ?? `Send to ${short}`, amount_usdc: txAmt, txId: txRef || undefined, paid: true, timestamp: new Date().toISOString() })
@@ -1473,9 +1444,9 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
           headers: { 'Content-Type': 'application/json', 'x-user-token': userToken },
           body: JSON.stringify({ action: 'send', userToken, walletId, to: checkedAddress, amount }),
         })
-        const d = await r.json() as { ok?: boolean; challengeId?: string; error?: string }
+        const d = await r.json() as { ok?: boolean; challengeId?: string; reservationId?: string; error?: string }
         if (!r.ok || !d.ok || !d.challengeId) throw new Error(d.error ?? 'Send request failed')
-        return `__AGENT_WALLET_CHALLENGE__:${d.challengeId}::${checkedAddress}::${amount}::${note ?? ''}`
+        return `__AGENT_WALLET_CHALLENGE__:${d.challengeId}::${checkedAddress}::${amount}::${note ?? ''}::${d.reservationId ?? ''}`
       } catch(e) {
         return `Agent Wallet send failed: ${e instanceof Error ? e.message : 'Unknown error'}`
       }
@@ -1749,4 +1720,15 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       }
     }
   }
+}
+
+/**
+ * After the PIN popup closes, tells the server whether the payment went ahead. The amount was reserved against the spending limits when
+ * the payment was started: an approved payment is confirmed, a declined or failed one gives the allowance back.
+ */
+export function settleAgentReservation(reservationId: string | undefined, approved: boolean, txHash?: string): void {
+  const walletId = useAppStore.getState().agentWallet.walletId
+  if (!reservationId || !walletId) return
+  const body = approved ? { action: 'confirm', walletId, reservationId, txHash: txHash || 'approved' } : { action: 'cancel', walletId, reservationId }
+  void fetch('/api/spending-guard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => undefined)
 }

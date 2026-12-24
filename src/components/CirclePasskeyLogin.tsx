@@ -350,6 +350,39 @@ export async function signWithPasskeyWallet({ clientKey, message }: { clientKey:
   return account.signMessage({ message })
 }
 
+/**
+ * Runs one contract call from the passkey wallet (for example paying into escrow). The same two-step send as a transfer: Circle pays the
+ * network fee when it can, and otherwise the wallet pays it in USDC. Returns the transaction hash once it is on chain.
+ */
+export async function callFromPasskeyWallet({ clientKey, to, data }: { clientKey: string; to: `0x${string}`; data: `0x${string}` }): Promise<`0x${string}`> {
+  const credential = await requireCredential(clientKey)
+  const modularTransport = toModularTransport(`${CIRCLE_MODULAR_URL}/arc`, clientKey)
+  const publicClient = createPublicClient({ chain: arc, transport: modularTransport })
+  let account: ToCircleSmartAccountReturnType
+  try {
+    account = await toCircleSmartAccount({ client: publicClient, owner: toWebAuthnAccount({ credential }) })
+  } catch (e) {
+    throw new Error(explainPasskeyError(describePasskeyError(e)))
+  }
+  assertSignedInWallet(account.address)
+  const bundlerClient = createBundlerClient({ account, chain: arc, transport: modularTransport })
+  const calls = [{ to, data, value: 0n }]
+  let userOpHash: `0x${string}`
+  try {
+    userOpHash = await bundlerClient.sendUserOperation({ account, calls, paymaster: true })
+  } catch (e) {
+    if (!isGenericInternalRpcError(e)) throw new Error(describePasskeyError(e))
+    try {
+      userOpHash = await bundlerClient.sendUserOperation({ account, calls })
+    } catch (e2) {
+      throw new Error(describePasskeyError(e2))
+    }
+  }
+  const { receipt } = await bundlerClient.waitForUserOperationReceipt({ hash: userOpHash })
+  if (receipt.status === 'reverted') throw new Error('The transaction was rejected by the network. Nothing was changed.')
+  return receipt.transactionHash
+}
+
 // Standalone hook — call this in WalletPage to send USDC from the passkey wallet
 export async function sendFromPasskeyWallet({
   clientKey,

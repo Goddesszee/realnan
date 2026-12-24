@@ -67,6 +67,8 @@ app.use((_req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
   res.setHeader('X-Frame-Options', 'SAMEORIGIN')
   res.setHeader('Content-Security-Policy', "object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
+  // The stricter policy is only reported for now (see the browser console): it is switched to enforcing once a real session shows no violations.
+  res.setHeader('Content-Security-Policy-Report-Only', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
   res.setHeader('Permissions-Policy', 'microphone=(), geolocation=(), usb=(), payment=()')
   if (process.env.NODE_ENV === 'production') res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
   next()
@@ -1772,9 +1774,17 @@ app.get('/api/referral', (req, res) => {
   res.json({ success: true, ...referralStore.get(wallet) })
 })
 
+// A person can be referred once. Each referred wallet is remembered, so repeating the request cannot raise anyone's reward.
+const referredWallets = new Set<string>(loadStore<string[]>('referred-wallets', []))
+
 app.post('/api/referral/use', (req, res) => {
-  const { code, handle } = req.body as { code: string; handle?: string }
+  const { code, handle, wallet } = req.body as { code: string; handle?: string; wallet?: string }
   if (!code) { res.status(400).json({ error: 'code required' }); return }
+  // walletGuard has already proved the caller owns `wallet`: that is the person being referred.
+  const referred = String(wallet ?? '').toLowerCase()
+  if (!referred) { res.status(400).json({ error: 'wallet required' }); return }
+  if (referralStore.get(referred)?.code === code.toUpperCase()) { res.status(400).json({ error: 'You cannot use your own code' }); return }
+  if (referredWallets.has(referred)) { res.json({ success: true, alreadyCounted: true }); return }
   let found = false
   referralStore.forEach((v, k) => {
     if (v.code === code.toUpperCase()) {
@@ -1792,7 +1802,9 @@ app.post('/api/referral/use', (req, res) => {
     }
   })
   if (!found) { res.status(404).json({ error: 'Invalid referral code' }); return }
+  referredWallets.add(referred)
   debouncedSave('referrals', Object.fromEntries(referralStore))
+  debouncedSave('referred-wallets', [...referredWallets])
   res.json({ success: true })
 })
 
@@ -1818,10 +1830,21 @@ app.get('/api/rewards/balance', (req, res) => {
   res.json({ success: true, claimable: claimable.toFixed(2), totalEarned: totalEarned.toFixed(2), claimed: claimed.toFixed(2), referralCount: ref?.uses ?? 0 })
 })
 
+// One claim per wallet at a time: two requests at once used to read the same balance and both pay it.
+const claimingNow = new Set<string>()
+
 app.post('/api/rewards/claim', async (req, res) => {
   const { wallet } = req.body as { wallet: string }
   if (!wallet) { res.status(400).json({ error: 'wallet required' }); return }
   const key = wallet.toLowerCase()
+  if (claimingNow.has(key)) { res.status(409).json({ error: 'A claim is already in progress' }); return }
+  claimingNow.add(key)
+  try {
+    await claimRewards(wallet, key, res)
+  } finally { claimingNow.delete(key) }
+})
+
+async function claimRewards(wallet: string, key: string, res: express.Response): Promise<void> {
   const ref = referralStore.get(key)
   const prev = rewardClaimedStore.get(key)?.claimed ?? 0
   const totalEarned = (ref?.uses ?? 0) * REWARD_PER_REFERRAL
@@ -1912,7 +1935,7 @@ app.post('/api/rewards/claim', async (req, res) => {
     console.error('Rewards claim transfer failed:', e)
     res.status(500).json({ error: 'Transfer failed — please try again' })
   }
-})
+}
 
 app.get('/api/admin/tx-report', requireAdmin, (_req, res) => {
   const totalVolume = txLedger.reduce((s, t) => s + t.amount, 0)

@@ -352,6 +352,27 @@ export async function linkOwnerWallet(kv: { set: (k: string, v: string) => Promi
   return { token }
 }
 export async function unlinkWallet(kv: { del: (k: string) => Promise<unknown> }, address: string): Promise<void> { await kv.del(ckey(address)) }
+/**
+ * Whether this wallet's owner has passed the identity check (BVN or NIN) for naira payouts. NAN asks this itself before it starts a
+ * payout, instead of leaving the check to the payout partner. A business account is checked as a company by the partner, so it only
+ * has to exist here. "unknown" means the answer could not be read, and the caller must treat that as "not yet".
+ */
+export async function nairaIdentity(address: string, kind: Kind = 'personal'): Promise<'verified' | 'not_verified' | 'unknown'> {
+  try {
+    const kv = getRedis(); if (!kv) return 'unknown'
+    const c = await load(address, kind)
+    if (!c) return 'not_verified'
+    if (kind === 'business') return 'verified'
+    if (c.owner) { const comp = await ownerCompliance(); return comp.naira || comp.business ? 'verified' : 'not_verified' }
+    const uid = (await upgradeId(kv, address, c)).userId
+    const st = await get<Record<string, unknown>>(`/naira/kyc/status/${uid}`)
+    if (st.verified === true || /^(verified|approved|completed)$/i.test(String(st.kycStatus ?? ''))) return 'verified'
+    // Someone already verified on Proxim and linked by email code counts too.
+    const lk = await loadLinkedFor(address, kind)
+    return lk?.naira ? 'verified' : 'not_verified'
+  } catch { return 'unknown' }
+}
+
 /** The Proxim user id a wallet is saved against (admin diagnostics). */
 export async function linkedUserId(address: string): Promise<{ userId: number | string; owner: boolean } | null> {
   const c = await load(address)
@@ -399,7 +420,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   const kv = getRedis()
   if (!kv) return fail(res, 503, 'storage_not_configured', 'This feature is temporarily unavailable. Please try again later.')
   if (!ADDR.test(address)) return fail(res, 400, 'bad_address', 'We could not find your wallet address. Please sign in again.')
-  if (!(await allow(`ip:${ip(req)}`, 240, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
+  // The cheap "did anything change?" check has its own, larger allowance so the app's own polling can never use up the room other actions need.
+  if (action === 'changes') {
+    if (!(await allow(`ipc:${ip(req)}`, 900, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
+  } else if (!(await allow(`ip:${ip(req)}`, 400, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
 
   // ── first-time setup: create the Proxim wallet and hand back the device token once ──
   if (action === 'activate') {

@@ -48,6 +48,9 @@ function isNetworkBusy(e: unknown): boolean {
   return /rate limit|exceeds defined limit|too many requests|HTTP request failed|rpc\./i.test(m)
 }
 
+/** True while an order has more than a minute left, so a retry can safely reuse it. */
+const orderStillValid = (o: RampOrder): boolean => new Date(o.validUntil).getTime() > Date.now() + 60_000
+
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', fontSize: 14 }}><span style={{ color: T2 }}>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
@@ -136,6 +139,8 @@ function SendFlow({ address }: { address: string }) {
   const [history, setHistory] = useState<RampOrder[]>([])
   const attemptRef = useRef('')
   const payingRef = useRef(false)
+  /** The order made for this review, kept so a second tap or a retry after a cancel never makes a second order. */
+  const createdRef = useRef<RampOrder | null>(null)
 
   const bank = banks.find(b => b.code === bankCode)
   const n = parseFloat(amount) || 0
@@ -227,6 +232,7 @@ function SendFlow({ address }: { address: string }) {
   const review = (now: number) => {
     if (!canReview || (!fromAccount && !quote)) return
     attemptRef.current = newAttemptId()
+    createdRef.current = null
     const usdcAmt = fromAccount ? 0 : quote?.amountUsdc ?? 0
     const ngnAmt = fromAccount ? Math.round(n) : quote?.amountNgn ?? 0
     const rateVal = fromAccount ? 0 : quote?.rate ?? 0
@@ -266,16 +272,21 @@ function SendFlow({ address }: { address: string }) {
 
     // USDC from the person's wallet on Arc: make the order, then send exactly what it asks for to the address it gives.
     let created: RampOrder | null = null
+    let sendStarted = false
     try {
       setProgress('Preparing your payment…')
-      created = await createRampOrder({
-        address, institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined,
+      // Reuse this review's order while it is still valid: a retry must never create a second order that could be paid as well.
+      const kept = createdRef.current
+      created = kept && orderStillValid(kept) ? kept : await createRampOrder({
+        address, institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined, accountKind: business ? 'business' : 'personal',
         ...(mode === 'ngn' ? { amountNgn: Math.round(parseFloat(order.naira)) } : { amountUsdc: parseFloat(order.amountUsdc) }),
       })
+      createdRef.current = created
       if (business && !bizWallet) throw new Error('Create your business wallet first (Home, Accounts, Stablecoins), or pay from your business naira account.')
       const toSend = parseFloat(created.amountToTransfer)
       if (!(toSend > 0) || toSend > available) throw new Error('Your wallet does not hold enough USDC on Arc for this payment.')
       try { sessionStorage.setItem(ACTIVE_KEY, created.id) } catch { /* ignore */ }
+      sendStarted = true
       const tx = await sendUsdcOnArc({
         to: created.receiveAddress, amount: formatUsdc(toSend), env, notify: setProgress, source: 'main', viaCircle: business,
         sendFromPinWallet: async (to, amount) => {
@@ -292,8 +303,12 @@ function SendFlow({ address }: { address: string }) {
       setOrder(created); setStage('tracking')
     } catch (e) {
       // A throttled network check can fire after the USDC was already sent. Do not offer a second payment: follow the order instead.
-      if (created && isNetworkBusy(e)) {
-        toast.message('The network was busy, so we could not confirm the send. We are checking with the payout partner. Do not pay again.')
+      const failedText = e instanceof Error ? e.message : ''
+      // Once the send has started, only a clear "you said no" proves nothing left the wallet. Any other failure may have come after the USDC
+      // was sent, so follow the order instead of offering a second payment. If nothing arrives, the order expires on its own and nothing is lost.
+      const clearlyNotSent = /reject|denied|cancel/i.test(failedText)
+      if (created && (isNetworkBusy(e) || (sendStarted && !clearlyNotSent))) {
+        toast.message('We could not confirm the send. We are checking with the payout partner. Do not pay again.')
         setOrder(created); setStage('tracking')
       } else {
         try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }

@@ -22,7 +22,11 @@ import { requireCircleKey } from './_circle-key.js'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { randomUUID } from 'crypto'
-import { reserveSpend, confirmSpend, cancelSpend, getStoredLimits, setStoredLimits, type SpendingPolicy } from './spending-guard.js'
+import { lookup as dnsLookup } from 'dns/promises'
+import { isIP } from 'net'
+import { reserveSpend, confirmSpend, cancelSpend, getSpendRecord, getStoredLimits, setStoredLimits, type SpendingPolicy } from './spending-guard.js'
+import { getRedis } from './_redis.js'
+import { getCaller, limit } from './_caller.js'
 
 // Arc USDC ERC-20 contract address
 const ARC_USDC = '0x3600000000000000000000000000000000000000'
@@ -298,14 +302,67 @@ const STATIC_SERVICES = [
   { id: 'openai-completion',   name: 'OpenAI GPT-4o',         category: 'ai',       price_usdc: 0.001, description: 'General-purpose AI reasoning',  endpoint: 'https://api.openai.com', payment_methods: ['x402', 'usdc'] },
 ]
 
-/** True for an https address on a public host. Anything else (http, a local or private address, an option-looking value) is refused. */
-function isPublicHttps(endpoint: string): boolean {
+/** True for an address that belongs to the public internet (not this machine, a private network, a link-local or a carrier-grade address). */
+function isPublicIp(ip: string): boolean {
+  const v = isIP(ip)
+  if (v === 4) {
+    const [a, b] = ip.split('.').map(Number)
+    return !(a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224)
+  }
+  if (v === 6) {
+    const x = ip.toLowerCase()
+    if (x === '::1' || x === '::' || x.startsWith('fe8') || x.startsWith('fe9') || x.startsWith('fea') || x.startsWith('feb') || x.startsWith('fc') || x.startsWith('fd')) return false
+    const mapped = x.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
+    return mapped ? isPublicIp(mapped[1]) : true
+  }
+  return false
+}
+
+/**
+ * True for an https address on a public host. The name is looked up and EVERY address it points to must be public, so a name that
+ * resolves to an address inside the network is refused too. Anything else (http, a local or private address, an option-looking value) is refused.
+ */
+async function isPublicHttps(endpoint: string): Promise<boolean> {
   try {
     const u = new URL(endpoint)
     const h = u.hostname.toLowerCase()
-    const inside = h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[)/.test(h) || h.includes(':')
-    return u.protocol === 'https:' && !inside && !endpoint.startsWith('-')
+    if (u.protocol !== 'https:' || endpoint.startsWith('-') || u.username || u.password) return false
+    if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return false
+    if (isIP(h.replace(/^\[|\]$/g, ''))) return isPublicIp(h.replace(/^\[|\]$/g, ''))
+    const found = await dnsLookup(h, { all: true })
+    return found.length > 0 && found.every(a => isPublicIp(a.address))
   } catch { return false }
+}
+
+const ZERO_POLICY: SpendingPolicy = { perTxLimit: 0, dailyLimit: 0, weeklyLimit: 0, monthlyLimit: 0, overallLimit: 0 }
+
+type GuardOutcome = { ok: true; reservationId?: string } | { ok: false; status: number; error: string }
+
+/**
+ * The spending limits the owner saved apply to every payment that leaves the Agent Wallet, whichever route made it. The wallet must be
+ * on the Circle account that sent the request, so nobody can spend another person's allowance. The reservation counts against the limits
+ * at once; it is confirmed after the PIN approval and stops counting by itself if the approval never comes.
+ * Fails closed: if the limits cannot be checked, the payment is not started.
+ */
+async function guardAgentSpend(client: ReturnType<typeof ucwClient>, userToken: string, walletId: string, amount: number, note: string): Promise<GuardOutcome> {
+  let wallet: { id?: string; refId?: string } | undefined
+  try {
+    wallet = (await client.listWallets({ userToken })).data?.wallets?.find(w => w.id === walletId)
+  } catch { return { ok: false, status: 401, error: 'Session expired. Please sign in again.' } }
+  if (!wallet) return { ok: false, status: 403, error: 'That wallet is not on your account.' }
+  // Limits belong to the Agent Wallet. The main wallet is not governed by them.
+  if (wallet.refId !== 'agent') return { ok: true }
+  try {
+    const policy = (await getStoredLimits(walletId)) ?? ZERO_POLICY
+    const r = await reserveSpend(walletId, amount, policy, note)
+    if (!r.allowed) return { ok: false, status: 403, error: r.reason ?? 'Spending limit reached.' }
+    return { ok: true, reservationId: r.reservationId }
+  } catch { return { ok: false, status: 503, error: 'We could not check your spending limits, so the payment was not started. Please try again.' } }
+}
+
+/** Gives a reservation back when the payment could not be started. */
+async function releaseReservation(walletId: string, reservationId: string | undefined): Promise<void> {
+  if (reservationId) await cancelSpend(walletId, reservationId).catch(() => undefined)
 }
 
 // ── main handler ─────────────────────────────────────────────────────────────
@@ -319,6 +376,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const body = (req.body ?? {}) as Record<string, string>
   const action = body.action ?? (req.query.action as string)
+
+  // These actions start the Circle command line tool on the server, so they are for signed-in people only, a few at a time.
+  if (action === 'marketplace-search' || action === 'marketplace-inspect' || action === 'policy-read' || action === 'policy-budget') {
+    const kvCli = getRedis()
+    const who = kvCli ? await getCaller(kvCli, req) : null
+    if (!who) return err(res, 401, 'Please sign in.')
+    if (!(await limit(kvCli, 'agentcli', who.uid, 40, 600))) return err(res, 429, 'Too many requests. Please wait a moment.')
+  }
 
   // ── marketplace — no auth needed ─────────────────────────────────────────
   if (action === 'marketplace') {
@@ -362,7 +427,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const { endpoint } = body
     if (!endpoint) return err(res, 400, 'endpoint URL required')
     // Only public https addresses: the command line tool fetches this on the server, so an address pointing inside the network, or one that looks like an option, is refused.
-    if (!isPublicHttps(endpoint)) return err(res, 400, 'endpoint must be a public https URL')
+    if (!(await isPublicHttps(endpoint))) return err(res, 400, 'endpoint must be a public https URL')
     try {
       const service = await cliInspect(endpoint)
       if (!service) return res.status(200).json({ ok: false, error: 'Service not found or restricted.' })
@@ -571,7 +636,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // Step 1: authoritative service metadata
     let serviceCard: MarketplaceServiceCard | null = null
-    if (svcEndpoint && isPublicHttps(svcEndpoint)) {
+    if (svcEndpoint && (await isPublicHttps(svcEndpoint))) {
       try { serviceCard = await cliInspect(svcEndpoint) } catch { /* ignore */ }
     }
 
@@ -740,12 +805,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const parsed = parseFloat(sendAmount)
     if (!parsed || parsed <= 0) return err(res, 400, 'amount must be greater than 0')
     if (!/^0x[0-9a-fA-F]{40}$/.test(to)) return err(res, 400, 'Invalid recipient address')
+    let sendReservation: string | undefined
     try {
+      const guard = await guardAgentSpend(client, userToken, walletId, parsed, `Send to ${to.slice(0, 10)}…`)
+      if (!guard.ok) return err(res, guard.status, guard.error)
+      sendReservation = guard.reservationId
       // Balance pre-check: surface a clear error rather than letting Circle reject
       const balRes = await client.getWalletTokenBalance({ walletId, userToken })
       const usdcBal = (balRes.data?.tokenBalances ?? []).find(b => b.token?.symbol === 'USDC')
       const available = parseFloat(usdcBal?.amount ?? '0')
       if (available < parsed) {
+        await releaseReservation(walletId, sendReservation)
         return res.status(200).json({ error: `Insufficient balance: ${available.toFixed(4)} USDC available, ${sendAmount} requested.` })
       }
       const response = await client.createTransaction({
@@ -760,8 +830,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
       const challengeId = response.data?.challengeId
       if (!challengeId) throw new Error('No challengeId returned from Circle')
-      return res.status(200).json({ ok: true, challengeId })
+      return res.status(200).json({ ok: true, challengeId, reservationId: sendReservation })
     } catch (e) {
+      await releaseReservation(walletId, sendReservation)
       return err(res, 500, e instanceof Error ? e.message : 'Send failed')
     }
   }
@@ -824,6 +895,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Pad recipient address to bytes32 for CCTP
     const recipientBytes32 = '0x' + '0'.repeat(24) + recipient.replace('0x', '')
 
+    // The amount leaves the Agent Wallet, so the saved limits apply here too. The burn step must present this reservation.
+    const bridgeAmountNum = parseFloat(bridgeAmt)
+    if (!Number.isFinite(bridgeAmountNum) || bridgeAmountNum <= 0) return err(res, 400, 'amount must be greater than 0')
+    const bridgeGuard = await guardAgentSpend(client, userToken, resolvedWalletId, bridgeAmountNum, `Bridge to domain ${destDomain}`)
+    if (!bridgeGuard.ok) return err(res, bridgeGuard.status, bridgeGuard.error)
+
     // Step 1: approve TokenMessengerV2 to spend USDC
     // ABI: approve(address spender, uint256 amount) → bool
     try {
@@ -843,10 +920,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ok: true,
         step: 'approve',
         challengeId,
+        reservationId: bridgeGuard.reservationId,
         // Pass through params needed for the burn step
-        burnParams: { walletId: resolvedWalletId, amountMicro, destDomain, recipientBytes32 },
+        burnParams: { walletId: resolvedWalletId, amountMicro, destDomain, recipientBytes32, reservationId: bridgeGuard.reservationId },
       })
     } catch (e) {
+      await releaseReservation(resolvedWalletId, bridgeGuard.reservationId)
       return err(res, 500, e instanceof Error ? e.message : 'Bridge approve failed')
     }
   }
@@ -854,12 +933,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // ── bridge-burn — UCW depositForBurn after approve is signed ─────────────
   if (action === 'bridge-burn') {
     const userToken = (req.headers['x-user-token'] as string) ?? body.userToken
-    const { walletId, amountMicro, destDomain, recipientBytes32 } = body
+    const { walletId, amountMicro, destDomain, recipientBytes32, reservationId: burnReservation } = body
     if (!userToken) return err(res, 401, 'userToken required')
     if (!walletId || !amountMicro || destDomain === undefined || !recipientBytes32) {
       return err(res, 400, 'walletId, amountMicro, destDomain, recipientBytes32 required')
     }
     try {
+      // The burn moves the money, so it must match a reservation made at the approve step (and so passed the saved limits).
+      // An Agent Wallet burn with no matching reservation is refused. The main wallet is not governed by these limits.
+      const mine = (await client.listWallets({ userToken })).data?.wallets?.find(w => w.id === walletId)
+      if (!mine) return err(res, 403, 'That wallet is not on your account.')
+      if (mine.refId === 'agent') {
+        const held = burnReservation ? await getSpendRecord(walletId, String(burnReservation)) : null
+        const microNeeded = Number(amountMicro) / 1e6
+        if (!held || held.status === 'cancelled' || Math.abs(held.amount - microNeeded) > 0.000001) return err(res, 403, 'This bridge was not approved against your spending limits. Please start it again.')
+        // One reservation pays for one burn.
+        const kvBurn = getRedis()
+        if (kvBurn && !(await kvBurn.set(`burnuse:${String(burnReservation)}`, '1', { nx: true, ex: 3600 }))) return err(res, 409, 'This bridge was already started. Please start a new one.')
+      }
       // CCTP V2 depositForBurn(uint256 amount, uint32 destinationDomain, bytes32 mintRecipient, address burnToken)
       const burnRes = await client.createUserTransactionContractExecutionChallenge({
         userToken,
@@ -875,6 +966,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!challengeId) throw new Error('No challengeId from depositForBurn')
       return res.status(200).json({ ok: true, step: 'burn', challengeId })
     } catch (e) {
+      if (burnReservation) await getRedis()?.del(`burnuse:${String(burnReservation)}`).catch(() => 0)
       return err(res, 500, e instanceof Error ? e.message : 'Bridge burn failed')
     }
   }
@@ -889,6 +981,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const parsedSpend = parseFloat(spendAmount)
     if (!parsedSpend || parsedSpend <= 0) return err(res, 400, 'amount must be greater than 0')
     if (!/^0x[0-9a-fA-F]{40}$/.test(spendTo)) return err(res, 400, 'Invalid payment address')
+    let spendReservation: string | undefined
+    let spendWalletForRelease = ''
     try {
       // Resolve walletId if not provided
       let resolvedSpendWalletId = spendWalletId
@@ -897,13 +991,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const aw = walletList.data?.wallets?.find(w => w.refId === 'agent')
         if (!aw) return err(res, 404, 'Agent wallet not found for userToken')
         resolvedSpendWalletId = aw.id
-        // Balance pre-check
-        const balRes = await client.getWalletTokenBalance({ walletId: aw.id, userToken })
-        const usdcBal = (balRes.data?.tokenBalances ?? []).find(b => b.token?.symbol === 'USDC')
-        const available = parseFloat(usdcBal?.amount ?? '0')
-        if (available < parsedSpend) {
-          return res.status(200).json({ ok: false, error: `Insufficient agent wallet balance: ${available.toFixed(4)} USDC available, ${spendAmount} requested.` })
-        }
+      }
+      spendWalletForRelease = resolvedSpendWalletId
+      // The saved spending limits apply to every payment from the Agent Wallet, and the wallet must be on this account.
+      const spendGuard = await guardAgentSpend(client, userToken, resolvedSpendWalletId, parsedSpend, spendNote ?? `Payment to ${spendTo.slice(0, 10)}…`)
+      if (!spendGuard.ok) return err(res, spendGuard.status, spendGuard.error)
+      spendReservation = spendGuard.reservationId
+      // Balance pre-check
+      const balRes = await client.getWalletTokenBalance({ walletId: resolvedSpendWalletId, userToken })
+      const usdcBal = (balRes.data?.tokenBalances ?? []).find(b => b.token?.symbol === 'USDC')
+      const available = parseFloat(usdcBal?.amount ?? '0')
+      if (available < parsedSpend) {
+        await releaseReservation(resolvedSpendWalletId, spendReservation)
+        return res.status(200).json({ ok: false, error: `Insufficient agent wallet balance: ${available.toFixed(4)} USDC available, ${spendAmount} requested.` })
       }
       const response = await client.createTransaction({
         userToken,
@@ -920,11 +1020,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({
         ok: true,
         challengeId,
+        reservationId: spendReservation,
         note: spendNote ?? 'Agent wallet nanopayment fallback',
         amount_usdc: parsedSpend,
         to: spendTo,
       })
     } catch (e) {
+      await releaseReservation(spendWalletForRelease, spendReservation)
       return err(res, 500, e instanceof Error ? e.message : 'spend failed')
     }
   }
@@ -938,6 +1040,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const parsedAmt = parseFloat(sendUsdcAmount)
     if (!parsedAmt || parsedAmt <= 0) return err(res, 400, 'amount must be greater than 0')
     if (!/^0x[0-9a-fA-F]{40}$/.test(toAddress)) return err(res, 400, 'Invalid recipient address')
+    let usdcReservation: string | undefined
+    let usdcWalletForRelease = ''
     try {
       // Resolve walletId if not provided
       let resolvedWalletId = sendWalletId
@@ -947,6 +1051,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (!aw) return err(res, 404, 'Agent wallet not found for userToken')
         resolvedWalletId = aw.id
       }
+      usdcWalletForRelease = resolvedWalletId
+      // The saved spending limits apply here too (this route is also used by recurring payments).
+      const usdcGuard = await guardAgentSpend(client, userToken, resolvedWalletId, parsedAmt, `Send to ${toAddress.slice(0, 10)}…`)
+      if (!usdcGuard.ok) return err(res, usdcGuard.status, usdcGuard.error)
+      usdcReservation = usdcGuard.reservationId
       const response = await client.createTransaction({
         userToken,
         walletId: resolvedWalletId,
@@ -959,8 +1068,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
       const challengeId = response.data?.challengeId
       if (!challengeId) throw new Error('No challengeId returned from Circle')
-      return res.status(200).json({ ok: true, challengeId })
+      return res.status(200).json({ ok: true, challengeId, reservationId: usdcReservation })
     } catch (e) {
+      await releaseReservation(usdcWalletForRelease, usdcReservation)
       return err(res, 500, e instanceof Error ? e.message : 'send-usdc failed')
     }
   }

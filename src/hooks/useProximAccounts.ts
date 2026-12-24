@@ -19,6 +19,39 @@ export interface Portfolio {
 
 export interface BankTx { id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string }
 
+/**
+ * One "did anything change?" poll per account, shared by every screen that shows Proxim balances. Each screen used to run its own
+ * every-2-seconds poll, which added up to more requests than the server allows for one person. The poll now runs once, every 10 seconds,
+ * only while the app is visible, and tells every subscriber when the answer moves.
+ */
+const WATCH_MS = 10_000
+const watchers = new Map<string, { subs: Set<() => void>; timer: ReturnType<typeof setInterval>; lastAt: number }>()
+
+function watchChanges(address: string, kind: AccountKind, onChange: () => void): () => void {
+  const key = `${address.toLowerCase()}:${kind}`
+  let w = watchers.get(key)
+  if (!w) {
+    const entry = { subs: new Set<() => void>(), lastAt: -1, timer: undefined as unknown as ReturnType<typeof setInterval> }
+    entry.timer = setInterval(() => {
+      if (document.visibilityState !== 'visible' || !getToken(address)) return
+      void callCustomer<{ at?: number }>(address, 'changes', { accountKind: kind }).then(c => {
+        const at = Number(c?.at) || 0
+        if (entry.lastAt === -1) entry.lastAt = at
+        else if (at > entry.lastAt) { entry.lastAt = at; entry.subs.forEach(f => f()) }
+      }).catch(() => undefined)
+    }, WATCH_MS)
+    watchers.set(key, entry)
+    w = entry
+  }
+  w.subs.add(onChange)
+  return () => {
+    const cur = watchers.get(key)
+    if (!cur) return
+    cur.subs.delete(onChange)
+    if (cur.subs.size === 0) { clearInterval(cur.timer); watchers.delete(key) }
+  }
+}
+
 /** `only` pins the hook to one account (Home shows the personal account whatever is open elsewhere). Without it the open account is followed. */
 export function useProximAccounts(address: string, only?: AccountKind) {
   const [byCode, setByCode] = useState<Record<string, Acct>>({})
@@ -96,25 +129,15 @@ export function useProximAccounts(address: string, only?: AccountKind) {
       if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false); setBalanceError('') } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
-    // Proxim tells the server when something changed (a deposit, a payout, an approval). Asking the server one cheap question every few seconds
-    // replaces re-reading Proxim on a timer: the balance and accounts reload only when that answer moves (checked every 2 seconds while the app is open). A full read every 90 seconds is the safety net.
-    let lastAt = -1
-    const watch = async () => {
-      const s = await fetchCustomerStatus()
-      if (!on || !s.configured || !getToken(address)) return
-      const c = await callCustomer<{ at?: number }>(address, 'changes', { accountKind: kind }).catch(() => null)
-      if (!on || !c) return
-      const at = Number(c.at) || 0
-      if (lastAt === -1) lastAt = at
-      else if (at > lastAt) { lastAt = at; setTick(t => t + 1) }
-    }
-    const watcher = setInterval(() => { if (document.visibilityState === 'visible') void watch() }, 2_000)
+    // Proxim tells the server when something changed (a deposit, a payout, an approval). One shared, slow check for that answer replaces
+    // re-reading Proxim on a timer: the balance and accounts reload only when the answer moves. A full read every 90 seconds is the safety net.
+    const unwatch = watchChanges(address, kind, () => { if (on) setTick(t => t + 1) })
     const id = setInterval(() => { void read() }, 90_000)
     // Coming back to the app (or the tab) reads it straight away, so a new deposit shows without waiting.
     const back = () => { if (document.visibilityState === 'visible') void read() }
     document.addEventListener('visibilitychange', back)
     window.addEventListener('focus', back)
-    return () => { on = false; clearTimeout(t); clearInterval(id); clearInterval(watcher); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
+    return () => { on = false; clearTimeout(t); clearInterval(id); unwatch(); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
   }, [address, tick, kind])
 
   /** Takes a payment off the shown balance at once, before Proxim's next reading confirms it. Never goes below zero. */

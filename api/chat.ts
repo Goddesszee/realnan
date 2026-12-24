@@ -63,11 +63,14 @@ function detectMarketplaceIntent(message: string): string | null {
   return null
 }
 
-async function fetchMarketplace(query: string, baseUrl: string): Promise<MarketplaceServiceCard[]> {
+/** The signed-in person's cookie, passed on to the app's own routes so they know who is asking. */
+const withCookie = (cookie: string | undefined): Record<string, string> => (cookie ? { cookie } : {})
+
+async function fetchMarketplace(query: string, baseUrl: string, cookie?: string): Promise<MarketplaceServiceCard[]> {
   try {
     const r = await fetch(`${baseUrl}/api/agent-wallet`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...withCookie(cookie) },
       body: JSON.stringify({ action: 'marketplace-search', query }),
       signal: AbortSignal.timeout(18_000),
     })
@@ -118,11 +121,11 @@ function classifyToService(message: string, history: { role: string; content: st
   return null
 }
 
-async function callExecute(service_id: string, query: string, baseUrl: string): Promise<string | null> {
+async function callExecute(service_id: string, query: string, baseUrl: string, cookie?: string): Promise<string | null> {
   try {
     const r = await fetch(`${baseUrl}/api/agent-execute`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...withCookie(cookie) },
       body: JSON.stringify({ service_id, query }),
       signal: AbortSignal.timeout(20_000),
     })
@@ -646,7 +649,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (marketplaceQuery) {
     marketplaceServices = await fetchMarketplace(
       marketplaceQuery === 'general' ? 'services' : marketplaceQuery,
-      baseUrl
+      baseUrl,
+      req.headers.cookie
     )
   }
 
@@ -656,7 +660,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!marketplaceQuery) {
     const intent = classifyToService(message, history)
     if (intent) {
-      liveServiceResult = await callExecute(intent.service_id, intent.query, baseUrl)
+      liveServiceResult = await callExecute(intent.service_id, intent.query, baseUrl, req.headers.cookie)
       liveServiceId = intent.service_id
     }
     // Fallback: for general web/current-info queries without a paid search key,

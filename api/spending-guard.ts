@@ -70,16 +70,24 @@ const MONTH = 30 * DAY
  * Sum all confirmed + pending records within a time window.
  * Pending records count against limits to prevent concurrent overspend.
  */
+/**
+ * A reservation waits for the person to approve the payment with their PIN. If that never happens (they close the popup, decline,
+ * or the page is closed) it stops counting after this long, so an unused reservation cannot use up a limit for ever.
+ */
+const PENDING_TTL = 15 * 60_000
+
+const counts = (r: SpendRecord): boolean => r.status === 'confirmed' || (r.status === 'pending' && now() - r.createdAt <= PENDING_TTL)
+
 function sumWindow(records: SpendRecord[], windowMs: number): number {
   const cutoff = now() - windowMs
   return records
-    .filter(r => r.status !== 'cancelled' && r.createdAt >= cutoff)
+    .filter(r => counts(r) && r.createdAt >= cutoff)
     .reduce((t, r) => t + r.amount, 0)
 }
 
 function sumOverall(records: SpendRecord[]): number {
   return records
-    .filter(r => r.status !== 'cancelled')
+    .filter(counts)
     .reduce((t, r) => t + r.amount, 0)
 }
 
@@ -96,20 +104,32 @@ async function saveRecord(kv: ReturnType<typeof getRedis>, walletId: string, rec
   await kv.expire(SPEND_KEY(walletId), 60 * 60 * 24 * 365)   // 1-year TTL
 }
 
+/**
+ * Changes one record in place with a single list write. The list used to be deleted and rebuilt item by item, so a reservation made
+ * at the same moment saw a half-empty ledger and could pass a limit it should have hit.
+ */
 async function updateRecord(kv: ReturnType<typeof getRedis>, walletId: string, id: string, patch: Partial<SpendRecord>): Promise<void> {
   if (!kv) return
-  const records = await loadRecords(kv, walletId)
-  const idx = records.findIndex(r => r.id === id)
-  if (idx === -1) return
-  records[idx] = { ...records[idx], ...patch }
-  // Rewrite the list (small lists, acceptable for a financial ledger)
-  await kv.del(SPEND_KEY(walletId))
-  if (records.length > 0) {
-    for (const r of [...records].reverse()) {
-      await kv.lpush(SPEND_KEY(walletId), r)
-    }
-    await kv.expire(SPEND_KEY(walletId), 60 * 60 * 24 * 365)
+  const key = SPEND_KEY(walletId)
+  // The list is newest first, so a new record can shift positions between reading and writing: check the slot still holds this record.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const records = await loadRecords(kv, walletId)
+    const idx = records.findIndex(r => r.id === id)
+    if (idx === -1) return
+    const slot = (await kv.lindex(key, idx)) as SpendRecord | string | null
+    const current = typeof slot === 'string' ? JSON.parse(slot) as SpendRecord : slot
+    if (!current || current.id !== id) continue
+    await kv.lset(key, idx, { ...current, ...patch })
+    return
   }
+  throw new Error('spending ledger busy')
+}
+
+/** One record of a wallet's ledger, or null. */
+export async function getSpendRecord(walletId: string, id: string): Promise<SpendRecord | null> {
+  const kv = getRedis()
+  if (!kv) return null
+  return (await loadRecords(kv, walletId)).find(r => r.id === id) ?? null
 }
 
 // ── Core check (exported for direct use) ─────────────────────────────────────

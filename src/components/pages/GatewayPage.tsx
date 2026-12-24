@@ -102,6 +102,8 @@ function randomHex32(): `0x${string}` {
   return `0x${Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')}`
 }
 
+const PASSKEY_TRANSFER_NOTE = 'Passkey wallets cannot send Gateway transfers to another chain yet, because this app could not sign for the money once it arrives there. Connect a browser wallet or sign in with email to transfer.'
+
 // Chains with Gateway mainnet support
 const GATEWAY_CHAINS = ONCHAIN_CHAINS.filter(c =>
   !c.isTestnet && c.usdc && [5042, 1, 8453, 42161, 43114, 137, 10, 130].includes(c.chainId)
@@ -644,6 +646,11 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
         client: publicClient,
         owner: toWebAuthnAccount({ credential }),
       })
+      // The passkey chosen must belong to the wallet that is signed in, or the deposit would come from a different wallet.
+      {
+        const signedIn = (useAppStore.getState().auth?.circleWalletAddress ?? useAppStore.getState().auth?.walletAddress ?? '').toLowerCase()
+        if (signedIn && signedIn !== account.address.toLowerCase()) throw new Error('That passkey belongs to a different wallet than the one you are signed in to. Choose the passkey for this account.')
+      }
 
       const bundlerClient = createBundlerClient({
         account,
@@ -677,7 +684,9 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
         })
       }
 
-      await bundlerClient.waitForUserOperationReceipt({ hash: userOpHash })
+      const depositReceipt = await bundlerClient.waitForUserOperationReceipt({ hash: userOpHash })
+      // Only call it done when the network says the deposit worked.
+      if (depositReceipt.success === false) throw new Error('The deposit was rejected by the network. Nothing was moved.')
       setPhase('done')
       toast.success(`Deposited ${amount} USDC to Gateway`)
       setTimeout(onSuccess, 1500)
@@ -1191,6 +1200,8 @@ function CircleTransferTab({ address, gatewayBalance, onSuccess }: {
   const handleTransfer = async () => {
     if (!address || !amount || parseFloat(amount) <= 0 || !destChain?.usdc || !srcChain?.usdc) return
     if (!destChainId || isNaN(destChainId) || destChainId === ARC) { toast.error('Select a different destination chain'); return }
+    // A passkey wallet could not sign for the money once it lands on another chain, so it is not sent there.
+    if (isPasskey) { setErrMsg(PASSKEY_TRANSFER_NOTE); return }
     setErrMsg('')
     const srcDomain  = DOMAIN_MAP[ARC] ?? 26
     const destDomain = DOMAIN_MAP[destChainId]
@@ -1429,10 +1440,21 @@ function CircleTransferTab({ address, gatewayBalance, onSuccess }: {
         </div>
       )}
 
+      {isPasskey && (
+        <div style={{ background:'rgba(245,158,11,0.10)', border:'1px solid rgba(245,158,11,0.25)', borderRadius:10, padding:'11px 14px', fontSize:12, color:T2, lineHeight:1.5 }}>
+          {PASSKEY_TRANSFER_NOTE}
+        </div>
+      )}
+      {!isPasskey && (
+        <div style={{ fontSize:12, color:T3, lineHeight:1.5 }}>
+          The USDC arrives at your own wallet address on {destChain?.name ?? 'the destination chain'}. Circle wallets use the same address on every supported EVM chain.
+        </div>
+      )}
+
       {phase === 'done' ? (
         <button onClick={reset} style={{ width:'100%', padding:'14px 0', background:SURF, border:`1px solid ${BDR}`, borderRadius:14, fontSize:14, fontWeight:600, color:TEXT, cursor:'pointer', fontFamily:F }}>Transfer again</button>
       ) : (
-        <button onClick={() => void handleTransfer()} disabled={!amount || parseFloat(amount)<=0 || phase!=='idle' || gwBal<=0}
+        <button onClick={() => void handleTransfer()} disabled={!amount || parseFloat(amount)<=0 || phase!=='idle' || gwBal<=0 || isPasskey}
           style={{ width:'100%', padding:'15px 0', borderRadius:14, fontSize:15, fontWeight: 600, border:'none', fontFamily:F, cursor:(!amount||phase!=='idle'||gwBal<=0) ? 'not-allowed' : 'pointer', background:(!amount||phase!=='idle'||gwBal<=0) ? SURF : BLUE, color:(!amount||phase!=='idle'||gwBal<=0) ? T2 : '#fff', transition:'all 0.15s', boxShadow:(!amount||phase!=='idle'||gwBal<=0) ? 'none' : `0 4px 16px rgba(11,79,224,0.28)` }}>
           {phase==='signing' ? 'Sign in wallet…' : phase==='submitting' ? 'Submitting…' : phase==='minting' ? 'Minting on destination…' : `Transfer ${amount||'0.00'} USDC to ${destChain?.name ?? '…'}`}
         </button>

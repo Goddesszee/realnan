@@ -51,6 +51,10 @@ export async function saveDraftFile(address: string, kind: 'id' | 'idback' | 'pr
 }
 
 export async function loadDraftFile(address: string, kind: 'id' | 'idback' | 'proof'): Promise<File | null> {
+  // A chosen document is only kept while the written part of the draft is (it expires after a week). Anything left without one is deleted.
+  let hasText = false
+  try { hasText = !!localStorage.getItem(textKey(address)) } catch { /* storage blocked */ }
+  if (!hasText) { await clearDraft(address); return null }
   const f = await withStore<unknown>('readonly', s => s.get(fileKey(address, kind)))
   return f instanceof File ? f : null
 }
@@ -75,3 +79,14 @@ export function saveCodeSession(address: string, sessionId: string, phone: strin
   try { localStorage.setItem(codeKey(address), JSON.stringify({ at: Date.now(), sessionId, phone })) } catch { /* ignore */ }
 }
 export function clearCodeSession(address: string): void { try { localStorage.removeItem(codeKey(address)) } catch { /* ignore */ } }
+
+/**
+ * Removes every saved identity-check answer and document on this device, for every account. Called when someone signs out, so personal
+ * details (ID numbers, date of birth, ID photos) never stay behind for the next person who uses the phone.
+ */
+export function clearAllDrafts(): void {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('nan_kyc_draft:') || k.startsWith('nan_naira_code:')) localStorage.removeItem(k)
+  } catch { /* storage blocked */ }
+  try { indexedDB.deleteDatabase(DB) } catch { /* nothing to delete */ }
+}

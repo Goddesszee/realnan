@@ -17,7 +17,7 @@ const fakeKv = {
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
 
-const { handleProximOfframp, phaseOf } = await import('../api/_proxim-offramp')
+const { handleProximOfframp, phaseOf, setIdentityCheckForTests } = await import('../api/_proxim-offramp')
 const realFetch = globalThis.fetch
 const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
 const REAL_FUNDING = '0x1111111111111111111111111111111111111111'
@@ -29,6 +29,7 @@ let upstream: Array<{ method: string; url: string; body?: Record<string, unknown
 
 beforeEach(() => {
   store.clear(); lists.clear(); upstream = []; status = 'awaiting_funding'; signedIn = true
+  setIdentityCheckForTests(async () => 'verified')
   process.env.PROXIM_API_KEY = 'prx_live_abc123'
   funding = { success: true, mode: 'awaiting_funding', orderId: 'offramp_1', fundingAddress: REAL_FUNDING, fundingChain: 'ARC', fundingAmountUsdc: 20, estimatedNgn: 30200, rate: 1510 }
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
@@ -41,7 +42,7 @@ beforeEach(() => {
     return json({ success: true })
   }) as unknown as typeof fetch
 })
-afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY })
+afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KEY; setIdentityCheckForTests(null) })
 
 function call(query: Record<string, string>, body?: unknown) {
   const res = { code: 0, body: undefined as { error?: string; order?: { id: string; phase: string; receiveAddress: string; amountToTransfer: string; network: string }; orders?: unknown[] } | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
@@ -101,6 +102,18 @@ describe('a payout paid from the wallet', () => {
     const sent = upstream.find(u => u.url.endsWith('/offramp/bank-transfer'))
     expect(sent?.body).not.toHaveProperty('userId')
     expect(sent?.body).not.toHaveProperty('pin')
+  })
+  test('does not start a payout until the identity check is passed', async () => {
+    setIdentityCheckForTests(async () => 'not_verified')
+    const r = await call({ action: 'create' }, body)
+    expect(r.code).toBe(403)
+    expect((r.body as { code?: string }).code).toBe('kyc_required')
+    expect(upstream.some(u => u.url.endsWith('/offramp/bank-transfer'))).toBe(false)
+  })
+  test('does not start a payout when the identity check cannot be read', async () => {
+    setIdentityCheckForTests(async () => 'unknown')
+    expect((await call({ action: 'create' }, body)).code).toBe(503)
+    expect(upstream.some(u => u.url.endsWith('/offramp/bank-transfer'))).toBe(false)
   })
   test('refuses an order that did not come back as awaiting funding, or that points at a burn address', async () => {
     funding = { ...funding, mode: 'executed' }

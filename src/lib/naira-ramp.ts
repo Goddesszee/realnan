@@ -92,7 +92,7 @@ export const fetchRampOrders = async (address: string): Promise<RampOrder[]> =>
   (await call<{ orders: RampOrder[] }>(`/api/naira-ramp?action=orders&address=${encodeURIComponent(address)}`)).orders
 
 /** Starts a payout paid from the person's own wallet: returns the order with the Arc address and exact USDC amount to send. */
-export const createRampOrder = async (input: { address: string; institution: string; accountIdentifier: string; bankName: string; accountName?: string; memo?: string; amountUsdc?: number; amountNgn?: number }): Promise<RampOrder> =>
+export const createRampOrder = async (input: { address: string; institution: string; accountIdentifier: string; bankName: string; accountName?: string; memo?: string; amountUsdc?: number; amountNgn?: number; accountKind?: 'personal' | 'business' }): Promise<RampOrder> =>
   (await call<{ order: RampOrder }>('/api/naira-ramp?action=create', input)).order
 
 /** Plain-words status for the receipt and the progress screen. */

@@ -225,6 +225,11 @@ async function ownerOnly(req: VercelRequest, res: VercelResponse, address: strin
   return true
 }
 
+type IdentityCheck = (address: string, kind: 'personal' | 'business') => Promise<'verified' | 'not_verified' | 'unknown'>
+let identityCheck: IdentityCheck | null = null
+/** Tests only: replaces the identity check so a payout can be tried without a partner connection. */
+export const setIdentityCheckForTests = (f: IdentityCheck | null) => { identityCheck = f }
+
 export async function handleProximOfframp(req: VercelRequest, res: VercelResponse) {
   const action = String(req.query.action ?? req.body?.action ?? '')
   const body = (req.body ?? {}) as Record<string, unknown>
@@ -296,6 +301,15 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     if (!BANK_CODE.test(institution) || !/^\d{10}$/.test(account)) return fail(res, 400, 'Enter a bank and a 10-digit account number.')
     const usdcIn = num(body.amountUsdc), ngnIn = num(body.amountNgn)
     if (!(usdcIn > 0) && !(ngnIn > 0)) return fail(res, 400, 'Enter an amount.')
+
+    // The person must have passed the identity check before NAN starts a payout. The partner does not ask for it on a wallet-funded order,
+    // so NAN does. If the check cannot be read, the payout is not started (nothing is sent, and trying again is safe).
+    {
+      const nairaIdentity = identityCheck ?? (await import('./_proxim-customer.js')).nairaIdentity
+      const idStatus = await nairaIdentity(address.toLowerCase(), body.accountKind === 'business' ? 'business' : 'personal')
+      if (idStatus === 'not_verified') return fail(res, 403, 'Please verify your identity first. Then you can send money to a bank.', { code: 'kyc_required' })
+      if (idStatus === 'unknown') return fail(res, 503, 'We could not check your identity status just now. Please try again in a moment.')
+    }
 
     if (!(await allow(`create:ip:${clientIp(req)}`, 20, 3600)) || !(await allow(`create:addr:${address.toLowerCase()}`, 10, 3600))) {
       return fail(res, 429, 'Too many payouts started. Please wait a while and try again.')
