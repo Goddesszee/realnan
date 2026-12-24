@@ -46,7 +46,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
     try {
       // While Proxim converts, it answers "settling". Nothing was sent, so the same attempt is tried again after the wait it names.
       for (let i = 0; ; i++) {
-        try { await convertFiatToWallet(address, { amountUsdc: usdc, pin, attemptId: attempt.current }); break } catch (e) {
+        try { await convertFiatToWallet(address, { amountUsdc: usdc, pin, attemptId: attempt.current, currency: code, amountMajor: n }); break } catch (e) {
           if (!(e instanceof CustomerError && e.code === 'bridge_settling' && i < 4)) throw e
           setWaiting(true)
           await new Promise(r => setTimeout(r, Math.min(60, Math.max(5, e.retryAfterSeconds ?? 20)) * 1000))
@@ -59,6 +59,8 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
       setWaiting(false); setPin('')
       // A reply from the server means nothing was sent, so the next try is a new payment. No reply keeps the same one, so it can never run twice.
       if (!attemptIsOpen(e)) attempt.current = newAttemptId()
+      // The money was converted but not sent on: it is safe on the bank side, so refresh the balances and keep the message.
+      if (e instanceof CustomerError && e.code === 'converted_not_sent') onDone()
       setError(e instanceof Error ? e.message : 'Could not convert. Please try again.')
     }
     setBusy(false)

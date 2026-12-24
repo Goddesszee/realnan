@@ -28,6 +28,14 @@ export function readFiatPockets(raw: unknown): FiatPocket[] {
   else if (isObj(raw)) for (const [k, v] of Object.entries(raw)) put(k, v)
   return out
 }
+/**
+ * Keeps only the held-money pockets of one account scope ("personal" or "business"). Proxim tags each pocket with its account type.
+ * A pocket with no tag is kept, so a reply that carries no tags is never emptied.
+ */
+export function scopePockets(raw: unknown, scope: 'personal' | 'business'): unknown {
+  if (!Array.isArray(raw)) return raw
+  return raw.filter(e => !isObj(e) || typeof e.accountType !== 'string' || !e.accountType.trim() || e.accountType.trim().toLowerCase() === scope)
+}
 /** What is held in each currency: the pockets of one currency add up (for example a naira account and a global naira account). */
 export function readFiatBalances(raw: unknown): Record<string, number> {
   const out: Record<string, number> = {}

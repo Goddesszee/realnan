@@ -5,7 +5,8 @@ import { attemptIsOpen, callCustomer, money, newAttemptId, type AccountKind } fr
 import { Btn, Err, F, GREEN, T2, TEXT, errText, field, label } from './ui'
 import { PinInput, PIN_LENGTH } from './PinInput'
 
-export function MoveMoney({ address, kind, onDone }: { address: string; kind: AccountKind; onDone: () => void }) {
+/** `available`: the dollars the account can move (USDC plus held dollars), when known. It powers the Move all shortcut. */
+export function MoveMoney({ address, kind, onDone, available }: { address: string; kind: AccountKind; onDone: () => void; available?: number }) {
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
@@ -36,7 +37,14 @@ export function MoveMoney({ address, kind, onDone }: { address: string; kind: Ac
   return (
     <div style={{ fontFamily: F }}>
       <div style={{ fontSize: 14, color: T2, marginBottom: 12 }}>From your <b style={{ color: TEXT }}>{kind}</b> account to your <b style={{ color: TEXT }}>{to}</b> account, in dollars. It arrives within a minute.</div>
-      <div style={label}>Amount (USD)</div>
+      <div style={{ ...label, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>Amount (USD)</span>
+        {available !== undefined && available >= 0.5 && (
+          <button type="button" onClick={() => setAmount((Math.floor(available * 100) / 100).toFixed(2))} style={{ border: 'none', background: 'none', padding: 0, fontFamily: F, fontSize: 13, fontWeight: 600, color: '#0866F5', cursor: 'pointer' }}>
+            Move all ${(Math.floor(available * 100) / 100).toFixed(2)}
+          </button>
+        )}
+      </div>
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="0.00" aria-label="Amount in dollars" style={{ ...field, fontSize: 22, fontWeight: 600 }} />
       <PinInput value={pin} onChange={setPin} label={`Enter your ${kind} account PIN`} />
       {error && <Err text={error} />}

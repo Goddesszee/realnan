@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   Copy, ArrowUpRight, ArrowDownLeft, Check, ExternalLink,
   AlertCircle, X, ChevronRight, Wallet, Share2, Activity, Download,
-  AtSign, CheckCircle2, ScanLine, Landmark,
+  AtSign, CheckCircle2, ScanLine,
 } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { QRCodeSVG } from 'qrcode.react'
@@ -32,6 +32,7 @@ import { AnimatedNumber } from '../ui/AnimatedNumber'
 import { haptic } from '../../hooks/useHaptics'
 import { useNanName } from '../../hooks/useNanName'
 import { getClientKey } from '../../lib/circle-session'
+import { requestSendCard } from '../../lib/open-send-card'
 
 const ARC_ID = 5042
 const SANS = 'DM Sans, -apple-system, sans-serif'
@@ -42,13 +43,6 @@ const SEND_TOKENS = [
   { symbol: 'EURC', label: 'Euro Coin', address: '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1' as `0x${string}`, decimals: 6, color: '#0099CC' },
 ] as const
 type SendToken = typeof SEND_TOKENS[number]
-
-// ── "Transfer to" choices on the mobile Send screen ──────────────────────────
-const SEND_TO_OPTIONS: { id: RecipientMode; title: string; Icon: typeof AtSign }[] = [
-  { id: 'bank', title: 'Bank account', Icon: Landmark },
-  { id: 'name', title: 'Nαn name', Icon: AtSign },
-  { id: 'address', title: 'Crypto address', Icon: Wallet },
-]
 
 // ── QR Scanner Modal ──────────────────────────────────────────────────────────
 /** Pull a recipient out of whatever the QR contains: 0x address, ethereum: URI, URL containing an address, or @handle. */
@@ -242,6 +236,16 @@ function TokenList({ address, usdcBalance }: { address: string; usdcBalance: str
       ))}
     </div>
   )
+}
+
+/** Hands the "who do you want to pay" step to Home's Send card, so there is one Send screen and not two. */
+function OpenSendCard() {
+  const setActiveView = useAppStore(s => s.setActiveView)
+  useEffect(() => {
+    requestSendCard()
+    setActiveView('home')
+  }, [setActiveView])
+  return null
 }
 
 type WalletSubView = 'main' | 'send' | 'send_confirm' | 'send_success' | 'receive'
@@ -579,7 +583,6 @@ function SendFlow({
   }
   // Mobile starts on a "Send to" picker; a prefilled recipient skips it.
   const [picked, setPicked] = useState<boolean>(Boolean(initPrefill?.to))
-  const pickMode = (m: RecipientMode) => { changeMode(m); setPicked(true) }
   const scanned = (addr: string) => { setMode(addr.startsWith('@') ? 'name' : 'address'); setPicked(true) }
   const recipientRef = React.useRef(recipient)
   const amountRef = React.useRef(amount)
@@ -1171,33 +1174,8 @@ function SendFlow({
         </div>
       )}
 
-      {/* ── Step: choose how to send ── */}
-      {displayStep === 'recipient' && !picked && (
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text3)', margin: '0 2px 10px' }}>Transfer to</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {SEND_TO_OPTIONS.map(({ id, title, Icon }) => (
-              <button
-                key={id}
-                onClick={() => pickMode(id)}
-                style={{
-                  width: '100%', minHeight: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px',
-                  textAlign: 'left', borderRadius: 14, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
-                  cursor: 'pointer', fontFamily: SANS, WebkitTapHighlightColor: 'transparent',
-                }}
-              >
-                <span style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, background: 'rgba(11,79,224,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon size={20} aria-hidden />
-                </span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 15.5, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.01em' }}>{title}</span>
-                </span>
-                <ChevronRight size={18} color="var(--nan-text3)" aria-hidden />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* ── Step: choose how to send: Home's Send card is the one place to pick (Nαn name, address, scan, abroad, bank) ── */}
+      {displayStep === 'recipient' && !picked && <OpenSendCard />}
 
       {/* ── Step: recipient ── */}
       {displayStep === 'recipient' && picked && (

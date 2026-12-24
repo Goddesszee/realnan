@@ -13,7 +13,7 @@ import { getCaller, owns } from './_caller.js'
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
-import { FIAT_CODES, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
+import { FIAT_CODES, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
@@ -162,6 +162,22 @@ async function readBalanceWithRetry<T>(path: string): Promise<T> {
     throw e
   }
 }
+/**
+ * Sends USDC from a Proxim wallet with held fiat as the backup. The first try asks Proxim to convert held fiat itself (autoConvert). When Proxim
+ * still answers "insufficient balance ... held in local fiat (USD n)", the dollars it names are converted explicitly (the step it asks for) and the
+ * send is tried once more. Nothing is sent by the first try when it fails, so the second cannot pay twice. Only dollars are converted this way:
+ * another currency is left for the Convert screen, which names the currency and the amount.
+ */
+async function transferAutoConvert<T>(from: number | string, body: Record<string, unknown>, key: string, ctx: { amountUsdc: number; kind: Kind; pin?: string }): Promise<T> {
+  try { return await post<T>('/transfers', { ...body, autoConvert: true }, key) } catch (e) {
+    const m = e instanceof ProximError && e.status !== 202 && /insufficient balance/i.test(e.message) ? /held in local fiat \(USD\s+([\d,]+(?:\.\d+)?)\)/i.exec(e.message) : null
+    const held = m ? Number(m[1].replace(/,/g, '')) : 0
+    const need = Math.min(held, Math.ceil(ctx.amountUsdc * 100) / 100)
+    if (!(need > 0)) throw e
+    await post(`/wallets/${from}/convert`, { currency: 'USD', amountMajor: need, accountType: ctx.kind, ...(ctx.pin ? { pin: ctx.pin } : {}) }, `${key}_cv`)
+    return post<T>('/transfers', { ...body, autoConvert: true }, `${key}_r`)
+  }
+}
 const patch = async <T>(path: string, body: unknown) => (await proximRequest<T>(path, { method: 'PATCH', body })).data
 /** A date as YYYY-MM-DD, or empty. */
 const ymd = (v: unknown) => { const t = str(v, 10); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : '' }
@@ -259,6 +275,22 @@ export async function storeLinkedAccounts(kv: { set: (k: string, v: string) => P
 }
 /** Linked and owner accounts belong to the person's own (personal) wallet. A business account never uses them. */
 const loadLinkedFor = (address: string, kind: Kind) => (kind === 'business' ? Promise.resolve(null) : loadLinked(address))
+/** True for a bank account Proxim tags as a business one (its own field, or the "Account type" detail shown on the account). */
+const isBizTag = (v: unknown) => typeof v === 'string' && /^business$/i.test(v.trim())
+const acctIsBusiness = (a: unknown): boolean => {
+  if (!isObj(a)) return false
+  if (isBizTag(a.accountType) || isBizTag(a.account_type)) return true
+  return Array.isArray(a.extra) && a.extra.some(e => Array.isArray(e) && /account type/i.test(String(e[0])) && isBizTag(e[1]))
+}
+/**
+ * The business owner's own Proxim account id for this person, or null. It holds the personal money and the company's money side by side,
+ * each tagged with its account type, so personal shows only the personal part and business only the business part.
+ */
+async function ownerLedgerId(address: string): Promise<number | string | null> {
+  const p = await load(address, 'personal')
+  if (p?.owner) return p.userId
+  return (await loadLinked(address))?.ownerUserId ?? null
+}
 async function loadLinked(address: string): Promise<LinkedAccounts | null> {
   const kv = getRedis(); if (!kv) return null
   const raw = await kv.get<unknown>(lkey(address))
@@ -584,7 +616,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       // Proxim tells us (by webhook) when something changed for this account. The screens ask this cheap question instead of re-reading Proxim on a timer.
       case 'changes': {
         const seen = async (id: number | string) => Number(await kv.get(`proxim:changed:${id}`).catch(() => 0)) || 0
-        return res.status(200).json({ success: true, at: Math.max(await seen(uid), await seen(gid)) })
+        // The company's bank accounts can sit on the owner's own Proxim account, so a deposit there also tells the business workspace to read again.
+        const ownerId = kind === 'business' ? await ownerLedgerId(address) : null
+        return res.status(200).json({ success: true, at: Math.max(await seen(uid), await seen(gid), ownerId !== null ? await seen(ownerId) : 0) })
       }
       case 'device-list': {
         const pc = (await load(address)) ?? c
@@ -630,7 +664,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const historyRead = get<unknown>(`/wallets/${gid}/transactions?limit=100`).catch(() => null)
         // The dedicated naira account's own history: its deposits are not always in the unified one.
         const vaHistoryRead = kind === 'business' ? Promise.resolve(null) : get<unknown>(`/naira/virtual-account/${uid}/transactions?limit=50`).catch(() => null)
-        const [r, own, acc] = await Promise.all([
+        const [r, own, accRead] = await Promise.all([
           readBalanceWithRetry(`/wallets/${gid}/balance`),
           // A wallet that also has its own Proxim account (set up before it was linked to the business account) can hold money there too, for example
           // a deposit sent to the naira account number it was given. Those are two separate balances, so both count.
@@ -649,7 +683,37 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }
         if (own && !known(own.arcUsdc) && known(own.onchainUsdc)) own.arcUsdc = Number(own.onchainUsdc)
         if (own && !known(own.totalUsdc) && known(own.onchainUsdc)) own.totalUsdc = Number(own.onchainUsdc)
+        let acc = accRead
+        // The owner's own Proxim account holds the person's personal money and the company's side by side. Personal shows only what is tagged
+        // personal; the company's part is shown in the business workspace instead, so one account's money never appears under the other's name.
+        const ownerLinkedPersonal = kind === 'personal' && (c.owner === true || linkedWallet)
+        const bizTagged = new Set<string>()
+        if (ownerLinkedPersonal) {
+          r.fiatBalances = scopePockets(r.fiatBalances, 'personal')
+          const mine = isObj(r.byAccount) && isObj(r.byAccount.personal) ? r.byAccount.personal : null
+          if (mine && known(mine.arcUsdc)) { r.arcUsdc = Number(mine.arcUsdc); r.totalUsdc = known(mine.onchainUsdc) ? Number(mine.onchainUsdc) : Number(mine.arcUsdc) }
+          if (acc) { for (const a of acc.global) if (acctIsBusiness(a)) bizTagged.add(String(a.currency)); acc.global = acc.global.filter(a => !acctIsBusiness(a)) }
+        }
         if (own) for (const k of ['totalUsdc', 'arcUsdc', 'arcEurc', 'solanaSplUsdc', 'pendingBridgeUsdc'] as const) r[k] = Number(r[k] ?? 0) + Number(own[k] ?? 0)
+        // The company's bank accounts sit on the owner's own Proxim account. The business workspace reads them from there, business-tagged only.
+        const ownerBizId = kind === 'business' ? await ownerLedgerId(address) : null
+        const ownerCodes = new Set<string>()
+        if (ownerBizId !== null) {
+          const [ob, oa] = await Promise.all([
+            get<Bal>(`/wallets/${ownerBizId}/balance?accountType=business`).catch(() => null),
+            get<Record<string, unknown>>('/accounts/me').then(normaliseLinked).catch(() => null),
+          ])
+          const ownCodes = new Set((acc?.global ?? []).map(a => String(a.currency)))
+          const bizAccts = (oa?.global ?? []).filter(a => acctIsBusiness(a) && !ownCodes.has(String(a.currency)))
+          for (const a of bizAccts) ownerCodes.add(String(a.currency))
+          if (bizAccts.length) acc = { at: Date.now(), ...(acc?.naira ? { naira: acc.naira } : {}), global: [...(acc?.global ?? []), ...bizAccts] }
+          if (ob) {
+            const bizPockets = scopePockets(ob.fiatBalances, 'business')
+            r.fiatBalances = [...(Array.isArray(r.fiatBalances) ? r.fiatBalances : []), ...(Array.isArray(bizPockets) ? bizPockets : [])]
+            const mineB = isObj(ob.byAccount) && isObj(ob.byAccount.business) ? ob.byAccount.business : null
+            if (mineB && known(mineB.arcUsdc)) { r.arcUsdc = Number(r.arcUsdc ?? 0) + Number(mineB.arcUsdc); r.totalUsdc = Number(r.totalUsdc ?? 0) + Number(mineB.arcUsdc) }
+          }
+        }
         const byCurrency: Record<string, number> = {}
         for (const a of acc?.global ?? []) { const code = String(a.currency); if (typeof a.balance === 'number' && byCurrency[code] === undefined) byCurrency[code] = a.balance }
         // What each active account really holds comes from its statement for this month (Proxim lists amounts in the smallest unit, so 490000
@@ -659,7 +723,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         type StTx = { transaction_id?: string; date?: string; type?: string; description?: string; counterparty?: Record<string, unknown>; amount?: number; fee?: number; status?: string }
         const transactions: Array<{ id: string; code: string; at: string; kind: 'credit' | 'debit'; amount: number; fee: number; status: string; note: string; from: string }> = []
         await Promise.all(codes.map(async code => {
-          const st = await get<{ statement?: { balances?: { closing_balance?: number }; transactions?: StTx[] } }>(`/global/accounts/${gid}/statements?currency=${code}&year=${today.getUTCFullYear()}&month=${today.getUTCMonth() + 1}`).catch(() => null)
+          // A company account that lives on the owner's own Proxim account is read from there.
+          const sid = ownerBizId !== null && ownerCodes.has(code) ? ownerBizId : gid
+          const st = await get<{ statement?: { balances?: { closing_balance?: number }; transactions?: StTx[] } }>(`/global/accounts/${sid}/statements?currency=${code}&year=${today.getUTCFullYear()}&month=${today.getUTCMonth() + 1}`).catch(() => null)
           const v = Number(st?.statement?.balances?.closing_balance)
           if (st && Number.isFinite(v)) byCurrency[code] = v / 100
           // The same statement lists every deposit and payment, shown in History and the Financial overview.
@@ -674,7 +740,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Proxim's own history covers what statements do not (the dedicated naira account's deposits, payouts, card spend). Rows already read from a statement are not repeated.
         const unified = readWalletTransactions(await historyRead)
         const have = new Set(transactions.map(t => t.id))
-        for (const t of unified) if (!have.has(t.id)) transactions.push(t)
+        // Personal leaves out rows of a currency only the company's accounts use; business adds the company's own rows from the owner's account.
+        for (const t of unified) if (!have.has(t.id) && !(bizTagged.has(t.code) && !codes.includes(t.code))) transactions.push(t)
+        if (ownerBizId !== null && ownerCodes.size) {
+          for (const t of readWalletTransactions(await get<unknown>(`/wallets/${ownerBizId}/transactions?limit=100`).catch(() => null))) if (ownerCodes.has(t.code) && !have.has(t.id)) { transactions.push(t); have.add(t.id) }
+        }
         // The same deposit can arrive under two ids, so a row with the same currency, direction, amount and minute is not added twice.
         const sig = (t: { code: string; kind: string; amount: number; at: string }) => `${t.code}|${t.kind}|${t.amount.toFixed(2)}|${new Date(t.at).toISOString().slice(0, 16)}`
         const seenSig = new Set(transactions.map(sig)), seenId = new Set(transactions.map(t => t.id))
@@ -846,11 +916,21 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           return { ...a, ...found }
         })
         const lk = await loadLinkedFor(address, kind)
+        // The owner's own account holds personal and company accounts together. Personal lists only the personal ones.
+        const ownerShared = kind === 'personal' && (c.owner === true || !!lk?.ownerUserId)
+        if (ownerShared) list = list.filter(a => !acctIsBusiness(a))
         if (lk && lk.global.length) {
           // Linked accounts count as verified and are added to the list, without repeating a currency Proxim already gave.
           const have = new Set(list.map(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
-          list = [...list, ...lk.global.filter(a => !have.has(String(a.currency)))]
+          list = [...list, ...lk.global.filter(a => !have.has(String(a.currency)) && !(ownerShared && acctIsBusiness(a)))]
           if (/^(none|)$/.test(String(norm.status))) norm = { ...norm, status: 'approved' }
+        }
+        // The business workspace of the owner lists the company's accounts from the owner's own account.
+        if (kind === 'business' && (await ownerLedgerId(address)) !== null) {
+          const oa = normaliseLinked(await get<Record<string, unknown>>('/accounts/me').catch(() => null))
+          const have = new Set(list.map(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
+          const biz = (oa?.global ?? []).filter(a => acctIsBusiness(a) && !have.has(String(a.currency)))
+          if (biz.length) { list = [...list, ...biz]; if (/^(none|)$/.test(String(norm.status))) norm = { ...norm, status: 'approved' } }
         }
         return res.status(200).json({ success: true, kyc: norm, accounts: list })
       }
@@ -1041,7 +1121,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Between two of the person's own accounts no address is needed: Proxim moves it internally by `toUserId`. With autoConvert, held fiat covers
         // what the on-chain balance cannot (Proxim may answer 202 bridge_settling while it converts; the app tries again shortly).
         // One attempt id is one Idempotency-Key, so a retried tap can never move the money twice.
-        const moved = await post('/transfers', { fromUserId: uid, toUserId: target.userId, amountUsdc: Number(rawAmt), autoConvert: true, ...(gate.send ? { pin: gate.send } : {}), narration: 'NAN own accounts' }, `move_nan_${uid}_${attempt}`)
+        const moved = await transferAutoConvert(uid, { fromUserId: uid, toUserId: target.userId, amountUsdc: Number(rawAmt), ...(gate.send ? { pin: gate.send } : {}), narration: 'NAN own accounts' }, `move_nan_${uid}_${attempt}`, { amountUsdc: Number(rawAmt), kind, pin: gate.send })
         await gate.done()
         return res.status(200).json(moved)
       }
@@ -1081,9 +1161,28 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const gate = await pinGate(pin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         // The destination is always the signed-in person's own wallet: it is never taken from the request.
-        const sent = await post('/transfers', { fromUserId: gid, toAddress: address, amountUsdc: Number(rawAmt), autoConvert: true, ...(gate.send ? { pin: gate.send } : {}), narration: 'NAN to wallet' }, `f2w_nan_${gid}_${attempt}`)
-        await gate.done()
-        return res.status(200).json(sent)
+        // When the screen names the currency and the amount, that exact pocket is converted first (Proxim's own documented step), with NAN's fee on it.
+        // The same attempt id is one Idempotency-Key for the conversion, so a retry replays it and never converts twice.
+        const cur = str(b.currency, 3).toUpperCase(), major = Number(b.amountMajor)
+        let sendUsdc = Number(rawAmt), converted = false
+        if (cur && ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN', 'KES', 'GHS', 'TZS', 'MXN'].includes(cur) && major > 0 && major <= 1_000_000_000) {
+          const bps = cur === 'NGN' ? nairaMarkupBps(major) : intlMarkupBps()
+          const conv = await withMarkup(bps, (markupBps, sfx) => post<Record<string, unknown>>(`/wallets/${gid}/convert`, { currency: cur, amountMajor: major, accountType: kind, ...(gate.send ? { pin: gate.send } : {}), ...(markupBps ? { markupBps } : {}) }, `f2wc_nan_${gid}_${attempt}${sfx}`))
+          converted = true
+          // What the conversion really produced (after the rate and the fee) caps what is sent on, so the send never asks for more than exists.
+          const got = Number(conv?.totalUsd)
+          if (Number.isFinite(got) && got > 0) sendUsdc = Math.min(sendUsdc, Math.floor(got * 100) / 100)
+        }
+        if (sendUsdc < 0.01) return fail(res, 400, 'bad_request', 'That amount is too small after the conversion fee.')
+        try {
+          const sent = await transferAutoConvert(gid, { fromUserId: gid, toAddress: address, amountUsdc: sendUsdc, ...(gate.send ? { pin: gate.send } : {}), narration: 'NAN to wallet' }, `f2w_nan_${gid}_${attempt}`, { amountUsdc: sendUsdc, kind, pin: gate.send })
+          await gate.done()
+          return res.status(200).json(sent)
+        } catch (e) {
+          // The money is already USDC on the bank side and safe. Say so, so the person does not convert it a second time.
+          if (converted && !(e instanceof ProximError && e.status === 202)) return fail(res, 502, 'converted_not_sent', 'Your money was converted to USDC and is held safely on the bank side. Open Accounts and tap Move to my wallet to send it.')
+          throw e
+        }
       }
 
       case 'net-deposit-info': {
@@ -1115,7 +1214,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const amountUsdc = Number(rawAmt)
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
         if (/^arc$/i.test(chain)) {
-          const out = await post('/transfers', { fromUserId: uid, toAddress: to, amountUsdc, ...(gate.send ? { pin: gate.send } : {}) }, `xfer_nan_${uid}_${attempt}`)
+          // Held fiat covers what the on-chain balance cannot, so moving the whole bank-side balance to a wallet works.
+          const out = await transferAutoConvert(uid, { fromUserId: uid, toAddress: to, amountUsdc, ...(gate.send ? { pin: gate.send } : {}) }, `xfer_nan_${uid}_${attempt}`, { amountUsdc, kind, pin: gate.send })
           await gate.done()
           return res.status(200).json(out)
         }

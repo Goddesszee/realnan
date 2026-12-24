@@ -41,6 +41,7 @@ import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
+import { takeSendCardRequest } from '../../lib/open-send-card'
 import { TransactionsPage } from '../home/TransactionsPage'
 import { TxDetailSheet } from '../home/TxDetailSheet'
 import { formatAmount } from '../home/TransactionRow'
@@ -202,7 +203,8 @@ export function HomePage() {
   const [nameOpen, setNameOpen] = useState(false)
   const [myCodeOpen, setMyCodeOpen] = useState(false)
   const [payLinkOpen, setPayLinkOpen] = useState(false)
-  const [sendOpen, setSendOpen] = useState(false)
+  // Opens on arrival when another screen asked for the Send card (the old "Transfer to" page now hands over to it).
+  const [sendOpen, setSendOpen] = useState(() => takeSendCardRequest())
   const [historyOpen, setHistoryOpen] = useState(false)
   const [selectedTx, setSelectedTx] = useState<ActivityItem | null>(null)
   const [period, setPeriod] = useState<Period>('week')
@@ -509,7 +511,7 @@ export function HomePage() {
               <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.t3, margin: '0 0 10px' }}>Between your personal and business bank sides</div>
             </>
           )}
-          <MoveMoney address={proxAddress} kind={ws.kind} onDone={() => { prox.reload(); void ws.refresh() }} />
+          <MoveMoney address={proxAddress} kind={ws.kind} available={(prox.balanceUsd ?? 0) + (prox.fiatHeld.USD ?? 0)} onDone={() => { prox.reload(); void ws.refresh() }} />
         </Sheet>
       )}
 

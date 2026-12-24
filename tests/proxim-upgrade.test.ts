@@ -315,3 +315,45 @@ test('a zero naira pocket never hides naira held in the dedicated naira account'
   expect((r.body?.byCurrency as Record<string, number>).NGN).toBe(4900)
   expect((r.body?.fiatHeld as Record<string, number>).NGN).toBe(4900)
 })
+
+test('fiat to wallet with a currency converts that pocket first (one key), then sends what it produced, and never an address from the request', async () => {
+  const token = await activate()
+  calls = []
+  respond = url => (url.endsWith('/wallets/-777/convert') ? json({ success: true, converted: true, totalUsd: 24.5 }) : null)
+  const r = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 25, currency: 'USD', amountMajor: 25, pin: '4829', attemptId: 'k1b2c3d4e5f60718' })
+  expect(r.code).toBe(200)
+  const conv = calls.find(c => c.url.endsWith('/wallets/-777/convert'))
+  expect(conv?.body).toMatchObject({ currency: 'USD', amountMajor: 25 })
+  expect(conv?.headers['Idempotency-Key']).toContain('f2wc_nan_-777_k1b2c3d4e5f60718')
+  // The send is capped at what the conversion produced.
+  expect(calls.find(c => c.url.endsWith('/transfers'))?.body).toMatchObject({ fromUserId: -777, toAddress: ME, amountUsdc: 24.5, autoConvert: true })
+  // The conversion worked but the send failed: the person is told the money is safe, and it is not converted twice.
+  calls = []
+  respond = url => (url.endsWith('/wallets/-777/convert') ? json({ success: true, totalUsd: 10 }) : url.endsWith('/transfers') ? json({ success: false, error: 'down' }, 500) : null)
+  const half = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 10, currency: 'USD', amountMajor: 10, pin: '4829', attemptId: 'k2b2c3d4e5f60718' })
+  expect(half.body?.code).toBe('converted_not_sent')
+})
+
+test('a send that Proxim refuses for held dollars converts the dollars it names, then sends once more', async () => {
+  const token = await activate()
+  calls = []
+  let first = true
+  respond = url => {
+    if (url.endsWith('/transfers') && first) { first = false; return json({ success: false, code: 'insufficient_balance', error: 'Insufficient balance (on-chain USDC) to cover transfer ($1.30). Your funds are currently held in local fiat (USD 0.99). Pass autoConvert: true' }, 400) }
+    return null
+  }
+  const r = await call({ action: 'net-withdraw', address: ME, token, chain: 'Arc', destinationAddress: ME, amountUsdc: '1.30', pin: '4829', attemptId: 'm1b2c3d4e5f60718' })
+  expect(r.code).toBe(200)
+  expect(calls.find(c => c.url.endsWith('/wallets/-777/convert'))?.body).toMatchObject({ currency: 'USD', amountMajor: 0.99 })
+  expect(calls.filter(c => c.url.endsWith('/transfers')).length).toBe(2)
+})
+
+test('the personal view of an owner-linked account leaves out business-tagged pockets', async () => {
+  const token = await activate()
+  balance = { ...balance, fiatBalances: [{ currency: 'USD', available: 1000, pending: 0, accountType: 'business', accountRail: 'global' }, { currency: 'NGN', available: 250000, pending: 0, accountType: 'personal', accountRail: 'naira_only' }] }
+  const { scopePockets } = await import('../api/_proxim-balance')
+  const kept = readFiatPockets(scopePockets(balance.fiatBalances, 'personal'))
+  expect(kept.map(p => p.currency)).toEqual(['NGN'])
+  expect(readFiatPockets(scopePockets(balance.fiatBalances, 'business')).map(p => p.currency)).toEqual(['USD'])
+  expect(token).toBeTruthy()
+})
