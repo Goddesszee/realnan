@@ -302,7 +302,7 @@ export function WelcomeScreen({ onStart, C }: { onStart: () => void; C: ReturnTy
   ]
   return (
     <div style={{ fontFamily: F }}>
-      <AgentGreeting size={96} title="Meet your Agent Wallet" body="A separate wallet your Nαn AI can use to pay for you, only up to the limit you choose." />
+      <AgentGreeting size={96} title="Meet your Agent Wallet" body="A separate wallet your AI can pay from, up to your limit." />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0 16px' }}>
         {tiles.map(({ Icon, title, body }) => (
           <div key={title} style={{ padding: '12px', borderRadius: 18, background: C.isDark ? C.surf2 : '#F5F6F8' }}>

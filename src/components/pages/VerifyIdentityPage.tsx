@@ -213,7 +213,7 @@ export function VerifyIdentityPage() {
     <>
       <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>{STEPS.map((_, i) => <div key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i <= step ? BLUE : SURF2, transition: 'background 0.25s' }} />)}</div>
       <div style={{ fontSize: 12.5, color: T3, marginBottom: 12 }}>Step {step + 1} of {STEPS.length} · {STEPS[step]}</div>
-      {rejected && <Err text="Your last identity check was not approved. Check your details and send them again." />}
+      {rejected && <Err text="Your last check was not approved. Check your details and try again." />}
       {error && <Err text={error} />}
 
       {step === 0 && (<>

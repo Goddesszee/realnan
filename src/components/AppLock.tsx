@@ -161,7 +161,7 @@ function LockScreen() {
           </button>
         )}
         {!canUnlock && (
-          <p style={{ margin: '16px 0 0', fontSize: 12.5, color: 'var(--nan-text3, #8A92A3)', lineHeight: 1.5 }}>Turn on phone unlock in Settings, App lock, to open Nαn with your fingerprint or phone lock next time.</p>
+          <p style={{ margin: '16px 0 0', fontSize: 12.5, color: 'var(--nan-text3, #8A92A3)', lineHeight: 1.5 }}>Turn on phone unlock in Settings.</p>
         )}
       </div>
     </div>

@@ -40,7 +40,7 @@ export function HeldBalanceSheet({ C, address, kind, held, destination, onDone }
   return (
     <div style={{ fontFamily: F }}>
       <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.45, marginBottom: 12 }}>
-        ${held.toFixed(2)} USDC is held on the bank side. Move it to your own {kind === 'business' ? 'business ' : ''}wallet so you hold it. Cards and payouts add only what they need, when they need it.
+        ${held.toFixed(2)} USDC held on the bank side.
       </div>
       <div style={{ display: 'flex', alignItems: 'center', height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', marginBottom: 12 }}>
         <input aria-label="Amount in USDC" className="nan-bare-input" value={amount} onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); setError('') }} inputMode="decimal"

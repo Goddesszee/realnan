@@ -97,7 +97,7 @@ export function LoginPage() {
           style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 20, padding: 0, fontFamily: F }}>
           <ArrowLeft size={14} /> Back
         </button>
-        <AuthHeading accent="wallet" sub="Connect, then sign one free message to prove the wallet is yours.">Connect your </AuthHeading>
+        <AuthHeading accent="wallet" sub="Connect, then sign one free message.">Connect your </AuthHeading>
         {walletBusy ? (
           <div style={{ textAlign: 'center', padding: '20px 0', color: TEXT2, fontSize: 14 }}>
             <Loader size={22} style={{ animation: 'nan-spin 1s linear infinite', marginBottom: 10 }} />

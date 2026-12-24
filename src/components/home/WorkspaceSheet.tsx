@@ -61,7 +61,7 @@ export function WorkspaceSheet({ C, kind, info, personalName, onSwitch, onOpenBu
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.blue }}>{count} workspace{count === 1 ? '' : 's'}</div>
             <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.2 }}>Switch workspace</div>
-            <div style={{ fontSize: 13.5, color: C.t2, marginTop: 2, lineHeight: 1.4 }}>Your personal wallet and business account stay separate.</div>
+            
           </div>
           <button onClick={onClose} aria-label="Close" className="nan-home-hit" style={{ width: 36, height: 36, minHeight: 0, padding: 0, borderRadius: 18, border: 'none', background: C.isDark ? C.surf2 : '#fff', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><X size={17} /></button>
         </div>

@@ -687,7 +687,7 @@ export function InvoicePage() {
             <FileText size={24} />
           </div>
           <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, marginTop: 6 }}>No invoices or requests yet</div>
-          <div style={{ fontSize: 13.5, color: T2, maxWidth: 300, lineHeight: 1.55 }}>Pick an option above to get started. Share the pay link and anyone can pay by card or crypto.</div>
+          <div style={{ fontSize: 13.5, color: T2, maxWidth: 300, lineHeight: 1.55 }}>Pick an option above to start.</div>
         </div>
       )}
 

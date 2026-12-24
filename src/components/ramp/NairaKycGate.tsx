@@ -38,7 +38,7 @@ export function NairaKycGate({ address, children }: { address: string; children:
           <ShieldCheck size={20} color="var(--nan-blue)" aria-hidden />
           <div style={{ fontSize: 16, fontWeight: 600, color: TEXT }}>Verify your identity first</div>
         </div>
-        <div style={{ fontSize: 13.5, lineHeight: 1.5, color: T2 }}>To send money to a bank account you need to verify your identity once with your BVN or NIN. It takes a minute, and you can send as soon as it is done.</div>
+        <div style={{ fontSize: 13.5, lineHeight: 1.5, color: T2 }}>Verify once with your BVN or NIN to send to a bank.</div>
       </Card>
       <NairaAccount address={address} onChanged={check} />
     </div>

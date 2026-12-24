@@ -149,7 +149,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
     })
     return (
       <SuccessSplash
-        title="Deposit successful" amount={`+$${fmt(arrived.usdc)} USDC`} detail="Your naira arrived and the USDC is in your wallet on Arc."
+        title="Deposit successful" amount={`+$${fmt(arrived.usdc)} USDC`} detail="Your USDC is in your wallet."
         rows={rows} secondary={{ label: 'Save receipt', onClick: saveReceipt }}
         onDone={reset} doneLabel="Done"
       />
@@ -169,7 +169,7 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
             {processing ? 'Naira received' : dead ? (order.phase === 'expired' ? 'This transfer expired' : 'This transfer failed') : `Pay ₦${fmt(order.amountNgn, 0)}`}
           </div>
           <div style={{ fontFamily: F, fontSize: 13.5, color: T2, marginTop: 4 }}>
-            {processing ? 'Sending your USDC to your wallet…' : dead ? 'If you already paid, contact support with the order number below.' : 'Send exactly this amount to the account below. The USDC arrives in your wallet on Arc.'}
+            {processing ? 'Sending your USDC…' : dead ? 'Already paid? Contact support with the order number.' : 'Send exactly this amount to the account below.'}
           </div>
         </div>
         {open && !processing && (

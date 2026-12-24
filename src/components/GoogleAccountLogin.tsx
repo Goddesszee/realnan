@@ -81,7 +81,7 @@ export function GoogleAccountLogin({ onBack, onSignedIn, hideBack }: Props) {
         style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 14, marginBottom: 20, padding: 0, fontFamily: F }}>
         <ArrowLeft size={14} /> Back
       </button>}
-      {!hideBack && <AuthHeading accent="Google" sub="Your Google email becomes your Nαn account. New here? We create it for you.">Continue with </AuthHeading>}
+      {!hideBack && <AuthHeading accent="Google" sub="Sign in or create your account with Google.">Continue with </AuthHeading>}
       {!GOOGLE_CLIENT_ID && (
         <p style={{ fontSize: 12, color: TEXT2, lineHeight: 1.5 }}>Google sign-in is not switched on yet. Set <code>VITE_GOOGLE_CLIENT_ID</code> and redeploy.</p>
       )}

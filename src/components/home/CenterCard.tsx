@@ -127,10 +127,10 @@ export function ReceiveCryptoCard({ C, address, onClose }: { C: NanTheme; addres
           <button onClick={copy} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: copied ? C.green : C.blue, color: copied ? '#fff' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             {copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Copied' : 'Copy address'}
           </button>
-          <p style={{ margin: '14px 2px 0', fontSize: 12.5, lineHeight: 1.5, color: C.t3 }}>Send only USDC or EURC on the Arc network to this address. Funds sent on another network will not arrive.</p>
+          <p style={{ margin: '14px 2px 0', fontSize: 12.5, lineHeight: 1.5, color: C.t3 }}>Send only USDC or EURC on Arc.</p>
         </>
       ) : (
-        <div style={{ fontSize: 13.5, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>Connect or create a wallet to get an address you can receive to.</div>
+        <div style={{ fontSize: 13.5, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>Connect a wallet to receive.</div>
       )}
     </CenterCard>
   )

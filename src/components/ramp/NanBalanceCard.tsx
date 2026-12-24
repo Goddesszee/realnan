@@ -33,7 +33,7 @@ export function NanBalanceCard({ balance, title = 'Nαn balance' }: { balance: R
       {pending > 0 && <div style={{ fontSize: 12.5, color: T3, marginTop: 6 }}>${fmt(pending)} more is on its way and cannot be spent yet</div>}
       {heldNgn > 0 && <div style={{ fontSize: 12.5, color: T3, marginTop: 6 }}>₦{fmt(heldNgn, 0)} is held in your naira account</div>}
       {eurc > 0 && <div style={{ fontSize: 12.5, color: T3, marginTop: 6 }}>Also holds €{fmt(eurc)} in euro coin</div>}
-      {failed && <div style={{ fontSize: 12.5, color: RED, marginTop: 6 }}>Your balance could not be read. Tap refresh to try again.</div>}
+      {failed && <div style={{ fontSize: 12.5, color: RED, marginTop: 6 }}>Balance could not be read.</div>}
     </div>
   )
 }

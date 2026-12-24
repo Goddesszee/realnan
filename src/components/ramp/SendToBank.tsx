@@ -92,7 +92,7 @@ type Source = 'balance' | 'account'
 export function SendToBank() {
   const goBack = useGoBack('cashout')
   const frame = (node: ReactNode) => <PageShell title="Send to bank" onBack={goBack} hideInnerTitle>{node}</PageShell>
-  return <AccountGate wrap={frame} setupNote="Step 1: choose a payments PIN. Step 2: verify your identity with your BVN or NIN. Then you can send to any bank.">{address => <NairaKycGate address={address}><SendFlow address={address} /></NairaKycGate>}</AccountGate>
+  return <AccountGate wrap={frame} setupNote="Choose a PIN, then verify with your BVN or NIN.">{address => <NairaKycGate address={address}><SendFlow address={address} /></NairaKycGate>}</AccountGate>
 }
 
 function SendFlow({ address }: { address: string }) {
@@ -428,7 +428,7 @@ function SendFlow({ address }: { address: string }) {
     <div>
       {stage === 'recipient' ? (
         <>
-          {!limits.configured && <Card><div style={{ fontSize: 14, color: T2, fontFamily: F }}>Bank payouts are not available right now. Please try again later.</div></Card>}
+          {!limits.configured && <Card><div style={{ fontSize: 14, color: T2, fontFamily: F }}>Bank payouts are not available right now.</div></Card>}
           <RecipientStep
             banks={banks} acct={acct} bankCode={bankCode}
             setAcct={(v, phone) => { setAcct(v); setIsPhone(!!phone); setPickedName(''); if (autoBank.current && v !== acct) { autoBank.current = false; setBankCode('') }; setMatches([]) }}
@@ -499,7 +499,7 @@ function SendFlow({ address }: { address: string }) {
             {outOfRange && <div style={{ fontSize: 13, color: RED, marginTop: 10 }}>{outOfRange}</div>}
             {!outOfRange && short && (
               <div style={{ marginTop: 10 }}>
-                <div style={{ fontSize: 13, color: RED, marginBottom: 8 }}>{fromAccount ? 'Your naira account does not hold enough for this amount.' : 'Your wallet does not hold enough USDC on Arc for this amount.'}</div>
+                <div style={{ fontSize: 13, color: RED, marginBottom: 8 }}>{fromAccount ? 'Not enough in your naira account.' : 'Not enough USDC in your wallet.'}</div>
                 {!fromAccount && <Btn ghost onClick={() => setActiveView('receive')}>Add USDC to your wallet</Btn>}
               </div>
             )}

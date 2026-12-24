@@ -110,7 +110,7 @@ export function PasskeyAccountLogin({ onBack }: Props) {
   if (secure) {
     return (
       <div style={{ fontFamily: F }}>
-        <AuthHeading accent="account" sub="Your passkey lives on this device. Confirm with Google so your account is always yours. Next, back up the wallet with a recovery phrase in Settings.">Secure your </AuthHeading>
+        <AuthHeading accent="account" sub="Confirm with Google to keep your account yours.">Secure your </AuthHeading>
         <GoogleAccountLogin hideBack onBack={() => finish(secure.address, secure.user)} onSignedIn={user => finish(secure.address, user)} />
         <div style={{ textAlign: 'center', marginTop: 12 }}>
           <button onClick={() => finish(secure.address, secure.user)} style={textLink}>Skip for now</button>
@@ -127,7 +127,7 @@ export function PasskeyAccountLogin({ onBack }: Props) {
         <ArrowLeft size={14} /> Back
       </button>
 
-      <AuthHeading accent="passkey" sub="Use Face ID, your fingerprint or Windows Hello. No password to remember or steal.">Continue with a </AuthHeading>
+      <AuthHeading accent="passkey" sub="Use Face ID or your fingerprint.">Continue with a </AuthHeading>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <button onClick={() => void signIn()} disabled={busy} style={btnPrimary(busy)}>

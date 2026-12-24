@@ -16,7 +16,7 @@ const TOOLS: Item[] = [
 
 /** Everything else is one tidy list with dividers. */
 const LIST: Item[] = [
-  { view: 'business-account', label: 'Business account', sub: 'Company balance, verification and bank accounts', Icon: Briefcase },
+  { view: 'business-account', label: 'Business account', sub: 'Company balance and bank accounts', Icon: Briefcase },
   { view: 'recurring', label: 'Recurring payments', sub: 'Pay on a schedule', Icon: CalendarSync },
   { view: 'gateway', label: 'Gateway', sub: 'Move money across networks', Icon: Layers },
 ]

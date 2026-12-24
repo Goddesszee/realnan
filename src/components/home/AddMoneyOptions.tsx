@@ -117,7 +117,7 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
               </button>
 
               <p style={{ margin: '12px 0 0', fontSize: 12, lineHeight: 1.5, color: C.t2 }}>
-                Send only USDC or EURC on the Arc network to this address. Funds sent on another network will not arrive.
+                Send only USDC or EURC on Arc.
               </p>
               {!agent && <button
                 onClick={() => onGo('receive')}
@@ -128,7 +128,7 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
               </button>}
             </>
           ) : (
-            <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>Connect or create a wallet to get an address you can receive to.</div>
+            <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>Connect a wallet to receive.</div>
           )}
         </div>
       )}

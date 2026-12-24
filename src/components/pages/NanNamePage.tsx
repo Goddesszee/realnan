@@ -599,7 +599,7 @@ export function NanNamePage() {
             <AtSign size={24} color={C.t3} />
           </div>
           <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>Set up your business wallet first</div>
-          <div style={{ fontSize: 13, color: C.t3, marginBottom: 20, lineHeight: 1.5 }}>A business name is registered to the business wallet, so it can receive payments sent to @yourbusiness. Set the wallet up on Home, then come back.</div>
+          <div style={{ fontSize: 13, color: C.t3, marginBottom: 20, lineHeight: 1.5 }}>Set up your business wallet on Home first.</div>
           <button onClick={() => setActiveView('home')} style={{ height: 46, padding: '0 24px', borderRadius: 13, background: 'var(--nan-blue)', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Go to Home</button>
         </div>
       )}

@@ -108,7 +108,7 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
           <div style={{ fontSize: 12.5, color: T2 }}>On the card · you can withdraw all of it</div>
           <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{money(card.availableUsd)}</div>
           <div style={{ fontSize: 12.5, color: T3, marginTop: 4 }}>
-            {moveOn ? `It goes straight to your ${business ? 'business ' : ''}wallet.` : business && !bizWallet ? 'It goes to your card wallet. Create your business wallet to have it paid straight into it.' : 'It goes to your card wallet.'}
+            {moveOn ? `To your ${business ? 'business ' : ''}wallet.` : 'To your card wallet.'}
           </div>
         </div>
       )}
@@ -242,7 +242,7 @@ export function CloseSheet({ address, card, onDone, onCancel }: Omit<P, 'pinMode
         <AlertTriangle size={20} color="#DC4652" style={{ flexShrink: 0, marginTop: 1 }} />
         <div style={{ fontSize: 14, lineHeight: 1.5, color: TEXT }}>
           <b>Close the card{card.last4 ? ` ending ${card.last4}` : ''}?</b>
-          <div style={{ color: T2, marginTop: 4 }}>This cannot be undone. The card stops working straight away.{card.availableUsd ? ` It still holds ${money(card.availableUsd)}. Withdraw it first from Move money.` : ''}</div>
+          <div style={{ color: T2, marginTop: 4 }}>This cannot be undone.{card.availableUsd ? ` It still holds ${money(card.availableUsd)}. Withdraw it first.` : ''}</div>
         </div>
       </div>
       <div style={{ display: 'flex', gap: 10 }}>

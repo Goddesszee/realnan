@@ -84,7 +84,7 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
         </div>
       ) : (
         <>
-          <div style={{ fontSize: 13, color: C.t2, marginBottom: 12, lineHeight: 1.45 }}>{wallet ? 'Sent from your business wallet on Arc. You approve it with your PIN.' : 'Sent from your business account in USDC on Arc. You approve it with your business PIN.'}</div>
+          <div style={{ fontSize: 13, color: C.t2, marginBottom: 12, lineHeight: 1.45 }}>{wallet ? 'From your business wallet.' : 'From your business account.'}</div>
           <label htmlFor="biz-to" style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Nαn name or wallet address</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', marginBottom: 10 }}>
             <AtSign size={18} color={C.t3} aria-hidden style={{ flexShrink: 0 }} />

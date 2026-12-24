@@ -19,7 +19,7 @@ export function AccountGate({ children, wrap, setupNote }: { children: (address:
   if (state === 'off' && offReason === 'busy') {
     return frame(<Card><div style={{ fontFamily: F, fontSize: 15, fontWeight: 600, color: TEXT }}>Could not load your account</div><div style={{ fontFamily: F, fontSize: 13, color: T3, margin: '4px 0 12px' }}>{error || 'Too many requests. Please wait a moment and try again.'}</div><Btn onClick={() => void reload()}>Try again</Btn></Card>)
   }
-  if (state === 'off') return frame(<Card><div style={{ fontFamily: F, fontSize: 15, fontWeight: 600, color: TEXT }}>Not available right now</div><div style={{ fontFamily: F, fontSize: 13, color: T3, marginTop: 4 }}>{offReason === 'no_key' ? 'The payment connection is not set up on this server.' : offReason === 'no_storage' ? 'The server storage (Redis) is not connected.' : 'Bank transfers are unavailable at the moment. Please try again later.'}</div></Card>)
+  if (state === 'off') return frame(<Card><div style={{ fontFamily: F, fontSize: 15, fontWeight: 600, color: TEXT }}>Not available right now</div><div style={{ fontFamily: F, fontSize: 13, color: T3, marginTop: 4 }}>Bank transfers are unavailable right now.</div></Card>)
   if (state === 'locked') return frame(<UnlockDevice onDone={reload} />)
   if (state === 'setup') {
     return frame(

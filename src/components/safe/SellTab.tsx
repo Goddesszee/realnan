@@ -197,7 +197,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
           {loading && incoming.length === 0 && !error && <SkeletonCards C={C} />}
           {!loading && !error && incoming.length === 0 && (
             <div style={cardBox(C)}>
-              <EmptyState C={C} icon={<Inbox size={24} />} title="No orders yet" body="When a buyer pays through your link, the order shows up here and you get an alert." />
+              <EmptyState C={C} icon={<Inbox size={24} />} title="No orders yet" body="Orders show up here." />
             </div>
           )}
           {incoming.map(o => <OrderCard key={o.id.toString()} C={C} id={o.id} me={address} initial={o} onChanged={reload} />)}

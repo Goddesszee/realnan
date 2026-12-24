@@ -106,7 +106,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
 
   const NETWORKS = [
     { id: 'Solana', note: 'Native USDC on Solana', color: '#14F195' },
-    { id: 'Arc', note: 'Native USDC on Arc, added to your Nαn balance', color: '#0B4FE0', isNew: true },
+    { id: 'Arc', note: 'Native USDC on Arc', color: '#0B4FE0', isNew: true },
     ...EVM_DEPOSIT_CHAINS.map(c => ({ id: c, note: `Native USDC on ${c}`, color: '#627EEA', isNew: false })),
   ]
   const disc = (name: string, color: string) => (
@@ -131,12 +131,12 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
           <ChevronRight size={16} color={T3} />
         </button>
 
-        {!depositNet && <div style={{ fontSize: 14, color: T2, textAlign: 'center', padding: '8px 0' }}>Choose the network you are sending USDC on to get your deposit address.</div>}
+        {!depositNet && <div style={{ fontSize: 14, color: T2, textAlign: 'center', padding: '8px 0' }}>Choose a network.</div>}
 
         {gate}
         {needsProxim && !gate && loadError && <Err text={loadError} />}
         {needsProxim && !gate && info === null && <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}><Loader2 size={20} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
-        {depositNet && !gate && (isArc || info !== null) && !depositAddr && <Card><div style={{ fontSize: 14, color: T2 }}>We could not get a deposit address for this network yet. Please try again shortly.</div></Card>}
+        {depositNet && !gate && (isArc || info !== null) && !depositAddr && <Card><div style={{ fontSize: 14, color: T2 }}>No deposit address yet. Try again.</div></Card>}
 
         {depositNet && !gate && depositAddr && (
           <Card>
@@ -158,7 +158,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
         {depositNet && (
           <div role="note" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, lineHeight: 1.5, color: T3 }}>
             <TriangleAlert size={15} color="#F59E0B" style={{ flexShrink: 0, marginTop: 1 }} />
-            <span>Only send USDC over the selected network. Unsupported transfers cannot be recovered.</span>
+            <span>Only send USDC on this network.</span>
           </div>
         )}
         {error && <Err text={error} />}
@@ -219,7 +219,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
             {error && <Err text={error} />}
             <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || short || !/^\d{4,6}$/.test(pin)}>{busy ? 'Sending…' : `Withdraw to ${chain}`}</Btn>
           </Card>
-          <p style={{ fontSize: 12.5, color: T3, lineHeight: 1.5 }}>Double-check the address and network. A withdrawal to the wrong address cannot be reversed.</p>
+          <p style={{ fontSize: 12.5, color: T3, lineHeight: 1.5 }}>Check the address. This cannot be undone.</p>
         </>
       )}
 

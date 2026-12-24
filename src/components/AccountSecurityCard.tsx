@@ -96,7 +96,7 @@ export function AccountSecurityCard() {
         <div style={row}>
           <div>
             <div style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>Back up your passkey wallet</div>
-            <div style={{ fontSize: 12, color: T2, marginTop: 2 }}>Without a recovery phrase, a lost passkey means a lost wallet. Google only recovers your account, not the money.</div>
+            <div style={{ fontSize: 12, color: T2, marginTop: 2 }}>Without a recovery phrase, a lost passkey means a lost wallet.</div>
           </div>
           <button style={link} onClick={() => void backUp()} disabled={busy}>{busy ? 'Setting up…' : 'Back up'}</button>
         </div>
@@ -105,7 +105,7 @@ export function AccountSecurityCard() {
         <div style={{ padding: 16, borderBottom: `1px solid ${BDR}`, fontFamily: F }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Your recovery phrase</div>
           <div style={{ fontSize: 15, lineHeight: 1.8, color: TEXT, background: 'var(--nan-surface2)', border: `1px solid ${BDR}`, borderRadius: 12, padding: 12, wordSpacing: 4 }}>{phrase}</div>
-          <div style={{ fontSize: 12, color: 'var(--nan-red)', marginTop: 8, lineHeight: 1.5 }}>Write it down or save it in a password manager now. It is shown once and Nαn cannot show it again. Anyone with it can take over this wallet.</div>
+          <div style={{ fontSize: 12, color: 'var(--nan-red)', marginTop: 8, lineHeight: 1.5 }}>Write it down now. It is shown once. Anyone with it can take your wallet.</div>
           <button style={{ ...link, marginTop: 10 }} onClick={savedPhrase}>I have saved it</button>
         </div>
       )}

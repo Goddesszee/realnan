@@ -143,10 +143,10 @@ export function RecipientStep(p: Props) {
         </button>
 
         {!bank && p.detectState === 'busy' && <div style={{ minHeight: 24, marginBottom: 10, fontSize: 14, color: T3, display: 'flex', alignItems: 'center', gap: 6 }}><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> {shownPhone ? 'Finding accounts linked to this number…' : 'Finding the bank…'}</div>}
-        {!bank && p.detectState === 'none' && <div style={{ marginBottom: 10, fontSize: 13.5, color: T2 }}>{shownPhone ? 'No account is linked to this phone number at the banks we checked. Enter the account number, or select the bank above.' : 'We could not find the bank for this number. Select it above.'}</div>}
+        {!bank && p.detectState === 'none' && <div style={{ marginBottom: 10, fontSize: 13.5, color: T2 }}>{shownPhone ? 'No account found for this phone number.' : 'Bank not found. Select it above.'}</div>}
         {!bank && p.detectState === 'many' && (
           <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 13, color: T2, marginBottom: 6 }}>{shownPhone ? 'Accounts linked to this phone number. Choose the right one.' : 'This number matches more than one bank. Choose the right one.'}</div>
+            <div style={{ fontSize: 13, color: T2, marginBottom: 6 }}>{shownPhone ? 'Choose the account.' : 'Choose the bank.'}</div>
             {p.matches.map(m => (
               <button key={m.bank.code} onClick={() => p.onPickMatch(m)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 12px', marginBottom: 6, borderRadius: 14, border: `1px solid ${BDR}`, background: SURF2, fontFamily: F, cursor: 'pointer' }}>
                 <BankLogo name={m.bank.name} src={logoOf(m.bank)} size={34} />
@@ -189,7 +189,7 @@ export function RecipientStep(p: Props) {
           )}
           <button onClick={() => { setSearching(s => !s); setFind('') }} aria-label={searching ? 'Close search' : 'Search recents'} style={{ border: 'none', background: 'none', color: BLUE, display: 'flex', padding: 8, marginTop: searching ? 0 : -8, cursor: 'pointer', flexShrink: 0 }}>{searching ? <X size={20} /> : <Search size={20} />}</button>
         </div>
-        {shown.length === 0 && <div style={{ padding: '6px 0 10px', fontSize: 14, color: T3 }}>{p.recents.length === 0 ? 'People you send money to will show up here. All past transfers are under History, top right.' : 'Nobody matches that search.'}</div>}
+        {shown.length === 0 && <div style={{ padding: '6px 0 10px', fontSize: 14, color: T3 }}>{p.recents.length === 0 ? 'People you send money to will show up here.' : 'Nobody matches that search.'}</div>}
         {shown.map((r, i) => (
           <button key={`${r.bankCode}-${r.account}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, cursor: 'pointer' }}>
             <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={38} />

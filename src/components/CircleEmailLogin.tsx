@@ -373,11 +373,9 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
           </h2>
           <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
             {mode === 'business' ? (
-              <>Your business wallet holds your business USDC and EURC. You hold the keys: enter an email, then choose a PIN in the next step.<br />
-              Use an email you can always open. It must be different from the email of any other Nαn wallet.</>
+              <>Enter an email, then choose a PIN. Use an email no other Nαn wallet uses.</>
             ) : (
-              <>New here? We'll create your wallet automatically.<br />
-              Already have an account? You'll pick up right where you left off.</>
+              <>Enter your email to sign in or create your wallet.</>
             )}
           </p>
 

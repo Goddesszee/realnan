@@ -53,7 +53,7 @@ export function PurchasesTab({ C, address, version, orders, loading, error, relo
       {loading && empty && !error && <SkeletonCards C={C} />}
       {!loading && !error && empty && (
         <div style={cardBox(C)}>
-          <EmptyState C={C} icon={<ShoppingBag size={24} />} title="No protected purchases yet" body="When you pay a seller through a protected link, the order shows up here until you confirm it." />
+          <EmptyState C={C} icon={<ShoppingBag size={24} />} title="No protected purchases yet" body="Orders show up here." />
         </div>
       )}
       {!empty && <h2 style={{ margin: '20px 4px 12px', fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>Your purchases</h2>}

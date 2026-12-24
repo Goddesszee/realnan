@@ -56,9 +56,6 @@ export function WalletFunding({ C, address, wallet, proxArc, walletUsdc, bankSid
 
   return (
     <div style={{ fontFamily: F }}>
-      <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.45, marginBottom: 12 }}>
-        Your wallet holds USDC and EURC. Cards, bank payouts and bank accounts run on the bank side, so move USDC across before you use them.
-      </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>{chip('toBank', 'Wallet to bank side')}{chip('toWallet', 'Bank side to wallet')}</div>
       <div style={{ fontSize: 12.5, color: C.t3, marginBottom: 8 }}>Available: {max.toFixed(2)} USDC</div>
       <div style={{ display: 'flex', alignItems: 'center', height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', marginBottom: 12 }}>

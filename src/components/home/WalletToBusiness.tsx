@@ -69,7 +69,7 @@ export function WalletToBusiness({ C, address, available, onDone }: Props) {
   }
 
   if (dest === undefined) return <div style={{ fontFamily: F, fontSize: 13, color: C.t3 }}>Looking up your business account…</div>
-  if (dest === null) return <div style={{ fontFamily: F, fontSize: 13, color: C.t2, lineHeight: 1.45 }}>Open your business account first (Profile, then Switch to Business). Then you can move money into it from here.</div>
+  if (dest === null) return <div style={{ fontFamily: F, fontSize: 13, color: C.t2, lineHeight: 1.45 }}>Open your business account first.</div>
 
   return (
     <div style={{ fontFamily: F }}>

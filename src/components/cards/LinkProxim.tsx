@@ -27,7 +27,7 @@ export function LinkProxim({ address, onChanged }: { address: string; onChanged?
     finish(r.currencies ?? [], !!r.naira)
   })
 
-  if (done) return <div style={{ fontFamily: F, fontSize: 13.5, color: T2, padding: '4px 2px 8px' }}>Linked. Your account numbers are now in your Accounts list.</div>
+  if (done) return <div style={{ fontFamily: F, fontSize: 13.5, color: T2, padding: '4px 2px 8px' }}>Linked.</div>
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} style={{ width: '100%', border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 14, fontWeight: 600, padding: '10px 0 4px', cursor: 'pointer' }}>

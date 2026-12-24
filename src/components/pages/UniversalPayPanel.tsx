@@ -214,7 +214,7 @@ function pickRoute(balances: TokenBalance[], amountUsdc: number): Route | null {
       tokenIn: arcUsdc,
       estimatedOut: amountUsdc,
       label: 'Direct · Arc',
-      description: 'Instant ERC-20 transfer on Arc. No bridge or swap fees.',
+      description: 'Instant transfer on Arc.',
       steps: ['Approve in wallet', 'Transfer USDC → recipient'],
     }
   }
@@ -229,7 +229,7 @@ function pickRoute(balances: TokenBalance[], amountUsdc: number): Route | null {
       tokenIn: otherUsdc,
       estimatedOut: amountUsdc, // 1:1, CCTP keeps full amount
       label: `Bridge · ${otherUsdc.chainName} → Arc`,
-      description: `Circle CCTP burns USDC on ${otherUsdc.chainName} and mints USDC on Arc. ~8-20 seconds.`,
+      description: `Bridge USDC from ${otherUsdc.chainName}. About 20 seconds.`,
       steps: ['Approve USDC', 'Burn on source chain', 'Circle attestation (~8s)', 'Mint USDC on Arc'],
     }
   }
@@ -251,7 +251,7 @@ function pickRoute(balances: TokenBalance[], amountUsdc: number): Route | null {
       tokenIn: best,
       estimatedOut: null, // fetched during estimate
       label: `Swap · ${best.symbol} on ${best.chainName} → USDC on Arc`,
-      description: `Routes ${best.symbol} through LiFi DEX aggregator. You confirm the exact output before sending.`,
+      description: `Swap ${best.symbol} to USDC. You confirm before sending.`,
       steps: ['Quote from LiFi', 'Approve token', 'Swap + bridge to Arc'],
     }
   }

@@ -177,7 +177,7 @@ export function SendAbroadPage() {
       <div style={{ fontFamily: F, color: TEXT }}>
         <Card>
           <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>Verify your identity first</div>
-          <div style={{ fontSize: 13.5, lineHeight: 1.5, color: T2, marginBottom: 14 }}>To send money abroad you need to verify your identity once. If you already submitted it, we will open sending as soon as it is approved.</div>
+          <div style={{ fontSize: 13.5, lineHeight: 1.5, color: T2, marginBottom: 14 }}>Verify once to send money abroad.</div>
           <Btn onClick={() => setVerifyOpen(true)}>Verify now</Btn>
         </Card>
         {verifySheet}

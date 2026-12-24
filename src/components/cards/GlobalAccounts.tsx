@@ -115,7 +115,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
           <div style={{ fontSize: 14, color: T2, marginBottom: uploadable.length ? 12 : 0 }}>We are checking your details.{missing.length > 0 ? ` Still needed: ${missing.join(', ').replace(/_/g, ' ')}.` : ''}</div>
           {uploadable.map(m => (
             <div key={m.key} style={{ marginBottom: 10 }}>
-              <label style={{ display: 'block', fontSize: 12, color: T3, marginBottom: 4 }}>{m.key === 'proof_of_address' ? 'Proof of address (utility bill or bank statement, JPG, PNG, PDF or Word, under 3 MB)' : m.key === 'certificate_of_incorporation' ? 'Certificate of incorporation (JPG, PNG, PDF or Word, under 3 MB)' : 'Photo of your ID (JPG, PNG, PDF or Word, under 3 MB)'}</label>
+              <label style={{ display: 'block', fontSize: 12, color: T3, marginBottom: 4 }}>{m.key === 'proof_of_address' ? 'Proof of address' : m.key === 'certificate_of_incorporation' ? 'Certificate of incorporation' : 'Photo of your ID'}</label>
               <input type="file" accept={DOC_ACCEPT} onChange={e => setExtra(p => ({ ...p, [m.key]: e.target.files?.[0] }))} aria-label={m.name} style={{ ...field, padding: 10 }} />
               <Btn onClick={() => void sendDoc(m.key)} disabled={busy || !extra[m.key]}>{busy ? 'Sending…' : 'Upload'}</Btn>
             </div>

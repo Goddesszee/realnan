@@ -155,7 +155,7 @@ export function ProfilePage() {
     { key: 'currency', icon: <Wallet />, label: 'Show balance in', sub: ccy.code === 'USD' ? 'US dollars only' : `${currencyFlag(ccy.code)} ${ccy.code}`, onClick: () => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode) },
     { key: 'language', icon: <Globe />, label: 'Language', sub: currentLanguageLabel(), onClick: openLanguagePicker },
     { key: 'name', icon: <AtSign />, label: biz ? 'Business Nαn name' : 'Nαn name', sub: biz ? (bizHandle ? bizHandle.replace(/^@/, '') : 'Get a pay link for your business') : nanHandle ? nanHandle.replace(/^@/, '') : 'Get your own pay link', onClick: () => setActiveView('nan-name') },
-    ...(biz ? [{ key: 'businessacct', icon: <Briefcase />, label: 'Business account', sub: 'Company details, verification and bank accounts', onClick: () => setActiveView('business-account') } as RowOpts] : []),
+    ...(biz ? [{ key: 'businessacct', icon: <Briefcase />, label: 'Business account', sub: 'Company details and bank accounts', onClick: () => setActiveView('business-account') } as RowOpts] : []),
     ...(identity !== 'loading' && !biz ? [{ key: 'verify', icon: identity === 'verified' ? <BadgeCheck /> : <ShieldAlert />, label: 'Identity verification', sub: identityLine, onClick: () => setActiveView('verify') } as RowOpts] : []),
     { key: 'statements', icon: <FileDown />, label: 'Statements', onClick: () => setActiveView('exports') },
     { key: 'pin', icon: <Shield />, label: biz ? 'Business PIN' : pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN', onClick: openPin },
@@ -256,7 +256,7 @@ export function ProfilePage() {
         <Sheet title={pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN'} onClose={() => setPinOpen(false)} zIndex={1100}>
           {pinErr ? <div style={{ fontSize: 14, color: C.t2 }}>{pinErr}</div>
             : !pinInfo ? <div style={{ fontSize: 14, color: C.t2 }}>Loading…</div>
-            : pinInfo.owner ? <div style={{ fontSize: 14, color: C.t2 }}>This wallet is paid from your business account, so it uses the 4-digit PIN you set there. To change it, open your business account app and go to Profile.</div>
+            : pinInfo.owner ? <div style={{ fontSize: 14, color: C.t2 }}>This PIN is set in your business account app.</div>
             : payAddr ? <ChangePinSheet address={payAddr} hasPin={pinInfo.hasPin} onDone={() => { setPinInfo({ hasPin: true, owner: false }); setPinOpen(false) }} /> : null}
         </Sheet>
       )}

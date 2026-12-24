@@ -390,14 +390,14 @@ export function BatchPayrollPage() {
 
           {business && bizWallet && remainingRows.length > 0 && (
             <div style={{ ...card, padding: '14px 16px', marginBottom: 14 }}>
-              <div style={{ fontSize: 13, color: T2, lineHeight: 1.45 }}>Paid from your business wallet in USDC on Arc. Circle asks for your PIN for each payment.</div>
+              <div style={{ fontSize: 13, color: T2, lineHeight: 1.45 }}>From your business wallet. Your PIN is asked each time.</div>
             </div>
           )}
 
           {/* Business: paid from the business account, approved with its PIN */}
           {business && !bizWallet && remainingRows.length > 0 && (
             <div style={{ ...card, padding: '14px 16px', marginBottom: 14 }}>
-              <div style={{ fontSize: 13, color: T2, marginBottom: 10, lineHeight: 1.45 }}>Paid from your business account in USDC on Arc. The smallest payment is 0.50 USDC.</div>
+              <div style={{ fontSize: 13, color: T2, marginBottom: 10, lineHeight: 1.45 }}>From your business account. Minimum 0.50 USDC.</div>
               <PinInput value={pin} onChange={setPin} label="Business account PIN" />
             </div>
           )}

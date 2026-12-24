@@ -671,7 +671,6 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
               <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 10, padding: '10px 12px', marginBottom: 12, fontSize: 12, color: c.t2, lineHeight: 1.6 }}>
                 <div>Amount: <b style={{ color: c.text }}>{d.amountUsdc?.toFixed(2)} USDC</b></div>
                 <div style={{ wordBreak: 'break-all' }}>Will be minted to: <b style={{ color: c.text, fontFamily: 'var(--nan-mono)' }}>{d.mintRecipient}</b></div>
-                <div style={{ color: c.t3, marginTop: 4 }}>Whichever wallet sends this transaction only pays the gas. The USDC always goes to the address above.</div>
                 {restricted && (
                   <div style={{ color: '#EF4444', marginTop: 6, fontWeight: 600 }}>
                     Only {d.destinationCaller!.slice(0, 8)}…{d.destinationCaller!.slice(-6)} can complete this transfer. Connect that wallet.

@@ -27,7 +27,7 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
-  if (!arc) return <div style={{ fontSize: 14, color: T2 }}>Your funding address is not ready yet. Close this and try again in a moment.</div>
+  if (!arc) return <div style={{ fontSize: 14, color: T2 }}>Funding address not ready. Try again.</div>
   const go = async () => {
     setBusy(true); setError('')
     try {
@@ -47,7 +47,7 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
   }
   return (
     <div>
-      <div style={{ fontSize: 14, color: T2, lineHeight: 1.5, marginBottom: 14 }}>This is the first step to getting a card. The money comes from your {business ? 'business' : ''} wallet and sits in your card wallet, ready to pay for your card.</div>
+      
       {error && <Err text={error} />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 10 }}>
         {[5, 10, 20, 50].map(v => (
@@ -121,7 +121,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   if (made) {
     return (
       <SuccessSplash
-        title={made.single ? 'Single-use card created' : 'Card created'} amount={money(made.loaded)} detail="Your card is ready. Open its details to pay online or in a shop."
+        title={made.single ? 'Single-use card created' : 'Card created'} amount={money(made.loaded)} detail="Your card is ready."
         rows={[...(made.name ? [['Name', made.name] as [string, string]] : []), ...(made.last4 ? [['Card', `•••• ${made.last4}`] as [string, string]] : []), ['Loaded', money(made.loaded)]]}
         secondary={{ label: 'View card details', onClick: () => onDone({ cardId: made.cardId, showDetails: true }) }}
         onDone={() => onDone({ cardId: made.cardId })} doneLabel="Done"

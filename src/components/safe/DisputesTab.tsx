@@ -110,7 +110,7 @@ export function DisputesTab({ C, address, isOwner, orders, loading, error, reloa
 
       {!loading && !error && mine.length === 0 && toRule.length === 0 && (
         <div style={cardBox(C)}>
-          <EmptyState C={C} icon={<ShieldCheck size={24} />} title="No disputes" body="You have no open disputes in your latest orders. If you report a problem on a purchase, it shows up here." />
+          <EmptyState C={C} icon={<ShieldCheck size={24} />} title="No disputes" body="No open disputes." />
         </div>
       )}
 

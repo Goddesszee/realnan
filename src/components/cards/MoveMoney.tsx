@@ -36,7 +36,7 @@ export function MoveMoney({ address, kind, onDone, available }: { address: strin
   }
   return (
     <div style={{ fontFamily: F }}>
-      <div style={{ fontSize: 14, color: T2, marginBottom: 12 }}>From your <b style={{ color: TEXT }}>{kind}</b> account to your <b style={{ color: TEXT }}>{to}</b> account, in dollars. It arrives within a minute.</div>
+      <div style={{ fontSize: 14, color: T2, marginBottom: 12 }}>From your <b style={{ color: TEXT }}>{kind}</b> account to your <b style={{ color: TEXT }}>{to}</b> account,.</div>
       <div style={{ ...label, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>Amount (USD)</span>
         {available !== undefined && available >= 0.5 && (

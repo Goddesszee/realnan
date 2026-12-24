@@ -130,7 +130,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
   const loading = cards === null
   const isFrozen = frozen(card)
-  const fundSub = 'Money here pays for new cards and top-ups. It is not what you can spend on a card. Add money first, then top up or create a card.'
+  const fundSub = 'Add money first, then top up or create a card.'
 
   // Not verified yet: show the card and ask the person to verify to activate it. Anyone who already holds a card has passed the check.
   const unverified = !business && (identity === 'none' || identity === 'pending') && cards !== null && cards.length === 0
@@ -144,7 +144,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         <div style={{ maxWidth: 280, margin: '0 auto 18px' }}><CardVisual muted holder={holderOf()} /></div>
         {error && <Err text={error} />}
         <div style={{ fontSize: 17, fontWeight: 600, color: TEXT, marginBottom: 4 }}>Verify your identity to activate your card</div>
-        <div style={{ fontSize: 14, color: T2, lineHeight: 1.5, marginBottom: 14 }}>Your card is ready as soon as you verify. It takes a few minutes, and you only do it once.</div>
+        <div style={{ fontSize: 14, color: T2, lineHeight: 1.5, marginBottom: 14 }}>Verify once to activate your card.</div>
         <GlobalAccounts address={address} onChanged={() => { checkIdentity(); void load() }} />
       </div>
     )
