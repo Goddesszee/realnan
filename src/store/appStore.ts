@@ -1,3 +1,4 @@
+import { workspaceNow } from '../lib/workspace-now'
 import { create } from 'zustand'
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
 import type { A2APaymentRecord, A2ATask } from '../lib/agent-network'
@@ -260,7 +261,13 @@ export interface AppNotification {
   createdAt: string
   ticketId?: string
   invoiceId?: string
+  /** Which workspace it belongs to. Support replies carry none and show in both. */
+  workspace?: 'personal' | 'business'
 }
+
+/** The notifications of one workspace. A local one made before workspaces existed is personal; a server one with no workspace (support) is shown in both. */
+export const visibleNotifications = (list: AppNotification[], kind: 'personal' | 'business'): AppNotification[] =>
+  list.filter(n => n.workspace ? n.workspace === kind : (n.id.startsWith('local-') ? kind === 'personal' : true))
 
 export interface AgentWalletState {
   provisioned: boolean
@@ -425,7 +432,7 @@ export interface AppState {
   setNotifications: (n: AppNotification[]) => void
   addLocalNotification: (n: Omit<AppNotification, 'id' | 'userEmail' | 'read' | 'createdAt'>) => void
   markNotificationRead: (id: string) => void
-  markAllNotificationsRead: () => void
+  markAllNotificationsRead: (kind?: 'personal' | 'business') => void
   fetchNotifications: () => Promise<void>
 
   favorites: FavoriteItem[]
@@ -560,6 +567,7 @@ export const useAppStore = create<AppState>()(
             const ok = item.status !== 'failed'
             get().addLocalNotification({
               type: 'payment',
+              workspace: 'personal', // the wallet's own activity: never shown in business
               title: ok ? (item.type === 'sent' ? 'Payment sent' : `USDC ${v}`) : 'Transaction failed',
               body: ok
                 ? `Amount: ${amt.toFixed(2)} USDC${item.counterparty ? `\n${item.type === 'sent' ? 'To' : 'With'}: ${item.counterparty}` : ''}${item.description ? `\nDetails: ${item.description}` : ''}`
@@ -664,6 +672,7 @@ export const useAppStore = create<AppState>()(
           const auth = s.auth
           const notification: AppNotification = {
             ...n,
+            workspace: n.workspace ?? workspaceNow(),
             id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             userEmail: auth?.email ?? '',
             read: false,
@@ -685,9 +694,11 @@ export const useAppStore = create<AppState>()(
           }
           return { notifications, unreadCount: notifications.filter(n => !n.read).length }
         }),
-      markAllNotificationsRead: () =>
+      markAllNotificationsRead: (kind) =>
         set((s) => {
-          const notifications = s.notifications.map(n => ({ ...n, read: true }))
+          // With a workspace given, only that workspace's notifications are marked.
+          const shown = new Set(kind ? visibleNotifications(s.notifications, kind).map(n => n.id) : s.notifications.map(n => n.id))
+          const notifications = s.notifications.map(n => shown.has(n.id) ? { ...n, read: true } : n)
           const auth = s.auth
           if (auth?.sessionToken) {
             fetch('/api/notifications/read', {
@@ -696,7 +707,7 @@ export const useAppStore = create<AppState>()(
               body: JSON.stringify({ all: true }),
             }).catch(() => {})
           }
-          return { notifications, unreadCount: 0 }
+          return { notifications, unreadCount: notifications.filter(n => !n.read).length }
         }),
       fetchNotifications: async () => {
         const auth = get().auth

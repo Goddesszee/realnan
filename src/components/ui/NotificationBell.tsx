@@ -1,3 +1,4 @@
+import { useVisibleNotifications } from '../../hooks/useVisibleNotifications'
 import { useEffect } from 'react'
 import { Bell } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
@@ -12,7 +13,9 @@ interface Props {
 }
 
 export function NotificationBell({ color, size = 18, plain, badgeColor }: Props) {
-  const { unreadCount, fetchNotifications, setActiveView, auth } = useAppStore()
+  const { fetchNotifications, setActiveView, auth } = useAppStore()
+  // Only the open workspace's unread count: business and personal keep their own notifications.
+  const { unread: unreadCount } = useVisibleNotifications()
 
   // Poll for new notifications every 30 seconds while logged in
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { cleanMessage } from './clean-error'
+import { setWorkspaceNow } from './workspace-now'
 /** Client for the Proxim customer features: wallet, naira account, global accounts, virtual USD cards (server: api/_proxim-customer.ts). */
 
 export class CustomerError extends Error {
@@ -46,10 +47,12 @@ export const getKind = (address: string): AccountKind => {
   let saved: AccountKind = 'personal'
   try { if (localStorage.getItem(kindStoreKey(address)) === 'business') saved = 'business' } catch { /* private mode: personal */ }
   openKind.set(key, saved)
+  setWorkspaceNow(saved)
   return saved
 }
 export const setKind = (address: string, kind: AccountKind) => {
   openKind.set(address.toLowerCase(), kind)
+  setWorkspaceNow(kind)
   try { if (kind === 'business') localStorage.setItem(kindStoreKey(address), 'business'); else localStorage.removeItem(kindStoreKey(address)) } catch { /* private mode: kept in memory only */ }
   kindListeners.forEach(l => l())
 }

@@ -59,3 +59,16 @@ test('another person signing in on the same page never gets the first person\'s 
   expect((await getBizCreds()).userToken).toBe('ut2')
   expect(asked).toBe(2)
 })
+
+test('business and personal keep their own notifications; support replies show in both', async () => {
+  const { visibleNotifications } = await import('../src/store/appStore')
+  const n = (id: string, extra: Record<string, unknown> = {}) => ({ id, userEmail: '', type: 'system', title: id, body: '', read: false, createdAt: '2026-12-24T00:00:00Z', ...extra }) as never
+  const list = [
+    n('local-a', { workspace: 'business' }),         // made in business
+    n('local-b', { workspace: 'personal' }),         // made in personal
+    n('local-c'),                                    // an older local one: personal
+    n('srv-support', { type: 'support_reply' }),     // from the server, for the person
+  ]
+  expect(visibleNotifications(list, 'business').map(x => x.id)).toEqual(['local-a', 'srv-support'])
+  expect(visibleNotifications(list, 'personal').map(x => x.id)).toEqual(['local-b', 'local-c', 'srv-support'])
+})

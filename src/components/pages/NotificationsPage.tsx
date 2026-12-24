@@ -1,3 +1,4 @@
+import { useVisibleNotifications } from '../../hooks/useVisibleNotifications'
 import { useEffect, useState } from 'react'
 import { Bell, CheckCheck, ChevronRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
@@ -31,7 +32,9 @@ function NanAppIcon({ size = 44 }: { size?: number }) {
 }
 
 export function NotificationsPage() {
-  const { notifications, unreadCount, fetchNotifications, markNotificationRead, markAllNotificationsRead, setActiveView } = useAppStore()
+  const { fetchNotifications, markNotificationRead, markAllNotificationsRead, setActiveView } = useAppStore()
+  // The open workspace's notifications only.
+  const { kind, items: notifications, unread: unreadCount } = useVisibleNotifications()
 
   useEffect(() => {
     void fetchNotifications()
@@ -73,7 +76,7 @@ export function NotificationsPage() {
         </div>
         {unreadCount > 0 && (
           <button
-            onClick={markAllNotificationsRead}
+            onClick={() => markAllNotificationsRead(kind)}
             style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 13px', borderRadius: 9, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text2)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}
           >
             <CheckCheck size={13} />

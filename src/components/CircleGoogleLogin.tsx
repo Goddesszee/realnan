@@ -52,11 +52,13 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
   const sdkRef     = useRef<W3SSdk | null>(null)
   const googleCbRef = useRef<never>()
   const loginRes   = useRef<LoginResult | null>(null)
-  const startRef   = useRef<() => Promise<void>>()
+  const startRef   = useRef<(quiet?: boolean) => Promise<void>>()
   // Callbacks and the one-time start live in refs so the login effect below runs once. Before, it re-ran on every
   // render of the sign-in page, which could start two Google logins with two device tokens, and Circle then rejects the token.
   const onSuccessRef = useRef(onSuccess)
   const startedRef  = useRef(false)
+  // True when this page load is the return from a quiet (no prompt) try. If Google could not answer quietly, the loud one runs next, once.
+  const quietTryRef = useRef(tripGet('nan_g_silent') === '1')
   const watchRef    = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => { onSuccessRef.current = onSuccess }, [onSuccess])
 
@@ -97,6 +99,13 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
     const storedDKey   = tripGet('nan_g_deviceEncryptionKey')
 
     const onLoginComplete = (err: unknown, result: unknown) => {
+      if (err && quietTryRef.current) {
+        // Google needs the person to choose the account or approve the app: ask the normal way, automatically, one time.
+        quietTryRef.current = false
+        tripSet('nan_g_silent', '0')
+        void startRef.current?.(false)
+        return
+      }
       if (err) {
         // Circle says why (wrong Google Client ID in Circle Console, unregistered redirect, expired login). Show it.
         const e = err as { code?: number | string; message?: string }
@@ -196,14 +205,16 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       .then(id => {
         tripSet('nan_g_deviceId', id)
         // Coming straight from the Google account sign-in: carry on to the wallet step without another tap.
-        if (autoStart && !startedRef.current && !tripGet('nan_g_deviceToken') && !autoStartUsed()) { startedRef.current = true; markAutoStart(); void startRef.current?.() }
+        if (autoStart && !startedRef.current && !tripGet('nan_g_deviceToken') && !autoStartUsed()) { startedRef.current = true; markAutoStart(); void startRef.current?.(true) }
       })
       .catch(() => setError('Could not initialise Circle SDK'))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishAuth])
 
   // ── start Google login ──────────────────────────────────────────────────────
-  const startGoogleLogin = async () => {
+  // `quiet` asks Google without a prompt: the person has just signed in to Google on this very page, so it can usually answer by itself and
+  // the whole thing is one tap. If it cannot, onLoginComplete runs the normal prompt once.
+  const startGoogleLogin = async (quiet = false) => {
     setLoading(true); setError('')
     try {
       const deviceId = tripGet('nan_g_deviceId')
@@ -232,11 +243,12 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
             redirectUri: window.location.origin,
             // Circle's guide uses true. With false the SDK asks Google for prompt=none, which Google answers with an error
             // (and the SDK reports it as code 155140) whenever the person has not already approved this app silently.
-            selectAccountPrompt: true,
+            selectAccountPrompt: !quiet,
           },
         },
       }, googleCbRef.current)
 
+      tripSet('nan_g_silent', quiet ? '1' : '0')
       setStep('waiting')
       void sdkRef.current?.performLogin(SocialLoginProvider.GOOGLE)
     } catch (e) {
@@ -274,7 +286,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
               <code>CIRCLE_USER_CONTROLLED_API_KEY</code> in Vercel to activate Google login.
             </p>
           )}
-          <button onClick={() => void startGoogleLogin()} disabled={loading}
+          <button onClick={() => void startGoogleLogin(false)} disabled={loading}
             style={btnS(BLUE, '#fff')}>
             {loading
               ? <Loader size={16} style={{ animation: 'nan-spin 1s linear infinite' }} />

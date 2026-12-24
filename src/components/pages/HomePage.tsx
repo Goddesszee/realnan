@@ -478,12 +478,10 @@ export function HomePage() {
 
       {workspaceOpen && (
         <WorkspaceSheet
-          C={C} address={proxAddress} kind={ws.kind} info={ws.info} personalName={name}
+          C={C} kind={ws.kind} info={ws.info} personalName={name}
           onSwitch={ws.switchTo}
           onOpenBusiness={() => { setWorkspaceOpen(false); setActiveView('business-account') }}
-          onProfile={() => { setWorkspaceOpen(false); setActiveView('profile') }}
           onClose={() => setWorkspaceOpen(false)}
-          onMoved={() => { prox.reload(); void ws.refresh() }}
         />
       )}
 

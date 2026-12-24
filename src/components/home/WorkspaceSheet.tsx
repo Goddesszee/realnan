@@ -1,15 +1,13 @@
 /** Switch Workspace: one sheet to move the whole app between the personal wallet and the business account. */
 import { useState, type ElementType } from 'react'
-import { ArrowLeftRight, Briefcase, ChevronRight, Settings, User, X } from 'lucide-react'
+import { Briefcase, User, X } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { AccountKind } from '../../lib/proxim-customer'
 import type { WorkspaceInfo } from '../../hooks/useWorkspace'
-import { MoveMoney } from '../cards/MoveMoney'
 import { F } from './shared'
 
 interface Props {
   C: NanTheme
-  address: string
   /** The workspace that is open now. */
   kind: AccountKind
   info: WorkspaceInfo
@@ -18,10 +16,7 @@ interface Props {
   onSwitch: (k: AccountKind) => void
   /** The business account is not opened yet: go and open it. */
   onOpenBusiness: () => void
-  onProfile: () => void
   onClose: () => void
-  /** Called after money moved between the accounts, so balances read again. */
-  onMoved: () => void
 }
 
 function Row({ C, Icon, title, sub, tag, selected, active, onClick }: { C: NanTheme; Icon: ElementType; title: string; sub: string; tag: string; selected: boolean; active: boolean; onClick: () => void }) {
@@ -38,9 +33,8 @@ function Row({ C, Icon, title, sub, tag, selected, active, onClick }: { C: NanTh
   )
 }
 
-export function WorkspaceSheet({ C, address, kind, info, personalName, onSwitch, onOpenBusiness, onProfile, onClose, onMoved }: Props) {
+export function WorkspaceSheet({ C, kind, info, personalName, onSwitch, onOpenBusiness, onClose }: Props) {
   const [picked, setPicked] = useState<AccountKind>(kind)
-  const [moving, setMoving] = useState(false)
   const hasBusiness = info.hasBusiness === true
   const count = hasBusiness ? 2 : 1
   const target = picked
@@ -82,23 +76,6 @@ export function WorkspaceSheet({ C, address, kind, info, personalName, onSwitch,
           {cta}
         </button>
 
-        <div aria-hidden style={{ height: 1, background: C.bdr, margin: '18px 0 6px' }} />
-        {hasBusiness && (
-          <>
-            <button onClick={() => setMoving(m => !m)} aria-expanded={moving} className="nan-home-hit" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 4px', border: 'none', background: 'none', fontFamily: F, color: C.text, textAlign: 'left' }}>
-              <ArrowLeftRight size={18} color={C.t2} /><span style={{ flex: 1, fontSize: 15 }}>Move money between accounts</span><ChevronRight size={17} color={C.t3} style={{ transform: moving ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />
-            </button>
-            {moving && (
-              <div style={{ padding: '4px 4px 10px' }}>
-                <div style={{ fontSize: 13, color: C.t2, marginBottom: 10 }}>{kind === 'business' ? 'From your business account to your personal account.' : 'From your personal account to your business account.'}</div>
-                <MoveMoney address={address} kind={kind} onDone={onMoved} />
-              </div>
-            )}
-          </>
-        )}
-        <button onClick={onProfile} className="nan-home-hit" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 4px', border: 'none', background: 'none', fontFamily: F, color: C.text, textAlign: 'left' }}>
-          <Settings size={18} color={C.t2} /><span style={{ flex: 1, fontSize: 15 }}>Profile and settings</span><ChevronRight size={17} color={C.t3} />
-        </button>
       </div>
     </div>
   )

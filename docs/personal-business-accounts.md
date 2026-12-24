@@ -120,3 +120,8 @@ If any answer is no, the recommended model still holds but the business flow nar
 - A browser-wallet user must be signed in to a Nαn account (a server session) to have one. Payments from this wallet use its own session (`bizSession` in the Circle transaction hook), never the main one.
 - The card fee accepts this wallet as payer after the server confirms it from the saved session (`register-biz-wallet` with no token).
 - Untested against live Circle (no keys in the sandbox): the email code, PIN setup and PIN-approved transfers for this second Circle account need a testnet run.
+
+## Update (24 Dec 2026): notifications per workspace, Google sign-in
+- Notifications are tagged with the workspace they were made in (`workspace`), and the bell, its unread count and the Notifications page show only the open workspace's. Payment notices from the personal wallet are personal; support replies belong to the person and show in both. "Mark all read" marks only the open workspace's.
+- The Agent Wallet is one wallet per sign-in and is the same in both workspaces (not split).
+- Google: right after the Google account sign-in, Circle's own Google step now first asks Google quietly (no prompt). If Google cannot answer quietly it asks the normal way once, automatically.

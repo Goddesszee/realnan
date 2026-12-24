@@ -96,6 +96,7 @@ export function usePaymentWatcher() {
           }
           addLocalNotification({
             type: 'payment',
+            workspace: 'personal', // the personal wallet received it
             title: `${item.token ?? 'USDC'} received`,
             body: `You received ${item.amount.toFixed(2)} ${item.token ?? 'USDC'}${item.counterparty ? ` from ${item.counterparty}` : ''}`,
           })

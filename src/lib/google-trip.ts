@@ -4,7 +4,7 @@
  * reloads the page". Cookies survive the trip in every browser and in-app browser; sessionStorage is kept as a second copy.
  * They live for 15 minutes and are removed as soon as the login finishes.
  */
-const NAMES = ['nan_g_deviceToken', 'nan_g_deviceEncryptionKey', 'nan_g_deviceId'] as const
+const NAMES = ['nan_g_deviceToken', 'nan_g_deviceEncryptionKey', 'nan_g_deviceId', 'nan_g_silent'] as const
 type Name = typeof NAMES[number]
 const MAX_AGE_SEC = 15 * 60
 
