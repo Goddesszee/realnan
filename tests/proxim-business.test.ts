@@ -190,3 +190,22 @@ test('a business account opened before the name was kept gets its name from the 
   expect((await call({ action: 'kinds', address: ME, token, accountKind: 'personal' })).body).toMatchObject({ businessName: 'Imperial Ltd' })
   expect(calls.filter(c => c.url.endsWith('/global/kyb/-888')).length).toBe(reads)
 })
+
+test('a verified owner opens the business workspace with no company check, and its accounts open on the owner account; anyone else is still checked', async () => {
+  const token = await setup(); await openBusiness(token)
+  const status = async () => ((await call({ action: 'global-status', address: ME, token, accountKind: 'business' })).body?.kyc as { status?: string }).status
+  // An ordinary person: the company check is still needed.
+  expect(await status()).not.toBe('approved')
+  // The owner: the personal record is the owner's own Proxim account, and Proxim says the business is approved.
+  const key = [...store.keys()].find(k => k.startsWith('proxim:cust:') && !k.endsWith(':business') && !k.includes(':rl:')) as string
+  store.set(key, JSON.stringify({ ...JSON.parse(String(store.get(key))), owner: true, externalId: 'owner-link', userId: -2430174323 }))
+  const inner = globalThis.fetch
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (String(url).endsWith('/auth/me')) return new Response(JSON.stringify({ success: true, compliance: { businessKybStatus: 'approved' } }), { status: 200, headers: { 'content-type': 'application/json' } })
+    return inner(url, init)
+  }) as unknown as typeof fetch
+  expect(await status()).toBe('approved')
+  calls = []
+  expect((await call({ action: 'global-account-open', address: ME, token, accountKind: 'business', currency: 'GBP' })).code).toBe(200)
+  expect(calls.find(c => c.url.endsWith('/global/accounts') && c.method === 'POST')?.body).toEqual({ userId: -2430174323, currency: 'GBP' })
+})

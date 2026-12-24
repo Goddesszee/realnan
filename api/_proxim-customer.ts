@@ -925,12 +925,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           list = [...list, ...lk.global.filter(a => !have.has(String(a.currency)) && !(ownerShared && acctIsBusiness(a)))]
           if (/^(none|)$/.test(String(norm.status))) norm = { ...norm, status: 'approved' }
         }
-        // The business workspace of the owner lists the company's accounts from the owner's own account.
+        // The verified owner's business workspace needs no second company check: Proxim already approved the owner's own business account.
+        // It lists the company's accounts from that account.
         if (kind === 'business' && (await ownerLedgerId(address)) !== null) {
-          const oa = normaliseLinked(await get<Record<string, unknown>>('/accounts/me').catch(() => null))
+          const [oa, comp] = await Promise.all([get<Record<string, unknown>>('/accounts/me').then(normaliseLinked).catch(() => null), ownerCompliance()])
           const have = new Set(list.map(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
           const biz = (oa?.global ?? []).filter(a => acctIsBusiness(a) && !have.has(String(a.currency)))
-          if (biz.length) { list = [...list, ...biz]; if (/^(none|)$/.test(String(norm.status))) norm = { ...norm, status: 'approved' } }
+          if (biz.length) list = [...list, ...biz]
+          if ((biz.length || comp.business) && !/^(approved|verified|active)$/i.test(String(norm.status))) norm = { ...norm, status: 'approved' }
         }
         return res.status(200).json({ success: true, kyc: norm, accounts: list })
       }
@@ -971,6 +973,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(kind === 'business' ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']).includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`ga:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         // The business owner's wallet opens accounts on the owner's own approved Proxim account, so no second verification is asked.
+        // The same goes for the verified owner's business workspace: its accounts are opened on the owner's own business account.
+        const ownerBiz = kind === 'business' ? await ownerLedgerId(address) : null
+        if (ownerBiz !== null && (await ownerCompliance()).business) return res.status(200).json(await post('/global/accounts', { userId: ownerBiz, currency }))
         const linked = await loadLinkedFor(address, kind)
         if (linked?.ownerUserId) {
           const out = await post('/global/accounts', { userId: linked.ownerUserId, currency })
