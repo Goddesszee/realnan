@@ -250,3 +250,28 @@ test('the card provider\'s $2 minimum is enforced by the server for creating a c
   expect((await issue(token, 'o'.repeat(20), 2)).code).toBe(200)
   expect(credit()).toBe(1_000_000 - 40_000)
 })
+
+test('the business wallet can pay the card fee once it is registered, and a stranger wallet still cannot', async () => {
+  const BIZ = '0x0000000000000000000000000000000000000b12'
+  const token = await activate()
+  // Not registered: a fee paid from some other wallet is refused.
+  const refused = await pay(token, 3, { from: BIZ, to: NAN_FEE_WALLET, micro: 60_000 }, 21)
+  expect(refused.claim.code).toBe(402)
+  expect(credit()).toBe(0)
+  // Registered (the registry key is written only after Circle confirms the wallet belongs to this person).
+  store.set(`bizwallet:${ME.toLowerCase()}`, BIZ)
+  const ok = await pay(token, 3, { from: BIZ, to: NAN_FEE_WALLET, micro: 60_000 }, 22)
+  expect(ok.claim.code).toBe(200)
+  expect(credit()).toBe(60_000)
+  // Someone else's wallet is still refused.
+  const other = await pay(token, 3, { from: STRANGER, to: NAN_FEE_WALLET, micro: 60_000 }, 23)
+  expect(other.claim.code).not.toBe(200)
+  expect(credit()).toBe(60_000)
+})
+
+test('registering a business wallet needs Circle to confirm it, so a made-up address is never stored', async () => {
+  const token = await activate()
+  const r = await call({ action: 'register-biz-wallet', address: ME, token, userToken: 'not-a-real-token' })
+  expect(r.code).toBe(404)
+  expect(store.has(`bizwallet:${ME.toLowerCase()}`)).toBe(false)
+})

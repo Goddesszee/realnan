@@ -30,6 +30,7 @@ import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { CustomerError, payBankFromNairaAccount } from '../../lib/proxim-customer'
 import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
 import type { WagmiEnv } from '../../lib/agent-exec'
 
 const F = "'DM Sans', -apple-system, sans-serif"
@@ -90,12 +91,14 @@ export function SendToBank() {
 
 function SendFlow({ address }: { address: string }) {
   const balance = useNanBalance(address)
-  // The USDC the person pays with is the USDC in their own wallet on Arc.
+  // The USDC the person pays with is the USDC in their own wallet on Arc: the personal wallet, or the business wallet while business is open.
+  const { business, wallet: bizWallet } = useBusinessMode()
+  const payer = business ? (bizWallet?.address ?? '') : address
   const { data: rawUsdc, refetch: refetchWallet } = useReadContract({
-    address: ARC_USDC, abi: erc20Abi, functionName: 'balanceOf', args: [address as `0x${string}`], chainId: ARC_ID,
-    query: { enabled: /^0x[0-9a-fA-F]{40}$/.test(address), refetchInterval: 10_000 },
+    address: ARC_USDC, abi: erc20Abi, functionName: 'balanceOf', args: [payer as `0x${string}`], chainId: ARC_ID,
+    query: { enabled: /^0x[0-9a-fA-F]{40}$/.test(payer), refetchInterval: 10_000 },
   })
-  const walletReady = rawUsdc !== undefined
+  const walletReady = rawUsdc !== undefined || (business && !bizWallet)
   const available = walletReady ? Number(rawUsdc) / 1e6 : 0
   const { address: wagmiAddress, chainId, connector } = useAccount()
   const { switchChainAsync } = useSwitchChain()
@@ -267,13 +270,14 @@ function SendFlow({ address }: { address: string }) {
         address, institution: bankCode, accountIdentifier: acct, bankName: bank?.name ?? '', accountName: typedName || undefined, memo: memo.trim() || undefined,
         ...(mode === 'ngn' ? { amountNgn: Math.round(parseFloat(order.naira)) } : { amountUsdc: parseFloat(order.amountUsdc) }),
       })
+      if (business && !bizWallet) throw new Error('Create your business wallet first (Home, Accounts, Stablecoins), or pay from your business naira account.')
       const toSend = parseFloat(created.amountToTransfer)
       if (!(toSend > 0) || toSend > available) throw new Error('Your wallet does not hold enough USDC on Arc for this payment.')
       try { sessionStorage.setItem(ACTIVE_KEY, created.id) } catch { /* ignore */ }
       const tx = await sendUsdcOnArc({
-        to: created.receiveAddress, amount: formatUsdc(toSend), env, notify: setProgress, source: 'main',
+        to: created.receiveAddress, amount: formatUsdc(toSend), env, notify: setProgress, source: 'main', viaCircle: business,
         sendFromPinWallet: async (to, amount) => {
-          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount, tokenAddress: ARC_USDC, blockchain: 'ARC' })
+          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount, tokenAddress: ARC_USDC, blockchain: 'ARC', walletId: business ? bizWallet?.walletId : undefined })
           if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
           return hash
         },

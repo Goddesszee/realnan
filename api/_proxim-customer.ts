@@ -7,6 +7,7 @@
  * Access: activating returns a random device token once. Only its hash is kept, and every later call must
  * send address + token. Card numbers are passed straight through and never stored or logged.
  */
+import { businessWalletForToken } from './_business-wallet.js'
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
@@ -1219,9 +1220,18 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
       case 'card-fee-claim': {
         if (!(await allow(`cfc:${gid}`, 60, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
-        const r = await claimFee(kv as unknown as FeeKv, address, str(b.quoteId, 64), str(b.txHash, 80))
+        const biz = await kv.get<string>(`bizwallet:${address.toLowerCase()}`).catch(() => null)
+        const r = await claimFee(kv as unknown as FeeKv, address, str(b.quoteId, 64), str(b.txHash, 80), undefined, biz ? [biz] : [])
         if (!r.ok) return fail(res, r.status, r.code, r.message)
         return res.status(200).json({ success: true, creditUsd: r.creditMicro / 1e6, addedUsd: r.addedMicro / 1e6 })
+      }
+      case 'register-biz-wallet': {
+        // Remembers which wallet is this person's business wallet, proven with their own Circle session, so it can pay the card fee.
+        if (!(await allow(`rbw:${gid}`, 20, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
+        const found = await businessWalletForToken(str(b.userToken, 4000)).catch(() => null)
+        if (!found) return fail(res, 404, 'no_business_wallet', 'We could not find your business wallet.')
+        await kv.set(`bizwallet:${address.toLowerCase()}`, found.address.toLowerCase())
+        return res.status(200).json({ success: true, address: found.address })
       }
       case 'card-quote': {
         const act = str(b.kind, 8) === 'topup' ? 'topup' : 'issue'

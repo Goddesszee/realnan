@@ -105,3 +105,11 @@ If any answer is no, the recommended model still holds but the business flow nar
 - Browser-wallet and passkey sign-ins have no Circle user, so they keep the Proxim-held business balance exactly as before.
 - Not yet covered: the business wallet's own transaction history on Home, and the card and buy-USDC fees (still paid from the personal wallet).
 - Untested against live Circle in the sandbox (no keys): wallet creation, listing by reference, and PIN-approved transfers need a testnet run before mainnet.
+
+## Update (24 Dec 2026): paid from the person's own wallet
+- Cards: a top-up or new card adds only the shortfall from the person's wallet (the business wallet in business) just before it is used.
+- Card fee: paid from the business wallet in business. The server only accepts that wallet after Circle confirms, with the person's own session, that it is theirs (`register-biz-wallet`); the quote, amount and time checks still apply.
+- Send abroad: the shortfall for a payout is sent from the wallet just before the payout.
+- Send to bank (USDC): leaves the business wallet in business, never the personal wallet. A business with no wallet pays from its naira account only.
+- USDC the bank side still holds can be moved to the wallet from Accounts > Stablecoins ("held on the bank side").
+- Still on the old model: browser-wallet and passkey sign-ins have no business wallet (no Circle user), so their business money stays on the bank side; EURC is not swapped to USDC automatically; the buy-USDC fee is paid from the personal wallet.

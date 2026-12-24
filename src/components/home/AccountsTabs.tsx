@@ -21,6 +21,8 @@ interface Props {
   stables: StableRow[]
   /** Business only: the business wallet is missing or being made. Shown above the USDC and EURC rows. */
   walletAction?: { creating: boolean; error: string; onCreate: () => void }
+  /** USDC the bank side (Proxim) still holds, with the way to move it to the person's own wallet. */
+  heldAction?: { amount: string; onMove: () => void }
   /** The naira value of the bank balance, used when the naira account does not report its own figure. */
   nairaBalance?: number
   /** What each account holds in its own currency, when Proxim reports it. */
@@ -65,7 +67,7 @@ const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
 )
 
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
-export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, walletAction, nairaBalance, amounts, balanceFailed, balanceError, onRefresh, onConvert, other, onOtherChains, onRewards }: Props) {
+export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, walletAction, heldAction, nairaBalance, amounts, balanceFailed, balanceError, onRefresh, onConvert, other, onOtherChains, onRewards }: Props) {
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
   // A currency counts as active when it has an account, or when money is held in it even without an account listed.
   const isHeld = (c: string) => !!byCode[c] || (amounts?.[c] ?? 0) > 0
@@ -147,6 +149,10 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
               sub={walletAction.error || 'Holds your USDC and EURC. You approve with your PIN.'}
               onClick={walletAction.creating ? undefined : walletAction.onCreate}
               right={<span style={{ fontSize: 14, fontWeight: 500, color: C.blue }}>{walletAction.creating ? '' : 'Create'}</span>} />
+          )}
+          {heldAction && (
+            <Row C={C} icon={disc(Banknote)} title={`$${heldAction.amount} held on the bank side`} sub="Move it to your wallet so you hold it" onClick={heldAction.onMove}
+              right={<span style={{ fontSize: 14, fontWeight: 500, color: C.blue }}>Move</span>} />
           )}
           <Heading C={C}>Active wallets</Heading>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

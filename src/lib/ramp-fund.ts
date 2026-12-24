@@ -72,11 +72,13 @@ export interface SendArgs {
   source?: 'main' | 'agent'
   /** Sends from an email/Google (PIN) main wallet. Must return the transaction hash or throw. */
   sendFromPinWallet: (to: string, amount: string) => Promise<string>
+  /** Always send through `sendFromPinWallet`, whatever wallet the person signed in with (the business wallet is a Circle wallet for every sign-in). */
+  viaCircle?: boolean
 }
 
 /** Sends `amount` USDC on Arc to `to`. Returns the transaction hash when the wallet reports one. */
 export async function sendUsdcOnArc(args: SendArgs): Promise<string> {
-  const { to, amount, env, notify, source = 'main', sendFromPinWallet } = args
+  const { to, amount, env, notify, source = 'main', sendFromPinWallet, viaCircle } = args
   if (!ADDR.test(to) || isBurnAddress(to)) throw new Error('The payment partner sent an invalid deposit address. Nothing was sent.')
   if (!(Number(amount) > 0)) throw new Error('Invalid amount. Nothing was sent.')
 
@@ -97,7 +99,7 @@ export async function sendUsdcOnArc(args: SendArgs): Promise<string> {
   }
 
   const kind = kindOf(env)
-  if (kind === 'ucw') {
+  if (kind === 'ucw' || viaCircle) {
     notify('Approve the payment with your PIN.')
     return sendFromPinWallet(to, amount)
   }

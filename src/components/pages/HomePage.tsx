@@ -16,6 +16,7 @@ import { WorkspaceSheet } from '../home/WorkspaceSheet'
 import { MoveMoney } from '../cards/MoveMoney'
 import { BusinessSendCard } from '../home/BusinessSendCard'
 import { WalletFunding } from '../home/WalletFunding'
+import { HeldBalanceSheet } from '../home/HeldBalanceSheet'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { MyCodeSheet } from '../home/MyCodeSheet'
@@ -134,6 +135,7 @@ export function HomePage() {
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
   // Move money opens straight on its own sheet, never the workspace switch.
   const [moveOpen, setMoveOpen] = useState(false)
+  const [heldOpen, setHeldOpen] = useState(false)
 
   const portfolio = usePortfolioBalances(address)
   const localCcy  = useDisplayCurrency()
@@ -160,6 +162,8 @@ export function HomePage() {
   const walletUsdNum = isBiz ? (prox.balanceUsd ?? 0) + bizWalletUsd : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
   const displayTotal = bankUsd > 0 || isBiz ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
+  // Where USDC held on the bank side goes back to: the person's own wallet (business: the business wallet, when it exists).
+  const heldDestination = isBiz ? (bizWallet?.address ?? '') : proxAddress
   const homeLoading = isBiz ? prox.balanceUsd === null && !prox.balanceFailed : portfolio.isLoading
   const totalLocalNumber = localCcy.code !== 'USD' ? localCcy.localNumber(totalUsdNum) : null
 
@@ -443,6 +447,7 @@ export function HomePage() {
               { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
             ]}
             walletAction={isBiz && bw.canHaveWallet && bw.wallet === null ? { creating: bw.creating, error: bw.error, onCreate: () => void bw.create() } : undefined}
+            heldAction={heldDestination && (prox.balanceUsd ?? 0) >= 1 ? { amount: (prox.balanceUsd ?? 0).toFixed(2), onMove: () => { setAccountsOpen(false); setHeldOpen(true) } } : undefined}
             nairaBalance={nairaBalance}
             balanceFailed={prox.balanceFailed}
             balanceError={prox.balanceError}
@@ -491,6 +496,12 @@ export function HomePage() {
             </>
           )}
           <MoveMoney address={proxAddress} kind={ws.kind} onDone={() => { prox.reload(); void ws.refresh() }} />
+        </Sheet>
+      )}
+
+      {heldOpen && heldDestination && (
+        <Sheet title="Move to my wallet" onClose={() => setHeldOpen(false)} zIndex={1300}>
+          <HeldBalanceSheet C={C} address={proxAddress} kind={ws.kind} held={prox.balanceUsd ?? 0} destination={heldDestination} onDone={() => { prox.reload(); void bw.refetchBalances(); portfolio.refetch() }} />
         </Sheet>
       )}
 

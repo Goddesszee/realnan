@@ -9,6 +9,8 @@ import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { ensureCircleCreds } from '../../lib/circle-session'
 import { CARD_FEE_BPS, cardFee } from '../../lib/fees'
 
 /** The fee line shown in the sheets, for example "Nαn fee (2%)". */
@@ -29,6 +31,8 @@ export function useCardFee(address: string) {
   const { switchChainAsync } = useSwitchChain()
   const env: WagmiEnv = useMemo(() => ({ address: from, chainId, connector, switchChainAsync }), [from, chainId, connector, switchChainAsync])
   const circleTx = useCircleTransaction()
+  // In the business workspace the fee is paid from the business wallet (never the personal one) once the server has confirmed that wallet with Circle.
+  const { business, wallet: bizWallet } = useBusinessMode()
 
   /** Asks the server to read the payment on the chain. Waits while the network is still showing it. Throws if it is never confirmed. */
   const claim = useCallback(async (p: Pending, notify: (m: string) => void) => {
@@ -50,11 +54,15 @@ export function useCardFee(address: string) {
     if (earlier) await claim(earlier, notify)
     const q = await callCustomer<Quote>(address, 'card-fee-quote', { amountUsd: loadUsd, kind: load.kind, ...(load.cardId ? { cardId: load.cardId } : {}), attemptId: load.attemptId })
     if (!(q.payMicro > 0)) return
+    if (business && bizWallet) {
+      const { userToken } = await ensureCircleCreds()
+      if (userToken) await callCustomer(address, 'register-biz-wallet', { userToken })
+    }
     notify(`Paying the Nαn fee of $${q.payUsd.toFixed(2)}…`)
     const hash = await sendUsdcOnArc({
-      to: q.to, amount: formatUsdc(q.payMicro / 1e6), env, notify,
+      to: q.to, amount: formatUsdc(q.payMicro / 1e6), env, notify, viaCircle: business && !!bizWallet,
       sendFromPinWallet: async (to, amt) => {
-        const h = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC' })
+        const h = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', walletId: business ? bizWallet?.walletId : undefined })
         if (!h) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
         return h
       },
@@ -62,7 +70,7 @@ export function useCardFee(address: string) {
     const p = { quoteId: q.quoteId, hash }
     savePending(address, p)
     await claim(p, notify)
-  }, [address, claim, env, circleTx])
+  }, [address, claim, env, circleTx, business, bizWallet])
 
   return { ensureFeePaid, cardFee }
 }

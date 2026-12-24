@@ -70,7 +70,7 @@ export type ClaimResult =
   | { ok: false; status: number; code: string; message: string }
 
 /** Turns a payment on the chain into credit. Verified against the chain, single use, and never counted twice. */
-export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHash: string, verify: (hash: string, from: string, to: string) => Promise<UsdcTransferVerification> = verifyUsdcTransfer): Promise<ClaimResult> {
+export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHash: string, verify: (hash: string, from: string, to: string) => Promise<UsdcTransferVerification> = verifyUsdcTransfer, extraPayers: string[] = []): Promise<ClaimResult> {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(quoteId)) return { ok: false, status: 400, code: 'bad_request', message: 'That fee quote is not valid.' }
   const key = hashKey(txHash)
   // Asked twice for the same payment (a retry after a dropped answer): say what it already gave, and add nothing.
@@ -83,7 +83,15 @@ export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHa
   if (await kv.get(`onrampfee:paid:${lower(txHash)}`)) return { ok: false, status: 409, code: 'fee_used', message: 'That payment was already used.' }
   const quote = await kv.get<{ address: string; micro: number; at: number }>(quoteKey(quoteId))
   if (!quote || quote.address !== lower(address)) return { ok: false, status: 404, code: 'fee_quote_expired', message: 'That fee quote has expired. Please start again.' }
-  const v = await verify(txHash, address, feeWalletAddress())
+  let v = await verify(txHash, address, feeWalletAddress())
+  // The business wallet may pay the fee too. Its address was checked with Circle when it was registered, and the quote, amount and time checks below still apply.
+  if (!v.ok && v.reason !== 'not_found' && v.reason !== 'rpc_error') {
+    for (const payer of extraPayers) {
+      if (!/^0x[0-9a-fA-F]{40}$/.test(payer)) continue
+      const w = await verify(txHash, payer, feeWalletAddress())
+      if (w.ok) { v = w; break }
+    }
+  }
   if (!v.ok) {
     if (v.reason === 'not_found' || v.reason === 'rpc_error') return { ok: false, status: 409, code: 'fee_pending', message: 'The payment has not appeared on the network yet. Please wait a moment.' }
     return { ok: false, status: 402, code: 'fee_not_paid', message: 'We could not find a fee payment from your wallet in that transaction.' }

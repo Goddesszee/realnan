@@ -5,6 +5,7 @@ import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { callCustomer } from '../../lib/proxim-customer'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
 
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
@@ -13,19 +14,24 @@ export function useWalletFunding(address: string, arc: string) {
   const { switchChainAsync } = useSwitchChain()
   const env: WagmiEnv = useMemo(() => ({ address: from, chainId, connector, switchChainAsync }), [from, chainId, connector, switchChainAsync])
   const circleTx = useCircleTransaction()
+  // In the business workspace, cards are funded from the business wallet, never from the personal wallet.
+  const { business, wallet: bizWallet } = useBusinessMode()
 
   /** Makes sure the card wallet holds at least `need` dollars. Sends the shortfall from the wallet and waits for it to arrive. */
-  return useCallback(async (need: number, notify: (message: string) => void) => {
+  /** `extra` means `need` is how much to add on top of what the card wallet already holds, not the total it must hold. */
+  return useCallback(async (need: number, notify: (message: string) => void, opts?: { extra?: boolean }) => {
     const held = async () => (await callCustomer<{ arcUsdc?: number }>(address, 'balance')).arcUsdc ?? 0
     const have = await held()
+    if (opts?.extra) need = have + need
     const short = Math.ceil((need - have) * 100) / 100
     if (short <= 0.005) return
+    if (business && !bizWallet) throw new Error('Your business account does not have enough USDC for this. Add USDC to it first, then try again.')
     if (!arc) throw new Error('Your card wallet is not ready yet. Try again in a moment.')
     notify(`Adding $${short.toFixed(2)} from your wallet…`)
     await sendUsdcOnArc({
-      to: arc, amount: formatUsdc(short), env, notify,
+      to: arc, amount: formatUsdc(short), env, notify, viaCircle: business && !!bizWallet,
       sendFromPinWallet: async (to, amt) => {
-        const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC' })
+        const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', walletId: business ? bizWallet?.walletId : undefined })
         if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
         return hash
       },
@@ -36,5 +42,5 @@ export function useWalletFunding(address: string, arc: string) {
       if ((await held().catch(() => 0)) >= need - 0.01) return
     }
     throw new Error('Your USDC was sent and is still arriving. Wait a minute and try again. You will not be charged twice.')
-  }, [address, arc, env, circleTx])
+  }, [address, arc, env, circleTx, business, bizWallet])
 }

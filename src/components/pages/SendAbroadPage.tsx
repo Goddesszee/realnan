@@ -22,6 +22,7 @@ import { Setup } from '../cards/Setup'
 import { Sheet } from '../cards/Sheet'
 import { GlobalAccounts } from '../cards/GlobalAccounts'
 import { useCustomer } from '../cards/useCustomer'
+import { useWalletFunding } from '../cards/useWalletFunding'
 import { UnlockDevice } from '../cards/UnlockDevice'
 
 type Stage = 'pick' | 'form' | 'review' | 'status'
@@ -32,6 +33,9 @@ const POPULAR = ['USD', 'GBP', 'EUR', 'CAD', 'NGN', 'GHS', 'KES', 'AED']
 export function SendAbroadPage() {
   const { address, state, arc, error: setupError, ready, reload } = useCustomer()
   const setActiveView = useAppStore(s => s.setActiveView)
+  // A payout is paid from your own wallet: the shortfall is sent to the payout wallet just before the payout, never held there in advance.
+  const ensureFunded = useWalletFunding(address, arc)
+  const [progress, setProgress] = useState('')
   const [list, setList] = useState<PayoutCurrency[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [balance, setBalance] = useState<number | null>(null)
@@ -123,6 +127,11 @@ export function SendAbroadPage() {
     if (!cur || !rail) return
     setBusy(true); setError('')
     try {
+      if (short) {
+        setProgress('Adding the amount from your wallet…')
+        await ensureFunded(total - (balance ?? 0), m => setProgress(m), { extra: true })
+      }
+      setProgress('')
       const r = await callCustomer(address, 'payout-send', {
         railKey: rail.railKey, targetCurrency: cur.code, targetAmountMajor: amount, recipientDetails: values, narration, pin, attemptId: attempt.current,
       })
@@ -130,6 +139,7 @@ export function SendAbroadPage() {
     } catch (e) {
       // A wrong PIN never moves money, so a fresh attempt is safe. Any other failure keeps the same attempt so a retry cannot pay twice.
       if (e instanceof CustomerError && e.code === 'wrong_pin') attempt.current = newAttempt()
+      setProgress('')
       fail(e)
     }
     setBusy(false)
@@ -241,14 +251,13 @@ export function SendAbroadPage() {
 
           {short && (
             <Card>
-              <div style={{ fontSize: 14, color: T2, marginBottom: 10 }}>You need ${fmt(total - (balance ?? 0))} more for this payment. A payout spends your held balances first.</div>
-              <Btn ghost onClick={() => setFundOpen(true)}>Add USDC to payout wallet</Btn>
+              <div style={{ fontSize: 14, color: T2 }}>${fmt(total - (balance ?? 0))} will be taken from your wallet when you send. You approve it with your PIN or wallet.</div>
             </Card>
           )}
 
           <PinInput value={pin} onChange={setPin} label="Payments PIN" />
           {error && <Err text={error} />}
-          <Btn onClick={() => void send()} disabled={busy || short || !/^\d{4,6}$/.test(pin)}>{busy ? 'Sending…' : `Send ${cur.code} ${fmt(Number(amount))}`}</Btn>
+          <Btn onClick={() => void send()} disabled={busy || !/^\d{4,6}$/.test(pin)}>{busy ? (progress || 'Sending…') : `Send ${cur.code} ${fmt(Number(amount))}`}</Btn>
           <div style={{ textAlign: 'center' }}>{link('Edit details', () => { setStage('form'); setError('') })}</div>
         </>
       )}

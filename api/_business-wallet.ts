@@ -21,3 +21,17 @@ export function findBusinessWallet(wallets: WalletRow[]): { walletId: string; ad
   }
   return null
 }
+
+/** Asks Circle, with the person's own session token, which wallet is their business wallet. Injectable so it can be tested. */
+export type ListWallets = (userToken: string) => Promise<WalletRow[]>
+
+export async function businessWalletForToken(userToken: string, list?: ListWallets): Promise<{ walletId: string; address: string } | null> {
+  if (!userToken) return null
+  const lister: ListWallets = list ?? (async t => {
+    const { initiateUserControlledWalletsClient } = await import('@circle-fin/user-controlled-wallets')
+    const { requireCircleKey } = await import('./_circle-key.js')
+    const r = await initiateUserControlledWalletsClient({ apiKey: requireCircleKey() }).listWallets({ userToken: t })
+    return (r.data?.wallets ?? [])
+  })
+  return findBusinessWallet(await lister(userToken))
+}
