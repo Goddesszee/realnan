@@ -33,7 +33,7 @@ export function CenterCard({ C, title, onClose, children, zIndex = 1100, sky }: 
   )
 }
 
-function Option({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
+export function Option({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 4px 12px', border: 'none', borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', fontFamily: F, color: C.text }}>
       <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: C.isDark ? 'rgba(11,79,224,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.8} /></span>

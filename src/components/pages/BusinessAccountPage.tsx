@@ -11,7 +11,7 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { themeVars } from '../../lib/theme-vars'
 import { payerAddress } from '../../lib/ramp-fund'
-import { setKind } from '../../lib/proxim-customer'
+import { getKind, setKind } from '../../lib/proxim-customer'
 import { useCustomer } from '../cards/useCustomer'
 import { UnlockDevice } from '../cards/UnlockDevice'
 import { GlobalAccounts } from '../cards/GlobalAccounts'
@@ -58,11 +58,13 @@ export function BusinessAccountPage() {
   try { address = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
   const [on, setOn] = useState(false)
 
-  // The business account is the open one only while this page is open. Nothing is rendered until it is, so no screen here ever shows personal data by mistake.
+  // This page is always the business account. Nothing is rendered until it is open, so no screen here ever shows personal data by mistake.
+  // When the page closes, the workspace that was open before comes back (the Home switch decides what stays open afterwards).
   useEffect(() => {
+    const before = address ? getKind(address) : 'personal'
     if (address) setKind(address, 'business')
     const t = setTimeout(() => setOn(true), 0)
-    return () => { clearTimeout(t); if (address) setKind(address, 'personal') }
+    return () => { clearTimeout(t); if (address) setKind(address, before) }
   }, [address])
 
   return (

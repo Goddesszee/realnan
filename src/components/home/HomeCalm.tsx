@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, Plus, QrCode, ScanLine } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, CreditCard, FileText, Landmark, Plus, QrCode, ScanLine, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
@@ -58,6 +58,12 @@ interface Props {
   formatTx?: (i: ActivityItem) => string
   /** One button on a bank tab that has no account yet: how to create it. */
   bankAction?: { label: string; onClick: () => void }
+  /** Set while the business account is open: Home names it, and the shortcuts become business ones. */
+  business?: { name: string }
+  /** Opens the Switch workspace sheet (tap on the profile). */
+  onWorkspace?: () => void
+  /** Opens the same sheet with the move-money step showing. */
+  onMoveMoney?: () => void
   /** Label of the first round action ("Add money", or "Fund" on a bank account). */
   addLabel?: string
 }
@@ -97,7 +103,7 @@ export function HomeCalm(p: Props) {
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <span aria-hidden style={{ position: 'absolute', top: 60, left: -150, width: 300, height: 300, background: 'rgba(255,255,255,0.04)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative' }}>
-          <HomeHeader C={C} hello name={p.name} onProfile={() => p.go('profile')} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
+          <HomeHeader C={C} hello business={p.business} name={p.name} onProfile={() => (p.onWorkspace ? p.onWorkspace() : p.go('profile'))} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
           <section aria-label="Balance" style={{ marginTop: 'clamp(18px, 3dvh, 26px)' }}>
             <div style={{ fontSize: 13, fontWeight: 400, color: 'rgba(255,255,255,0.88)' }}>{p.balanceLabel ?? 'Unified balance'}</div>
             <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -125,7 +131,9 @@ export function HomeCalm(p: Props) {
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
             <Pill C={C} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
             <Pill C={C} Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
-            <Pill C={C} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />
+            {p.business
+              ? <Pill C={C} Icon={CreditCard} label="Cards" onClick={() => p.go('cards')} />
+              : <Pill C={C} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />}
           </div>
         )}
         {p.hideActions && p.bankAction && (
@@ -133,10 +141,21 @@ export function HomeCalm(p: Props) {
         )}
 
         <div role="group" aria-label="Shortcuts" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
-          <Tile C={C} Icon={ScanLine} label="Scan to pay" onClick={p.onScan} />
-          <Tile C={C} Icon={QrCode} label="My code" onClick={p.onMyCode} />
-          <Tile C={C} Icon={AtSign} label="Nαn name" onClick={p.onNanName} />
-          <Tile C={C} art={<AgentRobot size={46} mood="idle" label="Nαn AI robot" />} label="Nαn AI" onClick={() => p.go('agent')} />
+          {p.business ? (
+            <>
+              <Tile C={C} Icon={FileText} label="Invoices" onClick={() => p.go('invoices')} />
+              <Tile C={C} Icon={Users} label="Payroll" onClick={() => p.go('payroll')} />
+              <Tile C={C} Icon={Landmark} label="Accounts" onClick={p.onOpenAccounts} />
+              <Tile C={C} Icon={ArrowLeftRight} label="Move money" onClick={() => (p.onMoveMoney ? p.onMoveMoney() : p.go('accounts'))} />
+            </>
+          ) : (
+            <>
+              <Tile C={C} Icon={ScanLine} label="Scan to pay" onClick={p.onScan} />
+              <Tile C={C} Icon={QrCode} label="My code" onClick={p.onMyCode} />
+              <Tile C={C} Icon={AtSign} label="Nαn name" onClick={p.onNanName} />
+              <Tile C={C} art={<AgentRobot size={46} mood="idle" label="Nαn AI robot" />} label="Nαn AI" onClick={() => p.go('agent')} />
+            </>
+          )}
         </div>
 
         <div aria-hidden style={{ height: 1, background: C.bdr, margin: '18px -16px 14px' }} />

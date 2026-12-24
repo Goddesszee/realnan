@@ -71,3 +71,13 @@ If any answer is no, the recommended model still holds but the business flow nar
 - The business account is opened and run in More > Business account: open with its own PIN, company check (KYB), bank accounts, balance, and moving money between the two accounts (either direction).
 - The open account is kept in memory only. It is business only while that page is open.
 - Not available for the business account for now: sending to a bank, cards and sending abroad (they were only reachable through the switch).
+
+
+## Update (24 Dec 2026): Switch workspace on Home
+
+- Tapping the profile at the top of Home opens **Switch workspace** (Personal, Business, and a Switch button). The open workspace is saved on this device per wallet, so a reload stays where the person was. `src/lib/proxim-customer.ts` (`getKind` / `setKind`) holds it, and every Proxim call already sends it as `accountKind`.
+- While Business is open, the header shows the company name and "Business", and Home shows only the business account: its USDC balance, its bank accounts, its activity. The personal wallet's balance, activity, chains and rewards are not shown or counted.
+- What works in Business: Transfer (USDC to a Nαn name or Arc address with the business PIN, send abroad, send to bank), Top up (bank transfer in every currency, receive to the business Arc address, move money from personal), Cards, Accounts, Move money (either direction), company check and its bank accounts.
+- Not in Business, on purpose: Buy with card (the card purchase lands in the personal wallet, so it is hidden; top up personal and move it across), BVN and NIN naira steps, Exchange and Convert to USDC in my wallet, Rewards, Other chains, Scan to pay, My code and Nαn name (they belong to the personal wallet).
+- Still tied to the personal NAN wallet even while Business is open: Invoices, Batch payroll and Statements (they sign from the wallet), the 2% card fee and the 1% buy-USDC fee (paid from the wallet), and the daily bank-payout allowance (shared per wallet).
+- The company's registered name is saved when the company check is submitted and returned by the `kinds` call for the switch to show.

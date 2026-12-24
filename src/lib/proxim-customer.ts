@@ -29,16 +29,26 @@ export interface NairaStatus {
 }
 
 /**
- * A person can have a personal and a business account on one NAN wallet. Every screen is personal, except the Business account page, which sets
- * the business account while it is open and puts personal back when it closes. The choice is kept in memory only, never stored, so a reload
- * always starts on the personal account.
+ * A person can have a personal and a business account on one NAN wallet. The workspace that is open on this device decides which one every
+ * screen and every call uses (callCustomer sends it as `accountKind`). The choice is kept on this device per wallet, so a reload stays where
+ * the person was, and the Home header always shows which workspace is open.
  */
 export type AccountKind = 'personal' | 'business'
 const openKind = new Map<string, AccountKind>()
 const kindListeners = new Set<() => void>()
-export const getKind = (address: string): AccountKind => openKind.get(address.toLowerCase()) ?? 'personal'
+const kindStoreKey = (address: string) => `nan_workspace:${address.toLowerCase()}`
+export const getKind = (address: string): AccountKind => {
+  const key = address.toLowerCase()
+  const known = openKind.get(key)
+  if (known) return known
+  let saved: AccountKind = 'personal'
+  try { if (localStorage.getItem(kindStoreKey(address)) === 'business') saved = 'business' } catch { /* private mode: personal */ }
+  openKind.set(key, saved)
+  return saved
+}
 export const setKind = (address: string, kind: AccountKind) => {
-  if (kind === 'business') openKind.set(address.toLowerCase(), 'business'); else openKind.delete(address.toLowerCase())
+  openKind.set(address.toLowerCase(), kind)
+  try { if (kind === 'business') localStorage.setItem(kindStoreKey(address), 'business'); else localStorage.removeItem(kindStoreKey(address)) } catch { /* private mode: kept in memory only */ }
   kindListeners.forEach(l => l())
 }
 export const subscribeKind = (l: () => void) => { kindListeners.add(l); return () => { kindListeners.delete(l) } }

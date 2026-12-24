@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ElementType } from 'react'
 import { toast } from 'sonner'
 import { QRCodeSVG } from 'qrcode.react'
-import { Check, ChevronDown, ChevronRight, Copy, CreditCard, Landmark, QrCode } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronDown, ChevronRight, Copy, CreditCard, Landmark, QrCode } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, MONO, ellipsis } from './shared'
 
@@ -17,6 +17,10 @@ interface Props {
   onReceive?: () => void
   /** Opens the bank transfer currency list. Without it the row goes straight to the Naira page. */
   onBank?: () => void
+  /** The business account is open: its own deposit address, no card purchase (that lands in the personal wallet), and a way to move money in from personal. */
+  business?: boolean
+  /** Opens the move-money step between the personal and business accounts. */
+  onMove?: () => void
   /** Funding the Agent Wallet: no bank-transfer row, and the address belongs to the agent. */
   agent?: boolean
 }
@@ -53,7 +57,7 @@ function Row({ C, Icon, title, onClick, disabled, tag, expanded }: {
 }
 
 /** Every way to put money in, in one place: Nigerian bank transfer, card (Circle), or receive to your wallet address and QR. */
-export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent }: Props) {
+export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, business, onMove }: Props) {
   const [receiveOpen, setReceiveOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>()
@@ -75,8 +79,10 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent }: 
         title="Bank transfer" sub={onBank ? 'Pay in NGN, USD, EUR, GBP, CAD or AED' : 'Send naira from any Nigerian bank'}
         onClick={() => (onBank ? onBank() : onGo('naira-in'))}
       />}
-      <Row C={C} Icon={CreditCard} title="Buy with card" sub="Debit or credit card, powered by Circle" onClick={() => onGo('onramp')} />
-      {!agent && <Row C={C} Icon={QrCode} title="Receive crypto" sub="Your wallet address and QR code on Arc" onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
+      {business
+        ? onMove && <Row C={C} Icon={ArrowLeftRight} title="Move from personal" sub="Move dollars from your personal account" onClick={onMove} />
+        : <Row C={C} Icon={CreditCard} title="Buy with card" sub="Debit or credit card, powered by Circle" onClick={() => onGo('onramp')} />}
+      {!agent && <Row C={C} Icon={QrCode} title="Receive crypto" sub={business ? 'Your business address and QR code on Arc' : 'Your wallet address and QR code on Arc'} onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
       {agent && <Row
         C={C} Icon={QrCode} title="Receive crypto" sub={agent ? 'Your Agent Wallet address and QR code' : 'Your wallet address and QR code'}
         expanded={receiveOpen} onClick={() => setReceiveOpen(o => !o)}

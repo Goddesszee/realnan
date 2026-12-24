@@ -14,7 +14,7 @@ export function FiatConvertTab() {
   const { address: wagmiAddress } = useAccount()
   let address = ''
   try { address = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
-  const prox = useProximAccounts(address, 'personal')
+  const prox = useProximAccounts(address)
   const eur = useFxRate('EUR'), gbp = useFxRate('GBP'), cad = useFxRate('CAD'), aed = useFxRate('AED'), ngn = useFxRate('NGN')
   const kes = useFxRate('KES'), ghs = useFxRate('GHS'), tzs = useFxRate('TZS'), mxn = useFxRate('MXN')
   const perUsd = useMemo<Record<string, number | undefined>>(() => ({ USD: 1, EUR: eur, GBP: gbp, CAD: cad, AED: aed, NGN: ngn, KES: kes, GHS: ghs, TZS: tzs, MXN: mxn }), [eur, gbp, cad, aed, ngn, kes, ghs, tzs, mxn])

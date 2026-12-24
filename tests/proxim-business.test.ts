@@ -140,3 +140,29 @@ test('moving money needs the other account to exist', async () => {
   const r = await call({ action: 'move', address: ME, token, amountUsdc: 5, pin: '4829', attemptId: 'a1b2c3d4e5f60718' })
   expect(r.code).toBe(404); expect(r.body?.code).toBe('other_not_set_up')
 })
+
+test('the company name is kept after the business check and shown by the workspace switch, and a person with no business account sees none', async () => {
+  const token = await setup()
+  expect((await call({ action: 'kinds', address: ME, token, accountKind: 'personal' })).body).toMatchObject({ personal: true, business: false })
+  await openBusiness(token)
+  expect((await call({ action: 'kinds', address: ME, token, accountKind: 'personal' })).body).toMatchObject({ business: true })
+  const form = {
+    action: 'business-kyb-submit', address: ME, token, accountKind: 'business', incorporationCountry: 'NG', legalName: 'Zichi Ltd', registrationNumber: 'RC123456', email: 'office@zichi.example', phoneNumber: '+2348012345678',
+    incorporationYear: 2020, incorporationMonth: 4, address2: { line1: '1 Marina', city: 'Lagos', state: 'Lagos' },
+    officer: { firstName: 'Ada', lastName: 'Obi', email: 'office@zichi.example', phoneNumber: '+2348012345678', dateOfBirth: '1990-02-03', jobTitle: 'Director', ownershipPercentage: 100 },
+  }
+  expect((await call(form)).code).toBe(200)
+  expect((await call({ action: 'kinds', address: ME, token, accountKind: 'personal' })).body).toMatchObject({ business: true, businessName: 'Zichi Ltd' })
+})
+
+test('a business send on Arc leaves the business wallet with the business PIN, one key per attempt, and never the personal wallet', async () => {
+  const token = await setup(); await openBusiness(token)
+  const dest = '0x4444444444444444444444444444444444444444'
+  const send = (extra: Record<string, unknown> = {}) => call({ action: 'net-withdraw', address: ME, token, accountKind: 'business', chain: 'Arc', destinationAddress: dest, amountUsdc: 12.5, pin: '1357', attemptId: 'a'.repeat(20), ...extra })
+  expect((await send()).code).toBe(200)
+  const t = calls.filter(c => c.url.endsWith('/transfers')).at(-1)
+  expect(t?.body).toMatchObject({ fromUserId: -888, toAddress: dest, amountUsdc: 12.5 })
+  expect(t?.headers['Idempotency-Key'] ?? t?.headers['idempotency-key']).toBe(`xfer_nan_-888_${'a'.repeat(20)}`)
+  expect((await send({ amountUsdc: 0.1 })).code).toBe(400)
+  expect((await send({ destinationAddress: 'nope' })).code).toBe(400)
+})

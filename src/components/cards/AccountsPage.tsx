@@ -31,7 +31,7 @@ function Details({ a }: { a: Acct }) {
 export function AccountsPage() {
   const C = useNanTheme()
   const goBack = useGoBack('home')
-  const { address, state, error, ready, reload } = useCustomer()
+  const { address, kind, state, error, ready, reload } = useCustomer()
   const [naira, setNaira] = useState<NairaStatus | null>(null)
   const [global, setGlobal] = useState<GlobalAccount[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -41,16 +41,17 @@ export function AccountsPage() {
 
   const load = useCallback(async () => {
     const [n, g] = await Promise.all([
-      callCustomer<NairaStatus>(address, 'naira-status', { accountKind: 'personal' }).catch(() => null),
-      callCustomer<{ accounts?: GlobalAccount[] }>(address, 'global-status', { accountKind: 'personal' }).then(r => r.accounts ?? []).catch(() => [] as GlobalAccount[]),
+      callCustomer<NairaStatus>(address, 'naira-status', { accountKind: kind }).catch(() => null),
+      callCustomer<{ accounts?: GlobalAccount[] }>(address, 'global-status', { accountKind: kind }).then(r => r.accounts ?? []).catch(() => [] as GlobalAccount[]),
     ])
     setNaira(n); setGlobal(g); setLoaded(true)
-  }, [address])
+  }, [address, kind])
   useEffect(() => { if (state !== 'ready') return; const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [state, load])
 
   const accts = buildAccounts(naira, global)
   const cur = accts[Math.min(sel, Math.max(0, accts.length - 1))]
-  const needNaira = loaded && !naira?.virtualAccount?.accountNumber
+  // A company has no BVN: its naira account is opened after its business check, from the Business account page.
+  const needNaira = loaded && kind === 'personal' && !naira?.virtualAccount?.accountNumber
   const needGlobal = loaded && global.length === 0
 
   return (

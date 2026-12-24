@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { QrCode, ScanLine, UserRound } from 'lucide-react'
+import { Briefcase, ChevronDown, QrCode, ScanLine, UserRound } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
 import { useAppStore } from '../../store/appStore'
@@ -21,6 +21,8 @@ interface Props {
   center?: ReactNode
   /** Avatar and "Hello, name" on the left, notifications on the right, nothing else. */
   hello?: boolean
+  /** Set while the business account is open: the header names it so nobody mistakes it for the personal one. */
+  business?: { name: string }
 }
 
 /** "Hi Name". An email falls back to the part before the @. */
@@ -31,7 +33,7 @@ function greetingFor(name: string): string {
 }
 
 /** One compact row: the greeting on the left, scan, your code and notifications on the right. */
-export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, onBlue, center, hello }: Props) {
+export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, onBlue, center, hello, business }: Props) {
   const greeting = greetingFor(name)
   const avatarUrl = useAppStore(s => s.profile.avatarUrl)
   const initial = (name.replace(/^@/, '').trim()[0] ?? '').toUpperCase()
@@ -42,11 +44,17 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
     const first = base.charAt(0).toUpperCase() + base.slice(1)
     return (
       <div style={{ fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button onClick={onProfile} className="nan-home-hit" aria-label="Open Me" style={{ width: 38, height: 38, minHeight: 0, padding: 0, borderRadius: 19, overflow: 'hidden', flexShrink: 0, background: 'rgba(255,255,255,0.22)', color: '#fff', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F, fontSize: 16, fontWeight: 500 }}>
-          {avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (initial || <UserRound size={18} />)}
+        <button onClick={onProfile} className="nan-home-hit" aria-label="Switch workspace" aria-haspopup="dialog" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1, minHeight: 0, padding: 0, border: 'none', background: 'none', textAlign: 'left', fontFamily: F, color: '#fff' }}>
+          <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, overflow: 'hidden', flexShrink: 0, background: 'rgba(255,255,255,0.22)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 500 }}>
+            {business ? <Briefcase size={18} /> : avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (initial || <UserRound size={18} />)}
+          </span>
+          <span style={{ minWidth: 0, flex: 1 }}>
+            <span style={{ display: 'block', margin: 0, fontSize: 15, fontWeight: 500, color: '#fff', lineHeight: 1.25, ...ellipsis }}>{business ? business.name : first ? `Hello, ${first}` : 'Hello'}</span>
+            {business && <span style={{ display: 'block', fontSize: 12, color: 'rgba(255,255,255,0.8)', lineHeight: 1.2 }}>Business</span>}
+          </span>
+          <ChevronDown size={16} aria-hidden style={{ flexShrink: 0, opacity: 0.85 }} />
         </button>
-        <h1 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: '#fff', ...ellipsis }}>{first ? `Hello, ${first}` : 'Hello'}</h1>
-        {!first && (
+        {!first && !business && (
           <button onClick={onAddName} className="nan-home-hit" style={{ minHeight: 0, height: 26, padding: '0 12px', borderRadius: 13, border: 'none', background: '#fff', color: C.blue, fontFamily: F, fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}>Add your name</button>
         )}
         <div style={{ flexShrink: 0, marginRight: -6 }}>

@@ -31,9 +31,10 @@ interface Props {
   onConvert?: () => void
   /** Reads every balance again. */
   onRefresh?: () => void
-  other: { networks: number; totalUsd: string }
-  onOtherChains: () => void
-  onRewards: () => void
+  /** The personal wallet's other chains and rewards. The business account has neither, so it leaves them out. */
+  other?: { networks: number; totalUsd: string }
+  onOtherChains?: () => void
+  onRewards?: () => void
 }
 
 const fmt2 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -145,9 +146,9 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
               <Row key={`${s.symbol}-${s.name}`} C={C} icon={<TokenLogo symbol={s.symbol} size={40} radius={20} />} title={s.symbol} sub={s.sub ?? `${s.name} · Arc network`}
                 right={isLoading ? '…' : mask(`${s.prefix}${s.amount}`)} />
             ))}
-            <Row C={C} icon={disc(Layers)} title="Other chains" sub={`${other.networks} ${other.networks === 1 ? 'network' : 'networks'}`} onClick={onOtherChains}
-              right={isLoading ? '…' : mask(`$${other.totalUsd}`)} />
-            <Row C={C} icon={disc(Gift)} title="Rewards" sub="USDC" onClick={onRewards} right={<span style={{ fontSize: 14, fontWeight: 500, color: C.blue }}>View</span>} />
+            {other && onOtherChains && <Row C={C} icon={disc(Layers)} title="Other chains" sub={`${other.networks} ${other.networks === 1 ? 'network' : 'networks'}`} onClick={onOtherChains}
+              right={isLoading ? '…' : mask(`$${other.totalUsd}`)} />}
+            {onRewards && <Row C={C} icon={disc(Gift)} title="Rewards" sub="USDC" onClick={onRewards} right={<span style={{ fontSize: 14, fontWeight: 500, color: C.blue }}>View</span>} />}
           </div>
         </>
       )}

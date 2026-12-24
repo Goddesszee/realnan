@@ -12,6 +12,10 @@ import { useDisplayCurrency, useFxRate, currencyFlag } from '../../lib/display-c
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeCalm } from '../home/HomeCalm'
+import { WorkspaceSheet } from '../home/WorkspaceSheet'
+import { BusinessSendCard } from '../home/BusinessSendCard'
+import { useWorkspace } from '../../hooks/useWorkspace'
+import { callCustomer, getToken } from '../../lib/proxim-customer'
 import { MyCodeSheet } from '../home/MyCodeSheet'
 import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
@@ -119,8 +123,19 @@ export function HomePage() {
 
   let proxAddress = ''
   try { proxAddress = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
-  // Home is the person's own money overview. The business account is opened from Accounts, Add money and Send to bank.
-  const prox = useProximAccounts(proxAddress, 'personal')
+  // Home follows the workspace that is open: the personal wallet, or the business account (switched from the profile at the top).
+  const ws = useWorkspace(proxAddress)
+  const isBiz = ws.kind === 'business'
+  const prox = useProximAccounts(proxAddress)
+  // The business account has its own deposit address on Arc. It is read only while that workspace is open.
+  const [bizArc, setBizArc] = useState('')
+  useEffect(() => {
+    if (!isBiz || !proxAddress || !getToken(proxAddress)) return
+    let on = true
+    callCustomer<{ arcAddress?: string }>(proxAddress, 'me', { accountKind: 'business' }).then(r => { if (on) setBizArc(r.arcAddress ?? '') }).catch(() => { if (on) setBizArc('') })
+    return () => { on = false }
+  }, [isBiz, proxAddress])
+  const [workspaceOpen, setWorkspaceOpen] = useState<null | 'switch' | 'move'>(null)
 
   const portfolio = usePortfolioBalances(address)
   const localCcy  = useDisplayCurrency()
@@ -141,9 +156,11 @@ export function HomePage() {
   // Each account with what it really holds: the figure Proxim reports for that currency, else the account's own, else nothing.
   const banks = useMemo(() => Object.fromEntries(Object.entries(prox.byCode).map(([code, a]) => [code, { ...a, balance: prox.held[code] ?? a.balance ?? (code === 'NGN' ? nairaBalance : undefined) }])), [prox.byCode, prox.held, nairaBalance])
 
-  const walletUsdNum = Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
+  // Personal: the wallet's on-chain balance. Business: the business account's own USDC. Never both.
+  const walletUsdNum = isBiz ? (prox.balanceUsd ?? 0) : Number(String(portfolio.totalUsd).replace(/[^0-9.-]/g, ''))
   const totalUsdNum  = (Number.isFinite(walletUsdNum) ? walletUsdNum : 0) + bankUsd
-  const displayTotal = bankUsd > 0 ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
+  const displayTotal = bankUsd > 0 || isBiz ? totalUsdNum.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : portfolio.totalUsd
+  const homeLoading = isBiz ? prox.balanceUsd === null && !prox.balanceFailed : portfolio.isLoading
   const totalLocalNumber = localCcy.code !== 'USD' ? localCcy.localNumber(totalUsdNum) : null
 
   useEffect(() => {
@@ -160,6 +177,8 @@ export function HomePage() {
   const [accountsOpen, setAccountsOpen] = useState(false)
   // Bank accounts (naira, USD, EUR, GBP, CAD, AED): a strip above the balance, 'wallet' being the NAN wallet total.
   const [bank, setBank] = useState('wallet')
+  // Each workspace has its own bank accounts, so a switch always starts on its unified balance.
+  useEffect(() => { const t = setTimeout(() => setBank('wallet'), 0); return () => clearTimeout(t) }, [ws.kind])
   const [addMoneyOpen, setAddMoneyOpen] = useState(false)
   /** Inside Add money: true while the bank transfer currency list is showing. */
   const [addBank, setAddBank] = useState(false)
@@ -200,7 +219,8 @@ export function HomePage() {
     }
   }), [prox.transactions, perUsd])
   // A bank tab lists only that account's activity; Unified lists the wallet and every bank account together.
-  const source = useMemo(() => onBank ? bankItems.filter(i => i.fiat?.code === bank) : [...activity, ...bankItems], [onBank, bank, bankItems, activity])
+  // The business account shows only its own activity, never the personal wallet's.
+  const source = useMemo(() => onBank ? bankItems.filter(i => i.fiat?.code === bank) : isBiz ? bankItems : [...activity, ...bankItems], [onBank, bank, bankItems, activity, isBiz])
 
   // Income and expenditure from this wallet's confirmed activity: the last 7 days, or the current calendar month.
   // Swaps and bridges only convert money, and a '-' payment request is not spending, so they are left out.
@@ -315,12 +335,15 @@ export function HomePage() {
         hidden={hidden}
         onToggleHidden={() => setHidden(h => !h)}
         onOpenAccounts={() => setAccountsOpen(true)}
-        isLoading={portfolio.isLoading}
+        isLoading={homeLoading}
+        business={isBiz ? { name: ws.label } : undefined}
+        onWorkspace={() => setWorkspaceOpen('switch')}
+        onMoveMoney={() => setWorkspaceOpen('move')}
         headline={onBank ? bankText : (totalLocalNumber ?? displayTotal)}
         symbol={onBank ? bankSymbol : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
         currencyCode={onBank ? bank : shownCode}
         subline={onBank ? null : totalLocalNumber ? `$${displayTotal} USD` : null}
-        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} balance` : undefined}
+        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} balance` : isBiz ? 'Business balance' : undefined}
         hasWallet={hasWallet}
         hydrated={hydrated}
         strip={strip}
@@ -361,7 +384,9 @@ export function HomePage() {
         </TopCard>
       )}
 
-      {sendOpen && <SendMoneyCard C={C} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
+      {sendOpen && isBiz && <BusinessSendCard C={C} address={proxAddress} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onSent={prox.reload} />}
+
+      {sendOpen && !isBiz && <SendMoneyCard C={C} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
 
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
@@ -378,7 +403,7 @@ export function HomePage() {
 
       {addMoneyOpen && !addBank && (
         <CenterCard C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
-          <AddMoneyOptions C={C} address={address} bankAvailable onBank={() => setAddBank(true)} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
+          <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} onMove={() => { setAddMoneyOpen(false); setWorkspaceOpen('move') }} bankAvailable onBank={() => setAddBank(true)} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
         </CenterCard>
       )}
 
@@ -396,7 +421,7 @@ export function HomePage() {
         </CenterCard>
       )}
 
-      {receiveOpen && <ReceiveCryptoCard C={C} address={address ?? ''} onClose={() => setReceiveOpen(false)} />}
+      {receiveOpen && <ReceiveCryptoCard C={C} address={(isBiz ? bizArc : address) ?? ''} onClose={() => setReceiveOpen(false)} />}
 
       {accountsOpen && (
         <CenterCard sky C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>
@@ -406,11 +431,14 @@ export function HomePage() {
           <AccountsTabs
             C={C}
             hidden={hidden}
-            isLoading={portfolio.isLoading}
+            isLoading={homeLoading}
             byCode={banks}
             verified={prox.verified}
             onOpenAccount={setAcctDetail}
-            stables={[
+            stables={isBiz ? [
+              { symbol: 'USDC', name: 'USD Coin', amount: (prox.balanceUsd ?? 0).toFixed(2), prefix: '$' },
+              { symbol: 'EURC', name: 'Euro Coin', amount: prox.balanceEurc.toFixed(2), prefix: '€' },
+            ] : [
               { symbol: 'USDC', name: 'USD Coin', amount: portfolio.byToken.USDC.quantity, prefix: '$' },
               { symbol: 'EURC', name: 'Euro Coin', amount: portfolio.byToken.EURC.quantity, prefix: '€' },
             ]}
@@ -418,11 +446,11 @@ export function HomePage() {
             balanceFailed={prox.balanceFailed}
             balanceError={prox.balanceError}
             onRefresh={() => { prox.reload(); portfolio.refetch() }}
-            onConvert={() => { setAccountsOpen(false); setConvertOpen(true) }}
+            onConvert={isBiz ? undefined : () => { setAccountsOpen(false); setConvertOpen(true) }}
             amounts={prox.held}
-            other={{ networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
-            onOtherChains={() => { setAccountsOpen(false); setTokenSheet('USDC') }}
-            onRewards={() => { setAccountsOpen(false); setRewardsOpen(true) }}
+            other={isBiz ? undefined : { networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
+            onOtherChains={isBiz ? undefined : () => { setAccountsOpen(false); setTokenSheet('USDC') }}
+            onRewards={isBiz ? undefined : () => { setAccountsOpen(false); setRewardsOpen(true) }}
           />
           </div>
         </CenterCard>
@@ -438,6 +466,17 @@ export function HomePage() {
         <CenterCard C={C} title={`${acctDetail} account`} subtitle="Your account details" Icon={Landmark} onClose={() => setAcctDetail(null)} zIndex={1200}>
           <BankAccountDetail C={C} code={acctDetail} acct={banks[acctDetail]} unavailable={!banks[acctDetail] && acctDetail !== 'NGN' && prox.verified} onChanged={prox.reload} address={proxAddress} held={prox.held[acctDetail] ?? (acctDetail === 'NGN' ? nairaBalance : undefined)} />
         </CenterCard>
+      )}
+
+      {workspaceOpen && (
+        <WorkspaceSheet
+          C={C} address={proxAddress} kind={ws.kind} info={ws.info} personalName={name} openMove={workspaceOpen === 'move'}
+          onSwitch={ws.switchTo}
+          onOpenBusiness={() => { setWorkspaceOpen(null); setActiveView('business-account') }}
+          onProfile={() => { setWorkspaceOpen(null); setActiveView('profile') }}
+          onClose={() => setWorkspaceOpen(null)}
+          onMoved={() => { prox.reload(); void ws.refresh() }}
+        />
       )}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
