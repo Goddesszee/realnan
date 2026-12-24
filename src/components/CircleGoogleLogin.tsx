@@ -19,6 +19,7 @@ import { executeWithGuard } from '../lib/circle-execute'
 import { fetchPrimaryWallet } from '../lib/circle-session'
 import { bindCircleLogin } from '../lib/session-restore'
 import { AuthError } from '../lib/auth-client'
+import { tripClear, tripGet, tripSet } from '../lib/google-trip'
 import { ArrowLeft, Loader } from 'lucide-react'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -43,7 +44,7 @@ interface Props {
   autoStart?: boolean
 }
 
-const clearDeviceKeys = () => { try { ['nan_g_deviceToken', 'nan_g_deviceEncryptionKey', 'nan_g_deviceId'].forEach(k => sessionStorage.removeItem(k)) } catch { /* ignore */ } }
+const clearDeviceKeys = tripClear
 
 export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
   const { setAuth, profile } = useAppStore()
@@ -57,7 +58,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
   const startedRef  = useRef(false)
   useEffect(() => { onSuccessRef.current = onSuccess }, [onSuccess])
 
-  // Persist device tokens across the OAuth redirect using sessionStorage
+  // Device tokens are kept in cookies (Circle's guide) so they survive the OAuth redirect
   const [step,    setStep]   = useState<Step>('idle')
   const [error,   setError]  = useState('')
   const [loading, setLoading] = useState(false)
@@ -75,7 +76,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       const prev = useAppStore.getState().auth
       setAuth({ ...prev, email: bound.user.email || prev?.email || '', uid: bound.user.uid, legacy: bound.user.legacy, sessionToken: bound.user.uid, userToken, encryptionKey, circleWalletAddress: addr, circleWalletId: wallet?.id ?? '', walletAddress: addr, walletId: wallet?.id ?? '' })
       // Circle's one-time device login secrets are not needed any more.
-      try { ['nan_g_deviceToken', 'nan_g_deviceEncryptionKey', 'nan_g_deviceId'].forEach(k => sessionStorage.removeItem(k)) } catch { /* ignore */ }
+      tripClear()
       setStep('done')
       onSuccessRef.current(addr, userToken, '')
     } catch (e) {
@@ -88,8 +89,8 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
   useEffect(() => {
     const appId        = CIRCLE_APP_ID    ?? 'pending-configuration'
     const googleId     = GOOGLE_CLIENT_ID ?? ''
-    const storedDToken = sessionStorage.getItem('nan_g_deviceToken')        ?? ''
-    const storedDKey   = sessionStorage.getItem('nan_g_deviceEncryptionKey') ?? ''
+    const storedDToken = tripGet('nan_g_deviceToken')
+    const storedDKey   = tripGet('nan_g_deviceEncryptionKey')
 
     const onLoginComplete = (err: unknown, result: unknown) => {
       if (err) {
@@ -167,9 +168,9 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
     // ensure deviceId is obtained so the SDK can process the OAuth return
     sdk.getDeviceId()
       .then(id => {
-        sessionStorage.setItem('nan_g_deviceId', id)
+        tripSet('nan_g_deviceId', id)
         // Coming straight from the Google account sign-in: carry on to the wallet step without another tap.
-        if (autoStart && !startedRef.current && !sessionStorage.getItem('nan_g_deviceToken')) { startedRef.current = true; void startRef.current?.() }
+        if (autoStart && !startedRef.current && !tripGet('nan_g_deviceToken')) { startedRef.current = true; void startRef.current?.() }
       })
       .catch(() => setError('Could not initialise Circle SDK'))
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -179,7 +180,7 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
   const startGoogleLogin = async () => {
     setLoading(true); setError('')
     try {
-      const deviceId = sessionStorage.getItem('nan_g_deviceId') ?? ''
+      const deviceId = tripGet('nan_g_deviceId')
       if (!deviceId) throw new Error('SDK not ready. Please try again in a moment.')
 
       // create device token for social login
@@ -191,8 +192,8 @@ export function CircleGoogleLogin({ onBack, onSuccess, autoStart }: Props) {
       const data = await res.json() as { deviceToken?: string; deviceEncryptionKey?: string; error?: string }
       if (data.error || !data.deviceToken) throw new Error(data.error ?? 'Could not create device token')
 
-      sessionStorage.setItem('nan_g_deviceToken',        data.deviceToken)
-      sessionStorage.setItem('nan_g_deviceEncryptionKey', data.deviceEncryptionKey ?? '')
+      tripSet('nan_g_deviceToken', data.deviceToken)
+      tripSet('nan_g_deviceEncryptionKey', data.deviceEncryptionKey ?? '')
 
       // update SDK configs with the device token
       sdkRef.current?.updateConfigs({
