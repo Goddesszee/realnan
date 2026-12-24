@@ -13,9 +13,19 @@ export function banksByPopularity(banks: Bank[]): Bank[] {
   return banks.map((b, i) => ({ b, i, r: rank(b) })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.b)
 }
 
-/** The 10-digit account number inside copied text ("0123456789", "0123 456 789", "Ada, 0123456789 (GTBank)"), or '' when there is not exactly one. */
-export function accountFromText(text: string): string {
+/**
+ * The 10-digit account number inside copied text ("0123456789", "0123 456 789", "Ada, 0123456789 (GTBank)"), or '' when there is not exactly one.
+ * `phones`: also accept a phone number, which wallet apps such as OPay and PalmPay use as the account number without its leading 0
+ * ("08012345678" or "+2348012345678" is account 8012345678). Left off for numbers read from the clipboard without being asked.
+ */
+export function accountFromText(text: string, phones = false): string {
   const t = text.slice(0, 200).replace(/(?<=\d)[ -](?=\d)/g, '')
-  const found = t.match(/(?<!\d)\d{10}(?!\d)/g)
-  return found && new Set(found).size === 1 ? found[0] : ''
+  const runs = t.match(/(?<!\d)\d{10,13}(?!\d)/g) ?? []
+  const found = new Set<string>()
+  for (const r of runs) {
+    if (r.length === 10) found.add(r)
+    else if (phones && r.length === 11 && r.startsWith('0')) found.add(r.slice(1))
+    else if (phones && r.length === 13 && r.startsWith('234')) found.add(r.slice(3))
+  }
+  return found.size === 1 ? [...found][0] : ''
 }

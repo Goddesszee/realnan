@@ -7,6 +7,10 @@ test('the account number is found in whatever was copied, and only when it is un
   expect(accountFromText('Ada Okafor, 0123456789 (GTBank)')).toBe('0123456789')
   expect(accountFromText('0123456789 and 9876543210')).toBe('')
   expect(accountFromText('call 08012345678')).toBe('')
+  // A phone number is an account number only when asked for (OPay and PalmPay use it without the leading 0).
+  expect(accountFromText('08012345678', true)).toBe('8012345678')
+  expect(accountFromText('+234 801 234 5678', true)).toBe('8012345678')
+  expect(accountFromText('0123456789 and 9876543210', true)).toBe('')
   expect(accountFromText('hello')).toBe('')
 })
 

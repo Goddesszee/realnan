@@ -74,6 +74,16 @@ export function RecipientStep(p: Props) {
   useEffect(() => { acctRef.current = p.acct; setAcctRef.current = p.setAcct })
   const lastClip = useRef('')
   const [fromClip, setFromClip] = useState(false)
+  const [pasteNote, setPasteNote] = useState('')
+  /** The Paste button: reads the clipboard on a tap (the one way every phone allows) and fills in the account number found in it. */
+  const pasteNow = async () => {
+    setPasteNote('')
+    try {
+      const text = await navigator.clipboard.readText()
+      const n = accountFromText(text, true)
+      if (n) { lastClip.current = n; setFromClip(true); p.setAcct(n) } else setPasteNote('No account number found in what you copied.')
+    } catch { setPasteNote('Your phone did not allow it. Press and hold the field, then tap Paste.') }
+  }
   useEffect(() => {
     const read = async () => {
       if (acctRef.current || document.visibilityState !== 'visible' || !navigator.clipboard?.readText) return
@@ -94,9 +104,19 @@ export function RecipientStep(p: Props) {
     <div style={{ fontFamily: F }}>
       <Card>
         <div style={label}>Recipient account</div>
-        <input value={p.acct} onChange={e => { setFromClip(false); p.setAcct(e.target.value.replace(/\D/g, '').slice(0, 10)) }} inputMode="numeric" placeholder="10-digit account number" aria-label="Account number"
-          onPaste={e => { const n = accountFromText(e.clipboardData.getData('text')); if (n) { e.preventDefault(); lastClip.current = n; setFromClip(false); p.setAcct(n) } }}
-          style={{ ...field, fontSize: 18, letterSpacing: p.acct ? '0.04em' : 0 }} />
+        <div style={{ position: 'relative' }}>
+          <input value={p.acct} onChange={e => {
+            setFromClip(false)
+            // A paste the page did not catch (a keyboard's clipboard strip, say) arrives here whole: read the number out of it, not just its first ten digits.
+            const raw = e.target.value
+            p.setAcct(raw.replace(/\D/g, '').length > 10 ? (accountFromText(raw, true) || raw.replace(/\D/g, '').slice(0, 10)) : raw.replace(/\D/g, ''))
+          }} inputMode="numeric" autoComplete="off" placeholder="10-digit account number" aria-label="Account number"
+            onPaste={e => { const n = accountFromText(e.clipboardData.getData('text'), true); if (n) { e.preventDefault(); lastClip.current = n; setFromClip(false); p.setAcct(n) } }}
+            style={{ ...field, fontSize: 18, letterSpacing: p.acct ? '0.04em' : 0, paddingRight: 84 }} />
+          <button type="button" onClick={() => void pasteNow()} aria-label="Paste account number"
+            style={{ position: 'absolute', right: 8, top: 8, height: 34, padding: '0 14px', borderRadius: 17, border: 'none', background: 'var(--nan-blue-dim, rgba(11,79,224,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>Paste</button>
+        </div>
+        {pasteNote && <div style={{ fontSize: 12.5, color: RED, margin: '-4px 0 10px' }}>{pasteNote}</div>}
         {fromClip && p.acct && <div style={{ fontSize: 12.5, color: T3, margin: '-4px 0 10px' }}>Pasted from your clipboard</div>}
         <button onClick={() => setPicker(true)} aria-label="Select bank"
           style={{ ...field, display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: bank ? TEXT : T3, cursor: 'pointer', textAlign: 'left' }}>
