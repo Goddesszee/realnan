@@ -7,7 +7,7 @@
  * Fee schedule:
  *   Onramp (buy USDC)   1%   (VITE_FEE_ONRAMP_BPS = 100)
  *   Card load / top-up  2%   (VITE_FEE_CARD_BPS = 200)
- *   Marketplace sale    2%   (VITE_FEE_MARKETPLACE_BPS = 200)
+ *   Marketplace sale    1%   (fixed by the deployed escrow contract, FEE_BPS = 100)
  *   Swap                0.3% (VITE_FEE_SWAP_BPS = 30)
  *   Bridge              0.5% (VITE_FEE_BRIDGE_BPS = 50, min VITE_FEE_BRIDGE_MIN_USDC)
  *   Send / receive      Free
@@ -31,9 +31,12 @@ export const CARD_FEE_BPS: number =
 export const ONRAMP_FEE_BPS: number =
   Number(import.meta.env.VITE_FEE_ONRAMP_BPS ?? 100)
 
-/** Marketplace escrow fee in basis points (200 = 2%). */
-export const MARKETPLACE_FEE_BPS: number =
-  Number(import.meta.env.VITE_FEE_MARKETPLACE_BPS ?? 200)
+/**
+ * Marketplace escrow fee in basis points (100 = 1%). Fixed on purpose: the deployed escrow
+ * contract takes exactly this from the seller's payout and cannot be changed, so an env
+ * override would only make the app show a number the contract does not charge.
+ */
+export const MARKETPLACE_FEE_BPS = 100
 
 /** Swap platform fee in basis points (30 = 0.3%). */
 export const SWAP_FEE_BPS: number =

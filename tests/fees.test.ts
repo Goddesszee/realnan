@@ -8,9 +8,9 @@ describe('fees', () => {
     expect(calcFee(0, 100)).toBe(0)
   })
 
-  test('default schedule: onramp 1%, marketplace 2%, swap 0.3%', () => {
+  test('default schedule: onramp 1%, marketplace 1%, swap 0.3%', () => {
     expect(onrampFee(200)).toBe(2)
-    expect(marketplaceFee(200)).toBe(4)
+    expect(marketplaceFee(200)).toBe(2)
     expect(swapFee(1000)).toBe(3)
   })
 
@@ -20,7 +20,7 @@ describe('fees', () => {
   })
 
   test('seller keeps the amount minus the marketplace fee', () => {
-    expect(sellerNetAmount(100)).toBe(98)
+    expect(sellerNetAmount(100)).toBe(99)
   })
 
   test('bpsToPercent formats whole and fractional percents', () => {

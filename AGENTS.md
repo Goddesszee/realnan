@@ -24,7 +24,7 @@
 - PaywellEscrow (mainnet, deployed by the owner from their own wallet, Dec 2026): `0xcbfd97D01d1a3896bf1C899304106D60F1876d80`
   - Tx: 0x7945edc8a2e2bf993b45a53ab8c35b5e40f9a03528cfd69ad882cc6cfb35f1a3
   - Checked on chain: FEE_BPS=100, usdc=0x3600..0000, tokenMessenger=0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d. Owner and feeRecipient are the deployer wallet.
-- VITE_ESCROW_ADDRESS: set to a mainnet PaywellEscrow address to switch on "Sell safely" (src/lib/escrow.ts). Unset = the page shows as not live and sends nothing. Contract fee is 1% from the seller's payout (FEE_BPS=100); VITE_FEE_MARKETPLACE_BPS (2%) is not used by the contract.
+- VITE_ESCROW_ADDRESS: set to a mainnet PaywellEscrow address to switch on "Sell safely" (src/lib/escrow.ts). Unset = the page shows as not live and sends nothing. Contract fee is 1% from the seller's payout (FEE_BPS=100). The app's marketplace fee is fixed at 1% to match (src/lib/fees.ts); VITE_FEE_MARKETPLACE_BPS is no longer read.
 
 ## Deployed Contracts (Arc Testnet — chain ID 5042002)
 - PaywellEscrow: `0x1d33876fa77b0d0026f8cee30448941c0cf075cb`
