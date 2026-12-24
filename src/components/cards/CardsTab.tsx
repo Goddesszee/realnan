@@ -183,7 +183,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       ) : list.length > 0 ? (
         <div ref={scroller} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', gap: 16, margin: '0 -8px', padding: '2px 8px 8px' }}>
           {list.map(c => (
-            <div key={c.cardId} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}><div style={{ maxWidth: 280, margin: '0 auto' }}><CardVisual single={c.cardType === 'disposable'} frozen={frozen(c)} holder={holderOf(c)} last4={c.last4} available={typeof c.availableUsd === 'number' ? c.availableUsd : undefined} reveal={faceOf(c)} /></div></div>
+            <div key={c.cardId} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}><div style={{ maxWidth: 280, margin: '0 auto' }}><CardVisual single={c.cardType === 'disposable'} frozen={frozen(c)} holder={holderOf(c)} last4={c.last4} reveal={faceOf(c)} /></div></div>
           ))}
         </div>
       ) : (

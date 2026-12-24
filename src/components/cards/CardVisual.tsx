@@ -22,19 +22,15 @@ const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
  * The virtual card. It shows the balance and the last four digits. The full number, expiry and CVV are drawn on the face only
  * while `reveal` is set, which the Cards page does after the person enters their PIN.
  */
-export function CardVisual({ single, frozen, last4, available, reveal, holder }: { single?: boolean; frozen?: boolean; /** Kept for callers; the card looks the same either way. */ muted?: boolean; /** The cardholder, printed bottom left. */ holder?: string; last4?: string; /** What can be spent on the card now, in dollars. */ available?: number; reveal?: CardFace | null }) {
+export function CardVisual({ single, frozen, last4, reveal, holder }: { single?: boolean; frozen?: boolean; /** Kept for callers; the card looks the same either way. */ muted?: boolean; /** The cardholder, printed bottom left. */ holder?: string; last4?: string; reveal?: CardFace | null }) {
   const spaced = reveal?.number ? reveal.number.replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim() : ''
   const SANS = "'DM Sans', -apple-system, sans-serif"
   return (
     <div style={{
       position: 'relative', overflow: 'hidden', width: '100%', aspectRatio: '1.586', borderRadius: 24, boxSizing: 'border-box', color: '#fff',
       background: '#1259F5', containerType: 'inline-size',
-      boxShadow: '0 18px 36px rgba(18,89,245,0.32), inset 0 0 0 1px rgba(255,255,255,0.10)', fontFamily: SANS,
+      boxShadow: '0 10px 24px rgba(18,89,245,0.22)', fontFamily: SANS,
     }}>
-      {/* a soft sheen and a wide arc, so the flat blue still feels like a printed card */}
-      <span aria-hidden style={{ position: 'absolute', inset: 0, background: 'linear-gradient(115deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 70%, rgba(255,255,255,0.07) 100%)' }} />
-      <span aria-hidden style={{ position: 'absolute', right: '-22%', bottom: '-48%', width: '78%', aspectRatio: '1', borderRadius: '50%', border: '1px solid rgba(255,255,255,0.14)' }} />
-
       {/* the logo and its tagline, top left */}
       <div style={{ position: 'absolute', left: '7%', top: '8%', width: '34%' }}>
         <NanMark height={0} color="#fff" style={{ width: '100%', height: 'auto' }} />
@@ -50,7 +46,7 @@ export function CardVisual({ single, frozen, last4, available, reveal, holder }:
       {single && <div style={{ position: 'absolute', right: '7%', top: 'calc(9% + 15% * 32 / 42 + 8px)', fontSize: 10.5, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.88)' }}>Single use</div>}
 
       {reveal ? (
-        <div style={{ position: 'absolute', left: '7%', right: '7%', top: '47%' }}>
+        <div style={{ position: 'absolute', left: '7%', right: '7%', top: '54%' }}>
           <div style={{ fontFamily: MONO, fontSize: 'clamp(16px, 5.4vw, 21px)', fontWeight: 600, letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>{spaced || '•••• •••• •••• ••••'}</div>
           <div style={{ display: 'flex', gap: 26, marginTop: 8, fontFamily: MONO, fontSize: 14 }}>
             <span><span style={{ fontFamily: SANS, fontSize: 9, letterSpacing: '0.1em', opacity: 0.7, marginRight: 6 }}>EXP</span>{reveal.expiry || '--/--'}</span>
@@ -59,14 +55,8 @@ export function CardVisual({ single, frozen, last4, available, reveal, holder }:
         </div>
       ) : (
         <>
-          {available !== undefined && (
-            <div style={{ position: 'absolute', left: '7%', top: '47%' }}>
-              <div style={{ fontSize: 9.5, fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.75)' }}>Available to spend</div>
-              <div style={{ fontSize: 'clamp(22px, 8cqw, 32px)', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>${available.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-            </div>
-          )}
           {/* •••• •••• •••• 5764 */}
-          <div style={{ position: 'absolute', left: '7%', bottom: holder ? '22%' : '11%', display: 'flex', alignItems: 'center', gap: '5cqw', fontSize: 'clamp(15px, 6.4cqw, 24px)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ position: 'absolute', left: '7%', bottom: holder ? '23%' : '11%', display: 'flex', alignItems: 'center', gap: '5cqw', fontSize: 'clamp(15px, 6.4cqw, 24px)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
             {[0, 1, 2].map(i => (
               <span key={i} aria-hidden style={{ display: 'inline-flex', gap: '1.1cqw' }}>
                 {[0, 1, 2, 3].map(j => <span key={j} style={{ width: '1.9cqw', height: '1.9cqw', minWidth: 4, minHeight: 4, borderRadius: '50%', background: '#fff' }} />)}
