@@ -2,6 +2,7 @@ import React from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
+import { usePublicPage } from '../../hooks/usePublicPage'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
@@ -15,14 +16,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-export function TermsPage() {
+export function TermsPage({ standalone }: { standalone?: boolean } = {}) {
   const C = useNanTheme()
   const setActiveView = useAppStore(s => s.setActiveView)
   return (
     <div style={{ fontFamily: F, maxWidth: 680, margin: '0 auto', padding: '0 0 80px' }}>
-      <button onClick={() => setActiveView('about')} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', marginBottom: 24, color: C.t2, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
+      {!standalone && <button onClick={() => setActiveView('about')} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', marginBottom: 24, color: C.t2, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
         <ArrowLeft size={16} /> Back
-      </button>
+      </button>}
       <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', marginBottom: 6 }}>Terms of Service</h1>
       <p style={{ fontSize: 13, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
 
@@ -66,14 +67,14 @@ export function TermsPage() {
   )
 }
 
-export function PrivacyPage() {
+export function PrivacyPage({ standalone }: { standalone?: boolean } = {}) {
   const C = useNanTheme()
   const setActiveView = useAppStore(s => s.setActiveView)
   return (
     <div style={{ fontFamily: F, maxWidth: 680, margin: '0 auto', padding: '0 0 80px' }}>
-      <button onClick={() => setActiveView('about')} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', marginBottom: 24, color: C.t2, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
+      {!standalone && <button onClick={() => setActiveView('about')} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', marginBottom: 24, color: C.t2, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
         <ArrowLeft size={16} /> Back
-      </button>
+      </button>}
       <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', marginBottom: 6 }}>Privacy Policy</h1>
       <p style={{ fontSize: 13, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
 
@@ -117,6 +118,16 @@ export function PrivacyPage() {
       <Section title="10. Contact">
         Privacy questions: <a href="mailto:support@nanarc.xyz" style={{ color: 'var(--nan-blue)' }}>support@nanarc.xyz</a>
       </Section>
+    </div>
+  )
+}
+
+/** nanarc.xyz/terms and nanarc.xyz/privacy: the same pages, open to anyone without signing in (Google's consent screen links to them). */
+export function PublicLegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
+  usePublicPage()
+  return (
+    <div style={{ padding: 'max(24px, env(safe-area-inset-top)) 20px 0' }}>
+      {kind === 'terms' ? <TermsPage standalone /> : <PrivacyPage standalone />}
     </div>
   )
 }

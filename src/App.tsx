@@ -24,7 +24,7 @@ import { HomePage } from './components/pages/HomePage'
 import { WalletPage } from './components/pages/WalletPage'
 import { NamePage } from './components/pages/NamePage'
 
-import { TermsPage, PrivacyPage } from './components/pages/LegalPage'
+import { TermsPage, PrivacyPage, PublicLegalPage } from './components/pages/LegalPage'
 import { MainnetSetupPage } from './components/pages/MainnetSetupPage'
 import { WelcomeBalloon } from './components/WelcomeBalloon'
 import { useActivityStream } from './hooks/useActivityStream'
@@ -342,6 +342,10 @@ export default function App() {
       </>
     )
   }
+
+  // Public legal pages (nanarc.xyz/terms and /privacy): readable without an account.
+  const legalPath = window.location.pathname.replace(/\/+$/, '').toLowerCase()
+  if (legalPath === '/terms' || legalPath === '/privacy') return <><LanguageFab /><PublicLegalPage kind={legalPath === '/terms' ? 'terms' : 'privacy'} /></>
 
   if (!splashDone) return <SplashScreen onDone={() => setSplashDone(true)} />
 
