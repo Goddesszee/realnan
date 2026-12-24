@@ -48,7 +48,7 @@ export function NanNameCard({ C, nanHandle, onClose, onClaim }: { C: NanTheme; n
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           {handle ? (
             <>
-              <button onClick={copy} className="nan-home-hit" style={{ ...pill, background: C.isDark ? '#F2F4F8' : '#0B0D12', color: C.isDark ? '#0B0D12' : '#fff' }}>
+              <button onClick={copy} className="nan-home-hit" style={{ ...pill, background: C.blue, color: '#fff' }}>
                 {copied ? <Check size={17} /> : <Copy size={17} />} {copied ? 'Copied' : 'Copy link'}
               </button>
               <button onClick={share} className="nan-home-hit" style={{ ...pill, background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text }}>
@@ -56,7 +56,7 @@ export function NanNameCard({ C, nanHandle, onClose, onClaim }: { C: NanTheme; n
               </button>
             </>
           ) : (
-            <button onClick={onClaim} className="nan-home-hit" style={{ ...pill, background: C.isDark ? '#F2F4F8' : '#0B0D12', color: C.isDark ? '#0B0D12' : '#fff' }}>Claim your name</button>
+            <button onClick={onClaim} className="nan-home-hit" style={{ ...pill, background: C.blue, color: '#fff' }}>Claim your name</button>
           )}
         </div>
       </div>

@@ -50,7 +50,7 @@ export function HeldBalanceSheet({ C, address, kind, held, destination, onDone }
       <PinInput value={pin} onChange={setPin} label={kind === 'business' ? 'Business account PIN' : 'Account PIN'} />
       {error && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#DC4652' }}>{error}</div>}
       <button onClick={() => void go()} disabled={busy || !ok}
-        style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: C.isDark ? '#F2F4F8' : '#0B0D12', color: C.isDark ? '#0B0D12' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || !ok ? 0.45 : 1 }}>
+        style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || !ok ? 0.45 : 1 }}>
         {busy ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Move to my wallet <ArrowRight size={17} /></>}
       </button>
     </div>

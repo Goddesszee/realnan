@@ -231,7 +231,7 @@ export function PaymentRequestPage({ params }: { params: PaymentParams }) {
       </div>
 
       {/* Request card */}
-      <div style={{ background: BLACK, borderRadius: 20, padding: '24px 20px', marginBottom: 20, textAlign: 'center' }}>
+      <div style={{ background: 'var(--nan-blue)', borderRadius: 20, padding: '24px 20px', marginBottom: 20, textAlign: 'center' }}>
         {/* If opened from a NAN payment request, show requester info */}
         {storedReq && (
           <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>

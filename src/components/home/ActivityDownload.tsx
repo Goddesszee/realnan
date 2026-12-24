@@ -37,7 +37,7 @@ export function ActivityDownload({ C, items, onClose }: { C: NanTheme; items: Ac
             const on = range === r.key
             return (
               <button key={r.key} role="radio" aria-checked={on} onClick={() => setRange(r.key)} className="nan-home-hit"
-                style={{ height: 36, padding: '0 14px', borderRadius: 18, border: 'none', fontFamily: F, fontSize: 13, fontWeight: 500, background: on ? (C.isDark ? '#F2F4F8' : '#0B0D12') : soft, color: on ? (C.isDark ? '#0B0D12' : '#fff') : C.text }}>
+                style={{ height: 36, padding: '0 14px', borderRadius: 18, border: 'none', fontFamily: F, fontSize: 13, fontWeight: 500, background: on ? C.blue : soft, color: on ? '#fff' : C.text }}>
                 {r.label}
               </button>
             )
@@ -60,7 +60,7 @@ export function ActivityDownload({ C, items, onClose }: { C: NanTheme; items: Ac
           {bad ? 'Pick a start date that is before the end date.' : `${picked.length} transaction${picked.length === 1 ? '' : 's'} in this period`}
         </div>
         <button onClick={download} disabled={bad || picked.length === 0} className="nan-home-hit"
-          style={{ width: '100%', height: 44, borderRadius: 22, border: 'none', background: C.isDark ? '#F2F4F8' : '#0B0D12', color: C.isDark ? '#0B0D12' : '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: bad || picked.length === 0 ? 0.4 : 1 }}>
+          style={{ width: '100%', height: 44, borderRadius: 22, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: bad || picked.length === 0 ? 0.4 : 1 }}>
           <Download size={17} strokeWidth={1.8} /> Download spreadsheet
         </button>
       </div>

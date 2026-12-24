@@ -27,7 +27,7 @@ function NairaAccountPage({ address }: { address: string }) {
     return (
       <div style={{ fontFamily: F, fontSize: 14, color: C.t2, lineHeight: 1.5 }}>
         Your business naira account is opened after your company check. Open the Business account page to finish it, or use another currency from Add money.
-        <button onClick={() => useAppStore.getState().setActiveView('business-account')} style={{ display: 'block', marginTop: 12, height: 46, padding: '0 22px', borderRadius: 23, border: 'none', background: C.isDark ? '#F2F4F8' : '#0B0D12', color: C.isDark ? '#0B0D12' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>Open Business account</button>
+        <button onClick={() => useAppStore.getState().setActiveView('business-account')} style={{ display: 'block', marginTop: 12, height: 46, padding: '0 22px', borderRadius: 23, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>Open Business account</button>
       </div>
     )
   }

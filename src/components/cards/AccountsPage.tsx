@@ -68,7 +68,7 @@ export function AccountsPage() {
           </div>
           <span style={{ width: 36, flexShrink: 0 }} />
         </div>
-        {accts.length > 1 && <div style={{ display: 'flex', justifyContent: 'center', gap: 5, marginTop: 8 }}>{accts.map((a, i) => <span key={a.code} style={{ width: i === sel ? 14 : 5, height: 5, borderRadius: 3, background: 'var(--nan-text)', opacity: i === sel ? 1 : 0.4 }} />)}</div>}
+        {accts.length > 1 && <div style={{ display: 'flex', justifyContent: 'center', gap: 5, marginTop: 8 }}>{accts.map((a, i) => <span key={a.code} style={{ width: i === sel ? 14 : 5, height: 5, borderRadius: 3, background: 'var(--nan-blue)', opacity: i === sel ? 1 : 0.35 }} />)}</div>}
 
         <button onClick={() => setOpen('all')} disabled={state !== 'ready'} aria-label="Open all accounts" style={{ width: '100%', border: 'none', background: 'transparent', color: 'var(--nan-text)', cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '34px 0 8px', position: 'relative' }}>
           <span style={{ textAlign: 'center' }}>

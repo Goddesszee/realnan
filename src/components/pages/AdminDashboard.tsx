@@ -638,7 +638,7 @@ function AdminRewardsPanel() {
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         {(['open', 'all'] as const).map(f => (
-          <button key={f} onClick={() => setFilter(f)} style={{ padding: '7px 14px', borderRadius: 9, border: `1px solid ${B}`, background: filter === f ? 'var(--nan-text)' : S, color: filter === f ? 'var(--nan-bg)' : 'var(--nan-text)', fontSize: 12, fontWeight: 600, fontFamily: SANS, cursor: 'pointer' }}>
+          <button key={f} onClick={() => setFilter(f)} style={{ padding: '7px 14px', borderRadius: 9, border: `1px solid ${B}`, background: filter === f ? 'var(--nan-blue)' : S, color: filter === f ? '#fff' : 'var(--nan-text)', fontSize: 12, fontWeight: 600, fontFamily: SANS, cursor: 'pointer' }}>
             {f === 'open' ? 'Needs action' : 'All requests'}
           </button>
         ))}

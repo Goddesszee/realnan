@@ -159,7 +159,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           <div style={{ fontSize: 14, color: T2, marginTop: 3 }}>{business ? 'Company spending · Mastercard' : 'Mastercard · Spend globally'}</div>
         </div>
         <button onClick={newCard} disabled={loading} aria-label="Add card" className="nan-home-hit"
-          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0, height: 36, minHeight: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-solid-bg, #0B0D12)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, WebkitTapHighlightColor: 'transparent' }}>
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0, height: 36, minHeight: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-solid-bg, #0B4FE0)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, WebkitTapHighlightColor: 'transparent' }}>
           <Plus size={15} strokeWidth={2.2} /> Add card
         </button>
       </div>
@@ -234,7 +234,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
             <div style={{ fontSize: 12.5, color: T3 }}>Card funding wallet</div>
             {balance === null && !error ? <Skeleton w={90} h={24} r={8} style={{ marginTop: 3 }} /> : <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{balance === null ? 'Unavailable' : money(balance)}</div>}
           </div>
-          <button onClick={() => setOpen('fund')} className="nan-home-hit" style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: 'var(--nan-solid-bg, #0B0D12)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>Add money</button>
+          <button onClick={() => setOpen('fund')} className="nan-home-hit" style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: 'var(--nan-solid-bg, #0B4FE0)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>Add money</button>
         </div>
         <div style={{ marginTop: 12, fontSize: 12.5, lineHeight: 1.45, color: T3 }}>{fundSub}</div>
       </div>}

@@ -72,7 +72,7 @@ export function WorkspaceSheet({ C, kind, info, personalName, onSwitch, onOpenBu
         </div>
 
         <button onClick={go} disabled={checking} className="nan-home-hit"
-          style={{ opacity: checking ? 0.6 : 1, width: '100%', height: 54, marginTop: 18, borderRadius: 27, border: 'none', background: C.isDark ? '#F2F4F8' : '#0B0D12', color: C.isDark ? '#0B0D12' : '#fff', fontFamily: F, fontSize: 16, fontWeight: 500, boxShadow: '0 8px 20px rgba(9,11,16,0.2)' }}>
+          style={{ opacity: checking ? 0.6 : 1, width: '100%', height: 54, marginTop: 18, borderRadius: 27, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 500, boxShadow: '0 8px 20px rgba(9,11,16,0.2)' }}>
           {cta}
         </button>
 

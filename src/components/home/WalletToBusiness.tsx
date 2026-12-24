@@ -87,7 +87,7 @@ export function WalletToBusiness({ C, address, available, onDone }: Props) {
       {progress && <div style={{ marginBottom: 10, fontSize: 12.5, color: C.t2 }}>{progress}</div>}
       {done && <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.green, fontSize: 14, fontWeight: 600, marginBottom: 10 }}><Check size={17} /> {done}</div>}
       <button onClick={() => void go()} disabled={busy || !ready}
-        style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: C.isDark ? '#F2F4F8' : '#0B0D12', color: C.isDark ? '#0B0D12' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || !ready ? 0.45 : 1 }}>
+        style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || !ready ? 0.45 : 1 }}>
         {busy ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Move to business <ArrowRight size={17} /></>}
       </button>
     </div>

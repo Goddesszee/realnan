@@ -146,12 +146,12 @@ function LockScreen() {
       <div style={{ width: '100%', maxWidth: 340, marginTop: canUnlock ? 40 : 36 }}>
         {canUnlock ? (
           <button onClick={() => void unlock()} disabled={busy}
-            style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: '#0B0D12', color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1 }}>
+            style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: '#0B4FE0', color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1 }}>
             {busy ? 'Checking…' : isPasskey ? 'Unlock with passkey' : 'Unlock'}
           </button>
         ) : (
           <button onClick={signInAgain}
-            style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: '#0B0D12', color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, cursor: 'pointer' }}>
+            style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: '#0B4FE0', color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, cursor: 'pointer' }}>
             Sign in
           </button>
         )}

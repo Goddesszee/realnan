@@ -30,7 +30,7 @@ export function CardsPage() {
       {state === 'business-setup' && (
         <div style={{ textAlign: 'center', padding: '28px 8px', fontSize: 14, color: C.t2, lineHeight: 1.5 }}>
           Open your business account to get business cards.
-          <button onClick={() => useAppStore.getState().setActiveView('business-account')} style={{ display: 'block', margin: '14px auto 0', height: 44, padding: '0 22px', borderRadius: 22, border: 'none', background: C.isDark ? '#F2F4F8' : '#0B0D12', color: C.isDark ? '#0B0D12' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>Open business account</button>
+          <button onClick={() => useAppStore.getState().setActiveView('business-account')} style={{ display: 'block', margin: '14px auto 0', height: 44, padding: '0 22px', borderRadius: 22, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>Open business account</button>
         </div>
       )}
       {(state === 'off' || state === 'locked' || state === 'setup') && !setupOpen && (

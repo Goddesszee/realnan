@@ -184,7 +184,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
           <div style={{ fontSize: 14, color: c.t2, lineHeight: 1.5, marginBottom: 16 }}>
             {bw.canHaveWallet ? 'Create your business wallet first. It holds your USDC and EURC, and the exchange is made from it. You will find it under Accounts, then Stablecoins on Home.' : 'Sign in to your Nαn account to create a business wallet.'}
           </div>
-          <button onClick={() => setActiveView('home')} style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: c.isDark ? '#F2F4F8' : '#0B0D12', color: c.isDark ? '#0B0D12' : '#fff', fontSize: 14, fontWeight: 500, fontFamily: 'var(--nan-font)', cursor: 'pointer' }}>Go to Home</button>
+          <button onClick={() => setActiveView('home')} style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: c.blue, color: '#fff', fontSize: 14, fontWeight: 500, fontFamily: 'var(--nan-font)', cursor: 'pointer' }}>Go to Home</button>
         </div>
       </div>
     )

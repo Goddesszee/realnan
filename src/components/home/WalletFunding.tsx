@@ -51,7 +51,7 @@ export function WalletFunding({ C, address, wallet, proxArc, walletUsdc, bankSid
 
   const chip = (id: 'toBank' | 'toWallet', label: string) => (
     <button key={id} type="button" onClick={() => { setDir(id); setError(''); setDone('') }} aria-pressed={dir === id}
-      style={{ flex: 1, minHeight: 44, borderRadius: 22, border: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, padding: '0 10px', background: dir === id ? (C.isDark ? '#F2F4F8' : '#0B0D12') : (C.isDark ? C.surf2 : '#F5F6F8'), color: dir === id ? (C.isDark ? '#0B0D12' : '#fff') : C.t2 }}>{label}</button>
+      style={{ flex: 1, minHeight: 44, borderRadius: 22, border: 'none', fontFamily: F, fontSize: 13, fontWeight: 600, padding: '0 10px', background: dir === id ? C.blue : (C.isDark ? C.surf2 : '#F5F6F8'), color: dir === id ? '#fff' : C.t2 }}>{label}</button>
   )
 
   return (
@@ -70,7 +70,7 @@ export function WalletFunding({ C, address, wallet, proxArc, walletUsdc, bankSid
       {(error || circleTx.error) && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#DC4652' }}>{error || circleTx.error}</div>}
       {done && <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.green, fontSize: 14, fontWeight: 600, marginBottom: 10 }}><Check size={17} /> {done}</div>}
       <button onClick={() => void go()} disabled={busy || !ready}
-        style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: C.isDark ? '#F2F4F8' : '#0B0D12', color: C.isDark ? '#0B0D12' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || !ready ? 0.45 : 1 }}>
+        style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || !ready ? 0.45 : 1 }}>
         {busy ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Move <ArrowRight size={17} /></>}
       </button>
     </div>
