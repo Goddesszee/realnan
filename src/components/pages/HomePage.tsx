@@ -19,6 +19,7 @@ import { WalletFunding } from '../home/WalletFunding'
 import { HeldBalanceSheet } from '../home/HeldBalanceSheet'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 import { cachedBusinessWallet } from '../../lib/business-wallet'
+import { useBusinessWalletActivity } from '../../hooks/useBusinessWalletActivity'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { MyCodeSheet } from '../home/MyCodeSheet'
@@ -228,7 +229,9 @@ export function HomePage() {
   }), [prox.transactions, perUsd])
   // A bank tab lists only that account's activity; Unified lists the wallet and every bank account together.
   // The business account shows only its own activity, never the personal wallet's.
-  const source = useMemo(() => onBank ? bankItems.filter(i => i.fiat?.code === bank) : isBiz ? bankItems : [...activity, ...bankItems], [onBank, bank, bankItems, activity, isBiz])
+  // The business wallet's own USDC and EURC payments (on Arc) join the bank side in the business workspace.
+  const bizChainItems = useBusinessWalletActivity(isBiz ? (bizWallet?.address ?? '') : '')
+  const source = useMemo(() => onBank ? bankItems.filter(i => i.fiat?.code === bank) : isBiz ? [...bizChainItems, ...bankItems] : [...activity, ...bankItems], [onBank, bank, bankItems, activity, isBiz, bizChainItems])
 
   // Income and expenditure from this wallet's confirmed activity: the last 7 days, or the current calendar month.
   // Swaps and bridges only convert money, and a '-' payment request is not spending, so they are left out.

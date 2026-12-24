@@ -8,9 +8,12 @@ import type { ActivityItem } from '../store/appStore'
 import { useFxRate } from '../lib/display-currency'
 import { useBusinessMode } from './useBusinessMode'
 import { useProximAccounts } from './useProximAccounts'
+import { useBusinessWalletActivity } from './useBusinessWalletActivity'
 
 export function useBusinessActivity(): ActivityItem[] | null {
-  const { proxAddr, business } = useBusinessMode()
+  const { proxAddr, business, wallet } = useBusinessMode()
+  // The business wallet's own USDC and EURC payments sit beside the bank side, so nothing it sends or receives goes missing.
+  const walletItems = useBusinessWalletActivity(business ? (wallet?.address ?? '') : '')
   // With no address the hook reads nothing, so the personal workspace does no extra work.
   const prox = useProximAccounts(business ? proxAddr : '')
   const ngn = useFxRate('NGN'), eur = useFxRate('EUR'), gbp = useFxRate('GBP'), cad = useFxRate('CAD'), aed = useFxRate('AED')
@@ -19,7 +22,7 @@ export function useBusinessActivity(): ActivityItem[] | null {
   const transactions = prox.transactions
   return useMemo(() => {
     if (!business) return null
-    return transactions.map((t): ActivityItem => {
+    const bank = transactions.map((t): ActivityItem => {
       const rate = perUsd[t.code]
       return {
         id: `bank_${t.id}`, type: t.kind === 'credit' ? 'received' : 'sent', description: t.note || 'Bank transfer',
@@ -28,5 +31,6 @@ export function useBusinessActivity(): ActivityItem[] | null {
         counterparty: t.from || undefined, chain: `${t.code} business account`, fiat: { code: t.code, amount: t.amount },
       }
     })
-  }, [business, transactions, perUsd])
+    return [...walletItems, ...bank].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+  }, [business, transactions, perUsd, walletItems])
 }
