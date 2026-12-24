@@ -6,6 +6,7 @@ import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { callCustomer } from '../../lib/proxim-customer'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { walletOpts } from '../../lib/business-wallet'
 
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
@@ -31,7 +32,7 @@ export function useWalletFunding(address: string, arc: string) {
     await sendUsdcOnArc({
       to: arc, amount: formatUsdc(short), env, notify, viaCircle: business && !!bizWallet,
       sendFromPinWallet: async (to, amt) => {
-        const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', walletId: business ? bizWallet?.walletId : undefined })
+        const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', ...(business ? walletOpts(bizWallet) : {}) })
         if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
         return hash
       },

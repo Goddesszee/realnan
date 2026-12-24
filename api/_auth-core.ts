@@ -250,6 +250,13 @@ export const saveCircleCreds = (kv: Kv, uid: string, c: CircleCreds) => kv.set(`
 export const loadCircleCreds = async (kv: Kv, uid: string) => unseal<CircleCreds>(await kv.get<string>(`auth:circle:${uid}`))
 export const dropCircleCreds = (kv: Kv, uid: string) => kv.del(`auth:circle:${uid}`)
 
+// ── The business wallet's own Circle session ─────────────────────────────────
+// People who sign in with a passkey or a browser wallet have no Circle account of their own. The business wallet is a separate Circle user
+// (email code and PIN), kept here beside the account, sealed, and refreshed the same way. Same-shaped record, different key.
+export const saveBizCircleCreds = (kv: Kv, uid: string, c: CircleCreds) => kv.set(`auth:circlebiz:${uid}`, seal(c), { ex: 60 * 60 * 24 * 30 })
+export const loadBizCircleCreds = async (kv: Kv, uid: string) => unseal<CircleCreds>(await kv.get<string>(`auth:circlebiz:${uid}`))
+export const dropBizCircleCreds = (kv: Kv, uid: string) => kv.del(`auth:circlebiz:${uid}`)
+
 // ── Google ID token check (RS256, Google's public keys) ──────────────────────
 
 export interface GoogleClaims { sub: string; email: string; emailVerified: boolean; nonce?: string }

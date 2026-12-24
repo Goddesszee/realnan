@@ -23,6 +23,8 @@ import { useAppStore } from '../store/appStore'
 import { executeWithGuard } from '../lib/circle-execute'
 import { fetchPrimaryWallet } from '../lib/circle-session'
 import { bindCircleLogin } from '../lib/session-restore'
+import { bindBizCircle } from '../lib/auth-client'
+import { rememberBusinessWallet, setBizCreds } from '../lib/business-wallet'
 import { ArrowLeft, ArrowRight, Loader, Mail } from 'lucide-react'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -44,10 +46,12 @@ interface Props {
   onBack?: () => void
   /** An email already typed on the sign-in card, so it is not asked for twice. */
   initialEmail?: string
+  /** 'business': this is the business wallet's own Circle account (passkey and browser-wallet sign-ins). It is saved beside the account and never replaces the person's sign-in. */
+  mode?: 'login' | 'business'
   onSuccess: (walletAddress: string, userToken: string, email: string, encryptionKey?: string) => void
 }
 
-export function CircleEmailLogin({ onBack, onSuccess, initialEmail }: Props) {
+export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'login' }: Props) {
   const { setAuth, profile } = useAppStore()
 
   // Refs — never cause re-renders, safe to use inside SDK callbacks
@@ -100,6 +104,15 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail }: Props) {
       let deviceId: string | undefined
       try { deviceId = await sdkRef.current?.getDeviceId() } catch { /* optional */ }
       // The server checks the Circle session itself and sets the signed-in cookie. Without it there is no sign-in.
+      if (mode === 'business') {
+        // The business wallet's own Circle account: the server checks it with Circle and keeps it beside the signed-in account.
+        const saved = await bindBizCircle({ userToken, refreshToken, deviceId })
+        rememberBusinessWallet({ walletId: saved.walletId, address: saved.address, session: 'biz' })
+        setBizCreds({ userToken, encryptionKey: ek })
+        setStep('done')
+        onSuccessRef.current(saved.address, userToken, em, ek)
+        return
+      }
       const bound = await bindCircleLogin({ userToken, refreshToken, deviceId })
       setAuthRef.current({
         email:               bound.user.email || em,
@@ -356,11 +369,16 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail }: Props) {
       {step === 'email' && (
         <>
           <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 6, color: TEXT }}>
-            Enter your email
+            {mode === 'business' ? 'Create your business wallet' : 'Enter your email'}
           </h2>
           <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
-            New here? We'll create your wallet automatically.<br />
-            Already have an account? You'll pick up right where you left off.
+            {mode === 'business' ? (
+              <>Your business wallet holds your business USDC and EURC. You hold the keys: enter an email, then choose a PIN in the next step.<br />
+              Use an email you can always open. It must be different from the email of any other Nαn wallet.</>
+            ) : (
+              <>New here? We'll create your wallet automatically.<br />
+              Already have an account? You'll pick up right where you left off.</>
+            )}
           </p>
 
           {notConfigured && (

@@ -8,7 +8,7 @@ import { ArrowRight, AtSign, Check, Globe, Landmark, Loader2, Send } from 'lucid
 import { isAddress } from 'viem'
 import { getUsdc } from '@/onchain-facts'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
-import { ARC_EURC, type BusinessWallet } from '../../lib/business-wallet'
+import { ARC_EURC, walletOpts, type BusinessWallet } from '../../lib/business-wallet'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useNanName } from '../../hooks/useNanName'
 import { attemptIsOpen, callCustomer, money, newAttemptId } from '../../lib/proxim-customer'
@@ -60,7 +60,7 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
       if (wallet) {
         // The business wallet: Circle asks for the person's PIN, then the transfer is sent from that wallet.
         const usdc = getUsdc(5042)?.address
-        const hash = await circleTx.sendTransfer({ destinationAddress: dest, amount: String(n), tokenAddress: token === 'EURC' ? ARC_EURC : usdc, walletId: wallet.walletId })
+        const hash = await circleTx.sendTransfer({ destinationAddress: dest, amount: String(n), tokenAddress: token === 'EURC' ? ARC_EURC : usdc, ...walletOpts(wallet) })
         if (!hash) { setBusy(false); return }
         setDone({ amount: n, to: v }); onSent(); setBusy(false); return
       }

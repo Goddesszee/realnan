@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useReadContracts } from 'wagmi'
 import { erc20Abi, formatUnits } from 'viem'
 import { getUsdc } from '@/onchain-facts'
-import { ARC_EURC, canHaveBusinessWallet, cachedBusinessWallet, createBusinessWallet, findBusinessWallet, type BusinessWallet } from '../lib/business-wallet'
+import { ARC_EURC, businessWalletMode, canHaveBusinessWallet, cachedBusinessWallet, createBusinessWallet, findBusinessWallet, type BusinessWallet } from '../lib/business-wallet'
 
 const ARC = 5042
 
@@ -14,6 +14,8 @@ export function useBusinessWallet(enabled: boolean) {
   const can = enabled && canHaveBusinessWallet()
   const [wallet, setWallet] = useState<BusinessWallet | null | undefined>(() => (can ? cachedBusinessWallet() : undefined))
   const [creating, setCreating] = useState(false)
+  // Passkey and browser-wallet sign-ins set the business wallet up with their own email and PIN, in a sheet.
+  const [setupOpen, setSetupOpen] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -24,11 +26,14 @@ export function useBusinessWallet(enabled: boolean) {
   }, [can])
 
   const create = useCallback(async () => {
+    if (businessWalletMode() === 'biz') { setError(''); setSetupOpen(true); return null }
     setCreating(true); setError('')
     try { const w = await createBusinessWallet(); setWallet(w); return w }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not create your business wallet'); return null }
     finally { setCreating(false) }
   }, [])
+
+  const onSetupDone = useCallback((w: BusinessWallet) => { setWallet(w); setSetupOpen(false) }, [])
 
   const usdc = getUsdc(ARC)?.address as `0x${string}` | undefined
   const addr = wallet?.address as `0x${string}` | undefined
@@ -45,7 +50,7 @@ export function useBusinessWallet(enabled: boolean) {
     /** Signed in with a Circle account, so a business wallet is possible. */
     canHaveWallet: can,
     /** undefined while looking, null when it does not exist yet. */
-    wallet, creating, error, create,
+    wallet, creating, error, create, setupOpen, closeSetup: () => setSetupOpen(false), onSetupDone,
     usdc: num(0), eurc: num(1), refetchBalances: reads.refetch,
     loadingBalances: !!addr && reads.isLoading,
   }

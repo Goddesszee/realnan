@@ -8,6 +8,7 @@
  * send address + token. Card numbers are passed straight through and never stored or logged.
  */
 import { businessWalletForToken } from './_business-wallet.js'
+import { getSession as getAuthSession, loadBizCircleCreds } from './_auth-core.js'
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
@@ -1242,7 +1243,15 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'register-biz-wallet': {
         // Remembers which wallet is this person's business wallet, proven with their own Circle session, so it can pay the card fee.
         if (!(await allow(`rbw:${gid}`, 20, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
-        const found = await businessWalletForToken(str(b.userToken, 4000)).catch(() => null)
+        const ut = str(b.userToken, 4000)
+        let found: { walletId: string; address: string } | null = null
+        if (ut) found = await businessWalletForToken(ut).catch(() => null)
+        else {
+          // No token from the page: the business wallet of a passkey or browser-wallet sign-in is confirmed from the session the server itself saved for it.
+          const sess = await getAuthSession(kv as never, req as never).catch(() => null)
+          const saved = sess ? await loadBizCircleCreds(kv as never, sess.uid).catch(() => null) : null
+          if (saved) found = { walletId: saved.walletId, address: saved.address }
+        }
         if (!found) return fail(res, 404, 'no_business_wallet', 'We could not find your business wallet.')
         await kv.set(`bizwallet:${address.toLowerCase()}`, found.address.toLowerCase())
         return res.status(200).json({ success: true, address: found.address })

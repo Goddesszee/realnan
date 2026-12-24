@@ -113,3 +113,10 @@ If any answer is no, the recommended model still holds but the business flow nar
 - Send to bank (USDC): leaves the business wallet in business, never the personal wallet. A business with no wallet pays from its naira account only.
 - USDC the bank side still holds can be moved to the wallet from Accounts > Stablecoins ("held on the bank side").
 - Still on the old model: browser-wallet and passkey sign-ins have no business wallet (no Circle user), so their business money stays on the bank side; EURC is not swapped to USDC automatically; the buy-USDC fee is paid from the personal wallet.
+
+## Update (24 Dec 2026): business wallet for passkey and browser-wallet sign-ins
+- These sign-ins have no Circle account, so the business wallet is a separate Circle account of its own (email code and a PIN), set up from Home > Accounts > Stablecoins > "Create your business wallet". The person holds the keys; Nαn holds none.
+- The server keeps that Circle session sealed beside the account (`auth:circlebiz:<uid>`), refreshes it (`circle-biz-session`) and saves it only after Circle confirms it (`circle-biz-bind`). The wallet may not be the account's main wallet or another account's wallet. It is dropped on "sign out everywhere", kept on a normal sign-out so the email code is not needed again.
+- A browser-wallet user must be signed in to a Nαn account (a server session) to have one. Payments from this wallet use its own session (`bizSession` in the Circle transaction hook), never the main one.
+- The card fee accepts this wallet as payer after the server confirms it from the saved session (`register-biz-wallet` with no token).
+- Untested against live Circle (no keys in the sandbox): the email code, PIN setup and PIN-approved transfers for this second Circle account need a testnet run.

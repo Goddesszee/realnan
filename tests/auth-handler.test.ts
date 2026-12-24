@@ -235,3 +235,48 @@ test('Google sign-in is refused when the page is on a different site or the nonc
   expect(replay.cookie).toBe('')
   expect((await call({ action: 'google', credential: 'x' }, { origin: 'https://evil.example' })).code).toBe(403)
 })
+
+// ── The business wallet's own Circle session (passkey and browser-wallet sign-ins) ──
+const fakeCircleWithRefresh = (wallets: Record<string, ReturnType<typeof circleWallet>>) => ({
+  ...fakeCircle(wallets),
+  refreshUserToken: async () => ({ data: { userToken: 'refreshed-biz-token-0123456789', encryptionKey: 'enc-key', refreshToken: 'r2' } }),
+})
+const bizBind = (userToken: string, cookie?: string) => call({ action: 'circle-biz-bind', userToken, refreshToken: 'r', deviceId: 'd' }, { cookie })
+
+test('a browser-wallet user binds a separate Circle wallet as the business wallet, and gets a fresh session for it', async () => {
+  useCircleClientForTests(fakeCircleWithRefresh({ 'biz-token-0123456789abcdefgh': circleWallet(0xd1) }))
+  const acct = privateKeyToAccount(generatePrivateKey())
+  // a passkey account: it has no Circle account of its own
+  const n = await call({ action: 'nonce', purpose: 'passkey', address: acct.address })
+  const login = await call({ action: 'passkey', mode: 'register', address: acct.address, signature: await acct.signMessage({ message: String(n.body.message) }), nonceId: n.body.nonceId })
+  expect(login.code).toBe(200)
+  const cookie = cookieOf(login)
+  expect((await bizBind('biz-token-0123456789abcdefgh')).code).toBe(401)          // nobody is signed in
+  const bound = await bizBind('biz-token-0123456789abcdefgh', cookie)
+  expect(bound.code).toBe(200)
+  expect(bound.body.address).toBe(circleWallet(0xd1).address)
+  const me = await call({ action: 'session' }, { cookie })
+  expect(me.body.circleBiz).toEqual({ address: circleWallet(0xd1).address, walletId: 'w209' })
+  expect(me.body.circle).toBeNull()                                               // the main sign-in is untouched
+  const live = await call({ action: 'circle-biz-session' }, { cookie })
+  expect(live.code).toBe(200)
+  expect(live.body.userToken).toBe('refreshed-biz-token-0123456789')
+  expect(live.body.address).toBe(circleWallet(0xd1).address)
+})
+
+test('the business wallet cannot be the main wallet or another account\'s wallet, and Circle must accept the session', async () => {
+  useCircleClientForTests(fakeCircleWithRefresh({
+    'main-token-0123456789abcdefgh': circleWallet(0xe1), 'other-token-0123456789abcdefg': circleWallet(0xe2), 'same-token-0123456789abcdefgh': circleWallet(0xe1),
+  }))
+  // someone else signs in with email and owns wallet e2
+  const other = await emailLogin('other-token-0123456789abcdefg')
+  expect(other.code).toBe(200)
+  // an email user cannot bind their own main wallet as the business wallet
+  const mine = await emailLogin('main-token-0123456789abcdefgh')
+  expect((await bizBind('same-token-0123456789abcdefgh', cookieOf(mine))).code).toBe(409)
+  // nor another account's wallet
+  expect((await bizBind('other-token-0123456789abcdefg', cookieOf(mine))).code).toBe(409)
+  // a token Circle does not know is never stored
+  expect((await bizBind('forged-token-0123456789abcdefghij', cookieOf(mine))).code).toBe(401)
+  expect((await call({ action: 'circle-biz-session' }, { cookie: cookieOf(mine) })).code).toBe(404)
+})

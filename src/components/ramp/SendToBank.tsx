@@ -31,6 +31,7 @@ import { CustomerError, payBankFromNairaAccount } from '../../lib/proxim-custome
 import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { walletOpts } from '../../lib/business-wallet'
 import type { WagmiEnv } from '../../lib/agent-exec'
 
 const F = "'DM Sans', -apple-system, sans-serif"
@@ -277,7 +278,7 @@ function SendFlow({ address }: { address: string }) {
       const tx = await sendUsdcOnArc({
         to: created.receiveAddress, amount: formatUsdc(toSend), env, notify: setProgress, source: 'main', viaCircle: business,
         sendFromPinWallet: async (to, amount) => {
-          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount, tokenAddress: ARC_USDC, blockchain: 'ARC', walletId: business ? bizWallet?.walletId : undefined })
+          const hash = await circleTx.sendTransfer({ destinationAddress: to, amount, tokenAddress: ARC_USDC, blockchain: 'ARC', ...(business ? walletOpts(bizWallet) : {}) })
           if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
           return hash
         },

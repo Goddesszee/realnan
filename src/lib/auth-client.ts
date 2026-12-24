@@ -29,6 +29,8 @@ export interface SessionInfo {
   user?: AuthUser
   method?: string
   circle?: { address: string; walletId: string } | null
+  /** The business wallet's own Circle account (passkey and browser-wallet sign-ins). */
+  circleBiz?: { address: string; walletId: string } | null
 }
 
 /** null means "could not reach the server" (stay as you are); authenticated:false means the server says you are signed out. */
@@ -69,6 +71,17 @@ let inflight: Promise<CircleLive> | null = null
 export function fetchCircleSession(): Promise<CircleLive> {
   inflight ??= call<CircleLive>('circle-session').finally(() => { inflight = null })
   return inflight
+}
+
+/** Saves the business wallet's own Circle session beside the account. The server checks it with Circle first. */
+export const bindBizCircle = (p: { userToken: string; refreshToken?: string; deviceId?: string }) =>
+  call<{ ok: true; address: string; walletId: string }>('circle-biz-bind', p)
+
+let bizInflight: Promise<CircleLive> | null = null
+/** A fresh session for the business wallet's own Circle account. Keep the result in memory only. */
+export function fetchBizSession(): Promise<CircleLive> {
+  bizInflight ??= call<CircleLive>('circle-biz-session').finally(() => { bizInflight = null })
+  return bizInflight
 }
 
 export const signOutEverywhere = () => call<{ ok: true }>('logout-all').catch(() => undefined)

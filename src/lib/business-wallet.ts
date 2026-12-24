@@ -1,31 +1,54 @@
 /**
  * business-wallet.ts - the business account's own USDC and EURC wallet on Arc (client side).
  *
- * A second Circle wallet under the signed-in person, approved with the person's own PIN. Nαn holds no key. Proxim keeps only the fiat side
- * of the business account. People who sign in with a browser wallet or a passkey have no Circle user, so they keep the Proxim-held business
- * balance instead (`canHaveBusinessWallet` is false for them).
+ * It is a Circle wallet the person approves with their own PIN. Nαn holds no key. Two ways to have one:
+ *  - 'main': the person signed in with email or Google, so it is a second wallet under that same Circle account (told apart by a reference).
+ *  - 'biz':  the person signed in with a passkey or a browser wallet, which have no Circle account. The business wallet is then a separate
+ *            Circle account of its own (email code and PIN). The server keeps that session sealed beside the account and refreshes it.
  */
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useAppStore } from '../store/appStore'
+import { fetchBizSession, getSession } from './auth-client'
 import { executeWithGuard } from './circle-execute'
 import { ensureCircleCreds, SESSION_EXPIRED_MSG } from './circle-session'
 import { safeJson } from './safe-json'
 
-export interface BusinessWallet { walletId: string; address: string }
+export type BusinessWalletSession = 'main' | 'biz'
+export interface BusinessWallet { walletId: string; address: string; session: BusinessWalletSession }
 
 /** EURC on Arc (6 decimals). */
 export const ARC_EURC = '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1' as const
 
-export function canHaveBusinessWallet(): boolean {
+/** Which kind of business wallet this sign-in gets: null when the person has no server account to keep a session with. */
+export function businessWalletMode(): BusinessWalletSession | null {
   const a = useAppStore.getState().auth
-  return !!a?.userToken && !a?.isPasskeyUser
+  if (a?.userToken && !a?.isPasskeyUser) return 'main'
+  return a?.uid ? 'biz' : null
 }
+export const canHaveBusinessWallet = (): boolean => businessWalletMode() !== null
+
+/** What Circle's transfer call needs to send from this wallet. */
+export const walletOpts = (w: BusinessWallet | null | undefined): { walletId?: string; bizSession?: boolean } =>
+  w ? { walletId: w.walletId, bizSession: w.session === 'biz' } : {}
 
 const cache = new Map<string, BusinessWallet | null>()
 const key = () => useAppStore.getState().auth?.uid ?? ''
 
 export function cachedBusinessWallet(): BusinessWallet | null | undefined { return cache.get(key()) }
-export function clearBusinessWalletCache(): void { cache.clear() }
+export function clearBusinessWalletCache(): void { cache.clear(); bizCreds = null }
+export function rememberBusinessWallet(w: BusinessWallet): void { cache.set(key(), w) }
+
+// ── the separate Circle account's session, in memory only ────────────────────
+let bizCreds: { userToken: string; encryptionKey?: string; at: number } | null = null
+/** A session for the business wallet's own Circle account. Reused for a few minutes so one payment flow does not ask the server twice. */
+export async function getBizCreds(): Promise<{ userToken: string; encryptionKey?: string }> {
+  if (bizCreds && Date.now() - bizCreds.at < 8 * 60_000 && bizCreds.encryptionKey) return bizCreds
+  const live = await fetchBizSession()
+  bizCreds = { userToken: live.userToken, encryptionKey: live.encryptionKey, at: Date.now() }
+  return bizCreds
+}
+/** Used right after setup, when the login popup has just given us a fresh key. */
+export function setBizCreds(c: { userToken: string; encryptionKey?: string }): void { bizCreds = { ...c, at: Date.now() } }
 
 async function post<T extends { error?: string }>(body: Record<string, unknown>): Promise<{ ok: boolean; data: T }> {
   const r = await fetch('/api/wallet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -34,20 +57,29 @@ async function post<T extends { error?: string }>(body: Record<string, unknown>)
 
 /** Looks the business wallet up (null when it has not been created). Remembered per signed-in person. */
 export async function findBusinessWallet(force = false): Promise<BusinessWallet | null> {
-  if (!canHaveBusinessWallet()) return null
+  const mode = businessWalletMode()
+  if (!mode) return null
   const k = key()
   if (!force && cache.has(k)) return cache.get(k) ?? null
+  if (mode === 'biz') {
+    // The server knows whether this account has a business wallet of its own.
+    const s = await getSession()
+    const w = s?.circleBiz ? { walletId: s.circleBiz.walletId, address: s.circleBiz.address, session: 'biz' as const } : null
+    if (s) cache.set(k, w)
+    return w
+  }
   const { userToken } = await ensureCircleCreds()
   if (!userToken) throw new Error(SESSION_EXPIRED_MSG)
-  const { ok, data } = await post<{ wallet?: BusinessWallet | null; error?: string }>({ action: 'ucw-business-wallet', userToken })
+  const { ok, data } = await post<{ wallet?: { walletId: string; address: string } | null; error?: string }>({ action: 'ucw-business-wallet', userToken })
   if (!ok || data.error) throw new Error(data.error ?? 'Could not read your business wallet')
-  const w = data.wallet ?? null
+  const w = data.wallet ? { ...data.wallet, session: 'main' as const } : null
   cache.set(k, w)
   return w
 }
 
-/** Creates the business wallet (the person approves with their PIN) and waits until it shows up. */
+/** Creates the second wallet under a person's own Circle account (email or Google sign-ins). Passkey and browser-wallet users use the setup screen instead. */
 export async function createBusinessWallet(): Promise<BusinessWallet> {
+  if (businessWalletMode() !== 'main') throw new Error('Set up your business wallet with your email first.')
   const existing = await findBusinessWallet(true)
   if (existing) return existing
   const creds = await ensureCircleCreds()
@@ -69,3 +101,4 @@ export async function createBusinessWallet(): Promise<BusinessWallet> {
   }
   throw new Error('Your business wallet is being created. Give it a few seconds and open this again.')
 }
+

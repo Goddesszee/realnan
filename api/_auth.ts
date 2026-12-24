@@ -17,8 +17,8 @@ import { getRedis } from './_redis.js'
 import { requireCircleKey } from './_circle-key.js'
 import { verifyOwnership } from './_proxim-device.js'
 import {
-  ADDR_RE, EMAIL_RE, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropCircleCreds, getSession, getUser,
-  isKnownWallet, issueNonce, legacySigninAllowed, linkWallet, loadCircleCreds, noStore, normEmail, publicUser, rateLimit, saveCircleCreds, sameOrigin,
+  ADDR_RE, EMAIL_RE, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropBizCircleCreds, dropCircleCreds, getSession, getUser,
+  isKnownWallet, issueNonce, legacySigninAllowed, linkWallet, loadBizCircleCreds, loadCircleCreds, noStore, normEmail, publicUser, rateLimit, saveBizCircleCreds, saveCircleCreds, sameOrigin,
   sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, verifyGoogleIdToken, type UserRec,
 } from './_auth-core.js'
 
@@ -102,7 +102,8 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       const u = s ? await getUser(kv, s.uid) : null
       if (!s || !u) return res.status(200).json({ authenticated: false })
       const circle = await loadCircleCreds(kv, u.uid)
-      return res.status(200).json({ authenticated: true, user: publicUser(u), method: s.method, circle: circle ? { address: circle.address, walletId: circle.walletId } : null })
+      const biz = await loadBizCircleCreds(kv, u.uid)
+      return res.status(200).json({ authenticated: true, user: publicUser(u), method: s.method, circle: circle ? { address: circle.address, walletId: circle.walletId } : null, circleBiz: biz ? { address: biz.address, walletId: biz.walletId } : null })
     }
 
     // ── one-time challenge ──
@@ -298,6 +299,47 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       } finally { await kv.del(`auth:lock:${s.uid}`) }
     }
 
+    // ── The business wallet's own Circle session (passkey and browser-wallet sign-ins) ──
+    // A separate Circle user made with an email code and a PIN. The server checks that session with Circle, makes sure its wallet is not
+    // the account's main wallet or another account's, and keeps it sealed beside the account.
+    if (action === 'circle-biz-bind') {
+      if (!(await rateLimit(kv, 'cbind', s.uid, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const userToken = typeof body.userToken === 'string' ? body.userToken : ''
+      if (userToken.length < 20 || userToken.length > 4000) return fail(res, 400, 'Missing session.')
+      const w = await primaryWallet(userToken).catch(() => null)
+      if (!w) return fail(res, 401, 'Your business wallet session could not be verified. Please try again.')
+      const addr = w.address.toLowerCase()
+      const main = await loadCircleCreds(kv, s.uid)
+      if (main && main.address.toLowerCase() === addr) return fail(res, 409, 'Use a different email for your business wallet.', 'same_wallet')
+      const owner = await uidByWallet(kv, addr)
+      if (owner && owner !== s.uid) return fail(res, 409, 'This wallet belongs to another account.')
+      await saveBizCircleCreds(kv, s.uid, {
+        userToken, walletId: w.id, address: w.address,
+        refreshToken: typeof body.refreshToken === 'string' ? body.refreshToken : undefined,
+        deviceId: typeof body.deviceId === 'string' ? body.deviceId : undefined,
+      })
+      return res.status(200).json({ ok: true, address: w.address, walletId: w.id })
+    }
+
+    // Fresh session for the business wallet, for a PIN approval. Same rules as the main one.
+    if (action === 'circle-biz-session') {
+      if (!(await rateLimit(kv, 'cbsess', s.uid, 30, 600))) return fail(res, 429, 'Too many tries. Please wait a moment.')
+      const c = await loadBizCircleCreds(kv, s.uid)
+      if (!c) return fail(res, 404, 'Create your business wallet first.', 'no_circle_biz')
+      if (!c.refreshToken || !c.deviceId) return res.status(200).json({ userToken: c.userToken, walletId: c.walletId, address: c.address, stale: true })
+      const lock = await kv.set(`auth:lockbiz:${s.uid}`, '1', { nx: true, ex: 10 })
+      if (!lock) return fail(res, 429, 'Please try again in a moment.')
+      try {
+        const client = circleClient()
+        const r = (await client.refreshUserToken({ userToken: c.userToken, refreshToken: c.refreshToken, deviceId: c.deviceId })).data as { userToken?: string; encryptionKey?: string; refreshToken?: string } | undefined
+        if (!r?.userToken) return fail(res, 401, 'Your business wallet session expired. Please set it up again.', 'circle_expired')
+        await saveBizCircleCreds(kv, s.uid, { ...c, userToken: r.userToken, refreshToken: r.refreshToken ?? c.refreshToken })
+        return res.status(200).json({ userToken: r.userToken, encryptionKey: r.encryptionKey, walletId: c.walletId, address: c.address })
+      } catch {
+        return fail(res, 401, 'Your business wallet session expired. Please set it up again.', 'circle_expired')
+      } finally { await kv.del(`auth:lockbiz:${s.uid}`) }
+    }
+
     if (action === 'link-wallet') {
       const address = await checkSigned(kv, req, body, 'link')
       if (!address) return fail(res, 401, 'The wallet could not be verified. Please try again.')
@@ -317,6 +359,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       for (const h of hashes) await kv.del(`auth:sess:${h}`)
       await kv.del(`auth:sessions:${s.uid}`)
       await dropCircleCreds(kv, s.uid)
+      await dropBizCircleCreds(kv, s.uid)
       await destroySession(kv, req, res)
       return res.status(200).json({ ok: true })
     }

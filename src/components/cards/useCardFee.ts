@@ -10,6 +10,7 @@ import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { walletOpts } from '../../lib/business-wallet'
 import { ensureCircleCreds } from '../../lib/circle-session'
 import { CARD_FEE_BPS, cardFee } from '../../lib/fees'
 
@@ -55,14 +56,15 @@ export function useCardFee(address: string) {
     const q = await callCustomer<Quote>(address, 'card-fee-quote', { amountUsd: loadUsd, kind: load.kind, ...(load.cardId ? { cardId: load.cardId } : {}), attemptId: load.attemptId })
     if (!(q.payMicro > 0)) return
     if (business && bizWallet) {
-      const { userToken } = await ensureCircleCreds()
-      if (userToken) await callCustomer(address, 'register-biz-wallet', { userToken })
+      // A wallet under the person's own Circle account is confirmed with that session; the business wallet's separate Circle account is confirmed by the server from its own saved session.
+      if (bizWallet.session === 'biz') await callCustomer(address, 'register-biz-wallet', {})
+      else { const { userToken } = await ensureCircleCreds(); if (userToken) await callCustomer(address, 'register-biz-wallet', { userToken }) }
     }
     notify(`Paying the Nαn fee of $${q.payUsd.toFixed(2)}…`)
     const hash = await sendUsdcOnArc({
       to: q.to, amount: formatUsdc(q.payMicro / 1e6), env, notify, viaCircle: business && !!bizWallet,
       sendFromPinWallet: async (to, amt) => {
-        const h = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', walletId: business ? bizWallet?.walletId : undefined })
+        const h = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', ...(business ? walletOpts(bizWallet) : {}) })
         if (!h) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
         return h
       },

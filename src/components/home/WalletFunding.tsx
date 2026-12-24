@@ -7,7 +7,7 @@ import { ArrowRight, Check, Loader2 } from 'lucide-react'
 import { getUsdc } from '@/onchain-facts'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
-import type { BusinessWallet } from '../../lib/business-wallet'
+import { walletOpts, type BusinessWallet } from '../../lib/business-wallet'
 import { attemptIsOpen, callCustomer, newAttemptId } from '../../lib/proxim-customer'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { errText } from '../cards/ui'
@@ -34,7 +34,7 @@ export function WalletFunding({ C, address, wallet, proxArc, walletUsdc, bankSid
     setBusy(true); setError(''); setDone('')
     try {
       if (dir === 'toBank') {
-        const hash = await circleTx.sendTransfer({ destinationAddress: proxArc, amount: String(n), tokenAddress: getUsdc(5042)?.address, walletId: wallet.walletId })
+        const hash = await circleTx.sendTransfer({ destinationAddress: proxArc, amount: String(n), tokenAddress: getUsdc(5042)?.address, ...walletOpts(wallet) })
         if (!hash) { setBusy(false); return }
       } else {
         await callCustomer(address, 'net-withdraw', { chain: 'Arc', destinationAddress: wallet.address, amountUsdc: n, pin, attemptId: attempt.current, accountKind: 'business' })

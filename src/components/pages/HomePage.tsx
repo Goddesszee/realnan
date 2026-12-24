@@ -17,6 +17,8 @@ import { MoveMoney } from '../cards/MoveMoney'
 import { BusinessSendCard } from '../home/BusinessSendCard'
 import { WalletFunding } from '../home/WalletFunding'
 import { HeldBalanceSheet } from '../home/HeldBalanceSheet'
+import { CircleEmailLogin } from '../CircleEmailLogin'
+import { cachedBusinessWallet } from '../../lib/business-wallet'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { MyCodeSheet } from '../home/MyCodeSheet'
@@ -502,6 +504,12 @@ export function HomePage() {
       {heldOpen && heldDestination && (
         <Sheet title="Move to my wallet" onClose={() => setHeldOpen(false)} zIndex={1300}>
           <HeldBalanceSheet C={C} address={proxAddress} kind={ws.kind} held={prox.balanceUsd ?? 0} destination={heldDestination} onDone={() => { prox.reload(); void bw.refetchBalances(); portfolio.refetch() }} />
+        </Sheet>
+      )}
+
+      {bw.setupOpen && (
+        <Sheet title="Business wallet" onClose={bw.closeSetup} zIndex={1300}>
+          <CircleEmailLogin mode="business" onSuccess={() => { const w = cachedBusinessWallet(); if (w) bw.onSetupDone(w) }} />
         </Sheet>
       )}
 

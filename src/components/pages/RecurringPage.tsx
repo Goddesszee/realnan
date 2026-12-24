@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { useAppStore, type RecurringFrequency } from '../../store/appStore'
 import { useNanName } from '../../hooks/useNanName'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { walletOpts } from '../../lib/business-wallet'
 import { attemptIsOpen, callCustomer, newAttemptId } from '../../lib/proxim-customer'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { Sheet } from '../cards/Sheet'
@@ -329,7 +330,7 @@ export function RecurringPage() {
       let ref = 'business-account'
       if (bizWallet) {
         // The business wallet: Circle asks for the person's PIN, then the payment is sent from that wallet.
-        const hash = await circleTx.sendTransfer({ destinationAddress: payTask.recipient, amount: payTask.amount, tokenAddress: usdcFact?.address, walletId: bizWallet.walletId })
+        const hash = await circleTx.sendTransfer({ destinationAddress: payTask.recipient, amount: payTask.amount, tokenAddress: usdcFact?.address, ...walletOpts(bizWallet) })
         if (!hash) throw new Error(circleTx.getLastError?.() || 'The payment was not completed.')
         ref = hash
       } else {

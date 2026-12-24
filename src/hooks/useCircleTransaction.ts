@@ -17,6 +17,7 @@ import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useAppStore } from '../store/appStore'
 import { executeWithGuard } from '../lib/circle-execute'
 import { ensureCircleCreds, SESSION_EXPIRED_MSG } from '../lib/circle-session'
+import { getBizCreds } from '../lib/business-wallet'
 
 export type CircleTxStatus =
   | 'idle'
@@ -34,6 +35,8 @@ export interface TransferParams {
   blockchain?: string          // default: ARC
   /** Send from this Circle wallet instead of the person's main one (the business wallet). */
   walletId?: string
+  /** The wallet belongs to the business wallet's own Circle account (passkey and browser-wallet sign-ins), so its session is used. */
+  bizSession?: boolean
 }
 
 export interface ContractExecParams {
@@ -80,7 +83,7 @@ export function useCircleTransaction() {
 
   /** Calls the backend to create a challenge, then executes it via the SDK */
   const _execute = useCallback(
-    async (action: string, extraBody: Record<string, string>, walletIdOverride?: string): Promise<string | undefined> => {
+    async (action: string, extraBody: Record<string, string>, walletIdOverride?: string, bizSession?: boolean): Promise<string | undefined> => {
       let userToken     = auth?.userToken
       // encryptionKey is wiped from the persisted store on reload for security.
       // It is never stored in the browser: resolveCircleSession() asks the server for a fresh one.
@@ -97,13 +100,15 @@ export function useCircleTransaction() {
         return undefined
       }
       {
-        const fresh = await resolveCircleSession()
+        // The business wallet of a passkey or browser-wallet sign-in has its own Circle account, so its own session.
+        const fresh = bizSession ? await getBizCreds().catch(() => ({ userToken: undefined, encryptionKey: undefined })) : await resolveCircleSession()
         if (!fresh.encryptionKey) {
           setError(SESSION_EXPIRED_MSG)
           setStatus('error')
           return undefined
         }
-        userToken = fresh.userToken ?? userToken
+        // Never fall back to the main account's token for the business wallet's own Circle account.
+        userToken = bizSession ? fresh.userToken : (fresh.userToken ?? userToken)
         if (!userToken) { setError(SESSION_EXPIRED_MSG); setStatus('error'); return undefined }
         encryptionKey = fresh.encryptionKey
       }
@@ -156,7 +161,7 @@ export function useCircleTransaction() {
             // Persist a refreshed encryptionKey if the SDK returned one after re-auth
             const anyResult = result as Record<string, unknown> | undefined
             const refreshedKey = anyResult?.['encryptionKey'] as string | undefined
-            if (refreshedKey && auth && !auth.encryptionKey) {
+            if (refreshedKey && auth && !auth.encryptionKey && !bizSession) {
               setAuth({ ...(auth), encryptionKey: refreshedKey })
             }
             resolve(true)
@@ -253,7 +258,7 @@ export function useCircleTransaction() {
         amount: params.amount,
         tokenAddress: params.tokenAddress ?? '',
         blockchain: params.blockchain ?? 'ARC',
-      }, params.walletId)
+      }, params.walletId, params.bizSession)
       if (!transactionId) return undefined
       return _poll(transactionId)
     },

@@ -22,6 +22,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { walletOpts } from '../../lib/business-wallet'
 import { attemptIsOpen, callCustomer, newAttemptId } from '../../lib/proxim-customer'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 
@@ -154,7 +155,7 @@ export function BatchPayrollPage() {
     if (business && bizWallet) {
       // The business wallet: Circle asks for the person's PIN for each payment, and EURC-free payroll is paid in USDC.
       updateRow(row.id, { status: 'sending' })
-      const txHash = await circleTx.sendTransfer({ destinationAddress: row.address, amount: row.amount, tokenAddress: usdcFact?.address, walletId: bizWallet.walletId })
+      const txHash = await circleTx.sendTransfer({ destinationAddress: row.address, amount: row.amount, tokenAddress: usdcFact?.address, ...walletOpts(bizWallet) })
       if (!txHash) { updateRow(row.id, { status: 'failed', error: String(circleTx.getLastError?.() || 'Payment was not completed').slice(0, 80) }); return 'failed' }
       updateRow(row.id, { status: 'done', txHash })
       return 'done'
