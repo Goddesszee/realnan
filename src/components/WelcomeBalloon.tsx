@@ -11,7 +11,7 @@ import { BrandLockup } from './BrandLockup'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 /** How long the screen stays, and how long its fade out takes (inside that time). */
-const SHOW_MS = 4000
+const SHOW_MS = 10000
 const FADE_MS = 400
 
 export function WelcomeBalloon() {
@@ -59,10 +59,10 @@ export function WelcomeBalloon() {
       <span aria-hidden className="nan-wl-glow" style={{ position: 'absolute', top: '24%', left: '50%', width: 520, height: 520, marginLeft: -260, borderRadius: '50%', background: 'radial-gradient(circle, rgba(18,89,245,0.08) 0%, rgba(18,89,245,0) 66%)' }} />
 
       <div className="nan-wl-rise" style={{ position: 'relative' }}>
-        <BrandLockup color={BRAND_BLUE} size={120} />
+        <BrandLockup color={BRAND_BLUE} size={68} />
       </div>
 
-      <div className="nan-wl-rise" style={{ marginTop: 34, animationDelay: '160ms', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 999, color: BRAND_BLUE, background: 'rgba(18,89,245,0.08)', border: '1px solid rgba(18,89,245,0.22)', fontSize: 15, fontWeight: 600, maxWidth: '80%' }}>
+      <div className="nan-wl-rise" style={{ marginTop: 28, animationDelay: '160ms', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 999, color: BRAND_BLUE, background: 'rgba(18,89,245,0.08)', border: '1px solid rgba(18,89,245,0.22)', fontSize: 15, fontWeight: 600, maxWidth: '80%' }}>
         <span aria-hidden>👋</span>
         <span style={{ overflowWrap: 'anywhere' }}>Hey, {name}!</span>
       </div>
