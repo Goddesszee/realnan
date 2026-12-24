@@ -38,3 +38,14 @@ The 2% card fee is now enforced by the server, on the chain's own records. Swap 
 - Decide on the buy-USDC 1% (remove the display, or find another way to collect it).
 - `src/lib/fees.ts` says marketplace 2%, the deployed escrow contract takes 1% and cannot change it. A new contract would be needed for 2%.
 - A user who pays the card fee and never loads a card keeps the credit; it is used on the next load. There is no refund path.
+
+
+## Update (24 Dec 2026, later): every fee now routes to one wallet
+- Wallet: `0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2` (also the escrow contract's `feeRecipient()`, read from the chain). `FEE_WALLET` or `VITE_FEE_WALLET` can change it, but only to a valid address.
+- Marketplace: app and contract both 1%. The app's rate is fixed (`src/lib/fees.ts`).
+- Buy USDC, 1%: now collected. After a purchase the browser reports the deposit transaction, the server reads the amount from the chain and records a fee due (1%, rounded up). The person pays it to the fee wallet, the server reads that payment on the chain, and no new onramp session is minted while a fee of one cent or more is due (`api/_onramp-fee.ts`, route `/api/onramp-fee`). Each deposit and each payment counts once, and a payment cannot also pay the card fee.
+- Express `/api/appkit/swap` and `/api/appkit/bridge` now add the same swap and bridge fee as the Vercel functions (`api/_fee-config.ts`).
+- Removed a `skipPlatformFee` flag the browser could send to `api/wallet.ts` to skip the bridge fee.
+- Admin fee panel shows the real fee wallet instead of a "not set" warning.
+
+Still not caught: a person who closes the page before the deposit is reported, buys into a different account or wallet, or buys through an invoice or payment-request page (USDC goes to the merchant, not their wallet). Swap and bridge fees on a browser wallet can still be removed by modified client code.

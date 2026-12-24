@@ -31,7 +31,7 @@ import { initiateUserControlledWalletsClient, Blockchain } from '@circle-fin/use
 import { circleKeyInfo, requireCircleKey } from './_circle-key.js'
 import { AppKit } from '@circle-fin/app-kit'
 import { clientIp, rateLimit, sameOrigin } from './_auth-core.js'
-import { NAN_FEE_WALLET, cleanAddress } from '../src/lib/nan-wallet.js'
+import { bridgeFeeConfig, swapFeeConfig } from './_fee-config.js'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -44,26 +44,8 @@ function swapApiKey(fallback: string): string {
   return (process.env.KIT_KEY ?? process.env.CIRCLE_KIT_KEY ?? '').trim().replace(/^["']|["']$/g, '') || fallback
 }
 
-/** Platform fee wallet: FEE_WALLET (or VITE_FEE_WALLET) when valid, otherwise NAN's own wallet, so a fee is never skipped. */
-function feeWallet(): string | null {
-  return cleanAddress(process.env.FEE_WALLET ?? process.env.VITE_FEE_WALLET) ?? NAN_FEE_WALLET
-}
-function swapFeeCfg() {
-  const to = feeWallet()
-  const bps = Number(process.env.FEE_SWAP_BPS ?? process.env.VITE_FEE_SWAP_BPS ?? 30)
-  return to && bps > 0 ? { customFee: { percentageBps: bps, recipientAddress: to } } : {}
-}
-function bridgeFeeCfg(amount: string) {
-  const to = feeWallet()
-  const a = parseFloat(amount)
-  if (!to || !(a > 0)) return {}
-  const bps = Number(process.env.FEE_BRIDGE_BPS ?? process.env.VITE_FEE_BRIDGE_BPS ?? 50)
-  if (!(bps > 0)) return {}
-  // Same minimum as the on-screen fee summary (src/lib/fees.ts) so the UI matches what is charged.
-  const minFee = Number(process.env.FEE_BRIDGE_MIN_USDC ?? process.env.VITE_FEE_BRIDGE_MIN_USDC ?? 0)
-  const feeValue = Math.max(a * bps / 10000, minFee).toFixed(6)
-  return { customFee: { value: feeValue, recipientAddress: to } }
-}
+const swapFeeCfg = swapFeeConfig
+const bridgeFeeCfg = (amount: string) => bridgeFeeConfig(amount)
 
 function ucwClient() {
   const key = requireCircleKey()
@@ -459,7 +441,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
   // The client reads the stream line-by-line, shows the PIN popup for each challenge,
   // and waits for the next line. The Vercel function stays open for the full bridge.
   if (action === 'ucw-bridge-stream') {
-    const { userToken, walletAddress, walletId, fromChain, destChain, amount, accountType: walletAccountType, recipientAddress, skipPlatformFee } = body
+    const { userToken, walletAddress, walletId, fromChain, destChain, amount, accountType: walletAccountType, recipientAddress } = body
     if (!userToken || !walletAddress || !walletId || !destChain || !amount)
       return err(res, 400, 'userToken, walletAddress, walletId, destChain, amount required')
 
@@ -540,7 +522,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
         to:   useFwd ? { chain: dstChain, recipientAddress: String(recipientAddress), useForwarder: true } : { adapter, chain: dstChain },
         amount,
         // Naira payouts earn their fee through the payout partner, so no second bridge fee is added on top.
-        config: skipPlatformFee ? {} : { ...bridgeFeeCfg(String(amount)) },
+        config: { ...bridgeFeeCfg(String(amount)) },
           } as never) as typeof result
           break
         } catch (e) {

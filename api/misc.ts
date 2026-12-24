@@ -22,6 +22,7 @@ import { handleProximWebhook } from './_proxim-webhook.js'
 import { handleProximOnramp } from './_proxim-onramp.js'
 import { handleProximCustomer } from './_proxim-customer.js'
 import { handleAuth } from './_auth.js'
+import { handleOnrampFee } from './_onramp-fee.js'
 
 const OTP_TTL_SECONDS = 10 * 60
 const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
@@ -125,6 +126,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // ── proxim-customer: customer wallet, naira account, global accounts, virtual cards (api/_proxim-customer.ts) ──
   if (route === 'proxim-customer') return handleProximCustomer(req, res)
+
+  // ── onramp-fee: NAN's 1% fee on buying USDC, recorded and paid on chain (api/_onramp-fee.ts) ──
+  if (route === 'onramp-fee') return handleOnrampFee(req, res)
 
   // ── GET activity-feed ──────────────────────────────────────────────────────
   // Returns the last 200 stored activity records for a wallet address.

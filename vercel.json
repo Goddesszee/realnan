@@ -138,6 +138,7 @@
     { "source": "/api/proxim-customer",                              "destination": "/api/misc?route=proxim-customer" },
     { "source": "/api/proxim-onramp",                                "destination": "/api/misc?route=proxim-onramp" },
     { "source": "/api/naira-ramp",                                  "destination": "/api/misc?route=naira-ramp" },
+    { "source": "/api/onramp-fee",                                  "destination": "/api/misc?route=onramp-fee" },
     { "source": "/api/about",                                     "destination": "/api/misc?route=about" },
     { "source": "/api/faqs",                                     "destination": "/api/misc?route=faqs" },
     { "source": "/(.*)",                                         "destination": "/index.html" }

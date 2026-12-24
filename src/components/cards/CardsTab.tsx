@@ -110,10 +110,15 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
   return (
     <div style={{ fontFamily: F }}>
-      {/* Header: the page's one clear way to add a card */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, margin: '2px 2px 12px' }}>
-        <button onClick={newCard} disabled={loading} className="nan-home-hit" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1 }}>
-          <Plus size={16} strokeWidth={2.2} /> Add new card
+      {/* Header: the page title on the left, the one clear way to add a card on the right */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '2px 2px 16px' }}>
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: TEXT }}>Cards</h1>
+          <div style={{ fontSize: 14, color: T2, marginTop: 3 }}>Mastercard · Spend globally</div>
+        </div>
+        <button onClick={newCard} disabled={loading} aria-label="Add card" className="nan-home-hit"
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 0, height: 48, minHeight: 48, padding: '0 22px', borderRadius: 24, border: 'none', background: 'var(--nan-solid-bg, #0B0D12)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 15, fontWeight: 500, letterSpacing: '-0.01em', cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, boxShadow: '0 6px 16px rgba(9,11,16,0.16)', WebkitTapHighlightColor: 'transparent' }}>
+          <Plus size={18} strokeWidth={2.2} /> Add card
         </button>
       </div>
 

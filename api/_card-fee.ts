@@ -79,6 +79,8 @@ export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHa
     if (seen.address !== lower(address)) return { ok: false, status: 409, code: 'fee_used', message: 'That payment was already used.' }
     return { ok: true, creditMicro: await creditMicro(kv, address), addedMicro: 0 }
   }
+  // A payment the onramp fee (api/_onramp-fee.ts) has already used cannot also become card credit.
+  if (await kv.get(`onrampfee:paid:${lower(txHash)}`)) return { ok: false, status: 409, code: 'fee_used', message: 'That payment was already used.' }
   const quote = await kv.get<{ address: string; micro: number; at: number }>(quoteKey(quoteId))
   if (!quote || quote.address !== lower(address)) return { ok: false, status: 404, code: 'fee_quote_expired', message: 'That fee quote has expired. Please start again.' }
   const v = await verify(txHash, address, feeWalletAddress())

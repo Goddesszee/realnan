@@ -16,6 +16,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { handleProximOfframp } from '../api/_proxim-offramp.js'
 import { handleProximOnramp } from '../api/_proxim-onramp.js'
 import { handleProximCustomer } from '../api/_proxim-customer.js'
+import { bridgeFeeConfig, swapFeeConfig } from '../api/_fee-config.js'
+import { handleOnrampFee, onrampFeeBlock, feeDueBody } from '../api/_onramp-fee.js'
 import { handleAuth } from '../api/_auth.js'
 
 // ── Persistence helpers ───────────────────────────────────────────────────────
@@ -70,6 +72,7 @@ app.all('/api/auth', asVercel(handleAuth))
 app.all('/api/naira-ramp', asVercel(handleProximOfframp))
 app.all('/api/proxim-onramp', asVercel(handleProximOnramp))
 app.all('/api/proxim-customer', asVercel(handleProximCustomer))
+app.all('/api/onramp-fee', asVercel(handleOnrampFee))
 
 // ── x402 Circle Gateway Nanopayments ──────────────────────────────────────────
 // SELLER_ADDRESS: replace with your real EVM address to receive USDC payments.
@@ -2003,7 +2006,7 @@ app.post('/api/appkit/swap', async (req, res) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       from: { adapter: adapter as any, chain: APPKIT_CHAIN as any, address: walletAddress ?? 'estimate' },
       tokenIn: fromToken, tokenOut: toToken, amountIn: amtIn.toString(),
-      config: { slippageBps: 300 },
+      config: { slippageBps: 300, ...swapFeeConfig() },
     }
 
     if (action === 'quote') {
@@ -2067,6 +2070,7 @@ app.post('/api/appkit/bridge', async (req, res) => {
       },
       amount: parsed.toFixed(2),
       token: 'USDC',
+      config: { ...bridgeFeeConfig(parsed) },
     })
       .then(r => console.log('[appkit/bridge] complete, state:', (r as { state?: string }).state))
       .catch(e => console.error('[appkit/bridge] background error:', e instanceof Error ? e.message : e))
@@ -2451,6 +2455,13 @@ app.post(['/api/circle-services', '/api/onramp-session'], async (req, res) => {
 
   if (!destinationAddress) {
     res.status(400).json({ error: 'destinationAddress is required — connect a wallet first' })
+    return
+  }
+
+  // NAN's 1% fee from the last purchase must be paid before a new one starts (api/_onramp-fee.ts).
+  const held = await onrampFeeBlock(req as unknown as VercelRequest, destinationAddress)
+  if (held.blocked) {
+    res.status(402).json(feeDueBody(held.dueUsd))
     return
   }
 

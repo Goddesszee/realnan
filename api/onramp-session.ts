@@ -57,18 +57,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const { destinationAddress, amount, appUserId } = body
 
-    // NAN platform fee (1%) is displayed in the UI and collected post-settlement.
-    // Circle does not expose a partner-fee param in the session API, so we pass
-    // the gross amount (what the user intends to pay) to Circle.  The DEPOSIT_SETTLED
-    // webhook triggers a separate USDC transfer of the 1% fee from the user's wallet
-    // to FEE_WALLET once the USDC lands.  This keeps Circle's disclosed amount accurate.
-    const NAN_FEE_BPS = Number(process.env.VITE_FEE_ONRAMP_BPS ?? 100)
-    const grossAmount = amount !== undefined ? Number(amount) : undefined
-    const nanFee = grossAmount !== undefined ? Math.round(grossAmount * NAN_FEE_BPS) / 10000 : undefined
-    void nanFee // collected post-settlement via DEPOSIT_SETTLED webhook
+    // NAN's 1% fee is collected after the purchase (Circle has no partner-fee option and sends no webhook):
+    // the browser reports the deposit, the server reads it on the chain, and a new session is refused
+    // until the fee is paid. See api/_onramp-fee.ts. Circle is sent the gross amount so its disclosure stays accurate.
     if (!destinationAddress) {
       return res.status(400).json({ error: 'destinationAddress is required — connect a wallet first' })
     }
+    // NAN's 1% fee from the last purchase must be paid before a new one starts (api/_onramp-fee.ts).
+    // Imported here, not at the top, so this function stays free of heavy top-level imports.
+    const { onrampFeeBlock, feeDueBody } = await import('./_onramp-fee.js')
+    const held = await onrampFeeBlock(req, destinationAddress)
+    if (held.blocked) return res.status(402).json(feeDueBody(held.dueUsd))
 
     if (!server) {
       const { createAppServerKit } = await import('@circle-fin/app-kit/server')

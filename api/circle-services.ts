@@ -8,6 +8,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { initiateUserControlledWalletsClient } from '@circle-fin/user-controlled-wallets'
 import { circleKeyInfo, requireCircleKey } from './_circle-key.js'
 import { getRedis } from './_redis.js'
+import { feeDueBody, onrampFeeBlock } from './_onramp-fee.js'
 
 // ── shared helpers ─────────────────────────────────────────────────────────────
 
@@ -174,6 +175,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const amount = amountRaw !== undefined ? String(amountRaw) : undefined
+
+    // NAN's 1% fee from the last purchase must be paid before a new one starts (api/_onramp-fee.ts).
+    const held = await onrampFeeBlock(req, destinationAddress)
+    if (held.blocked) return res.status(402).json(feeDueBody(held.dueUsd))
 
     try {
       const session = await mintOnrampSession({

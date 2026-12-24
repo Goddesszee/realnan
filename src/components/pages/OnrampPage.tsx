@@ -6,6 +6,8 @@ import { onrampFee } from '../../lib/fees'
 import { InlineAuthPicker } from '../InlineAuthPicker'
 import { useGoBack } from '../../hooks/useGoBack'
 import { HideInFrame } from '../ui/HideInFrame'
+import { useOnrampFee } from '../../hooks/useOnrampFee'
+import { OnrampFeeCard } from './OnrampFeeCard'
 
 // NAN design tokens
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -66,6 +68,9 @@ export function OnrampPage() {
   const prefillNote  = onrampPrefill?.note ?? null
   // destinationAddress for the Circle session: merchant address if invoice flow, else user's own
   const destinationAddress = merchantDest ?? userAddress
+  // The 1% Nαn fee is on USDC that lands in the buyer's own wallet. A purchase paid straight to a merchant never does.
+  const fee = useOnrampFee(merchantDest ? undefined : userAddress)
+  const { refresh: refreshFee, record: recordFee } = fee
 
   // In merchant-pay mode the user needs to be logged in (for KYC appUserId) but
   // USDC doesn't go to their wallet — they can log in with email right here.
@@ -141,8 +146,10 @@ export function OnrampPage() {
         const raw = await res.text().catch(() => '')
         let msg: string | undefined
         try {
-          const j = JSON.parse(raw) as { message?: string; error?: string }
+          const j = JSON.parse(raw) as { message?: string; error?: string; code?: string }
           msg = j.message ?? j.error
+          // A fee from the last purchase is still due: show it with its Pay button instead of a dead end.
+          if (j.code === 'onramp_fee_due') void refreshFee()
         } catch { /* non-JSON body */ }
         throw new Error(msg ?? (raw ? `HTTP ${res.status}: ${raw.slice(0, 160)}` : `HTTP ${res.status}`))
       }
@@ -156,7 +163,7 @@ export function OnrampPage() {
       setError(e instanceof Error ? e.message : 'Failed to start onramp')
       setState('error')
     }
-  }, [destinationAddress, userAddress, auth, amount])
+  }, [destinationAddress, userAddress, auth, amount, refreshFee])
 
   // ── postMessage listener for widget lifecycle events ───────────────────────
   useEffect(() => {
@@ -189,6 +196,8 @@ export function OnrampPage() {
         case 'DEPOSIT_SETTLED': {
           if (credited.current) break
           credited.current = true
+          // Tell the server which transaction delivered the USDC. It reads the amount from the chain and works out the fee.
+          if (msg.payload?.transactionHash) void recordFee(msg.payload.transactionHash)
           setDepositInfo(msg.payload ?? null)
           setState('success')
           break
@@ -209,7 +218,7 @@ export function OnrampPage() {
 
     window.addEventListener('message', handleMessage)
     return () => window.removeEventListener('message', handleMessage)
-  }, [state, fetchSession, session])
+  }, [state, fetchSession, session, recordFee])
 
   // ── Reset ──────────────────────────────────────────────────────────────────
   const reset = () => {
@@ -253,6 +262,8 @@ export function OnrampPage() {
 
         </div>
       </div>
+
+      <OnrampFeeCard status={fee.status} busy={fee.busy} note={fee.note} error={fee.error} onPay={() => { void fee.pay().then(ok => { if (ok) void fee.refresh() }) }} />
 
       {/* ── Merchant pay banner ── */}
       {merchantDest && (
@@ -339,8 +350,8 @@ export function OnrampPage() {
           <div style={{ marginBottom: 12, padding: '4px 16px', background: SURF, borderRadius: 14, border: `1px solid ${BDR}` }}>
             {[
               { label: 'You pay',             value: `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD` },
-              { label: 'Nαn fee (1%)',         value: `-$${onrampFee(amount).toFixed(2)} USD`, note: 'Platform fee' },
-              { label: 'Est. USDC received',  value: `≈ ${(amount - onrampFee(amount)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`, note: 'Rate provided by Circle at checkout' },
+              { label: 'Est. USDC received',  value: `≈ ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`, note: 'Rate provided by Circle at checkout' },
+              ...(merchantDest ? [] : [{ label: 'Nαn fee (1%)', value: `≈ $${onrampFee(amount).toFixed(2)} USDC`, note: 'Paid from your wallet after the purchase' }]),
               { label: 'Destination network', value: 'Arc' },
               { label: 'Provider fees',       value: 'Shown at checkout', note: 'Circle discloses fees before confirmation' },
             ].map(({ label, value, note }, i, arr) => (
