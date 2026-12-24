@@ -3,7 +3,6 @@
  * content in the middle. Matches the landing page (blue accent, big heavy headings, 52px rounded buttons).
  */
 import React from 'react'
-import { NanMark } from '../NanMark'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 
 export const F = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
@@ -21,9 +20,16 @@ const LIGHT_VARS = {
   '--nan-bg': '#F7F8FC', '--nan-bdr': '#E6EAF1', '--nan-bdr2': BORDER, '--nan-border': '#E6EAF1', '--nan-border-2': BORDER,
 } as React.CSSProperties
 
-/** The Nαn logo in the brand blue. `size` is the height of the logo in px. */
+/** The same blue tile and white mark the landing page uses. */
 export function LogoMark({ size = 40 }: { size?: number }) {
-  return <NanMark height={size} />
+  return (
+    <div aria-label="Nαn" style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), background: BLUE, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <svg viewBox="0 0 324 480" width={size * 0.43} height={size * 0.6} fill="none" aria-hidden="true">
+        <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff" />
+        <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff" />
+      </svg>
+    </div>
+  )
 }
 
 export const btnPrimary = (busy = false): React.CSSProperties => ({
@@ -53,7 +59,7 @@ export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNod
   return (
     <div style={{ marginBottom: 18, textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
-        <LogoMark size={44} />
+        <div style={{ borderRadius: 12, boxShadow: '0 8px 20px rgba(11,79,224,0.28)' }}><LogoMark size={38} /></div>
       </div>
       <h1 style={{ fontSize: 'clamp(22px,6.4vw,26px)', fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
         {children}{accent && <span style={{ color: BLUE }}>{accent}</span>}

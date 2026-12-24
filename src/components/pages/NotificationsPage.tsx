@@ -1,6 +1,5 @@
 import { BrandLockup } from '../BrandLockup'
 import { useVisibleNotifications } from '../../hooks/useVisibleNotifications'
-import { NanMark } from '../NanMark'
 import { useEffect, useState } from 'react'
 import { Bell, CheckCheck, ChevronRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
@@ -19,11 +18,16 @@ function timeAgo(iso: string): string {
   return `${d}d ago`
 }
 
-/** NAN app icon: a rounded square with the logo, like an OS notification. */
+/** NAN app icon — rounded square with the N mark optically centred, like an OS notification. */
 function NanAppIcon({ size = 44 }: { size?: number }) {
+  const h = size * 0.5
+  const w = h * (324 / 480)
   return (
     <div style={{ width: size, height: size, borderRadius: size * 0.26, background: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 1px 2px rgba(0,0,0,0.18)' }}>
-      <NanMark height={size * 0.3} color="#fff" bars={false} />
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width={w} height={h} style={{ display: 'block' }} aria-hidden>
+        <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff" />
+        <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff" />
+      </svg>
     </div>
   )
 }

@@ -1,6 +1,5 @@
 import { toast } from 'sonner'
 import { BRAND_FONT } from './brand'
-import { drawNanLogo, nanLogoSvg } from './brand-logo'
 import { saveFile, shareFile } from './files'
 
 /**
@@ -106,7 +105,13 @@ export function buildReceiptHtml(r: ReceiptData): string {
     <!-- ① Top bar: logo + name left, status badge right -->
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
       <div style="display:flex;align-items:center;gap:10px;">
-        ${nanLogoSvg('#1259F5', 30)}
+        <div style="width:36px;height:36px;border-radius:9px;background:#1259F5;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="15" height="21">
+            <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
+            <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
+          </svg>
+        </div>
+        <span style="font-size:17px;font-weight:700;color:#111;letter-spacing:-0.01em;">Nαn</span>
       </div>
       <span style="font-size:12px;font-weight:600;color:${statusClr};background:${statusBg};border-radius:20px;padding:5px 13px;">${statusLabel}</span>
     </div>
@@ -251,7 +256,21 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.restore()
 
   let y = 24 + (BAND - 64) / 2
-  drawNanLogo(ctx, PAD + 24, y + 4, 56, '#FFFFFF')
+  ctx.fillStyle = '#FFFFFF'
+  roundRect(ctx, PAD + 24, y, 64, 64, 18)
+  ctx.fill()
+  ctx.save()
+  ctx.translate(PAD + 24 + 32 - 12, y + 32 - 16.5)
+  ctx.scale(24 / 324, 33 / 480)
+  ctx.fillStyle = '#0B4FE0'
+  ctx.fill(new Path2D('M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z'))
+  ctx.fill(new Path2D('M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z'))
+  ctx.restore()
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = `800 36px ${BRAND_FONT}`
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'left'
+  ctx.fillText('Nαn', PAD + 24 + 64 + 16, y + 32)
 
   // status pill
   ctx.font = `600 22px ${SANS}`
@@ -354,7 +373,15 @@ async function buildTransferImage(data: ReceiptData): Promise<Blob> {
   ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.arc(W - 80, 40, 120, 0, Math.PI * 2); ctx.fill()
   ctx.restore()
   const by = 24 + (BAND - 56) / 2
-  drawNanLogo(ctx, PAD + 16, by, 56, '#FFFFFF')
+  ctx.fillStyle = '#FFFFFF'; roundRect(ctx, PAD + 16, by, 56, 56, 16); ctx.fill()
+  ctx.save()
+  ctx.translate(PAD + 16 + 28 - 10.5, by + 28 - 14.5); ctx.scale(21 / 324, 29 / 480)
+  ctx.fillStyle = '#0B4FE0'
+  ctx.fill(new Path2D('M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z'))
+  ctx.fill(new Path2D('M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z'))
+  ctx.restore()
+  ctx.fillStyle = '#FFFFFF'; ctx.font = `800 32px ${BRAND_FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
+  ctx.fillText('Nαn', PAD + 16 + 56 + 14, by + 28)
 
   const cx = W / 2
   let y = 24 + BAND + 40
