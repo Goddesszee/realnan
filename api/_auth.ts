@@ -349,8 +349,9 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === 'logout') {
-      const uid = await destroySession(kv, req, res)
-      if (uid) await dropCircleCreds(kv, uid)
+      // Signing out ends this browser's session only. The sealed Circle session stays (it expires by itself), so signing back in with
+      // Google or a passkey does not ask for Circle's own Google step a second time. Every payment still needs the person's PIN.
+      await destroySession(kv, req, res)
       return res.status(200).json({ ok: true })
     }
 

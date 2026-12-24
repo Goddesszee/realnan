@@ -9,7 +9,7 @@ import { AuthError, passkeyAuth, signWithNonce } from '../lib/auth-client'
 import { authFromUser } from '../lib/session-restore'
 import { useAppStore } from '../store/appStore'
 import { getClientKey, clientKeyProblem, explainPasskeyError, passkeyErrorKind } from '../lib/circle-session'
-import { createPasskey, loginWithPasskey, signWithPasskeyWallet } from './CirclePasskeyLogin'
+import { createPasskey, loginWithPasskey, signWithPasskeyWallet, storedPasskeyAddress } from './CirclePasskeyLogin'
 import { AuthHeading, F, TEXT2, TEXT3, btnPrimary, btnSecondary, textLink } from './auth/AuthFrame'
 import { GoogleAccountLogin } from './GoogleAccountLogin'
 import type { AuthUser } from '../lib/auth-client'
@@ -63,8 +63,23 @@ export function PasskeyAccountLogin({ onBack }: Props) {
     return clientKey
   }
 
-  const signIn = () => run('sign-in', async () => {
+  const signIn = (choose = false) => run('sign-in', async () => {
     const key = keyOrThrow()
+    // A passkey this browser used before: one prompt is enough (the one that proves it to the server). No separate "pick a passkey" prompt first.
+    if (!choose) {
+      const known = await storedPasskeyAddress({ clientKey: key })
+      if (known) {
+        try {
+          const proof = await signWithNonce('passkey', known, message => signWithPasskeyWallet({ clientKey: key, message }))
+          const r = await passkeyAuth({ mode: 'login', ...proof })
+          finish(known, r.user)
+          return
+        } catch (e) {
+          // The remembered passkey has no Nαn account here: fall through to choosing one. Anything else (a cancelled prompt, no network) is shown as it is.
+          if (!(e instanceof AuthError && e.code === 'no_account')) throw e
+        }
+      }
+    }
     let address: string
     try { address = await loginWithPasskey({ clientKey: key }) } catch (e) {
       // Browsers report "no passkey here" and "you closed the prompt" with the same error, so both lead to the create option.
@@ -123,6 +138,7 @@ export function PasskeyAccountLogin({ onBack }: Props) {
           {busy && canCreate ? <Loader size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={20} />}
           <span>Create a new passkey account</span>
         </button>
+        <button onClick={() => void signIn(true)} disabled={busy} style={textLink}>Use a different passkey</button>
       </div>
 
       {error && <p role="alert" style={{ fontSize: 13, color: '#EF4444', marginTop: 12, lineHeight: 1.5 }}>{error}</p>}

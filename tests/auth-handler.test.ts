@@ -280,3 +280,15 @@ test('the business wallet cannot be the main wallet or another account\'s wallet
   expect((await bizBind('forged-token-0123456789abcdefghij', cookieOf(mine))).code).toBe(401)
   expect((await call({ action: 'circle-biz-session' }, { cookie: cookieOf(mine) })).code).toBe(404)
 })
+
+test('signing out keeps the saved Circle session so signing back in is one step; signing out everywhere removes it', async () => {
+  useCircleClientForTests(fakeCircleWithRefresh({ 'keep-token-0123456789abcdefgh': circleWallet(0xf1) }))
+  const a = await emailLogin('keep-token-0123456789abcdefgh')
+  const uid = (a.body.user as { uid: string }).uid
+  expect(store.has(`auth:circle:${uid}`)).toBe(true)
+  expect((await call({ action: 'logout' }, { cookie: cookieOf(a) })).code).toBe(200)
+  expect(store.has(`auth:circle:${uid}`)).toBe(true)
+  const b = await emailLogin('keep-token-0123456789abcdefgh')
+  expect((await call({ action: 'logout-all' }, { cookie: cookieOf(b) })).code).toBe(200)
+  expect(store.has(`auth:circle:${uid}`)).toBe(false)
+})

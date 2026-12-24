@@ -73,6 +73,12 @@ export function LoginPage() {
         setFromGoogle(true); setMode('google-wallet'); return
       }
       await restoreSession()
+      // The server kept this account's Circle session from last time. If it still refreshes, that is the whole sign-in: no second Google step.
+      // If it no longer does (it expired while away), Circle's Google step has to run once more.
+      if (s?.authenticated && s.circle) {
+        const live = await useAppStore.getState().refreshCircleToken()
+        if (!live) { setFromGoogle(true); setMode('google-wallet'); return }
+      }
       enter()
     })()
   }

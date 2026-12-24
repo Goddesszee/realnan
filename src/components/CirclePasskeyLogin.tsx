@@ -418,6 +418,16 @@ export async function createPasskey({ clientKey, username }: { clientKey: string
   return accountAddress(credential, clientKey)
 }
 
+/**
+ * The wallet address of the passkey this browser used last, with no passkey prompt (null when there is none). A returning person can then
+ * sign in with a single prompt: the one that proves the passkey is theirs to the server.
+ */
+export async function storedPasskeyAddress({ clientKey }: { clientKey: string }): Promise<string | null> {
+  const credential = getStoredCredential()
+  if (!credential) return null
+  try { return await accountAddress(credential, clientKey) } catch { return null }
+}
+
 /** Asks the device for an existing passkey and returns the smart wallet address it controls. */
 export async function loginWithPasskey({ clientKey }: { clientKey: string }): Promise<string> {
   const credential = await toWebAuthnCredential({
