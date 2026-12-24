@@ -9,7 +9,7 @@ import { BankLogo } from './BankLogo'
 const F = "'DM Sans', -apple-system, sans-serif"
 const GREEN = '#10B981', AMBER = '#F59E0B', RED = '#EF4444'
 /** Fewer finished transfers than this is too few to call a rate. */
-const MIN = 5
+const MIN = 3
 
 const tone = (pct: number) => (pct >= 95 ? { color: GREEN, label: 'Excellent' } : pct >= 85 ? { color: AMBER, label: 'Good' } : { color: RED, label: 'Poor' })
 

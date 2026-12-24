@@ -473,7 +473,12 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     const orders: RampOrder[] = []
     for (const id of ids) {
       const o = await loadOrder(String(id))
-      if (o && o.address === address) orders.push(maskedName(await refresh(o)))
+      if (o && o.address === address) {
+        const fresh = await refresh(o)
+        // Transfers finished before the success rate existed are counted the first time they are listed (each is counted once).
+        await countOutcome(fresh)
+        orders.push(maskedName(fresh))
+      }
     }
     return res.status(200).json({ success: true, orders })
   }

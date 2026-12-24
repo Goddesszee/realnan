@@ -81,6 +81,7 @@ export function RecipientStep(p: Props) {
   const lastClip = useRef('')
   const [fromClip, setFromClip] = useState(false)
   const [pasteNote, setPasteNote] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
   // A phone number typed or pasted is shown as typed; the account number behind it is its last ten digits.
   const [phone, setPhone] = useState('')
   const shownPhone = phone && phoneToAcct(phone) === p.acct ? phone : ''
@@ -99,7 +100,11 @@ export function RecipientStep(p: Props) {
       const text = await navigator.clipboard.readText()
       const n = accountFromText(text, true)
       if (n) { setFromClip(true); take(text, n) } else setPasteNote('No account number found in what you copied.')
-    } catch { setPasteNote('Your phone did not allow it. Press and hold the field, then tap Paste.') }
+    } catch {
+      // This browser does not let a page read the clipboard. Opening the keyboard instead: it offers the copied number above the keys, and holding the field offers Paste.
+      inputRef.current?.focus()
+      setPasteNote('Tap the number shown above your keyboard, or hold the field and tap Paste.')
+    }
   }
   useEffect(() => {
     const read = async () => {
@@ -121,8 +126,8 @@ export function RecipientStep(p: Props) {
     <div style={{ fontFamily: F }}>
       <Card>
         <div style={label}>Recipient account</div>
-        <div style={{ position: 'relative' }}>
-          <input value={shownPhone || p.acct} onChange={e => {
+        <div style={{ ...field, display: 'flex', alignItems: 'center', gap: 8, padding: '0 6px 0 14px' }}>
+          <input ref={inputRef} value={shownPhone || p.acct} onChange={e => {
             setFromClip(false)
             // A paste the page did not catch (a keyboard's clipboard strip, say) arrives here whole: read the number out of it, not just its first ten digits.
             const raw = e.target.value
@@ -133,9 +138,9 @@ export function RecipientStep(p: Props) {
             p.setAcct(digits.length > 10 ? (accountFromText(raw, true) || digits.slice(0, 10)) : digits)
           }} inputMode="numeric" autoComplete="off" placeholder="Account number or phone number" aria-label="Account number or phone number"
             onPaste={e => { const text = e.clipboardData.getData('text'); const n = accountFromText(text, true); if (n) { e.preventDefault(); setFromClip(false); take(text, n) } }}
-            style={{ ...field, fontSize: 18, letterSpacing: p.acct ? '0.04em' : 0, paddingRight: 84 }} />
+            style={{ flex: 1, minWidth: 0, height: 44, padding: 0, border: 'none', background: 'transparent', outline: 'none', color: TEXT, fontFamily: F, fontSize: 18, letterSpacing: p.acct ? '0.04em' : 0 }} />
           <button type="button" onClick={() => void pasteNow()} aria-label="Paste account number"
-            style={{ position: 'absolute', right: 8, top: 8, height: 34, padding: '0 14px', borderRadius: 17, border: 'none', background: 'var(--nan-blue-dim, rgba(11,79,224,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>Paste</button>
+            style={{ flexShrink: 0, height: 32, padding: '0 14px', borderRadius: 16, border: 'none', background: 'var(--nan-blue-dim, rgba(11,79,224,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>Paste</button>
         </div>
         {pasteNote && <div style={{ fontSize: 12.5, color: RED, margin: '-4px 0 10px' }}>{pasteNote}</div>}
         {fromClip && p.acct && <div style={{ fontSize: 12.5, color: T3, margin: '-4px 0 10px' }}>Pasted from your clipboard</div>}
@@ -170,7 +175,7 @@ export function RecipientStep(p: Props) {
         )}
         {bank && p.rate && (() => {
           const total = p.rate.ok + p.rate.bad
-          if (total < 5) return <div style={{ marginBottom: 10, fontSize: 12.5, color: T3 }}>Success rate for {bank.name}: not enough transfers yet.</div>
+          if (total < 3) return <div style={{ marginBottom: 10, fontSize: 12.5, color: T3 }}>Success rate for {bank.name}: not enough transfers yet.</div>
           const pct = Math.round((p.rate.ok / total) * 100)
           const color = pct >= 95 ? GREEN : pct >= 85 ? '#F59E0B' : RED
           return <div style={{ marginBottom: 10, fontSize: 12.5, color: T2, display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} /><span><b style={{ color }}>{pct}%</b> of recent transfers to {bank.name} went through ({total.toLocaleString('en')} transfers)</span></div>
