@@ -123,12 +123,28 @@ async function countOutcome(o: RampOrder): Promise<void> {
   } catch { /* a missed tally never blocks a payout */ }
 }
 
-/** Successful and unsuccessful payouts for one bank (or all banks), this month and last. */
-async function readRate(bank: string): Promise<{ ok: number; bad: number }> {
-  const kv = getRedis(); if (!kv) return { ok: 0, bad: 0 }
+// A bank that answers the account-name check is up; one that errors or times out is not. Every check made in the app (finding a bank from an account
+// number, confirming a name) adds to this, so a bank's health shows long before enough transfers have gone to it. A "not found" answer says nothing
+// about the bank, so it is not counted.
+const lookKey = (month: string, bank: string, kind: 'ok' | 'bad') => `ramp:look:${month}:${bank}:${kind}`
+async function countLookup(bank: string, outcome: 'ok' | 'bad' | null): Promise<void> {
+  if (!outcome || !BANK_CODE.test(bank)) return
+  const kv = getRedis(); if (!kv) return
+  try {
+    const m = monthOf()
+    await Promise.all([kv.incr(lookKey(m, bank, outcome)), kv.incr(lookKey(m, 'all', outcome)), kv.sadd('ramp:stat:banks', bank)])
+  } catch { /* a missed tally never blocks a check */ }
+}
+/** How a failed name check reflects on the bank: only a server error or a timeout counts against it. */
+const lookupFault = (e: unknown): 'bad' | null => (e instanceof ProximError && (e.status === 0 || e.status >= 500) ? 'bad' : null)
+
+/** Successful and unsuccessful payouts, and answered and unanswered name checks, for one bank (or all banks), this month and last. */
+async function readRate(bank: string): Promise<{ ok: number; bad: number; lookOk: number; lookBad: number }> {
+  const kv = getRedis(); if (!kv) return { ok: 0, bad: 0, lookOk: 0, lookBad: 0 }
   const months = [monthOf(), prevMonth()]
-  const n = async (kind: 'ok' | 'bad') => (await Promise.all(months.map(async m => Number(await kv.get(statKey(m, bank, kind)).catch(() => 0)) || 0))).reduce((a, b) => a + b, 0)
-  return { ok: await n('ok'), bad: await n('bad') }
+  const sum = async (k: (m: string) => string) => (await Promise.all(months.map(async m => Number(await kv.get(k(m)).catch(() => 0)) || 0))).reduce((a, b) => a + b, 0)
+  const [ok, bad, lookOk, lookBad] = await Promise.all([sum(m => statKey(m, bank, 'ok')), sum(m => statKey(m, bank, 'bad')), sum(m => lookKey(m, bank, 'ok')), sum(m => lookKey(m, bank, 'bad'))])
+  return { ok, bad, lookOk, lookBad }
 }
 
 const OPEN: RampPhase[] = ['awaiting_deposit', 'processing', 'refunding']
@@ -309,8 +325,10 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     try {
       const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: account, bankCode: institution } })
       const name = typeof r.data.accountName === 'string' ? r.data.accountName.trim() : ''
+      void countLookup(institution, 'ok')
       return res.status(200).json({ success: true, accountName: name || null })
     } catch (e) {
+      void countLookup(institution, lookupFault(e))
       if (e instanceof ProximError && (e.status === 400 || e.status === 404 || e.status === 422)) return fail(res, 422, 'We could not verify that account. Check the bank and account number.')
       return proximFail(res, e, 'Could not verify that account. Please try again.')
     }
@@ -324,7 +342,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
       const kv = getRedis()
       let codes: string[] = []
       try { codes = kv ? ((await kv.smembers('ramp:stat:banks')) as string[]).filter(c => BANK_CODE.test(String(c))).slice(0, 200) : [] } catch { /* no tallies yet */ }
-      const banks: Record<string, { ok: number; bad: number }> = {}
+      const banks: Record<string, { ok: number; bad: number; lookOk: number; lookBad: number }> = {}
       await Promise.all(codes.map(async c => { banks[c] = await readRate(c) }))
       return res.status(200).json({ success: true, banks, ...(await readRate('all')) })
     }
@@ -345,8 +363,9 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
       try {
         const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: account, bankCode: institution } })
         const name = typeof r.data.accountName === 'string' ? r.data.accountName.trim() : ''
+        void countLookup(institution, name ? 'ok' : null)
         return name ? { institution, accountName: name } : null
-      } catch { return null }
+      } catch (e) { void countLookup(institution, lookupFault(e)); return null }
     }))
     return res.status(200).json({ success: true, matches: found.filter((m): m is { institution: string; accountName: string } => m !== null) })
   }

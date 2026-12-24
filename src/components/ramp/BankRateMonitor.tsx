@@ -2,15 +2,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { AddMoneyPage } from '../home/AddMoneyPage'
-import { fetchAllRates, type Bank } from '../../lib/naira-ramp'
+import { fetchAllRates, successRate, type Bank } from '../../lib/naira-ramp'
 import { useBankLogos } from '../../lib/bank-logos'
 import { BankLogo } from './BankLogo'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const GREEN = '#10B981', AMBER = '#F59E0B', RED = '#EF4444'
-/** Fewer finished transfers than this is too few to call a rate. */
-const MIN = 3
-
 const tone = (pct: number) => (pct >= 95 ? { color: GREEN, label: 'Excellent' } : pct >= 85 ? { color: AMBER, label: 'Good' } : { color: RED, label: 'Poor' })
 
 export function BankRateMonitor({ banks, onClose }: { banks: Bank[]; onClose: () => void }) {
@@ -25,19 +22,18 @@ export function BankRateMonitor({ banks, onClose }: { banks: Bank[]; onClose: ()
   }, [])
 
   const rows = useMemo(() => banks.map(b => {
-    const r = data?.banks[b.code]
-    const total = r ? r.ok + r.bad : 0
-    return { bank: b, total, pct: total >= MIN && r ? Math.round((r.ok / total) * 100) : null }
-  }).sort((x, y) => (y.pct ?? -1) - (x.pct ?? -1) || y.total - x.total || x.bank.name.localeCompare(y.bank.name)), [banks, data])
+    const r = successRate(data?.banks[b.code])
+    return { bank: b, pct: r?.pct ?? null, n: r?.n ?? 0 }
+  }).sort((x, y) => (y.pct ?? -1) - (x.pct ?? -1) || y.n - x.n || x.bank.name.localeCompare(y.bank.name)), [banks, data])
 
-  const all = data ? data.ok + data.bad : 0
+  const overall = successRate(data?.all)
   return (
     <AddMoneyPage C={C} onClose={onClose} title="Success rate monitor" subtitle="Transfers that went through lately">
       <div style={{ fontFamily: F }}>
-        {all >= MIN && data && (
+        {overall && (
           <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '14px 16px', marginBottom: 14 }}>
             <div style={{ fontSize: 13, color: C.t2 }}>All banks</div>
-            <div style={{ fontSize: 26, fontWeight: 600, color: tone(Math.round((data.ok / all) * 100)).color, marginTop: 2 }}>{Math.round((data.ok / all) * 100)}%</div>
+            <div style={{ fontSize: 26, fontWeight: 600, color: tone(overall.pct).color, marginTop: 2 }}>{overall.pct}%</div>
           </div>
         )}
         {failed && <div style={{ fontSize: 14, color: C.t2, marginBottom: 12 }}>Could not load the rates.</div>}

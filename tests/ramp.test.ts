@@ -11,6 +11,7 @@ const fakeKv = {
   incr: async (k: string) => { const n = Number(store.get(k) ?? 0) + 1; store.set(k, n); return n },
   incrbyfloat: async (k: string, v: number) => { const n = Number(store.get(k) ?? 0) + v; store.set(k, n); return n },
   expire: async () => 1,
+  sadd: async () => 1,
   lpush: async (k: string, v: string) => { lists.set(k, [v, ...(lists.get(k) ?? [])]); return 1 },
   ltrim: async () => 'OK',
   lrange: async (k: string) => lists.get(k) ?? [],
@@ -157,6 +158,9 @@ describe('finding the bank from an account number', () => {
     const ok = await call({ action: 'detect' }, { accountIdentifier: '0123456789', institutions: ['044', '058', '057'] })
     expect(ok.code).toBe(200)
     expect((ok.body as unknown as { matches: unknown[] }).matches).toEqual([{ institution: '058', accountName: 'ADA OKAFOR' }])
+    // Each answered check counts for its bank; a "not found" counts for nobody.
+    expect((await call({ action: 'rates', institution: '058' })).body).toMatchObject({ lookOk: 1, lookBad: 0 })
+    expect((await call({ action: 'rates', institution: '044' })).body).toMatchObject({ lookOk: 0, lookBad: 0 })
     expect((await call({ action: 'detect' }, { accountIdentifier: '123', institutions: ['058'] })).code).toBe(400)
     expect((await call({ action: 'detect' }, { accountIdentifier: '0123456789', institutions: ['bad code!'] })).code).toBe(400)
   })

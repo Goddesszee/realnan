@@ -86,16 +86,32 @@ export const verifyAccount = async (institution: string, accountIdentifier: stri
 export const detectAccount = async (accountIdentifier: string, institutions: string[]): Promise<Array<{ institution: string; accountName: string }>> =>
   (await call<{ matches: Array<{ institution: string; accountName: string }> }>('/api/naira-ramp?action=detect', { accountIdentifier, institutions })).matches
 
+export interface BankTally { ok: number; bad: number; lookOk: number; lookBad: number }
+
 /** How many bank transfers went through and how many did not lately, for one bank or (with no code) all banks. */
-export const fetchSuccessRate = async (institution?: string): Promise<{ ok: number; bad: number }> => {
-  const r = await call<{ ok: number; bad: number }>(`/api/naira-ramp?action=rates${institution ? `&institution=${encodeURIComponent(institution)}` : ''}`)
-  return { ok: Number(r.ok) || 0, bad: Number(r.bad) || 0 }
+export const fetchSuccessRate = async (institution?: string): Promise<BankTally> => {
+  const r = await call<Partial<BankTally>>(`/api/naira-ramp?action=rates${institution ? `&institution=${encodeURIComponent(institution)}` : ''}`)
+  return { ok: Number(r.ok) || 0, bad: Number(r.bad) || 0, lookOk: Number(r.lookOk) || 0, lookBad: Number(r.lookBad) || 0 }
 }
 
-/** The success tally of every bank that has had a transfer, and the total across all banks. */
-export const fetchAllRates = async (): Promise<{ banks: Record<string, { ok: number; bad: number }>; ok: number; bad: number }> => {
-  const r = await call<{ banks?: Record<string, { ok: number; bad: number }>; ok?: number; bad?: number }>('/api/naira-ramp?action=rates&all=1')
-  return { banks: r.banks ?? {}, ok: Number(r.ok) || 0, bad: Number(r.bad) || 0 }
+/** The success tally of every bank that has had a transfer or a check, and the total across all banks. */
+export const fetchAllRates = async (): Promise<{ banks: Record<string, BankTally>; all: BankTally }> => {
+  const r = await call<Partial<BankTally> & { banks?: Record<string, Partial<BankTally>> }>('/api/naira-ramp?action=rates&all=1')
+  const t = (x: Partial<BankTally> | undefined): BankTally => ({ ok: Number(x?.ok) || 0, bad: Number(x?.bad) || 0, lookOk: Number(x?.lookOk) || 0, lookBad: Number(x?.lookBad) || 0 })
+  return { banks: Object.fromEntries(Object.entries(r.banks ?? {}).map(([k, v]) => [k, t(v)])), all: t(r) }
+}
+
+/**
+ * One success rate from a tally. Finished transfers come first (3 or more). Until a bank has that many, the share of its account-name checks that got an
+ * answer stands in (10 or more), since those come from every search in the app. `basis` says which one it is. Null when there is too little of either.
+ */
+export function successRate(t: BankTally | null | undefined): { pct: number; basis: 'transfers' | 'checks'; n: number } | null {
+  if (!t) return null
+  const transfers = t.ok + t.bad
+  if (transfers >= 3) return { pct: Math.round((t.ok / transfers) * 100), basis: 'transfers', n: transfers }
+  const checks = t.lookOk + t.lookBad
+  if (checks >= 10) return { pct: Math.round((t.lookOk / checks) * 100), basis: 'checks', n: checks }
+  return null
 }
 
 export const fetchQuote = (input: { amountUsdc?: number; amountNgn?: number }): Promise<RampQuote> =>

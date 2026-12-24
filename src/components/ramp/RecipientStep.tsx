@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, Check, ChevronRight, Loader2, Search, X } from 'lucide-react'
 import { spaced, type BankRecent } from '../../lib/bank-recents'
-import type { Bank } from '../../lib/naira-ramp'
+import { successRate, type Bank, type BankTally } from '../../lib/naira-ramp'
 import { accountFromText } from '../../lib/bank-detect'
 import { Btn, Card, field, label } from '../cards/ui'
 import { useBankLogos } from '../../lib/bank-logos'
@@ -29,7 +29,7 @@ interface Props {
   canNext: boolean; onNext: () => void
   recents: BankRecent[]; onPickRecent: (r: BankRecent) => void
   /** Banks that know the account number (found from the number alone), and where the search is. */
-  matches: Array<{ bank: Bank; name: string }>; detectState: 'idle' | 'busy' | 'none' | 'many'; isPhone: boolean; rate: { ok: number; bad: number } | null; onPickMatch: (m: { bank: Bank; name: string }) => void
+  matches: Array<{ bank: Bank; name: string }>; detectState: 'idle' | 'busy' | 'none' | 'many'; isPhone: boolean; rate: BankTally | null; onPickMatch: (m: { bank: Bank; name: string }) => void
 }
 
 function BankPicker({ banks, onPick, onClose, logoOf }: { banks: Bank[]; onPick: (b: Bank) => void; onClose: () => void; logoOf: (b: Bank) => string | undefined }) {
@@ -174,11 +174,10 @@ export function RecipientStep(p: Props) {
           </div>
         )}
         {bank && p.rate && (() => {
-          const total = p.rate.ok + p.rate.bad
-          if (total < 3) return <div style={{ marginBottom: 10, fontSize: 12.5, color: T3 }}>Success rate for {bank.name}: not enough transfers yet.</div>
-          const pct = Math.round((p.rate.ok / total) * 100)
-          const color = pct >= 95 ? GREEN : pct >= 85 ? '#F59E0B' : RED
-          return <div style={{ marginBottom: 10, fontSize: 12.5, color: T2, display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} /><span><b style={{ color }}>{pct}%</b> of recent transfers to {bank.name} went through ({total.toLocaleString('en')} transfers)</span></div>
+          const r = successRate(p.rate)
+          if (!r) return <div style={{ marginBottom: 10, fontSize: 12.5, color: T3 }}>Success rate for {bank.name}: not enough data yet.</div>
+          const color = r.pct >= 95 ? GREEN : r.pct >= 85 ? '#F59E0B' : RED
+          return <div style={{ marginBottom: 10, fontSize: 12.5, color: T2, display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} /><span><b style={{ color }}>{r.pct}%</b> {r.basis === 'transfers' ? `of recent transfers to ${bank.name} went through` : `${bank.name} is answering`}</span></div>
         })()}
         {p.holderState === 'manual' && (
           <input value={p.typedName} onChange={e => p.setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={field} />

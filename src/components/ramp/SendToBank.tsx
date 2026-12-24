@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import {
   createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
-  detectAccount, fetchSuccessRate, verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
+  detectAccount, fetchSuccessRate, verifyAccount, type BankTally, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
 import { banksByPopularity } from '../../lib/bank-detect'
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
@@ -137,7 +137,7 @@ function SendFlow({ address }: { address: string }) {
   /** True while the number typed is a phone number: every bank is scanned for accounts linked to it, not just until the first hit. */
   const [isPhone, setIsPhone] = useState(false)
   /** How often transfers to the chosen bank have gone through lately. */
-  const [rate, setRate] = useState<{ ok: number; bad: number } | null>(null)
+  const [rate, setRate] = useState<BankTally | null>(null)
   const [memo, setMemo] = useState('')
   const [quote, setQuote] = useState<RampQuote | null>(null)
   const [quoteError, setQuoteError] = useState('')
