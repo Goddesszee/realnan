@@ -2076,3 +2076,12 @@ input.nan-bare-input:focus {
 
 /* One typeface everywhere: form controls use the app font instead of the browser default. */
 button, input, select, textarea { font-family: inherit; }
+
+/* An input that is bare on purpose (no border of its own, sitting inside a box that already has one) never draws a second box when focused. */
+input[style*="border: none"]:focus,
+input[style*="border:none"]:focus,
+input[style*="border: 0"]:focus,
+input[style*="border:0"]:focus {
+  box-shadow: none !important;
+  outline: none !important;
+}

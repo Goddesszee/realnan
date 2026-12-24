@@ -126,8 +126,8 @@ export function RecipientStep(p: Props) {
     <div style={{ fontFamily: F }}>
       <Card>
         <div style={label}>Recipient account</div>
-        <div style={{ ...field, display: 'flex', alignItems: 'center', gap: 8, padding: '0 6px 0 14px' }}>
-          <input ref={inputRef} value={shownPhone || p.acct} onChange={e => {
+        <div className="nan-bare-wrap" style={{ ...field, display: 'flex', alignItems: 'center', gap: 8, padding: '0 6px 0 14px' }}>
+          <input ref={inputRef} className="nan-bare-input" value={shownPhone || p.acct} onChange={e => {
             setFromClip(false)
             // A paste the page did not catch (a keyboard's clipboard strip, say) arrives here whole: read the number out of it, not just its first ten digits.
             const raw = e.target.value
