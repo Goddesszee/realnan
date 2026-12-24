@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
+import { useBusinessActivity } from '../../hooks/useBusinessActivity'
 import { toast } from 'sonner'
 import { saveFile, shareFile } from '../../lib/files'
 import { buildStatementPdf } from '../../lib/statement-pdf'
@@ -216,6 +217,8 @@ export function ExportsPage() {
     auth, profile, mainWalletBalance, mainWalletAddress, crossChainBalances,
   } = useAppStore()
 
+  // In the business workspace a statement holds only the business account's records, never the personal wallet's, agent's or schedules.
+  const businessItems = useBusinessActivity()
   const [period,    setPeriod]    = useState<Period>('month')
   const [source,    setSource]    = useState<Source>('all')
   const [customFrom, setCustomFrom] = useState('')
@@ -229,14 +232,14 @@ export function ExportsPage() {
   const allRecords = useMemo((): ExportRecord[] => {
     const out: ExportRecord[] = []
 
-    // 1. Main wallet activity
-    for (const a of activity) {
+    // 1. Main wallet activity (or the business account's own records)
+    for (const a of businessItems ?? activity) {
       out.push({
         date:           new Date(a.timestamp).toISOString(),
-        source:         a.agentInitiated ? 'Agent (Main Wallet)' : 'Main Wallet',
+        source:         businessItems ? 'Business account' : a.agentInitiated ? 'Agent (Main Wallet)' : 'Main Wallet',
         type:           a.type,
         description:    a.description,
-        amount:         String(a.amount),
+        amount:         String(a.fiat ? a.fiat.amount : a.amount),
         sign:           a.sign,
         status:         a.status,
         counterparty:   a.counterparty ?? '',
@@ -246,6 +249,9 @@ export function ExportsPage() {
         serviceName:    '',
       })
     }
+
+    // Business statements stop here: the agent wallet and personal schedules are not the business account's.
+    if (businessItems) return out
 
     // 2. Agent wallet spend log
     for (const e of agentSpendLog) {
@@ -304,7 +310,7 @@ export function ExportsPage() {
     }
 
     return out
-  }, [activity, agentSpendLog, recurringTasks, agentWallet])
+  }, [activity, agentSpendLog, recurringTasks, agentWallet, businessItems])
 
   // ── Filter ──────────────────────────────────────────────────────────────────
   const filtered = useMemo(() => {

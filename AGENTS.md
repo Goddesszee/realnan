@@ -170,3 +170,12 @@ AGENT_WALLET_ADDRESS=0x<agent-wallet-address>
 - Swap 0.3% and bridge 0.5% ride on App Kit `customFee`. On Circle wallets the server sets them (`api/wallet.ts`); on a browser wallet the browser builds the transaction, so that fee can be dropped by modified code (no server can stop that).
 - Naira 0.6% (max N1,000) and other currencies 3% are Proxim `markupBps` set by the server (`api/_nan-fees.ts`). A dropped markup is logged as FEE NOT COLLECTED and counted in Redis (`nan:fees:markup_dropped:<day>`).
 - Escrow 1% is the contract's `FEE_BPS` constant, taken inside the contract. Agent payments go to the fee wallet. The 1% buy-USDC (onramp) fee is shown but cannot be taken from a Circle onramp delivery.
+
+
+## Standing rule: the business account is not the personal account (24 Dec 2026)
+Business and personal are two separate accounts on one NAN wallet (two Proxim customers, two PINs, two balances, two sets of cards and bank accounts). Every change from now on must keep them apart:
+- Anything that shows or moves money reads the open workspace (`useAccountKind` / `getKind`) and shows only that account's data. Never add the personal wallet's balance, activity, cards, invoices, schedules or limits to a business screen, or the other way round.
+- New records made in business are tagged (`workspace: 'business'`) and listed only in business. New server records carry `kind` and any counter (daily limit, rate limit, history) is keyed by it.
+- A business payment leaves the business account with the business PIN (`net-withdraw`), one attempt id per payment. It never signs from the personal wallet, and nothing the server runs on a timer may spend from the business account (the PIN is never stored).
+- Anything a screen cannot yet separate must be hidden in business rather than shown mixed, and listed in docs/personal-business-accounts.md.
+- Add a test for every new thing that crosses the two accounts.

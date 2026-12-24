@@ -5,6 +5,7 @@ import {
   Download, Share2, X as XIcon, FileText, Copy,
 } from 'lucide-react'
 import { useAppStore, ActivityItem } from '../../store/appStore'
+import { useBusinessActivity } from '../../hooks/useBusinessActivity'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { forceActivityRefresh } from '../../hooks/usePaymentWatcher'
 import { useAccount } from 'wagmi'
@@ -204,7 +205,10 @@ function Row({ item, onOpen, last }: { item: ActivityItem; onOpen: () => void; l
 
 export function ActivityPage() {
   const C = useNanTheme()
-  const { activity, auth } = useAppStore()
+  const { activity: walletActivity, auth } = useAppStore()
+  // In the business workspace this page lists the business account's own activity, never the personal wallet's.
+  const businessItems = useBusinessActivity()
+  const activity = businessItems ?? walletActivity
   const { address: wagmiAddress } = useAccount()
   const address = wagmiAddress ?? (auth?.circleWalletAddress as `0x${string}` | undefined)
   const [activeFilter, setActiveFilter] = useState<FilterId>('all')

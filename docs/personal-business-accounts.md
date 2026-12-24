@@ -91,3 +91,9 @@ If any answer is no, the recommended model still holds but the business flow nar
 - Payroll: in business each person is paid from the business account with the business PIN (`net-withdraw` on Arc, one attempt id per person, nobody is paid twice on retry). The server allows 100 business withdrawals an hour (10 for personal). Smallest payment 0.50 USDC.
 - Recurring: business schedules are kept on this device only, are never sent to the server (so the cron cannot run them) and are never run automatically, because the PIN is never stored. They show as due and are paid with a PIN each time.
 - The USDC in the personal Nαn wallet (on chain) is not the business account's balance. To use it in business, send it on chain to the business Arc address (Top up, Receive crypto), or use Move money for dollars held in the personal Proxim account.
+
+
+## Update (24 Dec 2026): separation pass
+- Statements and the Activity page show only the open account: in business, the business account's own records (`useBusinessActivity`); the agent wallet, personal schedules and the personal wallet's activity are left out.
+- The daily bank-payout allowance is counted separately for the business account.
+- Still shared on purpose: the card fee and the buy-USDC fee are paid on chain from the personal NAN wallet; the account's sign-in and device token (one unlock opens both); the Nαn name (personal only).

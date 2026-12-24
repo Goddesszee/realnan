@@ -139,7 +139,7 @@ async function refresh(o: RampOrder): Promise<RampOrder> {
       const kv = getRedis()
       const amt = Number(o.amountUsdc)
       if (kv && amt > 0) {
-        const dayKey = `ramp:day:${o.address.toLowerCase()}:${new Date(o.createdAt).toISOString().slice(0, 10)}`
+        const dayKey = `ramp:day:${o.address.toLowerCase()}${o.kind === 'business' ? ':business' : ''}:${new Date(o.createdAt).toISOString().slice(0, 10)}`
         await kv.incrbyfloat(dayKey, -amt).catch(() => undefined)
       }
     }
@@ -424,7 +424,8 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
   if (amountUsdc > MAX_USDC()) return bad(400, `The largest single payout is ${MAX_USDC().toLocaleString('en')} USDC.`)
 
   const kv = getRedis()
-  const dayKey = `ramp:day:${a.address.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`
+  // The business account has its own daily allowance, separate from the personal one.
+  const dayKey = `ramp:day:${a.address.toLowerCase()}${a.kind === 'business' ? ':business' : ''}:${new Date().toISOString().slice(0, 10)}`
   const usedToday = kv ? Number(await kv.get<number>(dayKey)) || 0 : 0
   if (usedToday + amountUsdc > DAILY_USDC()) return bad(429, `You can send up to ${DAILY_USDC().toLocaleString('en')} USDC to banks per day. Try a smaller amount or come back tomorrow.`)
 
@@ -560,7 +561,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
   if (amountNgn > maxNgn) return bad(400, `The largest single payout is ₦${maxNgn.toLocaleString('en')}.`)
 
   const kv = getRedis()
-  const dayKey = `ramp:dayngn:${a.address.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`
+  const dayKey = `ramp:dayngn:${a.address.toLowerCase()}${a.kind === 'business' ? ':business' : ''}:${new Date().toISOString().slice(0, 10)}`
   const dailyNgn = envNum('RAMP_DAILY_NGN', 100_000_000)
   const usedToday = kv ? Number(await kv.get<number>(dayKey)) || 0 : 0
   if (usedToday + amountNgn > dailyNgn) return bad(429, `You can send up to ₦${dailyNgn.toLocaleString('en')} to banks per day. Try a smaller amount or come back tomorrow.`)
