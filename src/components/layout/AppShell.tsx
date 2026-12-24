@@ -800,6 +800,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
             { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'), onClick: () => go('cards') },
             { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
+            { id: 'profile',      label: 'Profile',      Icon: User,     active: navActive('profile'),      onClick: () => go('profile') },
           ].map(({ id, label, Icon, active: pageActive, onClick }) => {
             // While the Rewards screen is open it sits on top of the page, so only its tab is lit.
             const active = rewardsOpen ? id === 'rewards' : pageActive

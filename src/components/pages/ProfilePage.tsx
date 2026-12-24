@@ -3,11 +3,10 @@
  * and help. Anything already on Home or in the bottom bar is left out on purpose.
  */
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, ArrowRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet, X } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
-import { useGoBack } from '../../hooks/useGoBack'
 import { useNanName } from '../../hooks/useNanName'
 import { useIdentityStatus } from '../../hooks/useIdentityStatus'
 import { pushProfile } from '../../lib/profile-sync'
@@ -18,6 +17,7 @@ import { pinStatus } from '../../lib/proxim-customer'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 import { RewardsSheet } from './RewardsSheet'
+import { useWorkspace } from '../../hooks/useWorkspace'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
@@ -26,7 +26,6 @@ type RowOpts = { key: string; icon: React.ReactElement<{ size?: number; color?: 
 
 export function ProfilePage() {
   const C = useNanTheme()
-  const goBack = useGoBack('profile')
   const { address } = useAccount()
   const { disconnect } = useDisconnect()
   const { auth, profile, setProfile, setActiveView, theme, setTheme, nanHandle, setNanHandle, logout } = useAppStore()
@@ -37,11 +36,17 @@ export function ProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const walletAddr = (address ?? auth?.walletAddress ?? auth?.circleWalletAddress ?? '').toLowerCase()
+  const payAddr = address ?? auth?.circleWalletAddress
+  // The open workspace decides whose profile this is: the person's own, or the business account's.
+  const ws = useWorkspace(payAddr ?? '')
+  const biz = ws.kind === 'business'
   const identity = useIdentityStatus()
   const isAdmin = ADMIN_ADDRESS !== '' && !!walletAddr && walletAddr === ADMIN_ADDRESS
 
   // The name shown at the top: the name they gave, else their @name, else the part of their email before the @
-  const shownName = profile.displayName?.trim() || (nanHandle ? `@${nanHandle.replace(/^@/, '')}` : '') || (auth?.email ? auth.email.split('@')[0] : '')
+  const personalName = profile.displayName?.trim() || (nanHandle ? `@${nanHandle.replace(/^@/, '')}` : '') || (auth?.email ? auth.email.split('@')[0] : '')
+  // In business the name at the top is the company's.
+  const shownName = biz ? ws.label : personalName
   const avatarLetter = (shownName.replace(/^@/, '').charAt(0) || 'N').toUpperCase()
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,7 +94,6 @@ export function ProfilePage() {
     setActiveView('landing')
   }
 
-  const payAddr = address ?? auth?.circleWalletAddress
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [pinInfo, setPinInfo] = useState<{ hasPin: boolean; owner: boolean } | null>(null)
@@ -119,8 +123,15 @@ export function ProfilePage() {
     </div>
   )
 
+  // One tap to the other workspace, so the profile you see is always the one you mean.
+  const workspaceRow: RowOpts = biz
+    ? { key: 'workspace', icon: <Wallet />, label: 'Switch to Personal', sub: personalName || 'Your own money and cards', onClick: () => ws.switchTo('personal') }
+    : ws.info.hasBusiness
+      ? { key: 'workspace', icon: <Briefcase />, label: `Switch to ${ws.info.businessName || 'Business'}`, sub: 'Company balance, cards and tools', onClick: () => ws.switchTo('business') }
+      : { key: 'workspace', icon: <Briefcase />, label: 'Open a business account', sub: 'Get a separate account for your company', onClick: () => setActiveView('business-account') }
   const identityLine = identity === 'verified' ? 'Verified' : identity === 'pending' ? 'Verification pending' : 'Not verified'
   const rows: RowOpts[] = [
+    workspaceRow,
     {
       key: 'dark', icon: <Moon />, label: 'Dark mode', onClick: () => setTheme(isDark ? 'light' : 'dark'),
       right: (
@@ -131,12 +142,13 @@ export function ProfilePage() {
     },
     { key: 'currency', icon: <Wallet />, label: 'Show balance in', sub: ccy.code === 'USD' ? 'US dollars only' : `${currencyFlag(ccy.code)} ${ccy.code}`, onClick: () => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode) },
     { key: 'language', icon: <Globe />, label: 'Language', sub: currentLanguageLabel(), onClick: openLanguagePicker },
-    { key: 'name', icon: <AtSign />, label: 'Nαn name', sub: nanHandle ? nanHandle.replace(/^@/, '') : 'Get your own pay link', onClick: () => setActiveView('nan-name') },
-    ...(identity !== 'loading' ? [{ key: 'verify', icon: identity === 'verified' ? <BadgeCheck /> : <ShieldAlert />, label: 'Identity verification', sub: identityLine, onClick: () => setActiveView('verify') } as RowOpts] : []),
+    ...(biz ? [] : [{ key: 'name', icon: <AtSign />, label: 'Nαn name', sub: nanHandle ? nanHandle.replace(/^@/, '') : 'Get your own pay link', onClick: () => setActiveView('nan-name') } as RowOpts]),
+    ...(biz ? [{ key: 'businessacct', icon: <Briefcase />, label: 'Business account', sub: 'Company details, verification and bank accounts', onClick: () => setActiveView('business-account') } as RowOpts] : []),
+    ...(identity !== 'loading' && !biz ? [{ key: 'verify', icon: identity === 'verified' ? <BadgeCheck /> : <ShieldAlert />, label: 'Identity verification', sub: identityLine, onClick: () => setActiveView('verify') } as RowOpts] : []),
     { key: 'statements', icon: <FileDown />, label: 'Statements', onClick: () => setActiveView('exports') },
-    { key: 'pin', icon: <Shield />, label: pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN', onClick: openPin },
+    { key: 'pin', icon: <Shield />, label: biz ? 'Business PIN' : pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN', onClick: openPin },
     { key: 'converter', icon: <ArrowLeftRight />, label: 'Currency converter', onClick: () => setActiveView('converter') },
-    { key: 'rewards', icon: <Gift />, label: 'Rewards', sub: 'Earn USDC for inviting friends', onClick: () => setRewardsOpen(true) },
+    ...(biz ? [] : [{ key: 'rewards', icon: <Gift />, label: 'Rewards', sub: 'Earn USDC for inviting friends', onClick: () => setRewardsOpen(true) } as RowOpts]),
     { key: 'tools', icon: <Briefcase />, label: 'Business tools', sub: 'Invoices, payroll, recurring and more', onClick: () => setActiveView('more') },
     { key: 'help', icon: <Headphones />, label: 'Help', onClick: () => setActiveView('support') },
     { key: 'faq', icon: <HelpCircle />, label: 'FAQ', onClick: () => setActiveView('faq') },
@@ -149,8 +161,9 @@ export function ProfilePage() {
   ]
 
   const groups: { title: string; keys: string[] }[] = [
+    { title: 'Workspace', keys: ['workspace'] },
     { title: 'Preferences', keys: ['dark', 'currency', 'language'] },
-    { title: 'Account', keys: ['name', 'verify', 'statements', 'pin'] },
+    { title: biz ? 'Business' : 'Account', keys: ['businessacct', 'name', 'verify', 'statements', 'pin'] },
     { title: 'Tools', keys: ['converter', 'rewards', 'tools'] },
     { title: 'Support', keys: ['help', 'faq', 'feedback', 'suggestions'] },
     { title: 'About', keys: ['about', 'legal', 'admin'] },
@@ -162,7 +175,9 @@ export function ProfilePage() {
       {/* Who you are: photo, name and your Nαn name */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, marginBottom: 18, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 20, fontFamily: F }}>
         <div style={{ position: 'relative', flexShrink: 0 }}>
-          {profile.avatarUrl ? (
+          {biz ? (
+            <div aria-hidden style={{ width: 56, height: 56, borderRadius: '50%', background: circle, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.blue }}><Briefcase size={24} /></div>
+          ) : profile.avatarUrl ? (
             <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
               style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${C.bdr}` }} />
           ) : (
@@ -171,23 +186,20 @@ export function ProfilePage() {
             </div>
           )}
           <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
-          <button onClick={() => fileInputRef.current?.click()} disabled={avatarUploading} aria-label="Change photo"
+          {!biz && <button onClick={() => fileInputRef.current?.click()} disabled={avatarUploading} aria-label="Change photo"
             style={{ position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, minWidth: 0, minHeight: 0, lineHeight: 0, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `1.5px solid ${C.surf}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <Camera size={8} color="#fff" />
-          </button>
+          </button>}
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName || 'Your name'}</div>
+          {biz && <div style={{ fontSize: 13, color: C.blue, fontWeight: 500, marginTop: 2 }}>Business account</div>}
           {auth?.email && <div style={{ fontSize: 13, color: C.t3, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{auth.email}</div>}
           {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
         </div>
         <button onClick={() => setActiveView('settings')} aria-label="Settings"
           style={{ width: 40, height: 40, minHeight: 0, minWidth: 0, borderRadius: 20, flexShrink: 0, padding: 0, background: circle, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
           <Settings size={20} color={C.blue} />
-        </button>
-        <button onClick={goBack} aria-label="Close"
-          style={{ width: 40, height: 40, minHeight: 0, minWidth: 0, borderRadius: 20, flexShrink: 0, padding: 0, background: C.bg, border: `1px solid ${C.bdr}`, color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-          <X size={18} />
         </button>
       </div>
 
