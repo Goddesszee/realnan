@@ -16,6 +16,7 @@ import { WorkspaceSheet } from '../home/WorkspaceSheet'
 import { MoveMoney } from '../cards/MoveMoney'
 import { BusinessSendCard } from '../home/BusinessSendCard'
 import { WalletFunding } from '../home/WalletFunding'
+import { WalletToBusiness } from '../home/WalletToBusiness'
 import { HeldBalanceSheet } from '../home/HeldBalanceSheet'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 import { cachedBusinessWallet } from '../../lib/business-wallet'
@@ -498,6 +499,14 @@ export function HomePage() {
               <WalletFunding C={C} address={proxAddress} wallet={bizWallet} proxArc={proxArc} walletUsdc={bw.usdc} bankSideUsdc={prox.balanceUsd ?? 0} onDone={() => { prox.reload(); void bw.refetchBalances() }} />
               <div style={{ height: 1, background: C.bdr, margin: '22px 0 16px' }} />
               <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.t3, margin: '0 0 10px' }}>Between your personal and business accounts</div>
+            </>
+          )}
+          {!isBiz && (
+            <>
+              <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.t3, margin: '2px 0 10px' }}>From my wallet to business</div>
+              <WalletToBusiness C={C} address={proxAddress} available={rawBalance !== undefined ? Number(rawBalance) / 1e6 : 0} onDone={() => { void ws.refresh(); portfolio.refetch() }} />
+              <div style={{ height: 1, background: C.bdr, margin: '22px 0 16px' }} />
+              <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.t3, margin: '0 0 10px' }}>Between your personal and business bank sides</div>
             </>
           )}
           <MoveMoney address={proxAddress} kind={ws.kind} onDone={() => { prox.reload(); void ws.refresh() }} />
