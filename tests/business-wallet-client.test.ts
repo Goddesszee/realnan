@@ -49,3 +49,13 @@ test('the business Circle session is asked for once and reused for a few minutes
   expect(asked).toBe(1)
   rememberBusinessWallet({ walletId: 'w', address: '0x1', session: 'biz' })
 })
+
+test('another person signing in on the same page never gets the first person\'s business session', async () => {
+  set({ uid: 'u2', isPasskeyUser: true })
+  let asked = 0
+  globalThis.fetch = (async () => { asked++; return new Response(JSON.stringify({ userToken: `ut${asked}`, encryptionKey: 'ek', walletId: 'w', address: '0x1' }), { status: 200 }) }) as unknown as typeof fetch
+  expect((await getBizCreds()).userToken).toBe('ut1')
+  set({ uid: 'u3', isPasskeyUser: true })
+  expect((await getBizCreds()).userToken).toBe('ut2')
+  expect(asked).toBe(2)
+})

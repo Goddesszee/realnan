@@ -39,16 +39,17 @@ export function clearBusinessWalletCache(): void { cache.clear(); bizCreds = nul
 export function rememberBusinessWallet(w: BusinessWallet): void { cache.set(key(), w) }
 
 // ── the separate Circle account's session, in memory only ────────────────────
-let bizCreds: { userToken: string; encryptionKey?: string; at: number } | null = null
+let bizCreds: { uid: string; userToken: string; encryptionKey?: string; at: number } | null = null
 /** A session for the business wallet's own Circle account. Reused for a few minutes so one payment flow does not ask the server twice. */
 export async function getBizCreds(): Promise<{ userToken: string; encryptionKey?: string }> {
-  if (bizCreds && Date.now() - bizCreds.at < 8 * 60_000 && bizCreds.encryptionKey) return bizCreds
+  // Kept per signed-in person, so a second person signing in on the same page never sees the first one's session.
+  if (bizCreds && bizCreds.uid === key() && Date.now() - bizCreds.at < 8 * 60_000 && bizCreds.encryptionKey) return bizCreds
   const live = await fetchBizSession()
-  bizCreds = { userToken: live.userToken, encryptionKey: live.encryptionKey, at: Date.now() }
+  bizCreds = { uid: key(), userToken: live.userToken, encryptionKey: live.encryptionKey, at: Date.now() }
   return bizCreds
 }
 /** Used right after setup, when the login popup has just given us a fresh key. */
-export function setBizCreds(c: { userToken: string; encryptionKey?: string }): void { bizCreds = { ...c, at: Date.now() } }
+export function setBizCreds(c: { userToken: string; encryptionKey?: string }): void { bizCreds = { ...c, uid: key(), at: Date.now() } }
 
 async function post<T extends { error?: string }>(body: Record<string, unknown>): Promise<{ ok: boolean; data: T }> {
   const r = await fetch('/api/wallet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
