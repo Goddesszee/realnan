@@ -13,18 +13,22 @@ const SURF2 = 'var(--nan-surface2)', BDR = 'var(--nan-bdr)', BLUE = 'var(--nan-b
 const TEXT = 'var(--nan-text)', T2 = 'var(--nan-text2)', T3 = 'var(--nan-text3)'
 const RED = '#EF4444', GREEN = '#10B981'
 
+/** A phone number as wallet apps (OPay, PalmPay and others) use it as an account number: without its leading 0. '' when it is not a phone number. */
+const phoneToAcct = (digits: string): string => (digits.length === 11 && digits.startsWith('0') ? digits.slice(1) : digits.length === 13 && digits.startsWith('234') ? digits.slice(3) : '')
+
 export type HolderState = 'idle' | 'checking' | 'ok' | 'manual' | 'bad'
 
 interface Props {
   banks: Bank[]
-  acct: string; setAcct: (v: string) => void
+  /** `phone` is true when the number typed was a phone number (the account number is then its last ten digits). */
+  acct: string; setAcct: (v: string, phone?: boolean) => void
   bankCode: string; setBankCode: (v: string) => void
   holder: string | null; holderState: HolderState; holderError: string
   typedName: string; setTypedName: (v: string) => void
   canNext: boolean; onNext: () => void
   recents: BankRecent[]; onPickRecent: (r: BankRecent) => void
   /** Banks that know the account number (found from the number alone), and where the search is. */
-  matches: Array<{ bank: Bank; name: string }>; detectState: 'idle' | 'busy' | 'none' | 'many'; onPickMatch: (m: { bank: Bank; name: string }) => void
+  matches: Array<{ bank: Bank; name: string }>; detectState: 'idle' | 'busy' | 'none' | 'many'; isPhone: boolean; rate: { ok: number; bad: number } | null; onPickMatch: (m: { bank: Bank; name: string }) => void
 }
 
 function BankPicker({ banks, onPick, onClose, logoOf }: { banks: Bank[]; onPick: (b: Bank) => void; onClose: () => void; logoOf: (b: Bank) => string | undefined }) {
@@ -75,13 +79,24 @@ export function RecipientStep(p: Props) {
   const lastClip = useRef('')
   const [fromClip, setFromClip] = useState(false)
   const [pasteNote, setPasteNote] = useState('')
+  // A phone number typed or pasted is shown as typed; the account number behind it is its last ten digits.
+  const [phone, setPhone] = useState('')
+  const shownPhone = phone && phoneToAcct(phone) === p.acct ? phone : ''
+  /** Fills in what was pasted: a phone number stays visible as a phone number. */
+  const take = (text: string, n: string) => {
+    const digits = text.replace(/\D/g, '')
+    const isPh = !!phoneToAcct(digits) && phoneToAcct(digits) === n
+    setPhone(isPh ? digits : '')
+    lastClip.current = n
+    p.setAcct(n, isPh)
+  }
   /** The Paste button: reads the clipboard on a tap (the one way every phone allows) and fills in the account number found in it. */
   const pasteNow = async () => {
     setPasteNote('')
     try {
       const text = await navigator.clipboard.readText()
       const n = accountFromText(text, true)
-      if (n) { lastClip.current = n; setFromClip(true); p.setAcct(n) } else setPasteNote('No account number found in what you copied.')
+      if (n) { setFromClip(true); take(text, n) } else setPasteNote('No account number found in what you copied.')
     } catch { setPasteNote('Your phone did not allow it. Press and hold the field, then tap Paste.') }
   }
   useEffect(() => {
@@ -105,13 +120,17 @@ export function RecipientStep(p: Props) {
       <Card>
         <div style={label}>Recipient account</div>
         <div style={{ position: 'relative' }}>
-          <input value={p.acct} onChange={e => {
+          <input value={shownPhone || p.acct} onChange={e => {
             setFromClip(false)
             // A paste the page did not catch (a keyboard's clipboard strip, say) arrives here whole: read the number out of it, not just its first ten digits.
             const raw = e.target.value
-            p.setAcct(raw.replace(/\D/g, '').length > 10 ? (accountFromText(raw, true) || raw.replace(/\D/g, '').slice(0, 10)) : raw.replace(/\D/g, ''))
-          }} inputMode="numeric" autoComplete="off" placeholder="10-digit account number" aria-label="Account number"
-            onPaste={e => { const n = accountFromText(e.clipboardData.getData('text'), true); if (n) { e.preventDefault(); lastClip.current = n; setFromClip(false); p.setAcct(n) } }}
+            const digits = raw.replace(/\D/g, '')
+            const ph = phoneToAcct(digits)
+            if (ph) { setPhone(digits); p.setAcct(ph, true); return }
+            setPhone('')
+            p.setAcct(digits.length > 10 ? (accountFromText(raw, true) || digits.slice(0, 10)) : digits)
+          }} inputMode="numeric" autoComplete="off" placeholder="Account number or phone number" aria-label="Account number or phone number"
+            onPaste={e => { const text = e.clipboardData.getData('text'); const n = accountFromText(text, true); if (n) { e.preventDefault(); setFromClip(false); take(text, n) } }}
             style={{ ...field, fontSize: 18, letterSpacing: p.acct ? '0.04em' : 0, paddingRight: 84 }} />
           <button type="button" onClick={() => void pasteNow()} aria-label="Paste account number"
             style={{ position: 'absolute', right: 8, top: 8, height: 34, padding: '0 14px', borderRadius: 17, border: 'none', background: 'var(--nan-blue-dim, rgba(11,79,224,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>Paste</button>
@@ -123,11 +142,11 @@ export function RecipientStep(p: Props) {
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>{bank && <BankLogo name={bank.name} src={logoOf(bank)} size={28} />}<span>{bank ? bank.name : 'Select bank'}</span></span><ChevronRight size={18} color={T3} />
         </button>
 
-        {!bank && p.detectState === 'busy' && <div style={{ minHeight: 24, marginBottom: 10, fontSize: 14, color: T3, display: 'flex', alignItems: 'center', gap: 6 }}><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Finding the bank…</div>}
-        {!bank && p.detectState === 'none' && <div style={{ marginBottom: 10, fontSize: 13.5, color: T2 }}>We could not find the bank for this number. Select it above.</div>}
+        {!bank && p.detectState === 'busy' && <div style={{ minHeight: 24, marginBottom: 10, fontSize: 14, color: T3, display: 'flex', alignItems: 'center', gap: 6 }}><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> {shownPhone ? 'Finding accounts linked to this number…' : 'Finding the bank…'}</div>}
+        {!bank && p.detectState === 'none' && <div style={{ marginBottom: 10, fontSize: 13.5, color: T2 }}>{shownPhone ? 'No account is linked to this phone number at the banks we checked. Enter the account number, or select the bank above.' : 'We could not find the bank for this number. Select it above.'}</div>}
         {!bank && p.detectState === 'many' && (
           <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 13, color: T2, marginBottom: 6 }}>This number matches more than one bank. Choose the right one.</div>
+            <div style={{ fontSize: 13, color: T2, marginBottom: 6 }}>{shownPhone ? 'Accounts linked to this phone number. Choose the right one.' : 'This number matches more than one bank. Choose the right one.'}</div>
             {p.matches.map(m => (
               <button key={m.bank.code} onClick={() => p.onPickMatch(m)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 12px', marginBottom: 6, borderRadius: 14, border: `1px solid ${BDR}`, background: SURF2, fontFamily: F, cursor: 'pointer' }}>
                 <BankLogo name={m.bank.name} src={logoOf(m.bank)} size={34} />
@@ -147,6 +166,13 @@ export function RecipientStep(p: Props) {
             {p.holderState === 'bad' && p.holderError}
           </div>
         )}
+        {bank && p.rate && (() => {
+          const total = p.rate.ok + p.rate.bad
+          if (total < 5) return <div style={{ marginBottom: 10, fontSize: 12.5, color: T3 }}>Success rate for {bank.name}: not enough transfers yet.</div>
+          const pct = Math.round((p.rate.ok / total) * 100)
+          const color = pct >= 95 ? GREEN : pct >= 85 ? '#F59E0B' : RED
+          return <div style={{ marginBottom: 10, fontSize: 12.5, color: T2, display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} /><span><b style={{ color }}>{pct}%</b> of recent transfers to {bank.name} went through ({total.toLocaleString('en')} transfers)</span></div>
+        })()}
         {p.holderState === 'manual' && (
           <input value={p.typedName} onChange={e => p.setTypedName(e.target.value)} placeholder="Account holder name" aria-label="Account holder name" style={field} />
         )}

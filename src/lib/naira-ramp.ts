@@ -86,6 +86,12 @@ export const verifyAccount = async (institution: string, accountIdentifier: stri
 export const detectAccount = async (accountIdentifier: string, institutions: string[]): Promise<Array<{ institution: string; accountName: string }>> =>
   (await call<{ matches: Array<{ institution: string; accountName: string }> }>('/api/naira-ramp?action=detect', { accountIdentifier, institutions })).matches
 
+/** How many bank transfers went through and how many did not lately, for one bank or (with no code) all banks. */
+export const fetchSuccessRate = async (institution?: string): Promise<{ ok: number; bad: number }> => {
+  const r = await call<{ ok: number; bad: number }>(`/api/naira-ramp?action=rates${institution ? `&institution=${encodeURIComponent(institution)}` : ''}`)
+  return { ok: Number(r.ok) || 0, bad: Number(r.bad) || 0 }
+}
+
 export const fetchQuote = (input: { amountUsdc?: number; amountNgn?: number }): Promise<RampQuote> =>
   call<RampQuote>('/api/naira-ramp?action=quote', input)
 

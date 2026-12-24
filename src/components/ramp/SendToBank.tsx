@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import {
   createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
-  detectAccount, verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
+  detectAccount, fetchSuccessRate, verifyAccount, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
 import { banksByPopularity } from '../../lib/bank-detect'
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
@@ -134,6 +134,10 @@ function SendFlow({ address }: { address: string }) {
   const [detectState, setDetectState] = useState<'idle' | 'busy' | 'none' | 'many'>('idle')
   /** True while the chosen bank was found by the app (not picked by the person), so a different number starts the search again. */
   const autoBank = useRef(false)
+  /** True while the number typed is a phone number: every bank is scanned for accounts linked to it, not just until the first hit. */
+  const [isPhone, setIsPhone] = useState(false)
+  /** How often transfers to the chosen bank have gone through lately. */
+  const [rate, setRate] = useState<{ ok: number; bad: number } | null>(null)
   const [memo, setMemo] = useState('')
   const [quote, setQuote] = useState<RampQuote | null>(null)
   const [quoteError, setQuoteError] = useState('')
@@ -199,22 +203,36 @@ function SendFlow({ address }: { address: string }) {
       setDetectState('busy')
       void (async () => {
         const ordered = banksByPopularity(banks)
+        const all: Array<{ bank: Bank; name: string }> = []
         for (let i = 0; i < ordered.length && i < 48; i += 12) {
           const batch = ordered.slice(i, i + 12)
           const found = await detectAccount(acct, batch.map(b => b.code)).catch(() => [])
           if (!live) return
           const hits = found.map(f => ({ bank: batch.find(b => b.code === f.institution), name: f.accountName })).filter((h): h is { bank: Bank; name: string } => !!h.bank)
-          if (hits.length) {
-            setMatches(hits)
-            if (hits.length === 1) { autoBank.current = true; setBankCode(hits[0].bank.code); setDetectState('idle') } else setDetectState('many')
-            return
-          }
+          all.push(...hits)
+          // A bank account number belongs to one bank, so the search stops at the first hit. A phone number can have an account at several wallet apps: all banks are scanned.
+          if (all.length && !isPhone) break
+        }
+        if (all.length) {
+          setMatches(all)
+          if (all.length === 1) { autoBank.current = true; setBankCode(all[0].bank.code); setDetectState('idle') } else setDetectState('many')
+          return
         }
         setMatches([]); setDetectState('none')
       })()
-    }, 250)
+    }, 450)
     return () => { live = false; clearTimeout(t) }
-  }, [acct, bankCode, banks, limits.configured])
+  }, [acct, bankCode, banks, limits.configured, isPhone])
+
+  // How often transfers to the chosen bank have gone through lately.
+  useEffect(() => {
+    let live = true
+    const t = setTimeout(() => {
+      setRate(null)
+      if (bankCode) void fetchSuccessRate(bankCode).then(r => { if (live) setRate(r) }).catch(() => undefined)
+    }, 0)
+    return () => { live = false; clearTimeout(t) }
+  }, [bankCode])
 
   // Check the account name as soon as bank and number are complete
   useEffect(() => {
@@ -413,9 +431,9 @@ function SendFlow({ address }: { address: string }) {
           {!limits.configured && <Card><div style={{ fontSize: 14, color: T2, fontFamily: F }}>Bank payouts are not available right now. Please try again later.</div></Card>}
           <RecipientStep
             banks={banks} acct={acct} bankCode={bankCode}
-            setAcct={v => { setAcct(v); setPickedName(''); if (autoBank.current && v !== acct) { autoBank.current = false; setBankCode('') }; setMatches([]) }}
+            setAcct={(v, phone) => { setAcct(v); setIsPhone(!!phone); setPickedName(''); if (autoBank.current && v !== acct) { autoBank.current = false; setBankCode('') }; setMatches([]) }}
             setBankCode={c => { autoBank.current = false; setBankCode(c); setMatches([]) }}
-            matches={matches} detectState={detectState} onPickMatch={m => { autoBank.current = true; setBankCode(m.bank.code); setMatches([]) }}
+            matches={matches} detectState={detectState} isPhone={isPhone} rate={rate} onPickMatch={m => { autoBank.current = true; setBankCode(m.bank.code); setMatches([]) }}
             holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}
             canNext={canNext && limits.configured} onNext={() => setStage('amount')}
             recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); setStage('amount') }}

@@ -161,3 +161,13 @@ describe('finding the bank from an account number', () => {
     expect((await call({ action: 'detect' }, { accountIdentifier: '0123456789', institutions: ['bad code!'] })).code).toBe(400)
   })
 })
+
+describe('bank success rate', () => {
+  test('it answers with counts for one bank or all banks, and refuses an odd bank code', async () => {
+    const one = await call({ action: 'rates', institution: '058' })
+    expect(one.code).toBe(200)
+    expect(one.body).toMatchObject({ ok: 0, bad: 0 })
+    expect((await call({ action: 'rates' })).code).toBe(200)
+    expect((await call({ action: 'rates', institution: 'bad code!' })).code).toBe(400)
+  })
+})

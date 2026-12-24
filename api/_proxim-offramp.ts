@@ -101,6 +101,34 @@ async function loadOrder(id: string): Promise<RampOrder | null> {
 async function saveOrder(o: RampOrder): Promise<void> {
   const kv = getRedis(); if (!kv) return
   await kv.set(key(o.id), JSON.stringify(o), { ex: TTL })
+  await countOutcome(o)
+}
+
+// ── bank success rate ─────────────────────────────────────────────────────────
+// Every finished payout adds one to its bank's tally: paid is a success; failed or refunded is not. A payout that only expired (the person never
+// sent the USDC) says nothing about the bank, so it is not counted. Tallies are kept per month, and the rate reads this month and the one before.
+const monthOf = (d = new Date()) => d.toISOString().slice(0, 7)
+const prevMonth = () => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return monthOf(d) }
+const statKey = (month: string, bank: string, kind: 'ok' | 'bad') => `ramp:stat:${month}:${bank}:${kind}`
+
+async function countOutcome(o: RampOrder): Promise<void> {
+  const kind = o.phase === 'paid' ? 'ok' : o.phase === 'failed' || o.phase === 'refunded' ? 'bad' : null
+  if (!kind || !BANK_CODE.test(o.institution ?? '')) return
+  const kv = getRedis(); if (!kv) return
+  try {
+    // One order is counted once, however many times it is saved.
+    if (!(await kv.set(`ramp:counted:${o.id}`, '1', { nx: true, ex: 60 * 60 * 24 * 90 }))) return
+    const m = monthOf()
+    await Promise.all([kv.incr(statKey(m, o.institution, kind)), kv.incr(statKey(m, 'all', kind))])
+  } catch { /* a missed tally never blocks a payout */ }
+}
+
+/** Successful and unsuccessful payouts for one bank (or all banks), this month and last. */
+async function readRate(bank: string): Promise<{ ok: number; bad: number }> {
+  const kv = getRedis(); if (!kv) return { ok: 0, bad: 0 }
+  const months = [monthOf(), prevMonth()]
+  const n = async (kind: 'ok' | 'bad') => (await Promise.all(months.map(async m => Number(await kv.get(statKey(m, bank, kind)).catch(() => 0)) || 0))).reduce((a, b) => a + b, 0)
+  return { ok: await n('ok'), bad: await n('bad') }
 }
 
 const OPEN: RampPhase[] = ['awaiting_deposit', 'processing', 'refunding']
@@ -286,6 +314,14 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
       if (e instanceof ProximError && (e.status === 400 || e.status === 404 || e.status === 422)) return fail(res, 422, 'We could not verify that account. Check the bank and account number.')
       return proximFail(res, e, 'Could not verify that account. Please try again.')
     }
+  }
+
+  // How often payouts to a bank (or to all banks) have gone through lately. Only counts, no names or accounts.
+  if (action === 'rates') {
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=900')
+    const bank = String(req.query.institution ?? 'all')
+    if (bank !== 'all' && !BANK_CODE.test(bank)) return fail(res, 400, 'Unknown bank.')
+    return res.status(200).json({ success: true, ...(await readRate(bank)) })
   }
 
   // Which bank an account number belongs to: the number is checked against the banks the app names (a short batch at a time) and every bank that

@@ -14,6 +14,12 @@ export function HistoryPage({ orders, onOpen }: { orders: RampOrder[]; onOpen: (
   const dayOf = (o: RampOrder) => new Date(o.createdAt).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' })
   return (
     <div style={{ fontFamily: F }}>
+      {sorted.length > 0 && (() => {
+        // How your own transfers went: finished ones only, so a payment still on its way is not counted against anyone.
+        const done = sorted.filter(o => o.phase === 'paid' || o.phase === 'failed' || o.phase === 'refunded')
+        const paid = done.filter(o => o.phase === 'paid').length
+        return done.length ? <div style={{ margin: '0 2px 4px', fontSize: 13, color: T2 }}><b style={{ color: tone('paid') }}>{Math.round((paid / done.length) * 100)}%</b> of your transfers went through ({paid} of {done.length})</div> : null
+      })()}
       {sorted.length === 0 && <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 14, color: T3 }}>No transfers yet</div>}
       {sorted.map((o, i) => {
         const header = i === 0 || dayOf(sorted[i - 1]) !== dayOf(o) ? dayOf(o) : ''
