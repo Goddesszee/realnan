@@ -557,7 +557,7 @@ function SendFlow({
   const [initPrefill] = React.useState<SendPrefill | null>(takeSendPrefill)
 
   const [step, setStep] = useState<SendStep>(initPrefill?.to ? 'amount' : 'recipient')
-  const [selectedToken, setSelectedToken] = useState<SendToken>(SEND_TOKENS[0])
+  const [selectedToken, setSelectedToken] = useState<SendToken>(() => SEND_TOKENS.find(t => t.symbol === initPrefill?.currency) ?? SEND_TOKENS[0])
   const [recipient, setRecipient] = useState(initPrefill?.to ?? '')
   const [amount, setAmount] = useState(initPrefill?.amount ?? '')
   const [note, setNote] = useState(initPrefill?.note ?? '')
@@ -1190,7 +1190,7 @@ function SendFlow({
                   flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                   padding: '8px 12px', borderRadius: 12,
                   background: selectedToken.symbol === tok.symbol ? 'rgba(11,79,224,0.10)' : 'var(--nan-surface2)',
-                  border: `1.5px solid ${selectedToken.symbol === tok.symbol ? 'rgba(11,79,224,0.35)' : 'var(--nan-bdr)'}`,
+                  border: `1.5px solid ${selectedToken.symbol === tok.symbol ? 'var(--nan-blue)' : 'var(--nan-bdr)'}`,
                   cursor: 'pointer', fontFamily: SANS,
                 }}>
                   <TokenLogo symbol={tok.symbol} size={20} radius={6} />
@@ -1263,6 +1263,20 @@ function SendFlow({
       {/* ── Step: amount ── */}
       {displayStep === 'amount' && (
         <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '14px 16px' }}>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+            {SEND_TOKENS.map(tok => {
+              const on = selectedToken.symbol === tok.symbol
+              return (
+                <button key={tok.symbol} onClick={() => { setSelectedToken(tok); setAmountError('') }} aria-pressed={on} style={{
+                  flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 12px', borderRadius: 12, cursor: 'pointer', fontFamily: SANS,
+                  background: on ? 'rgba(11,79,224,0.10)' : 'var(--nan-surface2)', border: `1.5px solid ${on ? 'var(--nan-blue)' : 'var(--nan-bdr)'}`,
+                }}>
+                  <TokenLogo symbol={tok.symbol} size={20} radius={10} />
+                  <span style={{ fontSize: 14, fontWeight: 600, color: on ? 'var(--nan-blue)' : 'var(--nan-text)' }}>{tok.symbol}</span>
+                </button>
+              )
+            })}
+          </div>
           <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Amount</div>
           <div style={{ position: 'relative' }}>
             <input

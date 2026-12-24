@@ -7,6 +7,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { F } from './shared'
+import { TokenPills, type SendCoin } from './TokenPills'
 
 /** A card in the middle of the screen over a dimmed page, with no header: a small close button and the content. Tap outside, the close button or Escape to dismiss. */
 export function CenterCard({ C, title, onClose, children, zIndex = 1100, sky }: { C: NanTheme; title: string; subtitle?: string; Icon?: ElementType; onClose: () => void; children: ReactNode; zIndex?: number; /** A soft sky-blue face that fades to white, for cards with a big title. */ sky?: boolean }) {
@@ -48,6 +49,7 @@ export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClo
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [coin, setCoin] = useState<SendCoin>('USDC')
 
   const next = async () => {
     const v = value.trim()
@@ -67,12 +69,13 @@ export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClo
       if (!address) { setError(`${handle} is not registered on Nαn`); return }
       to = address
     }
-    try { localStorage.setItem('nan_send_prefill', JSON.stringify({ to, amount: '', note: '', currency: 'USDC' })) } catch { /* ignore */ }
+    try { localStorage.setItem('nan_send_prefill', JSON.stringify({ to, amount: '', note: '', currency: coin })) } catch { /* ignore */ }
     onGo('send')
   }
 
   return (
     <CenterCard C={C} title="Send money" subtitle="Pay anyone, anywhere" Icon={Send} onClose={onClose}>
+      <TokenPills C={C} value={coin} onChange={setCoin} />
       <label htmlFor="send-to" style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Nαn name or wallet address</label>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', border: `1.5px solid ${error ? '#DC4652' : 'transparent'}` }}>
         <AtSign size={18} color={C.t3} aria-hidden style={{ flexShrink: 0 }} />

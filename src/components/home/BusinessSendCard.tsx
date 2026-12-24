@@ -16,6 +16,7 @@ import { nairaRampVisible } from '../../lib/naira-ramp'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { errText } from '../cards/ui'
 import { CenterCard, Option } from './CenterCard'
+import { TokenPills } from './TokenPills'
 import { F } from './shared'
 
 interface Props {
@@ -90,14 +91,7 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
             <input id="biz-to" className="nan-bare-input" value={to} onChange={e => { setTo(e.target.value); setError('') }} placeholder="@name or 0x…" autoCapitalize="none" autoCorrect="off" spellCheck={false}
               style={{ flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: F, fontSize: 15, color: C.text }} />
           </div>
-          {wallet && (
-            <div role="group" aria-label="Currency" style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-              {(['USDC', 'EURC'] as const).map(t => (
-                <button key={t} type="button" onClick={() => setToken(t)} aria-pressed={token === t}
-                  style={{ flex: 1, height: 40, borderRadius: 20, border: 'none', fontFamily: F, fontSize: 13.5, fontWeight: 600, background: token === t ? (C.isDark ? '#F2F4F8' : '#0B0D12') : (C.isDark ? C.surf2 : '#F5F6F8'), color: token === t ? (C.isDark ? '#0B0D12' : '#fff') : C.t2 }}>{t}</button>
-              ))}
-            </div>
-          )}
+          {wallet && <TokenPills C={C} value={token} onChange={setToken} />}
           <label htmlFor="biz-amt" style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Amount ({wallet ? token : 'USDC'})</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', marginBottom: 12 }}>
             <input id="biz-amt" className="nan-bare-input" value={amount} onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); setError('') }} inputMode="decimal" placeholder="0.00"
