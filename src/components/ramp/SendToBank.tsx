@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { erc20Abi } from 'viem'
 import { useAccount, useReadContract, useSwitchChain } from 'wagmi'
-import { Loader2 } from 'lucide-react'
+import { History, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import {
@@ -493,5 +493,10 @@ function SendFlow({ address }: { address: string }) {
         </>
       )}
     </div>
-  ), undefined)
+  ), stage === 'recipient' ? (
+    <button onClick={() => { loadHistory(); setStage('history') }} aria-label="Transfer history"
+      style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-blue-dim, rgba(11,79,224,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+      <History size={16} />History
+    </button>
+  ) : undefined)
 }
