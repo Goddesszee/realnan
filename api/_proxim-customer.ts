@@ -166,6 +166,20 @@ const addrOf = (v: unknown) => { const a = (v && typeof v === 'object' ? v : {})
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
+/** One line of a card's own history: a top-up, a withdrawal or the card being made. Kept apart from what Proxim reports as spending. */
+export interface CardLogEntry { id: string; type: 'issue' | 'topup' | 'withdraw'; amountUsd: number; at: string }
+type LogKv = { set: (k: string, v: unknown, o?: { nx?: boolean; ex?: number }) => Promise<unknown>; lpush: (k: string, ...v: string[]) => Promise<unknown>; ltrim: (k: string, a: number, b: number) => Promise<unknown> }
+/** Writes one entry, once per attempt: a retried request that Proxim replays does not show up twice. */
+export async function logCardEntry(kv: LogKv, gid: string | number, cardId: string, attemptKey: string, type: CardLogEntry['type'], amountUsd: number): Promise<void> {
+  try {
+    const first = await kv.set(`cardlog:seen:${gid}:${attemptKey}`, 1, { nx: true, ex: 60 * 60 * 24 * 30 })
+    if (!first) return
+    const e: CardLogEntry = { id: attemptKey.slice(0, 40), type, amountUsd: Math.max(0, Math.round((Number(amountUsd) || 0) * 100) / 100), at: new Date().toISOString() }
+    await kv.lpush(`cardlog:${gid}:${cardId}`, JSON.stringify(e))
+    await kv.ltrim(`cardlog:${gid}:${cardId}`, 0, 99)
+  } catch { /* history is a convenience: never block a payment on it */ }
+}
+
 /**
  * The person's global identity check as one shape: { status, onboardingProgress }. Proxim may name the status field differently, so the
  * usual names are tried. A reply that says nothing about the person (or is an error) counts as "none"; a reply with details but no
@@ -1254,6 +1268,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Keep the new card's id, so it still shows if Proxim's list leaves it out.
         const madeId = findCardId(made)
         if (!madeId) console.warn(`[proxim-customer] card issued but no card id in the reply; fields: ${isObj(made) ? Object.keys(made).join(',').slice(0, 160) : typeof made}`)
+        if (madeId && ID.test(madeId)) await logCardEntry(kv as unknown as LogKv, gid, madeId, `issue_${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : madeId}`, 'issue', amount)
         c.lastIssue = isObj(made) ? Object.keys(made).join(',').slice(0, 80) : ''
         if (madeId && ID.test(madeId)) c.cardIds = [...(c.cardIds ?? []).filter(x => x !== madeId), madeId].slice(-20)
         await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined)
@@ -1281,6 +1296,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const feeTaken = await spendFee(kv as unknown as FeeKv, address, feeAttempt, amount)
         if (!feeTaken.ok) return fail(res, 402, 'fee_required', `The NAN card fee of $${(feeTaken.requiredMicro / 1e6).toFixed(2)} has not been paid yet.`)
         const topped = await post(`/global/cards/${cardId}/topup`, { userId: cuid, ...(pin ? { pin } : {}), amountUsd: amount }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `topup_nan_${gid}_${attempt}` : `topup_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e))
+        await logCardEntry(kv as unknown as LogKv, gid, cardId, `topup_${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : crypto.randomUUID()}`, 'topup', amount)
         return res.status(200).json(topped)
       }
       case 'card-details': {
@@ -1299,7 +1315,18 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // Moves the unused dollars back to the person's balance without closing the card.
         const pin = ownerPin ? str(b.pin, 12) : '', attempt = str(b.attemptId, 64), reason = str(b.reason, 80).replace(/[^\w .,'#-]/g, '')
         if (pin && !PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
-        return res.status(200).json(await post(`/global/cards/${cardId}/unload`, { userId: cuid, ...(pin ? { pin } : {}), ...(reason ? { reason } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `unload_nan_${gid}_${attempt}` : `unload_nan_${gid}_${crypto.randomUUID()}`))
+        const unloaded = await post<unknown>(`/global/cards/${cardId}/unload`, { userId: cuid, ...(pin ? { pin } : {}), ...(reason ? { reason } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `unload_nan_${gid}_${attempt}` : `unload_nan_${gid}_${crypto.randomUUID()}`)
+        // The amount comes from Proxim's reply when it gives one; the screen's own figure is only a label for the history.
+        const got = isObj(unloaded) ? Number(unloaded.amountUsd ?? unloaded.amount ?? unloaded.unloadedUsd) : NaN
+        const hint = Number(b.amountUsd)
+        await logCardEntry(kv as unknown as LogKv, gid, cardId, `unload_${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : crypto.randomUUID()}`, 'withdraw', Number.isFinite(got) && got > 0 ? got : Number.isFinite(hint) && hint > 0 && hint < 1_000_000 ? hint : 0)
+        return res.status(200).json(unloaded)
+      }
+      case 'card-history': {
+        // This card's own top-ups and withdrawals, newest first.
+        const rows = await (kv as unknown as { lrange: (k: string, a: number, b: number) => Promise<unknown[]> }).lrange(`cardlog:${gid}:${cardId}`, 0, 49).catch(() => [])
+        const entries = rows.map(r => { try { return (typeof r === 'string' ? JSON.parse(r) : r) as CardLogEntry } catch { return null } }).filter((e): e is CardLogEntry => !!e && typeof e.at === 'string')
+        return res.status(200).json({ success: true, entries })
       }
       case 'card-freeze': return res.status(200).json(await post(`/global/cards/${cardId}/freeze`, { userId: cuid }))
       case 'card-unfreeze': return res.status(200).json(await post(`/global/cards/${cardId}/unfreeze`, { userId: cuid }))

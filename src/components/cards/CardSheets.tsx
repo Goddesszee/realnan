@@ -1,8 +1,8 @@
 /** The content of each sheet that opens from a card's action buttons. */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
-import { attemptIsOpen, callCustomer, money, newAttemptId, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
+import { attemptIsOpen, callCustomer, money, newAttemptId, type CardDetails, type CardLogEntry, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { Btn, Err, F, Line, T2, T3, TEXT, errText, field } from './ui'
 import { Group, Skeleton } from './CardParts'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
@@ -85,14 +85,15 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
       {error && <Err text={error} />}
       {card.availableUsd !== undefined && (
         <div style={{ textAlign: 'center', padding: '4px 0 16px', fontFamily: F }}>
-          <div style={{ fontSize: 12.5, color: T2 }}>On the card</div>
+          <div style={{ fontSize: 12.5, color: T2 }}>On the card · you can withdraw all of it</div>
           <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{money(card.availableUsd)}</div>
+          <div style={{ fontSize: 12.5, color: T3, marginTop: 4 }}>It goes to your card wallet. Move it on to your own wallet from Accounts.</div>
         </div>
       )}
       {pinInput(pinMode, pin, setPin)}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
-        try { await act(address, card, 'card-unload', { ...(pinMode === 'owner' ? { pin } : {}), attemptId: attempt.current }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e }
+        try { await act(address, card, 'card-unload', { ...(pinMode === 'owner' ? { pin } : {}), attemptId: attempt.current, amountUsd: card.availableUsd ?? 0 }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e }
         attempt.current = ''; toast.success('Withdrawn to your card wallet'); onDone()
       })} disabled={busy || !pinReady(pinMode, pin)}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
     </div>
@@ -128,16 +129,58 @@ export function TxRow({ t }: { t: CardTx }) {
   )
 }
 
+/** A top-up, a withdrawal or the card being made. */
+function LogRow({ e }: { e: CardLogEntry }) {
+  const label = e.type === 'topup' ? 'Top-up' : e.type === 'withdraw' ? 'Withdrawn to card wallet' : 'Card created'
+  const sign = e.type === 'withdraw' ? '-' : '+'
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', fontFamily: F }}>
+      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: 'rgba(11,79,224,0.12)', color: '#0B4FE0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 600 }}>{e.type === 'withdraw' ? '↓' : '↑'}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 500, color: TEXT }}>{label}</span>
+        <span style={{ display: 'block', marginTop: 1, fontSize: 12.5, color: T3 }}>{txWhen(e.at)}</span>
+      </span>
+      <span style={{ fontSize: 14.5, fontWeight: 500, color: e.type === 'withdraw' ? TEXT : '#159B59', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{e.amountUsd > 0 ? `${sign}${money(e.amountUsd)}` : ''}</span>
+    </div>
+  )
+}
+
+type Row = { at: number; node: ReactNode; key: string }
+
+/** Everything on the card, newest first: what was spent, and what was put on or taken off it. */
 export function HistorySheet({ address, card }: Omit<P, 'pinMode'>) {
-  const [txs, setTxs] = useState<CardTx[] | null>(null)
+  const [rows, setRows] = useState<Row[] | null>(null)
   const { error, run } = useRun()
-  useEffect(() => { const t = setTimeout(() => { void run(async () => setTxs((await act<{ transactions?: CardTx[] }>(address, card, 'card-transactions')).transactions ?? [])) }, 0); return () => clearTimeout(t) }, [address, card]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void run(async () => {
+        const [spent, log] = await Promise.all([
+          act<{ transactions?: CardTx[] }>(address, card, 'card-transactions'),
+          // The card's own history is a bonus: if it cannot be read, spending still shows.
+          act<{ entries?: CardLogEntry[] }>(address, card, 'card-history').catch(() => ({ entries: [] as CardLogEntry[] })),
+        ])
+        const when = (iso?: string) => { const d = iso ? Date.parse(iso) : NaN; return Number.isFinite(d) ? d : 0 }
+        const all: Row[] = [
+          ...(spent.transactions ?? []).map(t => ({ at: when(t.createdAt), key: `t_${t.id}`, node: <TxRow t={t} /> })),
+          ...(log.entries ?? []).map(e => ({ at: when(e.at), key: `l_${e.id}`, node: <LogRow e={e} /> })),
+        ].sort((a, b) => b.at - a.at)
+        setRows(all)
+      })
+    }, 0)
+    return () => clearTimeout(t)
+  }, [address, card]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ fontFamily: F }}>
       {error && <Err text={error} />}
-      {txs === null && !error && <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>{[0, 1, 2, 3].map(i => <Skeleton key={i} h={44} r={14} />)}</div>}
-      {txs?.length === 0 && <div style={{ fontSize: 14, color: T2, textAlign: 'center', padding: '28px 0' }}>No card spending yet</div>}
-      {txs && txs.length > 0 && <Group>{txs.map(t => <TxRow key={t.id} t={t} />)}</Group>}
+      {card.availableUsd !== undefined && (
+        <div style={{ textAlign: 'center', padding: '0 0 14px' }}>
+          <div style={{ fontSize: 12.5, color: T2 }}>On the card now</div>
+          <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{money(card.availableUsd)}</div>
+        </div>
+      )}
+      {rows === null && !error && <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>{[0, 1, 2, 3].map(i => <Skeleton key={i} h={44} r={14} />)}</div>}
+      {rows?.length === 0 && <div style={{ fontSize: 14, color: T2, textAlign: 'center', padding: '28px 0' }}>Nothing on this card yet</div>}
+      {rows && rows.length > 0 && <Group>{rows.map(r => <div key={r.key}>{r.node}</div>)}</Group>}
     </div>
   )
 }

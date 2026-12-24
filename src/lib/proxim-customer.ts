@@ -17,6 +17,8 @@ export interface CardDetails {
   billing?: { line1?: string; city?: string; state?: string; postalCode?: string; country?: string }
 }
 export interface CardTx { id: string; merchant?: string; amountUsd?: number; status?: string; createdAt?: string }
+/** A top-up, a withdrawal or the card being made, from the card's own history. */
+export interface CardLogEntry { id: string; type: 'issue' | 'topup' | 'withdraw'; amountUsd: number; at: string }
 export interface GlobalAccount {
   id: string; currency: string; bankName?: string; beneficiaryName?: string; accountNumber?: string
   routingNumber?: string; sortCode?: string; iban?: string; swiftCode?: string; status?: string; balance?: number

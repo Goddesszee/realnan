@@ -197,8 +197,8 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
       {/* More */}
       <Group>
-        <ListRow Icon={ReceiptText} title="Transactions" sub="Everything spent on this card" onClick={() => setOpen('history')} disabled={!card} />
-        <ListRow Icon={ArrowLeftRight} title="Move money" sub="Top up or withdraw" onClick={() => setOpen('move')} disabled={!card} />
+        <ListRow Icon={ReceiptText} title="Transactions" sub="Top-ups, withdrawals and spending" onClick={() => setOpen('history')} disabled={!card} />
+        <ListRow Icon={ArrowLeftRight} title="Move money" sub={card?.availableUsd !== undefined ? `On the card ${money(card.availableUsd)} · withdraw up to ${money(card.availableUsd)}` : 'Top up or withdraw'} onClick={() => setOpen('move')} disabled={!card} />
         <ListRow Icon={Settings2} title="Card settings" sub="PIN, add a card, close card" onClick={() => setOpen('settings')} disabled={loading} last />
       </Group>
 

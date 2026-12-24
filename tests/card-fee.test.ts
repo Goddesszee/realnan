@@ -12,7 +12,9 @@ const fakeKv = {
   del: async (k: string) => { store.delete(k); return 1 },
   incrbyfloat: async (k: string, by: number) => { const n = Number(store.get(k) ?? 0) + by; store.set(k, n); return n },
   decr: async (k: string) => { const n = Number(store.get(k) ?? 0) - 1; store.set(k, n); return n },
-  lpush: async () => 1, ltrim: async () => 'OK', lrange: async () => [],
+  lpush: async (k: string, ...v: string[]) => { const l = (store.get(k) as string[] | undefined) ?? []; store.set(k, [...v.reverse(), ...l]); return l.length + v.length },
+  ltrim: async (k: string, a: number, b: number) => { const l = (store.get(k) as string[] | undefined) ?? []; store.set(k, l.slice(a, b + 1)); return 'OK' },
+  lrange: async (k: string, a: number, b: number) => ((store.get(k) as string[] | undefined) ?? []).slice(a, b + 1),
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
 const { handleProximCustomer } = await import('../api/_proxim-customer')
@@ -274,4 +276,19 @@ test('registering a business wallet needs Circle to confirm it, so a made-up add
   const r = await call({ action: 'register-biz-wallet', address: ME, token, userToken: 'not-a-real-token' })
   expect(r.code).toBe(404)
   expect(store.has(`bizwallet:${ME.toLowerCase()}`)).toBe(false)
+})
+
+test('a top-up and a withdrawal show up in the card history, once each, newest first', async () => {
+  const token = await activate()
+  await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 500_000 }, 31)
+  const up = await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'u'.repeat(20) })
+  expect(up.code).toBeLessThan(400)
+  const again = await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'u'.repeat(20) })
+  expect(again.code).toBeLessThan(500)
+  await call({ action: 'card-unload', address: ME, token, cardId: 'card_mine', attemptId: 'w'.repeat(20), amountUsd: 4.5 })
+  const h = await call({ action: 'card-history', address: ME, token, cardId: 'card_mine' })
+  const entries = (h.body as { entries: Array<{ type: string; amountUsd: number }> }).entries
+  expect(entries.filter(e => e.type === 'topup')).toHaveLength(1)
+  expect(entries.map(e => e.type)).toEqual(['withdraw', 'topup'])
+  expect(entries[0].amountUsd).toBe(4.5)
 })
