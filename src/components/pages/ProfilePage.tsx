@@ -204,8 +204,22 @@ export function ProfilePage() {
           </button>}
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName || 'Your name'}</div>
-          {biz && <div style={{ fontSize: 13, color: C.blue, fontWeight: 500, marginTop: 2 }}>{bizHandle ? `@${bizHandle.replace(/^@/, '')}` : ws.info.businessName ? 'Business account' : 'Company name not added yet'}</div>}
+          {biz ? (
+            // The company name opens the business account, where the company's details (and its name) are kept.
+            <button onClick={() => setActiveView('business-account')} aria-label="Open business account"
+              style={{ display: 'block', maxWidth: '100%', padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: F, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>
+              {ws.info.businessName || 'Add your company name'}
+            </button>
+          ) : (
+            <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName || 'Your name'}</div>
+          )}
+          {biz && (
+            // The business @name, or the way to get one.
+            <button onClick={() => setActiveView('nan-name')} aria-label={bizHandle ? 'Business Nαn name' : 'Get your business Nαn name'}
+              style={{ display: 'block', marginTop: 2, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: F, fontSize: 13, color: C.blue, fontWeight: 500, WebkitTapHighlightColor: 'transparent' }}>
+              {bizHandle ? `@${bizHandle.replace(/^@/, '')}` : 'Get your business @name'}
+            </button>
+          )}
           {auth?.email && !biz && <div style={{ fontSize: 13, color: C.t3, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{auth.email}</div>}
           {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
         </div>

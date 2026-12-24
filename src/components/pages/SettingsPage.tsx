@@ -78,6 +78,41 @@ function RowItem({
   )
 }
 
+/** One closed row. Account security and App lock stay hidden until the person taps it. */
+function AccountAndSecurity() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <SectionLabel>Security</SectionLabel>
+      <CardBlock>
+        <div
+          role="button" tabIndex={0} aria-expanded={open}
+          onClick={() => setOpen(o => !o)}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(o => !o) } }}
+          style={{ display:'flex', alignItems:'center', gap:12, padding:'13px 16px', cursor:'pointer' }}
+        >
+          <div style={{ width:32, height:32, borderRadius:8, background:SURF2, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+            <Shield size={16} color={T2} />
+          </div>
+          <div style={{ flex:1, minWidth:0 }}>
+            <div style={{ fontSize:14, fontWeight:600, color:TEXT }}>Account and security</div>
+            <div style={{ fontSize:12, color:T3, marginTop:1 }}>Sign-in, recovery and app lock</div>
+          </div>
+          <ChevronRight size={14} color={T3} style={{ transform: open ? 'rotate(90deg)' : 'none', transition:'transform 0.15s' }} />
+        </div>
+      </CardBlock>
+      {open && (
+        <>
+          <SectionLabel>Account security</SectionLabel>
+          <AccountSecurityCard />
+          <SectionLabel>App lock</SectionLabel>
+          <AppLockSetting />
+        </>
+      )}
+    </>
+  )
+}
+
 /**
  * Settings while the business workspace is open. It shows the business account only: the company, its Arc address and PIN.
  * Nothing here comes from the personal wallet, the sign-in methods or the agent wallet.
@@ -204,12 +239,7 @@ function PersonalSettings() {
         />
       </CardBlock>
 
-      {auth?.uid && (<>
-        <SectionLabel>Account security</SectionLabel>
-        <AccountSecurityCard />
-        <SectionLabel>App lock</SectionLabel>
-        <AppLockSetting />
-      </>)}
+      {auth?.uid && <AccountAndSecurity />}
 
       <SectionLabel>Display</SectionLabel>
       <CardBlock>

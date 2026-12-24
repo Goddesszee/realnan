@@ -15,9 +15,16 @@ export interface WorkspaceInfo {
 
 const cache = new Map<string, WorkspaceInfo>()
 
+// The company's name is kept on this device too, so the profile shows it at once and never falls back to "Business account"
+// while the server is being asked (or when it cannot be reached).
+const nameKey = (address: string) => `nan_biz_name:${address.toLowerCase()}`
+const savedName = (address: string): string => { try { return address ? (localStorage.getItem(nameKey(address)) ?? '') : '' } catch { return '' } }
+const saveName = (address: string, name: string) => { try { if (address && name) localStorage.setItem(nameKey(address), name) } catch { /* storage blocked */ } }
+const initialInfo = (address: string): WorkspaceInfo => cache.get(address.toLowerCase()) ?? { hasBusiness: null, businessName: savedName(address) }
+
 export function useWorkspace(address: string) {
   const [kind, setKind] = useAccountKind(address)
-  const [info, setInfo] = useState<WorkspaceInfo>(() => cache.get(address.toLowerCase()) ?? { hasBusiness: null, businessName: '' })
+  const [info, setInfo] = useState<WorkspaceInfo>(() => initialInfo(address))
 
   const refresh = useCallback(async () => {
     if (!address) return
@@ -26,7 +33,9 @@ export function useWorkspace(address: string) {
     // Always asked as the personal account, so it answers even while the business account is not opened yet.
     const r = await callCustomer<{ business?: boolean; businessName?: string }>(address, 'kinds', { accountKind: 'personal' }).catch(() => null)
     if (!r) return
-    const next = { hasBusiness: r.business === true, businessName: (r.businessName ?? '').trim() }
+    // A name the server did not send this time does not wipe the one already known.
+    const next = { hasBusiness: r.business === true, businessName: (r.businessName ?? '').trim() || savedName(address) }
+    saveName(address, next.businessName)
     cache.set(address.toLowerCase(), next)
     setInfo(next)
   }, [address])
