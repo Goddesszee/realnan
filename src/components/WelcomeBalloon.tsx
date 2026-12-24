@@ -6,7 +6,8 @@
  */
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useAppStore } from '../store/appStore'
-import { BRAND_GRADIENT, BRAND_FONT, ALPHA_FONT } from '../lib/brand'
+import { BRAND_GRADIENT } from '../lib/brand'
+import { BrandLockup } from './BrandLockup'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 /** How long the screen stays, and how long its fade out takes (inside that time). */
@@ -58,16 +59,7 @@ export function WelcomeBalloon() {
       <span aria-hidden className="nan-wl-glow" style={{ position: 'absolute', top: '24%', left: '50%', width: 520, height: 520, marginLeft: -260, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 66%)' }} />
 
       <div className="nan-wl-rise" style={{ position: 'relative' }}>
-        <div className="notranslate" translate="no"
-          style={{ fontFamily: BRAND_FONT, fontWeight: 800, fontSize: 'clamp(96px, 30vw, 132px)', lineHeight: 0.9, letterSpacing: '-0.04em', color: '#fff' }}>
-          N<span style={{ fontFamily: ALPHA_FONT, fontWeight: 800 }}>α</span>n
-        </div>
-        {/* The two slanted bars under the name */}
-        <svg viewBox="0 0 220 24" width="clamp(150px, 46vw, 200px)" aria-hidden style={{ display: 'block', margin: '18px auto 0' }}>
-          <path d="M14 2 H98 L84 22 H0 Z" fill="#fff" />
-          <path d="M136 2 H220 L206 22 H122 Z" fill="#fff" />
-        </svg>
-        <div style={{ marginTop: 22, fontSize: 'clamp(18px, 5.4vw, 22px)', fontWeight: 600, letterSpacing: '0.01em', color: '#fff' }}>Borderless payment</div>
+        <BrandLockup color="#fff" size={120} />
       </div>
 
       <div className="nan-wl-rise" style={{ marginTop: 34, animationDelay: '160ms', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 999, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', fontSize: 15, fontWeight: 600, maxWidth: '80%' }}>
