@@ -4,6 +4,7 @@
  * Used by InvoicePage (download, print, share) and InvoicePayPage (preview).
  */
 import type { Invoice } from '../store/appStore'
+import { nanLogoSvg } from './brand-logo'
 import { shareLink } from './share-sheet'
 
 function fmt(n: number, currency = 'USDC') {
@@ -107,13 +108,7 @@ export function buildInvoiceHtml(invoice: Invoice): string {
       <!-- Logo + business -->
       <div>
         <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:14px;">
-          <div style="width:38px;height:38px;border-radius:9px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="16" height="24">
-              <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-              <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-            </svg>
-          </div>
-          <span style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.01em;">Nαn</span>
+          ${nanLogoSvg('#FFFFFF', 34)}
         </div>
         <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;">${inv.businessName}</div>
         ${inv.businessAddress ? `<div style="font-size:12px;color:rgba(255,255,255,0.7);line-height:1.5;">${inv.businessAddress.replace(/\n/g,'<br>')}</div>` : ''}
@@ -244,13 +239,8 @@ export function buildInvoiceHtml(invoice: Invoice): string {
   <!-- ⑦ Footer -->
   <div style="padding:16px 32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#F9FAFB;">
     <div style="display:flex;align-items:center;gap:8px;">
-      <div style="width:22px;height:22px;border-radius:6px;background:#0B4FE0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="9" height="13">
-          <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-          <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-        </svg>
-      </div>
-      <span style="font-size:12px;font-weight:600;color:#374151;">Nαn · Powered by Circle &amp; Arc</span>
+      ${nanLogoSvg('#0B4FE0', 18)}
+      <span style="font-size:12px;font-weight:600;color:#374151;">Powered by Circle &amp; Arc</span>
     </div>
     <div style="text-align:right;">
       <div style="font-size:11px;color:#9CA3AF;">${docTitle} ${inv.number} · Generated ${new Date().toLocaleDateString('en',{year:'numeric',month:'short',day:'numeric'})}</div>

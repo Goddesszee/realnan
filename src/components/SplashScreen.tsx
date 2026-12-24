@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Wordmark } from './Wordmark'
+import { BrandLockup } from './BrandLockup'
 import { BRAND_GRADIENT } from '../lib/brand'
 
 interface Props { onDone: () => void }
@@ -31,21 +31,8 @@ export function SplashScreen({ onDone }: Props) {
         fontFamily: F, color: '#fff', textAlign: 'center',
         opacity: out ? 0 : 1, transition: out ? `opacity ${FADE_MS}ms ease` : 'none',
       }}>
-      {/* The logo, in a soft glass tile with a slow pulse behind it */}
-      <div style={{ position: 'relative', width: 132, height: 132, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span aria-hidden className="nan-splash-pulse" style={{ position: 'absolute', inset: 0, borderRadius: 40, background: 'rgba(255,255,255,0.16)' }} />
-        <div className="nan-splash-rise" style={{ position: 'relative', width: 108, height: 108, borderRadius: 34, background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.28)', boxShadow: '0 18px 48px rgba(3,24,96,0.35), inset 0 1px 0 rgba(255,255,255,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg viewBox="0 0 324 480" width={42} height={62} fill="none" aria-hidden style={{ display: 'block' }}>
-            <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff" />
-            <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff" />
-          </svg>
-        </div>
-      </div>
-
-      <div className="nan-splash-rise" style={{ marginTop: 34, animationDelay: '120ms' }}>
-        <div style={{ fontSize: 15, fontWeight: 500, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.78)' }}>Welcome to</div>
-        <div style={{ marginTop: 6, fontSize: 56, lineHeight: 1, color: '#fff' }}><Wordmark size={56} color="#fff" /></div>
-        <div style={{ marginTop: 12, fontSize: 15, color: 'rgba(255,255,255,0.8)' }}>Intelligent payments, powered by USDC</div>
+      <div className="nan-splash-rise">
+        <BrandLockup color="#fff" size={110} />
       </div>
 
       {/* The seconds left before the app opens */}
@@ -60,13 +47,11 @@ export function SplashScreen({ onDone }: Props) {
 
       <style>{`
         @keyframes nan-splash-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes nan-splash-pulse { 0%, 100% { transform: scale(1); opacity: .55; } 50% { transform: scale(1.14); opacity: 0; } }
         @keyframes nan-splash-bar { from { width: 0; } to { width: 100%; } }
         .nan-splash-rise { animation: nan-splash-rise .6s cubic-bezier(.2,.8,.2,1) both; }
-        .nan-splash-pulse { animation: nan-splash-pulse 2s ease-in-out infinite; }
         .nan-splash-bar { animation: nan-splash-bar ${SHOW_MS}ms linear both; }
         @media (prefers-reduced-motion: reduce) {
-          .nan-splash-rise, .nan-splash-pulse { animation: none; }
+          .nan-splash-rise { animation: none; }
         }
       `}</style>
     </div>

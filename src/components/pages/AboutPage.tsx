@@ -1,4 +1,5 @@
 import { Info, MessageSquare, HelpCircle, Mail } from 'lucide-react'
+import { NanMark } from '../NanMark'
 import type React from 'react'
 import { BackButton } from '../ui/BackButton'
 import { useAppStore } from '../../store/appStore'
@@ -29,12 +30,7 @@ export function AboutPage() {
       {/* Hero card */}
       <div style={{ background: 'linear-gradient(135deg, rgba(11,79,224,0.15) 0%, rgba(11,79,224,0.06) 100%)', border: '1px solid var(--nan-blue-bd)', borderRadius: 18, padding: '28px 24px', marginBottom: 20 }}>
         {/* NAN logo */}
-        <div style={{ width: 48, height: 48, borderRadius: 14, background: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-          <svg viewBox="0 0 324 480" width="20" height="28" fill="none">
-            <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-            <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-          </svg>
-        </div>
+        <div style={{ marginBottom: 16 }}><NanMark height={40} /></div>
         <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.04em', color: 'var(--nan-text)', marginBottom: 8, lineHeight: 1.2 }}>{about.headline}</div>
         <div style={{ fontSize: 15, color: 'var(--nan-blue)', fontWeight: 600, marginBottom: 0 }}>{about.tagline}</div>
       </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { NanMark } from '../NanMark'
 import { ConnectKitButton } from 'connectkit'
 import { useAccount } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
@@ -63,13 +64,7 @@ export function OnboardingPage() {
 
         {/* Header */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 36 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
-            <svg viewBox="0 0 324 480" width="16" height="22" fill="none">
-              <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-              <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-            </svg>
-          </div>
-          <span style={{ fontWeight: 600, fontSize: 22, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
+          <NanMark height={44} color={BLUE} />
           <p style={{ color: T2, fontSize: 13, marginTop: 6 }}>The intelligent payment layer</p>
           {/* Step dots */}
           <div style={{ display: 'flex', gap: 6, marginTop: 20 }}>

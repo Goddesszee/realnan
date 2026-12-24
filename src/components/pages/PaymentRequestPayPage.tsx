@@ -3,6 +3,7 @@
  * Three payment methods: Connect Wallet, Scan QR, Copy Address.
  */
 import React, { useState, useEffect } from 'react'
+import { NanMark } from '../NanMark'
 import {
   CheckCircle2, AlertCircle, Clock, XCircle,
   ArrowUpRight, ExternalLink, Copy, Check,
@@ -408,13 +409,7 @@ function NanPanel({ req }: { req: PaymentRequest }) {
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ width: 40, height: 40, borderRadius: 12, background: BLUE, display: 'flex',
-          alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="14" height="21">
-            <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-            <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-          </svg>
-        </div>
+        <NanMark height={28} color={BLUE} />
         <div>
           <div style={{ fontSize: 14, fontWeight: 600, color: '#111827', marginBottom: 2 }}>Pay with your Nαn wallet</div>
           <div style={{ fontSize: 12, color: '#6B7280' }}>Send directly from your Nαn account</div>

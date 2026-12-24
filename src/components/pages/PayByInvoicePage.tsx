@@ -3,6 +3,7 @@
  * Accessed via ?invoice=<id> — no NAN account needed.
  */
 import React, { useState, useEffect } from 'react'
+import { NanMark } from '../NanMark'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   FileText, CreditCard, CheckCircle2, ExternalLink,
@@ -169,10 +170,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
         <div style={{ maxWidth: 440, width: '100%' }}>
           {/* Brand */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 32, justifyContent: 'center' }}>
-            <div style={{ width: 28, height: 28, borderRadius: 8, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="10" height="15"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
-            </div>
-            <span style={{ fontSize: 15, fontWeight: 600, color: '#111827', letterSpacing: '-0.02em' }}>Nαn</span>
+            <NanMark height={26} color={BLUE} />
           </div>
 
           <div style={{ background: '#fff', borderRadius: 24, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', padding: '32px 28px', textAlign: 'center', marginBottom: 16 }}>
@@ -239,10 +237,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
       {/* ── Top bar ── */}
       <div style={{ background: '#fff', borderBottom: `1px solid ${BORDER}`, padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ width: 30, height: 30, borderRadius: 8, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="11" height="16"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
-          </div>
-          <span style={{ fontSize: 15, fontWeight: 600, color: '#111827', letterSpacing: '-0.02em' }}>Nαn</span>
+          <NanMark height={26} color={BLUE} />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: GREEN_L, borderRadius: 20, padding: '5px 12px' }}>
           <div style={{ width: 6, height: 6, borderRadius: '50%', background: GREEN }} />
@@ -481,9 +476,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                 {!nanPaid ? (
                   <>
                     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px', background: BLUE_L, borderRadius: 14, marginBottom: 20, border: `1px solid ${BLUE_M}` }}>
-                      <div style={{ width: 36, height: 36, borderRadius: 10, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="12" height="18"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
-                      </div>
+                      <NanMark height={22} color={BLUE} />
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-blue)', marginBottom: 2 }}>Pay with your Nαn wallet</div>
                         <div style={{ fontSize: 13, color: '#0B4FE0', lineHeight: 1.5 }}>Instant USDC payment. No card needed.</div>

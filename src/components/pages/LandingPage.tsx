@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { NanMark } from '../NanMark'
 import { useAppStore } from '../../store/appStore'
 
 const F    = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
@@ -116,13 +117,7 @@ export function LandingPage() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             {/* NAN logo top-left */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 11, background: BLUE, flexShrink: 0,
-                display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg viewBox="0 0 324 480" width="17" height="24" fill="none">
-                  <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-                  <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-                </svg>
-              </div>
+              <NanMark height={34} color={BLUE} />
 
             </div>
             {/* Dots top-right */}
@@ -209,14 +204,7 @@ export function LandingPage() {
       }}>
         {/* Logo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 56 }}>
-          <div style={{ width: 32, height: 32, borderRadius: 9, background: BLUE,
-            display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg viewBox="0 0 324 480" width="14" height="20" fill="none">
-              <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-              <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-            </svg>
-          </div>
-          <span style={{ fontWeight: 600, fontSize: 20, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
+          <NanMark height={34} color={BLUE} />
         </div>
 
         <Dots total={SLIDES.length} active={slide} go={go} inactiveBg={DOTS_INACTIVE} />
