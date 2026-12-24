@@ -5,6 +5,7 @@
  */
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useAppStore } from '../store/appStore'
+import { useNanTheme } from '../hooks/useNanTheme'
 
 const MONO = "'JetBrains Mono', Menlo, monospace"
 const F    = "'DM Sans', -apple-system, sans-serif"
@@ -33,6 +34,7 @@ const CONFETTI_COLORS = [
 
 export function WelcomeBalloon() {
   const { showWelcome, setShowWelcome, auth, nanHandle } = useAppStore()
+  const t = useNanTheme()
   const [visible, setVisible] = useState(false)
   const [cardIn,  setCardIn]  = useState(false)
   const [fading,  setFading]  = useState(false)
@@ -72,7 +74,7 @@ export function WelcomeBalloon() {
       onClick={dismiss}
       style={{
         position: 'fixed', inset: 0, zIndex: 99999,
-        background: 'rgba(4,8,20,0.88)',
+        background: t.isDark ? 'rgba(4,8,20,0.88)' : 'rgba(255,255,255,0.82)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         cursor: 'pointer',
         backdropFilter: 'blur(8px)',
@@ -113,115 +115,92 @@ export function WelcomeBalloon() {
           fontSize: f.size,
           pointerEvents: 'none', userSelect: 'none',
           animation: `wb-float ${f.dur}s ease-in-out ${f.delay}s infinite alternate`,
-          filter: 'drop-shadow(0 6px 14px rgba(0,0,0,0.35))',
+          filter: `drop-shadow(0 6px 14px rgba(0,0,0,${t.isDark ? 0.35 : 0.15}))`,
         }}>{f.emoji}</span>
       ))}
 
       {/* Hero card */}
       <div style={{
         position: 'relative', zIndex: 1,
-        background: 'linear-gradient(155deg, #08102A 0%, #0D1A40 55%, #08102A 100%)',
-        border: '1.5px solid rgba(11,79,224,0.35)',
-        borderRadius: 32,
-        padding: '48px 36px 36px',
-        maxWidth: 340, width: '88%',
+        background: t.isDark
+          ? 'linear-gradient(155deg, #0B1330 0%, #101C44 55%, #0B1330 100%)'
+          : 'linear-gradient(155deg, #FFFFFF 0%, #F3F6FD 100%)',
+        border: 'none',
+        borderRadius: 26,
+        padding: '30px 24px 22px',
+        maxWidth: 276, width: '78%',
         textAlign: 'center',
-        boxShadow: '0 0 0 1px rgba(255,255,255,0.04), 0 40px 100px rgba(11,79,224,0.45)',
+        boxShadow: t.isDark
+          ? '0 30px 80px rgba(11,79,224,0.40)'
+          : '0 24px 60px rgba(11,79,224,0.18), 0 2px 10px rgba(9,11,16,0.06)',
         transform: cardIn ? 'scale(1) translateY(0)' : 'scale(0.6) translateY(50px)',
         opacity: cardIn ? 1 : 0,
         transition: 'transform 0.5s cubic-bezier(0.34,1.56,0.64,1), opacity 0.35s ease',
       }}>
-        {/* Animated glow border */}
-        <div style={{
-          position: 'absolute', inset: -1, borderRadius: 33,
-          background: 'linear-gradient(135deg, rgba(11,79,224,0.45), rgba(16,185,129,0.15), rgba(11,79,224,0.45))',
-          zIndex: -1,
-          animation: 'wb-glow 2.5s ease-in-out infinite alternate',
-        }} />
-
         {/* Big emoji */}
-        <div style={{ fontSize: 70, lineHeight: 1, marginBottom: 8, animation: 'wb-bounce 0.9s ease-in-out 0.4s 3' }}>
+        <div style={{ fontSize: 48, lineHeight: 1, marginBottom: 6, animation: 'wb-bounce 0.9s ease-in-out 0.4s 3' }}>
           🎉
         </div>
 
-        {/* Welcome to NAN */}
         <div style={{
-          fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.45)',
+          fontSize: 10, fontWeight: 600, color: t.t3,
           textTransform: 'uppercase', letterSpacing: '0.14em',
-          marginBottom: 6, fontFamily: F,
+          marginBottom: 4, fontFamily: F,
         }}>
           Welcome to
         </div>
         <div style={{
-          fontSize: 48, fontWeight: 600, lineHeight: 1,
+          fontSize: 36, fontWeight: 600, lineHeight: 1,
           letterSpacing: '-0.05em', marginBottom: 6,
-          fontFamily: MONO,
-          background: 'linear-gradient(135deg, #ffffff 0%, rgba(255,255,255,0.7) 100%)',
-          WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
+          fontFamily: MONO, color: t.text,
         }}>
           Nαn
         </div>
         <div style={{
-          fontSize: 13, color: 'rgba(255,255,255,0.45)',
-          fontFamily: F, marginBottom: 22, lineHeight: 1.5,
+          fontSize: 12, fontWeight: 500, color: t.blue,
+          fontFamily: F, marginBottom: 16, lineHeight: 1.4,
+          letterSpacing: '0.02em',
         }}>
-          Your USDC wallet for everyone
+          Borderless payment
         </div>
 
         {/* Name badge */}
         <div style={{
-          display: 'inline-flex', alignItems: 'center', gap: 8,
-          background: 'rgba(11,79,224,0.15)',
-          border: '1px solid rgba(11,79,224,0.35)',
-          borderRadius: 50, padding: '9px 20px',
-          marginBottom: 24,
+          display: 'inline-flex', alignItems: 'center', gap: 6,
+          background: t.blueDim,
+          border: 'none',
+          borderRadius: 50, padding: '7px 14px',
+          marginBottom: 16, maxWidth: '100%',
         }}>
-          <span style={{ fontSize: 20 }}>👋</span>
+          <span style={{ fontSize: 16 }}>👋</span>
           <span style={{
-            fontSize: 16, fontWeight: 600, color: '#fff',
+            fontSize: 13, fontWeight: 600, color: t.text,
             fontFamily: nanHandle ? MONO : F,
+            overflowWrap: 'anywhere', textAlign: 'left',
           }}>
             Hey, {name}!
           </span>
-        </div>
-
-        {/* Feature pills */}
-        <div style={{
-          display: 'flex', gap: 7, justifyContent: 'center',
-          flexWrap: 'wrap', marginBottom: 28,
-        }}>
-          {['Send USDC','Bridge','Swap','AI Agent','Nαn Names'].map(tag => (
-            <span key={tag} style={{
-              fontSize: 11, fontWeight: 600,
-              color: 'rgba(255,255,255,0.55)',
-              background: 'rgba(255,255,255,0.07)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: 20, padding: '4px 12px',
-              fontFamily: F,
-            }}>{tag}</span>
-          ))}
         </div>
 
         {/* CTA button */}
         <button
           onClick={e => { e.stopPropagation(); dismiss() }}
           style={{
-            width: '100%', padding: '15px',
-            background: 'linear-gradient(135deg, #0B4FE0 0%, #0B4FE0 100%)',
-            border: 'none', borderRadius: 16,
-            color: '#fff', fontSize: 16, fontWeight: 600,
+            width: '100%', padding: '12px',
+            background: '#0B4FE0',
+            border: 'none', borderRadius: 14,
+            color: '#fff', fontSize: 14, fontWeight: 600,
             cursor: 'pointer', fontFamily: F,
             letterSpacing: '-0.02em',
-            boxShadow: '0 10px 30px rgba(11,79,224,0.55)',
+            boxShadow: '0 8px 22px rgba(11,79,224,0.40)',
           }}
         >
           Let's go 🚀
         </button>
 
         <div style={{
-          fontSize: 11, color: 'rgba(255,255,255,0.2)',
-          marginTop: 14, fontFamily: F,
+          fontSize: 10, color: t.t3,
+          marginTop: 10, fontFamily: F,
         }}>
           Tap anywhere to continue
         </div>
@@ -235,10 +214,6 @@ export function WelcomeBalloon() {
         @keyframes wb-bounce {
           0%,100% { transform: translateY(0) scale(1); }
           50%      { transform: translateY(-14px) scale(1.1); }
-        }
-        @keyframes wb-glow {
-          from { opacity: 0.5; }
-          to   { opacity: 1; }
         }
       `}</style>
     </div>
