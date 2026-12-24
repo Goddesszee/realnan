@@ -211,7 +211,17 @@ export function ProfilePage() {
               {ws.info.businessName || 'Add your company name'}
             </button>
           ) : (
-            <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName || 'Your name'}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+              <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{shownName || 'Your name'}</div>
+              {identity === 'verified' && <BadgeCheck size={18} color={C.blue} aria-label="Verified" style={{ flexShrink: 0 }} />}
+            </div>
+          )}
+          {!biz && (identity === 'none' || identity === 'pending') && (
+            // A small mark beside the name: tapping it opens the identity check.
+            <button onClick={() => setActiveView('verify')} aria-label={identityLine}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4, padding: '2px 8px', minHeight: 0, minWidth: 0, borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 11.5, fontWeight: 600, background: identity === 'pending' ? 'rgba(245,158,11,0.14)' : 'rgba(239,68,68,0.10)', color: identity === 'pending' ? '#B45309' : '#DC2626', WebkitTapHighlightColor: 'transparent' }}>
+              <ShieldAlert size={12} aria-hidden /> {identityLine}
+            </button>
           )}
           {biz && (
             // The business @name, or the way to get one.

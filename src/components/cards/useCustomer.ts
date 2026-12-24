@@ -33,8 +33,8 @@ export function useCustomer() {
       // No code on this device. If the wallet is already set up elsewhere, this device can be let in; otherwise it is a fresh setup.
       try { await callCustomer(address, 'device-challenge'); setState('locked') } catch (e) {
         if (e instanceof CustomerError && e.code === 'not_set_up') setState('setup')
-        else if (e instanceof CustomerError && e.code === 'rate_limited') { setError(errText(e)); setState('setup') }
-        else setState('setup')
+        // A busy or unreachable server says nothing about whether the wallet is set up, so never ask an existing person to create a PIN.
+        else { setError(errText(e)); setOffReason('busy'); setState('off') }
       }
       return
     }
@@ -45,7 +45,7 @@ export function useCustomer() {
       if (e instanceof CustomerError && e.code === 'business_not_set_up') { setArc(''); setState('business-setup') }
       else if (e instanceof CustomerError && e.code === 'not_set_up') { setToken(address, ''); setState('setup') }
       else if (e instanceof CustomerError && e.code === 'not_signed_in') setState('locked')
-      else { setError(errText(e)); setState('setup') }
+      else { setError(errText(e)); setOffReason('busy'); setState('off') }
     }
   }, [address, kind])
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])

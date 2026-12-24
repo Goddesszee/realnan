@@ -88,7 +88,7 @@ type Source = 'balance' | 'account'
 export function SendToBank() {
   const goBack = useGoBack('cashout')
   const frame = (node: ReactNode) => <PageShell title="Send to bank" onBack={goBack} hideInnerTitle>{node}</PageShell>
-  return <AccountGate wrap={frame}>{address => <NairaKycGate address={address}><SendFlow address={address} /></NairaKycGate>}</AccountGate>
+  return <AccountGate wrap={frame} setupNote="Step 1: choose a payments PIN. Step 2: verify your identity with your BVN or NIN. Then you can send to any bank.">{address => <NairaKycGate address={address}><SendFlow address={address} /></NairaKycGate>}</AccountGate>
 }
 
 function SendFlow({ address }: { address: string }) {
