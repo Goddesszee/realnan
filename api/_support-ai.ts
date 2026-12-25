@@ -15,15 +15,19 @@ const HUMAN = /\b(human|real person|live agent|agent please|support agent|repres
 
 const FACTS = `Fees: send and receive USDC free; swaps 0.3%; bridging 0.5%; buying USDC with card or bank 1%; card load or top-up 2%; safe payments 1% from the seller; naira deposits and bank payouts 0.6% (at most N1,000); converting held USD, EUR, GBP, CAD or AED to USDC and payouts in other currencies 3%; a Nαn name costs 2 USDC for 1 year, 3 for 2 years, 8 for 5 years.
 Sign in: Google, passkey, email code, or an existing wallet. Email and passkey wallets need no seed phrase. Transfers on a blockchain cannot be reversed.
+Add money: by naira bank transfer (N1,000 to N500,000) or by card or bank with Buy USDC. Send to a bank pays naira to any Nigerian bank account (minimum N1,000).
+Cards: virtual Mastercard made with your card PIN. Add at least $5 to the card wallet first, then create the card. Freeze, top up, show details and close from the Cards tab.
+Business: a separate account with its own wallet, PIN, cards, bank accounts and Nαn name. Switch between Personal and Business from the name at the top of Home.
 Sections: Home (balance, accounts), Cards, Agent Wallet, Profile, and a menu with Send, Receive, Swap, Bridge, Gateway, Recurring, Invoices, Statement, Settings, Support, FAQ.`
 
 function systemPrompt(): string {
-  const faq = FAQS.map(f => `Q: ${f.question}\nA: ${f.answer}`).join('\n\n').slice(0, 14000)
-  return `You are Nαn Support, the help chat inside the Nαn money app (USDC on Arc). Be warm, brief and exact: at most 70 words, plain text, no markdown, no emoji.
-Answer only from the facts and help content below. Never invent features, fees, limits, times or addresses.
+  const faq = FAQS.map(f => `[${f.category}] Q: ${f.question}\nA: ${f.answer}`).join('\n\n').slice(0, 16000)
+  return `You are Nαn Support, the help chat inside the Nαn money app (USDC on Arc). Be exact and brief: at most 70 words, plain text, no markdown, no emoji.
+Answer the person's actual question with the specific steps, screen names, amounts and fees from the facts and help content below. No filler, no generic advice, no "contact support" unless it is the right next step.
+Never invent features, fees, limits, times or addresses. If the help content does not cover it, say so.
 Never ask for a PIN, passkey, seed phrase, private key or full card number, and tell people not to share them.
-If the problem needs a person (money missing or stuck, a payment sent to the wrong place, locked out, suspected fraud, a dispute, a bug you cannot fix, or you are not sure), or the person asks for a human, say you are connecting them to a support agent and end your reply with ${MARKER}.
-If you solved it, give the answer and stop. Do not offer to do things inside the app.
+When you could not solve it, or the person asks for a human, or money is missing or stuck, a payment went to the wrong place, they are locked out, fraud is suspected, or there is a dispute: say in one sentence what to check in the FAQ (name the FAQ section), say a live agent can take it if the FAQ does not help, and end your reply with ${MARKER}. Do not say you are connecting them: they request live support themselves with a button.
+If you solved it, give the answer and stop.
 
 FACTS
 ${FACTS}
@@ -66,14 +70,14 @@ function faqAnswer(question: string): SupportAiResult {
     if (score > best.score) best = { score, answer: f.answer }
   }
   if (best.score >= 2) return { reply: best.answer.slice(0, 600), handoff: false }
-  return { reply: "I'm not sure about that one, so I'm connecting you with a support agent.", handoff: true }
+  return { reply: 'I could not find that in our help pages. Check the FAQ, and if it does not help, request live support and an agent will reply here.', handoff: true }
 }
 
 export async function supportAi(turns: SupportTurn[]): Promise<SupportAiResult> {
   const history = clean(turns)
   const last = [...history].reverse().find(t => t.role === 'user')
   if (!last) return { reply: 'How can I help?', handoff: false }
-  if (HUMAN.test(last.content)) return { reply: 'Sure. I am connecting you with a support agent.', handoff: true }
+  if (HUMAN.test(last.content)) return { reply: 'A live agent can take this. Check the FAQ first, as it may be quicker. If it does not help, request live support below.', handoff: true }
 
   const messages = [{ role: 'system', content: systemPrompt() }, ...history]
   const raw =
@@ -81,6 +85,6 @@ export async function supportAi(turns: SupportTurn[]): Promise<SupportAiResult> 
     ?? (process.env.GROQ_API_KEY ? await callLlm('https://api.groq.com/openai/v1/chat/completions', process.env.GROQ_API_KEY, 'llama-3.3-70b-versatile', messages) : null)
   if (!raw) return faqAnswer(last.content)
   const handoff = raw.includes(MARKER)
-  const reply = raw.split(MARKER).join('').trim() || (handoff ? 'I am connecting you with a support agent.' : 'How else can I help?')
+  const reply = raw.split(MARKER).join('').trim() || (handoff ? 'Check the FAQ, and if it does not help, request live support below.' : 'How else can I help?')
   return { reply, handoff }
 }

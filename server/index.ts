@@ -1166,6 +1166,7 @@ interface SupportTicket {
   updatedAt: string
   hasUnreadAdmin: boolean   // customer has unread admin replies
   hasUnreadCustomer: boolean // admin has unread customer messages
+  source?: 'chat'            // asked for live support from the support chat
 }
 
 const supportStore = new Map<string, SupportTicket>(
@@ -1203,7 +1204,7 @@ app.post('/api/support/ai', async (req, res) => {
 app.post('/api/support/tickets', (req, res) => {
   const identity = resolveIdentity(req)
   if (identity.email === 'anonymous') { res.status(401).json({ success: false, error: 'Sign in to contact support.' }); return }
-  const { subject, message } = req.body as { subject: string; message: string }
+  const { subject, message, source } = req.body as { subject: string; message: string; source?: string }
   if (!subject || !message) { res.status(400).json({ success: false, error: 'subject and message required' }); return }
   const id = `TKT-${Date.now().toString(36).toUpperCase()}`
   const now = new Date().toISOString()
@@ -1211,6 +1212,7 @@ app.post('/api/support/tickets', (req, res) => {
     id, userEmail: identity.email, subject, status: 'open',
     messages: [{ id: `msg-${Date.now()}`, author: 'customer', content: message, timestamp: now }],
     createdAt: now, updatedAt: now, hasUnreadAdmin: false, hasUnreadCustomer: true,
+    ...(source === 'chat' ? { source: 'chat' as const } : {}),
   }
   supportStore.set(id, ticket)
   debouncedSave('support-tickets', Object.fromEntries(supportStore))

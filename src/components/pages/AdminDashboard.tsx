@@ -115,6 +115,7 @@ interface SupportTicket {
   createdAt: string
   updatedAt: string
   hasUnreadCustomer: boolean
+  source?: 'chat'
 }
 
 
@@ -259,7 +260,7 @@ function AdminSupportPanel() {
                 background: msg.author === 'admin' ? 'var(--nan-blue)' : 'var(--nan-surface2)',
                 border: msg.author === 'admin' ? 'none' : `1px solid ${B}`,
                 color: msg.author === 'admin' ? '#fff' : 'var(--nan-text)',
-                fontSize: 13, lineHeight: 1.6,
+                fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
               }}>
                 {msg.content}
               </div>
@@ -334,6 +335,7 @@ function AdminSupportPanel() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 3, flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 13, fontWeight: t.hasUnreadCustomer ? 700 : 500, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.subject}</span>
                   {t.hasUnreadCustomer && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--nan-blue)', flexShrink: 0 }} />}
+                  {t.source === 'chat' && <span style={{ fontSize: 10, fontWeight: 600, padding: '1px 7px', borderRadius: 20, background: 'var(--nan-blue-dim)', color: 'var(--nan-blue)' }}>Live support</span>}
                   <StatusPill status={t.status} />
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--nan-text3)', display: 'flex', gap: 6 }}>

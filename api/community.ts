@@ -54,6 +54,8 @@ interface SupportTicket {
   id: string; userEmail: string; subject: string; status: 'open' | 'in_progress' | 'resolved'
   messages: SupportMessage[]; createdAt: string; updatedAt: string
   hasUnreadAdmin: boolean; hasUnreadCustomer: boolean
+  /** 'chat' when the person asked for live support from the support chat. */
+  source?: 'chat'
 }
 
 interface AppNotification {
@@ -639,7 +641,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     if (!owners.length) return res.status(401).json({ success: false, error: 'Sign in to contact support.' })
     if (!(await limit(kv, 'ticket', caller?.uid ?? owners[0], 10, 3600))) return res.status(429).json({ success: false, error: 'Too many requests. Please try again later.' })
     const identity = owners[0]
-    const { subject, message } = (req.body ?? {}) as { subject: string; message: string }
+    const { subject, message, source } = (req.body ?? {}) as { subject: string; message: string; source?: string }
     if (!subject || !message) return res.status(400).json({ success: false, error: 'subject and message required' })
     const now = new Date().toISOString()
     const ticket: SupportTicket = {
@@ -647,6 +649,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       userEmail: identity, subject: String(subject).slice(0, 200), status: 'open',
       messages: [{ id: genId('msg'), author: 'customer', content: String(message).slice(0, 4000), timestamp: now }],
       createdAt: now, updatedAt: now, hasUnreadAdmin: false, hasUnreadCustomer: true,
+      ...(source === 'chat' ? { source: 'chat' as const } : {}),
     }
     await kv.set(`ticket:${ticket.id}`, ticket)
     await kv.lpush(`tickets:user:${identity}`, ticket.id)
@@ -656,6 +659,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       body: `Your request "${ticket.subject}" has been submitted. We'll get back to you shortly.`,
       ticketId: ticket.id,
     })
+    // Tell the owner a person is waiting. Best effort: it never fails the request.
+    void alertAdmin(`${source === 'chat' ? 'Live support request' : 'Support request'}: ${ticket.subject}`.slice(0, 120), `${ticket.id} from ${identity}\n\n${String(message).slice(0, 1500)}`)
     return res.status(200).json({ success: true, ticket })
   }
 

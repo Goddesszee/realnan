@@ -1,11 +1,13 @@
 import { useState, useMemo } from 'react'
 import { HelpCircle, Search, ChevronDown, ChevronUp } from 'lucide-react'
 import { BackButton } from '../ui/BackButton'
+import { useAppStore } from '../../store/appStore'
 import { FAQS as faqs } from '../../lib/about-faq-content'
 
 const SANS = "var(--nan-font, 'DM Sans', sans-serif)"
 
 export function FAQPage() {
+  const setActiveView = useAppStore(s => s.setActiveView)
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
@@ -57,7 +59,7 @@ export function FAQPage() {
           <HelpCircle size={28} style={{ margin: '0 auto 12px', color: 'var(--nan-text3)' }} />
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No results found</div>
           <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>
-            {`No FAQs match "${search}". Try different words, or open Support from the menu.`}
+            {`No FAQs match "${search}". Try different words, or ask Support.`}
           </div>
         </div>
       ) : (
@@ -92,6 +94,11 @@ export function FAQPage() {
           </div>
         ))
       )}
+
+      <div style={{ textAlign: 'center', padding: '8px 0 16px', fontSize: 13.5, color: 'var(--nan-text2)' }}>
+        Still stuck?{' '}
+        <button onClick={() => setActiveView('support')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 600, fontSize: 13.5, cursor: 'pointer', fontFamily: SANS }}>Ask Support</button>
+      </div>
     </div>
   )
 }
