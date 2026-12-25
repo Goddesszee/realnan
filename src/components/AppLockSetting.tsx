@@ -1,9 +1,11 @@
 /** Settings > Security: how long a person can be away before Nαn asks them to sign in again. */
 import { useEffect, useState } from 'react'
-import { Check, Fingerprint, Lock } from 'lucide-react'
+import { Check, Fingerprint, KeyRound, Lock } from 'lucide-react'
 import { LOCK_OPTIONS, setLockChoice, useLockChoice } from '../lib/app-lock'
 import { deviceUnlockSupported, disableDeviceUnlock, enableDeviceUnlock, hasDeviceKey } from '../lib/device-unlock'
 import { useAppStore } from '../store/appStore'
+import { PinSetup } from './QuickSigninOffer'
+import { hasPinTrust, quickEnabled, removePin } from '../lib/quick-signin'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
@@ -45,6 +47,36 @@ function PhoneUnlockRow() {
   )
 }
 
+/** Turn on opening the app with a 4-digit PIN on this phone, instead of the full sign-in. */
+function PinRow() {
+  const uid = useAppStore(s => s.auth?.uid)
+  const isPasskey = useAppStore(s => !!s.auth?.isPasskeyUser)
+  const [on, setOn] = useState(() => hasPinTrust(uid))
+  const [setting, setSetting] = useState(false)
+  const [busy, setBusy] = useState(false)
+  if (isPasskey || !uid || !quickEnabled()) return null
+
+  const toggle = async () => {
+    if (on) { setBusy(true); await removePin(uid); setOn(false); setBusy(false) } else setSetting(true)
+  }
+  return (
+    <div style={{ padding: '14px 16px', borderTop: '1px solid var(--nan-bdr)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><KeyRound size={18} /></span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Sign in with a PIN</div>
+          <div style={{ fontSize: 12.5, color: 'var(--nan-text3)', marginTop: 1, lineHeight: 1.4 }}>Open Nαn on this phone with 4 digits. Log out removes it.</div>
+        </div>
+        <button onClick={() => void toggle()} disabled={busy || setting} role="switch" aria-checked={on} aria-label="Sign in with a PIN"
+          style={{ width: 46, height: 28, borderRadius: 14, border: 'none', padding: 0, position: 'relative', flexShrink: 0, cursor: busy ? 'default' : 'pointer', background: on ? 'var(--nan-blue)' : 'var(--nan-bdr)' }}>
+          <span style={{ position: 'absolute', top: 3, left: on ? 21 : 3, width: 22, height: 22, borderRadius: 11, background: '#fff', transition: 'left .2s' }} />
+        </button>
+      </div>
+      {setting && <div style={{ marginTop: 14 }}><PinSetup uid={uid} onDone={() => { setSetting(false); setOn(true) }} onCancel={() => setSetting(false)} /></div>}
+    </div>
+  )
+}
+
 export function AppLockSetting() {
   const choice = useLockChoice()
   return (
@@ -72,6 +104,7 @@ export function AppLockSetting() {
         })}
       </div>
       <PhoneUnlockRow />
+      <PinRow />
     </div>
   )
 }

@@ -97,8 +97,11 @@ export function readCookie(req: VercelRequest, name: string): string {
   return ''
 }
 
+/** The Set-Cookie value for the session cookie. */
+export const sessionCookie = (req: VercelRequest, sid: string, maxAge = SESSION_TTL_SEC) =>
+  `${cookieName(req)}=${sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${isHttps(req) ? '; Secure' : ''}`
 export function setSessionCookie(req: VercelRequest, res: VercelResponse, sid: string, maxAge = SESSION_TTL_SEC) {
-  res.setHeader('Set-Cookie', `${cookieName(req)}=${sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${isHttps(req) ? '; Secure' : ''}`)
+  res.setHeader('Set-Cookie', sessionCookie(req, sid, maxAge))
 }
 export const clearSessionCookie = (req: VercelRequest, res: VercelResponse) => setSessionCookie(req, res, '', 0)
 

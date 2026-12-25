@@ -102,7 +102,21 @@ export const deviceRemove = (id: string) => call<{ ok: true }>('dev-remove', { i
 export const lockSessionServer = () => call<{ ok: true }>('lock')
 export const deviceUnlockOptions = () => call<{ options: unknown }>('dev-unlock-options')
 export const deviceUnlock = (response: unknown) => call<{ ok: true }>('dev-unlock', { response })
-export const signOutServer = () => call<{ ok: true }>('logout').catch(() => undefined)
+/** Ends the session. With `forget` (the person pressed Log out) this phone's PIN trust and phone lock key are removed too; a plain lock keeps them. */
+export const signOutServer = (forget?: { deviceKeyId?: string }) =>
+  call<{ ok: true }>('logout', forget ? { forget: true, ...(forget.deviceKeyId ? { deviceKeyId: forget.deviceKeyId } : {}) } : {}).catch(() => undefined)
+
+// ── quick sign-in on a trusted phone ──
+/** Trusts this phone with a PIN (needs a live session). */
+export const trustPhone = (pin: string) => call<{ ok: true }>('trust-create', { pin })
+/** Stops trusting this phone (turns the PIN off). */
+export const untrustPhone = () => call<{ ok: true }>('trust-remove')
+/** Whether this phone is trusted for the signed-in account, and whether the feature is on. */
+export const trustStatus = () => call<{ ok: true; trusted: boolean; quick: boolean }>('trust-status')
+/** Signs in with this phone's PIN. No session is needed. Throws AuthError (code wrong_pin, trust_locked or no_trust). */
+export const quickPinSignIn = (pin: string) => call<{ ok: true; user: AuthUser }>('quick-signin', { pin })
+export const quickDeviceOptions = (credentialId: string) => call<{ options: unknown }>('quick-device-options', { credentialId })
+export const quickDeviceSignIn = (response: unknown) => call<{ ok: true; user: AuthUser }>('quick-device-signin', { response })
 
 /** Asks the wallet to sign the server's one-time message. `sign` is the wallet's own sign function. */
 export async function signWithNonce(

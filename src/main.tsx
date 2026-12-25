@@ -33,6 +33,7 @@ import { Toaster } from 'sonner'
 import { config } from './config'
 import App from './App'
 import { AppLock } from './components/AppLock'
+import { QuickSigninOffer } from './components/QuickSigninOffer'
 import { initTranslator } from './lib/i18n'
 import './index.css'
 
@@ -76,6 +77,7 @@ createRoot(document.getElementById('root')!).render(
         <ConnectKitProvider>
           <App />
           <AppLock />
+          <QuickSigninOffer />
           <Toaster position="top-center" />
         </ConnectKitProvider>
       </QueryClientProvider>

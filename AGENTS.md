@@ -184,3 +184,13 @@ Business and personal are two separate accounts on one NAN wallet (two Proxim cu
 - PDF statements are built by `src/lib/statement-pdf.ts` (layout) from `src/lib/statement-data.ts` (figures). Two layouts: "Personal statement" and "Business statement" (business name, activity strip, counterparty under each line, signature line). The Nαn logo is drawn as vector shapes (`src/lib/brand-logo.ts`, `Pdf.logo` in `src/lib/pdf-lite.ts`) as a faint watermark on every page.
 - Figures: per currency, closing = balance at the END of the period (balance now minus what happened after), opening = closing minus the period's movement. Failed and pending records are left out. An account whose balance is unknown is named under the summary, never invented. The statement ignores the Source filter and the Agent Wallet spend log (a different balance), so its balances add up.
 - "All accounts" now works: the wallet in USDC plus each bank account in its own currency.
+
+## Quick sign-in on a trusted phone (25 Dec 2026)
+- Returning email, Google and wallet users open Nαn again with this phone's own lock or a 4-digit PIN, not the whole sign-in, until they log out. Passkey accounts are unchanged (they open with their passkey).
+- PIN: `api/_quick-signin.ts`. A random token in an HttpOnly cookie (`nan_trust`) plus the PIN (scrypt hash) on the server. Both must match. Five wrong PINs delete the trust. 90 days without use also ends it. Weak PINs (0000, 1234, 4321) are refused. Trust is limited to 5 phones per account.
+- Phone lock: `api/_device-key.ts` (`signinOptions`, `checkSignin`) signs in with no session, for a key the server knows, used within 90 days.
+- Log out (the store's `logout`) removes the PIN trust and the phone lock key on the server and on the phone. Locking (idle) keeps them. "Log out everywhere" removes every trusted phone.
+- Sessions still last 7 days; a quick sign-in starts a new one. When the session has ended and this phone is set up, the app shows "Welcome back" (PIN or phone lock) instead of the login screen (`src/lib/session-restore.ts`, `src/components/AppLock.tsx`).
+- After a normal sign-in, `src/components/QuickSigninOffer.tsx` offers phone lock or a PIN once ("Not now" is respected for 14 days). Settings > Security has a PIN switch.
+- This opens the app only. Payments still need the Nαn payment PIN or the Circle PIN, and a Circle wallet session may still ask for its own sign-in when Circle's session has expired.
+- Switch off: server `AUTH_QUICK_SIGNIN=off`, browser `VITE_QUICK_SIGNIN=off`.

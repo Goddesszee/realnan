@@ -17,7 +17,10 @@ const RP_NAME = 'Nαn'
 const MAX_KEYS = 5
 const CHALLENGE_SEC = 300
 
-interface Cred { uid: string; pub: string; counter: number; created: number; transports?: string[] }
+interface Cred { uid: string; pub: string; counter: number; created: number; transports?: string[]; /** Last time it opened the app. A key not used for 90 days stops opening it. */ lastUsed?: number; /** How the person signed in when they turned it on, so the new session carries the same label. */ method?: string }
+
+/** A phone lock that has not been used for this long no longer signs anyone in (it still unlocks a live session). */
+const SIGNIN_IDLE_MS = 90 * 24 * 60 * 60 * 1000
 
 const b64 = (u: Uint8Array) => Buffer.from(u).toString('base64url')
 const unb64 = (s: string) => new Uint8Array(Buffer.from(s, 'base64url'))
@@ -51,7 +54,7 @@ export async function registerOptions(kv: Kv, req: VercelRequest, user: { uid: s
 }
 
 /** Checks the phone's answer and saves the public key. Returns the key's id, or null when anything does not check out. */
-export async function registerKey(kv: Kv, req: VercelRequest, uid: string, response: RegistrationResponseJSON): Promise<string | null> {
+export async function registerKey(kv: Kv, req: VercelRequest, uid: string, response: RegistrationResponseJSON, method?: string): Promise<string | null> {
   const challenge = (await kv.getdel(chalKey(uid, 'reg'))) as string | null
   if (!challenge) return null
   try {
@@ -62,7 +65,7 @@ export async function registerKey(kv: Kv, req: VercelRequest, uid: string, respo
     if (!v.verified) return null
     const c = v.registrationInfo.credential
     if (await kv.get(credKey(c.id))) return null
-    const rec: Cred = { uid, pub: b64(c.publicKey), counter: c.counter, created: Date.now(), ...(c.transports ? { transports: c.transports } : {}) }
+    const rec: Cred = { uid, pub: b64(c.publicKey), counter: c.counter, created: Date.now(), lastUsed: Date.now(), ...(method ? { method } : {}), ...(c.transports ? { transports: c.transports } : {}) }
     await kv.set(credKey(c.id), rec)
     await kv.sadd(setKey(uid), c.id)
     return c.id
@@ -92,7 +95,7 @@ export async function checkUnlock(kv: Kv, req: VercelRequest, uid: string, respo
       requireUserVerification: true,
     })
     if (!v.verified) return false
-    await kv.set(credKey(response.id), { ...rec, counter: v.authenticationInfo.newCounter })
+    await kv.set(credKey(response.id), { ...rec, counter: v.authenticationInfo.newCounter, lastUsed: Date.now() })
     return true
   } catch { return false }
 }
@@ -110,4 +113,37 @@ export async function removeKey(kv: Kv, uid: string, id: string): Promise<boolea
 export async function removeAllKeys(kv: Kv, uid: string): Promise<void> {
   for (const id of await deviceKeyIds(kv, uid)) await kv.del(credKey(id))
   await kv.del(setKey(uid))
+}
+
+const signinChalKey = (id: string) => `auth:devchal:signin:${id}`
+
+/**
+ * Signing in with the phone's lock when there is NO session (the 7 days ended, or the session was ended). The phone names its key by id;
+ * the server finds the account that owns it and asks that key, and only that key, to sign a fresh one-time challenge.
+ * Null when the key is unknown or has not been used for 90 days.
+ */
+export async function signinOptions(kv: Kv, req: VercelRequest, credentialId: string) {
+  const rec = typeof credentialId === 'string' && /^[A-Za-z0-9_-]{16,512}$/.test(credentialId) ? await kv.get<Cred>(credKey(credentialId)) : null
+  if (!rec || Date.now() - (rec.lastUsed ?? rec.created) > SIGNIN_IDLE_MS) return null
+  const options = await generateAuthenticationOptions({ rpID: rpIdOf(req), allowCredentials: [{ id: credentialId }], userVerification: 'required', timeout: 60_000 })
+  await kv.set(signinChalKey(credentialId), options.challenge, { ex: CHALLENGE_SEC })
+  return options
+}
+
+/** The account (and the sign-in label) the phone proved it owns, or null. The challenge works once. */
+export async function checkSignin(kv: Kv, req: VercelRequest, response: AuthenticationResponseJSON): Promise<{ uid: string; method?: string } | null> {
+  if (typeof response?.id !== 'string') return null
+  const challenge = (await kv.getdel(signinChalKey(response.id))) as string | null
+  const rec = challenge ? await kv.get<Cred>(credKey(response.id)) : null
+  if (!challenge || !rec || Date.now() - (rec.lastUsed ?? rec.created) > SIGNIN_IDLE_MS) return null
+  try {
+    const v = await verifyAuthenticationResponse({
+      response, expectedChallenge: challenge, expectedOrigin: originOf(req), expectedRPID: rpIdOf(req),
+      credential: { id: response.id, publicKey: unb64(rec.pub), counter: rec.counter, ...(rec.transports ? { transports: rec.transports as never } : {}) },
+      requireUserVerification: true,
+    })
+    if (!v.verified) return null
+    await kv.set(credKey(response.id), { ...rec, counter: v.authenticationInfo.newCounter, lastUsed: Date.now() })
+    return { uid: rec.uid, ...(rec.method ? { method: rec.method } : {}) }
+  } catch { return null }
 }

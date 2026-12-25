@@ -13,6 +13,8 @@ import {
   awayLimitMs, awayTooLong, getLockChoice, hasAccount, idleViewLimitMs, isAppLocked, lockNow, markActive, unlockApp, useAppLocked,
 } from '../lib/app-lock'
 import { BrandLockup } from './BrandLockup'
+import { PinInput } from './cards/PinInput'
+import { forgetPinTrust, hasPinTrust, quickEnabled, signInWithPhoneLock, signInWithPin } from '../lib/quick-signin'
 
 const F = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
 const HEARTBEAT_MS = 45_000
@@ -88,10 +90,15 @@ async function unlockWithPasskey(): Promise<void> {
 
 function LockScreen() {
   const auth = useAppStore(s => s.auth)
+  const uid = auth?.uid
   const isPasskey = !!auth?.isPasskeyUser
-  // Email and Google accounts open with this phone's own lock once they have turned it on in Settings.
-  const [phoneKey, setPhoneKey] = useState(() => !isPasskey && hasDeviceKey(auth?.uid))
-  const canUnlock = isPasskey || phoneKey
+  // Email and Google accounts open with this phone's own lock, or with a PIN, once they have turned either on.
+  const [phoneKey, setPhoneKey] = useState(() => !isPasskey && quickEnabled() && hasDeviceKey(uid))
+  const [pinTrust, setPinTrust] = useState(() => !isPasskey && quickEnabled() && hasPinTrust(uid))
+  // With both, the phone lock comes first and the PIN is one tap away.
+  const [pinMode, setPinMode] = useState(() => !isPasskey && !hasDeviceKey(uid) && quickEnabled() && hasPinTrust(uid))
+  const [pin, setPin] = useState('')
+  const canUnlock = isPasskey || phoneKey || pinTrust
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -110,58 +117,89 @@ function LockScreen() {
     st.setActiveView('login')
   }
 
+  const fail = (e: unknown) => {
+    const msg = e instanceof Error ? e.message : ''
+    if (e instanceof AuthError && (e.code === 'trust_locked' || e.code === 'no_trust')) { forgetPinTrust(uid); setPinTrust(false); setPinMode(false); setPin(''); setError(e.code === 'trust_locked' ? 'Too many wrong PINs. Sign in again to keep your account safe.' : 'Your PIN sign-in has ended. Sign in again to turn it on.') }
+    else if (e instanceof AuthError && e.code === 'wrong_pin') { setPin(''); setError(msg) }
+    else if (e instanceof AuthError && e.code === 'no_device_key') { forgetDeviceKey(uid); setPhoneKey(false); setError(pinTrust ? 'Phone unlock is no longer set up. Use your PIN.' : 'Phone unlock is no longer set up. Sign in to turn it on again.'); if (pinTrust) setPinMode(true) }
+    else if (e instanceof AuthError && (e.status === 401 && e.code !== 'unlock_failed')) { setPhoneKey(false); setError('Your session has ended. Sign in again.') }
+    else setError(/cancel|notallowed|not allowed|abort|timed out/i.test(msg) ? 'The unlock was cancelled. Try again.' : (msg || 'Could not unlock. Please try again.').slice(0, 200))
+  }
+
   const unlock = async () => {
     setBusy(true); setError('')
     try {
       if (isPasskey) await unlockWithPasskey()
-      else { await unlockWithDevice(); await restoreSession() }
+      else {
+        try { await unlockWithDevice() } catch (e) {
+          // The session itself is gone (its days ran out): the phone's lock signs in on its own, no session needed.
+          if (e instanceof AuthError && e.status === 401 && e.code !== 'unlock_failed' && uid) await signInWithPhoneLock(uid)
+          else throw e
+        }
+        await restoreSession()
+      }
       opened()
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : ''
-      if (e instanceof AuthError && e.code === 'no_device_key') { forgetDeviceKey(auth?.uid); setPhoneKey(false); setError('Phone unlock is no longer set up. Sign in to turn it on again.') }
-      else if (e instanceof AuthError && (e.status === 401 && e.code !== 'unlock_failed')) { setPhoneKey(false); setError('Your session has ended. Sign in again.') }
-      else setError(/cancel|notallowed|not allowed|abort|timed out/i.test(msg) ? 'The unlock was cancelled. Try again.' : (msg || 'Could not unlock. Please try again.').slice(0, 200))
-    }
+    } catch (e) { fail(e) }
     setBusy(false)
   }
 
+  const submitPin = async (value: string) => {
+    if (busy || value.length < 4) return
+    setBusy(true); setError('')
+    try { await signInWithPin(value); await restoreSession(); opened() } catch (e) { fail(e) }
+    setBusy(false)
+  }
+  const onPin = (v: string) => { setPin(v); if (v.length === 4) void submitPin(v) }
+
+  const sub = isPasskey ? 'Use your passkey or fingerprint to open Nαn.'
+    : pinMode ? 'Enter your PIN to open Nαn.'
+    : phoneKey ? 'Use your fingerprint, face or phone lock to open Nαn.'
+    : 'For your safety, sign in again to open Nαn.'
+  const link: React.CSSProperties = { marginTop: 12, background: 'none', border: 'none', padding: 8, color: 'var(--nan-blue, #1259F5)', fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }
+
   return (
     <div role="dialog" aria-modal="true" aria-label="Welcome back"
-      style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'var(--nan-bg, #F4F6FA)', color: 'var(--nan-text, #1A1A2E)', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 24px max(24px, env(safe-area-inset-bottom))', textAlign: 'center' }}>
+      style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'var(--nan-bg, #F4F6FA)', color: 'var(--nan-text, #1A1A2E)', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 24px calc(24px + env(safe-area-inset-bottom))', textAlign: 'center', overflowY: 'auto' }}>
       <div style={{ marginBottom: 24 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={34} /></div>
       <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em' }}>Welcome back</h1>
-      <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--nan-text2, #5B6475)', maxWidth: 300, lineHeight: 1.5 }}>
-        {isPasskey ? 'Use your passkey or fingerprint to open Nαn.' : phoneKey ? 'Use your fingerprint, face or phone lock to open Nαn.' : 'For your safety, sign in again to open Nαn.'}
-      </p>
+      <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--nan-text2, #5B6475)', maxWidth: 300, lineHeight: 1.5 }}>{sub}</p>
 
-      {canUnlock ? (
+      {pinMode ? (
+        <div style={{ width: '100%', maxWidth: 300, marginTop: 28 }}>
+          <PinInput value={pin} onChange={onPin} label="PIN" autoFocus exact />
+          {busy && <Loader2 size={22} color="var(--nan-blue, #1259F5)" style={{ animation: 'nan-spin 1s linear infinite', marginTop: 6 }} />}
+        </div>
+      ) : canUnlock ? (
         <button onClick={() => void unlock()} disabled={busy} aria-label={isPasskey ? 'Unlock with passkey' : 'Unlock with phone lock'}
-          style={{ marginTop: 28, width: 96, height: 96, borderRadius: '50%', border: '1px solid var(--nan-bdr, #D9DEE8)', background: 'var(--nan-surface, #fff)', boxShadow: '0 8px 28px rgba(18,89,245,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: busy ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+          style={{ marginTop: 28, width: 96, height: 96, borderRadius: '50%', border: '1px solid var(--nan-bdr, #D9DEE8)', background: 'var(--nan-surface, #fff)', boxShadow: '0 8px 28px rgba(18,89,245,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: busy ? 'default' : 'pointer' }}>
           {busy ? <Loader2 size={40} color="var(--nan-blue, #1259F5)" style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={48} strokeWidth={1.6} color="var(--nan-blue, #1259F5)" />}
         </button>
       ) : null}
 
       {error && <div role="alert" style={{ marginTop: 18, maxWidth: 320, fontSize: 13.5, color: '#EF4444', lineHeight: 1.45 }}>{error}</div>}
 
-      <div style={{ width: '100%', maxWidth: 340, marginTop: canUnlock ? 28 : 28 }}>
-        {canUnlock ? (
+      <div style={{ width: '100%', maxWidth: 340, marginTop: 28 }}>
+        {canUnlock && !pinMode ? (
           <button onClick={() => void unlock()} disabled={busy}
             style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: '#1259F5', color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1 }}>
             {busy ? 'Checking…' : isPasskey ? 'Unlock with passkey' : 'Unlock'}
           </button>
-        ) : (
+        ) : !canUnlock ? (
           <button onClick={signInAgain}
             style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: '#1259F5', color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, cursor: 'pointer' }}>
             Sign in
           </button>
+        ) : null}
+        {phoneKey && pinTrust && (
+          <button onClick={() => { setPinMode(m => !m); setPin(''); setError('') }} style={link}>{pinMode ? 'Use phone lock instead' : 'Use my PIN instead'}</button>
         )}
         {canUnlock && (
-          <button onClick={signInAgain} style={{ marginTop: 16, background: 'none', border: 'none', padding: 8, color: 'var(--nan-text2, #5B6475)', fontFamily: F, fontSize: 14, cursor: 'pointer' }}>
+          <button onClick={signInAgain} style={{ marginTop: 8, background: 'none', border: 'none', padding: 8, color: 'var(--nan-text2, #5B6475)', fontFamily: F, fontSize: 14, cursor: 'pointer' }}>
             Use email, Google or another account instead
           </button>
         )}
-        {!canUnlock && (
-          <p style={{ margin: '16px 0 0', fontSize: 12.5, color: 'var(--nan-text3, #8A92A3)', lineHeight: 1.5 }}>Turn on phone unlock in Settings.</p>
+        {!canUnlock && quickEnabled() && (
+          <p style={{ margin: '16px 0 0', fontSize: 12.5, color: 'var(--nan-text3, #8A92A3)', lineHeight: 1.5 }}>After you sign in, you can turn on a PIN or phone unlock in Settings.</p>
         )}
       </div>
     </div>

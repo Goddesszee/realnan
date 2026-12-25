@@ -5,6 +5,7 @@
 import { useAppStore, type PaywellAuth } from '../store/appStore'
 import { circleSignIn, getSession, type AuthUser } from './auth-client'
 import { applyServerLock, lockNow } from './app-lock'
+import { canQuickSignIn } from './quick-signin'
 
 type Restored = 'signed-in' | 'needs-wallet' | 'signed-out' | 'unknown'
 
@@ -53,6 +54,9 @@ export async function restoreSession(): Promise<Restored> {
   // The server holds this session locked (the person has phone unlock): show the lock screen, do not sign them out.
   if (s.locked && store.auth?.uid) { lockNow({ serverAlready: true }); return 'unknown' }
   if (!s.authenticated || !s.user) {
+    // This phone can open the app again with its PIN or its own lock: keep the person's data and show "Welcome back", not the full sign-in.
+    // Logging out is the only thing that removes this (it forgets the PIN and the phone lock).
+    if (store.auth?.uid && !store.auth.isPasskeyUser && canQuickSignIn(store.auth.uid)) { lockNow({ serverAlready: true }); return 'unknown' }
     if (store.auth) store.setAuth(null)
     return 'signed-out'
   }

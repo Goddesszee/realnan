@@ -19,10 +19,11 @@ import { verifyOwnership } from './_proxim-device.js'
 import {
   ADDR_RE, EMAIL_RE, LOCK_CHOICES, loadLockChoice, saveLockChoice, setSessionLocked, touchSession, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropBizCircleCreds, dropCircleCreds, getSession, getUser,
   isKnownWallet, issueNonce, legacySigninAllowed, linkWallet, loadBizCircleCreds, loadCircleCreds, noStore, normEmail, publicUser, rateLimit, saveBizCircleCreds, saveCircleCreds, sameOrigin,
-  sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, verifyGoogleIdToken, type UserRec,
+  sessionCookie, sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, verifyGoogleIdToken, type UserRec,
 } from './_auth-core.js'
 import * as realDeviceKeys from './_device-key.js'
 import { codeEmail } from './_emails.js'
+import { createTrust, forgetAllPhones, forgetThisPhone, phoneIsTrusted, quickOn, signInWithPin, startFreshSession, trustCookie } from './_quick-signin.js'
 
 const PURPOSES = new Set(['google', 'passkey', 'wallet', 'link'])
 
@@ -283,6 +284,28 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       return startSession(kv, req, res, user, 'circle', { wallet: { address: w.address, id: w.id } })
     }
 
+    // ── quick sign-in: a trusted phone opens the app again with its PIN or its own lock, with no session needed ──
+    if (action === 'quick-signin' || action === 'quick-device-options' || action === 'quick-device-signin') {
+      if (!quickOn()) return fail(res, 404, 'Quick sign-in is switched off.', 'quick_off')
+      if (!(await rateLimit(kv, 'quick', ip, 60, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      if (action === 'quick-signin') {
+        const r = await signInWithPin(kv, req, res, String(body.pin ?? ''))
+        if (!r.ok) return res.status(r.status).json({ error: r.error, code: r.code, ...(r.left !== undefined ? { left: r.left } : {}) })
+        return res.status(200).json({ ok: true, user: publicUser(r.user) })
+      }
+      if (action === 'quick-device-options') {
+        const options = await deviceKeys.signinOptions(kv, req, String(body.credentialId ?? ''))
+        if (!options) return fail(res, 401, 'Please sign in again.', 'no_device_key')
+        return res.status(200).json({ options })
+      }
+      const who = await deviceKeys.checkSignin(kv, req, body.response as never)
+      if (!who) return fail(res, 401, 'Your phone could not be verified. Please try again.', 'unlock_failed')
+      const user = await getUser(kv, who.uid)
+      if (!user) return fail(res, 401, 'Please sign in again.', 'no_device_key')
+      await startFreshSession(kv, req, res, user.uid, who.method ?? (user.methods.includes('circle') ? 'circle' : 'google'))
+      return res.status(200).json({ ok: true, user: publicUser(user) })
+    }
+
     // ── cookie required from here ──
     const s = await getSession(kv, req, { allowLocked: true })
     if (!s) return fail(res, 401, 'Please sign in.', 'no_session')
@@ -367,7 +390,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
     }
     if (action === 'dev-register') {
       if (!(await rateLimit(kv, 'devreg', s.uid, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
-      const id = await deviceKeys.registerKey(kv, req, s.uid, body.response as never)
+      const id = await deviceKeys.registerKey(kv, req, s.uid, body.response as never, s.method)
       if (!id) return fail(res, 400, 'Your phone could not be verified. Please try again.')
       return res.status(200).json({ ok: true, id })
     }
@@ -408,10 +431,33 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true, lock: choice })
     }
 
+    // ── trust this phone: the person picks a PIN, and next time the PIN opens the app ──
+    if (action === 'trust-create') {
+      if (!quickOn()) return fail(res, 404, 'Quick sign-in is switched off.', 'quick_off')
+      if (!(await rateLimit(kv, 'trustnew', s.uid, 10, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const r = await createTrust(kv, req, s.uid, s.method, String(body.pin ?? ''))
+      if (!r.ok) return fail(res, r.status, r.error, r.code)
+      res.setHeader('Set-Cookie', r.cookie)
+      return res.status(200).json({ ok: true })
+    }
+    if (action === 'trust-remove') {
+      res.setHeader('Set-Cookie', await forgetThisPhone(kv, req))
+      return res.status(200).json({ ok: true })
+    }
+    if (action === 'trust-status') {
+      return res.status(200).json({ ok: true, trusted: quickOn() && (await phoneIsTrusted(kv, req, s.uid)), quick: quickOn() })
+    }
+
     if (action === 'logout') {
       // Signing out ends this browser's session only. The sealed Circle session stays (it expires by itself), so signing back in with
       // Google or a passkey does not ask for Circle's own Google step a second time. Every payment still needs the person's PIN.
       await destroySession(kv, req, res)
+      // A real log out (the person pressed Log out, not "lock") also forgets this phone: its PIN trust and its phone lock key.
+      if (body.forget === true) {
+        if (typeof body.deviceKeyId === 'string' && body.deviceKeyId) await deviceKeys.removeKey(kv, s.uid, body.deviceKeyId)
+        const clearTrust = await forgetThisPhone(kv, req)
+        res.setHeader('Set-Cookie', [sessionCookie(req, '', 0), clearTrust])
+      }
       return res.status(200).json({ ok: true })
     }
 
@@ -420,9 +466,11 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       for (const h of hashes) await kv.del(`auth:sess:${h}`)
       await kv.del(`auth:sessions:${s.uid}`)
       await deviceKeys.removeAllKeys(kv, s.uid)
+      await forgetAllPhones(kv, s.uid)
       await dropCircleCreds(kv, s.uid)
       await dropBizCircleCreds(kv, s.uid)
       await destroySession(kv, req, res)
+      res.setHeader('Set-Cookie', [sessionCookie(req, '', 0), trustCookie(req, '', 0)])
       return res.status(200).json({ ok: true })
     }
 

@@ -3,6 +3,8 @@ import { create } from 'zustand'
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
 import type { A2APaymentRecord, A2ATask } from '../lib/agent-network'
 import { fetchCircleSession, signOutServer } from '../lib/auth-client'
+import { deviceKeyId } from '../lib/device-unlock'
+import { forgetThisPhone } from '../lib/quick-signin'
 import { clearAllDrafts } from '../lib/kyc-draft'
 
 // Older versions kept the Circle session key here. Remove any copy an earlier visit left behind.
@@ -539,7 +541,10 @@ export const useAppStore = create<AppState>()(
         })
       },
       logout: () => {
-        void signOutServer()
+        // A real log out: the server forgets this phone's PIN trust and phone lock too, and so does this phone.
+        const uid = get().auth?.uid
+        void signOutServer({ deviceKeyId: deviceKeyId(uid) })
+        forgetThisPhone(uid)
         try { sessionStorage.removeItem('circle_ek'); localStorage.removeItem('nan_last_view') } catch { /* ignore */ }
         clearAllDrafts()
         set({ auth: null, ...USER_DEFAULTS })
