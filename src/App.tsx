@@ -28,6 +28,7 @@ import { NamePage } from './components/pages/NamePage'
 import { TermsPage, PrivacyPage, PublicLegalPage } from './components/pages/LegalPage'
 import { MainnetSetupPage } from './components/pages/MainnetSetupPage'
 import { WelcomeBalloon } from './components/WelcomeBalloon'
+import { SeasonGreeting } from './components/SeasonGreeting'
 import { useActivityStream } from './hooks/useActivityStream'
 import { usePresence } from './hooks/usePresence'
 
@@ -362,6 +363,7 @@ export default function App() {
   return (
     <>
     <WelcomeBalloon />
+    <SeasonGreeting />
     <AppShell>
       <ErrorBoundary key={activeView}>
       <Suspense fallback={<PageLoading />}>
