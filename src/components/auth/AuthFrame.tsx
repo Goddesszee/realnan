@@ -58,7 +58,7 @@ export const inputStyle: React.CSSProperties = {
 /** Centered heading for the card: the title, then one line of help. */
 export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNode; children: React.ReactNode; sub?: string }) {
   return (
-    <div style={{ marginBottom: 18, textAlign: 'center' }}>
+    <div style={{ marginBottom: 12, textAlign: 'center' }}>
       <h1 style={{ fontSize: 'clamp(22px,6.4vw,26px)', fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
         {children}{accent && <span style={{ color: BLUE }}>{accent}</span>}
       </h1>
@@ -67,31 +67,30 @@ export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNod
   )
 }
 
-/** Every sign-in screen: a soft page, the language chip at the top, and the Nαn watermark above one rounded card holding the sign-in details. */
+/** Every sign-in screen: a white page with the Nαn watermark and one rounded card, centred together so they fit on one screen. */
 export function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
     <div style={{
       ...LIGHT_VARS,
-      minHeight: '100dvh', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center',
+      position: 'relative', height: '100dvh', overflowY: 'auto', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center',
       background: '#FFFFFF', colorScheme: 'light',
-      padding: 'max(env(safe-area-inset-top,0px),16px) 20px max(env(safe-area-inset-bottom,0px),20px)', boxSizing: 'border-box',
+      padding: 'max(env(safe-area-inset-top,0px),12px) 20px max(env(safe-area-inset-bottom,0px),12px)', boxSizing: 'border-box',
     }}>
       <div style={{ width: '100%', maxWidth: 380, display: 'flex', justifyContent: 'flex-end' }}>
         <button onClick={openLanguagePicker} aria-label="Language" className="notranslate" translate="no"
-          style={{ height: 34, padding: '0 12px', borderRadius: 999, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+          style={{ height: 30, padding: '0 10px', borderRadius: 999, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
           🌐 {currentLanguageLabel()}
         </button>
       </div>
-      <div style={{ width: '100%', maxWidth: 380, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '8px 0 20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 28 }}><BrandLockup color={BLUE} size={52} /></div>
+      <div style={{ width: '100%', maxWidth: 380, margin: 'auto 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+        <BrandLockup color={BLUE} size={30} />
         <div style={{
-          background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 22, padding: '18px 18px 16px',
-          boxShadow: '0 24px 60px rgba(18,89,245,0.12), 0 2px 8px rgba(9,11,16,0.05)',
+          width: '100%', boxSizing: 'border-box', background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 20, padding: '14px 16px',
+          boxShadow: '0 12px 32px rgba(18,89,245,0.10), 0 1px 4px rgba(9,11,16,0.05)',
         }}>
           {children}
         </div>
       </div>
-      <p style={{ fontSize: 11, color: TEXT3, margin: 0, textAlign: 'center' }}>Arc · Circle USDC</p>
     </div>
   )
 }
