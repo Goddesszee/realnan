@@ -440,7 +440,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
       const p = r.data
       const sandbox = p.sandbox === true || proximEnvironment() === 'test'
       const fundAmount = Number(p.fundingAmountUsdc)
-      const bad = (why: string) => { console.warn(`[proxim-offramp] refused order ${String(p.orderId)}: ${why}`); return fail(res, 502, 'The payout could not be created safely. Nothing was sent. Please try again.') }
+      const bad = (why: string) => { console.warn(`[proxim-offramp] refused order ${String(p.orderId)}: ${why}`); return fail(res, 502, `The payout could not be created safely. Nothing was sent. Please try again. (${why})`, { code: 'order_refused' }) }
       if (!p.orderId || !ORDER_ID.test(p.orderId)) return bad('missing order id')
       if (p.mode !== 'awaiting_funding') return bad(`unexpected mode ${String(p.mode)}`)
       if (String(p.fundingChain ?? '').toUpperCase() !== 'ARC') return bad(`funding chain ${String(p.fundingChain)}`)
