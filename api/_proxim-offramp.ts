@@ -464,7 +464,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
       }
       await saveOrder(order)
       // For the admin Fees tab: Nαn's markup on this payout (an estimate: Proxim settles it). Test orders do not count.
-      if (!sandbox && Number(order.naira) > 0 && orderRate > 0) await recordFee(kv as unknown as Parameters<typeof recordFee>[0], 'naira_markup', Math.round((nairaFee(Number(order.naira)) / orderRate) * 1e6), order.id)
+      if (!sandbox && Number(order.naira) > 0 && orderRate > 0) await recordFee(kv as unknown as Parameters<typeof recordFee>[0], 'naira_markup', Math.round((nairaFee(Number(order.naira)) / orderRate) * 1e6), order.id, nairaFee(Number(order.naira)))
       if (kv) {
         await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
         await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)

@@ -12,6 +12,7 @@
  *   (Vercel cannot interpolate :id into query strings, so vercel.json passes
  *   the real id as a separate ?_id= param and uses a simplified route name.)
  */
+import { proximRequest } from './_proxim.js'
 import { readFeeLog, readFeeTotals } from './_fee-ledger.js'
 import { INTL_FEE_BPS, NAIRA_FEE_BPS, NAIRA_FEE_CAP_NGN } from './_nan-fees.js'
 import { cardFeeBps } from './_card-fee.js'
@@ -338,6 +339,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       success: true,
       totals: await readFeeTotals(kv as unknown as Parameters<typeof readFeeTotals>[0]),
       log: await readFeeLog(kv as unknown as Parameters<typeof readFeeLog>[0]),
+      ngnPerUsd: await (async () => { try { const r = await proximRequest<{ offRampRate?: number; ngnPerUsdc?: number }>('/offramp/rates'); const n = Number(r.data.offRampRate ?? r.data.ngnPerUsdc); return Number.isFinite(n) && n > 0 ? n : null } catch { return null } })(),
       markupRefusedToday: refused,
       schedule: [
         { id: 'naira_deposit', group: 'Fiat', label: 'Naira deposit (bank transfer to USDC)', rate: `${pct(NAIRA_FEE_BPS)}, at most ₦${NAIRA_FEE_CAP_NGN.toLocaleString('en')}`, how: 'Markup on the Proxim order. Proxim settles it into the developer account.' },

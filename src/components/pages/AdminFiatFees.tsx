@@ -6,11 +6,14 @@ import { useEffect, useState } from 'react'
 import { adminFetch } from '../../lib/admin-api'
 
 interface Totals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }
-interface FeeEvent { at: number; kind: string; micro: number; ref?: string }
+interface FeeEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number }
 interface Row { id: string; group: string; label: string; rate: string; how: string }
-interface Data { totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
+interface Data { ngnPerUsd?: number | null; totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
 type Range = 'today' | 'd7' | 'd30' | 'd90' | 'd365'
 const RANGES: Array<[Range, string]> = [['today', 'Today'], ['d7', '7 days'], ['d30', '30 days'], ['d90', '90 days'], ['d365', '1 year']]
+
+/** Naira: whole naira for bigger amounts, two decimals for small ones. */
+const ngnText = (n: number) => `₦${n >= 100 ? Math.round(n).toLocaleString('en') : n.toFixed(2)}`
 
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
@@ -29,7 +32,7 @@ const COLLECTED: Array<{ kind: string; label: string; note: string }> = [
 export function AdminFiatFees() {
   const [d, setD] = useState<Data | null>(null)
   const [err, setErr] = useState('')
-  const [range, setRange] = useState<Range>('d30')
+  const [range, setRange] = useState<Range>('today')
   const [showAll, setShowAll] = useState(false)
   useEffect(() => {
     adminFetch('/api/admin/fees').then(r => r.json()).then((j: Data & { success?: boolean; error?: string }) => {
@@ -40,6 +43,9 @@ export function AdminFiatFees() {
   const sum = (k: keyof Totals) => COLLECTED.reduce((a, c) => a + (d?.totals?.[c.kind]?.[k] ?? 0), 0)
   const label = (kind: string) => COLLECTED.find(c => c.kind === kind)?.label ?? kind
   const events = d?.log ?? []
+  const rate = d?.ngnPerUsd ?? 0
+  /** A fee in dollars and in naira (at today's rate, or the exact naira when the fee was charged in naira). */
+  const both = (dollars: number, ngn?: number) => { const n = ngn ?? (rate > 0 ? dollars * rate : 0); return { usd: usd(dollars), ngn: n > 0 ? ngnText(n) : '' } }
   const groups = d ? [...new Set(d.schedule.map(r => r.group))] : []
 
   return (
@@ -60,6 +66,7 @@ export function AdminFiatFees() {
           <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px', marginBottom: 12 }}>
             <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Total earned · {RANGES.find(r => r[0] === range)?.[1]}</div>
             <div style={{ fontSize: 26, fontWeight: 600, color: 'var(--nan-blue)', letterSpacing: '-0.03em' }}>{usd(sum(range))}</div>
+            {rate > 0 && <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>{ngnText(sum(range) * rate)} <span style={{ fontSize: 11, color: 'var(--nan-text2)', fontWeight: 500 }}>at ₦{Math.round(rate).toLocaleString('en')} per $1</span></div>}
           </div>
 
           <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
@@ -71,7 +78,10 @@ export function AdminFiatFees() {
                     <div style={{ fontWeight: 600 }}>{c.label}</div>
                     <div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>{c.note} · {t?.count30 ?? 0} in 30 days · {t?.count365 ?? 0} in 1 year</div>
                   </div>
-                  <div style={{ fontWeight: 600, flexShrink: 0 }}>{usd(t?.[range] ?? 0)}</div>
+                  <div style={{ flexShrink: 0, textAlign: 'right' }}>
+                    <div style={{ fontWeight: 600 }}>{both(t?.[range] ?? 0).usd}</div>
+                    {both(t?.[range] ?? 0).ngn && <div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>{both(t?.[range] ?? 0).ngn}</div>}
+                  </div>
                 </div>
               )
             })}
@@ -86,7 +96,10 @@ export function AdminFiatFees() {
                   <div style={{ fontWeight: 600 }}>{label(e.kind)}</div>
                   <div style={{ color: 'var(--nan-text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{new Date(e.at).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}{e.ref ? ` · ${e.ref.slice(0, 18)}` : ''}</div>
                 </div>
-                <div style={{ fontWeight: 600, flexShrink: 0, color: e.micro < 0 ? '#ef4444' : undefined }}>{e.micro < 0 ? '-' : ''}{usd(Math.abs(e.micro) / 1e6)}</div>
+                <div style={{ flexShrink: 0, textAlign: 'right', color: e.micro < 0 ? '#ef4444' : undefined }}>
+                  <div style={{ fontWeight: 600 }}>{e.micro < 0 ? '-' : ''}{both(Math.abs(e.micro) / 1e6, e.ngn).usd}</div>
+                  {both(Math.abs(e.micro) / 1e6, e.ngn).ngn && <div style={{ fontSize: 11, opacity: 0.75 }}>{both(Math.abs(e.micro) / 1e6, e.ngn).ngn}</div>}
+                </div>
               </div>
             ))}
             {events.length > 8 && <button onClick={() => setShowAll(v => !v)} style={{ width: '100%', padding: '11px', background: 'none', border: 'none', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{showAll ? 'Show fewer' : `Show all ${events.length}`}</button>}

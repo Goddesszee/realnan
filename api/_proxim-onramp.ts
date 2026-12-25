@@ -141,7 +141,7 @@ export async function createAccountOnramp(a: { address: string; userId: number |
     }
     await kv.set(`proxim:onramp:${order.id}`, JSON.stringify(order), { ex: ORDER_TTL })
     // For the admin Fees tab: Nαn's markup on this deposit (an estimate: Proxim settles it). Test orders do not count.
-    if (proximEnvironment() !== 'test' && order.amountNgn > 0 && order.estimatedUsdc > 0) await recordFee(kv as unknown as Parameters<typeof recordFee>[0], 'naira_markup', Math.round((nairaFee(order.amountNgn) / order.amountNgn) * order.estimatedUsdc * 1e6), order.id)
+    if (proximEnvironment() !== 'test' && order.amountNgn > 0 && order.estimatedUsdc > 0) await recordFee(kv as unknown as Parameters<typeof recordFee>[0], 'naira_markup', Math.round((nairaFee(order.amountNgn) / order.amountNgn) * order.estimatedUsdc * 1e6), order.id, nairaFee(order.amountNgn))
     return { ok: true, order: publicOrder(order) }
   } catch (e) { return onrampFail(e) }
 }

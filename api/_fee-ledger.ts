@@ -15,25 +15,26 @@ interface LedgerKv {
 }
 const LOG_KEY = 'nan:feeled:log'
 
-const day = (d = new Date()) => d.toISOString().slice(0, 10)
+/** Days are Nigerian days (UTC+1, no daylight saving), so "today" matches the clock of the people paying the fees. */
+const day = (d = new Date()) => new Date(d.getTime() + 3_600_000).toISOString().slice(0, 10)
 const key = (kind: FeeKind, d: string, f: 'micro' | 'n') => `nan:feeled:${kind}:${d}:${f}`
 
 /** Adds (or, when negative, takes off) a fee, in millionths of a dollar. `ref` is the payout or payment it came from, kept in the recent list. */
-export async function recordFee(kv: LedgerKv | null | undefined, kind: FeeKind, micro: number, ref?: string): Promise<void> {
+export async function recordFee(kv: LedgerKv | null | undefined, kind: FeeKind, micro: number, ref?: string, ngn?: number): Promise<void> {
   if (!kv || !Number.isFinite(micro) || micro === 0) return
   try {
     const d = day()
     await kv.incrby(key(kind, d, 'micro'), Math.round(micro))
     await kv.incrby(key(kind, d, 'n'), micro > 0 ? 1 : -1)
     if (kv.lpush) {
-      await kv.lpush(LOG_KEY, JSON.stringify({ at: Date.now(), kind, micro: Math.round(micro), ref: ref ? String(ref).slice(0, 80) : undefined }))
+      await kv.lpush(LOG_KEY, JSON.stringify({ at: Date.now(), kind, micro: Math.round(micro), ref: ref ? String(ref).slice(0, 80) : undefined, ...(ngn ? { ngn: Math.round(ngn * 100) / 100 } : {}) }))
       await kv.ltrim?.(LOG_KEY, 0, 499)
     }
   } catch { /* the tally is for reporting only */ }
 }
 
 export interface FeeTotals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }
-export interface FeeEvent { at: number; kind: FeeKind; micro: number; ref?: string }
+export interface FeeEvent { at: number; kind: FeeKind; micro: number; ref?: string; /** The fee in naira when it was charged in naira (exact). */ ngn?: number }
 
 /** The latest fees taken, newest first (up to 200). */
 export async function readFeeLog(kv: LedgerKv): Promise<FeeEvent[]> {
