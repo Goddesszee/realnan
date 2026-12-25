@@ -1413,7 +1413,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (c.owner !== true) {
             const feeMicro = intlFeeMicro(quoteAmountUsd(await post<Record<string, unknown>>('/global/payouts/quote', { userId: gid, ...p })))
             if (!(feeMicro > 0)) return fail(res, 502, 'nan_fee_unavailable', FEE_UNAVAILABLE_MESSAGE)
-            await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post(`/transfers`, body, key), { gid, attempt, feeMicro, pin: gate.send || undefined })
+            await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post(`/transfers`, body, key), { gid, attempt, feeMicro, pin: gate.send || undefined, kind: 'intl' })
             feeTaken = true
           }
           try { r = await post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', payBody, payKey) } catch (e) {

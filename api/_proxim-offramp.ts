@@ -10,12 +10,13 @@
  *   GET  ?action=order&id=&address=   one order, re-read from Proxim while it is still open
  *   GET  ?action=orders&address=      this wallet's recent orders
  */
+import { recordFee } from './_fee-ledger.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { getCaller, owns } from './_caller.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 import { readFiatPockets } from './_proxim-balance.js'
-import { FEE_UNAVAILABLE_MESSAGE, nairaMarkupBps, withMarkup } from './_nan-fees.js'
+import { FEE_UNAVAILABLE_MESSAGE, nairaFee, nairaMarkupBps, withMarkup } from './_nan-fees.js'
 import { chargeFeeFirst, creditFeeBack, nairaFeeMicro, type FeeFirstKv } from './_nan-fee-first.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
@@ -462,6 +463,8 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
         paymentReference: null, sandbox, createdAt: now, updatedAt: now,
       }
       await saveOrder(order)
+      // For the admin Fees tab: Nαn's markup on this payout (an estimate: Proxim settles it). Test orders do not count.
+      if (!sandbox && Number(order.naira) > 0 && orderRate > 0) await recordFee(kv as unknown as Parameters<typeof recordFee>[0], 'naira_markup', Math.round((nairaFee(Number(order.naira)) / orderRate) * 1e6))
       if (kv) {
         await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
         await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)
@@ -572,7 +575,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
       const feeMicro = nairaFeeMicro(estNgn, rate)
       if (!(feeMicro > 0)) return bad(502, FEE_UNAVAILABLE_MESSAGE, 'nan_fee_unavailable')
       if (!kv) return bad(503, 'Sending to a bank is temporarily unavailable. Please try again later.', 'storage_not_configured')
-      await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: a.userId, attempt: a.attempt, feeMicro, pin: a.pin || undefined })
+      await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: a.userId, attempt: a.attempt, feeMicro, pin: a.pin || undefined, kind: 'naira_first' })
       feeTaken = true
     }
     const r = await proximRequest<{ orderId?: string; mode?: string; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
@@ -744,7 +747,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
       if (!(feeMicro > 0)) { if (kv) await kv.del(`proxim:vaw:attempt:${a.attempt}`).catch(() => undefined); return bad(502, FEE_UNAVAILABLE_MESSAGE, 'nan_fee_unavailable') }
       if (!kv) return bad(503, 'Paying from your naira account is temporarily unavailable. Please try again later.', 'storage_not_configured')
       try {
-        await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: a.userId, attempt: a.attempt, feeMicro, pin: a.pin || undefined })
+        await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: a.userId, attempt: a.attempt, feeMicro, pin: a.pin || undefined, kind: 'naira_first' })
         feeTaken = true; useMarkup = false
       } catch (e) {
         if (!(e instanceof ProximError && e.status >= 400 && e.status < 500 && /insufficient|balance/i.test(`${e.code} ${e.message}`))) throw e

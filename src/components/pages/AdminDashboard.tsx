@@ -7,6 +7,7 @@ import { AdminEscrowPanel } from './AdminEscrowPanel'
 import { AdminKycPanel } from './AdminKycPanel'
 import { AdminProxim } from './AdminProxim'
 import { FEE_WALLET } from '../../lib/fees'
+import { AdminFiatFees } from './AdminFiatFees'
 import { Zap, ArrowUpRight, ArrowDownLeft, RefreshCw, Shield, Globe, Cpu, CheckCircle, XCircle, ArrowLeft, Send, Save, ChevronRight, ChevronLeft } from 'lucide-react'
 
 // ── Admin Password Gate ────────────────────────────────────────────────────────
@@ -967,6 +968,8 @@ function AdminFeesPanel() {
     <div>
       <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Fees & Revenue</div>
       <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>Platform fees collected via Circle App Kit + Nαn Name registrations</div>
+
+      <AdminFiatFees />
 
       {/* Estimated totals */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 24 }}>

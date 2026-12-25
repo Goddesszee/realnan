@@ -16,6 +16,7 @@
  * What it cannot do: a person who closes the page before the deposit is reported, or who buys into a different wallet or account,
  * is not caught. A purchase that goes straight to a merchant (an invoice) never reaches the buyer's wallet and carries no fee here.
  */
+import { recordFee } from './_fee-ledger.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { NAN_FEE_WALLET, cleanAddress } from '../src/lib/nan-wallet.js'
 import { getRedis } from './_redis.js'
@@ -108,6 +109,7 @@ export async function claimPayment(kv: OnrampFeeKv, uid: string, address: string
   const won = await kv.set(paidKey(txHash), { uid, address: lower(address), micro: paid, at: Date.now() }, { nx: true })
   if (!won) return { ok: true, paidMicro: 0, dueMicro: await dueMicro(kv, uid) }
   const left = await kv.decrby(debtKey(uid), paid)
+  await recordFee(kv, 'buy', paid)
   return { ok: true, paidMicro: paid, dueMicro: left }
 }
 

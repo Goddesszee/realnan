@@ -9,6 +9,7 @@
  * One attempt id is one fee: a retry of the same attempt never pays twice, and a retry after a dropped answer finishes the same transfer.
  * Amounts are whole micro-USDC (1e-6) integers.
  */
+import { recordFee, type FeeKind } from './_fee-ledger.js'
 import { INTL_FEE_BPS, nairaFee } from './_nan-fees.js'
 import { ProximError } from './_proxim.js'
 
@@ -50,7 +51,7 @@ export function quoteAmountUsd(raw: unknown): number {
 const markKey = (gid: number | string, attempt: string) => `nanfee:first:${gid}:${attempt}`
 const creditKey = (gid: number | string) => `nanfee:credit:${gid}`
 
-type Mark = { state: 'pending' | 'paid'; fee: number; credit: number }
+type Mark = { state: 'pending' | 'paid'; fee: number; credit: number; kind?: FeeKind }
 
 /** Sends a USDC transfer body to Proxim with an Idempotency-Key. */
 export type FeeSender = (body: Record<string, unknown>, idempotencyKey: string) => Promise<unknown>
@@ -66,7 +67,7 @@ export async function creditMicro(kv: FeeFirstKv, gid: number | string): Promise
  * Takes `feeMicro` for one payout attempt. Credit from an earlier refused payout is used first; the rest is transferred to NAN's account.
  * Throws when the transfer fails (the payout must then not be sent). Safe to call again with the same attempt.
  */
-export async function chargeFeeFirst(kv: FeeFirstKv, send: FeeSender, a: { gid: number | string; attempt: string; feeMicro: number; pin?: string }): Promise<{ chargedMicro: number }> {
+export async function chargeFeeFirst(kv: FeeFirstKv, send: FeeSender, a: { gid: number | string; attempt: string; feeMicro: number; pin?: string; kind?: FeeKind }): Promise<{ chargedMicro: number }> {
   const key = markKey(a.gid, a.attempt)
   const seen = await kv.get<Mark | string>(key)
   const prior = typeof seen === 'string' ? (JSON.parse(seen) as Mark) : seen
@@ -76,14 +77,14 @@ export async function chargeFeeFirst(kv: FeeFirstKv, send: FeeSender, a: { gid: 
   if (prior?.state === 'pending') mark = prior
   else {
     // First time for this attempt: claim it, then use any credit.
-    const won = await kv.set(key, { state: 'pending', fee: a.feeMicro, credit: 0 } satisfies Mark, { nx: true, ex: 60 * 60 * 24 * 7 })
+    const won = await kv.set(key, { state: 'pending', fee: a.feeMicro, credit: 0, kind: a.kind } satisfies Mark, { nx: true, ex: 60 * 60 * 24 * 7 })
     if (!won) return chargeFeeFirst(kv, send, a)
     let use = Math.min(await creditMicro(kv, a.gid), a.feeMicro)
     if (use > 0) {
       const left = await kv.decrby(creditKey(a.gid), use)
       if (left < 0) { await kv.incrby(creditKey(a.gid), use); use = 0 }
     }
-    mark = { state: 'pending', fee: a.feeMicro, credit: use }
+    mark = { state: 'pending', fee: a.feeMicro, credit: use, kind: a.kind }
     await kv.set(key, mark, { ex: 60 * 60 * 24 * 7 })
   }
 
@@ -101,6 +102,7 @@ export async function chargeFeeFirst(kv: FeeFirstKv, send: FeeSender, a: { gid: 
     }
   }
   await kv.set(key, { ...mark, state: 'paid' } satisfies Mark, { ex: 60 * 60 * 24 * 7 })
+  if (mark.kind ?? a.kind) await recordFee(kv, (mark.kind ?? a.kind) as FeeKind, mark.fee)
   return { chargedMicro: mark.fee }
 }
 
@@ -112,4 +114,5 @@ export async function creditFeeBack(kv: FeeFirstKv, gid: number | string, attemp
   if (!m || m.state !== 'paid') return
   await kv.del(key)
   if (m.fee > 0) await kv.incrby(creditKey(gid), m.fee)
+  if (m.kind) await recordFee(kv, m.kind, -m.fee)
 }

@@ -103,6 +103,7 @@
     { "source": "/api/admin/rewards/claims",                     "destination": "/api/community?route=admin/rewards/claims" },
     { "source": "/api/admin/rewards/claims/update",              "destination": "/api/community?route=admin/rewards/claims/update" },
     { "source": "/api/admin/overview",                           "destination": "/api/community?route=admin/overview" },
+    { "source": "/api/admin/fees",                               "destination": "/api/community?route=admin/fees" },
     { "source": "/api/admin/users",                              "destination": "/api/community?route=admin/users" },
     { "source": "/api/admin/users/:id",                          "destination": "/api/community?route=admin/users/item&_id=:id" },
     { "source": "/api/admin/audit",                              "destination": "/api/community?route=admin/audit" },

@@ -12,6 +12,11 @@
  *   (Vercel cannot interpolate :id into query strings, so vercel.json passes
  *   the real id as a separate ?_id= param and uses a simplified route name.)
  */
+import { readFeeTotals } from './_fee-ledger.js'
+import { INTL_FEE_BPS, NAIRA_FEE_BPS, NAIRA_FEE_CAP_NGN } from './_nan-fees.js'
+import { cardFeeBps } from './_card-fee.js'
+import { onrampFeeBps } from './_onramp-fee.js'
+import { bridgeFeeConfig, swapFeeConfig } from './_fee-config.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import crypto from 'crypto'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
@@ -323,6 +328,29 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
 
   // ── admin: Proxim tools (bank lookup, test checkout, webhook events) ───────────
   if (route === 'admin/proxim') return handleProximAdmin(req, res, kv)
+
+  // The fees NAN earns on fiat, cards and international payouts: the rates in force and what has been collected.
+  if (route === 'admin/fees' && req.method === 'GET') {
+    const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`
+    const dayKey2 = new Date().toISOString().slice(0, 10)
+    const refused = Number(await kv.get(`nan:fees:markup_refused:${dayKey2}`).catch(() => 0)) || 0
+    return res.status(200).json({
+      success: true,
+      totals: await readFeeTotals(kv as unknown as Parameters<typeof readFeeTotals>[0]),
+      markupRefusedToday: refused,
+      schedule: [
+        { id: 'naira_deposit', group: 'Fiat', label: 'Naira deposit (bank transfer to USDC)', rate: `${pct(NAIRA_FEE_BPS)}, at most ₦${NAIRA_FEE_CAP_NGN.toLocaleString('en')}`, how: 'Markup on the Proxim order. Proxim settles it into the developer account.' },
+        { id: 'naira_payout', group: 'Fiat', label: 'Naira payout to a bank', rate: `${pct(NAIRA_FEE_BPS)}, at most ₦${NAIRA_FEE_CAP_NGN.toLocaleString('en')}`, how: 'Markup on the order when paid from the wallet. Taken first as a USDC transfer when paid from held balances.' },
+        { id: 'intl_payout', group: 'International', label: 'Payout in another currency', rate: `${pct(INTL_FEE_BPS)} of the payout in USD`, how: 'Taken first as a USDC transfer to the fee account, then the payout is sent.' },
+        { id: 'intl_receive', group: 'International', label: 'Receiving another currency and converting to USDC', rate: 'Free', how: 'Proxim credits the account itself.' },
+        { id: 'card', group: 'Cards', label: 'Card creation and top-ups', rate: pct(cardFeeBps()), how: 'Paid by the customer in USDC to the fee wallet, checked on chain. Proxim\'s own card fees are separate.' },
+        { id: 'buy', group: 'Fiat', label: 'Buying USDC with a card or bank', rate: pct(onrampFeeBps()), how: 'Owed after the deposit and paid in USDC to the fee wallet.' },
+        { id: 'swap', group: 'Crypto', label: 'Swap', rate: pct(swapFeeConfig().customFee.percentageBps), how: 'Taken in the same transaction by Circle App Kit.' },
+        { id: 'bridge', group: 'Crypto', label: 'Bridge', rate: pct(Math.round(Number(bridgeFeeConfig(10_000).customFee?.value ?? 0))), how: 'Added on top of the bridge amount by Circle App Kit.' },
+      ],
+      proximOwn: 'Proxim\'s own fees are separate and are not counted here: 0% on naira deposits, 0.50% (at most ₦500) on naira payouts, plus card fees.',
+    })
+  }
 
   // ── identify: register / refresh a user + their wallets ──────────────────────
   if (route === 'identify' && req.method === 'POST') {

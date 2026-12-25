@@ -9,10 +9,11 @@
  * creates the order and reports its state. Order state is always read from Proxim with our own key,
  * never taken from a webhook body or from the browser. Orders live in Redis (`proxim:onramp:<id>`).
  */
+import { recordFee } from './_fee-ledger.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
-import { nairaMarkupBps, withMarkup } from './_nan-fees.js'
+import { nairaFee, nairaMarkupBps, withMarkup } from './_nan-fees.js'
 
 const ORDER_ID = /^[A-Za-z0-9_:-]{1,128}$/
 const envNum = (name: string, fallback: number) => { const n = Number(process.env[name]); return Number.isFinite(n) && n > 0 ? n : fallback }
@@ -139,6 +140,8 @@ export async function createAccountOnramp(a: { address: string; userId: number |
       phase: phaseOf(d.status), createdAt: now, updatedAt: now,
     }
     await kv.set(`proxim:onramp:${order.id}`, JSON.stringify(order), { ex: ORDER_TTL })
+    // For the admin Fees tab: Nαn's markup on this deposit (an estimate: Proxim settles it). Test orders do not count.
+    if (proximEnvironment() !== 'test' && order.amountNgn > 0 && order.estimatedUsdc > 0) await recordFee(kv as unknown as Parameters<typeof recordFee>[0], 'naira_markup', Math.round((nairaFee(order.amountNgn) / order.amountNgn) * order.estimatedUsdc * 1e6))
     return { ok: true, order: publicOrder(order) }
   } catch (e) { return onrampFail(e) }
 }

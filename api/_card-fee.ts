@@ -10,6 +10,7 @@
  *               a load the partner refuses outright gives the credit back, so a failed load never costs a fee.
  * Credit and amounts are whole micro-USDC (1e-6) integers, so there is no rounding drift.
  */
+import { recordFee } from './_fee-ledger.js'
 import crypto from 'crypto'
 import { NAN_FEE_WALLET, cleanAddress } from '../src/lib/nan-wallet.js'
 import { verifyUsdcTransfer, type UsdcTransferVerification } from './_txverify.js'
@@ -104,6 +105,7 @@ export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHa
   const won = await kv.set(key, { address: lower(address), micro: paid, at: Date.now() }, { nx: true })
   if (!won) return { ok: true, creditMicro: await creditMicro(kv, address), addedMicro: 0 }
   const total = await kv.incrby(creditKey(address), paid)
+  await recordFee(kv, 'card', paid)
   await kv.del(quoteKey(quoteId))
   return { ok: true, creditMicro: total, addedMicro: paid }
 }
