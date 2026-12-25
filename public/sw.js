@@ -1,4 +1,4 @@
-const CACHE = 'nan-v4';
+const CACHE = 'nan-v5';
 const PRECACHE = ['/', '/manifest.json'];
 
 self.addEventListener('install', (e) => {
@@ -72,8 +72,8 @@ self.addEventListener('push', (e) => {
 
   const options = {
     body,
-    icon:  '/icon-192.png',
-    badge: '/icon-192.png',
+    icon:  '/icon-192.png?v=2',
+    badge: '/icon-192.png?v=2',
     tag:   txHash || `payment-${Date.now()}`,
     renotify: false,
     data: { txHash, amount, url: '/' },
