@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { callCustomer, fetchCustomerStatus, getToken, type AccountKind, type GlobalAccount, type NairaStatus } from '../lib/proxim-customer'
 import { useAccountKind } from './useAccountKind'
 import { buildAccounts, type Acct } from '../components/cards/accounts-model'
+import { cachedBusinessWallet } from '../lib/business-wallet'
+import { cleanAccounts, publishPayDetails } from '../lib/pay-details'
 
 /** Every currency the bank accounts support, in the order the strip shows them. */
 /** Every currency Proxim opens a receiving account in. */
@@ -125,6 +127,9 @@ export function useProximAccounts(address: string, only?: AccountKind) {
       const map: Record<string, Acct> = {}
       for (const a of buildAccounts(n, g.accounts ?? [])) map[a.code] = a
       setByCode(map); setLive(true)
+      // Save the account details (never balances) so this person's pay pages and receipts can show how else to pay them.
+      const payTo = kind === 'business' ? cachedBusinessWallet()?.address : address
+      if (payTo) void publishPayDetails(payTo, cleanAccounts(Object.values(map)))
       setVerified(/approved|verified|active/i.test(String(g.kyc?.status ?? '')) || (g.accounts ?? []).length > 0)
     }
     const t = setTimeout(() => { void run() }, 0)

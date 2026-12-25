@@ -1,7 +1,7 @@
 /**
  * PayParts - the one look for every public pay page (invoice, payment request, split, Nαn link):
  * a light page, the Nαn logo on top, and a document-style card with a soft Nαn watermark, the issuer's logo when they have one,
- * a dashed tear line and "Borderless payment" at the bottom. No blue header block.
+ * a dashed tear line. The Nαn logo and "Borderless payment" sit at the top of the card, so they print with it. No blue header block.
  */
 import type { CSSProperties, ReactNode } from 'react'
 import { Lock } from 'lucide-react'
@@ -10,22 +10,43 @@ import { NanMark } from '../NanMark'
 export const PAY = { blue: '#1259F5', ink: '#0B1220', muted: '#6B7280', line: '#E6EAF2', page: '#F3F5F9', tint: 'rgba(18,89,245,0.08)', tintStrong: 'rgba(18,89,245,0.16)' } as const
 const F = "'DM Sans', -apple-system, sans-serif"
 
-/** White bar with the logo. The language button floats at the top right, so the bar keeps that corner free. */
+/** The top of every pay page is now inside the card (see PayBrand), so this only keeps clear room for the floating language button. */
 export function PayTopBar() {
+  return <div className="pay-noprint" aria-hidden style={{ height: 52 }} />
+}
+
+/** The Nαn logo with "Borderless payment" in Nαn blue. It sits at the top of the card, so it is part of the receipt when it is printed. */
+export function PayBrand() {
   return (
-    <div style={{ background: '#fff', borderBottom: `1px solid ${PAY.line}`, padding: '12px 20px', paddingRight: 150, minHeight: 56, display: 'flex', alignItems: 'center', position: 'sticky', top: 0, zIndex: 10, fontFamily: F }}>
-      <div>
-        <NanMark height={26} />
-        <div style={{ fontSize: 8.5, fontWeight: 700, letterSpacing: '0.2em', color: PAY.muted, marginTop: 4, textTransform: 'uppercase' }}>Borderless payment</div>
-      </div>
+    <div style={{ padding: '22px 24px 0', fontFamily: F }}>
+      <NanMark height={34} />
+      <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.22em', color: PAY.blue, marginTop: 6, textTransform: 'uppercase' }}>Borderless payment</div>
     </div>
+  )
+}
+
+/** Print rules for every pay page: only the card prints (no buttons, no language switch), on white paper, with the logo and watermark kept. */
+export function PayPrintStyles() {
+  return (
+    <style>{`
+      @media print {
+        html, body, #root { background: #fff !important; height: auto !important; overflow: visible !important; }
+        .pay-noprint, [aria-label="Language"] { display: none !important; }
+        .pay-page { background: #fff !important; min-height: 0 !important; overflow: visible !important; }
+        .pay-doc { box-shadow: none !important; border-radius: 0 !important; break-inside: avoid; }
+        .pay-notch { display: none !important; }
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        @page { margin: 12mm; }
+      }
+    `}</style>
   )
 }
 
 /** The page behind the cards. */
 export function PayPage({ children, top = true }: { children: ReactNode; top?: boolean }) {
   return (
-    <div style={{ minHeight: '100dvh', background: PAY.page, fontFamily: F, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' }}>
+    <div className="pay-page" style={{ minHeight: '100dvh', background: PAY.page, fontFamily: F, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' }}>
+      <PayPrintStyles />
       {top && <PayTopBar />}
       {children}
     </div>
@@ -35,11 +56,14 @@ export function PayPage({ children, top = true }: { children: ReactNode; top?: b
 /** The document card: white, soft shadow, with the Nαn watermark tilted behind everything. */
 export function PayDocument({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return (
-    <div style={{ position: 'relative', background: '#fff', borderRadius: 24, boxShadow: '0 8px 40px rgba(18,40,90,0.10)', overflow: 'hidden', ...style }}>
+    <div className="pay-doc" style={{ position: 'relative', background: '#fff', borderRadius: 24, boxShadow: '0 8px 40px rgba(18,40,90,0.10)', overflow: 'hidden', ...style }}>
       <div aria-hidden style={{ position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%, -50%) rotate(-15deg)', opacity: 0.05, pointerEvents: 'none' }}>
         <NanMark height={230} />
       </div>
-      <div style={{ position: 'relative' }}>{children}</div>
+      <div style={{ position: 'relative' }}>
+        <PayBrand />
+        {children}
+      </div>
     </div>
   )
 }
@@ -90,8 +114,8 @@ export function TearLine() {
   return (
     <div aria-hidden style={{ position: 'relative', height: 0, margin: '0 0' }}>
       <div style={{ position: 'absolute', left: 22, right: 22, top: 0, borderTop: `2px dashed ${PAY.line}` }} />
-      <div style={{ ...notch, left: -13 }} />
-      <div style={{ ...notch, right: -13 }} />
+      <div className="pay-notch" style={{ ...notch, left: -13 }} />
+      <div className="pay-notch" style={{ ...notch, right: -13 }} />
     </div>
   )
 }
@@ -99,7 +123,7 @@ export function TearLine() {
 /** The line under every pay card. */
 export function PayFooter() {
   return (
-    <div style={{ marginTop: 22, textAlign: 'center', fontFamily: F }}>
+    <div className="pay-noprint" style={{ marginTop: 22, textAlign: 'center', fontFamily: F }}>
       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 999, background: 'rgba(16,185,129,0.10)', color: '#047857', fontSize: 11.5, fontWeight: 700 }}>
         <Lock size={12} aria-hidden /> Secure payment
       </div>

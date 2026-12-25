@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Check, Copy, Download, ExternalLink, Share2 } from 'lucide-react'
-import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
+import { Check, Copy, Download, ExternalLink, Printer, Share2 } from 'lucide-react'
+import { downloadReceipt, printReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
 import { copyText, shortHash } from '../../lib/tx-confirmation'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 import { ReceiptBrand } from './ReceiptBrand'
@@ -90,6 +90,7 @@ export function TxReceiptCard(p: TxReceiptProps) {
       <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
         <button onClick={() => { void downloadReceipt(data) }} style={btn(true)}><Download size={16} /> Download</button>
         <button onClick={() => { void shareReceipt(data) }} style={btn(false)}><Share2 size={16} /> Share</button>
+        <button onClick={() => { void printReceipt(data) }} style={btn(false)}><Printer size={16} /> Print</button>
       </div>
     </div>
   )

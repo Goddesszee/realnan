@@ -2731,6 +2731,43 @@ const invoiceStore = new Map<string, StoredInvoice>(
   Object.entries(loadStore<Record<string, StoredInvoice>>('invoices', {}))
 )
 
+// ── Bank details to be paid on ────────────────────────────────────────────────
+// The owner's app saves the account details they can receive money on (naira account, USD, EUR, GBP and so on) for a wallet they own, and the
+// public pay pages and receipts read them. Details only, never balances. Saving needs a signed-in owner of the wallet; reading is public.
+interface PayAccountRow { code: string; title: string; rows: Array<[string, string]> }
+const payDetailsStore = new Map<string, PayAccountRow[]>(Object.entries(loadStore<Record<string, PayAccountRow[]>>('pay-details', {})))
+const cleanPayAccounts = (v: unknown): PayAccountRow[] => {
+  if (!Array.isArray(v)) return []
+  const text = (x: unknown, n: number) => String(x ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n)
+  const out: PayAccountRow[] = []
+  for (const a of v.slice(0, 10) as Array<{ code?: unknown; title?: unknown; rows?: unknown }>) {
+    const code = text(a?.code, 6).toUpperCase()
+    if (!/^[A-Z]{3}$/.test(code) || !Array.isArray(a.rows)) continue
+    const rows: Array<[string, string]> = []
+    for (const r of (a.rows as unknown[]).slice(0, 12)) {
+      if (!Array.isArray(r)) continue
+      const k = text(r[0], 40), val = text(r[1], 160)
+      if (k && val) rows.push([k, val])
+    }
+    if (rows.length) out.push({ code, title: text(a.title, 40) || code, rows })
+  }
+  return out
+}
+app.post('/api/pay-details', walletGuard(headerWallet), (req, res) => {
+  const wallet = String(req.headers['x-wallet-address'] ?? '').toLowerCase()
+  const accounts = cleanPayAccounts((req.body as { accounts?: unknown } | undefined)?.accounts)
+  if (accounts.length) payDetailsStore.set(wallet, accounts)
+  else payDetailsStore.delete(wallet)
+  debouncedSave('pay-details', Object.fromEntries(payDetailsStore))
+  res.json({ success: true, saved: accounts.length })
+})
+app.get('/api/pay-details/:address', (req, res) => {
+  const a = String(req.params.address ?? '').toLowerCase()
+  if (!/^0x[0-9a-f]{40}$/.test(a)) { res.status(400).json({ success: false, accounts: [] }); return }
+  res.setHeader('Cache-Control', 'public, max-age=60')
+  res.json({ success: true, accounts: payDetailsStore.get(a) ?? [] })
+})
+
 // Public GET — no auth required so pay links work for anyone
 app.get('/api/invoices/:id', (req, res) => {
   const inv = invoiceStore.get(req.params.id)

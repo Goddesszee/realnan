@@ -46,7 +46,8 @@ export function receiptFields(r: ReceiptData) {
     { label: 'Nαn reference', value: receiptReference(r) },
   ]
   const sender = isIn ? r.counterparty : r.sender
-  const receiver = !isIn ? r.counterparty : r.sender
+  // On a payment received, the receiver is the person holding the receipt (never the sender shown twice).
+  const receiver = !isIn ? r.counterparty : (r.receiver ?? (r.sender && r.sender !== r.counterparty ? r.sender : undefined))
   if (sender) rows.push({ label: 'Sender', value: middle(sender), mono: true })
   if (receiver) rows.push({ label: 'Receiver', value: middle(receiver), mono: true })
   if (r.txHash) rows.push({ label: 'Transaction', value: middle(r.txHash, 8, 4), mono: true })
@@ -135,8 +136,11 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   const heroH = t ? 150 + 56 + 96 + 44 + 62 + (t.bad ? 0 : 112) + 10 : 126 + 62 + narrative.length * 38 + 20
   const tearH = 52
   const rowsH = f.rows.length * rowH + 18
+  // bank details the person can also be paid on (naira and international accounts)
+  const pd = (data.payDetails ?? []).slice(0, 6)
+  const payH = pd.length ? 96 + pd.reduce((s, a) => s + 62 + a.rows.length * 42 + 16, 0) : 0
   const footH = 190
-  const H = 24 + headH + heroH + tearH + rowsH + footH + 24
+  const H = 24 + headH + heroH + tearH + rowsH + payH + footH + 24
   const cardY = 24, cardH = H - 48
 
   const canvas = document.createElement('canvas')
@@ -168,8 +172,8 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   // header: the mark, the tagline, and the status
   let y = cardY + 44
   const logoW = drawNanLogo(ctx, left, y, 58, BLUE, true)
-  ctx.fillStyle = MUTED
-  ctx.font = `600 17px ${SANS}`
+  ctx.fillStyle = BLUE
+  ctx.font = `700 17px ${SANS}`
   ctx.textBaseline = 'alphabetic'
   spaced(ctx, TAGLINE.toUpperCase(), left + 2, y + 58 + 36, 3.2)
   void logoW
@@ -281,6 +285,28 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
     if (i < f.rows.length - 1) { ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(left, y + rowH * (i + 1)); ctx.lineTo(right, y + rowH * (i + 1)); ctx.stroke() }
   })
   y += rowsH
+
+  // other ways to pay: the naira account and the international accounts
+  if (pd.length) {
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = BLUE; ctx.font = `700 18px ${SANS}`
+    spaced(ctx, 'OTHER WAYS TO PAY', left, y + 40, 3.2)
+    ctx.fillStyle = MUTED; ctx.font = `500 21px ${SANS}`
+    ctx.fillText('Pay by bank transfer to any of these accounts', left, y + 72)
+    y += 96
+    for (const a of pd) {
+      const h = 62 + a.rows.length * 42 + 8
+      ctx.fillStyle = 'rgba(18,89,245,0.06)'; roundRect(ctx, left - 14, y, right - left + 28, h, 22); ctx.fill()
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = BLUE; ctx.font = `700 23px ${SANS}`
+      ctx.fillText(`${a.title} (${a.code})`, left + 4, y + 32)
+      a.rows.forEach(([k, v], i) => {
+        const cy = y + 62 + i * 42 + 16
+        ctx.textAlign = 'left'; ctx.fillStyle = MUTED; ctx.font = `500 20px ${SANS}`; ctx.fillText(k, left + 4, cy)
+        ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = `600 20px ${MONO}`
+        ctx.fillText(v.length > 34 ? `${v.slice(0, 33)}…` : v, right - 4, cy)
+      })
+      y += h + 8
+    }
+  }
 
   // reference strip: bars made from this receipt's own reference
   const rand = seeded(ref + String(f.amount))

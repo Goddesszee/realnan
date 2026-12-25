@@ -5,18 +5,19 @@
 import React, { useState, useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
-  FileText, CreditCard, CheckCircle2, ExternalLink,
+  FileText, CreditCard, CheckCircle2,
   Copy, Check, AlertCircle, Loader, QrCode,
-  ChevronRight, Share2, Wallet, Globe,
+  ChevronRight, Printer, Wallet, Globe,
 } from 'lucide-react'
-import { toast } from 'sonner'
 import { useAppStore, type Invoice } from '../../store/appStore'
-import { buildTxExplorerUrl } from '@/onchain-facts'
 import { LocalWorth } from '../ui/LocalWorth'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
-import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayTopBar, TearLine } from '../pay/PayParts'
+import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPrintStyles, PayTopBar, TearLine } from '../pay/PayParts'
+import { PayBankDetails } from '../pay/PayBankDetails'
+import { ReceiptPanel } from '../ui/ReceiptPanel'
+import type { ReceiptData } from '../../lib/receipt'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
 const MONO  = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -31,7 +32,6 @@ const RED   = '#EF4444'
 const GREY  = '#6B7280'
 const BORDER = '#E5E7EB'
 const SURF  = '#F9FAFB'
-const ARC   = 5042
 
 function fmtAmt(n: number, cur = 'USDC') {
   return `${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`
@@ -110,13 +110,6 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   const [txCopied, setTxCopied] = useState(false)
   const [addrCopied, setAddrCopied] = useState(false)
 
-  const shareReceipt = (txHash: string) => {
-    const url = buildTxExplorerUrl(ARC, txHash)
-    const text = `Payment confirmed for ${invoice?.businessName ?? 'invoice'}. Settled on Arc USDC`
-    if (navigator.share) void navigator.share({ title: 'Nαn Payment Receipt', text, url }).catch(() => {})
-    else { void navigator.clipboard.writeText(`${text}\n${url}`); toast.success('Receipt link copied!') }
-  }
-
   const copyAddress = (addr: string) => {
     navigator.clipboard.writeText(addr).then(() => { setAddrCopied(true); setTimeout(() => setAddrCopied(false), 2000) }).catch(() => {})
   }
@@ -158,6 +151,13 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   // ── Success screen ─────────────────────────────────────────────────────────
   if (paid || isPaidAlready || nanPaid) {
     const isConfirmed = claimResult?.matched || isPaidAlready
+    const receiptData: ReceiptData = {
+      amount: invoice.total.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), sign: '-', token: invoice.currency,
+      description: `${isRequest ? 'Payment request' : 'Invoice'} ${invoice.number ?? ''} · ${invoice.businessName}`.trim(),
+      status: isConfirmed ? 'confirmed' : 'pending', timestamp: new Date().toISOString(), chain: 'Arc',
+      counterparty: invoice.payToAddress, txHash: paidTx || undefined, id: invoice.id,
+      logoUrl: /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(invoice.logoUrl ?? '') ? invoice.logoUrl : undefined,
+    }
     return (
       <div style={{ minHeight: '100dvh', background: '#F3F5F9', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', fontFamily: F, padding: '48px 20px 80px', overflowY: 'auto' }}>
         <div style={{ maxWidth: 440, width: '100%' }}>
@@ -194,18 +194,10 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
             </div>
           )}
 
-          {paidTx && (
-            <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-              <a href={buildTxExplorerUrl(ARC, paidTx)} target="_blank" rel="noopener noreferrer"
-                style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE_L, border: `1px solid ${BLUE_M}`, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 13, color: BLUE, fontWeight: 600, textDecoration: 'none' }}>
-                <ExternalLink size={13} /> View tx
-              </a>
-              <button onClick={() => shareReceipt(paidTx)}
-                style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, boxShadow: '0 4px 12px rgba(18,89,245,0.25)' }}>
-                <Share2 size={13} /> Share receipt
-              </button>
-            </div>
-          )}
+          {/* The receipt: the same picture that is shared, downloaded and printed */}
+          <div style={{ marginBottom: 16 }}>
+            <ReceiptPanel data={receiptData} txHash={paidTx || undefined} />
+          </div>
 
           <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', padding: '14px 18px', marginBottom: 20 }}>
             <div style={{ fontSize: 12, color: GREY, marginBottom: 4 }}>The merchant has been notified</div>
@@ -228,7 +220,8 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   const hasBreakdown = invoice.discountTotal > 0 || invoice.taxTotal > 0
 
   return (
-    <div style={{ minHeight: '100dvh', background: '#F3F5F9', fontFamily: F, overflowY: 'auto', overflowX: 'hidden' }}>
+    <div className="pay-page" style={{ minHeight: '100dvh', background: '#F3F5F9', fontFamily: F, overflowY: 'auto', overflowX: 'hidden' }}>
+      <PayPrintStyles />
       <PayTopBar />
 
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '20px 16px 80px' }}>
@@ -299,10 +292,18 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
               </>
             )}
           </div>
+
+          {/* Naira and international bank details: part of the card, so they print with the invoice */}
+          <PayBankDetails address={invoice.payToAddress} />
         </PayDocument>
 
+        <button className="pay-noprint" onClick={() => window.print()}
+          style={{ width: '100%', height: 44, marginBottom: 20, background: '#fff', border: `1.5px solid ${BORDER}`, borderRadius: 12, color: '#374151', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+          <Printer size={15} color={BLUE} /> Print or save as PDF
+        </button>
+
         {/* ── Payment section ── */}
-        <div style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+        <div className="pay-noprint" style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
           <div style={{ padding: '20px 20px 16px', borderBottom: `1px solid ${BORDER}` }}>
             <div style={{ fontSize: 15, fontWeight: 600, color: '#111827', marginBottom: 14 }}>Pay with</div>
             {/* Tab bar */}

@@ -5,8 +5,8 @@
 import React, { useState, useEffect } from 'react'
 import {
   CheckCircle2, AlertCircle, Clock, XCircle,
-  ArrowUpRight, ExternalLink, Copy, Check,
-  Wallet, Smartphone, CreditCard, Share2, ChevronRight, Globe,
+  ArrowUpRight, Copy, Check,
+  Wallet, Smartphone, CreditCard, Printer, ChevronRight, Globe,
 } from 'lucide-react'
 import { useWriteContract, useWaitForTransactionReceipt, useAccount, useChainId, useSwitchChain } from 'wagmi'
 import { erc20Abi, isAddress } from 'viem'
@@ -16,6 +16,8 @@ import { toast } from 'sonner'
 import { useAppStore, PaymentRequest } from '../../store/appStore'
 import { NanLogo } from '../NanLogo'
 import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPage, TearLine } from '../pay/PayParts'
+import { PayBankDetails } from '../pay/PayBankDetails'
+import { ReceiptPanel } from '../ui/ReceiptPanel'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
@@ -583,18 +585,6 @@ export function PaymentRequestPayPage({
   }, [storeReq?.id])
 
 
-  // Share receipt helper
-  const shareReceipt = (txHash: string) => {
-    const url = `https://explorer.arc.io/tx/${txHash}`
-    const text = `Payment sent for "${req?.title ?? 'request'}". Settled on Arc USDC`
-    if (navigator.share) {
-      void navigator.share({ title: 'Nαn Payment Receipt', text, url }).catch(() => {})
-    } else {
-      void navigator.clipboard.writeText(`${text}\n${url}`)
-      toast.success('Receipt link copied!')
-    }
-  }
-
   // Show loading while fetching invoice data
   if (isInvId && !fetchDone && !localInvReq) {
     return (
@@ -629,7 +619,7 @@ export function PaymentRequestPayPage({
   if (successHash) {
     return (
       <div style={{ minHeight: '100dvh', background: BG, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 16px', fontFamily: F, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <div style={{ background: SURF, borderRadius: 24, border: `1px solid ${BDR}`, padding: '40px 32px', maxWidth: 420, width: '100%', textAlign: 'center', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
+        <div style={{ background: SURF, borderRadius: 24, border: `1px solid ${BDR}`, padding: '40px 32px', maxWidth: 460, width: '100%', textAlign: 'center', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
           <div style={{ marginBottom: 24 }}><NanLogo height={24} /></div>
           <div style={{ width: 76, height: 76, borderRadius: '50%', background: '#DCFCE7', border: '2px solid #86EFAC', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
             <CheckCircle2 size={34} color='#10B981' />
@@ -638,21 +628,10 @@ export function PaymentRequestPayPage({
           <p style={{ fontSize: 14, color: '#6B7280', lineHeight: 1.6, marginBottom: 24 }}>
             You successfully paid <strong style={{ color: '#111827' }}>{fmt(req.amount)} {req.currency}</strong><br />for "{req.title}".
           </p>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-            <a href={`https://explorer.arc.io/tx/${successHash}`} target="_blank" rel="noreferrer"
-              style={{ flex: 1, height: 46, borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                fontSize: 13, color: BLUE, fontWeight: 600, textDecoration: 'none' }}>
-              <ExternalLink size={13} /> View tx
-            </a>
-            <button onClick={() => shareReceipt(successHash)}
-              style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none',
-                color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                boxShadow: '0 4px 16px rgba(0,102,255,0.30)' }}>
-              <Share2 size={13} /> Share receipt
-            </button>
-          </div>
+          <ReceiptPanel
+            data={{ amount: fmt(req.amount), sign: '-', token: req.currency, description: `Payment for "${req.title}"`, status: 'confirmed', timestamp: new Date().toISOString(), chain: 'Arc', counterparty: req.creatorAddress, txHash: successHash, id: req.id }}
+            txHash={successHash}
+          />
         </div>
         <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 6, opacity: 0.35 }}>
           <NanLogo height={13} />
@@ -708,7 +687,7 @@ export function PaymentRequestPayPage({
 
         {/* Payment section — only when active */}
         {isActive && (
-          <div style={{ padding: '0 28px 28px' }}>
+          <div className="pay-noprint" style={{ padding: '0 28px 28px' }}>
 
             {/* Divider */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 20px' }}>
@@ -758,7 +737,14 @@ export function PaymentRequestPayPage({
           </div>
         )}
 
+        {/* Naira and international bank details: part of the card, so they print with the request */}
+        <PayBankDetails address={req.creatorAddress} />
       </PayDocument>
+
+      <button className="pay-noprint" onClick={() => window.print()}
+        style={{ width: '100%', height: 44, marginTop: 16, background: '#fff', border: `1.5px solid ${BDR}`, borderRadius: 12, color: '#374151', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+        <Printer size={15} color={BLUE} /> Print or save as PDF
+      </button>
 
       <PayFooter />
 

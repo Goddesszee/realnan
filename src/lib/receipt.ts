@@ -3,6 +3,8 @@ import { nanLogoSvg } from './brand-logo'
 import { buildReceiptImage as drawReceiptImage, receiptReference, TAGLINE } from './receipt-image'
 import { withMyLogo } from './receipt-logo'
 import { saveFile, shareFile } from './files'
+import { fetchPayDetails, type PayAccount } from './pay-details'
+import { printReceiptImage } from './receipt-print'
 
 /**
  * Shared NAN receipt builder (HTML for chat, PNG for download and share).
@@ -32,6 +34,9 @@ export interface ReceiptData {
   chain?: string
   counterparty?: string   // the other party's address
   sender?: string         // explicit sender address (own wallet on send)
+  receiver?: string       // explicit receiver address (own wallet on a payment received)
+  /** Bank details the receiver can also be paid on (naira and international). Looked up for the receiver when not given. */
+  payDetails?: PayAccount[]
   txHash?: string
   id?: string
   /** The issuer's logo (a small image as a data URL), shown beside the status. */
@@ -64,7 +69,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
 
   // Determine sender / receiver based on direction
   const senderAddr   = isIn  ? (r.counterparty ?? null) : (r.sender ?? null)
-  const receiverAddr = !isIn ? (r.counterparty ?? null) : (r.sender ?? null)
+  const receiverAddr = !isIn ? (r.counterparty ?? null) : (r.receiver ?? (r.sender && r.sender !== r.counterparty ? r.sender : null))
 
   const detailRows: [string, string, boolean?][] = [
     ['Date', dateStr],
@@ -88,6 +93,11 @@ export function buildReceiptHtml(r: ReceiptData): string {
     </div>`
   }).join('')
 
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const payHtml = (r.payDetails ?? []).length
+    ? `<div style="margin-top:18px;"><div style="font-size:11px;font-weight:700;letter-spacing:0.18em;color:#1259F5;text-transform:uppercase;margin-bottom:8px;">Other ways to pay</div>${(r.payDetails ?? []).map(a => `<div style="background:rgba(18,89,245,0.06);border-radius:14px;padding:10px 14px;margin-bottom:8px;"><div style="font-size:13px;font-weight:700;color:#1259F5;margin-bottom:4px;">${esc(a.title)} (${esc(a.code)})</div>${a.rows.map(([k, v]) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:12px;"><span style="color:#888;">${esc(k)}</span><span style="font-weight:600;color:#111;text-align:right;word-break:break-all;font-family:Menlo,Courier New,monospace;">${esc(v)}</span></div>`).join('')}</div>`).join('')}</div>`
+    : ''
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -99,6 +109,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
     *{box-sizing:border-box;margin:0;padding:0}
     html{-webkit-text-size-adjust:100%}
     body{background:#F3F5F9;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     @media print{body{background:#fff;padding:0}@page{margin:15mm}}
   </style>
 </head>
@@ -111,7 +122,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
     <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;">
       <div>
         ${nanLogoSvg('#1259F5', 44)}
-        <div style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:#7B8499;margin-top:8px;text-transform:uppercase;">${TAGLINE}</div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:#1259F5;margin-top:8px;text-transform:uppercase;">${TAGLINE}</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         ${/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(r.logoUrl ?? '') ? `<img src="${r.logoUrl}" alt="" style="width:40px;height:40px;object-fit:contain;border-radius:10px;border:1px solid #E6EAF2;background:#fff;"/>` : ''}
@@ -137,6 +148,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
     <!-- ⑤ Detail rows -->
     <div>${rowsHtml}</div>
 
+    ${payHtml}
     <!-- ⑥ Footer -->
     <div style="text-align:center;font-size:11px;color:#ccc;margin-top:20px;padding-top:14px;border-top:1px solid #f0f0f0;">
       ${TAGLINE} &nbsp;·&nbsp; Powered by Nαn &nbsp;·&nbsp; nanarc.xyz
@@ -151,7 +163,21 @@ export function buildReceiptHtml(r: ReceiptData): string {
 // ── Receipt as a picture ─────────────────────────────────────────────────────
 // Drawn in the browser (see receipt-image.ts): no server, no popup. A PNG saves with one tap and shares to WhatsApp or any app as a real image.
 /** The receipt picture. A payment the person sent carries their own logo when they have one. */
-export const buildReceiptImage = (data: ReceiptData) => drawReceiptImage(withMyLogo(data))
+export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
+  return drawReceiptImage(withMyLogo(await withPayDetails(data)))
+}
+
+/** The receiver's address on a receipt: where the money went. */
+function receiverOf(r: ReceiptData): string | undefined {
+  return r.sign === '+' ? (r.receiver ?? (r.sender && r.sender !== r.counterparty ? r.sender : undefined)) : r.counterparty
+}
+
+/** Adds the receiver's bank details (naira and international) to a receipt, when they have shared any. A slow lookup never holds the receipt back. */
+export async function withPayDetails(data: ReceiptData): Promise<ReceiptData> {
+  if (data.payDetails !== undefined || data.rows || data.transfer) return data
+  const list = await fetchPayDetails(receiverOf(data))
+  return list.length ? { ...data, payDetails: list } : data
+}
 
 export function fileName(data: ReceiptData): string {
   const ts = new Date(data.timestamp).toISOString().slice(0, 10)
@@ -167,6 +193,15 @@ export async function downloadReceipt(data: ReceiptData) {
     if (!/Android/i.test(navigator.userAgent)) toast.success('Receipt saved')
   } catch {
     toast.error('Could not create the receipt. Please try again.')
+  }
+}
+
+/** Prints the receipt (the same picture that is saved and shared). */
+export async function printReceipt(data: ReceiptData) {
+  try {
+    printReceiptImage(await buildReceiptImage(data))
+  } catch {
+    toast.error('Could not print the receipt. Please try again.')
   }
 }
 

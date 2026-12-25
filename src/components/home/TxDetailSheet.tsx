@@ -1,8 +1,8 @@
 import { toast } from 'sonner'
-import { Copy, Download, ExternalLink, Share2 } from 'lucide-react'
+import { Copy, Download, ExternalLink, Printer, Share2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
-import { downloadReceipt, shareReceipt } from '../../lib/receipt'
+import { downloadReceipt, printReceipt, shareReceipt } from '../../lib/receipt'
 import { AccountsSheet } from './AccountsSheet'
 import { F, MONO, NUM, R, explorerTxUrl, shortName } from './shared'
 import { formatAmount, txStatus } from './TransactionRow'
@@ -30,7 +30,9 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
   const receipt = {
     amount: item.amount, sign: item.sign as '+' | '-' | '', description: item.description, status: item.status,
     timestamp: item.timestamp, chain: item.chain, counterparty: item.counterparty,
-    sender: item.sign === '-' ? ownAddress : item.counterparty, txHash: item.txHash, id: item.id,
+    sender: item.sign === '-' ? ownAddress : item.counterparty,
+    // On a payment received, the person holding the receipt is the receiver.
+    receiver: item.sign === '-' ? undefined : ownAddress, txHash: item.txHash, id: item.id,
   }
   const copy = (v: string, what: string) => {
     navigator.clipboard.writeText(v).then(() => toast.success(`${what} copied`)).catch(() => toast.error('Could not copy'))
@@ -71,6 +73,7 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
         <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
           <button onClick={() => void downloadReceipt(receipt)} style={action}><Download size={15} /> Receipt</button>
           <button onClick={() => void shareReceipt(receipt)} style={action}><Share2 size={15} /> Share</button>
+          <button onClick={() => void printReceipt(receipt)} style={action}><Printer size={15} /> Print</button>
         </div>
       </div>
     </AccountsSheet>

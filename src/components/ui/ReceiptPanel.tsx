@@ -1,13 +1,14 @@
 /**
  * ReceiptPanel - the receipt itself, shown on the page right after a payment (not a pop-up with a button).
- * It is the same picture that is downloaded and shared, with Download, Share and Open underneath. Open shows it full screen.
+ * It is the same picture that is downloaded, shared and printed, with Download, Share and Print underneath. Tapping the picture shows it full screen.
  * Pass the transaction hash to add a Copy button and a link to the explorer.
  */
 import { useEffect, useState } from 'react'
-import { Check, Copy, Download, ExternalLink, Share2, X, Maximize2 } from 'lucide-react'
+import { Check, Copy, Download, ExternalLink, Printer, Share2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { buildReceiptImage, fileName, type ReceiptData } from '../../lib/receipt'
 import { saveFile, shareFile } from '../../lib/files'
+import { printReceiptImage } from '../../lib/receipt-print'
 import { copyText, shortHash } from '../../lib/tx-confirmation'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 
@@ -39,7 +40,9 @@ export function ReceiptPanel({ data, txHash, chainId = 5042 }: { data: ReceiptDa
     saveFile(blob, name, 'Your receipt')
     if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) toast.success('Receipt saved')
   }
+  // The picture is drawn ahead of time, so Share starts straight from the tap (phones refuse to share when the tap is long gone).
   const share = () => { if (blob) void shareFile(blob, name, 'Nαn receipt') }
+  const print = () => { if (blob) printReceiptImage(blob) }
   const copy = async () => { if (txHash && await copyText(txHash, 'Transaction hash copied')) { setCopied(true); setTimeout(() => setCopied(false), 2000) } }
 
   const btn = (primary: boolean): React.CSSProperties => ({
@@ -62,7 +65,7 @@ export function ReceiptPanel({ data, txHash, chainId = 5042 }: { data: ReceiptDa
       <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
         <button onClick={download} disabled={!blob} style={btn(true)}><Download size={16} /> Download</button>
         <button onClick={share} disabled={!blob} style={btn(false)}><Share2 size={16} /> Share</button>
-        <button onClick={() => setFull(true)} disabled={!blob} style={btn(false)}><Maximize2 size={16} /> Open</button>
+        <button onClick={print} disabled={!blob} style={btn(false)}><Printer size={16} /> Print</button>
       </div>
 
       {txHash && (

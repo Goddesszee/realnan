@@ -14,8 +14,8 @@
 import React, { useState, useEffect } from 'react'
 import {
   Wallet, ArrowUpRight, AlertCircle,
-  CheckCircle2, ExternalLink, Copy, Check, Loader2,
-  Smartphone, Share2, ChevronDown, ChevronUp, Globe, CreditCard,
+  CheckCircle2, Copy, Check, Loader2,
+  Smartphone, Printer, ChevronDown, ChevronUp, Globe, CreditCard,
 } from 'lucide-react'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
@@ -28,6 +28,8 @@ import { ConnectKitButton } from 'connectkit'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { PayDocument, PayFooter, PayIssuer, PayPage, TearLine } from '../pay/PayParts'
+import { PayBankDetails } from '../pay/PayBankDetails'
+import { ReceiptPanel } from '../ui/ReceiptPanel'
 import { createPublicClient, http } from 'viem'
 import { usePublicPage } from '../../hooks/usePublicPage'
 
@@ -129,16 +131,6 @@ function proofMessage(reason: string | undefined, handle: string): string {
 /** A link anyone can open to see this payment checked against the chain. */
 const proofUrl = (handle: string, txHash: string) => `${window.location.origin}/@${handle}?proof=${txHash}`
 const shortAddr = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '')
-
-function shareReceipt(url: string, handle: string, amount: number) {
-  const text = `I just sent ${fmt(amount)} USDC to @${handle} on Nαn ⚡`
-  if (navigator.share) {
-    void navigator.share({ title: 'Nαn Payment Receipt', text, url }).catch(() => {})
-  } else {
-    void navigator.clipboard.writeText(`${text}\n${url}`)
-    toast.success('Receipt link copied!')
-  }
-}
 
 // ── Wallet pay panel ───────────────────────────────────────────────────────────
 function WalletPayPanel({
@@ -553,40 +545,15 @@ function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; 
           Settled instantly on Arc.
         </p>
 
-        {/* Receipt card */}
-        <div style={{ background: SURF2, border: `1px solid ${BDR}`, borderRadius: 14,
-          padding: '14px 18px', marginBottom: 20, textAlign: 'left' }}>
-          <div style={{ fontSize: 10, fontWeight: 600, color: TEXT3, textTransform: 'uppercase',
-            letterSpacing: '0.07em', marginBottom: 8 }}>Transaction</div>
-          <div style={{ fontFamily: MONO, fontSize: 12, color: TEXT2, wordBreak: 'break-all', lineHeight: 1.5 }}>
-            {txHash}
-          </div>
-        </div>
-
-        {/* Action row */}
-        <div style={{ display: 'flex', gap: 10 }}>
-          <a href={`https://explorer.arc.io/tx/${txHash}`} target="_blank" rel="noreferrer"
-            style={{ flex: 1, height: 46, borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`,
-              color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <ExternalLink size={14} />View
-          </a>
-          <button onClick={() => shareReceipt(shareUrl, handle, amount)}
-            style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none',
-              color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F,
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              boxShadow: '0 4px 16px rgba(18,89,245,0.25)' }}>
-            <Share2 size={14} />Share receipt
-          </button>
-          <button onClick={copyLink}
-            style={{ width: 46, height: 46, borderRadius: 12,
-              background: copied ? GREEN_L : SURF2,
-              border: `1px solid ${copied ? '#86EFAC' : BDR}`,
-              color: copied ? GREEN : TEXT2, cursor: 'pointer', fontFamily: F,
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            {copied ? <Check size={16} /> : <Copy size={16} />}
-          </button>
-        </div>
+        {/* The receipt: the same picture that is shared, downloaded and printed */}
+        <ReceiptPanel
+          data={{ amount: fmt(amount), sign: '-', token: 'USDC', description: `Payment to @${handle}`, status: 'confirmed', timestamp: new Date().toISOString(), chain: 'Arc', counterparty: toAddress, txHash }}
+          txHash={txHash}
+        />
+        <button onClick={copyLink}
+          style={{ width: '100%', marginTop: 12, height: 44, borderRadius: 12, background: copied ? GREEN_L : SURF2, border: `1px solid ${copied ? '#86EFAC' : BDR}`, color: copied ? GREEN : TEXT2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          {copied ? <><Check size={15} /> Link copied</> : <><Copy size={15} /> Copy link to this payment</>}
+        </button>
 
         <div style={{ marginTop: 24 }}>
           <a href="https://nanarc.xyz"
@@ -602,16 +569,11 @@ function SuccessScreen({ txHash, handle, amount, toAddress }: { txHash: string; 
 }
 
 // ── Verified proof of payment ───────────────────────────────────────────────
-function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: PaymentProof; hash: string }) {
+function VerifiedScreen({ handle, proof, hash, toAddress }: { handle: string; proof: PaymentProof; hash: string; toAddress: string }) {
   const [copied, setCopied] = useState(false)
   const link = proofUrl(handle, hash)
   const when = proof.at ? new Date(proof.at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' }) : ''
   const copy = () => { void navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); toast.success('Proof link copied!') }
-  const share = () => {
-    const text = `Proof of payment: ${fmt(proof.amount)} USDC to @${handle} on Nαn`
-    if (navigator.share) void navigator.share({ title: 'Nαn proof of payment', text, url: link }).catch(() => {})
-    else copy()
-  }
   const row = (label: string, value: string) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderTop: `1px solid ${BDR}`, fontSize: 13 }}>
       <span style={{ color: TEXT3 }}>{label}</span>
@@ -635,20 +597,14 @@ function VerifiedScreen({ handle, proof, hash }: { handle: string; proof: Paymen
           {when && row('Time', when)}
           {row('Transaction', `${hash.slice(0, 10)}…${hash.slice(-8)}`)}
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <a href={`https://explorer.arc.io/tx/${hash}`} target="_blank" rel="noreferrer"
-            style={{ flex: 1, height: 46, borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <ExternalLink size={14} />Explorer
-          </a>
-          <button onClick={share}
-            style={{ flex: 1, height: 46, borderRadius: 12, background: BLUE, border: 'none', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <Share2 size={14} />Share proof
-          </button>
-          <button onClick={copy} aria-label="Copy proof link"
-            style={{ width: 46, height: 46, borderRadius: 12, background: copied ? GREEN_L : SURF2, border: `1px solid ${copied ? '#86EFAC' : BDR}`, color: copied ? GREEN : TEXT2, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            {copied ? <Check size={16} /> : <Copy size={16} />}
-          </button>
-        </div>
+        <ReceiptPanel
+          data={{ amount: fmt(proof.amount), sign: '-', token: 'USDC', description: `Payment to @${handle}`, status: 'confirmed', timestamp: proof.at ?? new Date().toISOString(), chain: 'Arc', counterparty: toAddress, sender: proof.from, txHash: hash }}
+          txHash={hash}
+        />
+        <button onClick={copy}
+          style={{ width: '100%', marginTop: 12, height: 44, borderRadius: 12, background: copied ? GREEN_L : SURF2, border: `1px solid ${copied ? '#86EFAC' : BDR}`, color: copied ? GREEN : TEXT2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          {copied ? <><Check size={15} /> Link copied</> : <><Copy size={15} /> Copy proof link</>}
+        </button>
         <div style={{ marginTop: 20 }}>
           <a href="https://nanarc.xyz" style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 12, background: SURF2, border: `1px solid ${BDR}`, color: TEXT2, fontSize: 13, fontWeight: 600, textDecoration: 'none', fontFamily: F }}>
             Get your own Nαn name
@@ -778,7 +734,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
   if (successHash) return <SuccessScreen txHash={successHash} handle={cleanHandle} amount={amount} toAddress={toAddress} />
 
   // ── Verified proof (QR/copy payers, and shared proof links) ──────────────────────
-  if (verified) return <VerifiedScreen handle={cleanHandle} proof={verified.proof} hash={verified.hash} />
+  if (verified) return <VerifiedScreen handle={cleanHandle} proof={verified.proof} hash={verified.hash} toAddress={toAddress} />
   if (proofParam && proofCheck === 'checking') return (
     <Shell>
       <div style={{ textAlign: 'center', padding: '48px 0' }}>
@@ -791,7 +747,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
 
   // ── Main pay page ──────────────────────────────────────────────────────────
   return (
-    <Shell head={<><PayIssuer label="Pay to" name={`@${cleanHandle}`} initial={cleanHandle[0]} /><div style={{ height: 22 }} /><TearLine /></>}>
+    <Shell head={<><PayIssuer label="Pay to" name={`@${cleanHandle}`} initial={cleanHandle[0]} /><div style={{ height: 22 }} /><TearLine /></>} bankFor={toAddress}>
       {/* Amount */}
       <AmountPicker value={amount} onChange={setAmount} fixed={fixedAmount} />
 
@@ -889,16 +845,24 @@ export function PayByNamePage({ handle }: { handle: string }) {
 }
 
 // ── Shared shell ───────────────────────────────────────────────────────────────
-function Shell({ children, head }: { children: React.ReactNode; head?: React.ReactNode }) {
+function Shell({ children, head, bankFor }: { children: React.ReactNode; head?: React.ReactNode; bankFor?: string }) {
   return (
     <PayPage>
       <div style={{ maxWidth: 460, margin: '0 auto', padding: '20px 16px 60px' }}>
         <PayDocument>
           {head}
-          <div style={{ padding: head ? '18px 24px 28px' : '24px 24px 28px' }}>
+          {/* On the pay page the buttons stay off the paper: a print is the card with the naira and international bank details */}
+          <div className={bankFor ? 'pay-noprint' : undefined} style={{ padding: head ? '18px 24px 28px' : '24px 24px 28px' }}>
             {children}
           </div>
+          {bankFor && <PayBankDetails address={bankFor} />}
         </PayDocument>
+        {bankFor && (
+          <button className="pay-noprint" onClick={() => window.print()}
+            style={{ width: '100%', height: 44, marginTop: 16, background: '#fff', border: `1.5px solid ${BDR}`, borderRadius: 12, color: TEXT2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+            <Printer size={15} color={BLUE} /> Print or save as PDF
+          </button>
+        )}
         <PayFooter />
       </div>
     </PayPage>

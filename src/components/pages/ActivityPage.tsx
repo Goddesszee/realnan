@@ -2,14 +2,14 @@ import React, { useState } from 'react'
 import {
   ArrowUpRight, ArrowDownLeft, Bot, Search,
   ExternalLink, ArrowLeftRight, ShoppingBag, RefreshCw,
-  Download, Share2, X as XIcon, FileText, Copy,
+  Download, Share2, Printer, X as XIcon, FileText, Copy,
 } from 'lucide-react'
 import { useAppStore, ActivityItem } from '../../store/appStore'
 import { useBusinessActivity } from '../../hooks/useBusinessActivity'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { forceActivityRefresh } from '../../hooks/usePaymentWatcher'
 import { useAccount } from 'wagmi'
-import { downloadReceipt, shareReceipt } from '../../lib/receipt'
+import { downloadReceipt, printReceipt, shareReceipt } from '../../lib/receipt'
 import { copyText, shortHash } from '../../lib/tx-confirmation'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
@@ -46,6 +46,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
     // If we sent: ownAddress is the sender, counterparty is the receiver.
     // If we received: counterparty is the sender, ownAddress is the receiver.
     sender: item.sign === '-' ? ownAddress : item.counterparty,
+    receiver: item.sign === '-' ? undefined : ownAddress,
     txHash: item.txHash, id: item.id,
   }
   function handleDownload() { void downloadReceipt(receiptData) }
@@ -151,6 +152,14 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
             fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
           }}>
             <Share2 size={15} /> Share
+          </button>
+          <button onClick={() => { void printReceipt(receiptData) }} style={{
+            flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+            padding: '13px', borderRadius: 12,
+            background: C.surf2, border: `1px solid ${C.bdr}`, color: C.text,
+            fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
+          }}>
+            <Printer size={15} /> Print
           </button>
         </div>
       </div>
