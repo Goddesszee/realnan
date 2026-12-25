@@ -38,7 +38,7 @@ const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'
-const AMBER = '#FF9500'
+const AMBER = '#F59E0B'
 const RED   = 'var(--nan-red)'
 
 // ── Allowed display categories (no gambling / prediction markets) ─────────────
@@ -341,10 +341,10 @@ function ServiceDetail({ svc, onBack, hideBack, C }: {
         </div>
         <p style={{ fontSize: 12, color: C.t2, lineHeight: 1.55, margin: 0 }}>
           {(svc.payment_methods ?? []).includes('x402')
-            ? 'This service uses Circle Gateway Nanopayments (x402). When your agent calls the service, a USDC micro-payment is authorized from the Agent Wallet via the x402 HTTP protocol and settled in batch by Circle Gateway.'
+            ? 'Paid in USDC from your Agent Wallet via x402.'
             : isFree
               ? 'This service is free to use. No payment is deducted from the Agent Wallet.'
-              : `This service accepts USDC. When called, ${svc.price_usdc} USDC is deducted from the Agent Wallet balance directly. All payments pass through the Nαn Agent policy layer first.`
+              : `Costs ${svc.price_usdc} USDC per call, taken from your Agent Wallet.`
           }
         </p>
       </div>
@@ -761,7 +761,7 @@ export function AgentServicesTab({ C, registerBack }: Props) {
         }}>
           <Shield size={13} color={AMBER} style={{ flexShrink: 0, marginTop: 1 }} />
           <p style={{ fontSize: 11, color: C.t2, lineHeight: 1.55, margin: 0 }}>
-            All service calls pass through your Nαn Agent spending policy. You can adjust limits in the Policy tab. Payments never leave the Agent Wallet without passing the policy check.
+            Every call follows your spending policy. Adjust limits in the Policy tab.
           </p>
         </div>
       )}

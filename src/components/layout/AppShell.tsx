@@ -213,7 +213,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
               <X size={12} color={C.t2} />
             </button>
           ) : (
-            <kbd style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 5, padding: '2px 6px', fontSize: 11, color: C.t3, fontFamily: 'monospace' }}>Esc</kbd>
+            <kbd style={{ flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 5, padding: '2px 6px', fontSize: 11, color: C.t3, fontFamily: 'var(--nan-mono)' }}>Esc</kbd>
           )}
         </div>
 
@@ -284,7 +284,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
         <div style={{ flexShrink: 0, borderTop: `1px solid ${C.bdr}`, padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
           {[['↑↓', 'Navigate'], ['↵', 'Open'], ['Esc', 'Close']].map(([key, label]) => (
             <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, color: C.t3, fontFamily: 'monospace' }}>{key}</kbd>
+              <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, color: C.t3, fontFamily: 'var(--nan-mono)' }}>{key}</kbd>
               <span style={{ fontSize: 11, color: C.t3 }}>{label}</span>
             </div>
           ))}
@@ -478,8 +478,8 @@ function NetworkPill({ compact = false }: { compact?: boolean }) {
         opacity: switching ? 0.6 : 1,
       }}
     >
-      <AlertTriangle size={11} color="#FF9500" strokeWidth={2.5} style={{ flexShrink: 0 }} />
-      <span style={{ fontSize: compact ? 11 : 12, fontWeight: 600, color: '#FF9500' }}>
+      <AlertTriangle size={11} color="#F59E0B" strokeWidth={2.5} style={{ flexShrink: 0 }} />
+      <span style={{ fontSize: compact ? 11 : 12, fontWeight: 600, color: '#F59E0B' }}>
         {switching ? 'Switching…' : `Switch to Arc`}
       </span>
     </button>
@@ -509,14 +509,14 @@ function WrongChainBanner() {
       background: 'rgba(255,149,0,0.12)',
       borderBottom: '1px solid rgba(255,149,0,0.3)',
     }}>
-      <AlertTriangle size={13} color="#FF9500" strokeWidth={2.5} style={{ flexShrink: 0 }} />
-      <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: '#FF9500', fontFamily: F }}>
+      <AlertTriangle size={13} color="#F59E0B" strokeWidth={2.5} style={{ flexShrink: 0 }} />
+      <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: '#F59E0B', fontFamily: F }}>
         Not on Arc. Nαn needs Arc to send USDC.
       </span>
       <button
         onClick={() => switchChain({ chainId: ARC_CHAIN_ID })}
         disabled={isPending}
-        style={{ fontSize: 12, fontWeight: 600, color: '#FF9500', background: 'rgba(255,149,0,0.18)', border: '1px solid rgba(255,149,0,0.4)', borderRadius: 8, padding: '4px 10px', cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: F, flexShrink: 0 }}
+        style={{ fontSize: 12, fontWeight: 600, color: '#F59E0B', background: 'rgba(255,149,0,0.18)', border: '1px solid rgba(255,149,0,0.4)', borderRadius: 8, padding: '4px 10px', cursor: isPending ? 'not-allowed' : 'pointer', fontFamily: F, flexShrink: 0 }}
       >
         {isPending ? 'Switching…' : 'Switch'}
       </button>
@@ -525,7 +525,7 @@ function WrongChainBanner() {
         aria-label="Dismiss"
         style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, flexShrink: 0, display: 'flex', alignItems: 'center' }}
       >
-        <X size={13} color="#FF9500" />
+        <X size={13} color="#F59E0B" />
       </button>
     </div>
   )
@@ -687,7 +687,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <Search size={13} color={C.t3} />
                 <span style={{ flex: 1 }}>Search…</span>
-                <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, fontFamily: 'monospace', color: C.t3, flexShrink: 0 }}>⌘K</kbd>
+                <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, fontFamily: 'var(--nan-mono)', color: C.t3, flexShrink: 0 }}>⌘K</kbd>
               </button>
               <NotificationBell color={C.t2} />
             </div>

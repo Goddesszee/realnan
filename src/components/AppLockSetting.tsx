@@ -33,8 +33,8 @@ function PhoneUnlockRow() {
       <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Fingerprint size={18} /></span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Unlock with phone lock</div>
-        <div style={{ fontSize: 12.5, color: error ? '#DC4652' : 'var(--nan-text3)', marginTop: 1, lineHeight: 1.4 }}>
-          {error || (supported === false ? 'This phone has no fingerprint, face or screen lock set up.' : 'Open the app with your fingerprint, face, PIN or pattern instead of signing in again.')}
+        <div style={{ fontSize: 12.5, color: error ? '#EF4444' : 'var(--nan-text3)', marginTop: 1, lineHeight: 1.4 }}>
+          {error || (supported === false ? 'This phone has no fingerprint, face or screen lock set up.' : 'Unlock with fingerprint, face or PIN.')}
         </div>
       </div>
       <button onClick={() => void toggle()} disabled={busy || (supported === false && !on)} role="switch" aria-checked={on} aria-label="Unlock with phone lock"
@@ -53,7 +53,7 @@ export function AppLockSetting() {
         <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Lock size={18} /></span>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Ask me to sign in again</div>
-          <div style={{ fontSize: 12.5, color: 'var(--nan-text3)', marginTop: 1, lineHeight: 1.4 }}>When you leave the app and come back after this time, you sign in again.</div>
+          <div style={{ fontSize: 12.5, color: 'var(--nan-text3)', marginTop: 1, lineHeight: 1.4 }}>Lock again after this time away.</div>
         </div>
       </div>
       <div role="radiogroup" aria-label="Ask me to sign in again">

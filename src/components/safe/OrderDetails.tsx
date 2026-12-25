@@ -38,7 +38,7 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
   const kv = (k: string, v: string, mono = false) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '11px 0', fontSize: 14, borderTop: `1px solid ${C.bdr}` }}>
       <span style={{ color: C.t2 }}>{k}</span>
-      <span style={{ color: C.text, fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(mono ? { fontFamily: "'JetBrains Mono', Menlo, monospace", fontSize: 13 } : {}) }}>{v}</span>
+      <span style={{ color: C.text, fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(mono ? { fontFamily: 'var(--nan-mono)', fontSize: 13 } : {}) }}>{v}</span>
     </div>
   )
 

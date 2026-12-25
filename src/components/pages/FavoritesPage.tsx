@@ -22,7 +22,7 @@ export function FavoritesPage() {
           </div>
           <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 8 }}>No saved items yet</div>
           <div style={{ fontSize: 13, color: C.t3, maxWidth: 240, margin: '0 auto 24px', lineHeight: 1.6 }}>
-            Tap the bookmark icon on any item to save it here for quick access.
+            Tap the bookmark on any item to save it here.
           </div>
           <button onClick={() => setActiveView('faq')}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 18px', borderRadius: 10, background: C.blueDim, border: `1px solid ${C.blueBd}`, color: 'var(--nan-blue)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>

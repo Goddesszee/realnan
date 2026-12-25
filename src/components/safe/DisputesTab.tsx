@@ -120,7 +120,7 @@ export function DisputesTab({ C, address, isOwner, orders, loading, error, reloa
       {toRule.length > 0 && (
         <>
           <h2 style={{ margin: '20px 4px 6px', fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>For your review</h2>
-          <p style={{ margin: '0 4px 12px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>You are the escrow owner. Read the messages in the admin dashboard, then pay the seller or refund the buyer. Rulings cannot be undone.</p>
+          <p style={{ margin: '0 4px 12px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>You are the escrow owner. Read the messages in the admin dashboard, then pay the seller or refund the buyer.</p>
           {toRule.map(o => (
             <article key={o.id.toString()} style={{ ...cardBox(C), padding: 16, marginBottom: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>

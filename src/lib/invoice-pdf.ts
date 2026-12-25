@@ -21,7 +21,7 @@ const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
   viewed:         { bg: '#F0FDF4', color: '#15803D' },
   partially_paid: { bg: '#FFFBEB', color: '#B45309' },
   paid:           { bg: '#DCFCE7', color: '#15803D' },
-  overdue:        { bg: '#FEF2F2', color: '#DC2626' },
+  overdue:        { bg: '#FEF2F2', color: '#EF4444' },
   cancelled:      { bg: '#F3F4F6', color: '#9CA3AF' },
 }
 
@@ -144,7 +144,7 @@ export function buildInvoiceHtml(invoice: Invoice): string {
     </div>
     <div style="flex:1;min-width:140px;padding:20px 24px;border-right:1px solid #E5E7EB;">
       <div style="font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Due Date</div>
-      <div style="font-size:14px;font-weight:600;color:${inv.status === 'overdue' ? '#DC2626' : '#111827'};">${fmtDate(inv.dueDate)}</div>
+      <div style="font-size:14px;font-weight:600;color:${inv.status === 'overdue' ? '#EF4444' : '#111827'};">${fmtDate(inv.dueDate)}</div>
     </div>
     <div style="flex:1;min-width:140px;padding:20px 24px;">
       <div style="font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Amount Due</div>

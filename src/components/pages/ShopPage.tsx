@@ -61,7 +61,7 @@ export function ShopPage({ shop: payload }: { shop: string }) {
             <div style={{ marginBottom: 14 }}><SellerBadge C={C} merchant={shop.m} /></div>
 
 
-            {!escrowEnabled && <div role="status" style={{ ...cardBox(C), marginBottom: 12, fontSize: 13.5, color: C.t2 }}>Safe payments are not switched on yet, so nothing can be bought right now.</div>}
+            {!escrowEnabled && <div role="status" style={{ ...cardBox(C), marginBottom: 12, fontSize: 13.5, color: C.t2 }}>Safe payments are not live yet.</div>}
 
             {shop.i.map((it, idx) => (
               <div key={idx} style={{ ...cardBox(C), padding: 14, marginBottom: 10 }}>
@@ -86,7 +86,7 @@ export function ShopPage({ shop: payload }: { shop: string }) {
         )}
 
         <div style={{ marginTop: 20, textAlign: 'center', fontSize: 12.5, color: C.t3, lineHeight: 1.6 }}>
-          Payments are held by Nαn on Arc and released only when you confirm.
+          Held safely until you confirm.
           <br />
           <a href="/" style={{ color: C.blue, fontWeight: 600, textDecoration: 'none' }}>Open the Nαn app</a>
         </div>

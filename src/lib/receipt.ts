@@ -44,7 +44,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
   const statusPnd = ['pending', 'payment_protected'].includes(r.status)
   const statusLabel = statusOk ? 'Completed' : statusPnd ? 'Pending' : r.status.charAt(0).toUpperCase() + r.status.slice(1)
   const statusBg    = statusOk ? '#e8f8ef' : statusPnd ? '#fff8e1' : '#fee8e8'
-  const statusClr   = statusOk ? '#1a7a42' : statusPnd ? '#b45309' : '#c0392b'
+  const statusClr   = statusOk ? '#1a7a42' : statusPnd ? '#b45309' : '#EF4444'
 
   const ts      = new Date(r.timestamp)
   const dateStr = ts.toLocaleString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -185,7 +185,7 @@ function receiptFields(r: ReceiptData) {
     narrative: r.description || (isIn ? `Received ${r.amount} ${token}` : `Sent ${r.amount} ${token}`),
     status: statusOk ? { text: 'Completed', bg: '#E8F8EF', fg: '#1A7A42' }
       : statusPnd ? { text: 'Pending', bg: '#FFF8E1', fg: '#B45309' }
-      : { text: r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : 'Unknown', bg: '#FEE8E8', fg: '#C0392B' },
+      : { text: r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : 'Unknown', bg: '#FEE8E8', fg: '#EF4444' },
   }
 }
 
@@ -248,7 +248,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.clip()
   const grad = ctx.createLinearGradient(24, 24, W - 24, 24 + BAND)
   grad.addColorStop(0, '#1259F5')
-  grad.addColorStop(1, '#0E47CC')
+  grad.addColorStop(1, '#1259F5')
   ctx.fillStyle = grad
   ctx.fillRect(24, 24, W - 48, BAND)
   ctx.fillStyle = 'rgba(255,255,255,0.14)'
@@ -262,7 +262,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.save()
   ctx.translate(PAD + 24 + 32 - 12, y + 32 - 16.5)
   ctx.scale(24 / 324, 33 / 480)
-  ctx.fillStyle = '#0B4FE0'
+  ctx.fillStyle = '#1259F5'
   ctx.fill(new Path2D('M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z'))
   ctx.fill(new Path2D('M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z'))
   ctx.restore()
@@ -368,7 +368,7 @@ async function buildTransferImage(data: ReceiptData): Promise<Blob> {
   ctx.save()
   roundRect(ctx, 24, 24, W - 48, H - 48, 36); ctx.clip()
   const grad = ctx.createLinearGradient(24, 24, W - 24, 24 + BAND)
-  grad.addColorStop(0, '#1259F5'); grad.addColorStop(1, '#0E47CC')
+  grad.addColorStop(0, '#1259F5'); grad.addColorStop(1, '#1259F5')
   ctx.fillStyle = grad; ctx.fillRect(24, 24, W - 48, BAND)
   ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.arc(W - 80, 40, 120, 0, Math.PI * 2); ctx.fill()
   ctx.restore()
@@ -376,7 +376,7 @@ async function buildTransferImage(data: ReceiptData): Promise<Blob> {
   ctx.fillStyle = '#FFFFFF'; roundRect(ctx, PAD + 16, by, 56, 56, 16); ctx.fill()
   ctx.save()
   ctx.translate(PAD + 16 + 28 - 10.5, by + 28 - 14.5); ctx.scale(21 / 324, 29 / 480)
-  ctx.fillStyle = '#0B4FE0'
+  ctx.fillStyle = '#1259F5'
   ctx.fill(new Path2D('M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z'))
   ctx.fill(new Path2D('M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z'))
   ctx.restore()

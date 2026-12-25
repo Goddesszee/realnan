@@ -17,7 +17,7 @@ function Sparkline({ points, color, height = 80 }: { points: number[]; color: st
   if (points.length < 2) return (
     <div style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', fontFamily: F }}>
-        No balance history recorded yet. This starts tracking real changes from today.
+        No balance history yet.
       </span>
     </div>
   )
@@ -356,7 +356,7 @@ export function DashboardPage() {
                   <Clock size={12} color='#F59E0B' />
                   <span style={{ fontSize: 11, fontWeight: 600, color: '#F59E0B', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Pending</span>
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 600, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>{pending.length}</div>
+                <div style={{ fontSize: 20, fontWeight: 600, color: C.text, fontFamily: 'var(--nan-mono)', letterSpacing: '-0.02em' }}>{pending.length}</div>
                 <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{pendingAmt.toFixed(2)} USDC outstanding</div>
               </div>
               <div style={{ padding: '12px 14px', background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 10 }}>
@@ -364,7 +364,7 @@ export function DashboardPage() {
                   <CheckCircle2 size={12} color='#10B981' />
                   <span style={{ fontSize: 11, fontWeight: 600, color: '#10B981', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Paid</span>
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 600, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>{paid.length}</div>
+                <div style={{ fontSize: 20, fontWeight: 600, color: C.text, fontFamily: 'var(--nan-mono)', letterSpacing: '-0.02em' }}>{paid.length}</div>
                 <div style={{ fontSize: 11, color: C.t3, marginTop: 2 }}>{paidAmt.toFixed(2)} USDC received</div>
               </div>
             </div>

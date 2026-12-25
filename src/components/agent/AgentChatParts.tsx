@@ -529,7 +529,7 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={GREEN} strokeWidth="2.5"><path d="M20 6L9 17l-5-5"/></svg>
         <span style={{ fontSize: 13, fontWeight: 600, color: GREEN }}>Swap complete</span>
       </div>
-      {txHash && <div style={{ fontSize: 11, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{txHash.slice(0, 18)}…</div>}
+      {txHash && <div style={{ fontSize: 11, color: BLUE, fontFamily: 'var(--nan-mono)' }}>{txHash.slice(0, 18)}…</div>}
     </div>
   )
 
@@ -540,9 +540,9 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
 
       {/* Big visual rate */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-        <div style={{ fontSize: 22, fontWeight: 600, color: TEXT, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.fromAmount} {fromToken}</div>
+        <div style={{ fontSize: 22, fontWeight: 600, color: TEXT, fontFamily: 'var(--nan-mono)' }}>{quote?.fromAmount} {fromToken}</div>
         <div style={{ fontSize: 13, color: TEXT3 }}>↓</div>
-        <div style={{ fontSize: 22, fontWeight: 600, color: BLUE, fontFamily: "'JetBrains Mono',monospace" }}>{quote?.toAmount} {toToken}</div>
+        <div style={{ fontSize: 22, fontWeight: 600, color: BLUE, fontFamily: 'var(--nan-mono)' }}>{quote?.toAmount} {toToken}</div>
       </div>
 
       {/* Details */}
@@ -560,7 +560,7 @@ export function InlineChatSwap({ fromToken, toToken, amount, agentUserToken, age
         ))}
       </div>
 
-      {!canAfford && <div style={{ fontSize: 12, color: '#FF9500', background: 'rgba(255,149,0,0.08)', borderRadius: 8, padding: '7px 10px' }}>Your Agent Wallet doesn't have enough USDC for this swap.</div>}
+      {!canAfford && <div style={{ fontSize: 12, color: '#F59E0B', background: 'rgba(255,149,0,0.08)', borderRadius: 8, padding: '7px 10px' }}>Your Agent Wallet doesn't have enough USDC for this swap.</div>}
 
       {/* Actions */}
       <div style={{ display: 'flex', gap: 8 }}>

@@ -19,7 +19,7 @@ const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'
-const AMBER = '#FF9500'
+const AMBER = '#F59E0B'
 
 // Tokens supported by Circle / LiFi on mainnet chains
 const TOKENS = [
@@ -288,7 +288,7 @@ export function AgentSwapTab({ C }: Props) {
       <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
         <Info size={13} color={C.t2} style={{ flexShrink: 0, marginTop: 1 }} />
         <div style={{ fontSize: 11, color: C.t2, lineHeight: 1.5 }}>
-          Swaps use Circle's Agent Stack LiFi integration. The backend signs and broadcasts the transaction using your Agent Wallet. Requires CIRCLE_API_KEY + AGENT_WALLET_ID in Vercel env vars.
+          Swaps are signed from your Agent Wallet.
         </div>
       </div>
 

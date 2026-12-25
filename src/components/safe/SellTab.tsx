@@ -159,7 +159,7 @@ export function SellTab({ C, address, orders, loading, error, reload }: Props) {
         )}
 
         {link ? (
-          <div role="status" style={{ marginTop: 20, padding: 16, borderRadius: 16, background: C.isDark ? 'rgba(34,197,94,0.12)' : 'rgba(18,161,80,0.08)' }}>
+          <div role="status" style={{ marginTop: 20, padding: 16, borderRadius: 16, background: C.isDark ? 'rgba(16,185,129,0.12)' : 'rgba(18,161,80,0.08)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: C.green, fontSize: 15, fontWeight: 600 }}><Check size={18} strokeWidth={3} /> Payment link ready</div>
             <div style={{ marginTop: 4, fontSize: 13, color: C.t2, lineHeight: 1.5 }}>Send it to your buyer. Nothing is charged until they pay.</div>
           </div>

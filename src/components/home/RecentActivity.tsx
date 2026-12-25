@@ -55,7 +55,7 @@ export function iconFor(i: ActivityItem, C: NanTheme): { node: ReactNode; bg: st
   if (i.type === 'swap') return { node: <Repeat2 size={17} />, bg: C.surf2, fg: C.t2 }
   if (i.type === 'bridge') return { node: <ArrowLeftRight size={17} />, bg: C.surf2, fg: C.t2 }
   if (i.type === 'purchase') return { node: <ShoppingBag size={17} />, bg: C.surf2, fg: C.t2 }
-  if (i.sign === '+') return { node: <ArrowDownLeft size={17} />, bg: 'rgba(34,197,94,0.12)', fg: C.green }
+  if (i.sign === '+') return { node: <ArrowDownLeft size={17} />, bg: 'rgba(16,185,129,0.12)', fg: C.green }
   return { node: <ArrowUpRight size={17} />, bg: C.surf2, fg: C.text }
 }
 

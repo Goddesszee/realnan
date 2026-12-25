@@ -32,7 +32,7 @@ import { toast } from 'sonner'
 
 // ── Design tokens (match PayByNamePage light theme) ──────────────────────────
 const F     = "'DM Sans', -apple-system, sans-serif"
-const MONO  = "'JetBrains Mono', Menlo, monospace"
+const MONO  = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = '#1259F5'
 const BLUE_L = 'rgba(18,89,245,0.08)'
 const BLUE_M = 'rgba(18,89,245,0.24)'
@@ -41,11 +41,11 @@ const BDR   = '#E5E7EB'
 const TEXT  = '#111827'
 const TEXT2 = '#6B7280'
 const TEXT3 = '#9CA3AF'
-const GREEN = '#16A34A'
+const GREEN = '#10B981'
 const GREEN_L = '#DCFCE7'
-const AMBER = '#D97706'
+const AMBER = '#F59E0B'
 const AMBER_L = '#FFFBEB'
-const RED   = '#DC2626'
+const RED   = '#EF4444'
 const RED_L = '#FEF2F2'
 
 // ── AppKit singleton ─────────────────────────────────────────────────────────
@@ -493,7 +493,7 @@ export function UniversalPayPanel({
   if (execState.phase === 'success') return (
     <div style={{ textAlign: 'center', padding: '8px 0' }}>
       <div style={{ width: 64, height: 64, borderRadius: '50%', background: GREEN_L,
-        border: '2px solid rgba(22,163,74,0.3)', display: 'flex', alignItems: 'center',
+        border: '2px solid rgba(16,185,129,0.3)', display: 'flex', alignItems: 'center',
         justifyContent: 'center', margin: '0 auto 16px' }}>
         <CheckCircle2 size={30} color={GREEN} />
       </div>
@@ -552,8 +552,7 @@ export function UniversalPayPanel({
           {route.type === 'swap' && (
             <div style={{ marginTop: 8, fontSize: 11, color: AMBER, background: AMBER_L,
               border: '1px solid #FDE68A', borderRadius: 8, padding: '6px 10px' }}>
-              Swap is routed through LiFi, a third-party DEX aggregator. You are subject to their terms of service.
-              Output is estimated. Actual may vary by up to 1%.
+              Routed via LiFi. Output is an estimate and may vary by up to 1%.
             </div>
           )}
         </div>

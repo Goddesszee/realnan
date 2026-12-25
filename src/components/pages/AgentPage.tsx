@@ -647,7 +647,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       if (result?.startsWith('__AGENT_WALLET_CHALLENGE__:')) {
         const [, rest] = result.split('__AGENT_WALLET_CHALLENGE__:')
         const [challengeId, toAddr, amt, note, reservationId] = rest.split('::')
-        addAgentMessage({ role: 'agent', content: `Ready to send **${amt} USDC** to ${toAddr.slice(0,6)}...${toAddr.slice(-4)} via your Agent Wallet. A Circle PIN popup will open to sign the transaction.`, action: 'info' })
+        addAgentMessage({ role: 'agent', content: `Ready to send **${amt} USDC** to ${toAddr.slice(0,6)}...${toAddr.slice(-4)} via your Agent Wallet. A PIN popup will open to sign.`, action: 'info' })
         // Use the module-level agent SDK from AgentWalletExperience via store
         const aw = useAppStore.getState().agentWallet
         const sdk = (window as unknown as Record<string, unknown>)._nanAgentSdk as { setAuthentication: (a: { userToken: string; encryptionKey: string }) => void; execute: (id: string, cb: (err: unknown, res: unknown) => void) => void } | undefined
@@ -665,7 +665,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
             }
           })
         } else {
-          addAgentMessage({ role: 'agent', content: 'Please open the Agent Wallet tab and re-authenticate to restore signing access, then try again.', action: 'info' })
+          addAgentMessage({ role: 'agent', content: 'Open the Agent Wallet tab and sign in again, then retry.', action: 'info' })
         }
         setActionExecuting(false)
         setPendingAction(null)
@@ -939,7 +939,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
                     // UCW PIN required — hand off to the challenge flow
                     const [, rest] = result.split('__AGENT_WALLET_CHALLENGE__:')
                     const [challengeId, toAddr, amt, note, reservationId] = rest.split('::')
-                    addAgentMessage({ role: 'agent', content: `Ready to send **${amt} USDC** to ${toAddr.slice(0,6)}...${toAddr.slice(-4)} from your Agent Wallet. A Circle PIN popup will open to sign the transaction.`, action: 'info' })
+                    addAgentMessage({ role: 'agent', content: `Ready to send **${amt} USDC** to ${toAddr.slice(0,6)}...${toAddr.slice(-4)} from your Agent Wallet. A PIN popup will open to sign.`, action: 'info' })
                     const aw = useAppStore.getState().agentWallet
                     const sdk = (window as unknown as Record<string, unknown>)._nanAgentSdk as { setAuthentication: (a: { userToken: string; encryptionKey: string }) => void; execute: (id: string, cb: (err: unknown, res: unknown) => void) => void } | undefined
                     if (sdk && aw.userToken && aw.encryptionKey) {
@@ -967,7 +967,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
                         }
                       })
                     } else {
-                      addAgentMessage({ role: 'agent', content: 'Please open the Agent Wallet tab and re-authenticate to restore signing access, then try again.', action: 'info' })
+                      addAgentMessage({ role: 'agent', content: 'Open the Agent Wallet tab and sign in again, then retry.', action: 'info' })
                     }
                   } else {
                     addAgentMessage({ role:'agent', content: result, action:'info' })
@@ -1023,7 +1023,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           addAgentMessage({ role: 'agent', content: "No recurring payments set up yet. Say \"add a weekly payment of 5 USDC to 0x...\" to create one.", action: 'info' })
         }
       } else if (/statement|download.*statement|export|csv|pdf/.test(lower)) {
-        addAgentMessage({ role: 'agent', content: "You can download your full transaction statement from the **Exports** page. Tap the menu and go to **Exports** to download a CSV or PDF of your activity.", action: 'info' })
+        addAgentMessage({ role: 'agent', content: "Download your statement (CSV or PDF) from the **Exports** page.", action: 'info' })
       } else if (/send|pay|transfer/.test(lower)) {
         // Try to parse address and amount from the message
         const addrMatch = text.match(/0x[a-fA-F0-9]{40}/)
@@ -1048,7 +1048,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       } else {
         const errMsg = chatErr instanceof Error ? chatErr.message : 'Unknown error'
         console.warn('Nαn chat fallback triggered:', errMsg)
-        addAgentMessage({ role: 'agent', content: `I can help you with your balance, recent transactions, recurring payments, sending USDC, bridging, swapping, payment requests, and downloading statements. What would you like to do?`, action: 'info' })
+        addAgentMessage({ role: 'agent', content: `I can help with your balance, transactions, recurring payments, sending, bridging, swapping, payment requests and statements. What do you need?`, action: 'info' })
       }
       return
     }
@@ -1102,7 +1102,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         if (st.cancel || !chunks.length) return
         const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' })
         addAgentMessage({ role: 'user', content: '', attachment: { kind: 'voice', name: 'Voice note', url: URL.createObjectURL(blob), seconds: Math.max(1, Math.round((Date.now() - start) / 1000)) } })
-        addAgentMessage({ role: 'agent', content: 'I got your voice note. I cannot listen to audio yet, so please type what you need.', action: 'info' })
+        addAgentMessage({ role: 'agent', content: 'I cannot listen to audio yet. Please type what you need.', action: 'info' })
         scrollToBottom()
       }
       recRef.current = st
@@ -1317,7 +1317,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
         }}>
           {recording !== null ? (
             <>
-              <span aria-hidden style={{ width: 9, height: 9, borderRadius: '50%', background: '#DC2626', flexShrink: 0, marginRight: 8 }} />
+              <span aria-hidden style={{ width: 9, height: 9, borderRadius: '50%', background: '#EF4444', flexShrink: 0, marginRight: 8 }} />
               <span style={{ flex: 1, fontSize: 14.5, color: BLACK, fontVariantNumeric: 'tabular-nums' }}>Recording {mmss(recording)}</span>
               <button onClick={() => stopRecording(true)} aria-label="Cancel voice note" style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
                 <Trash2 size={19} color={TEXT2} />

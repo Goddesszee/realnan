@@ -137,7 +137,7 @@ export function AdminProxim() {
             setMsg({ ok: true, text: 'Unlinked. Open the NGN account page to set up as a normal customer.' })
           })}>Unlink</button>
         </div>
-        {ownerInfo && <pre style={{ marginTop: 12, padding: '12px 14px', maxHeight: 320, overflow: 'auto', borderRadius: 12, background: 'var(--nan-surface2)', border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, lineHeight: 1.55, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", whiteSpace: 'pre-wrap', wordBreak: 'break-word', userSelect: 'text' }}>{ownerInfo}</pre>}
+        {ownerInfo && <pre style={{ marginTop: 12, padding: '12px 14px', maxHeight: 320, overflow: 'auto', borderRadius: 12, background: 'var(--nan-surface2)', border: `1px solid ${B}`, color: 'var(--nan-text2)', fontSize: 12, lineHeight: 1.55, fontFamily: 'var(--nan-mono)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', userSelect: 'text' }}>{ownerInfo}</pre>}
       </div>
 
       <div style={card}>

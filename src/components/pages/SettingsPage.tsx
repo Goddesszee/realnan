@@ -20,7 +20,7 @@ import { Sheet } from '../cards/Sheet'
 import { CONTACT_EMAIL, CONTACT_MAILTO, X_HANDLE, X_URL } from '../../lib/contact'
 
 const ARC  = 5042
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const F    = "'DM Sans', -apple-system, sans-serif"
 const SURF = 'var(--nan-surface)'
 const SURF2= 'var(--nan-surface2)'

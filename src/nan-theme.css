@@ -30,8 +30,8 @@
   --nan-text-3: #6B7384;
 
   /* ── Semantic ── */
-  --nan-green:      #22C55E;
-  --nan-green-dim:  rgba(34,197,94,0.12);
+  --nan-green:      #10B981;
+  --nan-green-dim:  rgba(16,185,129,0.12);
   --nan-red:        #EF4444;
   --nan-red-dim:    rgba(239,68,68,0.12);
   --nan-gold:       #F59E0B;
@@ -72,12 +72,12 @@
   --nan-text:   #090B10;
   --nan-text-2: #5B6472;
   --nan-text-3: #929BAA;
-  --nan-green:     #16A34A;
-  --nan-green-dim: rgba(22,163,74,0.09);
-  --nan-red:       #DC2626;
-  --nan-red-dim:   rgba(220,38,38,0.09);
-  --nan-gold:      #D97706;
-  --nan-gold-dim:  rgba(217,119,6,0.09);
+  --nan-green:     #10B981;
+  --nan-green-dim: rgba(16,185,129,0.09);
+  --nan-red:       #EF4444;
+  --nan-red-dim:   rgba(239,68,68,0.09);
+  --nan-gold:      #F59E0B;
+  --nan-gold-dim:  rgba(245,158,11,0.09);
   /* v3 no-dash aliases */
   --nan-bdr:      #E6E9F0;
   --nan-bdr2:     #D5DAE4;

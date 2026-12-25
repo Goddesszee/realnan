@@ -82,8 +82,8 @@ export function WalletToBusiness({ C, address, available, onDone }: Props) {
           style={{ flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: F, fontSize: 18, fontWeight: 600, color: C.text }} />
         <span style={{ fontSize: 13, color: C.t3 }}>USDC</span>
       </div>
-      {valid && n > available && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#DC4652' }}>Your wallet holds {available.toFixed(2)} USDC on Arc.</div>}
-      {error && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#DC4652' }}>{error}</div>}
+      {valid && n > available && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#EF4444' }}>Your wallet holds {available.toFixed(2)} USDC on Arc.</div>}
+      {error && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#EF4444' }}>{error}</div>}
       {progress && <div style={{ marginBottom: 10, fontSize: 12.5, color: C.t2 }}>{progress}</div>}
       {done && <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.green, fontSize: 14, fontWeight: 600, marginBottom: 10 }}><Check size={17} /> {done}</div>}
       <button onClick={() => void go()} disabled={busy || !ready}

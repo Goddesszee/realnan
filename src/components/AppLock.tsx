@@ -80,7 +80,7 @@ async function unlockWithPasskey(): Promise<void> {
   const expected = (auth?.walletAddress ?? auth?.circleWalletAddress ?? '').toLowerCase()
   let address = await pass.storedPasskeyAddress({ clientKey })
   if (!address || address.toLowerCase() !== expected) address = await pass.loginWithPasskey({ clientKey })
-  if (address.toLowerCase() !== expected) throw new AuthError('That passkey belongs to a different account. Choose the passkey for this account.', 400)
+  if (address.toLowerCase() !== expected) throw new AuthError('That passkey belongs to another account.', 400)
   const proof = await signWithNonce('passkey', address, message => pass.signWithPasskeyWallet({ clientKey, message }))
   await passkeyAuth({ mode: 'login', ...proof })
   await restoreSession()
@@ -141,7 +141,7 @@ function LockScreen() {
         </button>
       ) : null}
 
-      {error && <div role="alert" style={{ marginTop: 18, maxWidth: 320, fontSize: 13.5, color: '#DC4652', lineHeight: 1.45 }}>{error}</div>}
+      {error && <div role="alert" style={{ marginTop: 18, maxWidth: 320, fontSize: 13.5, color: '#EF4444', lineHeight: 1.45 }}>{error}</div>}
 
       <div style={{ width: '100%', maxWidth: 340, marginTop: canUnlock ? 40 : 36 }}>
         {canUnlock ? (

@@ -28,7 +28,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <p style={{ fontSize: 13, color: '#8A8F9E', marginBottom: 8, maxWidth: 320 }}>
             {this.state.error.message || 'An unexpected error occurred.'}
           </p>
-          <p style={{ fontSize: 11, color: '#50556A', marginBottom: 24, maxWidth: 320, fontFamily: 'monospace', wordBreak: 'break-all' }}>
+          <p style={{ fontSize: 11, color: '#50556A', marginBottom: 24, maxWidth: 320, fontFamily: 'var(--nan-mono)', wordBreak: 'break-all' }}>
             {this.state.error.stack?.split('\n')[1]?.trim() ?? ''}
           </p>
           <button

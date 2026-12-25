@@ -47,7 +47,7 @@ const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'
-const AMBER = '#FF9500'
+const AMBER = '#F59E0B'
 const RED   = 'var(--nan-red)'
 
 const CIRCLE_APP_ID = import.meta.env.VITE_CIRCLE_APP_ID as string | undefined
@@ -158,7 +158,7 @@ function ManagePolicyModal({ onClose, onSaved, C }: { onClose: () => void; onSav
       setSaved(true)
       setTimeout(onClose, 700)
     } else {
-      setSyncNote('Saved on this phone. We could not reach the server, so sign in again and save once more to use these limits on other devices.')
+      setSyncNote('Saved on this phone. Sign in again to sync other devices.')
     }
   }
 
@@ -243,7 +243,7 @@ function ActionDrawer({ view, onClose, C }: {
       return (
         <div>
           <div style={{ fontSize: 13, color: C.t2, marginBottom: 18, lineHeight: 1.5 }}>
-            Control exactly what your Nαn Agent is allowed to do autonomously.
+            Set what your agent can do.
           </div>
           {caps.map(({ key, label, note, icon }) => {
             const enabled = perms[key] !== false
@@ -647,7 +647,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 13, fontWeight: 600, color: AMBER, marginBottom: 3 }}>Agent Wallet update needed</div>
             <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5, marginBottom: 10 }}>
-              Your Agent Wallet currently shares the same address as your main Nαn wallet. Tap "Fix Now" to disconnect and reconnect. This creates a separate dedicated address.
+              Your Agent Wallet shares your main address. Tap Fix Now to give it its own.
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
@@ -1063,7 +1063,7 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
         }
         if (attempt < MAX_ATTEMPTS) await new Promise(resolve => setTimeout(resolve, DELAY_MS))
       }
-      setErrorMsg('Your wallet is taking longer than expected. Please go back and try again. It may already be ready.')
+      setErrorMsg('Taking longer than expected. Go back and try again.')
       setScreen('error')
     }
 
@@ -1339,7 +1339,7 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
         {screen === 'creating'     && <CreatingScreen    C={C} statusMsg={statusMsg} />}
         {screen === 'success'      && <SuccessScreen     address={newAddress} walletId={newWalletId} onDashboard={() => setScreen('dashboard')} C={C} />}
         {screen === 'dashboard'    && <DashboardScreen   C={C} onBack={() => setActiveView(backView)} onDisconnect={() => {
-          if (!window.confirm('Disconnect your Agent Wallet from this device? Your wallet and funds are safe. You can reconnect by logging in again.')) return
+          if (!window.confirm('Disconnect your Agent Wallet from this device? Your funds stay safe.')) return
           setAgentWallet({ provisioned: false, address: undefined, walletId: undefined, balance_usdc: '0', userToken: undefined, lastRefreshed: undefined })
           awLoginRes = null
           setScreen('email')

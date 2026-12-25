@@ -37,7 +37,7 @@ export function DevicesList({ address }: { address: string }) {
                   <div style={{ fontSize: 12.5, color: T3, marginTop: 1 }}>{d.current ? <span style={{ color: 'var(--nan-blue)', fontWeight: 500 }}>This device</span> : 'Other device'} · Added {new Date(d.at).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
                 </div>
                 {rows.length > 1 && !d.current && (
-                  <button onClick={() => void remove(d)} disabled={busy === d.id} style={{ border: 'none', background: 'transparent', color: '#DC4652', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>{busy === d.id ? 'Removing…' : 'Remove'}</button>
+                  <button onClick={() => void remove(d)} disabled={busy === d.id} style={{ border: 'none', background: 'transparent', color: '#EF4444', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>{busy === d.id ? 'Removing…' : 'Remove'}</button>
                 )}
               </div>
             )

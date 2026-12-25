@@ -77,7 +77,7 @@ export function TxReceiptCard(p: TxReceiptProps) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 0', borderTop: '1px solid var(--nan-bdr)' }}>
         <span style={{ fontSize: 14, color: 'var(--nan-text2)', flexShrink: 0 }}>Transaction</span>
         <button onClick={() => { void copy() }} aria-label="Copy transaction hash"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 12px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(18,89,245,0.08)', color: 'var(--nan-blue)', fontFamily: "'JetBrains Mono', Menlo, monospace", fontSize: 13, fontWeight: 600, minWidth: 0 }}>
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 12px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(18,89,245,0.08)', color: 'var(--nan-blue)', fontFamily: 'var(--nan-mono)', fontSize: 13, fontWeight: 600, minWidth: 0 }}>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shortHash(p.txHash)}</span>
           {copied ? <Check size={15} /> : <Copy size={15} />}
         </button>

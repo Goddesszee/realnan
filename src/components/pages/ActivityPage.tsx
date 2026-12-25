@@ -98,7 +98,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
 
         {/* Amount hero */}
         <div style={{ textAlign: 'center', padding: '8px 20px 16px', borderBottom: `1px solid ${C.bdr}`, flexShrink: 0 }}>
-          <div style={{ fontSize: 36, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', fontFamily: "'JetBrains Mono', Menlo, monospace", letterSpacing: '-0.03em' }}>
+          <div style={{ fontSize: 36, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', fontFamily: 'var(--nan-mono)', letterSpacing: '-0.03em' }}>
             {item.sign}{item.amount} USDC
           </div>
           <div style={{ fontSize: 13, color: C.t3, marginTop: 4 }}>{item.description}</div>
@@ -111,11 +111,11 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
               <span style={{ fontSize: 12, color: C.t3, flexShrink: 0, paddingTop: 1 }}>{label}</span>
               {label === 'Tx Hash' ? (
                 <button onClick={() => { void copyText(value, 'Transaction hash copied') }} aria-label="Copy transaction hash"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 10px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(18,89,245,0.08)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, fontFamily: "'JetBrains Mono', Menlo, monospace" }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 10px', borderRadius: 18, border: 'none', cursor: 'pointer', background: 'rgba(18,89,245,0.08)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, fontFamily: 'var(--nan-mono)' }}>
                   {shortHash(value)} <Copy size={14} />
                 </button>
               ) : (
-                <span style={{ fontSize: 12, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: mono ? "'JetBrains Mono', Menlo, monospace" : 'inherit' }}>{value}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: C.text, textAlign: 'right', wordBreak: 'break-all', fontFamily: mono ? "'JetBrains Mono', 'SF Mono', Menlo, monospace" : 'inherit' }}>{value}</span>
               )}
             </div>
           ))}

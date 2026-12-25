@@ -53,7 +53,7 @@ function ChainLogo({ chainId, size = 34, hasQty, C }: {
 }
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 const TOKEN_COLOR: Record<string, string> = {
   USDC: '#2775CA',

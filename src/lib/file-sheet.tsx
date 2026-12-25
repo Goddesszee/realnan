@@ -44,7 +44,7 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
         </div>
         {shareError && <div style={{ fontSize: 13, color: '#EF4444', marginTop: 10 }}>Sharing did not work here. Use Download or Open.</div>}
         <div style={{ fontSize: 12, color: 'var(--nan-text3, #9CA3AF)', marginTop: 12, lineHeight: 1.5 }}>
-          If Download does nothing, tap Open, then use your browser menu to save or share it.
+          If Download does nothing, tap Open and save from your browser menu.
         </div>
       </div>
     </div>

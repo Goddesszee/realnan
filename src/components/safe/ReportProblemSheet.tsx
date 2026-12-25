@@ -58,9 +58,9 @@ export function ReportProblemSheet({ C, orderId, side, startsReport, wallet, bef
         <p style={{ margin: '0 0 14px', fontSize: 13, color: C.t2, lineHeight: 1.5 }}>
           {side === 'buyer'
             ? (startsReport
-              ? 'The seller will not be paid while we look into it. Tell us what happened and Nαn will contact you. Your message is only seen by Nαn.'
-              : 'Your money is already on hold. Tell us what happened so Nαn can decide fairly. Your message is only seen by Nαn.')
-            : 'The buyer reported a problem with this order. Tell Nαn your side, with a photo if you can (for example proof of delivery). Only Nαn sees your message.'}
+              ? 'The seller is not paid while we look. Tell us what happened. Only Nαn sees your message.'
+              : 'Your money is on hold. Tell us what happened. Only Nαn sees your message.')
+            : 'The buyer reported a problem. Tell your side, with a photo if you can. Only Nαn sees it.'}
         </p>
 
         <label style={{ display: 'block', fontSize: 12.5, color: C.t2, marginBottom: 6 }}>What went wrong?</label>

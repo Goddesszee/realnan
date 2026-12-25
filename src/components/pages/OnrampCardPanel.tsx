@@ -7,7 +7,7 @@ import { CreditCard, Loader2, CheckCircle2 } from 'lucide-react'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 const BLUE = '#1259F5'
-const GREEN = '#16A34A'
+const GREEN = '#10B981'
 const GREEN_L = '#DCFCE7'
 
 type OnrampState = 'idle' | 'loading' | 'widget' | 'success' | 'error'
@@ -126,7 +126,7 @@ export function OnrampCardPanel({ toAddress, amount, recipientLabel, currency = 
     <div>
       {state === 'error' && (
         <div style={{ background: '#FEF2F2', border: '1px solid #FECACA',
-          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#DC2626', marginBottom: 14 }}>
+          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#EF4444', marginBottom: 14 }}>
           {error}
         </div>
       )}

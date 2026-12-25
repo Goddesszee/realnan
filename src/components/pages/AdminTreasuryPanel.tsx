@@ -19,7 +19,7 @@ import { buildTxExplorerUrl, buildAddressExplorerUrl } from '../../onchain-facts
 import { adminFetch } from '../../lib/admin-api'
 
 const SANS = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
 const ARC_CHAIN_ID = 5042

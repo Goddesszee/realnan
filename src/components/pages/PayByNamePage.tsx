@@ -33,7 +33,7 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = '#1259F5'
 const BG    = '#F3F5F9'
 const SURF  = '#FFFFFF'
@@ -42,7 +42,7 @@ const BDR   = '#E5E7EB'
 const TEXT  = '#111827'
 const TEXT2 = '#6B7280'
 const TEXT3 = '#9CA3AF'
-const GREEN  = '#16A34A'
+const GREEN  = '#10B981'
 const GREEN_L = '#DCFCE7'
 
 const ARC_ID        = 5042
@@ -223,7 +223,7 @@ function WalletPayPanel({
       )}
       {writeError && (
         <div style={{ background: '#FEF2F2', border: '1px solid #FECACA',
-          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#DC2626', marginBottom: 12 }}>
+          borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#EF4444', marginBottom: 12 }}>
           {writeError.message?.includes('rejected') ? 'Rejected in wallet.' : 'Transaction failed. Please try again.'}
         </div>
       )}
@@ -403,7 +403,7 @@ function TxConfirmField({ toAddress, handle, onVerified, alwaysOpen = false }: {
       {open && (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
-            Paste the transaction hash (it starts with 0x) from your wallet or exchange. We check it on Arc and show you a proof you can share.
+            Paste the transaction hash (starts with 0x). We check it on Arc and give you a proof.
           </div>
           <input
             value={hash}
@@ -413,9 +413,9 @@ function TxConfirmField({ toAddress, handle, onVerified, alwaysOpen = false }: {
               background: SURF2, color: TEXT, fontSize: 13, fontFamily: MONO, outline: 'none',
               boxSizing: 'border-box' }}
           />
-          {error && <div role="alert" style={{ fontSize: 13, color: '#DC2626', lineHeight: 1.45 }}>{error}</div>}
+          {error && <div role="alert" style={{ fontSize: 13, color: '#EF4444', lineHeight: 1.45 }}>{error}</div>}
           <button onClick={() => void submit()} disabled={busy}
-            style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : '#16A34A',
+            style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : '#10B981',
               border: 'none', color: '#fff', fontSize: 14, fontWeight: 600,
               cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
@@ -463,7 +463,7 @@ function AlreadyPaid({ toAddress, handle, amount, since, onVerified }: { toAddre
             Paid by card or from another chain? We look for your payment on Arc. This shows that {fmt(amount > 0 ? amount : 0)} USDC reached @{handle}, so use it once your payment has gone through.
           </div>
           <button onClick={() => void find()} disabled={busy}
-            style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : '#16A34A', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600,
+            style={{ height: 42, borderRadius: 10, background: busy ? SURF2 : '#10B981', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600,
               cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
             {busy ? <><Loader2 size={15} style={{ animation: 'nbspin 1s linear infinite' }} />Looking…</> : <><CheckCircle2 size={15} />Find my payment</>}
           </button>

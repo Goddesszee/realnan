@@ -147,7 +147,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
             <div style={{ marginTop: 12 }}><Btn onClick={copy}>{copied ? <><Check size={18} /> Copied</> : <><Copy size={18} /> Copy address</>}</Btn></div>
             <p style={{ margin: '12px 0 0', fontSize: 12.5, lineHeight: 1.5, color: T2 }}>
               {isArc
-                ? 'This is your Nαn account on Arc. USDC sent here is added to your Nαn balance straight away.'
+                ? 'USDC sent here is added to your Nαn balance.'
                 : isSolana
                   ? 'Added to your Nαn balance as USDC on Arc after a few minutes.'
                   : `Added to your Nαn balance as USDC on Arc after a few minutes. The same address works on ${info?.evmChains.join(', ')}.`}

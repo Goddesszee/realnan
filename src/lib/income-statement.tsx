@@ -97,7 +97,7 @@ export function buildIncomeStatementPdf(invoices: Invoice[], period: StatementPe
   }
   const total = pdf.pageCount
   for (let p = 0; p < total; p++) {
-    pdf.text(MX, PAGE_H - 40, 'Lists payments recorded in Nαn for this account. Payments with a transaction reference can be checked on the Arc explorer.', { size: 7.5, color: GREY, page: p })
+    pdf.text(MX, PAGE_H - 40, 'Payments recorded in Nαn for this account.', { size: 7.5, color: GREY, page: p })
     pdf.text(RIGHT, PAGE_H - 26, `Page ${p + 1} of ${total}`, { size: 7.5, color: GREY, align: 'right', page: p })
   }
   return { blob: pdf.toBlob(), count: rows.length }
@@ -130,7 +130,7 @@ function Sheet({ invoices, onClose }: { invoices: Invoice[]; onClose: () => void
           <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--nan-text3, #9CA3AF)', fontSize: 24, cursor: 'pointer', lineHeight: 1, minWidth: 40, minHeight: 40 }}>×</button>
         </div>
         <div style={{ fontSize: 14, color: 'var(--nan-text2, #6B7280)', margin: '4px 0 16px', lineHeight: 1.5 }}>
-          A PDF summary of the payments you received, handy as proof of income. Choose a period.
+          A PDF of payments you received. Choose a period.
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 18 }}>
           {opts.map(o => {

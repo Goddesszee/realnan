@@ -373,7 +373,7 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
           </h2>
           <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
             {mode === 'business' ? (
-              <>Enter an email, then choose a PIN. Use an email no other Nαn wallet uses.</>
+              <>Enter your email, then choose a PIN.</>
             ) : (
               <>Enter your email to sign in or create your wallet.</>
             )}
@@ -424,7 +424,7 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
           </h2>
           <p style={{ fontSize: 14, color: TEXT2, marginBottom: 22, lineHeight: 1.55 }}>
             A verification code was sent to <strong style={{ color: TEXT }}>{email}</strong>.<br />
-            Tap the button below. A popup will open where you enter the code.
+            Tap below to enter your code.
           </p>
 
           <div style={{ background: 'rgba(18,89,245,0.08)', border: '1px solid rgba(18,89,245,0.2)',

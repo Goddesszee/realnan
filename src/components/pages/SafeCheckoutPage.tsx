@@ -112,7 +112,7 @@ export function SafeCheckoutPage({ safe, order }: { safe?: string; order?: strin
         )}
 
         <div style={{ marginTop: 20, textAlign: 'center', fontSize: 12.5, color: C.t3, lineHeight: 1.6 }}>
-          Payments are held by Nαn on Arc and released only when you confirm.
+          Held safely until you confirm.
           <br />
           <a href="/" style={{ color: C.blue, fontWeight: 600, textDecoration: 'none' }}>Open the Nαn app</a>
         </div>

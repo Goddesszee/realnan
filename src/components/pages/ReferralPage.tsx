@@ -13,7 +13,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { HideInFrame } from '../ui/HideInFrame'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 const BLUE  = 'var(--nan-blue)'
 const BDIM  = 'rgba(18,89,245,0.10)'
@@ -111,7 +111,7 @@ export function ReferralPage() {
             Get a Nαn name first
           </div>
           <div style={{ fontSize: 13, color: T2, lineHeight: 1.55, marginBottom: 22 }}>
-            Your Nαn name is your unique referral code. Claim yours to start earning $1 USDC for every friend you invite.
+            Claim your Nαn name to earn $1 USDC for every friend you invite.
           </div>
           <button
             onClick={() => setActiveView('nan-name')}

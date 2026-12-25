@@ -59,7 +59,7 @@ export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNod
   return (
     <div style={{ marginBottom: 18, textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
-        <div style={{ borderRadius: 12, boxShadow: '0 8px 20px rgba(11,79,224,0.28)' }}><LogoMark size={38} /></div>
+        <div style={{ borderRadius: 12, boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}><LogoMark size={38} /></div>
       </div>
       <h1 style={{ fontSize: 'clamp(22px,6.4vw,26px)', fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
         {children}{accent && <span style={{ color: BLUE }}>{accent}</span>}

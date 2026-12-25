@@ -219,8 +219,8 @@ export function AgentBridgeTab({ C }: Props) {
         }
       }
 
-      if (!gotDone) throw new Error('The connection ended before the bridge finished. Check your balance on the destination chain before trying again.')
-      if (!mintOk) throw new Error(`USDC was sent but has not arrived on ${toChain.label} yet. Check your ${toChain.label} balance in a few minutes before bridging again.`)
+      if (!gotDone) throw new Error('The connection ended before the bridge finished. Check your balance before trying again.')
+      if (!mintOk) throw new Error(`USDC was sent but has not reached ${toChain.label} yet. Check again in a few minutes.`)
 
       setMintTx(lastTxHash)
       setStatus('done')
@@ -326,8 +326,7 @@ export function AgentBridgeTab({ C }: Props) {
       <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
         <Info size={13} color={C.t2} style={{ flexShrink: 0, marginTop: 1 }} />
         <div style={{ fontSize: 11, color: C.t2, lineHeight: 1.5 }}>
-          USDC is bridged to the same Agent Wallet address on the destination chain via Circle CCTP V2.
-          The backend handles approve + depositForBurn + attestation polling using your Agent Wallet session.
+          USDC moves to the same Agent Wallet address on the destination chain.
         </div>
       </div>
 

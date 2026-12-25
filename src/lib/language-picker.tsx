@@ -23,7 +23,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search language" aria-label="Search language"
           style={{ width: '100%', boxSizing: 'border-box', padding: '11px 12px', borderRadius: 12, border: '1px solid var(--nan-bdr, rgba(255,255,255,0.1))', background: 'var(--nan-surface2, #1C2340)', color: 'inherit', fontSize: 15, fontFamily: F, outline: 'none', marginBottom: 8 }} />
         <div style={{ fontSize: 11, color: 'var(--nan-text3, rgba(255,255,255,0.5))', lineHeight: 1.5, marginBottom: 8 }}>
-          Translations are made automatically and may contain mistakes. Until a translation is ready, English is shown.
+          Translations are automatic and may contain mistakes.
         </div>
         <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
           {shown.map(l => (

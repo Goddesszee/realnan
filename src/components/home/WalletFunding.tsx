@@ -64,7 +64,7 @@ export function WalletFunding({ C, address, wallet, proxArc, walletUsdc, bankSid
         <span style={{ fontSize: 13, color: C.t3 }}>USDC</span>
       </div>
       {dir === 'toWallet' && <PinInput value={pin} onChange={setPin} label="Business account PIN" />}
-      {(error || circleTx.error) && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#DC4652' }}>{error || circleTx.error}</div>}
+      {(error || circleTx.error) && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#EF4444' }}>{error || circleTx.error}</div>}
       {done && <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.green, fontSize: 14, fontWeight: 600, marginBottom: 10 }}><Check size={17} /> {done}</div>}
       <button onClick={() => void go()} disabled={busy || !ready}
         style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || !ready ? 0.45 : 1 }}>

@@ -20,7 +20,7 @@ import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = '#1259F5'
 const BLUE_L = 'rgba(18,89,245,0.08)'
 const BLUE_M = 'rgba(18,89,245,0.18)'
@@ -56,9 +56,9 @@ function StatusBanner({ req }: { req: PaymentRequest }) {
   )
   if (req.status === 'cancelled') return (
     <div style={{ background: '#fee8e8', border: '1px solid #f5c6c6', borderRadius: 12, padding: '14px 18px', display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 24 }}>
-      <XCircle size={18} color='#c0392b' style={{ flexShrink: 0, marginTop: 1 }} />
+      <XCircle size={18} color='#EF4444' style={{ flexShrink: 0, marginTop: 1 }} />
       <div>
-        <div style={{ fontSize: 14, fontWeight: 600, color: '#c0392b' }}>Request cancelled</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: '#EF4444' }}>Request cancelled</div>
         <div style={{ fontSize: 12, color: '#922b21' }}>This payment request has been cancelled.</div>
       </div>
     </div>
@@ -195,8 +195,8 @@ function WalletPanel({
 
       {writeError && (
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: '#fee8e8', border: '1px solid #f5c6c6', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
-          <AlertCircle size={14} color='#c0392b' style={{ flexShrink: 0, marginTop: 1 }} />
-          <span style={{ fontSize: 12, color: '#c0392b' }}>
+          <AlertCircle size={14} color='#EF4444' style={{ flexShrink: 0, marginTop: 1 }} />
+          <span style={{ fontSize: 12, color: '#EF4444' }}>
             {writeError.message?.includes('rejected') ? 'Rejected in wallet.' : 'Transaction failed. Please try again.'}
           </span>
         </div>
@@ -463,14 +463,14 @@ function NanPanel({ req }: { req: PaymentRequest }) {
           Open Nαn to pay <ChevronRight size={17} />
         </a>
       ) : (
-        <div style={{ fontSize: 13, color: '#DC2626', textAlign: 'center' }}>No wallet address on this request.</div>
+        <div style={{ fontSize: 13, color: '#EF4444', textAlign: 'center' }}>No wallet address on this request.</div>
       )}
 
       {/* Already paid */}
       <button onClick={() => setPaid(true)}
         style={{ width: '100%', height: 44, background: 'rgba(16,185,129,0.08)',
           border: '1px solid rgba(16,185,129,0.20)', borderRadius: 12,
-          color: '#16A34A', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+          color: '#10B981', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F,
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
         <CheckCircle2 size={15} /> I've paid
       </button>

@@ -85,7 +85,7 @@ function makeStatusMeta(blue: string, green: string, red: string, t3: string, su
     sent:           { label: 'Sent',      color: blue,  bg: 'rgba(18,89,245,0.10)' },
     viewed:         { label: 'Viewed',    color: blue,  bg: 'rgba(18,89,245,0.10)' },
     partially_paid: { label: 'Partial',   color: AMBER, bg: 'rgba(245,158,11,0.10)' },
-    paid:           { label: 'Paid',      color: green, bg: 'rgba(34,197,94,0.10)' },
+    paid:           { label: 'Paid',      color: green, bg: 'rgba(16,185,129,0.10)' },
     overdue:        { label: 'Overdue',   color: red,   bg: 'rgba(239,68,68,0.10)' },
     cancelled:      { label: 'Cancelled', color: t3,    bg: surf2 },
   }
@@ -286,7 +286,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
     <div style={{ fontFamily: F, paddingBottom: 96 }}>
       {header('Split created')}
       <div role="status" style={{ background: C.SURF, ...look, padding: 20, marginBottom: 14, textAlign: 'center' }}>
-        <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', background: C.DARK ? 'rgba(34,197,94,0.14)' : 'rgba(18,161,80,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', background: C.DARK ? 'rgba(16,185,129,0.14)' : 'rgba(18,161,80,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <CheckCircle2 size={26} color={C.GREEN} />
         </div>
         <div style={{ fontSize: 17, fontWeight: 600, color: C.TEXT }}>{created.title}</div>
@@ -830,7 +830,7 @@ export function InvoicePage() {
         <div style={{ background: 'rgba(18,89,245,0.06)', border: `1px solid rgba(18,89,245,0.12)`, borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: TEXT, marginBottom: 8 }}>Payment link</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ flex: 1, fontSize: 12, color: T2, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{payLink}</div>
+            <div style={{ flex: 1, fontSize: 12, color: T2, fontFamily: 'var(--nan-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{payLink}</div>
             <button onClick={() => copyLink(selected)} style={{ flexShrink: 0, height: 30, padding: '0 12px', background: BLUE, color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 5 }}>
               <Copy size={11} /> Copy
             </button>
@@ -843,7 +843,7 @@ export function InvoicePage() {
                 </span>
               )}
               {selected.payToAddress && (
-                <span style={{ fontSize: 11, color: T3, fontFamily: 'monospace' }}>
+                <span style={{ fontSize: 11, color: T3, fontFamily: 'var(--nan-mono)' }}>
                   {selected.payToAddress.slice(0, 10)}…{selected.payToAddress.slice(-6)}
                 </span>
               )}
@@ -995,7 +995,7 @@ export function InvoicePage() {
           <div style={{ background: SURF, ...look, borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>Where should the money go?</div>
-              <div style={{ fontSize: 13, color: T2, marginTop: 3, lineHeight: 1.5 }}>Add your Nαn handle, a wallet address, or both so payers can send crypto.</div>
+              <div style={{ fontSize: 13, color: T2, marginTop: 3, lineHeight: 1.5 }}>Add your Nαn handle or a wallet address so payers can send crypto.</div>
             </div>
             {business ? (
               <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>Payers send USDC on Arc to your business account{bizArc ? `: ${bizArc.slice(0, 8)}…${bizArc.slice(-6)}` : ' (loading its address…)'}.</div>
@@ -1007,7 +1007,7 @@ export function InvoicePage() {
             </Field>
             <Field t2={T2} red={RED} label="Your wallet address">
               <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))}
-                placeholder="0x…" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 13 }} />
+                placeholder="0x…" style={{ ...inputBase, fontFamily: 'var(--nan-mono)', fontSize: 13 }} />
             </Field>
               </>
             )}
@@ -1049,7 +1049,7 @@ export function InvoicePage() {
               <input value={form.payToNanHandle} onChange={e => setForm(f => ({ ...f, payToNanHandle: e.target.value }))} placeholder="@yourname" style={inputBase} />
             </Field>
             <Field t2={T2} red={RED} label="Wallet address (optional)">
-              <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))} placeholder="0x…" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 12 }} />
+              <input value={form.payToAddress} onChange={e => setForm(f => ({ ...f, payToAddress: e.target.value }))} placeholder="0x…" style={{ ...inputBase, fontFamily: 'var(--nan-mono)', fontSize: 12 }} />
             </Field>
           </div>
           <div style={{ fontSize: 11, color: T3 }}>Payers can use either your Nαn handle or wallet address.</div>

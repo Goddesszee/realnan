@@ -346,7 +346,7 @@ function SendFlow({ address }: { address: string }) {
         ...(mode === 'ngn' ? { amountNgn: Math.round(parseFloat(order.naira)) } : { amountUsdc: parseFloat(order.amountUsdc) }),
       })
       createdRef.current = created
-      if (business && !bizWallet) throw new Error('Create your business wallet first (Home, Accounts, Stablecoins), or pay from your business naira account.')
+      if (business && !bizWallet) throw new Error('Create your business wallet first, or pay from your business naira account.')
       const toSend = parseFloat(created.amountToTransfer)
       if (!(toSend > 0) || toSend > available) throw new Error('Your wallet does not hold enough USDC on Arc for this payment.')
       try { sessionStorage.setItem(ACTIVE_KEY, created.id) } catch { /* ignore */ }
@@ -372,7 +372,7 @@ function SendFlow({ address }: { address: string }) {
       // was sent, so follow the order instead of offering a second payment. If nothing arrives, the order expires on its own and nothing is lost.
       const clearlyNotSent = /reject|denied|cancel/i.test(failedText)
       if (created && (isNetworkBusy(e) || (sendStarted && !clearlyNotSent))) {
-        toast.message('We could not confirm the send. We are checking with the payout partner. Do not pay again.')
+        toast.message('Send not confirmed yet. We are checking. Do not pay again.')
         setOrder(created); setStage('tracking')
       } else {
         try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }

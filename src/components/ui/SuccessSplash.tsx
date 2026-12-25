@@ -15,7 +15,7 @@ export function SuccessSplash({ title, amount, detail, rows, onDone, doneLabel =
   // Drawn on the page itself: inside a bottom sheet (which is animated) a fixed screen would be cut to the sheet's size.
   return createPortal(
     <motion.div role="dialog" aria-modal="true" aria-label={title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}
-      style={{ position: 'fixed', inset: 0, zIndex: 2000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 28px', boxSizing: 'border-box', fontFamily: F, color: '#fff', background: 'linear-gradient(160deg, #1259F5 0%, #0E47CC 55%, #062A8A 100%)', overflow: 'hidden' }}>
+      style={{ position: 'fixed', inset: 0, zIndex: 2000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 28px', boxSizing: 'border-box', fontFamily: F, color: '#fff', background: '#1259F5', overflow: 'hidden' }}>
       {/* soft rings that spread out from the check */}
       {[0, 1, 2].map(i => (
         <motion.span key={i} aria-hidden initial={{ scale: 0.4, opacity: 0.5 }} animate={{ scale: 2.6 + i * 0.8, opacity: 0 }} transition={{ duration: 2.2, delay: 0.25 + i * 0.35, repeat: Infinity, ease: 'easeOut' }}

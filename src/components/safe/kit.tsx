@@ -7,7 +7,7 @@ import { fmtDate, type Step, type Tone } from '../../lib/escrow-ui'
 
 export const toneColors = (C: NanTheme, tone: Tone) => {
   switch (tone) {
-    case 'green': return { fg: C.green, bg: C.isDark ? 'rgba(34,197,94,0.14)' : 'rgba(18,161,80,0.10)' }
+    case 'green': return { fg: C.green, bg: C.isDark ? 'rgba(16,185,129,0.14)' : 'rgba(18,161,80,0.10)' }
     case 'red': return { fg: C.red, bg: C.isDark ? 'rgba(239,68,68,0.14)' : 'rgba(239,68,68,0.09)' }
     case 'amber': return { fg: C.gold, bg: C.isDark ? 'rgba(245,158,11,0.14)' : 'rgba(245,158,11,0.12)' }
     case 'grey': return { fg: C.t2, bg: C.surf2 }

@@ -19,7 +19,7 @@ import { useAccount } from 'wagmi'
 import { syncPrCreate, syncPrUpdate, syncPrDelete } from '../../hooks/useBackendSync'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE = 'var(--nan-blue)'
 const GREEN = 'var(--nan-green)'
 const RED   = 'var(--nan-red)'
@@ -1055,7 +1055,7 @@ export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest;
 
       <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '16px 20px', marginBottom: 12, textAlign: 'center' }}>
         <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Total Split</div>
-        <div style={{ fontSize: 40, fontWeight: 600, color: C.text, fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.04em' }}>
+        <div style={{ fontSize: 40, fontWeight: 600, color: C.text, fontFamily: 'var(--nan-mono)', letterSpacing: '-0.04em' }}>
           {g.totalAmount.toFixed(2)} <span style={{ fontSize: 16, color: C.t3, fontWeight: 600 }}>{g.currency}</span>
         </div>
         <div style={{ marginTop: 8, fontSize: 13, color: paidCount === g.splits.length ? GREEN : GOLD, fontWeight: 600 }}>
@@ -1076,7 +1076,7 @@ export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest;
                 {sp.email && <div style={{ fontSize: 11, color: C.t3, marginTop: 1 }}>{sp.email}</div>}
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 16, fontWeight: 600, color: sp.status === 'paid' ? GREEN : C.text, fontFamily: "'JetBrains Mono', monospace" }}>{sp.amount.toFixed(2)}</div>
+                <div style={{ fontSize: 16, fontWeight: 600, color: sp.status === 'paid' ? GREEN : C.text, fontFamily: 'var(--nan-mono)' }}>{sp.amount.toFixed(2)}</div>
                 <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: sp.status === 'paid' ? 'rgba(16,185,129,0.10)' : 'rgba(245,158,11,0.10)', color: sp.status === 'paid' ? GREEN : GOLD }}>
                   {sp.status === 'paid' ? 'Paid' : 'Pending'}
                 </span>

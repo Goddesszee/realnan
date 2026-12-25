@@ -89,7 +89,7 @@ export function OnboardingPage() {
             <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 01</div>
             <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Welcome to Nαn</h2>
             <p style={{ color: T2, fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
-              Sign in with your email. A Circle wallet is created automatically on Arc.
+              Sign in with email. Your wallet is created on Arc.
             </p>
             <CircleEmailLogin onSuccess={() => { setStep('usecases') }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '20px 0' }}>
@@ -156,7 +156,7 @@ export function OnboardingPage() {
             <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 03</div>
             <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Set up your AI Agent?</h2>
             <p style={{ color: T2, fontSize: 14, lineHeight: 1.65, marginBottom: 28 }}>
-              Nαn's AI agent can find products, execute recurring payments, and purchase items within limits you control.
+              Your agent can pay and shop within limits you set.
             </p>
             <div style={{ display: 'flex', gap: 10, flexDirection: 'column' }}>
               <Button fullWidth onClick={() => setStep('limits')}>Yes, set up my agent</Button>
@@ -171,7 +171,7 @@ export function OnboardingPage() {
             <div style={{ fontSize: 11, letterSpacing: '0.07em', textTransform: 'uppercase', color: T3, marginBottom: 8, fontWeight: 600 }}>Step 04</div>
             <h2 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 8, color: TEXT }}>Configure spending limits</h2>
             <p style={{ color: T2, fontSize: 14, lineHeight: 1.65, marginBottom: 24 }}>
-              Your agent will never exceed these. Change them anytime in Settings.
+              Your agent never goes past these. Change them in Settings.
             </p>
 
             {/* Daily limit */}

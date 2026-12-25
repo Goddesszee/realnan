@@ -151,7 +151,7 @@ export function MerchantQRPage() {
         {/* Visible preview */}
         <div style={{ fontSize: 22, fontWeight: 600, color: BLUE, letterSpacing: '-0.04em', marginBottom: businessName ? 4 : 12 }}>Nαn</div>
         {businessName && <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 4 }}>{businessName}</div>}
-        <div style={{ fontSize: 11, color: C.t3, fontFamily: "'JetBrains Mono',monospace", marginBottom: 16 }}>{formatAddress(address)}</div>
+        <div style={{ fontSize: 11, color: C.t3, fontFamily: 'var(--nan-mono)', marginBottom: 16 }}>{formatAddress(address)}</div>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
           <QRCanvas value={payUrl} size={200} dark={C.isDark ? '#FFFFFF' : '#000000'} light={C.isDark ? '#1A1D24' : '#FFFFFF'} />
         </div>

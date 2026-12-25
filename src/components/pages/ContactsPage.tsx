@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { HideInFrame } from '../ui/HideInFrame'
 
 const F = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE = 'var(--nan-blue)'
 
 function ContactAvatar({ contact, size = 44 }: { contact: Contact; size?: number }) {

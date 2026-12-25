@@ -235,7 +235,7 @@ function FieldRow({ field, value, onChange }: {
           {field.label}
           {field.required && <span style={{ color: '#ff4545', marginLeft: 3 }}>*</span>}
         </label>
-        {filled && <CheckCircle size={11} color="#22c55e" />}
+        {filled && <CheckCircle size={11} color="#10B981" />}
         {field.helpUrl && (
           <a href={field.helpUrl} target="_blank" rel="noopener noreferrer"
             style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, color: 'var(--nan-blue)', textDecoration: 'none' }}>
@@ -257,9 +257,9 @@ function FieldRow({ field, value, onChange }: {
             style={{
               width: '100%', boxSizing: 'border-box',
               padding: isPassword ? '9px 36px 9px 11px' : '9px 11px',
-              fontSize: 12, fontFamily: "'JetBrains Mono', 'Menlo', monospace",
-              background: filled ? 'rgba(34,197,94,0.06)' : 'var(--nan-bg)',
-              border: `1px solid ${filled ? 'rgba(34,197,94,0.3)' : 'var(--nan-bdr)'}`,
+              fontSize: 12, fontFamily: 'var(--nan-mono)',
+              background: filled ? 'rgba(16,185,129,0.06)' : 'var(--nan-bg)',
+              border: `1px solid ${filled ? 'rgba(16,185,129,0.3)' : 'var(--nan-bdr)'}`,
               borderRadius: 8, color: 'var(--nan-text)', outline: 'none',
               transition: 'border-color 0.15s, background 0.15s',
             }}
@@ -300,7 +300,7 @@ function GroupCard({ group, values, onChange }: {
 
   return (
     <div style={{
-      background: 'var(--nan-surface)', border: `1px solid ${allRequired ? 'rgba(34,197,94,0.25)' : 'var(--nan-bdr)'}`,
+      background: 'var(--nan-surface)', border: `1px solid ${allRequired ? 'rgba(16,185,129,0.25)' : 'var(--nan-bdr)'}`,
       borderRadius: 16, marginBottom: 12, overflow: 'hidden',
       transition: 'border-color 0.2s',
     }}>
@@ -310,14 +310,14 @@ function GroupCard({ group, values, onChange }: {
           width: '100%', display: 'flex', alignItems: 'center', gap: 10,
           padding: '14px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left',
         }}>
-        <span style={{ color: allRequired ? '#22c55e' : 'var(--nan-blue)' }}>{group.icon}</span>
+        <span style={{ color: allRequired ? '#10B981' : 'var(--nan-blue)' }}>{group.icon}</span>
         <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', fontFamily: "'DM Sans', sans-serif" }}>
           {group.title}
         </span>
-        <span style={{ fontSize: 11, color: allRequired ? '#22c55e' : 'var(--nan-text2)', fontFamily: "'DM Sans', sans-serif" }}>
+        <span style={{ fontSize: 11, color: allRequired ? '#10B981' : 'var(--nan-text2)', fontFamily: "'DM Sans', sans-serif" }}>
           {filled}/{group.fields.length}
         </span>
-        {allRequired ? <CheckCircle size={14} color="#22c55e" /> : <Circle size={14} color="var(--nan-text2)" />}
+        {allRequired ? <CheckCircle size={14} color="#10B981" /> : <Circle size={14} color="var(--nan-text2)" />}
         {open ? <ChevronUp size={14} color="var(--nan-text2)" /> : <ChevronDown size={14} color="var(--nan-text2)" />}
       </button>
 
@@ -412,10 +412,10 @@ export function MainnetSetupPage() {
             </div>
             <div style={{
               padding: '4px 10px', borderRadius: 20,
-              background: allRequiredFilled ? 'rgba(34,197,94,0.12)' : 'rgba(18,89,245,0.08)',
-              border: `1px solid ${allRequiredFilled ? 'rgba(34,197,94,0.3)' : 'rgba(18,89,245,0.2)'}`,
+              background: allRequiredFilled ? 'rgba(16,185,129,0.12)' : 'rgba(18,89,245,0.08)',
+              border: `1px solid ${allRequiredFilled ? 'rgba(16,185,129,0.3)' : 'rgba(18,89,245,0.2)'}`,
               fontSize: 11, fontWeight: 600,
-              color: allRequiredFilled ? '#22c55e' : 'var(--nan-blue)',
+              color: allRequiredFilled ? '#10B981' : 'var(--nan-blue)',
             }}>
               {allRequiredFilled ? 'Ready' : 'In Progress'}
             </div>
@@ -424,7 +424,7 @@ export function MainnetSetupPage() {
           <div style={{ height: 3, background: 'var(--nan-bdr)', borderRadius: 99, marginBottom: 0, overflow: 'hidden' }}>
             <div style={{
               height: '100%', width: `${progress}%`,
-              background: allRequiredFilled ? '#22c55e' : 'var(--nan-blue)',
+              background: allRequiredFilled ? '#10B981' : 'var(--nan-blue)',
               borderRadius: 99, transition: 'width 0.3s ease',
             }} />
           </div>
@@ -524,7 +524,7 @@ export function MainnetSetupPage() {
             </p>
             <div style={{
               background: 'var(--nan-bg)', border: '1px solid var(--nan-bdr)',
-              borderRadius: 8, padding: '10px 12px', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: 'var(--nan-text)',
+              borderRadius: 8, padding: '10px 12px', fontFamily: 'var(--nan-mono)', fontSize: 12, color: 'var(--nan-text)',
               position: 'relative',
             }}>
               <div style={{ color: '#64748b', marginBottom: 2 }}># from your project root</div>
@@ -561,7 +561,7 @@ export function MainnetSetupPage() {
                 <pre style={{
                   background: 'var(--nan-bg)', border: '1px solid var(--nan-bdr)',
                   borderRadius: 8, padding: '12px', fontSize: 11,
-                  fontFamily: "'JetBrains Mono', monospace",
+                  fontFamily: 'var(--nan-mono)',
                   color: 'var(--nan-text)', overflow: 'auto', maxHeight: 240,
                   margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
                 }}>
@@ -605,7 +605,7 @@ export function MainnetSetupPage() {
               <pre style={{
                 background: 'var(--nan-bg)', border: '1px solid var(--nan-bdr)',
                 borderRadius: 8, padding: '10px 36px 10px 12px', fontSize: 11,
-                fontFamily: "'JetBrains Mono', monospace",
+                fontFamily: 'var(--nan-mono)',
                 color: 'var(--nan-text)', margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
               }}>{cmd}</pre>
               <button
@@ -639,7 +639,7 @@ export function MainnetSetupPage() {
             </p>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <code style={{
-                flex: 1, fontSize: 11, fontFamily: "'JetBrains Mono', monospace",
+                flex: 1, fontSize: 11, fontFamily: 'var(--nan-mono)',
                 background: 'var(--nan-bg)', border: '1px solid var(--nan-bdr)',
                 borderRadius: 8, padding: '8px 10px', color: 'var(--nan-text)',
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',

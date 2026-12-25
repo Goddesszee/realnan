@@ -88,11 +88,11 @@
   --nan-border:    rgba(0,0,0,0.07);
   --nan-border-2:  rgba(0,0,0,0.13);
   --nan-green:     #059669;
-  --nan-red:       #DC2626;
-  --nan-gold:      #D97706;
+  --nan-red:       #EF4444;
+  --nan-gold:      #F59E0B;
   --nan-green-dim: rgba(5,150,105,0.09);
-  --nan-red-dim:   rgba(220,38,38,0.09);
-  --nan-gold-dim:  rgba(217,119,6,0.09);
+  --nan-red-dim:   rgba(239,68,68,0.09);
+  --nan-gold-dim:  rgba(245,158,11,0.09);
 }
 
 /* Light mode — force app shell chrome to use CSS vars */

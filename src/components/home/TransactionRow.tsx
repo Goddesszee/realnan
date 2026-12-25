@@ -58,8 +58,8 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
   const sub = label(item)
   const amountText = (fmt ?? formatAmount)(item)
   const inc = item.sign === '+'
-  const good = C.isDark ? '#3DD68C' : '#159B59', bad = C.isDark ? '#FF7A85' : '#DC4652'
-  const goodBg = C.isDark ? 'rgba(34,197,94,0.14)' : '#E5F7ED', badBg = C.isDark ? 'rgba(239,68,68,0.14)' : '#FCEAEC'
+  const good = C.isDark ? '#3DD68C' : '#159B59', bad = C.isDark ? '#FF7A85' : '#EF4444'
+  const goodBg = C.isDark ? 'rgba(16,185,129,0.14)' : '#E5F7ED', badBg = C.isDark ? 'rgba(239,68,68,0.14)' : '#FCEAEC'
   const statusText = st === 'pending' ? 'Pending' : st === 'failed' ? 'Failed' : 'Successful'
   if (compact) {
     // Calm Home row: a soft grey card, a black round icon, title and date on the left, amount and status on the right.

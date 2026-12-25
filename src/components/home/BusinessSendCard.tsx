@@ -98,7 +98,7 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
               style={{ flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: F, fontSize: 18, fontWeight: 600, color: C.text }} />
           </div>
           {!wallet && <PinInput value={pin} onChange={setPin} label="Business account PIN" />}
-          {(error || circleTx.error) && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#DC4652' }}>{error || circleTx.error}</div>}
+          {(error || circleTx.error) && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#EF4444' }}>{error || circleTx.error}</div>}
           <button onClick={() => void send()} disabled={busy || !to.trim() || !valid || (!wallet && pin.length < PIN_LENGTH)} className="nan-home-hit"
             style={{ width: '100%', height: 48, borderRadius: 24, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || !to.trim() || !valid || (!wallet && pin.length < PIN_LENGTH) ? 0.45 : 1 }}>
             {busy ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Send <ArrowRight size={17} /></>}

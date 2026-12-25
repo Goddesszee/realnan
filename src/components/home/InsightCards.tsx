@@ -35,7 +35,7 @@ interface Props {
 }
 
 const GOOD = (dark: boolean) => (dark ? '#3DD68C' : '#159B59')
-const BAD = (dark: boolean) => (dark ? '#FF7A85' : '#DC4652')
+const BAD = (dark: boolean) => (dark ? '#FF7A85' : '#EF4444')
 
 /** "+12%" or "-8%" with an arrow. Green when it is good news for the person, red when not. */
 function Change({ C, pct, upIsGood }: { C: NanTheme; pct: number | null | undefined; upIsGood: boolean }) {

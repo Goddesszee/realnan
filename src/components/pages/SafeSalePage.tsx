@@ -70,7 +70,7 @@ export function SafeSalePage() {
       <div className="nan-home" style={{ position: 'relative', padding: 'clamp(16px, 2.4dvh, 22px) 16px 24px', background: pageBg, maxWidth: 560 }}>
       {!escrowEnabled && (
         <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: C.blueDim, color: C.text, fontSize: 13.5, lineHeight: 1.5 }}>
-          Safe payments are being set up and are not live yet. You can look around, but no payment can be made until they are switched on.
+          Safe payments are not live yet.
         </div>
       )}
 

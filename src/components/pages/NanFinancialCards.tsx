@@ -289,7 +289,7 @@ export function TransactionCard({ data }: { data: TransactionCardData }) {
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'7px 0' }}>
             <span style={{ fontSize:12, color:TEXT2 }}>Reference</span>
             <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-              <span style={{ fontSize:11, fontFamily:'monospace', color:TEXT3 }}>{data.txId.slice(0, 10)}…{data.txId.slice(-6)}</span>
+              <span style={{ fontSize:11, fontFamily: 'var(--nan-mono)', color:TEXT3 }}>{data.txId.slice(0, 10)}…{data.txId.slice(-6)}</span>
               <CopyButton value={data.txId} />
             </div>
           </div>
@@ -323,7 +323,7 @@ export function AddressRevealCard({ data }: { data: AddressRevealData }) {
         {data.label}
       </div>
       <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-        <span style={{ fontSize:12, fontFamily:'monospace', color:TEXT, wordBreak:'break-all', flex:1 }}>{data.address}</span>
+        <span style={{ fontSize:12, fontFamily: 'var(--nan-mono)', color:TEXT, wordBreak:'break-all', flex:1 }}>{data.address}</span>
         <CopyButton value={data.address} />
       </div>
     </div>
@@ -404,7 +404,7 @@ export function ErrorCard({ data }: { data: ErrorCardData }) {
             </button>
           )}
           {showDetails && data.technical && (
-            <div style={{ marginTop:6, padding:'8px 10px', background:SURF2, borderRadius:8, fontSize:11, color:TEXT3, fontFamily:'monospace', wordBreak:'break-all' }}>
+            <div style={{ marginTop:6, padding:'8px 10px', background:SURF2, borderRadius:8, fontSize:11, color:TEXT3, fontFamily: 'var(--nan-mono)', wordBreak:'break-all' }}>
               {data.technical}
             </div>
           )}
@@ -440,7 +440,7 @@ export function InlineAddress({ label, address }: { label?: string; address: str
   return (
     <div style={{ display:'flex', alignItems:'center', gap:8, padding:'6px 0', borderBottom:`1px solid ${BDR}` }}>
       {label && <span style={{ fontSize:12, color:TEXT2, flexShrink:0 }}>{label}</span>}
-      <span style={{ fontSize:11, fontFamily:'monospace', color:TEXT3, flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+      <span style={{ fontSize:11, fontFamily: 'var(--nan-mono)', color:TEXT3, flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
         {address}
       </span>
       <CopyButton value={address} />

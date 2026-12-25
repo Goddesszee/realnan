@@ -72,7 +72,7 @@ export function InlineAuthPicker({ onWalletConnected, onCircleSuccess, onBack, d
 
       <div style={{ fontSize: 15, fontWeight: 600, color: text, marginBottom: 4 }}>How would you like to pay?</div>
       <div style={{ fontSize: 13, color: text2, lineHeight: 1.5, marginBottom: 18 }}>
-        Connect an existing crypto wallet, or sign in with email to use your Nαn wallet.
+        Connect a wallet or sign in with email.
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -110,7 +110,7 @@ export function InlineAuthPicker({ onWalletConnected, onCircleSuccess, onBack, d
       </div>
 
       <div style={{ textAlign: 'center', marginTop: 14, fontSize: 11, color: text2 }}>
-        Your existing Circle wallet is used if you already have one with this email.
+        An existing wallet is reused.
       </div>
     </div>
   )

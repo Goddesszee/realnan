@@ -63,7 +63,7 @@ export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClo
     } else {
       const handle = `@${v.replace(/^@/, '').replace(/\s+/g, '').toLowerCase()}`
       // Same rule as the registry contract: 2 to 32 letters, numbers or hyphens.
-      if (!/^@[a-z0-9-]{2,32}$/.test(handle)) { setError('Nαn names use 2 to 32 letters, numbers or hyphens. Or enter a 0x wallet address'); return }
+      if (!/^@[a-z0-9-]{2,32}$/.test(handle)) { setError('A Nαn name or a 0x address'); return }
       setBusy(true)
       const { address, failed } = await lookup(handle).catch(() => ({ address: null, failed: true }))
       setBusy(false)
@@ -79,13 +79,13 @@ export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClo
     <CenterCard full C={C} title="Send money" subtitle="Pay anyone, anywhere" Icon={Send} onClose={onClose}>
       <TokenPills C={C} value={coin} onChange={setCoin} />
       <label htmlFor="send-to" style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Nαn name or wallet address</label>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', border: `1.5px solid ${error ? '#DC4652' : 'transparent'}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', border: `1.5px solid ${error ? '#EF4444' : 'transparent'}` }}>
         <AtSign size={18} color={C.t3} aria-hidden style={{ flexShrink: 0 }} />
         <input id="send-to" className="nan-bare-input" value={value} onChange={e => { setValue(e.target.value); setError('') }}
           onKeyDown={e => { if (e.key === 'Enter') void next() }} placeholder="@name or 0x…" autoCapitalize="none" autoCorrect="off" spellCheck={false}
           style={{ flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: F, fontSize: 15, color: C.text }} />
       </div>
-      {error && <div role="alert" style={{ marginTop: 8, fontSize: 12.5, color: '#DC4652' }}>{error}</div>}
+      {error && <div role="alert" style={{ marginTop: 8, fontSize: 12.5, color: '#EF4444' }}>{error}</div>}
       <button onClick={() => void next()} disabled={!value.trim() || busy} className="nan-home-hit"
         style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: !value.trim() || busy ? 0.45 : 1 }}>
         {busy ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Continue <ArrowRight size={17} /></>}
@@ -125,7 +125,7 @@ export function ReceiveCryptoCard({ C, address, onClose }: { C: NanTheme; addres
             </div>
           </div>
           <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Wallet address</div>
-          <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 18, padding: '12px 14px', fontFamily: "'JetBrains Mono', 'SF Mono', Menlo, monospace", fontSize: 12.5, lineHeight: 1.55, color: C.text, overflowWrap: 'anywhere' }}>{address}</div>
+          <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 18, padding: '12px 14px', fontFamily: 'var(--nan-mono)', fontSize: 12.5, lineHeight: 1.55, color: C.text, overflowWrap: 'anywhere' }}>{address}</div>
           <button onClick={copy} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: copied ? C.green : C.blue, color: copied ? '#fff' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             {copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Copied' : 'Copy address'}
           </button>

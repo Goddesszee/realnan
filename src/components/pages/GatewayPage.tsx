@@ -12,7 +12,7 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const SURF = 'var(--nan-surface)'
 const SURF2= 'var(--nan-surface2)'
 const BDR  = 'var(--nan-bdr)'
@@ -102,7 +102,7 @@ function randomHex32(): `0x${string}` {
   return `0x${Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')}`
 }
 
-const PASSKEY_TRANSFER_NOTE = 'Passkey wallets cannot send Gateway transfers to another chain yet, because this app could not sign for the money once it arrives there. Connect a browser wallet or sign in with email to transfer.'
+const PASSKEY_TRANSFER_NOTE = 'Passkey wallets cannot send Gateway transfers yet. Connect a browser wallet or sign in with email.'
 
 // Chains with Gateway mainnet support
 const GATEWAY_CHAINS = ONCHAIN_CHAINS.filter(c =>
@@ -343,8 +343,8 @@ export function GatewayPage() {
                   <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>USDC</span>
                 </div>
                 {hasPending ? (
-                  <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#D97706' }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#D97706' }} />
+                  <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#F59E0B' }}>
+                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#F59E0B' }} />
                     {pending} USDC pending finalization
                   </div>
                 ) : (
@@ -649,7 +649,7 @@ function PasskeyDepositTab({ address, walletBalance, usdcFact, onSuccess }: {
       // The passkey chosen must belong to the wallet that is signed in, or the deposit would come from a different wallet.
       {
         const signedIn = (useAppStore.getState().auth?.circleWalletAddress ?? useAppStore.getState().auth?.walletAddress ?? '').toLowerCase()
-        if (signedIn && signedIn !== account.address.toLowerCase()) throw new Error('That passkey belongs to a different wallet than the one you are signed in to. Choose the passkey for this account.')
+        if (signedIn && signedIn !== account.address.toLowerCase()) throw new Error('That passkey belongs to another account.')
       }
 
       const bundlerClient = createBundlerClient({

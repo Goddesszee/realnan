@@ -566,7 +566,7 @@ function MultiAgentOrchestrator() {
                 ? <><CheckCircle2 size={12} color={SUCCESS} /><span style={{ fontSize:11, fontWeight:600, color:SUCCESS }}>Policy approved</span></>
                 : <><AlertTriangle size={12} color={DANGER} /><span style={{ fontSize:11, fontWeight:600, color:DANGER }}>{policyCheck.reason}</span></>
               }
-              {policyCheck.requiresConfirmation && <span style={{ fontSize:11, color:'#FF9500', marginLeft:'auto' }}>Approval required</span>}
+              {policyCheck.requiresConfirmation && <span style={{ fontSize:11, color:'#F59E0B', marginLeft:'auto' }}>Approval required</span>}
             </div>
           )}
         </div>
@@ -821,7 +821,7 @@ function ProviderDashboard() {
             </div>
             <div style={{ marginTop:8, paddingTop:8, borderTop:`1px solid ${BDR}`, display:'flex', gap:8 }}>
               <div style={{ fontSize:10, color:TEXT3 }}>Policy: <span style={{ fontWeight: 600, color: p.policy_decision === 'allowed' ? SUCCESS : DANGER }}>{p.policy_decision}</span></div>
-              {p.tx_id && <div style={{ fontSize:10, color:TEXT3, marginLeft:'auto', fontFamily:'monospace' }}>{p.tx_id.slice(0,16)}…</div>}
+              {p.tx_id && <div style={{ fontSize:10, color:TEXT3, marginLeft:'auto', fontFamily: 'var(--nan-mono)' }}>{p.tx_id.slice(0,16)}…</div>}
             </div>
           </div>
         ))
@@ -864,7 +864,7 @@ export function ExecutionLogTab() {
   const statusColor = (s: string) => {
     if (s === 'complete') return SUCCESS
     if (s === 'blocked_by_policy') return DANGER
-    if (s === 'awaiting_confirmation') return '#FF9500'
+    if (s === 'awaiting_confirmation') return '#F59E0B'
     if (s === 'failed') return DANGER
     return TEXT3
   }

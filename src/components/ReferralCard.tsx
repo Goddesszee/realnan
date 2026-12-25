@@ -61,7 +61,7 @@ export function ReferralCard() {
       <div style={{ background: C.surf2, border: `1px dashed rgba(18,89,245,0.28)`, borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <div>
           <div style={{ fontSize: 10, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 2 }}>Your code</div>
-          <div style={{ fontSize: 20, fontWeight: 600, color: BLUE, letterSpacing: '0.12em', fontFamily: "'JetBrains Mono', monospace" }}>{data.code}</div>
+          <div style={{ fontSize: 20, fontWeight: 600, color: BLUE, letterSpacing: '0.12em', fontFamily: 'var(--nan-mono)' }}>{data.code}</div>
         </div>
         <button onClick={handleCopy} style={{ width: 34, height: 34, borderRadius: 9, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
           {copied ? <Check size={14} color="#10B981" /> : <Copy size={14} color={C.t3} />}

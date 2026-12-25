@@ -34,7 +34,7 @@ const USDC_ADDRESS  = '0x3600000000000000000000000000000000000000'
 const ARC_CHAIN_ID  = 5042
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 type Step = 'loading' | 'noWallet' | 'noBizWallet' | 'noRegistry' | 'lookup' | 'registered' | 'approving' | 'committing' | 'waitingBlocks' | 'registering' | 'success'
 
@@ -102,7 +102,7 @@ function BalloonCelebration({ handle, onDone }: { handle: string; onDone: () => 
       {/* Hero card */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #1259F5 0%, #1259F5 100%)',
+          background: '#1259F5',
           borderRadius: 28, padding: '36px 40px', textAlign: 'center',
           boxShadow: '0 24px 80px rgba(18,89,245,0.45)',
           maxWidth: 320, width: '90%',
@@ -811,7 +811,7 @@ export function NanNamePage() {
       <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px' }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 6 }}>About Nαn Names</div>
         <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.6 }}>
-          Nαn Names are onchain handles stored on Arc. Your @handle resolves to your wallet address. Anyone can send you USDC without a long hex address. Registration costs 2 USDC/yr and requires two wallet approvals (approve + register).
+          Your @handle points to your wallet, so anyone can send you USDC. Costs 2 USDC a year.
         </div>
       </div>
 

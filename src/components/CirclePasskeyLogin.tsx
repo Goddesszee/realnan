@@ -57,7 +57,7 @@ function assertSignedInWallet(address: string): void {
   const auth = useAppStore.getState().auth
   const expected = (auth?.circleWalletAddress ?? auth?.walletAddress ?? '').toLowerCase()
   if (auth?.isPasskeyUser && expected && expected !== address.toLowerCase()) {
-    throw new Error('The passkey on this device belongs to a different wallet than the one you are signed in to. Sign out, then sign in with the passkey for this account.')
+    throw new Error('That passkey belongs to another wallet. Sign out, then use the passkey for this account.')
   }
 }
 
@@ -84,7 +84,7 @@ async function requireCredential(clientKey: string): Promise<P256Credential> {
     return credential
   } catch (e) {
     const kind = passkeyErrorKind(e)
-    if (kind === 'cancelled') throw new Error('Approve the passkey prompt with your fingerprint, face or phone lock to continue.')
+    if (kind === 'cancelled') throw new Error('Approve the passkey prompt to continue.')
     throw new Error(explainPasskeyError(e instanceof Error ? e.message : String(e)))
   }
 }
@@ -201,7 +201,7 @@ export function CirclePasskeyLogin({ onBack, onSuccess }: Props) {
           Passkey Wallet
         </h2>
         <p style={{ fontSize: 14, color: TEXT2, lineHeight: 1.6 }}>
-          Your Circle Smart Account secured by biometrics. No seed phrase. Gasless transactions.
+          Secured by biometrics. No seed phrase.
         </p>
       </div>
 
@@ -240,7 +240,7 @@ export function CirclePasskeyLogin({ onBack, onSuccess }: Props) {
         background: SURFACE, border: `1px solid ${BORDER}`,
         borderRadius: 10, fontSize: 12, color: TEXT3, lineHeight: 1.6 }}>
         <strong style={{ color: TEXT2 }}>Circle Modular Wallet</strong><br />
-        Smart contract account (ERC-4337) on Arc. Gas is sponsored. No USDC needed to get started.
+        Gas is sponsored. No USDC needed to start.
       </div>
     </div>
   )

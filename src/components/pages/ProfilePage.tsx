@@ -125,10 +125,10 @@ export function ProfilePage() {
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onClick() } }}
       style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 14px', minHeight: 58, boxSizing: 'border-box', cursor: 'pointer', borderBottom: i < all.length - 1 ? `1px solid ${C.bdr}` : 'none' }}>
       <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, flexShrink: 0, background: o.danger ? (C.isDark ? 'rgba(239,68,68,0.18)' : '#FDE3E3') : circle, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {React.cloneElement(o.icon, { size: 19, color: o.danger ? '#DC4652' : C.blue })}
+        {React.cloneElement(o.icon, { size: 19, color: o.danger ? '#EF4444' : C.blue })}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 15, fontWeight: 500, color: o.danger ? '#DC4652' : C.text }}>{o.label}</span>
+        <span style={{ display: 'block', fontSize: 15, fontWeight: 500, color: o.danger ? '#EF4444' : C.text }}>{o.label}</span>
         {o.sub && <span style={{ display: 'block', fontSize: 12.5, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.sub}</span>}
       </span>
       {o.right ?? (o.chevron === false ? null : <ArrowRight size={19} strokeWidth={1.8} color={arrow} style={{ flexShrink: 0 }} />)}
@@ -219,7 +219,7 @@ export function ProfilePage() {
           {!biz && (identity === 'none' || identity === 'pending') && (
             // A small mark beside the name: tapping it opens the identity check.
             <button onClick={() => setActiveView('verify')} aria-label={identityLine}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4, padding: '2px 8px', minHeight: 0, minWidth: 0, borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 11.5, fontWeight: 600, background: identity === 'pending' ? 'rgba(245,158,11,0.14)' : 'rgba(239,68,68,0.10)', color: identity === 'pending' ? '#B45309' : '#DC2626', WebkitTapHighlightColor: 'transparent' }}>
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4, padding: '2px 8px', minHeight: 0, minWidth: 0, borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 11.5, fontWeight: 600, background: identity === 'pending' ? 'rgba(245,158,11,0.14)' : 'rgba(239,68,68,0.10)', color: identity === 'pending' ? '#B45309' : '#EF4444', WebkitTapHighlightColor: 'transparent' }}>
               <ShieldAlert size={12} aria-hidden /> {identityLine}
             </button>
           )}

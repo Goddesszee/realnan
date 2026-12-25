@@ -50,7 +50,7 @@ function Photo({ pid }: { pid: string }) {
   return (
     <div style={{ marginTop: 8 }}>
       <button onClick={() => { void load() }} style={smallBtn}>View photo</button>
-      {error && <span style={{ marginLeft: 8, fontSize: 12, color: '#DC2626' }}>{error}</span>}
+      {error && <span style={{ marginLeft: 8, fontSize: 12, color: '#EF4444' }}>{error}</span>}
     </div>
   )
 }
@@ -75,7 +75,7 @@ function CaseCard({ c, onSaved }: { c: Case; onSaved: () => void }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
         <div style={{ fontSize: 16, fontWeight: 600 }}>Order {ref(c.orderId)}{o ? ` · ${usd(o.amount)}` : ''}</div>
         <div style={{ display: 'flex', gap: 6 }}>
-          {o && <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: o.state === 'disputed' ? 'rgba(220,38,38,0.12)' : 'rgba(22,163,74,0.12)', color: o.state === 'disputed' ? '#DC2626' : '#16A34A' }}>{STATE_LABEL[o.state]}</span>}
+          {o && <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: o.state === 'disputed' ? 'rgba(239,68,68,0.12)' : 'rgba(16,185,129,0.12)', color: o.state === 'disputed' ? '#EF4444' : '#10B981' }}>{STATE_LABEL[o.state]}</span>}
           <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: 'var(--nan-surface2)', color: 'var(--nan-text2)' }}>{c.status === 'closed' ? 'Case closed' : 'Case open'}</span>
         </div>
       </div>
@@ -153,7 +153,7 @@ export function AdminEscrowPanel() {
       </div>
 
       {loading && <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Loading…</div>}
-      {error && <div role="alert" style={{ ...card, color: '#DC2626', fontSize: 13 }}>{error}</div>}
+      {error && <div role="alert" style={{ ...card, color: '#EF4444', fontSize: 13 }}>{error}</div>}
       {data?.chainError && <div style={{ ...card, fontSize: 13, color: '#F59E0B' }}>{data.chainError} Order states may be out of date. Try Refresh.</div>}
 
       {data && data.noStatement.length > 0 && (

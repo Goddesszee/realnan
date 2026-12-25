@@ -11,7 +11,7 @@ import { useAppStore } from '../../store/appStore'
 import { useReferral } from '../../hooks/useReferral'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 // ── Balloon confetti ───────────────────────────────────────────────────────────
 const BALLOON_COLORS = ['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#C77DFF','#FF9F1C','#2EC4B6']

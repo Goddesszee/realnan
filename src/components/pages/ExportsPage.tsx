@@ -14,7 +14,7 @@ import { saveFile, shareFile } from '../../lib/files'
 import { buildStatementPdf } from '../../lib/statement-pdf'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 // ── helpers ────────────────────────────────────────────────────────────────────
 

@@ -151,8 +151,8 @@ export function invoiceClaimEmail(opts: {
   const { amount, matched } = opts
   const invoiceId = opts.invoiceId
   const fmtAmt = `${amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
-  const statusColor = matched ? '#16a34a' : '#d97706'
-  const statusBg = matched ? 'rgba(34,197,94,0.12)' : 'rgba(245,158,11,0.12)'
+  const statusColor = matched ? '#10B981' : '#F59E0B'
+  const statusBg = matched ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)'
   const statusText = matched ? 'Payment confirmed onchain' : 'Awaiting onchain confirmation'
 
   const subject = matched

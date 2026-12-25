@@ -15,7 +15,7 @@ import { useAppStore } from '../../store/appStore'
 import type { NetworkSummary, TokenPosition } from '../../hooks/usePortfolioBalances'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', Menlo, monospace"
+const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 const TOKEN_COLORS: Record<string, string> = {
   USDC: '#2775CA',

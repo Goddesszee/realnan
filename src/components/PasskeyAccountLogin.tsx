@@ -143,7 +143,7 @@ export function PasskeyAccountLogin({ onBack }: Props) {
 
       {error && <p role="alert" style={{ fontSize: 13, color: '#EF4444', marginTop: 12, lineHeight: 1.5 }}>{error}</p>}
       <p style={{ fontSize: 12, color: TEXT3, textAlign: 'center', marginTop: 16, lineHeight: 1.5 }}>
-        You can make as many passkey accounts as you like, each with its own Google email. Back each wallet up with a recovery phrase in Settings.
+        Back up each wallet with a recovery phrase in Settings.
       </p>
     </div>
   )

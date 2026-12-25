@@ -627,7 +627,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
               value={txHash}
               onChange={e => { setTxHash(e.target.value); setStatus('idle'); setMsg(null); setErrText('') }}
               placeholder="0x..."
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, background: c.surf, border: `1px solid ${errText ? '#EF4444' : c.bdr2}`, color: c.text, fontSize: 13, fontFamily: "'JetBrains Mono', monospace", outline: 'none', boxSizing: 'border-box' as const }}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, background: c.surf, border: `1px solid ${errText ? '#EF4444' : c.bdr2}`, color: c.text, fontSize: 13, fontFamily: 'var(--nan-mono)', outline: 'none', boxSizing: 'border-box' as const }}
             />
           </div>
 
@@ -636,7 +636,7 @@ function RecoverBridge({ c }: { c: ReturnType<typeof useNanTheme> }) {
             <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 10, padding: '10px 12px', marginBottom: 12 }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: c.t2, marginBottom: 6 }}>Don't have the transaction hash?</div>
               <div style={{ fontSize: 11, color: c.t3, lineHeight: 1.6 }}>
-                Find it on the source chain explorer in your wallet's transaction history. Look for a transaction to the CCTP TokenMessenger contract around the time you tried to bridge.
+                Check your wallet history for a transaction to the CCTP TokenMessenger contract.
               </div>
               <a
                 href={`${srcChain.explorer}`}
@@ -1050,8 +1050,8 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           }
         }
 
-        if (!gotDone) throw new Error('The connection ended before the bridge finished, so it is not confirmed. Check your balance and the explorer before trying again.')
-        if (!mintOk) throw new Error(`Your USDC was sent but has not arrived on ${toChain.label} yet, so this is not confirmed. Check your ${toChain.label} balance in a few minutes before bridging again.`)
+        if (!gotDone) throw new Error('The connection ended before the bridge finished. Check your balance before trying again.')
+        if (!mintOk) throw new Error(`USDC was sent but has not reached ${toChain.label} yet. Check again in a few minutes.`)
         setStatus('done')
         addActivity({ type: 'bridge', description: `Bridge to ${toChain.label}`, amount: gross, sign: '-', status: 'confirmed', counterparty: toChain.label, txHash: lastTxHash })
       } catch (e: unknown) {
@@ -1232,7 +1232,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       </div>
       <div style={{ fontSize: 18, fontWeight: 600, color: c.text, marginBottom: 6, letterSpacing: '-0.02em' }}>Connect your wallet</div>
       <div style={{ fontSize: 12, color: c.t2, marginBottom: 24, lineHeight: 1.65, maxWidth: 280, margin: '0 auto 24px' }}>
-        Connect a browser wallet or log in with your Nαn account to bridge USDC across chains via CCTP V2.
+        Connect a wallet or log in to bridge USDC.
       </div>
       <ConnectKitButton />
     </div>
@@ -1305,8 +1305,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             Bridging is not available for passkey wallets yet
           </div>
           <div style={{ fontSize: 13, color: c.t2, lineHeight: 1.6, maxWidth: 280 }}>
-            To keep your money safe, passkey wallets cannot bridge out of Arc yet. You can still send and swap on Arc.
-            To bridge now, connect a browser wallet (MetaMask, Coinbase Wallet, etc.) below.
+            Passkey wallets cannot bridge out of Arc yet. Connect a browser wallet below to bridge.
           </div>
           <ConnectKitButton />
         </div>
@@ -1395,7 +1394,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         {isCircleUser && fromChain.chainId !== 5042 && (
           <div style={{ margin: '0 12px 8px', padding: '8px 10px', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, fontSize: 11, color: '#F59E0B', lineHeight: 1.5 }}>
             {UCW_CHAIN_ENUM[fromChain.chainId]
-              ? `To bridge from ${fromChain.label}, Nαn creates a ${fromChain.label} wallet for you (one PIN approval), then you send USDC to it and bridge. Gas on ${fromChain.label} is needed.`
+              ? `Nαn makes a ${fromChain.label} wallet for you (one PIN). Send USDC to it, then bridge. You need gas on ${fromChain.label}.`
               : `Email wallets can't bridge from ${fromChain.label} yet. Connect MetaMask or a browser wallet instead.`}
           </div>
         )}

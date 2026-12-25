@@ -51,7 +51,7 @@ const DARK: NanTheme = {
   blue:    '#1259F5',
   blueDim: 'rgba(18,89,245,0.12)',
   blueBd:  'rgba(18,89,245,0.32)',
-  green:   '#22C55E',
+  green:   '#10B981',
   red:     '#EF4444',
   gold:    '#F59E0B',
   isDark:  true,
@@ -72,9 +72,9 @@ const LIGHT: NanTheme = {
   blue:    '#1259F5',
   blueDim: 'rgba(18,89,245,0.08)',
   blueBd:  'rgba(18,89,245,0.24)',
-  green:   '#16A34A',
-  red:     '#DC2626',
-  gold:    '#D97706',
+  green:   '#10B981',
+  red:     '#EF4444',
+  gold:    '#F59E0B',
   isDark:  false,
 }
 

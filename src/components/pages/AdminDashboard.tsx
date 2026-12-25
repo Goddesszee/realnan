@@ -994,7 +994,7 @@ function AdminFeesPanel() {
         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Platform fee wallet (all fees)</div>
         {feeWallet && (
           <div>
-            <div style={{ fontFamily: 'monospace', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{feeWallet}</div>
+            <div style={{ fontFamily: 'var(--nan-mono)', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{feeWallet}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button onClick={() => { void navigator.clipboard.writeText(feeWallet) }}
                 style={{ padding: '7px 14px', borderRadius: 9, background: 'rgba(18,89,245,0.10)', border: '1px solid rgba(18,89,245,0.22)', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
@@ -1015,7 +1015,7 @@ function AdminFeesPanel() {
       {/* NAN Name registry */}
       <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px' }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Nαn Name registration fees</div>
-        <div style={{ fontFamily: 'monospace', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{nameRegistry}</div>
+        <div style={{ fontFamily: 'var(--nan-mono)', fontSize: 13, color: 'var(--nan-text)', wordBreak: 'break-all', marginBottom: 10 }}>{nameRegistry}</div>
         <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 10, lineHeight: 1.6 }}>
           Name registration fees (2–8 USDC) go to the NANNameRegistry contract. The contract owner can call <code style={{ background: 'var(--nan-surface2)', padding: '1px 5px', borderRadius: 4 }}>withdrawFees()</code> to pull all accumulated USDC to the owner address.
         </div>
@@ -1192,7 +1192,7 @@ function AdminDashboardInner() {
               ].map(({ key, desc, set }, i) => (
                 <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', borderBottom: i < 3 ? `1px solid ${B}` : 'none' }}>
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 600, fontFamily: 'monospace', color: 'var(--nan-text)' }}>{key}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, fontFamily: 'var(--nan-mono)', color: 'var(--nan-text)' }}>{key}</div>
                     <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{desc}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 12 }}>

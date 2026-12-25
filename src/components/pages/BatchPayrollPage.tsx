@@ -304,7 +304,7 @@ export function BatchPayrollPage() {
         <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 12 }}>Add a recipient</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <input value={manualName} onChange={e => setManualName(e.target.value)} placeholder="Name" aria-label="Recipient name" style={inputBase} />
-          <input value={manualAddress} onChange={e => setManualAddress(e.target.value)} placeholder="0x wallet address" aria-label="Wallet address" style={{ ...inputBase, fontFamily: 'monospace', fontSize: 13 }} />
+          <input value={manualAddress} onChange={e => setManualAddress(e.target.value)} placeholder="0x wallet address" aria-label="Wallet address" style={{ ...inputBase, fontFamily: 'var(--nan-mono)', fontSize: 13 }} />
           <div style={{ display: 'flex', gap: 10 }}>
             <input type="number" inputMode="decimal" value={manualAmount} onChange={e => setManualAmount(e.target.value)} placeholder="Amount in USDC" aria-label="Amount in USDC" style={inputBase} />
             <button onClick={addManual} style={{ minHeight: 50, padding: '0 20px', background: BLUE, color: '#fff', border: 'none', borderRadius: 25, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', gap: 6, boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
@@ -351,7 +351,7 @@ export function BatchPayrollPage() {
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>{row.name}</div>
-                    <div style={{ fontSize: 11, color: T3, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: 11, color: T3, fontFamily: 'var(--nan-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {row.address || <span style={{ color: RED }}>missing address</span>}
                     </div>
                     {row.error && <div style={{ fontSize: 11, color: RED, marginTop: 2 }}>{row.error}</div>}
@@ -377,7 +377,7 @@ export function BatchPayrollPage() {
 
           {/* Done banner */}
           {done && (
-            <div style={{ background: 'rgba(34,197,94,0.08)', border: `1px solid rgba(34,197,94,0.25)`, borderRadius: 14, padding: '16px 18px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ background: 'rgba(16,185,129,0.08)', border: `1px solid rgba(16,185,129,0.25)`, borderRadius: 14, padding: '16px 18px', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
               <CheckCircle2 size={22} color={GREEN} />
               <div>
                 <div style={{ fontSize: 14, fontWeight: 600, color: TEXT }}>Payroll complete</div>

@@ -248,7 +248,7 @@ export function OtpSentScreen({ email, onVerify, onResend, onChangeEmail, C }: {
       </h2>
       <p style={{ fontSize: 14, color: C.t2, marginBottom: 22, lineHeight: 1.55 }}>
         A verification code was sent to <strong style={{ color: C.text }}>{email}</strong>.<br />
-        Tap the button below. A popup will open where you enter the code.
+        Tap below to enter your code.
       </p>
 
       <div style={{ background: 'rgba(18,89,245,0.08)', border: '1px solid rgba(18,89,245,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: BLUE, lineHeight: 1.5 }}>

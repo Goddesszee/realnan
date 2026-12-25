@@ -92,7 +92,7 @@ export function NotificationsPage() {
           <div style={{ marginBottom: 18 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={38} /></div>
           <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No notifications yet</div>
           <div style={{ fontSize: 13, color: 'var(--nan-text2)', lineHeight: 1.6, maxWidth: 280, margin: '0 auto' }}>
-            Account activity, support replies, and important updates will appear here.
+            Account updates show here.
           </div>
         </div>
       ) : (

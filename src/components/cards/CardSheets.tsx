@@ -155,8 +155,8 @@ export const txWhen = (iso?: string) => {
 /** What the card said happened, in plain words and a colour. */
 export const txStatus = (status?: string): { text: string; color: string } => {
   const s = (status ?? '').toLowerCase()
-  if (/declin|fail|reject|revers|cancel/.test(s)) return { text: s.includes('revers') ? 'Reversed' : 'Declined', color: '#DC4652' }
-  if (/pend|auth/.test(s)) return { text: 'Pending', color: '#D97706' }
+  if (/declin|fail|reject|revers|cancel/.test(s)) return { text: s.includes('revers') ? 'Reversed' : 'Declined', color: '#EF4444' }
+  if (/pend|auth/.test(s)) return { text: 'Pending', color: '#F59E0B' }
   return { text: s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Completed', color: '#159B59' }
 }
 
@@ -239,7 +239,7 @@ export function CloseSheet({ address, card, onDone, onCancel }: Omit<P, 'pinMode
     <div style={{ fontFamily: F }}>
       {error && <Err text={error} />}
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: 14, borderRadius: 18, background: 'rgba(220,70,82,0.08)', marginBottom: 14 }}>
-        <AlertTriangle size={20} color="#DC4652" style={{ flexShrink: 0, marginTop: 1 }} />
+        <AlertTriangle size={20} color="#EF4444" style={{ flexShrink: 0, marginTop: 1 }} />
         <div style={{ fontSize: 14, lineHeight: 1.5, color: TEXT }}>
           <b>Close the card{card.last4 ? ` ending ${card.last4}` : ''}?</b>
           <div style={{ color: T2, marginTop: 4 }}>This cannot be undone.{card.availableUsd ? ` It still holds ${money(card.availableUsd)}. Withdraw it first.` : ''}</div>
@@ -248,7 +248,7 @@ export function CloseSheet({ address, card, onDone, onCancel }: Omit<P, 'pinMode
       <div style={{ display: 'flex', gap: 10 }}>
         <Btn ghost onClick={onCancel}>Keep card</Btn>
         <button onClick={() => void run(async () => { await act(address, card, 'card-close'); toast.success('Card closed'); onDone() })} disabled={busy}
-          style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: '#DC4652', color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, opacity: busy ? 0.6 : 1, cursor: busy ? 'not-allowed' : 'pointer' }}>
+          style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: '#EF4444', color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, opacity: busy ? 0.6 : 1, cursor: busy ? 'not-allowed' : 'pointer' }}>
           {busy ? 'Closing…' : 'Yes, close card'}
         </button>
       </div>

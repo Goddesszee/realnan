@@ -507,7 +507,7 @@ export function RecurringPage() {
               <input
                 placeholder="0x… or zara (Nαn name)"
                 value={newRecipient} onChange={e => setNewRecipient(e.target.value)}
-                style={{ ...inputBase, fontFamily: isAddress(newRecipient) ? 'monospace' : F, fontSize: 13, paddingRight: 36, borderColor: errors.recipient ? 'rgba(239,68,68,0.5)' : resolvedAddr ? 'rgba(34,197,94,0.5)' : 'transparent' }}
+                style={{ ...inputBase, fontFamily: isAddress(newRecipient) ? 'monospace' : F, fontSize: 13, paddingRight: 36, borderColor: errors.recipient ? 'rgba(239,68,68,0.5)' : resolvedAddr ? 'rgba(16,185,129,0.5)' : 'transparent' }}
               />
               {resolving && (
                 <div style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)' }}>
@@ -611,8 +611,8 @@ export function RecurringPage() {
           STEP: SUCCESS
       ══════════════════════════════════════════════════════════════════ */}
       {step === 'success' && lastCreated && (
-        <div style={{ background: SURF, border: `1px solid rgba(34,197,94,0.25)`, borderRadius: 16, padding: 28, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
-          <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(34,197,94,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ background: SURF, border: `1px solid rgba(16,185,129,0.25)`, borderRadius: 16, padding: 28, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
+          <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <CheckCircle2 size={28} color={GREEN} />
           </div>
           <div style={{ fontSize: 17, fontWeight: 600, color: TEXT }}>Recurring payment created</div>
@@ -669,8 +669,8 @@ export function RecurringPage() {
                           <span style={{
                             fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 20,
                             color: task.active ? GREEN : T3,
-                            background: task.active ? 'rgba(34,197,94,0.10)' : SURF2,
-                            border: `1px solid ${task.active ? 'rgba(34,197,94,0.20)' : BDR}`,
+                            background: task.active ? 'rgba(16,185,129,0.10)' : SURF2,
+                            border: `1px solid ${task.active ? 'rgba(16,185,129,0.20)' : BDR}`,
                           }}>
                             {task.active ? '● Active' : '○ Paused'}
                           </span>
@@ -686,7 +686,7 @@ export function RecurringPage() {
                     {/* Recipient */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 4 }}>
                       <span style={{ fontSize: 11, color: T3, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>To</span>
-                      <span style={{ fontSize: 12, color: TEXT, fontFamily: 'monospace' }}>{shortAddr(task.recipient)}</span>
+                      <span style={{ fontSize: 12, color: TEXT, fontFamily: 'var(--nan-mono)' }}>{shortAddr(task.recipient)}</span>
                     </div>
 
                     {/* Grid: Schedule | Completed */}
@@ -790,9 +790,9 @@ export function RecurringPage() {
                           onClick={() => togglePause(task)}
                           style={{
                             flex: 1, minWidth: 80, height: 36,
-                            background: task.active ? 'rgba(245,158,11,0.10)' : 'rgba(34,197,94,0.10)',
+                            background: task.active ? 'rgba(245,158,11,0.10)' : 'rgba(16,185,129,0.10)',
                             color: task.active ? '#F59E0B' : GREEN,
-                            border: `1px solid ${task.active ? 'rgba(245,158,11,0.25)' : 'rgba(34,197,94,0.25)'}`,
+                            border: `1px solid ${task.active ? 'rgba(245,158,11,0.25)' : 'rgba(16,185,129,0.25)'}`,
                             borderRadius: 9, fontSize: 12, fontWeight: 600,
                             cursor: 'pointer', fontFamily: F,
                             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
@@ -847,7 +847,7 @@ export function RecurringPage() {
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(34,197,94,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <CheckCircle2 size={20} color={GREEN} />
                 </div>
                 <div>

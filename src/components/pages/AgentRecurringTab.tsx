@@ -328,7 +328,7 @@ export function AgentRecurringTab({ C }: Props) {
       })}
 
       <div style={{ fontSize: 11, color: C.t3, lineHeight: 1.6, padding: '4px 0' }}>
-        Payments are sent from your Agent Wallet via the Circle Agent Stack. The scheduler checks every 60 seconds while this tab is open.
+        Paid from your Agent Wallet. Checked every 60 seconds while this tab is open.
       </div>
     </div>
   )

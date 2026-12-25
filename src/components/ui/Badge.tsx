@@ -16,7 +16,7 @@ const styles: Record<BadgeVariant, React.CSSProperties> = {
   warning: { background: 'var(--nan-gold-dim)',   color: 'var(--nan-gold)',  border: '1px solid rgba(245,158,11,0.22)' },
   blue:    { background: 'var(--nan-blue-dim)',   color: 'var(--nan-blue)',  border: '1px solid rgba(18,89,245,0.20)' },
   mono:    { background: 'var(--nan-surface-2)',  color: 'var(--nan-text-2)', border: '1px solid var(--nan-border)',
-             fontFamily: "'JetBrains Mono','SF Mono',Menlo,monospace", letterSpacing: '0.04em' },
+             fontFamily: 'var(--nan-mono)', letterSpacing: '0.04em' },
 }
 
 const dotColors: Record<BadgeVariant, string> = {

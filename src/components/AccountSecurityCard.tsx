@@ -58,12 +58,12 @@ export function AccountSecurityCard() {
   const savedPhrase = () => {
     setPhrase(''); setRecovered(true)
     try { if (doneKey) localStorage.setItem(doneKey, '1') } catch { /* ignore */ }
-    setNote('Recovery is on. Keep the phrase safe: it is the only way back in if you lose your passkey.')
+    setNote('Recovery is on. Keep your phrase safe.')
   }
 
   // Signs this account out on this device and opens the passkey screen, where "Create a new passkey account" starts another one.
   const addAnother = () => {
-    if (!window.confirm('Sign out of this account here and make another passkey account? You can sign back in any time with its passkey or Google.')) return
+    if (!window.confirm('Sign out and make another passkey account?')) return
     void fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }).catch(() => undefined)
     logout()
     useAppStore.getState().setActiveView('login')
@@ -105,7 +105,7 @@ export function AccountSecurityCard() {
         <div style={{ padding: 16, borderBottom: `1px solid ${BDR}`, fontFamily: F }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: TEXT, marginBottom: 6 }}>Your recovery phrase</div>
           <div style={{ fontSize: 15, lineHeight: 1.8, color: TEXT, background: 'var(--nan-surface2)', border: `1px solid ${BDR}`, borderRadius: 12, padding: 12, wordSpacing: 4 }}>{phrase}</div>
-          <div style={{ fontSize: 12, color: 'var(--nan-red)', marginTop: 8, lineHeight: 1.5 }}>Write it down now. It is shown once. Anyone with it can take your wallet.</div>
+          <div style={{ fontSize: 12, color: 'var(--nan-red)', marginTop: 8, lineHeight: 1.5 }}>Write it down. It shows once. Never share it.</div>
           <button style={{ ...link, marginTop: 10 }} onClick={savedPhrase}>I have saved it</button>
         </div>
       )}

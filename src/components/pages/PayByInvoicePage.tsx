@@ -22,11 +22,11 @@ const MONO  = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = '#1259F5'
 const BLUE_L = 'rgba(18,89,245,0.08)'
 const BLUE_M = 'rgba(18,89,245,0.18)'
-const GREEN = '#16A34A'
+const GREEN = '#10B981'
 const GREEN_L = '#DCFCE7'
-const AMBER = '#D97706'
+const AMBER = '#F59E0B'
 const AMBER_L = '#FEF3C7'
-const RED   = '#DC2626'
+const RED   = '#EF4444'
 const GREY  = '#6B7280'
 const BORDER = '#E5E7EB'
 const SURF  = '#F9FAFB'
@@ -256,7 +256,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
         <div style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden', marginBottom: 20 }}>
 
           {/* Card header — blue gradient */}
-          <div style={{ background: `linear-gradient(135deg, #0E47CC 0%, #1259F5 60%, #1259F5 100%)`, padding: '28px 24px 24px', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ background: `#1259F5`, padding: '28px 24px 24px', position: 'relative', overflow: 'hidden' }}>
             {/* Decorative circles */}
             <div aria-hidden style={{ position: 'absolute', top: -40, right: -40, width: 160, height: 160, borderRadius: '50%', background: 'rgba(255,255,255,0.06)', pointerEvents: 'none' }} />
             <div aria-hidden style={{ position: 'absolute', bottom: -30, left: -20, width: 100, height: 100, borderRadius: '50%', background: 'rgba(255,255,255,0.04)', pointerEvents: 'none' }} />
@@ -459,7 +459,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                         </button>
                       </div>
                       <button onClick={() => void markPaid(txHashInput.trim() || undefined)} disabled={claiming}
-                        style={{ width: '100%', height: 48, background: claiming ? GREEN_L : GREEN, border: 'none', borderRadius: 12, color: claiming ? GREEN : '#fff', fontSize: 14, fontWeight: 600, cursor: claiming ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: claiming ? 'none' : '0 4px 12px rgba(22,163,74,0.25)', transition: 'all 0.15s' }}>
+                        style={{ width: '100%', height: 48, background: claiming ? GREEN_L : GREEN, border: 'none', borderRadius: 12, color: claiming ? GREEN : '#fff', fontSize: 14, fontWeight: 600, cursor: claiming ? 'not-allowed' : 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: claiming ? 'none' : '0 4px 12px rgba(16,185,129,0.25)', transition: 'all 0.15s' }}>
                         {claiming
                           ? <><Loader size={15} color={GREEN} style={{ animation: 'spin 1s linear infinite' }} /> Verifying…</>
                           : <><CheckCircle2 size={15} /> I've sent the payment</>}
