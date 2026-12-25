@@ -3,6 +3,7 @@
  * content in the middle. Matches the landing page (blue accent, big heavy headings, 52px rounded buttons).
  */
 import React from 'react'
+import { BrandLockup } from '../BrandLockup'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 
 export const F = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
@@ -54,13 +55,10 @@ export const inputStyle: React.CSSProperties = {
   color: TEXT, fontSize: 16, fontFamily: F, boxSizing: 'border-box', outline: 'none',
 }
 
-/** Centered heading for the card: the logo sits right above the title, then one line of help. */
+/** Centered heading for the card: the title, then one line of help. */
 export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNode; children: React.ReactNode; sub?: string }) {
   return (
     <div style={{ marginBottom: 18, textAlign: 'center' }}>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
-        <div style={{ borderRadius: 12, boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}><LogoMark size={38} /></div>
-      </div>
       <h1 style={{ fontSize: 'clamp(22px,6.4vw,26px)', fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.03em', color: TEXT, margin: 0 }}>
         {children}{accent && <span style={{ color: BLUE }}>{accent}</span>}
       </h1>
@@ -69,7 +67,7 @@ export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNod
   )
 }
 
-/** Every sign-in screen: a soft page, the language chip at the top, and one rounded card holding the logo and the sign-in details. */
+/** Every sign-in screen: a soft page, the language chip at the top, and the Nαn watermark above one rounded card holding the sign-in details. */
 export function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
     <div style={{
@@ -85,6 +83,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
         </button>
       </div>
       <div style={{ width: '100%', maxWidth: 380, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '8px 0 20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 28 }}><BrandLockup color={BLUE} size={52} /></div>
         <div style={{
           background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 22, padding: '18px 18px 16px',
           boxShadow: '0 24px 60px rgba(18,89,245,0.12), 0 2px 8px rgba(9,11,16,0.05)',
