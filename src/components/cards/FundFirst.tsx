@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Check, Loader2 } from 'lucide-react'
 import { money } from '../../lib/proxim-customer'
 import { CARD_MIN_USD } from '../../lib/card-limits'
-import { Btn, F, T2, T3, TEXT } from './ui'
+import { Btn, F, T2, TEXT } from './ui'
 
 /** What the card wallet should hold before a first card: the smallest load, the card's creation cost and the fees, rounded up. */
 export const CARD_READY_USD = CARD_MIN_USD + 2
@@ -12,15 +12,15 @@ export const CARD_FUND_SUGGEST_USD = 5
 
 function Step({ n, done, title, sub, children }: { n: number; done?: boolean; title: string; sub: string; children?: ReactNode }) {
   return (
-    <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-      <span aria-hidden style={{ width: 28, height: 28, borderRadius: 14, flexShrink: 0, marginTop: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 600, fontFamily: F, background: done ? '#10B981' : 'rgba(18,89,245,0.10)', color: done ? '#fff' : 'var(--nan-blue)' }}>
-        {done ? <Check size={16} strokeWidth={2.6} /> : n}
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+      <span aria-hidden style={{ width: 24, height: 24, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 600, fontFamily: F, background: done ? '#10B981' : 'rgba(18,89,245,0.10)', color: done ? '#fff' : 'var(--nan-blue)' }}>
+        {done ? <Check size={14} strokeWidth={2.6} /> : n}
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>{title}</div>
-        <div style={{ fontSize: 13, color: T2, marginTop: 2, lineHeight: 1.45 }}>{sub}</div>
-        {children && <div style={{ marginTop: 10 }}>{children}</div>}
+        <div style={{ fontSize: 14.5, fontWeight: 600, color: TEXT }}>{title}</div>
+        <div style={{ fontSize: 12.5, color: T2, marginTop: 1, lineHeight: 1.35 }}>{sub}</div>
       </div>
+      {children && <div style={{ flexShrink: 0 }}>{children}</div>}
     </div>
   )
 }
@@ -34,25 +34,20 @@ export function FundFirst({ balance, arriving, onFund, onCreate, onLink }: { bal
   const funded = balance !== null && balance >= CARD_READY_USD
   const locked = balance !== null && !funded
   return (
-    <div style={{ margin: '16px auto 4px', maxWidth: 340, padding: 16, borderRadius: 22, background: 'var(--nan-surface)', fontFamily: F }}>
-      <div style={{ fontSize: 17, fontWeight: 600, color: TEXT, marginBottom: 2 }}>Get your card in 2 steps</div>
-      <div style={{ fontSize: 13, color: T3, marginBottom: 16 }}>Fund your card wallet first, then create the card.</div>
-
+    <div style={{ margin: '12px auto 0', maxWidth: 340, padding: '12px 14px', borderRadius: 18, background: 'var(--nan-surface)', fontFamily: F, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <Step n={1} done={funded} title={funded ? 'Money added' : 'Add money'}
-        sub={funded ? `${money(balance ?? 0)} is ready in your card wallet.` : arriving ? 'Your money is on its way. This takes under a minute.' : `Add $${CARD_FUND_SUGGEST_USD} or more in USDC. It pays for your card.`}>
+        sub={funded ? `${money(balance ?? 0)} ready in your card wallet.` : arriving ? 'On its way, under a minute.' : `$${CARD_FUND_SUGGEST_USD} or more in USDC pays for your card.`}>
         {!funded && (arriving
-          ? <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: 'var(--nan-blue)', fontWeight: 500 }}><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Waiting for it to arrive…</div>
-          : <Btn onClick={onFund}>Add money</Btn>)}
+          ? <Loader2 size={18} color="var(--nan-blue)" style={{ animation: 'spin 1s linear infinite' }} aria-label="Waiting for your money" />
+          : <Btn small onClick={onFund}>Add money</Btn>)}
       </Step>
 
-      <div aria-hidden style={{ width: 2, height: 16, margin: '4px 0 4px 13px', background: 'var(--nan-bdr2, rgba(0,0,0,0.12))' }} />
-
-      <Step n={2} title="Create your card" sub={locked ? 'Unlocks once your money is added.' : 'Pick a name and an amount to put on it.'}>
-        <Btn onClick={onCreate} disabled={locked}>Create card</Btn>
+      <Step n={2} title="Create your card" sub={locked ? 'Unlocks once money is added.' : 'Pick a name and an amount.'}>
+        <Btn small onClick={onCreate} disabled={locked}>Create</Btn>
       </Step>
 
-      <div style={{ textAlign: 'center', marginTop: 14 }}>
-        <button onClick={onLink} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 500, fontSize: 13.5, cursor: 'pointer', fontFamily: F }}>Add a card you already have</button>
+      <div style={{ textAlign: 'center' }}>
+        <button onClick={onLink} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--nan-blue)', fontWeight: 500, fontSize: 13, cursor: 'pointer', fontFamily: F }}>Add a card you already have</button>
       </div>
     </div>
   )
