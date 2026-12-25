@@ -6,6 +6,8 @@
  *   POST /api/file  { filename, type, data (base64) }   signed-in person only. Keeps the file for 15 minutes and answers { id }.
  *   GET  /api/file?id=<32 hex>[&dl=1]                    serves the file. The id is a 128-bit random value, and the link stops working after 15 minutes
  *                                                        or 12 reads (a messenger may fetch a link more than once before the person taps it).
+ * A receipt (a PDF named nan-receipt-...) is made to be sent to other people, so its link lasts 7 days and can be read 300 times (messengers and
+ * social apps fetch a link several times for the preview). Everything else keeps the short rules above.
  * Only PDF and CSV files up to about 600 KB are kept. The file is checked to really be what it says, and it is served with
  * nosniff and no-store so it is never run as a page or cached.
  */
@@ -16,6 +18,9 @@ import { getCaller, limit, clientIpOf, sameSiteOnly } from './_caller.js'
 
 const TTL_SECONDS = 15 * 60
 const MAX_READS = 12
+const RECEIPT_TTL_SECONDS = 7 * 24 * 60 * 60
+const RECEIPT_MAX_READS = 300
+const isReceipt = (type: string, filename: string) => type === 'application/pdf' && /^nan-receipt-/.test(filename)
 /** About 600 KB of file once decoded. */
 const MAX_BASE64 = 800_000
 const TYPES: Record<string, (bytes: Buffer) => boolean> = {
@@ -26,7 +31,7 @@ const ID_RE = /^[a-f0-9]{32}$/
 
 const cleanName = (n: unknown) => String(n ?? 'nan-file').replace(/[^\w. -]/g, '_').replace(/\.{2,}/g, '.').slice(0, 80) || 'nan-file'
 
-interface Stored { uid: string; filename: string; type: string; data: string }
+interface Stored { uid: string; filename: string; type: string; data: string; maxReads?: number }
 
 export async function handleFileLink(req: VercelRequest, res: VercelResponse) {
   const kv = getRedis()
@@ -37,9 +42,10 @@ export async function handleFileLink(req: VercelRequest, res: VercelResponse) {
     if (!ID_RE.test(id)) return res.status(404).send('Not found')
     if (!(await limit(kv, 'filelink-read', clientIpOf(req), 120, 600))) return res.status(429).send('Too many requests')
     const reads = await kv.incr(`nanfile:r:${id}`)
-    if (reads === 1) await kv.expire(`nanfile:r:${id}`, TTL_SECONDS)
-    const raw = reads > MAX_READS ? null : await kv.get<Stored | string>(`nanfile:${id}`)
-    const f = typeof raw === 'string' ? (JSON.parse(raw) as Stored) : raw
+    if (reads === 1) await kv.expire(`nanfile:r:${id}`, RECEIPT_TTL_SECONDS)
+    const raw = reads > RECEIPT_MAX_READS ? null : await kv.get<Stored | string>(`nanfile:${id}`)
+    const f0 = typeof raw === 'string' ? (JSON.parse(raw) as Stored) : raw
+    const f = f0 && reads <= (f0.maxReads ?? MAX_READS) ? f0 : null
     if (!f || !TYPES[f.type]) return res.status(404).send('This link has expired. Make the file again in Nαn.')
     const download = req.query?.dl === '1'
     res.setHeader('Content-Type', f.type)
@@ -65,7 +71,10 @@ export async function handleFileLink(req: VercelRequest, res: VercelResponse) {
   if (!TYPES[type](bytes)) return res.status(400).json({ success: false, error: 'That file cannot be shared as a link.' })
 
   const id = crypto.randomBytes(16).toString('hex')
-  await kv.set(`nanfile:${id}`, { uid: who.uid, filename: cleanName(b.filename), type, data } satisfies Stored, { ex: TTL_SECONDS })
+  const filename = cleanName(b.filename)
+  const long = isReceipt(type, filename)
+  const ttl = long ? RECEIPT_TTL_SECONDS : TTL_SECONDS
+  await kv.set(`nanfile:${id}`, { uid: who.uid, filename, type, data, maxReads: long ? RECEIPT_MAX_READS : MAX_READS } satisfies Stored, { ex: ttl })
   res.setHeader('Cache-Control', 'no-store')
-  return res.status(200).json({ success: true, id, expiresInSeconds: TTL_SECONDS })
+  return res.status(200).json({ success: true, id, expiresInSeconds: ttl })
 }

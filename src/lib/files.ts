@@ -47,7 +47,7 @@ export async function shareFile(blob: Blob, filename: string, title: string, alt
   }
   const last = alt ?? { blob, filename }
   const preview = blob.type.startsWith('image/') ? blob : undefined
-  if (isMobile()) { showFileSheet(last.blob, last.filename, title, preview); return }
+  if (isMobile()) { showFileSheet(last.blob, last.filename, title, preview, { autoLink: true }); return }
   saveFile(last.blob, last.filename, title, preview)
   toast.success('Saved to your device', { description: 'Sharing files is not supported here, so it was saved instead.' })
 }

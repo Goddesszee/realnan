@@ -17,6 +17,7 @@ import { banksByPopularity } from '../../lib/bank-detect'
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { nairaFeeNgn } from '../../lib/nan-fees'
+import { NairaChip } from './NgFlag'
 import { HistoryPage } from './HistoryPage'
 import { PageShell } from '../ui/PageShell'
 import { RecipientStep } from './RecipientStep'
@@ -78,6 +79,8 @@ function receiptOf(o: RampOrder): ReceiptData {
       { label: 'To', value: o.accountName },
       { label: 'Bank', value: `${o.bankName || 'Bank'} ••${o.accountLast4}` },
       { label: 'They get', value: `₦${fmt(ngn, 2)}` },
+      { label: 'Currency', value: 'Nigerian naira (NGN)' },
+      { label: 'Nαn fee', value: `₦${fmt(nairaFeeNgn(ngn), 0)}` },
       ...(usdc > 0 ? [{ label: 'You paid', value: `$${fmt(usdc, 2)}` }] : [{ label: 'Paid from', value: 'Naira account' }]),
       ...(rate ? [{ label: 'Rate', value: `$1 ≈ ₦${fmt(rate, 0)}` }] : []),
       ...(o.paymentReference ? [{ label: 'Bank reference', value: o.paymentReference, mono: true }] : []),
@@ -390,7 +393,7 @@ function SendFlow({ address }: { address: string }) {
     setStage('recipient'); setOrder(null); setAmount(''); setAcct(''); setMemo(''); setError(''); setBankCode(''); setPickedName(''); setPin('')
   }
   const shell = (title: string, onBack: () => void, node: ReactNode, action?: ReactNode) => (
-    <PageShell title={title} onBack={onBack} action={action} hideInnerTitle>{node}</PageShell>
+    <PageShell title={title} onBack={onBack} action={action} hideInnerTitle>{title === 'Transfer' ? node : <><NairaChip />{node}</>}</PageShell>
   )
 
   // ── tracking ───────────────────────────────────────────────────────────────
