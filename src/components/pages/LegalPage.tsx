@@ -1,7 +1,5 @@
 import React from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
-import { useAppStore } from '../../store/appStore'
 import { usePublicPage } from '../../hooks/usePublicPage'
 
 const F = "'DM Sans', -apple-system, sans-serif"
@@ -16,14 +14,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-export function TermsPage({ standalone }: { standalone?: boolean } = {}) {
+export function TermsPage() {
   const C = useNanTheme()
-  const setActiveView = useAppStore(s => s.setActiveView)
   return (
     <div style={{ fontFamily: F, maxWidth: 680, margin: '0 auto', padding: '0 0 80px' }}>
-      {!standalone && <button onClick={() => setActiveView('about')} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', marginBottom: 24, color: C.t2, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
-        <ArrowLeft size={16} /> Back
-      </button>}
       <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', marginBottom: 6 }}>Terms of Service</h1>
       <p style={{ fontSize: 13, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
 
@@ -43,7 +37,17 @@ export function TermsPage({ standalone }: { standalone?: boolean } = {}) {
         The Agent Wallet feature allows an AI agent to submit payment transactions within limits you set. You acknowledge that: (a) you authorise all Agent Wallet transactions within the limits you configure; (b) Nαn is not liable for agent-initiated transactions that fall within your configured permissions; (c) you should set conservative spending limits.
       </Section>
       <Section title="6. Fees">
-        Nαn charges a 0.30% fee on token swaps and a 0.50% fee on bridge transactions. These fees are deducted at the time of the transaction. All other Nαn features are currently free. Fee rates may change with 30 days' notice.
+        Fees are shown before you confirm and are taken at the time of the transaction.<br />
+        • Send and receive USDC: free<br />
+        • Token swaps: 0.3%<br />
+        • Bridging: 0.5%<br />
+        • Buying USDC with a card or bank: 1%<br />
+        • Loading or topping up a card: 2%<br />
+        • Safe payments (marketplace): 1%, taken from the seller's payout<br />
+        • Naira deposits and bank payouts: 0.6%, at most ₦1,000<br />
+        • Converting held USD, EUR, GBP, CAD or AED to USDC, and payouts in other currencies: 3%<br />
+        • Nαn name: 2 USDC for 1 year, 3 USDC for 2 years, 8 USDC for 5 years<br />
+        Network fees are paid in USDC on Arc. Our payment partners may add their own fees, which are shown at checkout. Fee rates may change with 30 days' notice.
       </Section>
       <Section title="7. Prohibited Activities">
         You may not use Nαn for: money laundering, terrorist financing, sanctions evasion, fraud, or any activity prohibited under applicable law.
@@ -67,14 +71,10 @@ export function TermsPage({ standalone }: { standalone?: boolean } = {}) {
   )
 }
 
-export function PrivacyPage({ standalone }: { standalone?: boolean } = {}) {
+export function PrivacyPage() {
   const C = useNanTheme()
-  const setActiveView = useAppStore(s => s.setActiveView)
   return (
     <div style={{ fontFamily: F, maxWidth: 680, margin: '0 auto', padding: '0 0 80px' }}>
-      {!standalone && <button onClick={() => setActiveView('about')} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', marginBottom: 24, color: C.t2, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
-        <ArrowLeft size={16} /> Back
-      </button>}
       <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', marginBottom: 6 }}>Privacy Policy</h1>
       <p style={{ fontSize: 13, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
 
@@ -127,7 +127,7 @@ export function PublicLegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
   usePublicPage()
   return (
     <div style={{ padding: 'max(24px, env(safe-area-inset-top)) 20px 0' }}>
-      {kind === 'terms' ? <TermsPage standalone /> : <PrivacyPage standalone />}
+      {kind === 'terms' ? <TermsPage /> : <PrivacyPage />}
     </div>
   )
 }

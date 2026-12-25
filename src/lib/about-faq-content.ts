@@ -6,10 +6,8 @@
  */
 
 export interface AboutContent {
-  headline: string
-  tagline: string
-  body: string
-  mission: string
+  intro: string
+  caution: string
   contact: string
 }
 
@@ -22,36 +20,24 @@ export interface FaqItem {
 }
 
 export interface AboutFeature {
-  icon: string
   title: string
   desc: string
 }
 
 export const ABOUT: AboutContent = {
-  headline: 'Nαn. Your AI-powered money app',
-  tagline: 'Send, swap, bridge and automate USDC. Just ask.',
-  body: `Nαn is a stablecoin app built on Arc, Circle's blockchain where USDC is the native gas token. You hold, send and receive USDC and EURC, move money between blockchains, swap tokens, and set up payments that run on a schedule, all from one simple app.
-
-At the centre is the Nαn Agent. Instead of hunting through menus, you tell it what you want in plain language, such as "send 10 USDC to 0x…", "swap 10 EURC to USDC" or "bridge 10 USDC to Base". It shows you exactly what it is about to do, and nothing moves until you confirm and approve it with your PIN, passkey or wallet.
-
-You choose how to sign in: an email or Google account with a Circle wallet protected by your PIN, a passkey secured by your phone's biometrics, or an existing wallet such as MetaMask. No seed phrase is needed for email or passkey wallets.
-
-Nαn is built on Circle's developer stack: Circle wallets for secure key management, CCTP V2 for cross-chain USDC transfers, Circle Gateway for a single balance across chains, Circle's onramp for buying USDC, and Circle's agent tools so your AI agent can pay for services.
-
-Nαn runs on Arc mainnet, so every balance is real USDC. Check the address and amount carefully before you confirm, because blockchain transfers cannot be reversed.`,
-  mission: 'To make money simple and programmable, so anyone, and any AI agent acting for them, can send, receive and automate payments anywhere in the world, quickly and at low cost.',
-  contact: 'Need help? Open Support from the menu and submit a ticket. To report a bug, use Feedback. Have an idea? Share it on Suggestions. We read all of them.',
+  intro: "Nαn is a money app on Arc, Circle's blockchain where USDC pays the fees. Hold, send and receive USDC and EURC, pay with a card, and send money to bank accounts, all in one place.",
+  caution: 'Nothing moves until you approve it with your PIN, passkey or wallet. Transfers cannot be reversed, so check the address and amount first.',
+  contact: 'Need help? Open Support. Found a bug? Use Feedback. Have an idea? Use Suggestions.',
 }
 
 export const ABOUT_FEATURES: AboutFeature[] = [
-  { icon: '🤖', title: 'Nαn Agent', desc: 'Chat in plain language to send, swap, bridge, create invoices and payment requests, and more. You always confirm before money moves.' },
-  { icon: '💸', title: 'Send & receive USDC', desc: 'Instant transfers on Arc with tiny fees paid in USDC. Share your address or QR code to get paid.' },
-  { icon: '🌉', title: 'Cross-chain bridge', desc: 'Move USDC from Arc to Ethereum, Base, Arbitrum, OP, Polygon, Avalanche and more using Circle CCTP V2.' },
-  { icon: '🔄', title: 'Token swap', desc: 'Swap between USDC, EURC and cirBTC on Arc with a live quote before you confirm.' },
-  { icon: '🧭', title: 'Gateway', desc: 'Deposit once and use one unified USDC balance across chains, with near-instant transfers.' },
-  { icon: '🔁', title: 'Recurring payments', desc: 'Schedule daily, weekly or monthly USDC payments and pause or cancel them any time.' },
-  { icon: '🧾', title: 'Invoices & requests', desc: 'Create invoices and shareable payment-request links, and download account statements.' },
-  { icon: '💳', title: 'Buy USDC', desc: 'Buy USDC instantly with your card or bank transfer via Circle.' },
+  { title: 'Send and receive', desc: 'Free and instant on Arc. Share your Nαn name or QR code to get paid.' },
+  { title: 'Bank transfers', desc: 'Add money from your bank and send to bank accounts.' },
+  { title: 'Cards', desc: 'A Nαn card to spend anywhere cards are accepted.' },
+  { title: 'Swap and bridge', desc: 'Swap USDC and EURC, and move USDC to other chains.' },
+  { title: 'Nαn Agent', desc: 'Ask in plain language. You confirm before money moves.' },
+  { title: 'Invoices and recurring payments', desc: 'Request payment, schedule transfers and download statements.' },
+  { title: 'Safe payments', desc: 'Buyer money is held until the buyer confirms.' },
 ]
 
 export const FAQS: FaqItem[] = [
