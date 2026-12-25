@@ -12,7 +12,7 @@ const TEXT      = '#1A1A2E'
 const TEXT2     = '#5B6475'
 const BORDER    = '#E6EAF1'
 
-/** The Nαn wordmark as a small image (the file is in /public). Email apps do not show SVG, so it is a PNG. */
+/** The Nαn watermark (logo and "Borderless payment", in the Nαn blue, no background) as a small image. The file is in /public. Email apps do not show SVG, so it is a PNG. */
 const LOGO_URL = 'https://nanarc.xyz/email-logo.png'
 
 const escHtml = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
@@ -42,7 +42,7 @@ function wrapper(content: string): string {
     <tr><td align="center" style="padding:28px 20px 36px;">
       <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
         <tr><td style="padding:0 0 28px;">
-          <img src="${LOGO_URL}" width="84" alt="Nαn" style="display:block;border:0;height:auto;width:84px;"/>
+          <img src="${LOGO_URL}" width="92" alt="Nαn" style="display:block;border:0;height:auto;width:92px;"/>
         </td></tr>
         <tr><td style="font-size:15px;line-height:1.6;color:${TEXT};">
           ${content}

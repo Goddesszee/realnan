@@ -8,7 +8,7 @@ Circle only knows the email address, not the person's name, so the greeting ther
 Where this template says `[CODE]`, put the code variable that your current Console template already uses for the code.
 Do not type a variable name from memory: copy the existing one.
 
-The logo is hosted at `https://nanarc.xyz/email-logo.png` (the blue Nαn wordmark on a transparent background, from `public/email-logo.png`).
+The logo is hosted at `https://nanarc.xyz/email-logo.png` (the blue Nαn watermark with "Borderless payment" on a transparent background, from `public/email-logo.png`).
 
 ## Subject
 
@@ -18,7 +18,7 @@ The logo is hosted at `https://nanarc.xyz/email-logo.png` (the blue Nαn wordmar
 
 ```html
 <div style="font-family:'DM Sans',Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:28px 20px 36px;color:#1A1A2E;font-size:15px;line-height:1.6;">
-  <img src="https://nanarc.xyz/email-logo.png" width="84" alt="Nαn" style="display:block;border:0;height:auto;width:84px;margin:0 0 28px;">
+  <img src="https://nanarc.xyz/email-logo.png" width="92" alt="Nαn" style="display:block;border:0;height:auto;width:92px;margin:0 0 28px;">
   <p style="margin:0 0 16px;">Hi there,</p>
   <p style="margin:0;">Use this code to continue in Nαn. It works for 10 minutes.</p>
   <div style="margin:22px 0;">
