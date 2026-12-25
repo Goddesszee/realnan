@@ -16,6 +16,7 @@ import {
 import { banksByPopularity } from '../../lib/bank-detect'
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
+import { nairaFeeNgn } from '../../lib/nan-fees'
 import { HistoryPage } from './HistoryPage'
 import { PageShell } from '../ui/PageShell'
 import { RecipientStep } from './RecipientStep'
@@ -285,8 +286,8 @@ function SendFlow({ address }: { address: string }) {
         ? (mode === 'ngn' ? `The most you can send at once is ₦${maxNgn.toLocaleString('en')}.` : `The most you can send at once is $${limits.maxUsdc.toLocaleString('en')}.`)
         : ''
     : ''
-  // A little room for Proxim's fee, so a payment that cannot be covered is caught here and not at the PIN.
-  const needUsd = quote ? quote.amountUsdc * 1.005 + 0.01 : 0
+  // A little room for Proxim's fee (0.5%) and NAN's fee (0.6%, taken first from the same balance), so a payment that cannot be covered is caught here and not at the PIN.
+  const needUsd = quote ? quote.amountUsdc * 1.012 + 0.02 : 0
   const lacks = !!quote && walletReady && available < needUsd
   const short = fromAccount ? n > balance.heldNgn : lacks
   const nameOk = holderState === 'ok' || (holderState === 'manual' && typedName.trim().length >= 3)
@@ -415,6 +416,7 @@ function SendFlow({ address }: { address: string }) {
           <Row k="To" v={order.accountName} />
           <BankLine name={order.bankName} code={order.institution} last4={order.accountLast4} />
           <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
+          <Row k="Nαn fee" v={`₦${fmt(nairaFeeNgn(parseFloat(order.naira)), 0)} (0.6%, at most ₦1,000)`} />
           {order.network === 'ngn'
             ? <Row k="You pay" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
             : <>

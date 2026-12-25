@@ -45,7 +45,8 @@ export function TermsPage() {
         • Loading or topping up a card: 2%<br />
         • Safe payments (marketplace): 1%, taken from the seller's payout<br />
         • Naira deposits and bank payouts: 0.6%, at most ₦1,000<br />
-        • Converting held USD, EUR, GBP, CAD or AED to USDC, and payouts in other currencies: 3%<br />
+        • Receiving money in other currencies and converting it to USDC: free<br />
+        • Sending money out in another currency (payouts): 3%, taken when you send<br />
         • Nαn name: 2 USDC for 1 year, 3 USDC for 2 years, 8 USDC for 5 years<br />
         Network fees are paid in USDC on Arc. Our payment partners may add their own fees, which are shown at checkout. Fee rates may change with 30 days' notice.
       </Section>

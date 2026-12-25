@@ -15,7 +15,8 @@ import { getRedis } from './_redis.js'
 import { getCaller, owns } from './_caller.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 import { readFiatPockets } from './_proxim-balance.js'
-import { nairaMarkupBps, withMarkup } from './_nan-fees.js'
+import { FEE_UNAVAILABLE_MESSAGE, nairaMarkupBps, withMarkup } from './_nan-fees.js'
+import { chargeFeeFirst, creditFeeBack, nairaFeeMicro, type FeeFirstKv } from './_nan-fee-first.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const BANK_CODE = /^[A-Za-z0-9]{3,16}$/
@@ -525,6 +526,8 @@ export interface CustodialPayoutArgs {
   /** Let Proxim convert held fiat to USDC when the on-chain balance is short. Proxim may answer 202 `bridge_settling` while it converts. */
   autoConvert?: boolean
   attempt: string
+  /** The developer's own account pays no NAN fee (it would be a transfer to itself). */
+  ownerAccount?: boolean
 }
 export type CustodialPayoutResult = { ok: true; order: RampOrder } | { ok: false; status: number; error: string; code?: string }
 
@@ -560,13 +563,22 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
   if (!finalName) return bad(400, 'Enter the account holder name.')
   const memo = String(a.memo ?? '').replace(/[^\w .,'-]/g, '').slice(0, 40)
 
+  let feeTaken = false
   try {
-    // NAN's fee (0.6% of the naira the bank receives, at most N1,000) rides on the payout as Proxim's markup.
-    const r = await withMarkup(nairaMarkupBps(estNgn), (markupBps, sfx) => proximRequest<{ orderId?: string; mode?: string; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
+    // NAN's fee (0.6% of the naira the bank receives, at most N1,000) is taken FIRST, by a transfer of USDC from the person's account to NAN's account.
+    // Only then is the payout sent to Proxim, with no markup (so the fee is never taken twice). The developer's own account pays none.
+    if (!a.ownerAccount) {
+      const feeMicro = nairaFeeMicro(estNgn, rate)
+      if (!(feeMicro > 0)) return bad(502, FEE_UNAVAILABLE_MESSAGE, 'nan_fee_unavailable')
+      if (!kv) return bad(503, 'Sending to a bank is temporarily unavailable. Please try again later.', 'storage_not_configured')
+      await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: a.userId, attempt: a.attempt, feeMicro, pin: a.pin || undefined })
+      feeTaken = true
+    }
+    const r = await proximRequest<{ orderId?: string; mode?: string; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
       method: 'POST',
-      idempotencyKey: `ngn_nan_${a.userId}_${a.attempt}${sfx}`,
-      body: { userId: a.userId, ...(a.pin ? { pin: a.pin } : {}), amountUsdc, bankCode: a.institution, accountNumber: a.account, accountName: finalName, narration: memo || 'NAN payout', ...(a.autoConvert === true ? { autoConvert: true } : {}), ...(markupBps ? { markupBps } : {}) },
-    }))
+      idempotencyKey: `ngn_nan_${a.userId}_${a.attempt}`,
+      body: { userId: a.userId, ...(a.pin ? { pin: a.pin } : {}), amountUsdc, bankCode: a.institution, accountNumber: a.account, accountName: finalName, narration: memo || 'NAN payout', ...(a.autoConvert === true ? { autoConvert: true } : {}) },
+    })
     const p = r.data
     if (!p.orderId || !ORDER_ID.test(p.orderId)) { console.warn('[proxim-offramp] custodial payout without an order id'); return bad(502, 'We could not confirm the payout. Check History before trying again.') }
     // "awaiting_funding" means Proxim did NOT take the money from the balance (for example the PIN was not applied). Never show that as paid.
@@ -591,6 +603,8 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
     }
     return { ok: true, order }
   } catch (e) {
+    // Proxim refused the payout (or it is still converting) after the fee was taken: nothing was sent, so the fee comes back as credit.
+    if (feeTaken && e instanceof ProximError && ([400, 401, 402, 403, 404, 422].includes(e.status) || e.code === 'bridge_settling')) await creditFeeBack(kv as unknown as FeeFirstKv, a.userId, a.attempt).catch(() => undefined)
     if (e instanceof ProximError) {
       // Held fiat is still converting: nothing was sent. The screen says so and tries again shortly with a fresh attempt.
       if (e.code === 'bridge_settling') return bad(202, 'Converting your funds. This takes a few seconds.', 'bridge_settling')
@@ -664,6 +678,8 @@ export interface AccountWithdrawArgs {
   memo?: string
   amountNgn: number
   attempt: string
+  /** The developer's own account pays no NAN fee (it would be a transfer to itself). */
+  ownerAccount?: boolean
 }
 
 export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<CustodialPayoutResult> {
@@ -708,6 +724,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
   } else if (proximEnvironment() === 'live') return bad(503, 'Paying from your naira account is temporarily unavailable. Please try again later.', 'storage_not_configured')
 
   let heldGlobal = 0
+  let feeTaken = false
   try {
     // Where does the naira sit? Proxim lists every held pocket with its rail.
     const where = await heldNgnWhere(a.userId)
@@ -717,12 +734,28 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
     // One smart payout route. The rail is named from where the naira sits, never left on "auto", which could fall through to the person's USDC.
     const preferRail = a.rail ?? (where.known && amountNgn > where.va && amountNgn <= where.global ? 'global_held_fiat' : 'naira_virtual_account')
     const narration = String(a.memo ?? '').replace(/[^\w .,'#-]/g, '').slice(0, 80)
-    // NAN's fee (0.6% of the naira, at most N1,000) rides on the payout as Proxim's markup.
-    const r = await withMarkup(nairaMarkupBps(amountNgn), (markupBps, sfx) => proximRequest<Record<string, unknown>>('/payouts/naira', {
+    // NAN's fee (0.6% of the naira, at most N1,000) is taken FIRST, by a transfer from the person's account to NAN's account (Proxim converts held
+    // fiat to cover it). Only then is the payout sent, with no markup. If Proxim cannot cover the fee that way (the naira sits where a transfer cannot
+    // reach it), the fee rides on the payout as Proxim's markup instead, and the payout stops if Proxim refuses that. The developer's own account pays none.
+    let useMarkup = !a.ownerAccount
+    if (!a.ownerAccount) {
+      const feeMicro = nairaFeeMicro(amountNgn, (await payoutRate()) ?? 0)
+      if (!(feeMicro > 0)) { if (kv) await kv.del(`proxim:vaw:attempt:${a.attempt}`).catch(() => undefined); return bad(502, FEE_UNAVAILABLE_MESSAGE, 'nan_fee_unavailable') }
+      if (!kv) return bad(503, 'Paying from your naira account is temporarily unavailable. Please try again later.', 'storage_not_configured')
+      try {
+        await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: a.userId, attempt: a.attempt, feeMicro, pin: a.pin || undefined })
+        feeTaken = true; useMarkup = false
+      } catch (e) {
+        if (!(e instanceof ProximError && e.status >= 400 && e.status < 500 && /insufficient|balance/i.test(`${e.code} ${e.message}`))) throw e
+        console.warn('[proxim-offramp] fee transfer could not be covered from the balance; using the markup instead')
+      }
+    }
+    const send = (markupBps: number | undefined, sfx: string) => proximRequest<Record<string, unknown>>('/payouts/naira', {
       method: 'POST',
       idempotencyKey: `vaw_nan_${a.userId}_${a.attempt}${a.rail ? '_g' : ''}${sfx}`,
       body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, accountName: finalName, preferRail, ...(a.pin ? { pin: a.pin } : {}), ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) },
-    }))
+    })
+    const r = useMarkup ? await withMarkup(nairaMarkupBps(amountNgn), send) : await send(undefined, '')
     const p = r.data
     const inner = p.withdrawal && typeof p.withdrawal === 'object' ? p.withdrawal as Record<string, unknown> : p.payout && typeof p.payout === 'object' ? p.payout as Record<string, unknown> : p
     // A reply that says it did not work is never shown as paid.
@@ -751,6 +784,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
     }
     return { ok: true, order }
   } catch (e) {
+    if (feeTaken && e instanceof ProximError && (e.status >= 400 && e.status < 500 && e.status !== 429)) await creditFeeBack(kv as unknown as FeeFirstKv, a.userId, a.attempt).catch(() => undefined)
     if (e instanceof ProximError) {
       // Proxim answered with a refusal, so nothing was sent: the attempt is released. A timeout or a server fault keeps it held (see above).
       if (kv && e.status >= 400 && e.status < 500) await kv.del(`proxim:vaw:attempt:${a.attempt}`).catch(() => undefined)

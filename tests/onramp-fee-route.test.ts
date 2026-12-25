@@ -61,3 +61,9 @@ test('a fee due holds back the next purchase for the account and for its wallet,
   expect(await onrampFeeBlock(signedIn, ME)).toEqual({ blocked: false })
   expect(feeDueBody(2.5)).toMatchObject({ code: 'onramp_fee_due', dueUsd: 2.5 })
 })
+
+test('a fee that cannot be checked is never waived: the purchase is held back', async () => {
+  const broken = { method: 'POST', get headers(): never { throw new Error('boom') } } as never
+  expect(await onrampFeeBlock(broken, ME)).toEqual({ blocked: true, dueUsd: 0 })
+  expect(feeDueBody(0)).toMatchObject({ code: 'onramp_fee_unchecked' })
+})

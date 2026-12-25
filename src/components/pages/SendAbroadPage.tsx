@@ -108,7 +108,8 @@ export function SendAbroadPage() {
   }
   const amountOk = /^\d{1,9}(\.\d{1,2})?$/.test(amount) && Number(amount) > 0
   const missing = (rail?.fields ?? []).some(f => f.required && !values[f.key]?.trim())
-  const total = quote?.totalDebitUsd ?? 0
+  // What leaves the account: the payout and its fees, plus NAN's fee (taken first, before the payout is sent).
+  const total = quote ? quote.totalDebitUsd + quote.nanFeeUsd : 0
   const short = balance !== null && quote !== null && balance < total
 
   const getQuote = async () => {
@@ -263,7 +264,8 @@ export function SendAbroadPage() {
             <Line k="Sent to" v={Object.values(values).filter(Boolean).slice(0, 2).join(' · ')} />
             <Line k="Amount" v={`$${fmt(quote.transferAmountUsd)}`} />
             <Line k="Fee" v={`$${fmt(quote.transferFeeUsd)}`} />
-            <Line k="You pay" v={`$${fmt(quote.totalDebitUsd)}`} />
+            {quote.nanFeeUsd > 0 ? <Line k="Nαn fee (3%)" v={`$${fmt(quote.nanFeeUsd)}`} /> : null}
+            <Line k="You pay" v={`$${fmt(total)}`} />
             {quote.effectiveRate ? <Line k="Rate" v={`1 USD = ${fmt(1 / quote.effectiveRate, 4)} ${cur.code}`} /> : null}
             <Line k="Available to send" v={balance === null ? '-' : `$${fmt(balance)}`} />
           </Card>

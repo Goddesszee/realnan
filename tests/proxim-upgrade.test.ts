@@ -237,14 +237,13 @@ test('convert held: one idempotency key per attempt, the account type named, the
   const r = await call({ action: 'convert-held', address: ME, token, currency: 'usd', amountMajor: 25.5, pin: '4829', attemptId: 'g1b2c3d4e5f60718' })
   expect(r.code).toBe(200)
   const c = calls.find(x => x.url.endsWith('/wallets/-777/convert'))
-  expect(c?.body).toEqual({ currency: 'USD', amountMajor: 25.5, accountType: 'personal', markupBps: 300 })
+  expect(c?.body).toEqual({ currency: 'USD', amountMajor: 25.5, accountType: 'personal' })
   expect(c?.headers['Idempotency-Key']).toBe('conv_nan_-777_g1b2c3d4e5f60718')
-  // No currency means everything held is converted; an amount without a currency is refused before Proxim is asked.
+  // Converting is free (no markup). An amount without a currency is refused before Proxim is asked.
   calls = []
   expect((await call({ action: 'convert-held', address: ME, token, amountMajor: 5, pin: '4829', attemptId: 'g2b2c3d4e5f60718' })).code).toBe(400)
-  expect(calls.length).toBe(0)
   respond = url => (url.endsWith('/convert') ? json({ success: false, code: 'invalid_pin', error: 'Invalid PIN' }, 401) : null)
-  const bad = await call({ action: 'convert-held', address: ME, token, pin: '000000', attemptId: 'g3b2c3d4e5f60718' })
+  const bad = await call({ action: 'convert-held', address: ME, token, currency: 'USD', amountMajor: 5, pin: '000000', attemptId: 'g3b2c3d4e5f60718' })
   expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
 })
 

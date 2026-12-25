@@ -158,13 +158,13 @@ export async function handleOnrampFee(req: VercelRequest, res: VercelResponse) {
 
 /**
  * Called before a new onramp session is minted. Returns what is due for the signed-in account, or for the account that owns the
- * destination wallet. A failure to look it up never blocks a purchase (it is logged), because the fee system being down must not
- * take the whole onramp down with it.
+ * destination wallet. If the fee cannot be looked up (storage down or an error), the purchase is held back too (`dueUsd` 0): a fee that
+ * cannot be checked is never waived, so nobody gets past it while the check is broken.
  */
 export async function onrampFeeBlock(req: VercelRequest, destinationAddress: string | undefined): Promise<{ blocked: false } | { blocked: true; dueUsd: number }> {
   try {
     const kv = getRedis()
-    if (!kv) return { blocked: false }
+    if (!kv) { console.error('[onramp-fee] storage is not configured: purchase held back'); return { blocked: true, dueUsd: 0 } }
     const uids = new Set<string>()
     const s = await getSession(kv, req)
     if (s) uids.add(s.uid)
@@ -173,15 +173,17 @@ export async function onrampFeeBlock(req: VercelRequest, destinationAddress: str
     for (const uid of uids) worst = Math.max(worst, await dueMicro(kv as unknown as OnrampFeeKv, uid))
     return worst >= MIN_BLOCKING_MICRO ? { blocked: true, dueUsd: worst / 1e6 } : { blocked: false }
   } catch (e) {
-    console.error('[onramp-fee] could not check the fee due:', e instanceof Error ? e.message : e)
-    return { blocked: false }
+    console.error('[onramp-fee] could not check the fee due, purchase held back:', e instanceof Error ? e.message : e)
+    return { blocked: true, dueUsd: 0 }
   }
 }
 
 /** The answer sent when a purchase is held back because a fee is due. */
-export const feeDueBody = (dueUsd: number) => ({
-  code: 'onramp_fee_due',
-  dueUsd,
-  error: `Please pay the Nαn fee of $${dueUsd.toFixed(2)} from your last purchase before buying more.`,
-  message: `Please pay the Nαn fee of $${dueUsd.toFixed(2)} from your last purchase before buying more.`,
-})
+export const feeDueBody = (dueUsd: number) => {
+  if (!(dueUsd > 0)) {
+    const m = 'We could not check your Nαn fee just now, so adding money is paused. Please try again in a moment.'
+    return { code: 'onramp_fee_unchecked', dueUsd: 0, error: m, message: m }
+  }
+  const m = `Please pay the Nαn fee of $${dueUsd.toFixed(2)} from your last purchase before buying more.`
+  return { code: 'onramp_fee_due', dueUsd, error: m, message: m }
+}

@@ -1,4 +1,4 @@
-import { SWAP_FEE_BPS, BRIDGE_FEE_BPS, FEE_WALLET, bridgeFee } from './fees'
+import { SWAP_FEE_BPS, FEE_WALLET, bridgeFee } from './fees'
 
 /**
  * Collects NAN's platform fee through Circle App Kit's built-in customFee (single transaction;
@@ -11,7 +11,7 @@ function feeRecipient(): string | null {
 
 export function swapCustomFee(): { customFee?: { percentageBps: number; recipientAddress: string } } {
   const to = feeRecipient()
-  return to && SWAP_FEE_BPS > 0 ? { customFee: { percentageBps: SWAP_FEE_BPS, recipientAddress: to } } : {}
+  return to ? { customFee: { percentageBps: SWAP_FEE_BPS, recipientAddress: to } } : {}
 }
 
 /** True when a platform fee will really be charged (there is always a valid fee wallet). */
@@ -27,24 +27,6 @@ export function feeCollectionActive(): boolean {
  */
 export function bridgeCustomFee(amountUsdc: number): { customFee?: { value: string; recipientAddress: string } } {
   const to = feeRecipient()
-  if (!to || !(BRIDGE_FEE_BPS > 0) || !(amountUsdc > 0)) return {}
+  if (!to || !(amountUsdc > 0)) return {}
   return { customFee: { value: bridgeFee(amountUsdc).toFixed(6), recipientAddress: to } }
-}
-
-/**
- * Run an App Kit call with the platform fee; if the SDK rejects the request because of the fee
- * (validation happens before anything is submitted on-chain), retry once without it so the user's
- * bridge/swap is never blocked by fee configuration. Other errors are re-thrown unchanged.
- */
-export async function withFeeFallback<T>(run: (withFee: boolean) => Promise<T>): Promise<T> {
-  try {
-    return await run(true)
-  } catch (e) {
-    const m = e instanceof Error ? e.message : String(e)
-    if (/custom ?fee|fee ?recipient|INPUT_VALIDATION|invalid.*fee|fee.*invalid/i.test(m)) {
-      console.warn('[fees] customFee rejected, retrying without platform fee:', m)
-      return run(false)
-    }
-    throw e
-  }
 }

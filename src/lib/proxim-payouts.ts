@@ -7,7 +7,9 @@
 export interface PayoutField { key: string; label: string; required: boolean; type?: string; options?: Array<{ value: string; label: string }> }
 export interface PayoutRail { railKey: string; label: string; fields: PayoutField[] }
 export interface PayoutCurrency { code: string; name: string; rails: PayoutRail[] }
-export interface PayoutQuote { quoteId?: string; transferAmountUsd: number; transferFeeUsd: number; totalDebitUsd: number; effectiveRate?: number }
+export interface PayoutQuote { quoteId?: string; transferAmountUsd: number; transferFeeUsd: number; totalDebitUsd: number; effectiveRate?: number
+  /** NAN's fee, taken from the person's account before the payout is sent. 0 when there is none. */
+  nanFeeUsd: number }
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -129,7 +131,8 @@ export function parseQuote(raw: unknown): PayoutQuote | null {
   if (!q) return null
   const total = num(q.totalDebitUsd), amount = num(q.transferAmountUsd), fee = num(q.transferFeeUsd)
   if (total === undefined || !(total > 0)) return null
-  return { quoteId: text(q.quoteId) || undefined, transferAmountUsd: amount ?? total - (fee ?? 0), transferFeeUsd: fee ?? 0, totalDebitUsd: total, effectiveRate: num(q.effectiveRate) }
+  const nanFee = isObj(raw) ? num(raw.nanFeeUsd) : undefined
+  return { quoteId: text(q.quoteId) || undefined, transferAmountUsd: amount ?? total - (fee ?? 0), transferFeeUsd: fee ?? 0, totalDebitUsd: total, effectiveRate: num(q.effectiveRate), nanFeeUsd: nanFee !== undefined && nanFee > 0 ? nanFee : 0 }
 }
 
 export function payoutReference(raw: unknown): string {

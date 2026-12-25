@@ -82,7 +82,7 @@ export const FAQS: FaqItem[] = [
   { id: 'bus3', category: 'Business', order: 3, question: 'How do I move money to my business?', answer: 'From Home in Personal, use the move to business option to send from your personal wallet into the business account. Each account keeps its own balance and history.' },
 
   // ── Fees ──
-  { id: 'fee1', category: 'Fees', order: 1, question: 'What does Nαn charge?', answer: 'Sending and receiving USDC: free. Swaps 0.3%. Bridging 0.5%. Buying USDC with card or bank 1%. Card creation and top-ups 2%. Safe payments 1% from the seller. Naira deposits and bank payouts 0.6%, at most ₦1,000. Converting held foreign currency to USDC and payouts in other currencies 3%. Fees are always shown before you confirm.' },
+  { id: 'fee1', category: 'Fees', order: 1, question: 'What does Nαn charge?', answer: 'Sending and receiving USDC: free. Swaps 0.3%. Bridging 0.5%. Buying USDC with card or bank 1%. Card creation and top-ups 2%. Safe payments 1% from the seller. Naira deposits and bank payouts 0.6%, at most ₦1,000. Receiving money in other currencies and converting it to USDC is free. Sending it out in another currency costs 3%, taken when you send. Fees are always shown before you confirm.' },
 
   // ── Agent ──
   { id: 'age1', category: 'Agent', order: 1, question: 'What is the Nαn Agent?', answer: 'An assistant that understands plain language. Ask it for your balance, to send, swap or bridge, or to create an invoice. It shows what it will do and nothing moves until you approve.' },

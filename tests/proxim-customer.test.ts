@@ -693,3 +693,61 @@ test('five wrong PINs lock spending for everything, even with the right device c
   expect((await call({ action: 'card-details', address: ME, token, cardId: 'card_mine', pin: '4829' })).code).toBe(200)
   expect(store.has(`proxim:cust:pinfail:${ME.toLowerCase()}:personal`)).toBe(false)
 })
+
+const payBase = (token: string, attempt: string) => ({ action: 'payout-send', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: '50', pin: '4829', attemptId: attempt, recipientDetails: { account_number: '12345678' } })
+
+test('a payout in another currency takes the NAN 3% first, then sends the payout with no markup', async () => {
+  const token = await activate()
+  calls = []
+  const r = await call(payBase(token, 'f'.repeat(20)))
+  expect(r.code).toBe(200)
+  const order = calls.filter(c => /\/(transfers|global\/payouts)$/.test(c.url)).map(c => c.url.split('/api/v1')[1])
+  expect(order).toEqual(['/transfers', '/global/payouts'])
+  // 3% of the quote's $66.98, rounded up: $2.0094
+  expect(calls.find(c => c.url.endsWith('/transfers'))?.body).toMatchObject({ fromUserId: -777, toUserId: 'me', amountUsdc: 2.0094, autoConvert: true })
+  expect(calls.find(c => c.url.endsWith('/global/payouts'))?.body).not.toHaveProperty('markupBps')
+})
+
+test('the same payout attempt never pays the NAN fee twice', async () => {
+  const token = await activate()
+  await call(payBase(token, 'g'.repeat(20)))
+  calls = []
+  await call(payBase(token, 'g'.repeat(20)))
+  expect(calls.filter(c => c.url.endsWith('/transfers')).length).toBe(0)
+})
+
+test('when the fee cannot be taken the payout is never sent', async () => {
+  const token = await activate()
+  const inner = globalThis.fetch
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/transfers')) return new Response(JSON.stringify({ success: false, code: 'insufficient_balance', error: 'Insufficient balance' }), { status: 400, headers: { 'content-type': 'application/json' } })
+    return inner(url, init)
+  }) as unknown as typeof fetch
+  calls = []
+  const r = await call(payBase(token, 'h'.repeat(20)))
+  expect(r.code).toBeGreaterThanOrEqual(400)
+  expect(calls.some(c => c.url.endsWith('/global/payouts') && c.method === 'POST')).toBe(false)
+})
+
+test('a payout Proxim refuses gives the fee back as credit, which the next payout uses first', async () => {
+  const token = await activate()
+  const inner = globalThis.fetch
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/global/payouts') && init?.method === 'POST') return new Response(JSON.stringify({ success: false, code: 'invalid_recipient', error: 'Check the account number' }), { status: 422, headers: { 'content-type': 'application/json' } })
+    return inner(url, init)
+  }) as unknown as typeof fetch
+  expect((await call(payBase(token, 'i'.repeat(20)))).code).toBe(422)
+  expect(store.get('nanfee:credit:-777')).toBe(2_009_400)
+  globalThis.fetch = inner
+  calls = []
+  expect((await call(payBase(token, 'j'.repeat(20)))).code).toBe(200)
+  // the credit covered the whole fee, so nothing more was transferred
+  expect(calls.filter(c => c.url.endsWith('/transfers')).length).toBe(0)
+  expect(store.get('nanfee:credit:-777')).toBe(0)
+})
+
+test('the payout quote tells the screen what the NAN fee will be', async () => {
+  const token = await activate()
+  const q = await call({ action: 'payout-quote', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: 50 })
+  expect(q.body?.nanFeeUsd).toBe(2.0094)
+})

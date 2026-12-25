@@ -19,17 +19,23 @@
 
 import { NAN_FEE_WALLET, cleanAddress } from './nan-wallet'
 
+/** A rate in basis points from an env value. Empty, zero, negative or invalid values never switch a fee off: they give the default. */
+function bpsOr(raw: unknown, fallback: number): number {
+  const v = Number(String(raw ?? '').trim())
+  return String(raw ?? '').trim() !== '' && Number.isInteger(v) && v > 0 && v <= 2000 ? v : fallback
+}
+
 /** Platform fee wallet: receives all USDC fees. VITE_FEE_WALLET overrides it; otherwise it is NAN's own wallet. */
 export const FEE_WALLET: `0x${string}` =
   (cleanAddress(import.meta.env.VITE_FEE_WALLET as string | undefined) ?? NAN_FEE_WALLET) as `0x${string}`
 
 /** Card platform fee in basis points (200 = 2%), charged on every card load and top-up. */
 export const CARD_FEE_BPS: number =
-  Number(import.meta.env.VITE_FEE_CARD_BPS ?? 200)
+  bpsOr(import.meta.env.VITE_FEE_CARD_BPS, 200)
 
 /** Onramp (buy USDC) platform fee in basis points (100 = 1%). */
 export const ONRAMP_FEE_BPS: number =
-  Number(import.meta.env.VITE_FEE_ONRAMP_BPS ?? 100)
+  bpsOr(import.meta.env.VITE_FEE_ONRAMP_BPS, 100)
 
 /**
  * Marketplace escrow fee in basis points (100 = 1%). Fixed on purpose: the deployed escrow
@@ -40,15 +46,17 @@ export const MARKETPLACE_FEE_BPS = 100
 
 /** Swap platform fee in basis points (30 = 0.3%). */
 export const SWAP_FEE_BPS: number =
-  Number(import.meta.env.VITE_FEE_SWAP_BPS ?? 30)
+  bpsOr(import.meta.env.VITE_FEE_SWAP_BPS, 30)
 
 /** Bridge platform fee in basis points (50 = 0.5%). */
 export const BRIDGE_FEE_BPS: number =
-  Number(import.meta.env.VITE_FEE_BRIDGE_BPS ?? 50)
+  bpsOr(import.meta.env.VITE_FEE_BRIDGE_BPS, 50)
 
 /** Minimum bridge fee in USDC (protects against dust). */
-export const BRIDGE_FEE_MIN_USDC: number =
-  Number(import.meta.env.VITE_FEE_BRIDGE_MIN_USDC ?? 0)
+export const BRIDGE_FEE_MIN_USDC: number = (() => {
+  const v = Number(String(import.meta.env.VITE_FEE_BRIDGE_MIN_USDC ?? '').trim())
+  return Number.isFinite(v) && v > 0 ? v : 0
+})()
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -80,7 +88,7 @@ export function swapFee(amountUsdc: number): number {
 /** Returns the bridge fee in USDC (min floor applied). */
 export function bridgeFee(amountUsdc: number): number {
   const fee = calcFee(amountUsdc, BRIDGE_FEE_BPS)
-  return Math.max(fee, BRIDGE_FEE_MIN_USDC)
+  return Math.max(fee, BRIDGE_FEE_MIN_USDC, 0.000001)
 }
 
 /** Returns the net amount a seller receives after marketplace fee. */

@@ -22,3 +22,13 @@ test('the bridge fee has a floor and a missing amount carries no fee object', ()
   expect(bridgeFeeConfig('0')).toEqual({})
   expect(bridgeFeeConfig('abc')).toEqual({})
 })
+
+test('a zero, empty or invalid rate never switches a swap or bridge fee off', () => {
+  for (const bad of ['0', '', 'abc', '-5', '1.5']) {
+    process.env.FEE_SWAP_BPS = bad; process.env.FEE_BRIDGE_BPS = bad
+    expect(swapFeeConfig()).toEqual({ customFee: { percentageBps: 30, recipientAddress: NAN_FEE_WALLET } })
+    expect(bridgeFeeConfig('100')).toEqual({ customFee: { value: '0.500000', recipientAddress: NAN_FEE_WALLET } })
+  }
+  process.env.FEE_SWAP_BPS = '45'
+  expect(swapFeeConfig()).toEqual({ customFee: { percentageBps: 45, recipientAddress: NAN_FEE_WALLET } })
+})

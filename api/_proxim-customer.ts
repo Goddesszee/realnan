@@ -20,7 +20,8 @@ import { ProximError, proximEnvironment, proximConfigured, proximRequest } from 
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
-import { intlMarkupBps, nairaMarkupBps, withMarkup } from './_nan-fees.js'
+import { FEE_UNAVAILABLE_MESSAGE, nairaMarkupBps, withMarkup } from './_nan-fees.js'
+import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, type FeeFirstKv } from './_nan-fee-first.js'
 import { claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
 
@@ -1182,9 +1183,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const gate = await pinGate(pin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never convert twice.
-        // NAN's fee rides on the conversion as Proxim's markup: 3% on another currency, 0.6% (at most N1,000) on naira. Converting "everything" carries none.
-        const bps = !currency ? 0 : currency === 'NGN' ? nairaMarkupBps(Number(rawAmt) || 0) : intlMarkupBps()
-        const converted = await withMarkup(bps, (markupBps, sfx) => post(`/wallets/${gid}/convert`, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), accountType: kind, ...(gate.send ? { pin: gate.send } : {}), ...(markupBps ? { markupBps } : {}) }, `conv_nan_${gid}_${attempt}${sfx}`))
+        // Converting held money to USDC is free: receiving money in another currency and converting it costs nothing. NAN's 3% is taken when the money is sent out (payout-send).
+        const converted = await post(`/wallets/${gid}/convert`, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `conv_nan_${gid}_${attempt}`)
         await gate.done()
         return res.status(200).json(converted)
       }
@@ -1276,7 +1276,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const gate = await pinGate(pin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         const out = await createCustodialPayout({
-          address, kind, userId: gid, pin: gate.send, attempt,
+          address, kind, userId: gid, pin: gate.send, attempt, ownerAccount: c.owner === true,
           institution: str(b.institution, 16), account: str(b.accountIdentifier, 10), bankName: str(b.bankName, 60),
           typedName: str(b.accountName, 60), memo: str(b.memo, 40),
           amountUsdc: typeof b.amountUsdc === 'number' ? b.amountUsdc : undefined,
@@ -1296,7 +1296,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const gate = await pinGate(pin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         const out = await createAccountWithdrawal({
-          address, kind, userId: gid, pin: gate.send, attempt,
+          address, kind, userId: gid, pin: gate.send, attempt, ownerAccount: c.owner === true,
           institution: str(b.institution, 16), account: str(b.accountIdentifier, 10), bankName: str(b.bankName, 60),
           typedName: str(b.accountName, 60), memo: str(b.memo, 40), amountNgn: typeof b.amountNgn === 'number' ? b.amountNgn : NaN,
         })
@@ -1308,7 +1308,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'payout-quote': {
         const p = payoutBase(b)
         if (typeof p === 'string') return fail(res, 400, 'bad_request', p)
-        return res.status(200).json(await post('/global/payouts/quote', { userId: gid, ...p }))
+        const quoted = await post<Record<string, unknown>>('/global/payouts/quote', { userId: gid, ...p })
+        // NAN's 3% on a payout in another currency is taken before the payout is sent, so the quote says what it will be (the owner's own account pays none).
+        const quoteFeeMicro = p.targetCurrency !== 'NGN' && c.owner !== true ? intlFeeMicro(quoteAmountUsd(quoted)) : 0
+        return res.status(200).json({ ...quoted, nanFeeUsd: quoteFeeMicro / 1e6 })
       }
       case 'payout-send': {
         const p = payoutBase(b)
@@ -1329,9 +1332,28 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const gate = await pinGate(pin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
-        // NAN's fee rides on the payout as Proxim's markup: 3% on another currency, 0.6% (at most N1,000) on naira.
-        const payBps = p.targetCurrency === 'NGN' ? nairaMarkupBps(p.targetAmountMajor) : intlMarkupBps()
-        const r = await withMarkup(payBps, (markupBps, sfx) => post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', { userId: gid, ...(gate.send ? { pin: gate.send } : {}), ...p, recipientDetails, ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) }, `payout_nan_${gid}_${attempt}${sfx}`))
+        const payBody = { userId: gid, ...(gate.send ? { pin: gate.send } : {}), ...p, recipientDetails, ...(narration ? { narration } : {}) }
+        const payKey = `payout_nan_${gid}_${attempt}`
+        let r: { reference?: string; payout?: { reference?: string } }
+        if (p.targetCurrency === 'NGN') {
+          // Naira: NAN's 0.6% (at most N1,000) rides on the payout as Proxim's markup. Without it the payout is not sent (withMarkup).
+          r = await withMarkup(nairaMarkupBps(p.targetAmountMajor), (markupBps, sfx) => post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', { ...payBody, ...(markupBps ? { markupBps } : {}) }, `${payKey}${sfx}`))
+        } else {
+          // Another currency: NAN's 3% is taken FIRST, by a transfer to NAN's account, and only then is the payout sent to Proxim (with no markup, so it is never taken twice).
+          // The fee is worked out from the server's own quote. The owner's own account (the developer's) pays none.
+          let feeTaken = false
+          if (c.owner !== true) {
+            const feeMicro = intlFeeMicro(quoteAmountUsd(await post<Record<string, unknown>>('/global/payouts/quote', { userId: gid, ...p })))
+            if (!(feeMicro > 0)) return fail(res, 502, 'nan_fee_unavailable', FEE_UNAVAILABLE_MESSAGE)
+            await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post(`/transfers`, body, key), { gid, attempt, feeMicro, pin: gate.send || undefined })
+            feeTaken = true
+          }
+          try { r = await post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', payBody, payKey) } catch (e) {
+            // Proxim refused the payout outright, so nothing was sent: the fee comes back as credit for the next payout.
+            if (feeTaken && refused(e)) await creditFeeBack(kv as unknown as FeeFirstKv, gid, attempt).catch(() => undefined)
+            throw e
+          }
+        }
         await gate.done()
         const reference = String(r.reference ?? r.payout?.reference ?? '')
         if (ID.test(reference)) await kv.set(`proxim:payout:${reference}`, String(gid), { ex: 60 * 60 * 24 * 90 })

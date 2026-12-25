@@ -12,6 +12,7 @@ import { BANK_TITLES } from '../../hooks/useProximAccounts'
 import { toast } from 'sonner'
 import { saveFile, shareFile } from '../../lib/files'
 import { buildStatementPdf } from '../../lib/statement-pdf'
+import { buildStatementData, type StatementRecord } from '../../lib/statement-data'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -77,6 +78,8 @@ interface ExportRecord {
   agentInitiated: string
   serviceName: string
   currency: string
+  /** The amount in the account's own currency (USDC for the wallet), for the PDF statement. Not part of the CSV. */
+  native?: { code: string; amount: number }
 }
 
 const CSV_HEADERS: (keyof ExportRecord)[] = [
@@ -268,6 +271,7 @@ export function ExportsPage() {
           agentInitiated: 'no',
           serviceName:    '',
           currency:       isBank ? account : 'USD',
+          native:         a.fiat ? { code: a.fiat.code, amount: a.fiat.amount } : undefined,
         })
       }
     }
@@ -291,6 +295,7 @@ export function ExportsPage() {
         agentInitiated: a.agentInitiated ? 'yes' : 'no',
         serviceName:    '',
         currency:       'USDC',
+        native:         { code: 'USDC', amount: a.amount },
       })
     }
 
@@ -330,6 +335,7 @@ export function ExportsPage() {
           agentInitiated: 'no',
           serviceName:    '',
           currency:       'USDC',
+          native:         { code: 'USDC', amount: parseFloat(t.amount) || 0 },
         })
       }
     }
@@ -415,77 +421,67 @@ export function ExportsPage() {
   }
 
   // ── PDF statement ───────────────────────────────────────────────────────────
-  /** The balance a one-account PDF closes on. Undefined when it is not known yet, so a statement never shows a made-up figure. */
-  const closingBalance: number | undefined = isBank ? balanceOf(account) : account === 'wallet' ? parseFloat(mainWalletBalance || '0') : undefined
-  const canStatement = account !== 'all' && closingBalance !== undefined && filtered.length > 0
+  // A statement covers whole accounts, so it ignores the Source filter: every settled record of each account in the period, nothing left out.
+  // Each account closes on the balance it held at the end of the period (today's balance, less anything that happened after).
+  const kind = business ? 'business' as const : 'personal' as const
+  const short = (v: string) => v.startsWith('0x') && v.length > 18 ? `${v.slice(0, 8)}…${v.slice(-6)}` : v
+  const walletAddr = mainWalletAddress || auth?.walletAddress || auth?.circleWalletAddress || null
+  const current: Record<string, number | undefined> = {}
+  if (!business && (account === 'all' || account === 'wallet')) current.USDC = mainWalletBalance ? parseFloat(mainWalletBalance) : undefined
+  for (const c of codes) if (account === 'all' || account === c) current[c] = balanceOf(c)
+  const statementRecords: StatementRecord[] = allRecords.filter(r => r.source !== 'Agent Wallet').map(r => ({
+    date: r.date, currency: r.native?.code ?? r.currency, sign: r.sign, amount: r.native ? r.native.amount : parseFloat(r.amount) || 0,
+    description: r.description || r.type.replace(/_/g, ' '), ref: r.txHash ? short(r.txHash) : '', counterparty: r.counterparty ? short(r.counterparty) : '', status: r.status,
+  }))
+  // "All time" starts at the first record, not at 1970.
+  const stmtFrom = period === 'all' && statementRecords.length ? new Date(Math.min(...statementRecords.map(r => new Date(r.date).getTime()))) : from
+  const statement = buildStatementData(statementRecords, stmtFrom, to, current)
+  const canStatement = statement.accounts.length > 0
 
   function buildStatementBlob(): Blob {
-    const periodStr   = periodLabel(period) ?? period
-    const printedDate = new Date().toLocaleDateString('en', { year: 'numeric', month: '2-digit', day: '2-digit' })
+    const generatedAt = new Date()
+    const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    const email = auth?.email || null
     const displayName = profile?.displayName?.trim() || null
-    const email       = auth?.email || null
-    const walletAddr  = mainWalletAddress || auth?.walletAddress || auth?.circleWalletAddress || null
-    const shortAddr   = walletAddr ? `${walletAddr.slice(0, 8)}…${walletAddr.slice(-6)}` : null
-    const closing     = closingBalance ?? 0
-    const openingBal  = Math.max(0, closing - net)
-    const fmt  = (d: Date) => d.toISOString().slice(0, 10)
-    const short = (v: string) => v.startsWith('0x') && v.length > 18 ? `${v.slice(0, 8)}…${v.slice(-6)}` : v
-    const fmtD = (d: string) => new Date(d).toLocaleDateString('en', { year: 'numeric', month: '2-digit', day: '2-digit' })
 
-    // Oldest first so the running balance adds up correctly
-    const chronological = [...filtered].sort((x, y) => new Date(x.date).getTime() - new Date(y.date).getTime())
-    let run = openingBal
-    const rows = chronological.map(r => {
-      const deposit = r.sign === '+' ? parseFloat(r.amount) || 0 : 0
-      const withdrawal = r.sign === '-' ? parseFloat(r.amount) || 0 : 0
-      run += deposit - withdrawal
-      return {
-        date: fmtD(r.date),
-        narration: r.description || r.type.replace(/_/g, ' '),
-        ref: r.counterparty ? short(r.counterparty) : (r.txHash ? short(r.txHash) : '-'),
-        deposit, withdrawal, balance: run,
-      }
-    })
-
-    // The holder is whoever the open workspace belongs to: the company in business, the person in personal.
-    const holder = business ? (ws.info.businessName || 'Business account') : (displayName ?? shortAddr ?? 'Nαn account holder')
-    const line2 = business ? accountLabel : (displayName && email ? `${accountLabel} · ${email}` : accountLabel)
-
-    let balances: { label: string; detail: string; value: string }[]
-    if (isBank) {
-      balances = [{ label: accountLabel, detail: business ? 'Business bank account' : 'Bank account', value: `${closing.toFixed(2)} ${account}` }]
-    } else {
+    let balances: { label: string; detail: string; value: string }[] | undefined
+    if (!business && (account === 'wallet' || account === 'all')) {
       const agentBal    = parseFloat(agentWallet.balance_usdc || '0')
       const gatewayBal  = parseFloat(crossChainBalances['Gateway'] ?? crossChainBalances['gateway'] ?? '0')
       const otherChains = Object.entries(crossChainBalances)
         .filter(([name]) => !name.toLowerCase().includes('arc') && !name.toLowerCase().includes('gateway'))
         .filter(([, v]) => parseFloat(v) > 0)
       balances = [
-        { label: 'Main Wallet', detail: walletAddr ? `${shortAddr} · Arc` : 'Arc', value: `${closing.toFixed(2)} USDC` },
         { label: 'Agent Wallet', detail: agentWallet.provisioned ? (agentWallet.address ? short(agentWallet.address) : 'Live') : 'Not provisioned', value: `${agentBal.toFixed(2)} USDC` },
         { label: 'Gateway (Unified)', detail: 'Circle Gateway', value: `${gatewayBal.toFixed(2)} USDC` },
         ...otherChains.map(([name, bal]) => ({ label: name, detail: 'Cross-chain USDC', value: `${parseFloat(bal).toFixed(2)} USDC` })),
       ]
     }
+    const personalDetails = [
+      ...(email ? [{ label: 'Email', value: email }] : []),
+      ...(walletAddr && (account === 'wallet' || account === 'all') ? [{ label: 'Wallet address (Arc)', value: walletAddr }] : []),
+    ]
+    const businessDetails = [
+      { label: 'Account type', value: 'Nαn Business account' },
+      ...(email ? [{ label: 'Contact email', value: email }] : []),
+    ]
     return buildStatementPdf({
-      accountName: holder,
-      accountLine2: line2,
-      address: isBank ? undefined : (walletAddr ?? undefined),
-      periodLabel: periodStr,
-      dateRange: `${fmt(from)} to ${fmt(to)}`,
-      statementId: `NAN-${new Date().getTime().toString(36).toUpperCase()}`,
-      printedDate,
-      opening: openingBal,
-      closing,
-      rows,
+      kind,
+      accountName: business ? (ws.info.businessName || 'Business account') : (displayName ?? (walletAddr ? short(walletAddr) : 'Nαn account holder')),
+      details: business ? businessDetails : personalDetails,
+      dateRange: `${fmt(stmtFrom)} to ${fmt(to)}`,
+      statementId: `NAN-${generatedAt.getTime().toString(36).toUpperCase()}`,
+      generatedAt,
+      accounts: statement.accounts,
+      rows: statement.rows,
       balances,
-      currency,
+      omitted: statement.unknown,
     })
   }
 
   function statementFilename() {
     const label = period === 'custom' ? `${customFrom}_to_${customTo}` : period
-    return `nan-statement-${account}-${label}-${effectiveSource}.pdf`
+    return `nan-${kind}-statement-${account}-${label}.pdf`
   }
 
   function downloadStatement() {
@@ -635,7 +631,7 @@ export function ExportsPage() {
             }}
           >
             {downloaded === 'statement' ? <CheckCircle2 size={14} /> : <LayoutTemplate size={14} />}
-            {downloaded === 'statement' ? 'Downloaded!' : 'Account Statement'}
+            {downloaded === 'statement' ? 'Downloaded!' : business ? 'Business Statement' : 'Account Statement'}
           </button>
           <button
             onClick={() => { void shareExport() }}
@@ -651,9 +647,14 @@ export function ExportsPage() {
             Share
           </button>
         </div>
-        {!canStatement && filtered.length > 0 && (
+        {!canStatement && (
           <div style={{ fontSize: 11, color: C.t3, marginTop: 10, lineHeight: 1.5 }}>
-            {account === 'all' ? 'Pick one account to download its own PDF statement.' : 'The balance for this account is still loading. Try again in a moment.'}
+            The balance for this account is still loading. Try again in a moment.
+          </div>
+        )}
+        {canStatement && account === 'wallet' && source !== 'all' && (
+          <div style={{ fontSize: 11, color: C.t3, marginTop: 10, lineHeight: 1.5 }}>
+            The PDF statement always includes every source, so its balances add up.
           </div>
         )}
       </div>

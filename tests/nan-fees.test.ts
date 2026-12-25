@@ -1,9 +1,8 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { INTL_FEE_BPS, NAIRA_FEE_CAP_NGN, intlFee, intlMarkupBps, nairaFee, nairaMarkupBps, withMarkup } from '../api/_nan-fees'
 import { ProximError } from '../api/_proxim'
 import { intlFee as uiIntlFee, nairaFeeNgn } from '../src/lib/nan-fees'
 
-afterEach(() => { delete process.env.NAN_FEES })
 
 describe('naira fee', () => {
   test('is 0.6% of the amount', () => {
@@ -34,25 +33,26 @@ describe('other currencies', () => {
   })
 })
 
-describe('fees off', () => {
-  test('NAN_FEES=off sends no markup', () => {
+describe('fees cannot be switched off', () => {
+  test('NAN_FEES=off changes nothing', () => {
     process.env.NAN_FEES = 'off'
-    expect(nairaMarkupBps(50_000)).toBe(0)
-    expect(intlMarkupBps()).toBe(0)
-    expect(nairaFee(50_000)).toBe(0)
+    try {
+      expect(nairaMarkupBps(50_000)).toBe(60)
+      expect(intlMarkupBps()).toBe(300)
+      expect(nairaFee(50_000)).toBe(300)
+    } finally { delete process.env.NAN_FEES }
   })
 })
 
 describe('withMarkup', () => {
-  test('retries once without the markup when Proxim rejects it', async () => {
+  test('never sends the request again without the fee: a refused markup stops the payment', async () => {
     const seen: Array<[number | undefined, string]> = []
-    const out = await withMarkup(60, async (bps, sfx) => {
+    const out = withMarkup(60, async (bps, sfx) => {
       seen.push([bps, sfx])
-      if (bps) throw new ProximError(422, 'validation_error', 'Unknown field markupBps')
-      return 'ok'
+      throw new ProximError(403, 'markup_not_allowed', 'markupBps is not allowed for this key')
     })
-    expect(out).toBe('ok')
-    expect(seen).toEqual([[60, ''], [undefined, '_nm']])
+    await expect(out).rejects.toMatchObject({ status: 400, code: 'nan_fee_unavailable' })
+    expect(seen).toEqual([[60, '']])
   })
   test('does not retry other failures', async () => {
     let n = 0
