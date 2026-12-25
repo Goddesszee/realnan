@@ -3,7 +3,8 @@
  * content in the middle. Matches the landing page (blue accent, big heavy headings, 52px rounded buttons).
  */
 import React from 'react'
-import { BrandLockup } from '../BrandLockup'
+import { ArrowLeft, Globe } from 'lucide-react'
+import { NanMark } from '../NanMark'
 import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 
 export const F = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
@@ -67,29 +68,35 @@ export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNod
   )
 }
 
-/** Every sign-in screen: a white page with the Nαn watermark and one rounded card, centred together so they fit on one screen. */
-export function AuthFrame({ children }: { children: React.ReactNode }) {
+/**
+ * Every sign-in screen: one rounded card holding the language chip, the Nαn logo and the sign-in details, centred on a soft page.
+ * `onBack` adds a small back arrow at the top left of the card.
+ */
+export function AuthFrame({ children, onBack }: { children: React.ReactNode; onBack?: () => void }) {
   return (
     <div style={{
       ...LIGHT_VARS,
-      position: 'relative', height: '100dvh', overflowY: 'auto', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center',
-      background: '#FFFFFF', colorScheme: 'light',
-      padding: 'max(env(safe-area-inset-top,0px),12px) 20px max(env(safe-area-inset-bottom,0px),12px)', boxSizing: 'border-box',
+      height: '100dvh', overflowY: 'auto', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center',
+      background: '#F7F8FC', colorScheme: 'light',
+      padding: 'max(env(safe-area-inset-top,0px),16px) 20px max(env(safe-area-inset-bottom,0px),16px)', boxSizing: 'border-box',
     }}>
-      <div style={{ width: '100%', maxWidth: 380, display: 'flex', justifyContent: 'flex-end' }}>
-        <button onClick={openLanguagePicker} aria-label="Language" className="notranslate" translate="no"
-          style={{ height: 30, padding: '0 10px', borderRadius: 999, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
-          🌐 {currentLanguageLabel()}
-        </button>
-      </div>
-      <div style={{ width: '100%', maxWidth: 380, margin: 'auto 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-        <BrandLockup color={BLUE} size={30} />
-        <div style={{
-          width: '100%', boxSizing: 'border-box', background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 20, padding: '14px 16px',
-          boxShadow: '0 12px 32px rgba(18,89,245,0.10), 0 1px 4px rgba(9,11,16,0.05)',
-        }}>
-          {children}
+      <div style={{
+        width: '100%', maxWidth: 380, margin: 'auto 0', boxSizing: 'border-box', background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 24, padding: '14px 18px 18px',
+        boxShadow: '0 16px 40px rgba(18,89,245,0.10), 0 1px 4px rgba(9,11,16,0.05)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: onBack ? 'space-between' : 'flex-end', minHeight: 34 }}>
+          {onBack && (
+            <button onClick={onBack} aria-label="Back" style={{ width: 34, height: 34, borderRadius: 17, background: 'none', border: 'none', color: TEXT2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+              <ArrowLeft size={18} />
+            </button>
+          )}
+          <button onClick={openLanguagePicker} aria-label="Language" className="notranslate" translate="no"
+            style={{ height: 32, padding: '0 12px', borderRadius: 16, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Globe size={14} /> {currentLanguageLabel()}
+          </button>
         </div>
+        <div style={{ display: 'flex', justifyContent: 'center', margin: '6px 0 14px' }}><NanMark height={44} color={BLUE} /></div>
+        {children}
       </div>
     </div>
   )

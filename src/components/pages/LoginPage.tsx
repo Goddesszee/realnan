@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { ConnectKitButton } from 'connectkit'
 import { useAccount, useDisconnect, useSignMessage } from 'wagmi'
-import { Wallet, ArrowLeft, Fingerprint, Loader } from 'lucide-react'
+import { Wallet, ArrowLeft, Fingerprint, Loader, Mail } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 import { CircleGoogleLogin } from '../CircleGoogleLogin'
@@ -128,38 +128,37 @@ export function LoginPage() {
   const google = method('google', <GoogleIcon />, 'Continue with Google', () => setMode('google'))
   const passkey = method('passkey', <Fingerprint size={19} color="#1259F5" />, 'Continue with passkey', () => setMode('passkey'))
 
-  // One small card: Google or a passkey (these create the account), or an email code or a wallet you already had.
-  return wrap(
-    <div>
-      <button onClick={() => setActiveView('landing')}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: TEXT2, fontSize: 13.5, marginBottom: 6, padding: 0, fontFamily: F }}>
-        <ArrowLeft size={14} /> Back
-      </button>
-      <AuthHeading sub="Google or a passkey creates your account.">Welcome</AuthHeading>
+  // One card: Google or a passkey (these create the account), or an email code or a wallet you already had.
+  return (
+    <AuthFrame onBack={() => setActiveView('landing')}>
+      <AuthHeading sub="Borderless payment">Welcome</AuthHeading>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {passkeyFirst ? [passkey, google] : [google, passkey]}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '12px 0 10px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '14px 0 12px' }}>
         <div style={{ flex: 1, height: 1, background: '#E6EAF1' }} />
-        <span style={{ fontSize: 11.5, color: TEXT3, fontWeight: 600, letterSpacing: '0.08em' }}>OR</span>
+        <span style={{ fontSize: 13, color: TEXT3 }}>or</span>
         <div style={{ flex: 1, height: 1, background: '#E6EAF1' }} />
       </div>
 
-      <input type="email" inputMode="email" autoComplete="email" value={emailInput} onChange={e => setEmailInput(e.target.value)}
-        placeholder="Email address" aria-label="Email address" style={inputStyle} />
+      <div style={{ position: 'relative' }}>
+        <Mail size={18} color={TEXT3} aria-hidden style={{ position: 'absolute', left: 16, top: 15, pointerEvents: 'none' }} />
+        <input type="email" inputMode="email" autoComplete="email" value={emailInput} onChange={e => setEmailInput(e.target.value)}
+          placeholder="Email address" aria-label="Email address" style={{ ...inputStyle, paddingLeft: 44 }} />
+      </div>
       <button onClick={() => setMode('email')} disabled={!validEmail}
-        style={{ ...btnPrimary(!validEmail), marginTop: 8, opacity: validEmail ? 1 : 0.45, boxShadow: validEmail ? '0 6px 18px rgba(18,89,245,0.30)' : 'none' }}>
+        style={{ ...btnPrimary(!validEmail), marginTop: 10, opacity: validEmail ? 1 : 0.5, boxShadow: 'none' }}>
         Continue with email
       </button>
 
-      <div style={{ textAlign: 'center', marginTop: 8 }}>
-        <button onClick={() => setMode('wallet')} style={{ ...textLink, display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 14, padding: '6px 0' }}>
-          <Wallet size={15} /> Connect a wallet
+      <div style={{ textAlign: 'center', marginTop: 10 }}>
+        <button onClick={() => setMode('wallet')} style={{ ...textLink, display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 14.5, padding: '6px 0' }}>
+          <Wallet size={16} /> Connect a wallet
         </button>
       </div>
-    </div>
+    </AuthFrame>
   )
 }
 
