@@ -80,7 +80,7 @@ export function PrivacyPage() {
       <p style={{ fontSize: 13, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
 
       <Section title="1. Information We Collect">
-        <strong>Account information:</strong> email address (for Circle OTP login only. Stored by Circle, not Nαn).<br />
+        <strong>Account information:</strong> your email address, and your phone number and name if you add them or send an identity check. Nαn keeps these to reach you about your account (receipts, security alerts, help) and to review identity checks. Nαn does not keep ID, BVN or NIN numbers. Sign-in codes are sent by email and may also be handled by Circle.<br />
         <strong>Wallet data:</strong> public wallet addresses and on-chain transaction data (public by nature of the blockchain).<br />
         <strong>Usage data:</strong> app activity, feedback, support messages you submit through the App.<br />
         <strong>Device data:</strong> browser type, approximate location (for FX rate display), push notification tokens if you opt in.<br />

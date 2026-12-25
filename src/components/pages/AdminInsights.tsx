@@ -12,7 +12,13 @@ const when = (iso: string) => new Date(iso).toLocaleString('en', { month: 'short
 interface UserRow {
   key: string; email: string; loginType: string; mainWallet: string; circleWallet: string; agentWallet: string
   firstSeen: string; lastSeen: string; sessions: number; txCount: number; volume: number
+  /** From the identity form or the email the person added. Empty when they never gave one. */
+  phone?: string; fullName?: string; verification?: 'verified' | 'pending' | 'rejected' | 'none'; emailFrom?: string
 }
+interface UserCounts { total: number; verified: number; waiting: number; rejected: number; notVerified: number; withEmail: number; withoutEmail: number; withPhone: number }
+type UserFilter = 'all' | 'verified' | 'pending' | 'rejected' | 'none' | 'noemail'
+const VERIFY_LABEL: Record<string, string> = { verified: 'Verified', pending: 'Waiting', rejected: 'Rejected', none: 'Not verified' }
+const VERIFY_COLOR: Record<string, string> = { verified: '#10B981', pending: '#F59E0B', rejected: '#EF4444', none: '#8A92A3' }
 interface Tx { id: string; walletType: string; walletAddress: string; userEmail: string; type: string; amount: number; description: string; txHash?: string; timestamp: string }
 interface Ticket { id: string; subject: string; status: string; updatedAt: string }
 interface Overview {
@@ -223,12 +229,14 @@ export function AdminUsersPanel() {
   const [sort, setSort] = useState<'lastSeen' | 'volume' | 'txCount' | 'firstSeen'>('lastSeen')
   const [sel, setSel] = useState<Detail | null>(null)
   const [selLoading, setSelLoading] = useState(false)
+  const [counts, setCounts] = useState<UserCounts | null>(null)
+  const [filter, setFilter] = useState<UserFilter>('all')
 
   const load = useCallback(async () => {
     setLoading(true); setErr('')
     try {
-      const r = await adminJson<{ users: UserRow[] }>('/api/admin/users')
-      if (r.success) setUsers(r.users); else setErr(r.error ?? 'Could not load users')
+      const r = await adminJson<{ users: UserRow[]; counts?: UserCounts }>('/api/admin/users')
+      if (r.success) { setUsers(r.users); setCounts(r.counts ?? null) } else setErr(r.error ?? 'Could not load users')
     } catch { setErr('Could not reach the server.') }
     setLoading(false)
   }, [])
@@ -247,13 +255,14 @@ export function AdminUsersPanel() {
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
     return users
-      .filter(u => !t || [u.email, u.key, u.mainWallet, u.circleWallet, u.agentWallet].some(v => (v ?? '').toLowerCase().includes(t)))
+      .filter(u => filter === 'all' || (filter === 'noemail' ? !u.email : (u.verification ?? 'none') === filter))
+      .filter(u => !t || [u.email, u.phone, u.fullName, u.key, u.mainWallet, u.circleWallet, u.agentWallet].some(v => (v ?? '').toLowerCase().includes(t)))
       .sort((a, b) => sort === 'volume' ? b.volume - a.volume : sort === 'txCount' ? b.txCount - a.txCount
         : new Date(b[sort]).getTime() - new Date(a[sort]).getTime())
-  }, [users, q, sort])
+  }, [users, q, sort, filter])
 
   const exportCsv = () => {
-    const head = ['email', 'key', 'loginType', 'mainWallet', 'circleWallet', 'agentWallet', 'firstSeen', 'lastSeen', 'sessions', 'txCount', 'volume']
+    const head = ['email', 'phone', 'fullName', 'verification', 'key', 'loginType', 'mainWallet', 'circleWallet', 'agentWallet', 'firstSeen', 'lastSeen', 'sessions', 'txCount', 'volume']
     const csv = [head.join(','), ...rows.map(u => head.map(h => csvEscape((u as unknown as Record<string, unknown>)[h])).join(','))].join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
@@ -263,6 +272,7 @@ export function AdminUsersPanel() {
 
   if (sel) {
     const u = sel.user
+    const picked = users.find(x => x.key === u.key)
     return (
       <div>
         <button style={{ ...btn, marginBottom: 14 }} onClick={() => setSel(null)}>← All users</button>
@@ -274,6 +284,13 @@ export function AdminUsersPanel() {
           <Stat title="Sessions" value={String(u.sessions)} />
           <Stat title="Tickets" value={String(sel.tickets.length)} />
         </Grid>
+        <H>Contact and verification</H>
+        <div style={{ ...card, marginBottom: 20, fontSize: 13, lineHeight: 2 }}>
+          {([['Name', picked?.fullName || '-'], ['Email', picked?.email || '-'], ['Phone', picked?.phone || '-']] as const).map(([n, v]) => (
+            <div key={n}><span style={{ color: 'var(--nan-text3)', display: 'inline-block', width: 64 }}>{n}</span>{v}</div>
+          ))}
+          <div><span style={{ color: 'var(--nan-text3)', display: 'inline-block', width: 64 }}>Identity</span><b style={{ color: VERIFY_COLOR[picked?.verification ?? 'none'] }}>{VERIFY_LABEL[picked?.verification ?? 'none']}</b></div>
+        </div>
         <H>Wallets</H>
         <div style={{ ...card, marginBottom: 20, fontSize: 12, lineHeight: 2, fontFamily: 'var(--nan-mono)', wordBreak: 'break-all' }}>
           {[['Main', u.mainWallet], ['Circle', u.circleWallet], ['Agent', u.agentWallet]].map(([n, a]) => (
@@ -311,8 +328,25 @@ export function AdminUsersPanel() {
           <button style={btn} onClick={() => void load()}>Refresh</button>
         </div>
       </div>
+      {counts && (
+        <div style={{ marginBottom: 12 }}>
+          <Grid cols={120}>
+            <Stat title="Total users" value={String(counts.total)} />
+            <Stat title="Verified" value={String(counts.verified)} accent="#10B981" />
+            <Stat title="Waiting for check" value={String(counts.waiting)} accent="#F59E0B" />
+            <Stat title="Not verified yet" value={String(counts.notVerified)} sub={counts.rejected ? `${counts.rejected} rejected` : undefined} />
+            <Stat title="With email" value={String(counts.withEmail)} sub={`${counts.withoutEmail} without`} />
+            <Stat title="With phone" value={String(counts.withPhone)} />
+          </Grid>
+        </div>
+      )}
+      <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
+        {([['all', 'All'], ['pending', 'Waiting'], ['verified', 'Verified'], ['none', 'Not verified'], ['rejected', 'Rejected'], ['noemail', 'No email']] as const).map(([id, label]) => (
+          <button key={id} onClick={() => setFilter(id)} style={{ ...btn, background: filter === id ? 'var(--nan-blue)' : S, color: filter === id ? '#fff' : 'var(--nan-text2)', borderColor: filter === id ? 'var(--nan-blue)' : B }}>{label}</button>
+        ))}
+      </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search email or wallet address…"
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search email, phone, name or wallet…"
           style={{ flex: 1, minWidth: 180, padding: '9px 12px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, outline: 'none' }} />
         <select value={sort} onChange={e => setSort(e.target.value as typeof sort)}
           style={{ padding: '9px 10px', borderRadius: 9, background: S, border: `1px solid ${B}`, color: 'var(--nan-text)', fontSize: 12, fontFamily: SANS }}>
@@ -329,7 +363,8 @@ export function AdminUsersPanel() {
             {rows.slice(0, 300).map((u, i) => (
               <div key={u.key} onClick={() => void open(u.key)} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 10, padding: '12px 16px', borderTop: i ? `1px solid ${B}` : 'none', cursor: 'pointer', opacity: selLoading ? 0.6 : 1 }}>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || short(u.key)}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || short(u.key)}{u.fullName ? <span style={{ fontWeight: 500, color: 'var(--nan-text2)' }}> · {u.fullName}</span> : null}</div>
+                  {u.phone ? <div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>{u.phone}</div> : null}
                   <div style={{ fontSize: 11, color: 'var(--nan-text3)', fontFamily: 'var(--nan-mono)' }}>
                     {short(u.mainWallet || u.circleWallet)}{u.agentWallet ? ` · agent ${short(u.agentWallet)}` : ''}
                   </div>
@@ -337,6 +372,7 @@ export function AdminUsersPanel() {
                 <div style={{ textAlign: 'right', fontSize: 12 }}>
                   <div style={{ fontWeight: 600 }}>{usd(u.volume)} <span style={{ color: 'var(--nan-text3)', fontWeight: 500 }}>· {u.txCount} tx</span></div>
                   <div style={{ color: 'var(--nan-text3)' }}>{u.loginType} · {when(u.lastSeen)}</div>
+                  <div style={{ fontWeight: 600, color: VERIFY_COLOR[u.verification ?? 'none'] }}>{VERIFY_LABEL[u.verification ?? 'none']}</div>
                 </div>
               </div>
             ))}

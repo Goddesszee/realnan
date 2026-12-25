@@ -23,6 +23,7 @@ import {
 } from './_auth-core.js'
 import * as realDeviceKeys from './_device-key.js'
 import { codeEmail } from './_emails.js'
+import { saveContact } from './_contacts.js'
 import { createTrust, forgetAllPhones, forgetThisPhone, phoneIsTrusted, quickOn, signInWithPin, startFreshSession, trustCookie } from './_quick-signin.js'
 
 const PURPOSES = new Set(['google', 'passkey', 'wallet', 'link'])
@@ -378,6 +379,26 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       if (await linkWallet(kv, s.uid, address, 'wallet') === 'taken') return fail(res, 409, 'This wallet belongs to another account.')
       const u = await getUser(kv, s.uid)
       return res.status(200).json({ ok: true, user: u ? publicUser(u) : null })
+    }
+
+    // ── add a verified email (and, if the person wishes, a phone number) to an account that has none, so NAN can reach them ──
+    if (action === 'attach-email') {
+      const proofId = String(body.proofId ?? '')
+      if (!/^[A-Za-z0-9_-]{20,64}$/.test(proofId)) return fail(res, 400, 'Confirm your email with the 6-digit code first.')
+      const me = await getUser(kv, s.uid)
+      if (!me) return fail(res, 401, 'Please sign in again.')
+      if (me.email) return fail(res, 409, 'This account already has an email.')
+      const proofKey = `auth:eproof:${proofId}`
+      const proof = await kv.get<{ email?: string }>(proofKey)
+      if (!proof?.email) return fail(res, 400, 'That confirmation has expired. Please start again.')
+      await kv.del(proofKey)
+      const upgraded = await attachEmailToLegacy(kv, s.uid, proof.email, 'email')
+      if (!upgraded) return fail(res, 409, 'That email already belongs to another Nαn account. Sign in with it instead.')
+      const phone = String(body.phone ?? '').replace(/[\s()-]/g, '')
+      const okPhone = /^\+?\d{7,15}$/.test(phone) ? phone : ''
+      // The details are kept against each of the person's wallets, which is how the admin page finds them.
+      await Promise.all(upgraded.wallets.map(w => saveContact(w, { email: upgraded.email, ...(okPhone ? { phone: okPhone } : {}), source: 'profile' }).catch(() => undefined)))
+      return res.status(200).json({ ok: true, user: publicUser(upgraded) })
     }
 
     // ── device unlock: the phone's own lock (fingerprint, face, PIN or pattern) opens the app ──

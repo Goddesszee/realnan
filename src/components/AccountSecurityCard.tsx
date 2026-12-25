@@ -10,6 +10,7 @@ import { GoogleAccountLogin } from './GoogleAccountLogin'
 import { restoreSession } from '../lib/session-restore'
 import { getClientKey } from '../lib/circle-session'
 import { registerPasskeyRecovery } from './CirclePasskeyLogin'
+import { AddEmailSheet } from './AddEmailPrompt'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const SURF = 'var(--nan-surface)'
@@ -24,6 +25,7 @@ export function AccountSecurityCard() {
   const { address: wagmiAddress } = useAccount()
   const { signMessageAsync } = useSignMessage()
   const [adding, setAdding] = useState(false)
+  const [emailOpen, setEmailOpen] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   // The recovery phrase is held here only while it is on screen, then dropped. It is never stored or sent anywhere.
@@ -89,8 +91,14 @@ export function AccountSecurityCard() {
             {auth.legacy ? 'Add Google so your email is verified and tied to this account.' : 'Verified email tied to your account.'}
           </div>
         </div>
-        {auth.legacy && <button style={link} onClick={() => setAdding(a => !a)}>{adding ? 'Close' : 'Add Google'}</button>}
+        {auth.legacy && (
+          <div style={{ display: 'flex', gap: 14 }}>
+            {!auth.email && <button style={link} onClick={() => setEmailOpen(true)}>Add email</button>}
+            <button style={link} onClick={() => setAdding(a => !a)}>{adding ? 'Close' : 'Add Google'}</button>
+          </div>
+        )}
       </div>
+      {emailOpen && <AddEmailSheet onClose={() => setEmailOpen(false)} onDone={() => setNote('Email added. Thank you.')} />}
       {adding && <div style={{ padding: 16, borderBottom: `1px solid ${BDR}` }}><GoogleAccountLogin onBack={() => setAdding(false)} onSignedIn={onGoogle} /></div>}
       {auth.isPasskeyUser && !recovered && !phrase && (
         <div style={row}>

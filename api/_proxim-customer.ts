@@ -24,6 +24,7 @@ import { FEE_UNAVAILABLE_MESSAGE, nairaMarkupBps, withMarkup } from './_nan-fees
 import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, type FeeFirstKv } from './_nan-fee-first.js'
 import { claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
+import { normStatus, saveContact } from './_contacts.js'
 
 /** The company's registered name inside a company-check reply, wherever Proxim nests it (two levels down at most). */
 function findCompanyName(v: unknown, depth = 0): string {
@@ -970,6 +971,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (biz.length) list = [...list, ...biz]
           if ((biz.length || comp.business) && !/^(approved|verified|active)$/i.test(String(norm.status))) norm = { ...norm, status: 'approved' }
         }
+        // Keep the admin's list of who is verified up to date whenever a person opens their identity status.
+        if (kind === 'personal') { const st = normStatus(norm.status); if (st !== 'none') await saveContact(address, { status: st }).catch(() => undefined) }
         return res.status(200).json({ success: true, kyc: norm, accounts: list })
       }
       case 'global-kyc-submit': {
@@ -999,7 +1002,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (bvn && !/^\d{11}$/.test(bvn)) return fail(res, 400, 'bad_bvn', 'Your BVN must be 11 digits.')
         if (nin && !/^\d{11}$/.test(nin)) return fail(res, 400, 'bad_nin', 'Your NIN must be 11 digits.')
         if (!(await allow(`gk:${uid}`, 5, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
-        return res.status(200).json(await post('/global/kyc', body))
+        const sent = await post('/global/kyc', body)
+        // NAN keeps how to reach the person (email, phone, name) and that a check is waiting. Never an ID number, BVN, NIN or date of birth.
+        await saveContact(address, { email: body.email, phone: body.phoneNumber, fullName: `${body.firstName} ${body.lastName}`, country: body.countryCode, status: 'pending', source: 'identity', submittedAt: Date.now() }).catch(() => undefined)
+        return res.status(200).json(sent)
       }
       // Proxim opens each currency account only when asked, once the person's Global KYC is approved (POST /global/accounts).
       case 'global-account-open': {

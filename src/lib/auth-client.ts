@@ -55,6 +55,8 @@ export const googleSignIn = (credential: string, nonceId: string) =>
   call<{ user: AuthUser; created: boolean; hasWallet: boolean }>('google', { credential, nonceId })
 
 export const sendEmailCode = (email: string) => call<{ ok: true; devCode?: string }>('email-code', { email })
+/** Adds a confirmed email (and an optional phone number) to the signed-in account. */
+export const attachEmail = (proofId: string, phone?: string) => call<{ ok: true; user: AuthUser }>('attach-email', { proofId, ...(phone ? { phone } : {}) })
 export const verifyEmailCode = (email: string, code: string) => call<{ proofId: string }>('email-verify', { email, code })
 
 export const passkeyAuth = (p: { mode: 'register' | 'login'; address: string; signature: string; nonceId: string; proofId?: string }) =>

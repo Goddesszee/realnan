@@ -16,6 +16,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import crypto from 'crypto'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { listKyc, decideKyc } from './_kyc.js'
+import { buildAdminUsers, countUsers, listContacts } from './_contacts.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
 import { getCaller, limit, owns, sameSiteOnly } from './_caller.js'
 import { ADMIN_TTL_MS, adminSecret, cleanSecret, signAdminToken, verifyAdminToken } from './_admin-token.js'
@@ -976,10 +977,14 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       kv.hgetall<Record<string, number>>('u:vol'),
       kv.hgetall<Record<string, string>>('u:last'),
     ])
-    const list = Object.values(usersHash ?? {}).map(u => ({
+    const registry = Object.values(usersHash ?? {}).map(u => ({
       ...u, txCount: num(txs?.[u.key]), volume: r2(num(vols?.[u.key])), lastSeen: lastMap?.[u.key] ?? u.lastSeen,
-    })).sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime())
-    return res.status(200).json({ success: true, total: list.length, users: list.slice(0, 2000) })
+    }))
+    // Each person once, with email, phone, name and where their identity check stands. Admin only.
+    const [contacts, kycRows] = await Promise.all([listContacts(kv).catch(() => []), listKyc().catch(() => [])])
+    const list = buildAdminUsers(registry, contacts, kycRows).sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime())
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(200).json({ success: true, total: list.length, counts: countUsers(list), users: list.slice(0, 2000) })
   }
 
   // route=admin/users/item&_id=<user key>

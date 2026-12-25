@@ -194,3 +194,9 @@ Business and personal are two separate accounts on one NAN wallet (two Proxim cu
 - After a normal sign-in, `src/components/QuickSigninOffer.tsx` offers phone lock or a PIN once ("Not now" is respected for 14 days). Settings > Security has a PIN switch.
 - This opens the app only. Payments still need the Nαn payment PIN or the Circle PIN, and a Circle wallet session may still ask for its own sign-in when Circle's session has expired.
 - Switch off: server `AUTH_QUICK_SIGNIN=off`, browser `VITE_QUICK_SIGNIN=off`.
+
+## Users, emails and verification (admin)
+- `api/_contacts.ts` keeps a contact record per wallet (`contact:<address>`): email, phone, name, country and identity-check status. Never an ID, BVN, NIN or date of birth. Filled when a person sends the global identity form (`global-kyc-submit`), when they open their identity status (`global-status` refreshes the status), and when they add their email (`attach-email`).
+- Admin > Users (`/api/admin/users`) lists each person once (wallet and email twins are merged), with email, phone, name and verification (verified, waiting, rejected, not verified), plus counts. It also reads the naira checks in `api/_kyc.ts`. CSV export includes phone, name and verification.
+- Accounts with no email (passkey, wallet) are asked once on Home to add one (6-digit code, optional phone), hidden for 3 days after "Not now". Settings > Security has an "Add email" link too. A passkey user's backup phrase prompts were not added: Google, email and passkey sign-in are the recovery path.
+- Phone numbers are only known for people who sent an identity form or typed one when adding their email. They are not confirmed by SMS.
