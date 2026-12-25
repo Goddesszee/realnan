@@ -20,8 +20,30 @@ function headers(): Record<string, string> {
   return { 'content-type': 'application/json', ...(t ? { authorization: `Bearer ${t}` } : {}) }
 }
 
-/** Save a change to the account. Never throws: the local copy has already been updated. */
+const PENDING_KEY = 'nan_profile_pending'
+
+/** Changes that could not reach the server (offline, or signed out at that moment). They are sent again the next time Home loads. */
+function savePending(patch: SavedProfile) {
+  try {
+    const now = JSON.parse(localStorage.getItem(PENDING_KEY) ?? '{}') as SavedProfile
+    // The photo can be big and has its own local copy, so only the name and bio wait here.
+    const { displayName, bio } = patch
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ ...now, ...(displayName !== undefined ? { displayName } : {}), ...(bio !== undefined ? { bio } : {}) }))
+  } catch { /* storage blocked */ }
+}
+export function pendingProfile(): SavedProfile | null {
+  try { const p = JSON.parse(localStorage.getItem(PENDING_KEY) ?? 'null') as SavedProfile | null; return p && (p.displayName !== undefined || p.bio !== undefined) ? p : null } catch { return null }
+}
+export function clearPending() { try { localStorage.removeItem(PENDING_KEY) } catch { /* storage blocked */ } }
+
+/** Save a change to the account. Never throws: the local copy has already been updated, and a change the server did not take is kept to try again. */
 export async function pushProfile(patch: SavedProfile, wagmiAddress?: string): Promise<boolean> {
+  const ok = await pushNow(patch, wagmiAddress)
+  if (!ok) savePending(patch)
+  return ok
+}
+
+async function pushNow(patch: SavedProfile, wagmiAddress?: string): Promise<boolean> {
   if (patch.avatarUrl !== undefined) {
     try {
       if (patch.avatarUrl) localStorage.setItem(AVATAR_KEY, patch.avatarUrl)

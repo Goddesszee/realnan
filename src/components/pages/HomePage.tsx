@@ -7,7 +7,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useSyncMultiChainBalances } from '../../hooks/useMultiChainBalances'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { useNanName } from '../../hooks/useNanName'
-import { localAvatar, pullProfile, pushProfile } from '../../lib/profile-sync'
+import { clearPending, localAvatar, pendingProfile, pullProfile, pushProfile, type SavedProfile } from '../../lib/profile-sync'
 import { useDisplayCurrency, useFxRate, currencyFlag } from '../../lib/display-currency'
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
@@ -101,7 +101,19 @@ export function HomePage() {
     let cancelled = false
     // The small local copy of the photo comes back first, with no network needed.
     if (!hasAvatar) { const local = localAvatar(); if (local) setProfile({ avatarUrl: local }) }
-    void pullProfile(address).then(sp => {
+    // A name or bio that did not reach the server last time is sent now, before anything is read back.
+    const waiting = pendingProfile()
+    const sendWaiting = waiting ? pushProfile(waiting, address).then(ok => { if (ok) clearPending() }) : Promise.resolve()
+    // The first answer can come back empty when the session is still starting, so it is asked again a few times.
+    const ask = async (): Promise<SavedProfile | null> => {
+      for (let i = 0; i < 3 && !cancelled; i++) {
+        const got = await pullProfile(address)
+        if (got) return got
+        await new Promise(r => setTimeout(r, 4_000))
+      }
+      return null
+    }
+    void sendWaiting.then(ask).then(sp => {
       if (cancelled || !sp) return
       const now = useAppStore.getState().profile
       const next: { displayName?: string; bio?: string; avatarUrl?: string } = {}

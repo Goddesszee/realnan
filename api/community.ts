@@ -347,7 +347,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     const src = (req.method === 'GET' ? req.query : (req.body ?? {})) as Record<string, unknown>
     const named = [src.address, src.circleWalletAddress].map(v => String(v ?? '')).filter(v => owns(caller, v))
     // Older profiles were saved under the wallet address, newer ones under the email: use whichever already has a profile.
-    const candidates = [caller.email, ...named, ...caller.wallets].map(validKey).filter(Boolean)
+    // The account's own id is the last resort, so an account with no email and no wallet yet still keeps its name (it used to be dropped without a word).
+    const candidates = [caller.email, ...named, ...caller.wallets, `wallet:uid-${caller.uid}`].map(validKey).filter(Boolean)
     let key = candidates[0] ?? ''
     for (const c of candidates) { if (await kv.get<unknown>(`profile:${c}`).catch(() => null)) { key = c; break } }
     if (!key) return res.status(200).json({ success: true, profile: null })
