@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './fetch-timeout'
 /**
  * api.ts — NAN backend API client
  *
@@ -34,9 +35,9 @@ export interface MarketplaceServiceCard {
 async function apiPost<T>(path: string, body: unknown, token?: string): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token) headers['Authorization'] = `Bearer ${token}`
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetchWithTimeout(`${BASE}${path}`, {
     method: 'POST', headers, body: JSON.stringify(body),
-  })
+  }, 60_000)
   const data = await res.json() as { success?: boolean; error?: string }
   if (!res.ok || data?.success === false) throw new Error(data?.error ?? `${path} failed (${res.status})`)
   return data as unknown as T
@@ -45,7 +46,7 @@ async function apiPost<T>(path: string, body: unknown, token?: string): Promise<
 async function apiGet<T>(path: string, token?: string): Promise<T> {
   const headers: Record<string, string> = {}
   if (token) headers['Authorization'] = `Bearer ${token}`
-  const res = await fetch(`${BASE}${path}`, { headers })
+  const res = await fetchWithTimeout(`${BASE}${path}`, { headers }, 25_000)
   const data = await res.json() as { success?: boolean; error?: string }
   if (!res.ok || data?.success === false) throw new Error(data?.error ?? `GET ${path} failed (${res.status})`)
   return data as unknown as T

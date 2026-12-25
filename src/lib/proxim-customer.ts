@@ -1,5 +1,6 @@
 import { cleanMessage } from './clean-error'
 import { setWorkspaceNow } from './workspace-now'
+import { fetchWithTimeout } from './fetch-timeout'
 /** Client for the Proxim customer features: wallet, naira account, global accounts, virtual USD cards (server: api/_proxim-customer.ts). */
 
 export class CustomerError extends Error {
@@ -66,11 +67,11 @@ export const getToken = (address: string): string => { try { return localStorage
 export const setToken = (address: string, token: string) => { try { if (token) localStorage.setItem(keyFor(address), token); else localStorage.removeItem(keyFor(address)) } catch { /* private mode */ } }
 
 export async function callCustomer<T = Record<string, unknown>>(address: string, action: string, params: Record<string, unknown> = {}): Promise<T> {
-  const r = await fetch('/api/proxim-customer', {
+  const r = await fetchWithTimeout('/api/proxim-customer', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     // accountKind is the account that is open on this screen; a call can name the other one on purpose.
     body: JSON.stringify({ action, address, token: getToken(address), accountKind: getKind(address), ...params }),
-  })
+  }, 60_000)
   const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number; validations?: string[]; canLinkWithOtp?: boolean }
   if (!r.ok || j.success === false) {
     const e = new CustomerError(cleanMessage(j.error ?? `Request failed (${r.status})`))
@@ -93,7 +94,7 @@ export async function fetchCustomerStatus(): Promise<CustomerStatus> {
   if (statusCache && Date.now() - statusCache.at < 30_000 && statusCache.value.configured) return statusCache.value
   for (let i = 0; i < 3; i++) {
     try {
-      const r = await fetch('/api/proxim-customer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status' }) })
+      const r = await fetchWithTimeout('/api/proxim-customer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status' }) }, 12_000)
       const j = await r.json() as { success?: boolean; configured?: boolean; environment?: string; reason?: string }
       if (r.ok && typeof j.configured === 'boolean') {
         const value: CustomerStatus = { configured: j.configured, environment: j.environment ?? 'none', reason: j.reason, reachable: true }

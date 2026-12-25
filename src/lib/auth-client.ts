@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './fetch-timeout'
 /**
  * auth-client.ts - talks to /api/auth. Nothing here is ever written to localStorage or sessionStorage:
  * the session itself is an HttpOnly cookie the page cannot read, and any Circle token it receives
@@ -12,13 +13,13 @@ export class AuthError extends Error {
 }
 
 async function call<T>(action: string, body: Record<string, unknown> = {}): Promise<T> {
-  const res = await fetch('/api/auth', {
+  const res = await fetchWithTimeout('/api/auth', {
     method: 'POST',
     credentials: 'same-origin',
     cache: 'no-store',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...body, action }),
-  })
+  }, 30_000)
   const data = await res.json().catch(() => ({})) as T & { error?: string; code?: string }
   if (!res.ok) throw new AuthError(data.error || 'Sign-in failed. Please try again.', res.status, data.code)
   return data
@@ -40,7 +41,7 @@ export interface SessionInfo {
 /** null means "could not reach the server" (stay as you are); authenticated:false means the server says you are signed out. */
 export async function getSession(): Promise<SessionInfo | null> {
   try {
-    const res = await fetch('/api/auth?action=session', { credentials: 'same-origin', cache: 'no-store' })
+    const res = await fetchWithTimeout('/api/auth?action=session', { credentials: 'same-origin', cache: 'no-store' }, 10_000)
     if (res.status >= 500 || res.status === 404) return null
     if (!res.ok) return { authenticated: false }
     return await res.json() as SessionInfo

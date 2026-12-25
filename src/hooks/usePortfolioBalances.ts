@@ -25,10 +25,20 @@ function balanceOfCalldata(address: string): string {
   return '0x70a08231' + '000000000000000000000000' + address.slice(2).toLowerCase()
 }
 
+/** A public node that stops answering must not hold up the whole balance, so every read gives up after this long. */
+const READ_TIMEOUT_MS = 6_000
+
+/** fetch that gives up after `ms` (works on older phone browsers that lack AbortSignal.timeout). */
+async function fetchWithTimeout(url: string, init: RequestInit, ms = READ_TIMEOUT_MS): Promise<Response> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), ms)
+  try { return await fetch(url, { ...init, signal: ctrl.signal }) } finally { clearTimeout(timer) }
+}
+
 /** Returns null when the read failed, so a failed read is never mistaken for a zero balance. */
 async function ethCallDirect(rpc: string, to: string, data: string): Promise<bigint | null> {
   try {
-    const res = await fetch(rpc, {
+    const res = await fetchWithTimeout(rpc, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }),
@@ -56,18 +66,19 @@ interface DirectCall {
 /** Result keyed as `${chainId}:${symbol}` */
 type DirectResults = Record<string, bigint | null>
 
+/** Reads every chain at once. `onEach` is called the moment a chain answers, so the balance fills in as results arrive instead of waiting for the slowest chain. */
 async function fetchAllBalancesDirect(
   address: string,
   calls: DirectCall[],
+  onEach?: (key: string, value: bigint | null) => void,
 ): Promise<DirectResults> {
-  const results = await Promise.allSettled(
-    calls.map(c => ethCallDirect(c.rpc, c.contractAddress, balanceOfCalldata(address)))
-  )
   const out: DirectResults = {}
-  calls.forEach((c, i) => {
-    const val = results[i].status === 'fulfilled' ? results[i].value : null
-    out[`${c.chainId}:${c.symbol}`] = val
-  })
+  await Promise.all(calls.map(async c => {
+    const val = await ethCallDirect(c.rpc, c.contractAddress, balanceOfCalldata(address)).catch(() => null)
+    const key = `${c.chainId}:${c.symbol}`
+    out[key] = val
+    onEach?.(key, val)
+  }))
   return out
 }
 
@@ -163,7 +174,7 @@ const GATEWAY_API = 'https://gateway-api.circle.com/v1'
 
 async function fetchGatewayBalance(address: string): Promise<{ available: string; pending: string }> {
   try {
-    const res = await fetch(`${GATEWAY_API}/balances`, {
+    const res = await fetchWithTimeout(`${GATEWAY_API}/balances`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token: 'USDC', sources: [{ depositor: address }] }),
@@ -295,15 +306,19 @@ export function usePortfolioBalances(address: string | undefined): PortfolioSumm
   const fetchDirect = useCallback(async () => {
     if (!address || directCalls.length === 0) return
     setDirectLoading(true)
-    const results = await fetchAllBalancesDirect(address, directCalls)
-    setDirectResults(results)
+    // A chain that answered with a real number is shown straight away; one that failed never overwrites a number already on screen.
+    const results = await fetchAllBalancesDirect(address, directCalls, (key, value) => {
+      if (value !== null) { setDirectResults(prev => ({ ...prev, [key]: value })); setDirectLoading(false) }
+    })
+    setDirectResults(prev => ({ ...prev, ...results }))
     setDirectLoading(false)
   }, [address, directCalls])
 
   /* oxlint-disable react(set-state-in-effect) */
   useEffect(() => {
     void fetchDirect()
-    const id = setInterval(() => { void fetchDirect() }, 30_000)
+    // Nobody is looking at a hidden tab, so it does not keep reading every chain in the background.
+    const id = setInterval(() => { if (document.visibilityState === 'visible') void fetchDirect() }, 30_000)
     return () => clearInterval(id)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchDirect])
@@ -324,7 +339,7 @@ export function usePortfolioBalances(address: string | undefined): PortfolioSumm
   /* oxlint-disable react(set-state-in-effect) */
   useEffect(() => {
     void fetchGateway()
-    const id = setInterval(() => { void fetchGateway() }, 60_000)
+    const id = setInterval(() => { if (document.visibilityState === 'visible') void fetchGateway() }, 60_000)
     return () => clearInterval(id)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchGateway])
