@@ -24,6 +24,7 @@ import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js
 import { scanSoon } from './_pushscan.js'
 import { handleProximAdmin } from './_proxim-admin.js'
 import { getSession, getUser } from './_auth-core.js'
+import { supportAi, type SupportTurn } from './_support-ai.js'
 
 // No wildcard origin: these routes use the signed-in cookie, so only the app's own pages may call them from a browser.
 const CORS = {
@@ -621,6 +622,16 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     if (sess.email) out.add(sess.email)
     for (const w of caller?.wallets ?? []) out.add(`wallet:${w}`)
     return [...out]
+  }
+
+  // The support chat: the assistant answers first and says when a person should take over.
+  if (route === 'support/ai' && req.method === 'POST') {
+    const owners = ticketOwners()
+    if (!owners.length) return res.status(401).json({ success: false, error: 'Sign in to contact support.' })
+    if (!(await limit(kv, 'support-ai', caller?.uid ?? owners[0], 60, 3600))) return res.status(429).json({ success: false, error: 'Too many messages. Please try again later.' })
+    const body = (req.body ?? {}) as { messages?: SupportTurn[] }
+    const turns = Array.isArray(body.messages) ? body.messages : []
+    return res.status(200).json({ success: true, ...(await supportAi(turns)) })
   }
 
   if (route === 'support/tickets' && req.method === 'POST') {

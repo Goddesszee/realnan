@@ -90,6 +90,7 @@
     { "source": "/api/suggestions",                              "destination": "/api/community?route=suggestions" },
     { "source": "/api/admin/suggestions",                        "destination": "/api/community?route=admin/suggestions" },
     { "source": "/api/admin/suggestions/:id",                    "destination": "/api/community?route=admin/suggestions/item&_id=:id" },
+    { "source": "/api/support/ai",                               "destination": "/api/community?route=support/ai" },
     { "source": "/api/support/tickets",                          "destination": "/api/community?route=support/tickets" },
     { "source": "/api/support/tickets/:id/reply",                "destination": "/api/community?route=support/tickets/reply&_id=:id" },
     { "source": "/api/support/tickets/:id",                      "destination": "/api/community?route=support/tickets/item&_id=:id" },

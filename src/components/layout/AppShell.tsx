@@ -16,6 +16,7 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
+import { SupportButton } from '../ui/SupportButton'
 import { NanLogo } from '../NanLogo'
 import { usePaymentWatcher } from '../../hooks/usePaymentWatcher'
 import { usePushNotifications } from '../../hooks/usePushNotifications'
@@ -689,6 +690,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span style={{ flex: 1 }}>Search…</span>
                 <kbd style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 4, padding: '1px 5px', fontSize: 10, fontFamily: 'var(--nan-mono)', color: C.t3, flexShrink: 0 }}>⌘K</kbd>
               </button>
+              <SupportButton color={C.t2} />
               <NotificationBell color={C.t2} />
             </div>
           </div>

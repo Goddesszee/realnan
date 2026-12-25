@@ -128,7 +128,7 @@ function LockScreen() {
   return (
     <div role="dialog" aria-modal="true" aria-label="Welcome back"
       style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'var(--nan-bg, #F4F6FA)', color: 'var(--nan-text, #1A1A2E)', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 24px max(24px, env(safe-area-inset-bottom))', textAlign: 'center' }}>
-      <div style={{ marginBottom: 32 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={84} /></div>
+      <div style={{ marginBottom: 24 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={36} /></div>
       <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em' }}>Welcome back</h1>
       <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--nan-text2, #5B6475)', maxWidth: 300, lineHeight: 1.5 }}>
         {isPasskey ? 'Use your passkey or fingerprint to open Nαn.' : phoneKey ? 'Use your fingerprint, face or phone lock to open Nαn.' : 'For your safety, sign in again to open Nαn.'}
@@ -136,14 +136,14 @@ function LockScreen() {
 
       {canUnlock ? (
         <button onClick={() => void unlock()} disabled={busy} aria-label={isPasskey ? 'Unlock with passkey' : 'Unlock with phone lock'}
-          style={{ marginTop: 40, width: 112, height: 112, borderRadius: '50%', border: '1px solid var(--nan-bdr, #D9DEE8)', background: 'var(--nan-surface, #fff)', boxShadow: '0 8px 28px rgba(18,89,245,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: busy ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+          style={{ marginTop: 28, width: 96, height: 96, borderRadius: '50%', border: '1px solid var(--nan-bdr, #D9DEE8)', background: 'var(--nan-surface, #fff)', boxShadow: '0 8px 28px rgba(18,89,245,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: busy ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent' }}>
           {busy ? <Loader2 size={40} color="var(--nan-blue, #1259F5)" style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={48} strokeWidth={1.6} color="var(--nan-blue, #1259F5)" />}
         </button>
       ) : null}
 
       {error && <div role="alert" style={{ marginTop: 18, maxWidth: 320, fontSize: 13.5, color: '#EF4444', lineHeight: 1.45 }}>{error}</div>}
 
-      <div style={{ width: '100%', maxWidth: 340, marginTop: canUnlock ? 40 : 36 }}>
+      <div style={{ width: '100%', maxWidth: 340, marginTop: canUnlock ? 28 : 28 }}>
         {canUnlock ? (
           <button onClick={() => void unlock()} disabled={busy}
             style={{ width: '100%', height: 52, borderRadius: 26, border: 'none', background: '#1259F5', color: '#fff', fontFamily: F, fontSize: 15.5, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1 }}>

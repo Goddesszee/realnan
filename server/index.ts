@@ -21,6 +21,7 @@ import { handleOnrampFee, onrampFeeBlock, feeDueBody } from '../api/_onramp-fee.
 import { handleAuth } from '../api/_auth.js'
 import { getRedis } from '../api/_redis.js'
 import { getCaller, owns } from '../api/_caller.js'
+import { supportAi } from '../api/_support-ai.js'
 
 // ── Persistence helpers ───────────────────────────────────────────────────────
 // Stores are persisted to DATA_DIR as JSON files so they survive Railway restarts.
@@ -1184,6 +1185,19 @@ function resolveIdentity(req: express.Request): { email: string; walletAddress: 
   // A wallet address sent by the page is not proof of who is asking, so without a session the caller is nobody.
   return { email: 'anonymous', walletAddress: '' }
 }
+
+// The support chat: the assistant answers first and says when a person should take over.
+const supportAiHits = new Map<string, { n: number; reset: number }>()
+app.post('/api/support/ai', async (req, res) => {
+  const identity = resolveIdentity(req)
+  if (identity.email === 'anonymous') { res.status(401).json({ success: false, error: 'Sign in to contact support.' }); return }
+  const now = Date.now()
+  const hit = supportAiHits.get(identity.email)
+  if (!hit || hit.reset < now) supportAiHits.set(identity.email, { n: 1, reset: now + 3_600_000 })
+  else if (++hit.n > 60) { res.status(429).json({ success: false, error: 'Too many messages. Please try again later.' }); return }
+  const turns = Array.isArray((req.body as { messages?: unknown })?.messages) ? (req.body as { messages: Parameters<typeof supportAi>[0] }).messages : []
+  res.json({ success: true, ...(await supportAi(turns)) })
+})
 
 // Create ticket (no auth required — wallet address used as identity fallback)
 app.post('/api/support/tickets', (req, res) => {

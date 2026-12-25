@@ -1,364 +1,220 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import {
-  MessageSquare, Plus, ChevronRight, ArrowLeft,
-  Send, Clock, CheckCircle, AlertCircle, RotateCcw
-} from 'lucide-react'
-import { BackButton } from '../ui/BackButton'
+import { Send, History, Headset, Plus, ChevronRight, Loader2 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 
 const SANS = "var(--nan-font, 'DM Sans', sans-serif)"
 const API = (import.meta.env.VITE_RAILWAY_URL as string | undefined) ?? (import.meta.env.VITE_API_URL as string | undefined) ?? ''
+const STORE_KEY = 'nan-support-chat'
 
-interface SupportMessage {
-  id: string
-  author: 'customer' | 'admin'
-  content: string
-  timestamp: string
-}
+interface TicketMessage { id: string; author: 'customer' | 'admin'; content: string; timestamp: string }
+interface Ticket { id: string; subject: string; status: 'open' | 'in_progress' | 'resolved'; messages: TicketMessage[]; createdAt: string; updatedAt: string; hasUnreadAdmin: boolean }
+/** One bubble in the chat. `ai` is the assistant, `agent` is a person from support, `note` is a centred line. */
+interface Bubble { id: string; from: 'user' | 'ai' | 'agent' | 'note'; text: string }
 
-interface SupportTicket {
-  id: string
-  userEmail: string
-  subject: string
-  status: 'open' | 'in_progress' | 'resolved'
-  messages: SupportMessage[]
-  createdAt: string
-  updatedAt: string
-  hasUnreadAdmin: boolean
+const GREETING: Bubble = { id: 'hello', from: 'ai', text: "Hi, I'm Nαn Support. Tell me what you need and I'll help. If I can't fix it, I'll bring in a person." }
+const TOPICS = ['Send or receive money', 'My card', 'Bank transfer', 'Can\'t sign in']
+const uid = () => Math.random().toString(36).slice(2, 9)
+
+async function json<T>(res: Response): Promise<T | null> {
+  try { return JSON.parse(await res.text()) as T } catch { return null }
 }
 
 function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const m = Math.floor(diff / 60000)
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
   if (m < 1) return 'just now'
   if (m < 60) return `${m}m ago`
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h}h ago`
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return h < 24 ? `${h}h ago` : new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
-function fmtTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-}
-
-function StatusBadge({ status }: { status: SupportTicket['status'] }) {
-  const map = {
-    open: { label: 'Open', color: 'var(--nan-blue)', bg: 'var(--nan-blue-dim)', Icon: Clock },
-    in_progress: { label: 'In Progress', color: 'var(--nan-gold)', bg: 'var(--nan-gold-dim)', Icon: AlertCircle },
-    resolved: { label: 'Resolved', color: 'var(--nan-green)', bg: 'var(--nan-green-dim)', Icon: CheckCircle },
-  }
-  const { label, color, bg, Icon } = map[status]
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 20, background: bg, color, fontSize: 11, fontWeight: 600 }}>
-      <Icon size={11} color={color} />
-      {label}
-    </span>
-  )
-}
-
-const HELP_TOPICS = [
-  { icon: '💳', title: 'Payments & Transfers', desc: 'Sending, receiving, and transaction issues' },
-  { icon: '🤖', title: 'AI Agent Help', desc: 'Agent permissions, spending limits, and behaviour' },
-  { icon: '🔒', title: 'Account & Security', desc: 'Login, access, and account settings' },
-  { icon: '🔄', title: 'Bridge & Swap', desc: 'Cross-chain transfers and token exchanges' },
-]
+const ticketBubbles = (t: Ticket): Bubble[] =>
+  t.messages.slice(1).map(m => ({ id: m.id, from: m.author === 'admin' ? 'agent' : 'user', text: m.content }))
 
 export function SupportPage() {
   const { auth, fetchNotifications } = useAppStore()
-  const [view, setView] = useState<'list' | 'new' | 'ticket'>('list')
-  const [tickets, setTickets] = useState<SupportTicket[]>([])
-  const [selected, setSelected] = useState<SupportTicket | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [replyText, setReplyText] = useState('')
-  const [newSubject, setNewSubject] = useState('')
-  const [newMessage, setNewMessage] = useState('')
-  const [submitLoading, setSubmitLoading] = useState(false)
-  const [replyLoading, setReplyLoading] = useState(false)
-  const [error, setError] = useState('')
-  const messagesEndRef = useRef<HTMLDivElement>(null)
-
   const token = auth?.sessionToken
   const walletAddress = auth?.walletAddress ?? ''
+  const saved = (() => { try { return JSON.parse(sessionStorage.getItem(STORE_KEY) ?? 'null') as { bubbles: Bubble[]; ticketId: string | null } | null } catch { return null } })()
+  const [bubbles, setBubbles] = useState<Bubble[]>(saved?.bubbles?.length ? saved.bubbles : [GREETING])
+  const [ticket, setTicket] = useState<Ticket | null>(null)
+  const [ticketId, setTicketId] = useState<string | null>(saved?.ticketId ?? null)
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [solved, setSolved] = useState(false)
+  const [view, setView] = useState<'chat' | 'history'>('chat')
+  const [past, setPast] = useState<Ticket[]>([])
+  const [error, setError] = useState('')
+  const endRef = useRef<HTMLDivElement>(null)
 
-  // Build auth headers: session token preferred, wallet address as fallback
-  function authHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers = useCallback((extra?: Record<string, string>) => {
     const h: Record<string, string> = { ...extra }
-    if (token) h['authorization'] = `Bearer ${token}`
+    if (token) h.authorization = `Bearer ${token}`
     else if (walletAddress) h['x-wallet-address'] = walletAddress
     return h
-  }
-
-  async function safeJson<T>(res: Response): Promise<T | null> {
-    const text = await res.text()
-    try { return JSON.parse(text) as T }
-    catch { return null }
-  }
-
-  const fetchTickets = useCallback(async () => {
-    if (!token && !walletAddress) return
-    setLoading(true)
-    try {
-      const res = await fetch(`${API}/api/support/tickets`, { headers: authHeaders() })
-      const data = await safeJson<{ tickets: SupportTicket[] }>(res)
-      if (data?.tickets) setTickets(data.tickets)
-    } finally {
-      setLoading(false)
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, walletAddress])
 
-  const openTicket = async (t: SupportTicket) => {
-    try {
-      const res = await fetch(`${API}/api/support/tickets/${t.id}`, { headers: authHeaders() })
-      const data = await safeJson<{ ticket: SupportTicket }>(res)
-      if (data?.ticket) {
-        setSelected(data.ticket)
-        setTickets(prev => prev.map(x => x.id === t.id ? { ...x, hasUnreadAdmin: false } : x))
-      }
-    } catch {
-      setSelected(t)
-    }
-    setView('ticket')
-    setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
-  }
+  const live = ticketId !== null
+  // What is on screen: the chat so far, then (once a person has it) the live conversation.
+  const shown = ticket ? [...bubbles, ...ticketBubbles(ticket)] : bubbles
 
-  const submitNew = async () => {
-    if (!newSubject.trim() || !newMessage.trim()) {
-      setError('Please fill in both fields.')
+  useEffect(() => { sessionStorage.setItem(STORE_KEY, JSON.stringify({ bubbles, ticketId })) }, [bubbles, ticketId])
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [shown.length, busy, view])
+
+  const loadTicket = useCallback(async (id: string) => {
+    try {
+      const r = await fetch(`${API}/api/support/tickets/${id}`, { headers: headers() })
+      const d = await json<{ ticket?: Ticket }>(r)
+      if (d?.ticket) setTicket(d.ticket)
+    } catch { /* keep what is on screen */ }
+  }, [headers])
+
+  // With a person on the chat, check for their replies while this page is open.
+  useEffect(() => {
+    if (!ticketId) return
+    const first = setTimeout(() => { void loadTicket(ticketId) }, 0)
+    const t = setInterval(() => { void loadTicket(ticketId) }, 12000)
+    return () => { clearTimeout(first); clearInterval(t) }
+  }, [ticketId, loadTicket])
+
+  const connect = useCallback(async (chat: Bubble[]) => {
+    setBusy(true); setError('')
+    const talk = chat.filter(b => b.from === 'user' || b.from === 'ai')
+    const firstUser = talk.find(b => b.from === 'user')?.text ?? 'Support chat'
+    const transcript = talk.map(b => `${b.from === 'user' ? 'Customer' : 'Nαn AI'}: ${b.text}`).join('\n\n')
+    try {
+      const r = await fetch(`${API}/api/support/tickets`, {
+        method: 'POST', headers: headers({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ subject: firstUser.slice(0, 80), message: `Chat with Nαn AI before this request:\n\n${transcript}`.slice(0, 3900) }),
+      })
+      const d = await json<{ ticket?: Ticket; error?: string }>(r)
+      if (!d?.ticket) throw new Error(d?.error ?? 'Could not reach support. Please try again.')
+      setTicket(d.ticket); setTicketId(d.ticket.id)
+      setBubbles([...chat, { id: uid(), from: 'note', text: 'A support agent has your chat. Reply here any time. We will also notify you.' }])
+      void fetchNotifications()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not reach support. Please try again.')
+    } finally { setBusy(false) }
+  }, [headers, fetchNotifications])
+
+  const send = useCallback(async (raw: string) => {
+    const text = raw.trim()
+    if (!text || busy) return
+    setInput(''); setError(''); setSolved(false)
+    if (ticketId) {
+      setBusy(true)
+      try {
+        const r = await fetch(`${API}/api/support/tickets/${ticketId}/reply`, { method: 'POST', headers: headers({ 'content-type': 'application/json' }), body: JSON.stringify({ message: text }) })
+        const d = await json<{ ticket?: Ticket }>(r)
+        if (d?.ticket) setTicket(d.ticket); else throw new Error('Not sent')
+      } catch { setError('Your message was not sent. Try again.'); setInput(text) }
+      setBusy(false)
       return
     }
-    setSubmitLoading(true)
-    setError('')
+    const next: Bubble[] = [...bubbles, { id: uid(), from: 'user', text }]
+    setBubbles(next); setBusy(true)
     try {
-      const res = await fetch(`${API}/api/support/tickets`, {
-        method: 'POST',
-        headers: authHeaders({ 'content-type': 'application/json' }),
-        body: JSON.stringify({ subject: newSubject.trim(), message: newMessage.trim() }),
-      })
-      const data = await safeJson<{ ticket: SupportTicket; success?: boolean; error?: string; message?: string }>(res)
-      if (!data) throw new Error(res.status === 503 ? 'Service temporarily unavailable. Please try again shortly.' : `Server error (${res.status})`)
-      if (data.error ?? data.message) throw new Error(data.error ?? data.message)
-      if (data.ticket) {
-        setTickets(prev => [data.ticket, ...prev])
-        setNewSubject('')
-        setNewMessage('')
-        setSelected(data.ticket)
-        setView('ticket')
-        void fetchNotifications()
-      }
+      const turns = next.filter(b => b.from === 'user' || b.from === 'ai').map(b => ({ role: b.from === 'user' ? 'user' : 'assistant', content: b.text }))
+      const r = await fetch(`${API}/api/support/ai`, { method: 'POST', headers: headers({ 'content-type': 'application/json' }), body: JSON.stringify({ messages: turns }) })
+      const d = await json<{ reply?: string; handoff?: boolean; error?: string }>(r)
+      if (!d?.reply) throw new Error(d?.error ?? 'Support is busy. Please try again.')
+      const withReply: Bubble[] = [...next, { id: uid(), from: 'ai', text: d.reply }]
+      setBubbles(withReply)
+      if (d.handoff) { await connect(withReply); return }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to submit. Please try again.')
-    } finally {
-      setSubmitLoading(false)
+      setError(e instanceof Error ? e.message : 'Support is busy. Please try again.')
     }
-  }
+    setBusy(false)
+  }, [bubbles, busy, ticketId, headers, connect])
 
-  const sendReply = async () => {
-    if (!selected || !replyText.trim()) return
-    setReplyLoading(true)
+  const newChat = () => { setTicket(null); setTicketId(null); setBubbles([GREETING]); setSolved(false); setError(''); setView('chat') }
+  const openPast = (t: Ticket) => {
+    setBubbles([{ id: 'past', from: 'note', text: t.subject }]); setTicket(t); setTicketId(t.id); setView('chat')
+  }
+  const showHistory = async () => {
+    setView('history')
     try {
-      const res = await fetch(`${API}/api/support/tickets/${selected.id}/reply`, {
-        method: 'POST',
-        headers: authHeaders({ 'content-type': 'application/json' }),
-        body: JSON.stringify({ message: replyText.trim() }),
-      })
-      const data = await safeJson<{ ticket: SupportTicket }>(res)
-      if (data?.ticket) {
-        setSelected(data.ticket)
-        setTickets(prev => prev.map(x => x.id === data.ticket.id ? data.ticket : x))
-        setReplyText('')
-        setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 80)
-      }
-    } finally {
-      setReplyLoading(false)
-    }
+      const r = await fetch(`${API}/api/support/tickets`, { headers: headers() })
+      const d = await json<{ tickets?: Ticket[] }>(r)
+      if (d?.tickets) setPast(d.tickets)
+    } catch { /* empty list */ }
   }
 
-  useEffect(() => { void fetchTickets() }, [fetchTickets])
+  const lastAi = [...shown].reverse().find(b => b.from === 'ai')
+  const canRate = !live && !solved && !busy && lastAi && lastAi.id !== 'hello' && shown[shown.length - 1]?.id === lastAi.id
+  const pill = { height: 32, padding: '0 12px', borderRadius: 16, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: 'var(--nan-text)', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: SANS, display: 'inline-flex', alignItems: 'center', gap: 6 } as const
 
-  // ── List view ────────────────────────────────────────────────────────────────
-  if (view === 'list') return (
-    <div style={{ width: '100%', minHeight: '100%', fontFamily: SANS }}>
-      <BackButton from="support" />
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-            <MessageSquare size={18} color="var(--nan-blue)" />
-            <span className="nan-page-title" style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Support</span>
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>Get help and track your requests</div>
-        </div>
-        <button onClick={() => setView('new')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: 'var(--nan-blue)', color: '#fff', fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: SANS }}>
-          <Plus size={14} />
-          New request
+  if (view === 'history') return (
+    <div style={{ fontFamily: SANS }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+        <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Past chats</span>
+        <button onClick={newChat} style={pill}><Plus size={14} /> New chat</button>
+      </div>
+      {past.length === 0 && <p style={{ fontSize: 14, color: 'var(--nan-text2)', margin: '16px 0' }}>No chats with an agent yet.</p>}
+      {past.map(t => (
+        <button key={t.id} onClick={() => openPast(t)} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '14px 0', background: 'none', border: 'none', borderBottom: '1px solid var(--nan-bdr)', textAlign: 'left', cursor: 'pointer', fontFamily: SANS }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: 14.5, fontWeight: 500, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.subject}</span>
+            <span style={{ display: 'block', fontSize: 12.5, color: 'var(--nan-text3)', marginTop: 2 }}>{t.status === 'resolved' ? 'Resolved' : t.hasUnreadAdmin ? 'New reply' : 'Open'} · {timeAgo(t.updatedAt)}</span>
+          </span>
+          <ChevronRight size={18} color="var(--nan-text3)" />
         </button>
-      </div>
-
-      {/* Help topics */}
-      <div style={{ marginBottom: 20 }}>
-        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Common topics</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-          {HELP_TOPICS.map(t => (
-            <button key={t.title} onClick={() => { setNewSubject(t.title); setView('new') }} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: 12, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', cursor: 'pointer', fontFamily: SANS, transition: 'border-color 0.15s' }}>
-              <div style={{ fontSize: 18, marginBottom: 4 }}>{t.icon}</div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 2 }}>{t.title}</div>
-              <div style={{ fontSize: 11, color: 'var(--nan-text2)', lineHeight: 1.4 }}>{t.desc}</div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Ticket list */}
-      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Your requests</div>
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: 32, color: 'var(--nan-text2)', fontSize: 13 }}>Loading…</div>
-      ) : tickets.length === 0 ? (
-        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, padding: '40px 20px', textAlign: 'center' }}>
-          <MessageSquare size={28} style={{ margin: '0 auto 12px', color: 'var(--nan-text3)' }} />
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No support requests yet</div>
-          <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 16, lineHeight: 1.5 }}>Need help? Submit a request and our team will respond shortly.</div>
-          <button onClick={() => setView('new')} style={{ padding: '8px 20px', borderRadius: 9, background: 'var(--nan-blue)', color: '#fff', fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer', fontFamily: SANS }}>
-            Submit a request
-          </button>
-        </div>
-      ) : (
-        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, overflow: 'hidden' }}>
-          {tickets.map((t, i) => (
-            <div key={t.id} onClick={() => { void openTicket(t) }} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: i < tickets.length - 1 ? '1px solid var(--nan-bdr)' : 'none', cursor: 'pointer', background: t.hasUnreadAdmin ? 'var(--nan-blue-dim)' : 'transparent', transition: 'background 0.15s' }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 3, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 13, fontWeight: t.hasUnreadAdmin ? 700 : 600, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>{t.subject}</span>
-                  {t.hasUnreadAdmin && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--nan-blue)', flexShrink: 0 }} />}
-                  <StatusBadge status={t.status} />
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>{t.id} · updated {timeAgo(t.updatedAt)}</div>
-              </div>
-              <ChevronRight size={14} color="var(--nan-text3)" />
-            </div>
-          ))}
-        </div>
-      )}
+      ))}
     </div>
   )
 
-  // ── New ticket view ──────────────────────────────────────────────────────────
-  if (view === 'new') return (
-    <div style={{ width: '100%', minHeight: '100%', fontFamily: SANS }}>
-      <button onClick={() => { setView('list'); setError('') }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 0', background: 'none', border: 'none', color: 'var(--nan-text2)', fontSize: 13, cursor: 'pointer', marginBottom: 18, fontFamily: SANS }}>
-        <ArrowLeft size={14} /> Back
-      </button>
-      <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.03em', marginBottom: 4 }}>New support request</div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 22 }}>Describe your issue and we'll get back to you.</div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text2)', display: 'block', marginBottom: 6 }}>Subject</label>
-          <input
-            value={newSubject}
-            onChange={e => setNewSubject(e.target.value)}
-            placeholder="Brief description of your issue"
-            style={{ width: '100%', padding: '11px 14px', borderRadius: 10, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, boxSizing: 'border-box', outline: 'none' }}
-          />
-        </div>
-        <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text2)', display: 'block', marginBottom: 6 }}>Message</label>
-          <textarea
-            value={newMessage}
-            onChange={e => setNewMessage(e.target.value)}
-            placeholder="Describe your issue in detail..."
-            rows={6}
-            style={{ width: '100%', padding: '11px 14px', borderRadius: 10, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontSize: 14, fontFamily: SANS, boxSizing: 'border-box', outline: 'none', resize: 'vertical', lineHeight: 1.6 }}
-          />
-        </div>
-        {error && <div style={{ fontSize: 13, color: 'var(--nan-red)', fontWeight: 500 }}>{error}</div>}
-        <button
-          onClick={() => { void submitNew() }}
-          disabled={submitLoading}
-          style={{ padding: '12px', borderRadius: 11, background: submitLoading ? 'var(--nan-surface2)' : 'var(--nan-blue)', color: '#fff', fontSize: 14, fontWeight: 600, border: 'none', cursor: submitLoading ? 'default' : 'pointer', fontFamily: SANS, transition: 'background 0.15s' }}
-        >
-          {submitLoading ? 'Submitting…' : 'Submit request'}
-        </button>
-      </div>
-    </div>
-  )
-
-  // ── Ticket conversation view ─────────────────────────────────────────────────
-  if (view === 'ticket' && selected) return (
-    <div style={{ width: '100%', minHeight: '100%', fontFamily: SANS, display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-        <button onClick={() => { setView('list'); void fetchTickets() }} style={{ background: 'none', border: 'none', color: 'var(--nan-text2)', cursor: 'pointer', padding: 0 }}>
-          <ArrowLeft size={18} color="var(--nan-text2)" />
-        </button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.subject}</div>
-          <div style={{ fontSize: 11, color: 'var(--nan-text3)', display: 'flex', alignItems: 'center', gap: 6, marginTop: 1 }}>
-            <span>{selected.id}</span>
-            <span>·</span>
-            <StatusBadge status={selected.status} />
-          </div>
-        </div>
+  return (
+    <div style={{ fontFamily: SANS, display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 176px)', minHeight: 360 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8, gap: 8 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13.5, color: 'var(--nan-text2)' }}>
+          <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: '#10B981' }} />
+          {live ? 'Support agent' : 'Nαn AI'}
+        </span>
+        <span style={{ display: 'inline-flex', gap: 8 }}>
+          {!live && <button onClick={() => void connect(bubbles)} disabled={busy} style={pill}><Headset size={14} /> Talk to a person</button>}
+          <button onClick={() => void showHistory()} aria-label="Past chats" style={{ ...pill, padding: '0 10px' }}><History size={15} /></button>
+        </span>
       </div>
 
-      {/* Messages */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 14 }}>
-        {selected.messages.map(msg => (
-          <div key={msg.id} style={{ display: 'flex', justifyContent: msg.author === 'customer' ? 'flex-end' : 'flex-start' }}>
-            <div style={{ maxWidth: '78%' }}>
-              <div style={{ fontSize: 10, color: 'var(--nan-text3)', marginBottom: 3, textAlign: msg.author === 'customer' ? 'right' : 'left', fontWeight: 500 }}>
-                {msg.author === 'customer' ? 'You' : 'Nαn Support'} · {fmtTime(msg.timestamp)}
-              </div>
-              <div style={{
-                padding: '11px 14px', borderRadius: msg.author === 'customer' ? '14px 14px 4px 14px' : '14px 14px 14px 4px',
-                background: msg.author === 'customer' ? 'var(--nan-blue)' : 'var(--nan-surface)',
-                border: msg.author === 'customer' ? 'none' : '1px solid var(--nan-bdr)',
-                color: msg.author === 'customer' ? '#fff' : 'var(--nan-text)',
-                fontSize: 13, lineHeight: 1.6,
-              }}>
-                {msg.content}
-              </div>
-            </div>
+      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 0 8px' }}>
+        {shown.map((b, i) => b.from === 'note' ? (
+          <div key={b.id} style={{ textAlign: 'center', fontSize: 12.5, color: 'var(--nan-text3)', padding: '6px 12px' }}>{b.text}</div>
+        ) : (
+          <div key={b.id} style={{ alignSelf: b.from === 'user' ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
+            {b.from === 'agent' && shown[i - 1]?.from !== 'agent' && <div style={{ fontSize: 11.5, color: 'var(--nan-text3)', margin: '0 0 3px 4px' }}>Nαn Support</div>}
+            <div style={{
+              padding: '10px 14px', fontSize: 14.5, lineHeight: 1.45, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
+              borderRadius: b.from === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+              background: b.from === 'user' ? 'var(--nan-blue)' : 'var(--nan-surface2, #F3F5FA)', color: b.from === 'user' ? '#fff' : 'var(--nan-text)',
+            }}>{b.text}</div>
           </div>
         ))}
-        {selected.status === 'resolved' && (
-          <div style={{ textAlign: 'center', padding: '12px 0' }}>
-            <span style={{ fontSize: 12, color: 'var(--nan-green)', background: 'var(--nan-green-dim)', padding: '5px 14px', borderRadius: 20, fontWeight: 600 }}>
-              ✓ This request has been resolved
-            </span>
+        {busy && !live && <div style={{ alignSelf: 'flex-start', display: 'inline-flex', gap: 5, padding: '12px 14px', borderRadius: '18px 18px 18px 4px', background: 'var(--nan-surface2, #F3F5FA)' }} aria-label="Nαn AI is typing">
+          {[0, 1, 2].map(i => <span key={i} style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--nan-text3)', animation: `nan-typing 1s ${i * 0.15}s infinite ease-in-out` }} />)}
+        </div>}
+        {shown.length === 1 && !live && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+            {TOPICS.map(t => <button key={t} onClick={() => void send(t)} style={pill}>{t}</button>)}
           </div>
         )}
-        <div ref={messagesEndRef} />
+        {canRate && (
+          <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
+            <button onClick={() => { setSolved(true); setBubbles(b => [...b, { id: uid(), from: 'note', text: 'Glad that helped.' }]) }} style={pill}>That solved it</button>
+            <button onClick={() => void connect(bubbles)} style={pill}>Talk to a person</button>
+          </div>
+        )}
+        {error && <div role="alert" style={{ textAlign: 'center', fontSize: 13, color: 'var(--nan-red, #EF4444)' }}>{error}</div>}
+        <div ref={endRef} />
       </div>
 
-      {/* Reply box */}
-      {selected.status !== 'resolved' ? (
-        <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, padding: '12px 14px', display: 'flex', gap: 10, alignItems: 'flex-end' }}>
-          <textarea
-            value={replyText}
-            onChange={e => setReplyText(e.target.value)}
-            placeholder="Type a reply…"
-            rows={2}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void sendReply() } }}
-            style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--nan-text)', fontSize: 13, fontFamily: SANS, resize: 'none', lineHeight: 1.5 }}
-          />
-          <button onClick={() => { void sendReply() }} disabled={replyLoading || !replyText.trim()} style={{ width: 36, height: 36, borderRadius: 9, background: replyText.trim() ? 'var(--nan-blue)' : 'var(--nan-surface2)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: replyText.trim() ? 'pointer' : 'default', flexShrink: 0, transition: 'background 0.15s' }}>
-            <Send size={15} color={replyText.trim() ? '#fff' : 'var(--nan-text3)'} />
-          </button>
-        </div>
-      ) : (
-        <button onClick={() => {
-          void fetch(`${API}/api/support/tickets/${selected.id}/reply`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-            body: JSON.stringify({ message: 'Reopening this request.' }),
-          }).then(r => r.json()).then((d: { ticket: SupportTicket }) => {
-            if (d.ticket) { setSelected(d.ticket); setTickets(prev => prev.map(x => x.id === d.ticket.id ? d.ticket : x)) }
-          })
-        }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '11px', borderRadius: 11, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text2)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS }}>
-          <RotateCcw size={14} /> Reopen this request
+      <form onSubmit={e => { e.preventDefault(); void send(input) }} style={{ display: 'flex', gap: 8, alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--nan-bdr)' }}>
+        <input value={input} onChange={e => setInput(e.target.value)} placeholder={live ? 'Message support' : 'Ask Nαn Support'} aria-label="Message" maxLength={1000}
+          style={{ flex: 1, minWidth: 0, height: 44, padding: '0 16px', borderRadius: 22, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: 'var(--nan-text)', fontSize: 16, fontFamily: SANS, outline: 'none', boxSizing: 'border-box' }} />
+        <button type="submit" disabled={!input.trim() || busy} aria-label="Send"
+          style={{ width: 44, height: 44, borderRadius: 22, border: 'none', background: 'var(--nan-blue)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: !input.trim() || busy ? 0.5 : 1, flexShrink: 0 }}>
+          {busy ? <Loader2 size={18} style={{ animation: 'nan-spin 0.9s linear infinite' }} /> : <Send size={18} />}
         </button>
-      )}
+      </form>
+      <style>{'@keyframes nan-typing{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}@media (prefers-reduced-motion: reduce){[aria-label="Nαn AI is typing"] span{animation:none!important}}'}</style>
     </div>
   )
-
-  return null
 }

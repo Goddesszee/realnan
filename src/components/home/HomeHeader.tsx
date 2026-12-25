@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Briefcase, ChevronDown, QrCode, ScanLine, UserRound } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
+import { SupportButton } from '../ui/SupportButton'
 import { useAppStore } from '../../store/appStore'
 import { F, ellipsis } from './shared'
 
@@ -57,7 +58,8 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
         {!first && !business && (
           <button onClick={onAddName} className="nan-home-hit" style={{ minHeight: 0, height: 26, padding: '0 12px', borderRadius: 13, border: 'none', background: '#fff', color: C.blue, fontFamily: F, fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}>Add your name</button>
         )}
-        <div style={{ flexShrink: 0, marginRight: -6 }}>
+        <div style={{ flexShrink: 0, marginRight: -6, display: 'flex', alignItems: 'center' }}>
+          <SupportButton color="#fff" size={21} plain />
           <NotificationBell color="#fff" size={21} plain badgeColor={C.red} />
         </div>
       </div>
@@ -84,6 +86,7 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginRight: -6, marginLeft: 'auto' }}>
         <button onClick={onScan} className="nan-home-hit" aria-label="Scan to pay" style={icon}><ScanLine size={20} /></button>
         <button onClick={onMyCode} className="nan-home-hit" aria-label="My code" style={icon}><QrCode size={20} /></button>
+        <SupportButton color={onBlue ? '#fff' : C.t2} size={20} plain />
         <NotificationBell color={onBlue ? '#fff' : C.t2} size={20} plain badgeColor={onBlue ? C.red : undefined} />
       </div>
     </div>
