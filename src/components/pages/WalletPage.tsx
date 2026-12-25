@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Copy, ArrowUpRight, ArrowDownLeft, Check, ExternalLink,
-  AlertCircle, X, ChevronRight, Wallet, Share2, Download,
+  AlertCircle, X, ChevronRight, Wallet, Share2,
   AtSign, CheckCircle2, ScanLine,
 } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
@@ -27,8 +27,7 @@ import { RateNote } from '../ui/RateNote'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
-import { downloadReceipt, shareReceipt } from '../../lib/receipt'
-import { TxReceiptCard } from '../ui/TxReceiptCard'
+import { ReceiptPanel } from '../ui/ReceiptPanel'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
 import { haptic } from '../../hooks/useHaptics'
 import { useNanName } from '../../hooks/useNanName'
@@ -827,10 +826,10 @@ function SendFlow({
       }}>
         <div style={{ maxWidth: 420, width: '100%', textAlign: 'center' }}>
           <div style={{
-            width: 72, height: 72, borderRadius: '50%',
+            width: 56, height: 56, borderRadius: '50%',
             background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            margin: '0 auto 20px',
+            margin: '0 auto 12px',
           }}>
             <Check size={32} color="#10B981" />
           </div>
@@ -839,22 +838,10 @@ function SendFlow({
             {formatUSDC(parseFloat(amount))} {selectedToken.symbol} sent to {formatAddress(recipient)}
           </p>
 
-          {/* Receipt: details, short hash with Copy, Download and Share */}
-          {finalTxHash ? (
-            <div style={{ marginBottom: 16 }}>
-              <TxReceiptCard compact amount={formatUSDC(parseFloat(amount))} token={selectedToken.symbol} to={recipient} from={_address}
-                network="Arc" status="Confirmed" txHash={finalTxHash} note={note || undefined} />
-            </div>
-          ) : (
-            <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-              <button onClick={() => { void downloadReceipt(successReceiptData) }} style={{ flex: 1, height: 48, borderRadius: 24, background: 'var(--nan-blue)', border: 'none', color: '#fff', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-                <Download size={15} /> Download Receipt
-              </button>
-              <button onClick={() => { void shareReceipt(successReceiptData) }} style={{ flex: 1, height: 48, borderRadius: 24, background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', color: 'var(--nan-text)', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-                <Share2 size={15} /> Share
-              </button>
-            </div>
-          )}
+          {/* The receipt itself, with Download, Share and Open */}
+          <div style={{ marginBottom: 16, textAlign: 'left' }}>
+            <ReceiptPanel data={successReceiptData} txHash={finalTxHash} />
+          </div>
 
           <button onClick={onSuccess} style={{
             width: '100%', height: 50, borderRadius: 12,

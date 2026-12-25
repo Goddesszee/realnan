@@ -200,3 +200,7 @@ Business and personal are two separate accounts on one NAN wallet (two Proxim cu
 - Admin > Users (`/api/admin/users`) lists each person once (wallet and email twins are merged), with email, phone, name and verification (verified, waiting, rejected, not verified), plus counts. It also reads the naira checks in `api/_kyc.ts`. CSV export includes phone, name and verification.
 - Accounts with no email (passkey, wallet) are asked once on Home to add one (6-digit code, optional phone), hidden for 3 days after "Not now". Settings > Security has an "Add email" link too. A passkey user's backup phrase prompts were not added: Google, email and passkey sign-in are the recovery path.
 - Phone numbers are only known for people who sent an identity form or typed one when adding their email. They are not confirmed by SMS.
+
+## Receipts
+- One design for every receipt picture (`src/lib/receipt-image.ts`): no blue header, a tilted Nαn watermark, "Borderless payment" under the logo, a dashed tear line with notches, and a strip of bars drawn from the receipt's own reference. Wallet payments and naira payouts share it.
+- `src/components/ui/ReceiptPanel.tsx` shows that picture on the page after a send (wallet send, send to bank) with Download, Share and Open (full screen), plus Copy hash and explorer link when there is a hash.

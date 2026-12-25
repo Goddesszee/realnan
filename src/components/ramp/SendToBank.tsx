@@ -24,10 +24,11 @@ import { BankLine, BankLogo } from './BankLogo'
 import { AccountGate } from './AccountGate'
 import { NairaKycGate } from './NairaKycGate'
 import { useNanBalance } from './NanBalanceCard'
-import { TransferReceipt, describeTransfer } from './TransferReceipt'
+import { describeTransfer } from './TransferReceipt'
+import { ReceiptPanel } from '../ui/ReceiptPanel'
 import { NanLogo } from '../NanLogo'
 import { useBankLogos } from '../../lib/bank-logos'
-import { downloadReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
+import type { ReceiptData } from '../../lib/receipt'
 import { Btn, Card, Err, field, label } from '../cards/ui'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { CustomerError, payBankFromNairaAccount } from '../../lib/proxim-customer'
@@ -395,10 +396,10 @@ function SendFlow({ address }: { address: string }) {
   if (stage === 'tracking' && order) {
     const r = receiptOf(order)
     return shell('Transfer', reset, (
-      <TransferReceipt
-        order={order} rows={r.rows ?? []} amountText={`₦${fmt(parseFloat(order.naira), 2)}`}
-        onShare={() => void shareReceipt(r)} onDownload={() => void downloadReceipt(r)} onDone={reset}
-      />
+      <div>
+        <ReceiptPanel data={r} />
+        <button onClick={reset} style={{ width: '100%', minHeight: 50, marginTop: 12, borderRadius: 25, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface)', color: 'var(--nan-text)', fontFamily: "'DM Sans', -apple-system, sans-serif", fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>Done</button>
+      </div>
     ), <NanLogo height={22} showText />)
   }
 

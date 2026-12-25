@@ -32,3 +32,24 @@ describe('receipt html', () => {
     expect(buildReceiptHtml(base)).toMatch(/NAN-[0-9A-Z]{4}-[0-9A-Z]{4}/)
   })
 })
+
+describe('receipt design', () => {
+  test('carries the Nαn watermark and the tagline, and has no blue header block', () => {
+    const html = buildReceiptHtml({ ...base, token: 'USDC' })
+    expect(html).toContain('Borderless payment')
+    expect(html).toContain('aria-hidden="true"')
+    expect(html).not.toContain('background:#1259F5;display:flex')
+  })
+  test('the reference is the same on screen and in the picture, and differs between receipts', async () => {
+    const { receiptReference } = await import('../src/lib/receipt-image')
+    const a = receiptReference({ timestamp: '2026-12-19T10:00:00Z' })
+    expect(a).toMatch(/^NAN-[0-9A-Z]{4}-[0-9A-Z]{4}$/)
+    expect(receiptReference({ timestamp: '2026-12-19T10:00:00Z' })).toBe(a)
+    expect(receiptReference({ timestamp: '2026-12-19T10:00:01Z' })).not.toBe(a)
+    expect(buildReceiptHtml(base)).toContain(receiptReference(base))
+  })
+  test('detail rows given by the caller replace the usual wallet rows', async () => {
+    const { receiptFields } = await import('../src/lib/receipt-image')
+    expect(receiptFields({ ...base, rows: [{ label: 'Bank', value: 'GTBank' }] }).rows).toEqual([{ label: 'Bank', value: 'GTBank' }])
+  })
+})
