@@ -24,7 +24,9 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { buildAddressExplorerUrl } from '../../onchain-facts'
 import { getClientKey } from '../../lib/circle-session'
-import { walletOpts } from '../../lib/business-wallet'
+import { walletOpts, cachedBusinessWallet } from '../../lib/business-wallet'
+import { Sheet } from '../cards/Sheet'
+import { CircleEmailLogin } from '../CircleEmailLogin'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { HideInFrame } from '../ui/HideInFrame'
 
@@ -598,10 +600,22 @@ export function NanNamePage() {
           <div style={{ width: 56, height: 56, borderRadius: 18, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <AtSign size={24} color={C.t3} />
           </div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>Set up your business wallet first</div>
-          <div style={{ fontSize: 13, color: C.t3, marginBottom: 20, lineHeight: 1.5 }}>Set up your business wallet on Home first.</div>
-          <button onClick={() => setActiveView('home')} style={{ height: 46, padding: '0 24px', borderRadius: 13, background: 'var(--nan-blue)', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Go to Home</button>
+          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>Set up your business wallet</div>
+          <div style={{ fontSize: 13, color: C.t3, marginBottom: 20, lineHeight: 1.5 }}>{bw.canHaveWallet ? 'Your business name needs its own wallet.' : 'Sign in to your Nαn account to set up a business wallet.'}</div>
+          {bw.canHaveWallet && (
+            <button onClick={() => void bw.create()} disabled={bw.creating} style={{ height: 46, padding: '0 24px', borderRadius: 13, background: 'var(--nan-blue)', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: bw.creating ? 'default' : 'pointer', opacity: bw.creating ? 0.7 : 1, fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              {bw.creating && <Loader2 size={16} style={{ animation: 'nan-spin 0.9s linear infinite' }} />}
+              {bw.creating ? 'Setting up' : 'Set up wallet'}
+            </button>
+          )}
+          {bw.error && <div role="alert" style={{ marginTop: 12, fontSize: 13, color: C.red }}>{bw.error}</div>}
         </div>
+      )}
+
+      {bw.setupOpen && (
+        <Sheet title="Business wallet" onClose={bw.closeSetup} zIndex={1300}>
+          <CircleEmailLogin mode="business" onSuccess={() => { const w = cachedBusinessWallet(); if (w) bw.onSetupDone(w) }} />
+        </Sheet>
       )}
 
       {/* Loading spinner */}
