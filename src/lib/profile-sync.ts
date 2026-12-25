@@ -7,7 +7,7 @@ import { useAppStore } from '../store/appStore'
 
 const AVATAR_KEY = 'nan_avatar_v1'
 
-export interface SavedProfile { displayName?: string; bio?: string; avatarUrl?: string }
+export interface SavedProfile { displayName?: string; bio?: string; avatarUrl?: string; logoUrl?: string }
 
 /** The wallet address that identifies this person on the server, or an empty string. */
 export function profileAddress(wagmiAddress?: string): string {

@@ -204,3 +204,7 @@ Business and personal are two separate accounts on one NAN wallet (two Proxim cu
 ## Receipts
 - One design for every receipt picture (`src/lib/receipt-image.ts`): no blue header, a tilted Nαn watermark, "Borderless payment" under the logo, a dashed tear line with notches, and a strip of bars drawn from the receipt's own reference. Wallet payments and naira payouts share it.
 - `src/components/ui/ReceiptPanel.tsx` shows that picture on the page after a send (wallet send, send to bank) with Download, Share and Open (full screen), plus Copy hash and explorer link when there is a hash.
+
+## Pay pages and logos
+- Every public pay page (invoice, payment request, split, Nαn link, and the safe shop and checkout headers) uses `src/components/pay/PayParts.tsx`: a white top bar with the Nαn logo and "Borderless payment", a document card with a tilted Nαn watermark, the issuer's logo (or an initial), the amount, a dashed tear line, and a footer. No blue header block. The top bar leaves the top right free for the floating language button.
+- A logo is added in Profile > Your logo. It is shrunk on the phone (`src/lib/logo.ts`), saved with the profile (`logoUrl`, checked by `api/_logo.ts`: small PNG, JPEG or WebP data only) and read from the owner's profile when a pay link opens, so it is not copied into every invoice. The same logo is drawn on receipts for money the person sent.

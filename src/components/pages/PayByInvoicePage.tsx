@@ -16,6 +16,7 @@ import { LocalWorth } from '../ui/LocalWorth'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
+import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayTopBar, TearLine } from '../pay/PayParts'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
 const MONO  = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -43,13 +44,6 @@ function fmtDate(iso?: string) {
 function shortAddr(a: string) {
   return a && a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a
 }
-function avatarColors(seed: string): [string, string] {
-  let h = 0
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0
-  const hue = h % 360
-  return [`hsl(${hue} 72% 52%)`, `hsl(${(hue + 48) % 360} 76% 44%)`]
-}
-
 interface Props { invoiceId: string; isRequest?: boolean }
 
 function NotFound() {
@@ -230,63 +224,26 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   const looksLikeAddr = /^0x[0-9a-fA-F]{20,}$/.test(invoice.businessName ?? '')
   const senderName = looksLikeAddr ? shortAddr(invoice.businessName) : (invoice.businessName || 'Nαn user')
   const initial = looksLikeAddr ? '0x' : (senderName.trim()[0] ?? 'N').toUpperCase()
-  const [c1, c2] = avatarColors(invoice.businessName || invoice.number || 'nan')
   const amountStr = invoice.amountDue.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const hasBreakdown = invoice.discountTotal > 0 || invoice.taxTotal > 0
 
   return (
     <div style={{ minHeight: '100dvh', background: '#F3F5F9', fontFamily: F, overflowY: 'auto', overflowX: 'hidden' }}>
-      {/* ── Top bar ── */}
-      <div style={{ background: '#fff', borderBottom: `1px solid ${BORDER}`, padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ width: 30, height: 30, borderRadius: 8, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 480" width="11" height="16"><path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/><path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/></svg>
-          </div>
-          <span style={{ fontSize: 15, fontWeight: 600, color: '#111827', letterSpacing: '-0.02em' }}>Nαn</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: GREEN_L, borderRadius: 20, padding: '5px 12px' }}>
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: GREEN }} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: GREEN }}>Secure payment</span>
-        </div>
-      </div>
+      <PayTopBar />
 
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '20px 16px 80px' }}>
 
         {/* ── Invoice card ── */}
-        <div style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden', marginBottom: 20 }}>
+        <PayDocument style={{ marginBottom: 20 }}>
 
-          {/* Card header — blue gradient */}
-          <div style={{ background: `#1259F5`, padding: '28px 24px 24px', position: 'relative', overflow: 'hidden' }}>
-            {/* Decorative circles */}
-            <div aria-hidden style={{ position: 'absolute', top: -40, right: -40, width: 160, height: 160, borderRadius: '50%', background: 'rgba(255,255,255,0.06)', pointerEvents: 'none' }} />
-            <div aria-hidden style={{ position: 'absolute', bottom: -30, left: -20, width: 100, height: 100, borderRadius: '50%', background: 'rgba(255,255,255,0.04)', pointerEvents: 'none' }} />
-
-            {/* Sender avatar + name */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22, position: 'relative' }}>
-              <div style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0, background: `linear-gradient(135deg, ${c1}, ${c2})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: looksLikeAddr ? 13 : 20, fontWeight: 600, color: '#fff', border: '2px solid rgba(255,255,255,0.25)', boxShadow: `0 4px 16px -4px rgba(0,0,0,0.3)` }}>
-                {initial}
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', marginBottom: 2 }}>{isRequest ? 'Payment request from' : 'Invoice from'}</div>
-                <div style={{ fontSize: 16, fontWeight: 600, color: '#fff', letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{senderName}</div>
-                {invoice.payToNanHandle && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 1 }}>@{invoice.payToNanHandle}</div>}
-              </div>
-            </div>
-
-            {/* Amount */}
-            <div style={{ position: 'relative' }}>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Amount due</div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 'clamp(36px, 11vw, 48px)', fontWeight: 600, color: '#fff', letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{amountStr}</span>
-                <span style={{ fontSize: 16, fontWeight: 600, color: 'rgba(255,255,255,0.65)' }}>{invoice.currency}</span>
-              </div>
-              {invoice.dueDate && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 12, padding: '5px 12px', borderRadius: 999, background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)' }}>
-                  <span style={{ fontSize: 12, color: '#fff', fontWeight: 600 }}>Due {fmtDate(invoice.dueDate)}</span>
-                </div>
-              )}
-            </div>
-          </div>
+          {/* Who it is from, the amount, and the tear line */}
+          <PayIssuer label={isRequest ? 'Payment request from' : 'Invoice from'} name={senderName} logoUrl={invoice.logoUrl} handle={invoice.payToNanHandle} initial={initial} />
+          <PayAmount
+            amount={amountStr}
+            currency={invoice.currency}
+            chip={invoice.dueDate ? <PayChip>Due {fmtDate(invoice.dueDate)}</PayChip> : undefined}
+          />
+          <TearLine />
 
           {/* ── Invoice details ── */}
           <div style={{ padding: '20px 24px 4px' }}>
@@ -342,7 +299,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
               </>
             )}
           </div>
-        </div>
+        </PayDocument>
 
         {/* ── Payment section ── */}
         <div style={{ background: '#fff', borderRadius: 20, boxShadow: '0 4px 24px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
@@ -542,10 +499,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
           </div>
         </div>
 
-        {/* Footer */}
-        <div style={{ textAlign: 'center', marginTop: 24, fontSize: 11, color: GREY }}>
-          Powered by <a href="https://nanarc.xyz" style={{ color: BLUE, textDecoration: 'none', fontWeight: 600 }}>Nαn</a> · Circle · Arc
-        </div>
+        <PayFooter />
       </div>
 
       <style>{`

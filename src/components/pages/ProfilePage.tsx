@@ -19,6 +19,7 @@ import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-pic
 import { RewardsSheet } from './RewardsSheet'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { LogoSetting } from '../LogoSetting'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
@@ -238,6 +239,8 @@ export function ProfilePage() {
           <Settings size={20} color={C.blue} />
         </button>
       </div>
+
+      <LogoSetting />
 
       {groups.map(g => {
         const items = g.keys.map(k => rows.find(r => r.key === k)).filter((r): r is RowOpts => !!r)

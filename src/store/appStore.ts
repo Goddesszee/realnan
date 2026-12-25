@@ -246,6 +246,8 @@ export interface UserProfile {
   displayName: string
   bio: string
   avatarUrl: string
+  /** A business logo, shown on pay links, invoices and receipts. */
+  logoUrl?: string
   notifPrefs: {
     supportReplies: boolean
     systemUpdates: boolean

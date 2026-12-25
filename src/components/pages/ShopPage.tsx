@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react'
 import { ShoppingBag } from 'lucide-react'
-import { NanLogo } from '../NanLogo'
+import { NanMark } from '../NanMark'
 import { SellerBadge } from '../safe/SellerBadge'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -42,8 +42,8 @@ export function ShopPage({ shop: payload }: { shop: string }) {
   return (
     <div style={{ minHeight: '100%', height: '100%', overflowY: 'auto', background: bg, fontFamily: F, WebkitOverflowScrolling: 'touch' }}>
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '20px 16px 40px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-          <NanLogo height={26} />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 12, marginBottom: 18, paddingRight: 140 }}>
+          <NanMark height={24} />
           <span style={{ fontSize: 12.5, color: C.t3 }}>Safe shop</span>
         </div>
 

@@ -16,6 +16,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import crypto from 'crypto'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { listKyc, decideKyc } from './_kyc.js'
+import { cleanLogo } from './_logo.js'
 import { buildAdminUsers, countUsers, listContacts } from './_contacts.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
 import { getCaller, limit, owns, sameSiteOnly } from './_caller.js'
@@ -356,7 +357,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     const ip = String(req.headers['x-forwarded-for'] ?? 'unknown').split(',')[0].trim()
     try { const rl = `rl:profile:${ip}`; const n = num(await kv.incr(rl)); if (n === 1) await kv.expire(rl, 3600); if (n > 60) return res.status(429).json({ success: false, error: 'Too many requests. Try again later.' }) } catch { /* best effort */ }
     const pk = `profile:${key}`
-    type Saved = { displayName?: string; bio?: string; avatarUrl?: string; updatedAt?: number }
+    type Saved = { displayName?: string; bio?: string; avatarUrl?: string; logoUrl?: string; updatedAt?: number }
     const read = async (): Promise<Saved> => {
       const raw = await kv.get<unknown>(pk).catch(() => null)
       if (!raw) return {}
@@ -376,6 +377,12 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       if (a === '') next.avatarUrl = ''
       else if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a) && a.length <= 150_000) next.avatarUrl = a
       else return res.status(400).json({ success: false, error: 'That photo is too large or not a supported image.' })
+    }
+    // The business logo is shown on pay links and receipts. An empty string removes it; anything that is not a small image is refused.
+    if (typeof b.logoUrl === 'string') {
+      if (b.logoUrl === '') next.logoUrl = ''
+      else if (cleanLogo(b.logoUrl)) next.logoUrl = b.logoUrl
+      else return res.status(400).json({ success: false, error: 'That logo is too large or not a supported image.' })
     }
     await kv.set(pk, JSON.stringify(next))
     return res.status(200).json({ success: true, profile: next })

@@ -116,10 +116,11 @@ export function HomePage() {
     void sendWaiting.then(ask).then(sp => {
       if (cancelled || !sp) return
       const now = useAppStore.getState().profile
-      const next: { displayName?: string; bio?: string; avatarUrl?: string } = {}
+      const next: { displayName?: string; bio?: string; avatarUrl?: string; logoUrl?: string } = {}
       if (!now.displayName && sp.displayName) next.displayName = sp.displayName
       if (!now.avatarUrl && sp.avatarUrl) next.avatarUrl = sp.avatarUrl
       if (!now.bio && sp.bio) next.bio = sp.bio
+      if (!now.logoUrl && sp.logoUrl) next.logoUrl = sp.logoUrl
       if (Object.keys(next).length) setProfile(next)
       // Back up what only this device has, so it survives a cleared browser
       const backup: { displayName?: string; avatarUrl?: string } = {}

@@ -21,6 +21,16 @@ export function receiptReference(r: Pick<ReceiptData, 'timestamp' | 'id'>): stri
   return `NAN-${a}-${ts.getTime().toString(36).toUpperCase().slice(-4)}`
 }
 
+/** A picture from a data URL, or null if it cannot be read (the receipt is then drawn without it). */
+function loadPicture(src: string): Promise<HTMLImageElement | null> {
+  return new Promise(resolve => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+}
+
 export interface ReceiptRowData { label: string; value: string; mono?: boolean }
 
 /** What a receipt shows: the detail rows (the caller's own, or the usual wallet ones), the status pill and the narrative. */
@@ -108,6 +118,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   // A payout on its way is not "Completed" yet: the badge follows the transfer's own state.
   if (t) f.status = t.bad ? { text: 'Not completed', bg: '#FEE8E8', fg: '#EF4444' } : t.step === 3 ? { text: 'Paid', bg: '#E8F8EF', fg: '#1A7A42' } : { text: 'In progress', bg: '#FFF8E1', fg: '#B45309' }
   const ref = data.rows?.find(r => /reference/i.test(r.label))?.value ?? receiptReference(data)
+  const logo = data.logoUrl ? await loadPicture(data.logoUrl) : null
 
   const W = 720, CX = 24, CW = W - 48, PAD = 48
   const left = CX + PAD, right = CX + CW - PAD, mid = W / 2
@@ -170,6 +181,17 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   ctx.fillStyle = f.status.fg
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   ctx.fillText(label, right - pillW / 2, y + 30)
+  // the issuer's own logo, when they added one, sits beside the status
+  if (logo) {
+    const s = 58, lx = right - pillW - 16 - s, ly = y - 4
+    ctx.save()
+    ctx.fillStyle = '#FFFFFF'; roundRect(ctx, lx, ly, s, s, 15); ctx.fill()
+    ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.stroke()
+    roundRect(ctx, lx + 2, ly + 2, s - 4, s - 4, 13); ctx.clip()
+    const k = Math.min((s - 8) / logo.width, (s - 8) / logo.height)
+    ctx.drawImage(logo, lx + (s - logo.width * k) / 2, ly + (s - logo.height * k) / 2, logo.width * k, logo.height * k)
+    ctx.restore()
+  }
   y = cardY + headH
 
   // hero

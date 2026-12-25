@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { nanLogoSvg } from './brand-logo'
-import { buildReceiptImage, receiptReference, TAGLINE } from './receipt-image'
+import { buildReceiptImage as drawReceiptImage, receiptReference, TAGLINE } from './receipt-image'
+import { withMyLogo } from './receipt-logo'
 import { saveFile, shareFile } from './files'
 
 /**
@@ -33,6 +34,8 @@ export interface ReceiptData {
   sender?: string         // explicit sender address (own wallet on send)
   txHash?: string
   id?: string
+  /** The issuer's logo (a small image as a data URL), shown beside the status. */
+  logoUrl?: string
   /** Replaces the default detail rows (for example a bank payout, which has no wallet addresses). */
   rows?: { label: string; value: string; mono?: boolean }[]
   /** A bank transfer drawn the same way as on screen: title, status line, progress steps. */
@@ -110,7 +113,10 @@ export function buildReceiptHtml(r: ReceiptData): string {
         ${nanLogoSvg('#1259F5', 44)}
         <div style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:#7B8499;margin-top:8px;text-transform:uppercase;">${TAGLINE}</div>
       </div>
-      <span style="font-size:12px;font-weight:600;color:${statusClr};background:${statusBg};border-radius:20px;padding:5px 13px;">${statusLabel}</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        ${/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(r.logoUrl ?? '') ? `<img src="${r.logoUrl}" alt="" style="width:40px;height:40px;object-fit:contain;border-radius:10px;border:1px solid #E6EAF2;background:#fff;"/>` : ''}
+        <span style="font-size:12px;font-weight:600;color:${statusClr};background:${statusBg};border-radius:20px;padding:5px 13px;">${statusLabel}</span>
+      </div>
     </div>
 
     <!-- ② Receipt label + amount -->
@@ -144,7 +150,8 @@ export function buildReceiptHtml(r: ReceiptData): string {
 
 // ── Receipt as a picture ─────────────────────────────────────────────────────
 // Drawn in the browser (see receipt-image.ts): no server, no popup. A PNG saves with one tap and shares to WhatsApp or any app as a real image.
-export { buildReceiptImage }
+/** The receipt picture. A payment the person sent carries their own logo when they have one. */
+export const buildReceiptImage = (data: ReceiptData) => drawReceiptImage(withMyLogo(data))
 
 export function fileName(data: ReceiptData): string {
   const ts = new Date(data.timestamp).toISOString().slice(0, 10)

@@ -15,6 +15,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { useAppStore, PaymentRequest } from '../../store/appStore'
 import { NanLogo } from '../NanLogo'
+import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPage, TearLine } from '../pay/PayParts'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
@@ -581,8 +582,6 @@ export function PaymentRequestPayPage({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeReq?.id])
 
-  // For invoice-based quick requests, use inv- id in success handler
-  const isQuickInvoice = isInvId
 
   // Share receipt helper
   const shareReceipt = (txHash: string) => {
@@ -665,59 +664,29 @@ export function PaymentRequestPayPage({
 
   // ── Main ─────────────────────────────────────────────────────────────────────
   return (
-    <div style={{ minHeight: '100dvh', background: BG, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', padding: '32px 16px 48px', fontFamily: F, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' }}>
+    <PayPage>
+    <div style={{ maxWidth: 460, margin: '0 auto', padding: '20px 16px 60px' }}>
 
       {/* Card */}
-      <div style={{ background: SURF, borderRadius: 24, border: `1px solid ${BDR}`, width: '100%', maxWidth: 460, boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
-
-        {/* Top header — NAN branding */}
-        <div style={{ background: BLUE, padding: '18px 24px', borderRadius: '24px 24px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <NanLogo height={22} />
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#fff', letterSpacing: '-0.01em' }}>
-              {isQuickInvoice ? 'Payment Request' : 'Payment Request'}
-            </span>
-          </div>
-          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.90)', fontFamily: MONO, letterSpacing: '0.04em' }}>Arc</span>
-        </div>
+      <PayDocument>
+        <PayIssuer
+          label="Payment request from"
+          name={req.creatorName || req.title || (req.creatorAddress ? `${req.creatorAddress.slice(0, 10)}…${req.creatorAddress.slice(-6)}` : 'Nαn User')}
+          handle={(req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle}
+          logoUrl={(req as PaymentRequest & { logoUrl?: string }).logoUrl}
+        />
+        <PayAmount
+          amount={fmt(req.amount)}
+          currency={req.currency}
+          chip={req.dueDate && isActive ? <PayChip tone="amber"><Clock size={13} /> Due {new Date(req.dueDate).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</PayChip> : undefined}
+        />
+        <TearLine />
 
         {/* Request info */}
-        <div style={{ padding: '24px 28px 0', overflow: 'hidden' }}>
-
-          {/* From */}
-          <div style={{ marginBottom: 20 }}>
-            <div style={{ fontSize: 11, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
-              Payment request from
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 600, color: '#111827', letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {req.creatorName || req.title || (req.creatorAddress ? `${req.creatorAddress.slice(0, 10)}…${req.creatorAddress.slice(-6)}` : 'Nαn User')}
-            </div>
-            {(req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle && (
-              <div style={{ fontSize: 13, color: 'var(--nan-blue)', fontWeight: 600, marginTop: 2 }}>@{(req as PaymentRequest & { creatorNanHandle?: string }).creatorNanHandle}</div>
-            )}
-            {req.recipientName && req.recipientName !== req.creatorName && (
-              <div style={{ fontSize: 13, color: '#6B7280', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{req.recipientName}</div>
-            )}
-          </div>
-
-          {/* Amount hero */}
-          <div style={{ background: BLUE_L, border: `1px solid ${BLUE_M}`, borderRadius: 14, padding: '20px 22px', marginBottom: 20, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ fontSize: 11, color: '#1259F5', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 600 }}>Amount due</div>
-              <div style={{ fontSize: 40, fontWeight: 600, color: '#111827', letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
-                {fmt(req.amount)}
-              </div>
-              <div style={{ fontSize: 15, color: BLUE, fontWeight: 600, marginTop: 4 }}>{req.currency}</div>
-            </div>
-            {req.dueDate && isActive && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, padding: '6px 10px' }}>
-                <Clock size={12} color='#F59E0B' />
-                <span style={{ fontSize: 11, color: '#F59E0B', fontWeight: 600 }}>
-                  Due {new Date(req.dueDate).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
-                </span>
-              </div>
-            )}
-          </div>
+        <div style={{ padding: '18px 28px 0', overflow: 'hidden' }}>
+          {req.recipientName && req.recipientName !== req.creatorName && (
+            <div style={{ fontSize: 13, color: '#6B7280', marginBottom: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>For {req.recipientName}</div>
+          )}
 
           {/* Detail rows */}
           {([
@@ -789,16 +758,13 @@ export function PaymentRequestPayPage({
           </div>
         )}
 
-      </div>
+      </PayDocument>
 
-      {/* Powered by NAN footer */}
-      <div style={{ marginTop: 24, display: 'flex', alignItems: 'center', gap: 7, opacity: 0.35 }}>
-        <NanLogo height={14} />
-        <span style={{ fontSize: 11, color: '#6B7280', fontFamily: F }}>Powered by Nαn · Circle · Arc</span>
-      </div>
+      <PayFooter />
 
       {/* Spinner animation */}
       <style>{`@keyframes nan-spin { to { transform: rotate(360deg); } }`}</style>
     </div>
+    </PayPage>
   )
 }

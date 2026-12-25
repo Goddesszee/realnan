@@ -1,0 +1,112 @@
+/**
+ * PayParts - the one look for every public pay page (invoice, payment request, split, Nαn link):
+ * a light page, the Nαn logo on top, and a document-style card with a soft Nαn watermark, the issuer's logo when they have one,
+ * a dashed tear line and "Borderless payment" at the bottom. No blue header block.
+ */
+import type { CSSProperties, ReactNode } from 'react'
+import { Lock } from 'lucide-react'
+import { NanMark } from '../NanMark'
+
+export const PAY = { blue: '#1259F5', ink: '#0B1220', muted: '#6B7280', line: '#E6EAF2', page: '#F3F5F9', tint: 'rgba(18,89,245,0.08)', tintStrong: 'rgba(18,89,245,0.16)' } as const
+const F = "'DM Sans', -apple-system, sans-serif"
+
+/** White bar with the logo. The language button floats at the top right, so the bar keeps that corner free. */
+export function PayTopBar() {
+  return (
+    <div style={{ background: '#fff', borderBottom: `1px solid ${PAY.line}`, padding: '12px 20px', paddingRight: 150, minHeight: 56, display: 'flex', alignItems: 'center', position: 'sticky', top: 0, zIndex: 10, fontFamily: F }}>
+      <div>
+        <NanMark height={26} />
+        <div style={{ fontSize: 8.5, fontWeight: 700, letterSpacing: '0.2em', color: PAY.muted, marginTop: 4, textTransform: 'uppercase' }}>Borderless payment</div>
+      </div>
+    </div>
+  )
+}
+
+/** The page behind the cards. */
+export function PayPage({ children, top = true }: { children: ReactNode; top?: boolean }) {
+  return (
+    <div style={{ minHeight: '100dvh', background: PAY.page, fontFamily: F, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' }}>
+      {top && <PayTopBar />}
+      {children}
+    </div>
+  )
+}
+
+/** The document card: white, soft shadow, with the Nαn watermark tilted behind everything. */
+export function PayDocument({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  return (
+    <div style={{ position: 'relative', background: '#fff', borderRadius: 24, boxShadow: '0 8px 40px rgba(18,40,90,0.10)', overflow: 'hidden', ...style }}>
+      <div aria-hidden style={{ position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%, -50%) rotate(-15deg)', opacity: 0.05, pointerEvents: 'none' }}>
+        <NanMark height={230} />
+      </div>
+      <div style={{ position: 'relative' }}>{children}</div>
+    </div>
+  )
+}
+
+/** Who is asking for the money: their logo (or an initial), a label and their name. */
+export function PayIssuer({ label, name, logoUrl: rawLogo, handle, initial }: { label: string; name: string; logoUrl?: string; handle?: string; initial?: string }) {
+  // Only a small picture saved as data is shown, never an address from somewhere else.
+  const logoUrl = rawLogo && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(rawLogo) ? rawLogo : undefined
+  const letter = (initial ?? name.trim()[0] ?? 'N').toUpperCase()
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '24px 24px 0' }}>
+      <div style={{ width: 56, height: 56, borderRadius: 16, flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: logoUrl ? '#fff' : PAY.tint, border: `1px solid ${logoUrl ? PAY.line : PAY.tintStrong}`, color: PAY.blue, fontSize: 22, fontWeight: 700 }}>
+        {logoUrl ? <img src={logoUrl} alt={`${name} logo`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : letter}
+      </div>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAY.muted, marginBottom: 3 }}>{label}</div>
+        <div style={{ fontSize: 18, fontWeight: 700, color: PAY.ink, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
+        {handle && <div style={{ fontSize: 13, fontWeight: 600, color: PAY.blue, marginTop: 1 }}>@{handle.replace(/^@/, '')}</div>}
+      </div>
+    </div>
+  )
+}
+
+/** The big number: label in Nαn blue, the amount in ink, the currency muted, and an optional chip (for example the due date). */
+export function PayAmount({ label = 'Amount due', amount, currency, chip, sub }: { label?: string; amount: string; currency: string; chip?: ReactNode; sub?: ReactNode }) {
+  return (
+    <div style={{ padding: '22px 24px 22px' }}>
+      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAY.blue, marginBottom: 8 }}>{label}</div>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 'clamp(38px, 12vw, 52px)', fontWeight: 800, color: PAY.ink, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{amount}</span>
+        <span style={{ fontSize: 17, fontWeight: 700, color: PAY.muted }}>{currency}</span>
+      </div>
+      {sub && <div style={{ marginTop: 8 }}>{sub}</div>}
+      {chip && <div style={{ marginTop: 14 }}>{chip}</div>}
+    </div>
+  )
+}
+
+/** A soft blue chip such as "Due Feb 23, 2027". */
+export function PayChip({ children, tone = 'blue' }: { children: ReactNode; tone?: 'blue' | 'amber' | 'green' | 'red' }) {
+  const t = { blue: [PAY.tint, PAY.blue], amber: ['rgba(245,158,11,0.12)', '#B45309'], green: ['rgba(16,185,129,0.12)', '#047857'], red: ['rgba(239,68,68,0.10)', '#B91C1C'] }[tone]
+  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, background: t[0], color: t[1], fontSize: 12.5, fontWeight: 700 }}>{children}</span>
+}
+
+/** A dashed tear line with a notch cut into each side, like a ticket. */
+export function TearLine() {
+  const notch: CSSProperties = { position: 'absolute', top: -13, width: 26, height: 26, borderRadius: '50%', background: PAY.page }
+  return (
+    <div aria-hidden style={{ position: 'relative', height: 0, margin: '0 0' }}>
+      <div style={{ position: 'absolute', left: 22, right: 22, top: 0, borderTop: `2px dashed ${PAY.line}` }} />
+      <div style={{ ...notch, left: -13 }} />
+      <div style={{ ...notch, right: -13 }} />
+    </div>
+  )
+}
+
+/** The line under every pay card. */
+export function PayFooter() {
+  return (
+    <div style={{ marginTop: 22, textAlign: 'center', fontFamily: F }}>
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 999, background: 'rgba(16,185,129,0.10)', color: '#047857', fontSize: 11.5, fontWeight: 700 }}>
+        <Lock size={12} aria-hidden /> Secure payment
+      </div>
+      <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: PAY.muted, fontSize: 11.5 }}>
+        <NanMark height={13} color={PAY.muted} />
+        <span>Borderless payment · Powered by Nαn</span>
+      </div>
+    </div>
+  )
+}

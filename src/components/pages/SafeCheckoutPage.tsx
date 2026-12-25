@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Copy, Share2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { NanLogo } from '../NanLogo'
+import { NanMark } from '../NanMark'
 import { InlineAuthPicker } from '../InlineAuthPicker'
 import { PayConfirm } from '../safe/PayConfirm'
 import { SellerBadge } from '../safe/SellerBadge'
@@ -59,8 +59,8 @@ export function SafeCheckoutPage({ safe, order }: { safe?: string; order?: strin
   return (
     <div style={{ minHeight: '100%', height: '100%', overflowY: 'auto', background: bg, fontFamily: F, WebkitOverflowScrolling: 'touch' }}>
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '20px 16px 40px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-          <NanLogo height={26} />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 12, marginBottom: 18, paddingRight: 140 }}>
+          <NanMark height={24} />
           <span style={{ fontSize: 12.5, color: C.t3 }}>Secure checkout</span>
         </div>
 

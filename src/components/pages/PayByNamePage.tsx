@@ -15,7 +15,7 @@ import React, { useState, useEffect } from 'react'
 import {
   Wallet, ArrowUpRight, AlertCircle,
   CheckCircle2, ExternalLink, Copy, Check, Loader2,
-  Smartphone, AtSign, Share2, ChevronDown, ChevronUp, Globe, CreditCard,
+  Smartphone, Share2, ChevronDown, ChevronUp, Globe, CreditCard,
 } from 'lucide-react'
 import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
@@ -27,7 +27,7 @@ import { erc20Abi, isAddress } from 'viem'
 import { ConnectKitButton } from 'connectkit'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
-import { NanLogo } from '../NanLogo'
+import { PayDocument, PayFooter, PayIssuer, PayPage, TearLine } from '../pay/PayParts'
 import { createPublicClient, http } from 'viem'
 import { usePublicPage } from '../../hooks/usePublicPage'
 
@@ -35,7 +35,6 @@ import { usePublicPage } from '../../hooks/usePublicPage'
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const BLUE  = '#1259F5'
-const BG    = '#F3F5F9'
 const SURF  = '#FFFFFF'
 const SURF2 = '#F9FAFB'
 const BDR   = '#E5E7EB'
@@ -92,27 +91,7 @@ function fmt(n: number) {
 }
 
 // Deterministic colour from a string (for avatar background)
-function strColor(s: string) {
-  let h = 0
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
-  const hue = h % 360
-  return `hsl(${hue},60%,45%)`
-}
-
 // ── Identicon avatar ───────────────────────────────────────────────────────────
-function Avatar({ handle, size = 56 }: { handle: string; size?: number }) {
-  const bg = strColor(handle)
-  const initials = handle.slice(0, 2).toUpperCase()
-  return (
-    <div style={{ width: size, height: size, borderRadius: '50%', background: bg,
-      display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-      boxShadow: '0 2px 8px rgba(0,0,0,0.15)', fontSize: size * 0.36,
-      fontWeight: 600, color: '#fff', fontFamily: F, userSelect: 'none' }}>
-      {initials}
-    </div>
-  )
-}
-
 // ── Share receipt helper ───────────────────────────────────────────────────────
 // Proof of payment: the server reads the transaction from Arc and reports what it really delivered to this wallet.
 interface PaymentProof { verified: boolean; reason?: string; amount: number; from?: string; at?: string }
@@ -812,22 +791,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
 
   // ── Main pay page ──────────────────────────────────────────────────────────
   return (
-    <Shell>
-      {/* Recipient header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20,
-        paddingBottom: 18, borderBottom: `1px solid ${BDR}` }}>
-        <Avatar handle={cleanHandle} size={54} />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 22, fontWeight: 600, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
-            @{cleanHandle}
-          </div>
-          <div style={{ fontSize: 12, color: TEXT3, marginTop: 3, display: 'flex', alignItems: 'center', gap: 5 }}>
-            <AtSign size={11} />
-            Nαn Pay · USDC on Arc
-          </div>
-        </div>
-      </div>
-
+    <Shell head={<><PayIssuer label="Pay to" name={`@${cleanHandle}`} initial={cleanHandle[0]} /><div style={{ height: 22 }} /><TearLine /></>}>
       {/* Amount */}
       <AmountPicker value={amount} onChange={setAmount} fixed={fixedAmount} />
 
@@ -925,33 +889,18 @@ export function PayByNamePage({ handle }: { handle: string }) {
 }
 
 // ── Shared shell ───────────────────────────────────────────────────────────────
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, head }: { children: React.ReactNode; head?: React.ReactNode }) {
   return (
-    <div style={{ minHeight: '100dvh', background: BG, display: 'flex', flexDirection: 'column',
-      alignItems: 'center', justifyContent: 'flex-start', padding: '28px 16px 56px',
-      fontFamily: F, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' }}>
-      {/* Card */}
-      <div style={{ background: SURF, borderRadius: 24, border: `1px solid ${BDR}`,
-        width: '100%', maxWidth: 460, boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
-        {/* Header bar */}
-        <div style={{ background: BLUE, padding: '16px 22px', borderRadius: '24px 24px 0 0',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <NanLogo height={20} showText={true} />
-          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.75)', fontFamily: MONO, letterSpacing: '0.04em',
-            background: 'rgba(255,255,255,0.15)', padding: '3px 8px', borderRadius: 999 }}>
-            Arc · USDC
-          </span>
-        </div>
-        {/* Body */}
-        <div style={{ padding: '22px 24px 28px' }}>
-          {children}
-        </div>
+    <PayPage>
+      <div style={{ maxWidth: 460, margin: '0 auto', padding: '20px 16px 60px' }}>
+        <PayDocument>
+          {head}
+          <div style={{ padding: head ? '18px 24px 28px' : '24px 24px 28px' }}>
+            {children}
+          </div>
+        </PayDocument>
+        <PayFooter />
       </div>
-      {/* Footer */}
-      <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 7, opacity: 0.5 }}>
-        <NanLogo height={13} />
-        <span style={{ fontSize: 11, color: TEXT2 }}>Powered by Nαn · Circle · Arc</span>
-      </div>
-    </div>
+    </PayPage>
   )
 }

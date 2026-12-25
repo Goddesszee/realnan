@@ -11,6 +11,7 @@ import { randomBytes } from 'crypto'
 import { getRedis } from './_redis.js'
 import { invoiceClaimEmail, invoiceReceiptEmail } from './_emails.js'
 import { clientIpOf, getCaller, limit, sameSiteOnly, walletFor } from './_caller.js'
+import { ownerLogo } from './_logo.js'
 
 // ── Invoice-claim helpers (merged from api/invoice-claim.ts) ──────────────────
 const ARC_CHAIN_ID  = 5042
@@ -337,8 +338,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const inv = await kv.get<Record<string, unknown>>(`inv:${id}`)
       if (!inv) return res.status(404).json({ success: false, error: 'Invoice not found' })
       const { _owner: _o, _ownerEmail: _e, customerEmail: _c, ...publicInvoice } = inv
+      const logoUrl = await ownerLogo(kv, _e, _o)
       void _o; void _e; void _c
-      return res.json({ success: true, invoice: publicInvoice })
+      // The logo shown is always the owner's saved one, never a value that came in with the invoice.
+      return res.json({ success: true, invoice: { ...publicInvoice, logoUrl: logoUrl || undefined } })
     }
 
     // POST — create or update an invoice. Only the wallet that made it can change it.
@@ -355,7 +358,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (existing && existing._owner !== wallet) return res.status(403).json({ success: false, error: 'This invoice belongs to another account.' })
       }
       // The owner and the owner's email come from the sign-in, never from what the page sends.
-      const toStore = { ...body, id: invId, _owner: wallet, _ownerEmail: caller?.email || undefined, _savedAt: new Date().toISOString() }
+      const toStore = { ...body, logoUrl: undefined, id: invId, _owner: wallet, _ownerEmail: caller?.email || undefined, _savedAt: new Date().toISOString() }
       if (kv) {
         await kv.set(`inv:${invId}`, toStore, { ex: 60 * 60 * 24 * 180 }) // 180 days TTL
       }
