@@ -635,12 +635,13 @@ export function ExportsPage() {
           </button>
           <button
             onClick={() => { void shareExport() }}
+            disabled={!canStatement}
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
               padding: '11px 12px', borderRadius: 10,
               background: C.surf2, border: `1px solid ${C.bdr}`,
               color: C.t2, fontSize: 13, fontWeight: 600,
-              cursor: 'pointer', fontFamily: F,
+              cursor: canStatement ? 'pointer' : 'not-allowed', opacity: canStatement ? 1 : 0.5, fontFamily: F,
             }}
           >
             <Download size={14} />

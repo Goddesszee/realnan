@@ -1,10 +1,12 @@
 /**
  * A small "your file is ready" sheet. Some phone browsers (in-app browsers and some Android
  * ones) ignore a download that is started from code, but always honour a real tap on a link.
- * So on Android the person taps Download, Open or Share here, and it works every time.
+ * So on phones the person taps Share, Download or Open here. If the browser still refuses (in-app browsers inside messengers,
+ * installed web apps), "Get a link" makes a private https link that lasts 15 minutes and opens in the phone's own browser.
  */
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { canMakeLink, makeFileLink } from './file-link'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
@@ -14,12 +16,25 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
   const file = new File([blob], filename, { type: blob.type })
   const canShare = typeof navigator.share === 'function' && !!navigator.canShare?.({ files: [file] })
   const [shareError, setShareError] = useState(false)
+  const [link, setLink] = useState<{ open: string; download: string } | null>(null)
+  const [linkBusy, setLinkBusy] = useState(false)
+  const [linkError, setLinkError] = useState('')
+  const [copied, setCopied] = useState(false)
 
   const close = () => { setTimeout(() => URL.revokeObjectURL(url), 60_000); onClose() }
   const share = async () => {
     try { await navigator.share({ files: [file], title }) } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) setShareError(true)
     }
+  }
+  const getLink = async () => {
+    setLinkBusy(true); setLinkError('')
+    try { setLink(await makeFileLink(blob, filename)) } catch (e) { setLinkError(e instanceof Error ? e.message : 'Could not make a link.') }
+    setLinkBusy(false)
+  }
+  const copyLink = async () => {
+    if (!link) return
+    try { await navigator.clipboard.writeText(link.open); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { setLinkError('Could not copy. Press and hold the link to copy it.') }
   }
   const btn = (primary: boolean): React.CSSProperties => ({
     flex: 1, minHeight: 50, borderRadius: 25, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none',
@@ -43,9 +58,29 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
           <a href={url} target="_blank" rel="noopener noreferrer" style={btn(false)}>Open</a>
         </div>
         {shareError && <div style={{ fontSize: 13, color: '#EF4444', marginTop: 10 }}>Sharing did not work here. Use Download or Open.</div>}
-        <div style={{ fontSize: 12, color: 'var(--nan-text3, #9CA3AF)', marginTop: 12, lineHeight: 1.5 }}>
-          If Download does nothing, tap Open and save from your browser menu.
-        </div>
+        {!link && (
+          <div style={{ fontSize: 12, color: 'var(--nan-text3, #9CA3AF)', marginTop: 12, lineHeight: 1.5 }}>
+            If Download or Open does nothing here, tap Get a link and open it in your phone's browser.
+          </div>
+        )}
+        {canMakeLink(blob) && !link && (
+          <button onClick={() => { void getLink() }} disabled={linkBusy} style={{ ...btn(false), width: '100%', flex: 'none', marginTop: 10, opacity: linkBusy ? 0.6 : 1 }}>
+            {linkBusy ? 'Making your link…' : 'Get a link'}
+          </button>
+        )}
+        {link && (
+          <div style={{ marginTop: 12, padding: 12, borderRadius: 14, background: 'var(--nan-surface2, #F3F5F9)' }}>
+            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Your link is ready</div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <a href={link.open} target="_blank" rel="noopener noreferrer" style={btn(true)}>Open link</a>
+              <button onClick={() => { void copyLink() }} style={btn(false)}>{copied ? 'Copied' : 'Copy link'}</button>
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--nan-text3, #9CA3AF)', marginTop: 10, lineHeight: 1.5 }}>
+              Anyone with this link can open the file for 15 minutes, so only send it to people you trust.
+            </div>
+          </div>
+        )}
+        {linkError && <div style={{ fontSize: 13, color: '#EF4444', marginTop: 10 }}>{linkError}</div>}
       </div>
     </div>
   )

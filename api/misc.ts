@@ -24,6 +24,7 @@ import { handleProximCustomer } from './_proxim-customer.js'
 import { handleAuth } from './_auth.js'
 import { codeEmail } from './_emails.js'
 import { handleOnrampFee } from './_onramp-fee.js'
+import { handleFileLink } from './_file-link.js'
 import { clientIpOf, getCaller, limit, owns, sameSiteOnly } from './_caller.js'
 
 /** The browsers' own push services. A subscription pointing anywhere else would make the server send requests to a host the caller picked. */
@@ -44,6 +45,8 @@ const fallbackOtpStore = new Map<string, { code: string; expires: number }>()
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Sign-in sets cookies, so it answers before the open CORS headers below and never allows another website in.
   if (req.query?.route === 'auth') return handleAuth(req, res)
+  // A saved file's link is opened by a plain tap, often in another browser, so it answers before the same-site check below (it has its own checks).
+  if (req.query?.route === 'file') return handleFileLink(req, res)
   // Proxim webhooks are signed over the raw bytes, so this must run before anything touches req.body.
   if (req.query?.route === 'proxim-webhook' || (req.url ?? '').includes('/api/proxim/webhook')) return handleProximWebhook(req, res)
 

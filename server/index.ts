@@ -19,6 +19,7 @@ import { handleProximCustomer } from '../api/_proxim-customer.js'
 import { bridgeFeeConfig, swapFeeConfig } from '../api/_fee-config.js'
 import { handleOnrampFee, onrampFeeBlock, feeDueBody } from '../api/_onramp-fee.js'
 import { handleAuth } from '../api/_auth.js'
+import { handleFileLink } from '../api/_file-link.js'
 import { getRedis } from '../api/_redis.js'
 import { getCaller, owns } from '../api/_caller.js'
 import { supportAi } from '../api/_support-ai.js'
@@ -85,6 +86,7 @@ const asVercel = (fn: (req: VercelRequest, res: VercelResponse) => unknown) => (
 }
 // Sign-in (Google, passkey, session cookie). Same handler as the Vercel route /api/auth.
 app.all('/api/auth', asVercel(handleAuth))
+app.all('/api/file', asVercel(handleFileLink))
 app.all('/api/naira-ramp', asVercel(handleProximOfframp))
 app.all('/api/proxim-onramp', asVercel(handleProximOnramp))
 app.all('/api/proxim-customer', asVercel(handleProximCustomer))

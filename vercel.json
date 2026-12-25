@@ -69,6 +69,7 @@
   ],
   "rewrites": [
     { "source": "/api/auth",                                     "destination": "/api/misc?route=auth" },
+    { "source": "/api/file",                                     "destination": "/api/misc?route=file" },
     { "source": "/api/otp",                                      "destination": "/api/misc?route=otp" },
     { "source": "/api/chat",                                     "destination": "/api/chat" },
     { "source": "/api/misc",                                     "destination": "/api/misc" },
