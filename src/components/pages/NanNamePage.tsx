@@ -11,7 +11,7 @@
 import { isGenericInternalRpcError } from '../CirclePasskeyLogin'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  AtSign, CheckCircle2, AlertCircle, ArrowLeft,
+  AtSign, CheckCircle2, AlertCircle, 
   Search, Loader2, ExternalLink, Copy, Check, Star,
 } from 'lucide-react'
 import { useAccount, useWriteContract, useWaitForTransactionReceipt } from 'wagmi'
@@ -28,7 +28,7 @@ import { walletOpts, cachedBusinessWallet } from '../../lib/business-wallet'
 import { Sheet } from '../cards/Sheet'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
-import { HideInFrame } from '../ui/HideInFrame'
+import { NanMark } from '../NanMark'
 
 const NAME_REGISTRY = ((import.meta.env.VITE_NAME_REGISTRY as string | undefined) ?? '').trim()
   || '0x7b839c3bE9394b2a6baC286776f37042609f83b2'
@@ -158,9 +158,24 @@ const DUR_OPTS: { val: Dur; label: string; price: string; sub: string }[] = [
 ]
 
 // ── Main component ────────────────────────────────────────────────────────────
+/** The name shown as a Nαn card: flat brand blue, the logo, and the @name in large type. */
+function NameCard({ handle, placeholder, label, badge, children }: { handle: string; placeholder?: string; label: string; badge?: string; children?: React.ReactNode }) {
+  return (
+    <div style={{ background: '#1259F5', color: '#fff', borderRadius: 22, padding: '18px 20px', fontFamily: F }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <NanMark height={22} color="#fff" />
+        {badge && <span style={{ fontSize: 12, fontWeight: 600, background: 'rgba(255,255,255,0.18)', borderRadius: 999, padding: '4px 12px' }}>{badge}</span>}
+      </div>
+      <div style={{ marginTop: 28, fontSize: 12.5, color: 'rgba(255,255,255,0.8)' }}>{label}</div>
+      <div style={{ marginTop: 2, fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, overflowWrap: 'anywhere', opacity: handle ? 1 : 0.55 }}>@{handle || placeholder}</div>
+      {children}
+    </div>
+  )
+}
+
 export function NanNamePage() {
   const C = useNanTheme()
-  const { setActiveView, auth, setNanHandle: setStoreHandle } = useAppStore()
+  const { auth, setNanHandle: setStoreHandle } = useAppStore()
   const { address: wagmiAddress } = useAccount()
   // In the business workspace the name belongs to the business wallet, never to the person's own wallet.
   const { business, wallet: bizWallet, bw } = useBusinessMode()
@@ -557,18 +572,7 @@ export function NanNamePage() {
       )}
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-        <HideInFrame>
-        <button onClick={() => setActiveView('home')}
-          style={{ width: 36, height: 36, borderRadius: 10, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
-          <ArrowLeft size={16} color={C.t2} />
-        </button>
-        </HideInFrame>
-        <div>
-          <div className="nan-page-title" style={{ fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>{business ? 'Business Nαn Name' : 'Nαn Name'}</div>
-          <div style={{ fontSize: 12, color: C.t3 }}>{business ? 'Your business\'s own @name, separate from your personal one' : 'Your onchain identity handle'}</div>
-        </div>
-      </div>
+      {business && <div style={{ fontSize: 13.5, color: C.t2, margin: '0 0 14px' }}>Your business's own @name, separate from your personal one.</div>}
 
       {/* No registry banner */}
       {!registrySet && (
@@ -628,52 +632,32 @@ export function NanNamePage() {
       {/* ── Registered / Success view ── */}
       {(step === 'registered' || step === 'success') && myHandle && (
         <div style={{ marginBottom: 20 }}>
-          {/* Handle hero card */}
-          <div style={{
-            background: 'linear-gradient(135deg, rgba(18,89,245,0.12) 0%, rgba(18,89,245,0.05) 100%)',
-            border: '1.5px solid rgba(18,89,245,0.28)',
-            borderRadius: 22, padding: '28px 22px', marginBottom: 16,
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{ width: 56, height: 56, borderRadius: 18, background: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 20px rgba(18,89,245,0.35)' }}>
-                <AtSign size={24} color="#fff" />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 11, color: C.t3, fontWeight: 600, marginBottom: 2, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{business ? 'Your business Nαn Name' : 'Your Nαn Name'}</div>
-                <div style={{ fontSize: 26, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', lineHeight: 1, fontFamily: MONO }}>
-                  @{myHandle}
-                </div>
-              </div>
-              <span style={{ fontSize: 11, fontWeight: 600, color: '#10B981', background: 'rgba(16,185,129,0.10)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 20, padding: '4px 12px', flexShrink: 0 }}>
-                Active
-              </span>
-            </div>
-
+          <NameCard handle={myHandle} label={business ? 'Business name' : 'Your name'} badge="Active">
             {address && (
-              <div style={{ marginTop: 16, background: 'rgba(0,0,0,0.18)', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 12, color: C.t3, fontFamily: MONO, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {address.slice(0, 14)}…{address.slice(-8)}
+              <div style={{ marginTop: 14, background: 'rgba(255,255,255,0.16)', borderRadius: 12, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.9)', fontFamily: MONO, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {address.slice(0, 12)}…{address.slice(-8)}
                 </span>
-                <button onClick={() => copyAddress(address)}
+                <button onClick={() => copyAddress(address)} aria-label="Copy address"
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, display: 'flex', flexShrink: 0 }}>
-                  {copied ? <Check size={14} color="#10B981" /> : <Copy size={14} color={C.t3} />}
+                  {copied ? <Check size={15} color="#fff" /> : <Copy size={15} color="#fff" />}
                 </button>
-                <a href={buildAddressExplorerUrl(ARC_CHAIN_ID, address)} target="_blank" rel="noopener noreferrer"
-                  style={{ display: 'flex', alignItems: 'center', color: C.t3, flexShrink: 0 }}>
-                  <ExternalLink size={14} />
+                <a href={buildAddressExplorerUrl(ARC_CHAIN_ID, address)} target="_blank" rel="noopener noreferrer" aria-label="View on explorer"
+                  style={{ display: 'flex', alignItems: 'center', color: '#fff', flexShrink: 0 }}>
+                  <ExternalLink size={15} />
                 </a>
               </div>
             )}
-          </div>
+          </NameCard>
 
           {/* Owned names list if >1 */}
           {myNames.length > 1 && (
-            <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px', marginBottom: 16 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 10 }}>All your names</div>
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>All your names</div>
               {myNames.map(n => (
                 <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <AtSign size={13} color={C.blue} />
-                  <span style={{ fontSize: 14, fontWeight: 600, color: C.text, fontFamily: MONO }}>{n}</span>
+                  <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{n}</span>
                   {n === myHandle && <Star size={12} color="#F59E0B" fill="#F59E0B" />}
                 </div>
               ))}
@@ -682,66 +666,53 @@ export function NanNamePage() {
 
           {/* Register another */}
           <button onClick={() => setStep('lookup')}
-            style={{ width: '100%', height: 44, borderRadius: 12, background: C.surf, border: `1px solid ${C.bdr}`, color: C.t2, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
-            + Register another name
+            style={{ width: '100%', height: 48, borderRadius: 14, background: 'none', border: `1px solid ${C.bdr}`, color: C.text, fontSize: 14.5, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+            Register another name
           </button>
         </div>
       )}
 
       {/* ── Register form ── */}
       {(step === 'lookup' || step === 'approving' || step === 'committing' || step === 'waitingBlocks' || step === 'registering') && (
-        <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '20px', marginBottom: 20 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 2 }}>Register a handle</div>
-          <div style={{ fontSize: 12, color: C.t3, marginBottom: 16 }}>{business ? 'Claim a unique @handle for your business wallet.' : 'Claim a unique @handle linked to your wallet.'}</div>
+        <div style={{ marginBottom: 24 }}>
+          <NameCard handle={newHandle} placeholder="yourname" label={business ? 'Business name' : 'Your name'} badge={DUR_OPTS.find(d => d.val === duration)?.price} />
 
-          {/* Handle input */}
-          <div style={{ position: 'relative', marginBottom: 10 }}>
-            <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 16, fontWeight: 600, color: 'var(--nan-blue)', pointerEvents: 'none', zIndex: 1 }}>@</span>
+          <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '20px 0 8px' }}>Choose your name</div>
+          <div style={{ position: 'relative' }}>
+            <span style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 16, fontWeight: 600, color: 'var(--nan-blue)', pointerEvents: 'none' }}>@</span>
             <input
-              autoFocus
               value={newHandle}
               onChange={e => { setNewHandle(sanitize(e.target.value)); setHandleError('') }}
               onKeyDown={e => { if (e.key === 'Enter') handleSubmit() }}
-              placeholder="yourname"
-              maxLength={32}
-              disabled={isBusy}
+              placeholder="yourname" aria-label="Your name" maxLength={32} disabled={isBusy}
+              autoCapitalize="none" autoCorrect="off" spellCheck={false}
               style={{
-                width: '100%', height: 52, paddingLeft: 30, paddingRight: 16,
-                background: C.surf2, border: `1.5px solid ${handleError ? '#EF4444' : newHandle ? 'var(--nan-blue)' : C.bdr}`,
-                borderRadius: 12, color: C.text, fontSize: 16, fontWeight: 600, fontFamily: MONO,
-                outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s',
-                opacity: isBusy ? 0.6 : 1,
+                width: '100%', height: 52, paddingLeft: 34, paddingRight: 16, background: C.surf,
+                border: `1px solid ${handleError ? '#EF4444' : newHandle ? 'var(--nan-blue)' : C.bdr}`,
+                borderRadius: 14, color: C.text, fontSize: 16, fontWeight: 500, fontFamily: F,
+                outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.15s', opacity: isBusy ? 0.6 : 1,
               }}
             />
           </div>
-          {handleError && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 8 }}>{handleError}</div>}
-          <div style={{ fontSize: 11, color: C.t3, marginBottom: 16, lineHeight: 1.5 }}>
-            2–32 chars · lowercase letters, numbers, hyphens only · case-insensitive
+          <div style={{ fontSize: 12.5, color: handleError ? '#EF4444' : C.t3, margin: '8px 2px 0' }}>{handleError || '2 to 32 letters, numbers or hyphens.'}</div>
+
+          <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '20px 0 8px' }}>How long</div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {DUR_OPTS.map(d => (
+              <button key={d.val} onClick={() => !isBusy && setDuration(d.val)} aria-pressed={duration === d.val}
+                style={{
+                  flex: 1, borderRadius: 14, padding: '12px 6px', cursor: isBusy ? 'not-allowed' : 'pointer', fontFamily: F,
+                  background: duration === d.val ? 'rgba(18,89,245,0.08)' : C.surf,
+                  border: `1px solid ${duration === d.val ? 'var(--nan-blue)' : C.bdr}`, transition: 'all 0.15s',
+                }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: duration === d.val ? 'var(--nan-blue)' : C.text }}>{d.label}</div>
+                <div style={{ fontSize: 13, color: duration === d.val ? 'var(--nan-blue)' : C.t2, marginTop: 2 }}>{d.price}</div>
+              </button>
+            ))}
           </div>
 
-          {/* Duration picker */}
-          <div style={{ marginBottom: 18 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 10 }}>Registration period</div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {DUR_OPTS.map(d => (
-                <button key={d.val} onClick={() => !isBusy && setDuration(d.val)}
-                  style={{
-                    flex: 1, borderRadius: 12, padding: '10px 8px', cursor: isBusy ? 'not-allowed' : 'pointer',
-                    background: duration === d.val ? 'rgba(18,89,245,0.10)' : C.surf2,
-                    border: `1.5px solid ${duration === d.val ? 'var(--nan-blue)' : C.bdr}`,
-                    transition: 'all 0.15s',
-                  }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: duration === d.val ? 'var(--nan-blue)' : C.text }}>{d.label}</div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: duration === d.val ? 'var(--nan-blue)' : C.t2, marginTop: 2 }}>{d.price}</div>
-                  <div style={{ fontSize: 10, color: C.t3, marginTop: 1 }}>{d.sub}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Progress indicator */}
           {stepLabel && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(18,89,245,0.06)', border: '1px solid rgba(18,89,245,0.12)', borderRadius: 10, padding: '10px 14px', marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(18,89,245,0.06)', borderRadius: 12, padding: '10px 14px', marginTop: 16 }}>
               <Loader2 size={14} color="var(--nan-blue)" style={{ animation: 'nan-spin 0.8s linear infinite', flexShrink: 0 }} />
               <span style={{ fontSize: 13, color: 'var(--nan-blue)', fontWeight: 600 }}>{stepLabel}</span>
             </div>
@@ -749,28 +720,22 @@ export function NanNamePage() {
 
           <button onClick={handleSubmit} disabled={isBusy || !newHandle.trim()}
             style={{
-              width: '100%', height: 50, borderRadius: 13,
-              background: (isBusy || !newHandle.trim()) ? C.surf2 : 'var(--nan-blue)',
-              border: 'none',
-              color: (isBusy || !newHandle.trim()) ? C.t3 : '#fff',
-              fontSize: 15, fontWeight: 600,
+              width: '100%', height: 52, borderRadius: 14, marginTop: 20, border: 'none', fontFamily: F, fontSize: 15, fontWeight: 600,
+              background: 'var(--nan-blue)', color: '#fff', opacity: (isBusy || !newHandle.trim()) ? 0.5 : 1,
               cursor: (isBusy || !newHandle.trim()) ? 'not-allowed' : 'pointer',
-              fontFamily: F,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              boxShadow: (!isBusy && newHandle.trim()) ? '0 4px 18px rgba(18,89,245,0.30)' : 'none',
-              transition: 'all 0.15s',
             }}>
             {isBusy
               ? <><Loader2 size={16} style={{ animation: 'nan-spin 0.8s linear infinite' }} /> {stepLabel ?? 'Working…'}</>
-              : <>Register @handle · {DUR_OPTS.find(d => d.val === duration)?.price}</>}
+              : <>Claim @{newHandle || 'name'} · {DUR_OPTS.find(d => d.val === duration)?.price}</>}
           </button>
         </div>
       )}
 
       {/* ── Search / availability checker ── */}
       {(step === 'lookup' || step === 'registered') && registrySet && (
-        <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 18, padding: '20px', marginBottom: 20 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: C.text, marginBottom: 10 }}>Check availability</div>
+        <div style={{ borderTop: `1px solid ${C.bdr}`, paddingTop: 18, marginBottom: 8 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, marginBottom: 8 }}>Check if a name is free</div>
           <div style={{ display: 'flex', gap: 8 }}>
             <div style={{ flex: 1, position: 'relative' }}>
               <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 14, fontWeight: 600, color: C.t3, pointerEvents: 'none' }}>@</span>
@@ -778,18 +743,18 @@ export function NanNamePage() {
                 value={searchInput}
                 onChange={e => { setSearchInput(sanitize(e.target.value)); setSearchResult(null) }}
                 onKeyDown={e => { if (e.key === 'Enter') { void doSearch() } }}
-                placeholder="search"
-                maxLength={32}
+                placeholder="name" aria-label="Name to check"
+                maxLength={32} autoCapitalize="none" autoCorrect="off" spellCheck={false}
                 style={{
-                  width: '100%', height: 44, paddingLeft: 28, paddingRight: 12,
-                  background: C.surf2, border: `1.5px solid ${C.bdr}`,
-                  borderRadius: 12, color: C.text, fontSize: 14, fontFamily: MONO, fontWeight: 600,
+                  width: '100%', height: 48, paddingLeft: 30, paddingRight: 12,
+                  background: C.surf, border: `1px solid ${C.bdr}`,
+                  borderRadius: 14, color: C.text, fontSize: 15, fontFamily: F, fontWeight: 500,
                   outline: 'none', boxSizing: 'border-box',
                 }}
               />
             </div>
             <button onClick={() => { void doSearch() }} disabled={searching}
-              style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--nan-blue)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              style={{ width: 48, height: 48, borderRadius: 14, background: 'var(--nan-blue)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               {searching ? <Loader2 size={16} color="#fff" style={{ animation: 'nan-spin 0.8s linear infinite' }} /> : <Search size={16} color="#fff" />}
             </button>
           </div>
@@ -820,14 +785,6 @@ export function NanNamePage() {
           )}
         </div>
       )}
-
-      {/* Info footer */}
-      <div style={{ background: C.surf2, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: '14px 16px' }}>
-        <div style={{ fontSize: 12, fontWeight: 600, color: C.t2, marginBottom: 6 }}>About Nαn Names</div>
-        <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.6 }}>
-          Your @handle points to your wallet, so anyone can send you USDC. Costs 2 USDC a year.
-        </div>
-      </div>
 
       <style>{`
         @keyframes nan-spin {
