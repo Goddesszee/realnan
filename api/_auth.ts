@@ -22,6 +22,7 @@ import {
   sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, verifyGoogleIdToken, type UserRec,
 } from './_auth-core.js'
 import * as realDeviceKeys from './_device-key.js'
+import { codeEmail } from './_emails.js'
 
 const PURPOSES = new Set(['google', 'passkey', 'wallet', 'link'])
 
@@ -32,17 +33,17 @@ function fail(res: VercelResponse, status: number, error: string, code?: string)
 const googleClientId = () => (process.env.GOOGLE_CLIENT_ID ?? process.env.VITE_GOOGLE_CLIENT_ID ?? '').trim().replace(/^["']|["']$/g, '')
 
 async function sendCode(to: string, code: string): Promise<boolean> {
-  const html = `<div style="font-family:Inter,sans-serif;max-width:400px;margin:0 auto"><h2 style="font-size:22px;font-weight:700;color:#0D0D0D">Your Nαn code</h2><div style="font-size:40px;font-weight:800;letter-spacing:8px;color:#0D0D0D;margin:22px 0">${code}</div><p style="color:#5C5C6B;font-size:14px">Valid for 10 minutes. Nαn will never ask you to share it.</p></div>`
+  const { subject, html, text } = codeEmail({ email: to, code })
   if (process.env.SMTP_HOST) {
     const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: parseInt(process.env.SMTP_PORT ?? '465'), secure: true, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } })
-    await t.sendMail({ from: process.env.SMTP_USER, to, subject: 'Your Nαn code', html })
+    await t.sendMail({ from: process.env.SMTP_USER, to, subject, html, text })
     return true
   }
   if (process.env.RESEND_API_KEY && process.env.RESEND_FROM) {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: process.env.RESEND_FROM, to, subject: 'Your Nαn code', html }),
+      body: JSON.stringify({ from: process.env.RESEND_FROM, to, subject, html, text }),
     })
     return r.ok
   }

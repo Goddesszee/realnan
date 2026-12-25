@@ -4,19 +4,29 @@
  * Returning users get a clean sign-in notification.
  */
 
-const NAN_BLUE  = '#0066FF'
-const BG        = '#0A0C10'
-const CARD_BG   = '#13151A'
-const TEXT      = '#F2F3F5'
-const TEXT2     = '#8A8F9E'
-const BORDER    = 'rgba(255,255,255,0.08)'
+import { CONTACT_EMAIL } from '../src/lib/contact.js'
 
-/** NAN logo as inline SVG (blue circle + white "N") */
-const logoSvg = `<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="24" cy="24" r="24" fill="${NAN_BLUE}"/>
-  <text x="24" y="31" text-anchor="middle" font-family="'Inter',Arial,sans-serif"
-    font-size="22" font-weight="800" fill="white" letter-spacing="-1">N</text>
-</svg>`
+const NAN_BLUE  = '#1259F5'
+const BG        = '#FFFFFF'
+const TEXT      = '#1A1A2E'
+const TEXT2     = '#5B6475'
+const BORDER    = '#E6EAF1'
+
+/** The Nαn wordmark as a small image (the file is in /public). Email apps do not show SVG, so it is a PNG. */
+const LOGO_URL = 'https://nanarc.xyz/email-logo.png'
+
+const escHtml = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+
+/** A first name for "Hi, Ada": the name when it is known, else the start of the email when that is plainly a name, else nothing. */
+export function firstNameFor(name: string | undefined, email?: string): string {
+  const clean = (v: string) => v.trim().split(/\s+/)[0]
+  if (name && clean(name)) return clean(name).slice(0, 30)
+  const local = (email ?? '').split('@')[0]
+  return /^[A-Za-z]{2,20}$/.test(local) ? local.charAt(0).toUpperCase() + local.slice(1).toLowerCase() : ''
+}
+
+/** "Hi Ada," or "Hi there," */
+const greeting = (name: string) => `Hi ${name ? escHtml(name) : 'there'},`
 
 function wrapper(content: string): string {
   return `<!DOCTYPE html>
@@ -24,30 +34,22 @@ function wrapper(content: string): string {
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <title>Nαn</title>
 </head>
-<body style="margin:0;padding:0;background:${BG};font-family:'Inter',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:${BG};padding:40px 16px;">
-    <tr><td align="center">
-      <table width="100%" style="max-width:560px;background:${CARD_BG};border-radius:20px;border:1px solid ${BORDER};overflow:hidden;">
-        <!-- Header -->
-        <tr><td style="padding:32px 40px 24px;border-bottom:1px solid ${BORDER};text-align:center;">
-          ${logoSvg}
-          <p style="margin:12px 0 0;font-size:22px;font-weight:800;color:${TEXT};letter-spacing:-0.03em;">Nαn</p>
-          <p style="margin:4px 0 0;font-size:13px;color:${TEXT2};">The Intelligent Payment Network</p>
+<body style="margin:0;padding:0;background:${BG};font-family:'DM Sans',Arial,Helvetica,sans-serif;color:${TEXT};">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:${BG};">
+    <tr><td align="center" style="padding:28px 20px 36px;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+        <tr><td style="padding:0 0 28px;">
+          <img src="${LOGO_URL}" width="84" alt="Nαn" style="display:block;border:0;height:auto;width:84px;"/>
         </td></tr>
-        <!-- Body -->
-        <tr><td style="padding:32px 40px 40px;">
+        <tr><td style="font-size:15px;line-height:1.6;color:${TEXT};">
           ${content}
         </td></tr>
-        <!-- Footer -->
-        <tr><td style="padding:20px 40px;border-top:1px solid ${BORDER};text-align:center;">
-          <p style="margin:0;font-size:12px;color:${TEXT2};">
-            © 2026 Nαn · <a href="https://nanarc.xyz" style="color:${NAN_BLUE};text-decoration:none;">nanarc.xyz</a>
-          </p>
-          <p style="margin:6px 0 0;font-size:11px;color:rgba(138,143,158,0.6);">
-            If you didn't request this, you can safely ignore this email.
-          </p>
+        <tr><td style="padding:28px 0 0;border-top:1px solid ${BORDER};font-size:13px;line-height:1.6;color:${TEXT2};">
+          Questions? Write to us at <a href="mailto:${CONTACT_EMAIL}" style="color:${NAN_BLUE};text-decoration:none;">${CONTACT_EMAIL}</a>.<br/>
+          Nαn · <a href="https://nanarc.xyz" style="color:${TEXT2};text-decoration:none;">nanarc.xyz</a>
         </td></tr>
       </table>
     </td></tr>
@@ -58,18 +60,24 @@ function wrapper(content: string): string {
 
 function otpBox(code: string): string {
   return `
-    <div style="margin:24px 0;text-align:center;">
-      <div style="display:inline-block;background:rgba(0,102,255,0.1);border:2px solid rgba(0,102,255,0.35);
-        border-radius:14px;padding:16px 40px;">
-        <p style="margin:0 0 4px;font-size:11px;font-weight:600;letter-spacing:0.08em;color:${NAN_BLUE};text-transform:uppercase;">
-          Your verification code
-        </p>
-        <p style="margin:0;font-size:38px;font-weight:800;letter-spacing:0.12em;color:${TEXT};font-variant-numeric:tabular-nums;">
-          ${code}
-        </p>
-        <p style="margin:6px 0 0;font-size:11px;color:${TEXT2};">Valid for 10 minutes</p>
-      </div>
+    <div style="margin:22px 0;">
+      <span style="display:inline-block;background:rgba(18,89,245,0.08);border-radius:12px;padding:14px 24px;font-size:32px;font-weight:700;letter-spacing:0.14em;color:${NAN_BLUE};font-variant-numeric:tabular-nums;">${escHtml(code)}</span>
     </div>`
+}
+
+/** ── Code email: sign-in and email checks ──────────────────────────────── */
+export function codeEmail(opts: { email: string; code: string; name?: string; minutes?: number }): { subject: string; html: string; text: string } {
+  const minutes = opts.minutes ?? 10
+  const name = firstNameFor(opts.name, opts.email)
+  const subject = `${opts.code} is your Nαn code`
+  const html = wrapper(`
+    <p style="margin:0 0 16px;">${greeting(name)}</p>
+    <p style="margin:0;">Use this code to continue in Nαn. It works for ${minutes} minutes.</p>
+    ${otpBox(opts.code)}
+    <p style="margin:0;color:${TEXT2};">Never share this code. Nαn will never ask you for it. If you did not ask for it, you can ignore this email.</p>
+  `)
+  const text = `${name ? `Hi ${name}` : 'Hi there'},\n\nUse this code to continue in Nαn. It works for ${minutes} minutes.\n\n${opts.code}\n\nNever share this code. Nαn will never ask you for it. If you did not ask for it, you can ignore this email.\n\nQuestions? Write to us at ${CONTACT_EMAIL}.`
+  return { subject, html, text }
 }
 
 /** ── New user welcome email ────────────────────────────────────────────── */
