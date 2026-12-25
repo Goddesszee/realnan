@@ -12,8 +12,9 @@ const TEXT      = '#1A1A2E'
 const TEXT2     = '#5B6475'
 const BORDER    = '#E6EAF1'
 
-/** The Nαn watermark (logo and "Borderless payment", in the Nαn blue, no background) as a small image. The file is in /public. Email apps do not show SVG, so it is a PNG. */
+/** The small Nαn wordmark and the full-width Nαn banner (the watermark on the Nαn blue). Both files are in /public. Email apps do not show SVG, so they are PNGs. */
 const LOGO_URL = 'https://nanarc.xyz/email-logo.png'
+const BANNER_URL = 'https://nanarc.xyz/email-banner.png'
 
 const escHtml = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
@@ -40,9 +41,12 @@ function wrapper(content: string): string {
 <body style="margin:0;padding:0;background:${BG};font-family:'DM Sans',Arial,Helvetica,sans-serif;color:${TEXT};">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:${BG};">
     <tr><td align="center" style="padding:28px 20px 36px;">
-      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
-        <tr><td style="padding:0 0 28px;">
-          <img src="${LOGO_URL}" width="92" alt="Nαn" style="display:block;border:0;height:auto;width:92px;"/>
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
+        <tr><td style="padding:0 0 18px;">
+          <img src="${LOGO_URL}" width="84" alt="Nαn" style="display:block;border:0;height:auto;width:84px;"/>
+        </td></tr>
+        <tr><td style="padding:0 0 26px;">
+          <img src="${BANNER_URL}" width="600" alt="Nαn, Borderless payment" style="display:block;border:0;width:100%;max-width:600px;height:auto;"/>
         </td></tr>
         <tr><td style="font-size:15px;line-height:1.6;color:${TEXT};">
           ${content}

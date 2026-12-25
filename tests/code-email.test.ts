@@ -10,7 +10,7 @@ describe('code email', () => {
     expect(m.html).toContain('123456')
     expect(m.html).toContain(CONTACT_EMAIL)
     expect(m.text).toContain(CONTACT_EMAIL)
-    expect(m.html).toContain('https://nanarc.xyz/email-logo.png')
+    expect(m.html).toContain('https://nanarc.xyz/email-banner.png')
   })
   test('uses the start of the email only when it is plainly a name', () => {
     expect(firstNameFor(undefined, 'zara@example.com')).toBe('Zara')
