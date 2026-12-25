@@ -24,7 +24,7 @@ import { executeWithGuard } from '../lib/circle-execute'
 import { fetchPrimaryWallet } from '../lib/circle-session'
 import { bindCircleLogin } from '../lib/session-restore'
 import { AuthError, bindBizCircle, pingSession } from '../lib/auth-client'
-import { SIGNED_OUT_MSG, rememberBusinessWallet, setBizCreds, signInAgain } from '../lib/business-wallet'
+import { explainNoSession, rememberBusinessWallet, setBizCreds, signInAgain } from '../lib/business-wallet'
 import { ArrowLeft, ArrowRight, Loader, Mail } from 'lucide-react'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -95,7 +95,7 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
     if (mode !== 'business') return
     const beat = () => {
       pingSession().catch(e => {
-        if (e instanceof AuthError && e.code === 'no_session') { setSignedOut(true); setError(SIGNED_OUT_MSG); setStep(s => (s === 'done' ? s : 'error')) }
+        if (e instanceof AuthError && e.code === 'no_session') { void explainNoSession().then(why => { setSignedOut(why.signedOut); setError(why.message); setStep(s => (s === 'done' ? s : 'error')) }) }
       })
     }
     beat()
@@ -149,7 +149,7 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
       setStep('done')
       onSuccessRef.current(addr, userToken, em, ek)
     } catch (e) {
-      if (mode === 'business' && e instanceof AuthError && e.code === 'no_session') { setSignedOut(true); setError(SIGNED_OUT_MSG); setStep('error'); return }
+      if (mode === 'business' && e instanceof AuthError && e.code === 'no_session') { const why = await explainNoSession(); setSignedOut(why.signedOut); setError(why.message); setStep('error'); return }
       setError(e instanceof Error ? e.message : 'Could not load wallet. Please try again.')
       setStep('error')
     }

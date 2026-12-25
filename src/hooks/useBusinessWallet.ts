@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useReadContracts } from 'wagmi'
 import { erc20Abi, formatUnits } from 'viem'
 import { getUsdc } from '@/onchain-facts'
-import { ARC_EURC, SIGNED_OUT_MSG, businessWalletMode, canHaveBusinessWallet, cachedBusinessWallet, createBusinessWallet, findBusinessWallet, type BusinessWallet } from '../lib/business-wallet'
+import { ARC_EURC, businessWalletMode, explainNoSession, canHaveBusinessWallet, cachedBusinessWallet, createBusinessWallet, findBusinessWallet, type BusinessWallet } from '../lib/business-wallet'
 import { getSession } from '../lib/auth-client'
 
 const ARC = 5042
@@ -33,7 +33,7 @@ export function useBusinessWallet(enabled: boolean) {
       setError(''); setSignedOut(false)
       // The wallet is saved on the account, so check the server still has the sign-in before asking for an email code.
       const s = await getSession()
-      if (s && !s.authenticated) { setSignedOut(true); setError(SIGNED_OUT_MSG); return null }
+      if (s && !s.authenticated) { const why = await explainNoSession(); setSignedOut(why.signedOut); setError(why.message); return null }
       setSetupOpen(true); return null
     }
     setCreating(true); setError('')

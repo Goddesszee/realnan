@@ -9,6 +9,7 @@
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useAppStore } from '../store/appStore'
 import { fetchBizSession, getSession } from './auth-client'
+import { restoreSession } from './session-restore'
 import { executeWithGuard, primeCircleSdk } from './circle-execute'
 import { ensureCircleCreds, SESSION_EXPIRED_MSG } from './circle-session'
 import { safeJson } from './safe-json'
@@ -29,6 +30,18 @@ export const canHaveBusinessWallet = (): boolean => businessWalletMode() !== nul
 
 /** Shown when the server no longer knows this sign-in (it ended while the person was away). The business wallet is saved on the account, so it needs one. */
 export const SIGNED_OUT_MSG = 'Your sign-in has ended. Sign in again, then set up your business wallet.'
+
+export const LOCKED_MSG = 'Your app is locked. Unlock it with your PIN or phone lock, then set up your business wallet.'
+
+/**
+ * The server did not accept the sign-in. Ask it why: a locked app needs unlocking (the lock screen opens), not a new sign-in.
+ * Only a session the server truly no longer has is "signed out".
+ */
+export async function explainNoSession(): Promise<{ message: string; signedOut: boolean }> {
+  const s = await getSession()
+  if (s?.locked) { void restoreSession(); return { message: LOCKED_MSG, signedOut: false } }
+  return { message: SIGNED_OUT_MSG, signedOut: true }
+}
 
 /** Goes to the sign-in page. The person's data on this device is kept. */
 export function signInAgain(): void {

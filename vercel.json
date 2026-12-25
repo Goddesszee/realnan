@@ -135,6 +135,8 @@
     { "source": "/api/push/vapid-public-key",                    "destination": "/api/misc?route=push-vapid-key" },
     { "source": "/api/push/subscribe",                           "destination": "/api/misc?route=push-subscribe" },
     { "source": "/api/push/unsubscribe",                         "destination": "/api/misc?route=push-unsubscribe" },
+    { "source": "/api/pay-details/:address",                      "destination": "/api/payments-data?type=pay-details&address=:address" },
+    { "source": "/api/pay-details",                               "destination": "/api/payments-data?type=pay-details" },
     { "source": "/api/invoices",                                  "destination": "/api/payments-data?type=invoices" },
     { "source": "/api/invoices/:id",                              "destination": "/api/payments-data?type=invoices&id=:id" },
     { "source": "/api/invoice-claim",                             "destination": "/api/payments-data?type=invoice-claim" },

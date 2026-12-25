@@ -43,8 +43,9 @@ export interface SessionInfo {
 export async function getSession(): Promise<SessionInfo | null> {
   try {
     const res = await fetchWithTimeout('/api/auth?action=session', { credentials: 'same-origin', cache: 'no-store' }, 10_000)
-    if (res.status >= 500 || res.status === 404) return null
-    if (!res.ok) return { authenticated: false }
+    if (res.status === 401) return { authenticated: false }
+    // Busy (429), blocked (403) or down: that says nothing about the sign-in, so it must never read as "signed out".
+    if (!res.ok) return null
     return await res.json() as SessionInfo
   } catch { return null }
 }

@@ -179,6 +179,27 @@ async function handleAgentChat(req: VercelRequest, res: VercelResponse) {
   return res.status(405).json({ success: false, error: 'Method not allowed' })
 }
 
+// ── Bank details people publish so a pay link can show "pay by bank transfer" (naira and international accounts) ──
+type PayAccountRow = { code: string; title: string; rows: Array<[string, string]> }
+function cleanPayAccounts(v: unknown): PayAccountRow[] {
+  if (!Array.isArray(v)) return []
+  // eslint-disable-next-line no-control-regex
+  const text = (x: unknown, n: number) => String(x ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n)
+  const out: PayAccountRow[] = []
+  for (const a of v.slice(0, 10) as Array<{ code?: unknown; title?: unknown; rows?: unknown }>) {
+    const code = text(a?.code, 6).toUpperCase()
+    if (!/^[A-Z]{3}$/.test(code) || !Array.isArray(a.rows)) continue
+    const rows: Array<[string, string]> = []
+    for (const r of (a.rows as unknown[]).slice(0, 12)) {
+      if (!Array.isArray(r)) continue
+      const k = text(r[0], 40), val = text(r[1], 160)
+      if (k && val) rows.push([k, val])
+    }
+    if (rows.length) out.push({ code, title: text(a.title, 40) || code, rows })
+  }
+  return out
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Only the app's own pages may call this from a browser, and the answer is never shared with another site.
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
@@ -189,7 +210,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // A pay link is opened by people who are not signed in (and may be on another site): the public invoice read and the payer's claim.
   const isPublicRoute =
     (type === 'invoices' && req.method === 'GET' && !!(req.query.id ?? '')) ||
-    (type === 'invoice-claim' && req.method === 'POST')
+    (type === 'invoice-claim' && req.method === 'POST') ||
+    (type === 'pay-details' && req.method === 'GET')
   if (!isPublicRoute && !sameSiteOnly(req, res)) return
   if (isPublicRoute) res.setHeader('Access-Control-Allow-Origin', '*')
   if (type === 'agent-chat') return handleAgentChat(req, res)
@@ -209,6 +231,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } else if (!isPublicRoute) {
     wallet = walletKey(req)
     if (!wallet) return res.status(401).json({ success: false, error: 'Please sign in.' })
+  }
+
+  // ── PAY DETAILS (public read by wallet address; only the wallet's owner can save) ──
+  if (type === 'pay-details') {
+    if (!kv) return res.json({ success: true, accounts: [] })
+    if (req.method === 'GET') {
+      const a = String(req.query.address ?? '').toLowerCase()
+      if (!/^0x[0-9a-f]{40}$/.test(a)) return res.status(400).json({ success: false, accounts: [] })
+      if (!(await limit(kv, 'paydet', clientIpOf(req), 120, 600))) return res.status(429).json({ success: false, accounts: [] })
+      res.setHeader('Cache-Control', 'public, max-age=60')
+      return res.json({ success: true, accounts: (await kv.get<PayAccountRow[]>(`paydet:${a}`)) ?? [] })
+    }
+    if (req.method === 'POST') {
+      const accounts = cleanPayAccounts((req.body as { accounts?: unknown } | undefined)?.accounts)
+      const key = `paydet:${wallet.toLowerCase()}`
+      if (accounts.length) await kv.set(key, accounts); else await kv.del(key)
+      return res.json({ success: true, saved: accounts.length })
+    }
+    return res.status(405).json({ success: false })
   }
 
   // ── PAYMENT REQUESTS ────────────────────────────────────────────────────────
