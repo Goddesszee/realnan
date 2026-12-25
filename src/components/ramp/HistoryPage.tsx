@@ -21,7 +21,7 @@ export function HistoryPage({ orders, onOpen }: { orders: RampOrder[]; onOpen: (
         const paid = done.filter(o => o.phase === 'paid').length
         return done.length ? <div style={{ margin: '0 2px 4px', fontSize: 13, color: T2 }}><b style={{ color: tone('paid') }}>{Math.round((paid / done.length) * 100)}%</b> of your transfers went through ({paid} of {done.length})</div> : null
       })()}
-      {sorted.length === 0 && <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 14, color: T3 }}><div style={{ marginBottom: 16 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={38} /></div>No transfers yet</div>}
+      {sorted.length === 0 && <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 14, color: T3 }}><div style={{ marginBottom: 16 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={32} /></div>No transfers yet</div>}
       {sorted.map((o, i) => {
         const header = i === 0 || dayOf(sorted[i - 1]) !== dayOf(o) ? dayOf(o) : ''
         return (

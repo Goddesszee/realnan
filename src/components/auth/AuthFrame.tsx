@@ -95,7 +95,7 @@ export function AuthFrame({ children, onBack }: { children: React.ReactNode; onB
             <Globe size={14} /> {currentLanguageLabel()}
           </button>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '6px 0 14px' }}><NanMark height={44} color={BLUE} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center', margin: '6px 0 14px' }}><NanMark height={30} color={BLUE} /></div>
         {children}
       </div>
     </div>

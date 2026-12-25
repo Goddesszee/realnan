@@ -138,7 +138,7 @@ function EmptyState({ C, filter }: { C: NanTheme; filter: Filter }) {
   const base = filter === 'all'
   return (
     <div style={{ textAlign: 'center', padding: '28px 8px 8px' }}>
-      <div style={{ marginBottom: 16 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={38} /></div>
+      <div style={{ marginBottom: 16 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={32} /></div>
       <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 4 }}>
         {base ? 'No transactions yet' : `No ${FILTERS.find(f => f.key === filter)?.label.toLowerCase()} transactions`}
       </div>

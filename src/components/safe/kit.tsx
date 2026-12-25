@@ -39,7 +39,7 @@ export function Spin({ size = 16 }: { size?: number }) {
 export function EmptyState({ C, title, body, action }: { C: NanTheme; /** Kept for callers; empty pages show the Nαn logo instead. */ icon?: ReactNode; title: string; body: string; action?: ReactNode }) {
   return (
     <div style={{ textAlign: 'center', padding: '32px 20px', fontFamily: F }}>
-      <div style={{ marginBottom: 18 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={38} /></div>
+      <div style={{ marginBottom: 18 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={32} /></div>
       <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>{title}</div>
       <div style={{ fontSize: 13.5, color: C.t2, lineHeight: 1.55, maxWidth: 300, margin: '0 auto' }}>{body}</div>
       {action && <div style={{ marginTop: 16 }}>{action}</div>}

@@ -89,7 +89,7 @@ export function NotificationsPage() {
       {/* List */}
       {notifications.length === 0 ? (
         <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, padding: '52px 24px', textAlign: 'center' }}>
-          <div style={{ marginBottom: 18 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={38} /></div>
+          <div style={{ marginBottom: 18 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={32} /></div>
           <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 6 }}>No notifications yet</div>
           <div style={{ fontSize: 13, color: 'var(--nan-text2)', lineHeight: 1.6, maxWidth: 280, margin: '0 auto' }}>
             Account updates show here.

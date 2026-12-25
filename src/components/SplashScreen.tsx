@@ -32,7 +32,7 @@ export function SplashScreen({ onDone }: Props) {
         opacity: out ? 0 : 1, transition: out ? `opacity ${FADE_MS}ms ease` : 'none',
       }}>
       <div className="nan-splash-rise">
-        <BrandLockup color="#fff" size={110} />
+        <BrandLockup color="#fff" size={60} />
       </div>
 
       {/* The seconds left before the app opens */}

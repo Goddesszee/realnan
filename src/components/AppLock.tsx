@@ -128,7 +128,7 @@ function LockScreen() {
   return (
     <div role="dialog" aria-modal="true" aria-label="Welcome back"
       style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'var(--nan-bg, #F4F6FA)', color: 'var(--nan-text, #1A1A2E)', fontFamily: F, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 24px max(24px, env(safe-area-inset-bottom))', textAlign: 'center' }}>
-      <div style={{ marginBottom: 24 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={36} /></div>
+      <div style={{ marginBottom: 24 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={34} /></div>
       <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em' }}>Welcome back</h1>
       <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--nan-text2, #5B6475)', maxWidth: 300, lineHeight: 1.5 }}>
         {isPasskey ? 'Use your passkey or fingerprint to open Nαn.' : phoneKey ? 'Use your fingerprint, face or phone lock to open Nαn.' : 'For your safety, sign in again to open Nαn.'}

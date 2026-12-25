@@ -457,7 +457,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
         </div>
         {activity.length === 0 ? (
           <div style={{ padding: '24px 16px', textAlign: 'center' }}>
-            <div style={{ marginBottom: 14 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={38} /></div>
+            <div style={{ marginBottom: 14 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={32} /></div>
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 3 }}>No transactions yet</div>
             <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>Send or receive USDC to get started</div>
           </div>
