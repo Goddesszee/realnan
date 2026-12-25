@@ -12,10 +12,8 @@ const TEXT = '#1A1A2E'
 const TEXT2 = '#5B6475'
 const LINE = '#E6EAF1'
 
-/** A blue disc with a white envelope, for the email code page. */
-const EMAIL_ICON = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="48" fill="${BLUE}"/><rect x="26" y="32" width="44" height="32" rx="6" fill="#fff"/><path d="M29 38l19 14 19-14" fill="none" stroke="${BLUE}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-)
+/** A Nαn blue disc with a white envelope for the email code page. Circle loads it by address, so it is a file served from this site (public/circle-email-icon.png). */
+const emailIconUrl = () => `${window.location.origin}/circle-email-icon.png`
 
 export function applyNanTheme(sdk: W3SSdk): void {
   try {
@@ -42,7 +40,7 @@ export function applyNanTheme(sdk: W3SSdk): void {
       },
     })
     sdk.setResources({
-      emailIcon: EMAIL_ICON,
+      emailIcon: emailIconUrl(),
       fontFamily: { name: 'DM Sans', url: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap' },
     })
   } catch { /* an older SDK without these settings keeps Circle's own look */ }

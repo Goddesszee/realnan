@@ -11,9 +11,8 @@ Circle only knows the email address, not the person's name, so the greeting ther
 - `[CODE]` below is NOT a real value. Open your current template in the Console, find the spot where the code appears
   (the text that becomes QPK-307366 in the email), and put that exact text where this file says `[CODE]`. Do not send the email with `[CODE]` in it.
 - Circle's email keeps images, links and simple formatting, but it removes styling such as colored boxes. So this template uses plain tags.
-- Two images are used. They are hosted at `https://nanarc.xyz/email-logo.png` (the small blue Nαn wordmark, top left) and
-  `https://nanarc.xyz/email-banner.png` (the full-width Nαn blue banner with the watermark and "Borderless payment"). They are the files in `public/`
-  and only show after the app is deployed.
+- One image is used: `https://nanarc.xyz/email-banner.png` (the full-width Nαn blue banner with the watermark and "Borderless payment"). It is the file in `public/`
+  and only shows after the app is deployed.
 
 ## Subject
 
@@ -22,7 +21,6 @@ Circle only knows the email address, not the person's name, so the greeting ther
 ## Message body (HTML)
 
 ```html
-<p><img src="https://nanarc.xyz/email-logo.png" width="84" alt="Nαn" style="display:block;border:0;"></p>
 <p><img src="https://nanarc.xyz/email-banner.png" width="100%" alt="Nαn, Borderless payment" style="display:block;border:0;width:100%;height:auto;"></p>
 <p>Hi there,</p>
 <p>Use this code to continue in Nαn. It works for 10 minutes.</p>
