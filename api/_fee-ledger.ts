@@ -6,35 +6,58 @@
 export type FeeKind = 'naira_first' | 'naira_markup' | 'intl' | 'card' | 'buy'
 export const FEE_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'intl', 'card', 'buy']
 
-interface LedgerKv { incrby: (k: string, n: number) => Promise<number>; mget?: <T = unknown>(...keys: string[]) => Promise<T[]> }
+interface LedgerKv {
+  incrby: (k: string, n: number) => Promise<number>
+  mget?: <T = unknown>(...keys: string[]) => Promise<T[]>
+  lpush?: (k: string, ...v: string[]) => Promise<number>
+  ltrim?: (k: string, a: number, b: number) => Promise<unknown>
+  lrange?: <T = unknown>(k: string, a: number, b: number) => Promise<T[]>
+}
+const LOG_KEY = 'nan:feeled:log'
 
 const day = (d = new Date()) => d.toISOString().slice(0, 10)
 const key = (kind: FeeKind, d: string, f: 'micro' | 'n') => `nan:feeled:${kind}:${d}:${f}`
 
-/** Adds (or, when negative, takes off) a fee, in millionths of a dollar. */
-export async function recordFee(kv: LedgerKv | null | undefined, kind: FeeKind, micro: number): Promise<void> {
+/** Adds (or, when negative, takes off) a fee, in millionths of a dollar. `ref` is the payout or payment it came from, kept in the recent list. */
+export async function recordFee(kv: LedgerKv | null | undefined, kind: FeeKind, micro: number, ref?: string): Promise<void> {
   if (!kv || !Number.isFinite(micro) || micro === 0) return
   try {
     const d = day()
     await kv.incrby(key(kind, d, 'micro'), Math.round(micro))
     await kv.incrby(key(kind, d, 'n'), micro > 0 ? 1 : -1)
+    if (kv.lpush) {
+      await kv.lpush(LOG_KEY, JSON.stringify({ at: Date.now(), kind, micro: Math.round(micro), ref: ref ? String(ref).slice(0, 80) : undefined }))
+      await kv.ltrim?.(LOG_KEY, 0, 499)
+    }
   } catch { /* the tally is for reporting only */ }
 }
 
-export interface FeeTotals { today: number; d7: number; d30: number; count30: number }
+export interface FeeTotals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }
+export interface FeeEvent { at: number; kind: FeeKind; micro: number; ref?: string }
 
-/** Totals per kind, in dollars: today, the last 7 days and the last 30 days. */
+/** The latest fees taken, newest first (up to 200). */
+export async function readFeeLog(kv: LedgerKv): Promise<FeeEvent[]> {
+  try {
+    const raw = kv.lrange ? await kv.lrange<unknown>(LOG_KEY, 0, 199) : []
+    return raw.map(r => (typeof r === 'string' ? JSON.parse(r) : r) as FeeEvent).filter(e => e && Number.isFinite(e.at))
+  } catch { return [] }
+}
+
+/** Totals per kind, in dollars: today and the last 7, 30, 90 and 365 days. */
 export async function readFeeTotals(kv: LedgerKv): Promise<Record<FeeKind, FeeTotals>> {
-  const days = Array.from({ length: 30 }, (_, i) => day(new Date(Date.now() - i * 86_400_000)))
+  const days = Array.from({ length: 365 }, (_, i) => day(new Date(Date.now() - i * 86_400_000)))
   const out = {} as Record<FeeKind, FeeTotals>
   for (const kind of FEE_KINDS) {
     const keys = days.flatMap(d => [key(kind, d, 'micro'), key(kind, d, 'n')])
     let vals: unknown[] = []
     try { vals = kv.mget ? await kv.mget(...keys) : [] } catch { vals = [] }
-    const t: FeeTotals = { today: 0, d7: 0, d30: 0, count30: 0 }
+    const t: FeeTotals = { today: 0, d7: 0, d30: 0, d90: 0, d365: 0, count30: 0, count365: 0 }
     days.forEach((_, i) => {
       const usd = (Number(vals[i * 2]) || 0) / 1e6
-      t.d30 += usd; t.count30 += Number(vals[i * 2 + 1]) || 0
+      const n = Number(vals[i * 2 + 1]) || 0
+      t.d365 += usd; t.count365 += n
+      if (i < 90) t.d90 += usd
+      if (i < 30) { t.d30 += usd; t.count30 += n }
       if (i < 7) t.d7 += usd
       if (i === 0) t.today += usd
     })

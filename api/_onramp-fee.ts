@@ -109,7 +109,7 @@ export async function claimPayment(kv: OnrampFeeKv, uid: string, address: string
   const won = await kv.set(paidKey(txHash), { uid, address: lower(address), micro: paid, at: Date.now() }, { nx: true })
   if (!won) return { ok: true, paidMicro: 0, dueMicro: await dueMicro(kv, uid) }
   const left = await kv.decrby(debtKey(uid), paid)
-  await recordFee(kv, 'buy', paid)
+  await recordFee(kv, 'buy', paid, txHash)
   return { ok: true, paidMicro: paid, dueMicro: left }
 }
 

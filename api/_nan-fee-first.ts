@@ -102,7 +102,7 @@ export async function chargeFeeFirst(kv: FeeFirstKv, send: FeeSender, a: { gid: 
     }
   }
   await kv.set(key, { ...mark, state: 'paid' } satisfies Mark, { ex: 60 * 60 * 24 * 7 })
-  if (mark.kind ?? a.kind) await recordFee(kv, (mark.kind ?? a.kind) as FeeKind, mark.fee)
+  if (mark.kind ?? a.kind) await recordFee(kv, (mark.kind ?? a.kind) as FeeKind, mark.fee, a.attempt)
   return { chargedMicro: mark.fee }
 }
 
@@ -114,5 +114,5 @@ export async function creditFeeBack(kv: FeeFirstKv, gid: number | string, attemp
   if (!m || m.state !== 'paid') return
   await kv.del(key)
   if (m.fee > 0) await kv.incrby(creditKey(gid), m.fee)
-  if (m.kind) await recordFee(kv, m.kind, -m.fee)
+  if (m.kind) await recordFee(kv, m.kind, -m.fee, `refund ${attempt}`)
 }

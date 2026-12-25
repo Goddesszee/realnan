@@ -5,9 +5,12 @@
 import { useEffect, useState } from 'react'
 import { adminFetch } from '../../lib/admin-api'
 
-interface Totals { today: number; d7: number; d30: number; count30: number }
+interface Totals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }
+interface FeeEvent { at: number; kind: string; micro: number; ref?: string }
 interface Row { id: string; group: string; label: string; rate: string; how: string }
-interface Data { totals: Record<string, Totals>; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
+interface Data { totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
+type Range = 'today' | 'd7' | 'd30' | 'd90' | 'd365'
+const RANGES: Array<[Range, string]> = [['today', 'Today'], ['d7', '7 days'], ['d30', '30 days'], ['d90', '90 days'], ['d365', '1 year']]
 
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
@@ -26,6 +29,8 @@ const COLLECTED: Array<{ kind: string; label: string; note: string }> = [
 export function AdminFiatFees() {
   const [d, setD] = useState<Data | null>(null)
   const [err, setErr] = useState('')
+  const [range, setRange] = useState<Range>('d30')
+  const [showAll, setShowAll] = useState(false)
   useEffect(() => {
     adminFetch('/api/admin/fees').then(r => r.json()).then((j: Data & { success?: boolean; error?: string }) => {
       if (j.success === false) setErr(j.error ?? 'Could not load the fees.'); else setD(j)
@@ -33,6 +38,8 @@ export function AdminFiatFees() {
   }, [])
 
   const sum = (k: keyof Totals) => COLLECTED.reduce((a, c) => a + (d?.totals?.[c.kind]?.[k] ?? 0), 0)
+  const label = (kind: string) => COLLECTED.find(c => c.kind === kind)?.label ?? kind
+  const events = d?.log ?? []
   const groups = d ? [...new Set(d.schedule.map(r => r.group))] : []
 
   return (
@@ -45,33 +52,44 @@ export function AdminFiatFees() {
       {!d && !err && <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Loading…</div>}
       {d && (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 12 }}>
-            {([['Today', 'today'], ['Last 7 days', 'd7'], ['Last 30 days', 'd30']] as const).map(([label, k]) => (
-              <div key={k} style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px' }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>{label}</div>
-                <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--nan-blue)', letterSpacing: '-0.03em' }}>{usd(sum(k))}</div>
-              </div>
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 12, scrollbarWidth: 'none' }}>
+            {RANGES.map(([id, text]) => (
+              <button key={id} onClick={() => setRange(id)} style={{ flexShrink: 0, minHeight: 34, padding: '0 14px', borderRadius: 17, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: `1px solid ${range === id ? 'var(--nan-blue)' : B}`, background: range === id ? 'var(--nan-blue)' : S, color: range === id ? '#fff' : 'var(--nan-text2)' }}>{text}</button>
             ))}
+          </div>
+          <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 12, padding: '14px 16px', marginBottom: 12 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Total earned · {RANGES.find(r => r[0] === range)?.[1]}</div>
+            <div style={{ fontSize: 26, fontWeight: 600, color: 'var(--nan-blue)', letterSpacing: '-0.03em' }}>{usd(sum(range))}</div>
           </div>
 
           <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 0.7fr 0.7fr 0.7fr', gap: 8, padding: '10px 16px', fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', borderBottom: `1px solid ${B}` }}>
-              <div>Collected</div><div style={{ textAlign: 'right' }}>Today</div><div style={{ textAlign: 'right' }}>7 days</div><div style={{ textAlign: 'right' }}>30 days</div>
-            </div>
             {COLLECTED.map(c => {
               const t = d.totals?.[c.kind]
               return (
-                <div key={c.kind} style={{ display: 'grid', gridTemplateColumns: '1.6fr 0.7fr 0.7fr 0.7fr', gap: 8, padding: '11px 16px', fontSize: 13, borderBottom: `1px solid ${B}`, alignItems: 'center' }}>
-                  <div>
+                <div key={c.kind} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 16px', fontSize: 13, borderBottom: `1px solid ${B}`, alignItems: 'center' }}>
+                  <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 600 }}>{c.label}</div>
-                    <div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>{c.note} · {t?.count30 ?? 0} in 30 days</div>
+                    <div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>{c.note} · {t?.count30 ?? 0} in 30 days · {t?.count365 ?? 0} in 1 year</div>
                   </div>
-                  <div style={{ textAlign: 'right' }}>{usd(t?.today ?? 0)}</div>
-                  <div style={{ textAlign: 'right' }}>{usd(t?.d7 ?? 0)}</div>
-                  <div style={{ textAlign: 'right' }}>{usd(t?.d30 ?? 0)}</div>
+                  <div style={{ fontWeight: 600, flexShrink: 0 }}>{usd(t?.[range] ?? 0)}</div>
                 </div>
               )
             })}
+          </div>
+
+          <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
+            <div style={{ padding: '12px 16px', fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', borderBottom: events.length ? `1px solid ${B}` : 'none' }}>Recent fees</div>
+            {events.length === 0 && <div style={{ padding: '4px 16px 14px', fontSize: 12, color: 'var(--nan-text2)' }}>Nothing yet. Each fee appears here as it is taken.</div>}
+            {(showAll ? events : events.slice(0, 8)).map((e, i) => (
+              <div key={`${e.at}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 16px', fontSize: 12, borderBottom: `1px solid ${B}` }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 600 }}>{label(e.kind)}</div>
+                  <div style={{ color: 'var(--nan-text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{new Date(e.at).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}{e.ref ? ` · ${e.ref.slice(0, 18)}` : ''}</div>
+                </div>
+                <div style={{ fontWeight: 600, flexShrink: 0, color: e.micro < 0 ? '#ef4444' : undefined }}>{e.micro < 0 ? '-' : ''}{usd(Math.abs(e.micro) / 1e6)}</div>
+              </div>
+            ))}
+            {events.length > 8 && <button onClick={() => setShowAll(v => !v)} style={{ width: '100%', padding: '11px', background: 'none', border: 'none', color: 'var(--nan-blue)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{showAll ? 'Show fewer' : `Show all ${events.length}`}</button>}
           </div>
 
           {groups.map(g => (

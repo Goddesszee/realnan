@@ -105,7 +105,7 @@ export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHa
   const won = await kv.set(key, { address: lower(address), micro: paid, at: Date.now() }, { nx: true })
   if (!won) return { ok: true, creditMicro: await creditMicro(kv, address), addedMicro: 0 }
   const total = await kv.incrby(creditKey(address), paid)
-  await recordFee(kv, 'card', paid)
+  await recordFee(kv, 'card', paid, txHash)
   await kv.del(quoteKey(quoteId))
   return { ok: true, creditMicro: total, addedMicro: paid }
 }
