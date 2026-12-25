@@ -12,6 +12,7 @@
 
 import './tracing'
 import './console-capture'
+import './lib/circle-theme'
 
 // Apply persisted theme before first render — no flash
 ;(function () {
