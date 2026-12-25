@@ -1,7 +1,7 @@
 /**
  * SendToBank - pay any Nigerian bank account with the USDC in your wallet on Arc. One flow: bank and account, amount, confirm in your wallet.
  * An order gives the exact amount and the address to send it to, and Proxim pays the bank when the USDC arrives. Proxim holds no USDC for you.
- * Naira already held in your naira account can be paid out with your PIN instead.
+ * Naira already held in your naira account can be paid out with your PIN instead. Whichever account holds enough can pay.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { erc20Abi } from 'viem'
@@ -518,6 +518,9 @@ function SendFlow({ address }: { address: string }) {
             {!outOfRange && short && (
               <div style={{ marginTop: 10 }}>
                 <div style={{ fontSize: 13, color: RED, marginBottom: 8 }}>{fromAccount ? 'Not enough in your naira account.' : 'Not enough USDC in your wallet.'}</div>
+                {/* Any account that holds enough can pay: the wallet's USDC, or the naira held in the naira account. */}
+                {fromAccount && walletReady && available >= 1 && <Btn ghost onClick={() => { setSource('balance'); setAmount('') }}>Pay from your wallet instead</Btn>}
+                {!fromAccount && accountOffered && n > 0 && balance.heldNgn >= n && mode === 'ngn' && <Btn ghost onClick={() => setSource('account')}>Pay from your naira account instead</Btn>}
                 {!fromAccount && <Btn ghost onClick={() => setActiveView('receive')}>Add USDC to your wallet</Btn>}
               </div>
             )}

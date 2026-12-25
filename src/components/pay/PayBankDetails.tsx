@@ -23,7 +23,7 @@ function CopyValue({ value }: { value: string }) {
   )
 }
 
-function AccountCard({ a }: { a: PayAccount }) {
+export function AccountCard({ a }: { a: PayAccount }) {
   return (
     <div style={{ background: 'rgba(18,89,245,0.05)', border: `1px solid ${PAY.tintStrong}`, borderRadius: 14, padding: '12px 14px', marginBottom: 10, breakInside: 'avoid' }}>
       <div style={{ fontSize: 13, fontWeight: 700, color: PAY.blue, marginBottom: 6 }}>{a.title} ({a.code})</div>

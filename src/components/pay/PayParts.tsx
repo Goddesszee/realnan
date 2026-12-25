@@ -36,7 +36,7 @@ export function PayPrintStyles() {
         .pay-doc { box-shadow: none !important; border-radius: 0 !important; break-inside: avoid; }
         .pay-notch { display: none !important; }
         * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        @page { margin: 12mm; }
+        @page { size: A4 portrait; margin: 12mm; }
       }
     `}</style>
   )

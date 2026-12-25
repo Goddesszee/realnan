@@ -32,6 +32,7 @@ export interface SessionInfo {
   circle?: { address: string; walletId: string } | null
   /** The business wallet's own Circle account (passkey and browser-wallet sign-ins). */
   circleBiz?: { address: string; walletId: string } | null
+  circleAgent?: { address: string; walletId: string } | null
   /** The person's saved "ask me to sign in again" time in seconds (see app-lock), or null if they never chose one. */
   lock?: number | null
   /** True when the account is locked and waiting for the phone's own lock (the account is not shared until then). */
@@ -90,6 +91,19 @@ export function fetchBizSession(): Promise<CircleLive> {
   bizInflight ??= call<CircleLive>('circle-biz-session').finally(() => { bizInflight = null })
   return bizInflight
 }
+
+/** Saves the Agent Wallet's own Circle session beside the account, so it stays signed in. The server refuses a wallet that belongs to another user. */
+export const bindAgentCircle = (p: { userToken: string; refreshToken?: string; deviceId?: string }) =>
+  call<{ ok: true; address: string; walletId: string }>('circle-agent-bind', p)
+
+let agentInflight: Promise<CircleLive> | null = null
+/** A fresh session for the Agent Wallet. Concurrent callers share one request. Keep the result in memory only. */
+export function fetchAgentSession(): Promise<CircleLive> {
+  agentInflight ??= call<CircleLive>('circle-agent-session').finally(() => { agentInflight = null })
+  return agentInflight
+}
+/** The person's own log out of the Agent Wallet. */
+export const dropAgentSession = () => call<{ ok: true }>('circle-agent-drop').catch(() => undefined)
 
 export const signOutEverywhere = () => call<{ ok: true }>('logout-all').catch(() => undefined)
 /** Tells the server the person is using the app, so a session with an idle limit stays open. Throws AuthError 401 when it has ended. */

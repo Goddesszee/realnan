@@ -4,7 +4,7 @@ import { useAccount, useSwitchChain } from 'wagmi'
 import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
-import { callCustomer } from '../../lib/proxim-customer'
+import { callCustomer, getKind, holdSettling } from '../../lib/proxim-customer'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { walletOpts } from '../../lib/business-wallet'
 
@@ -22,6 +22,8 @@ export function useWalletFunding(address: string, arc: string) {
   /** `extra` means `need` is how much to add on top of what the card wallet already holds, not the total it must hold. */
   return useCallback(async (need: number, notify: (message: string) => void, opts?: { extra?: boolean }) => {
     const held = async () => (await callCustomer<{ arcUsdc?: number }>(address, 'balance')).arcUsdc ?? 0
+    // The money sent over below is for the payment that follows, so it must not be swept back to the wallet in the meantime.
+    await holdSettling(address, getKind(address))
     const have = await held()
     if (opts?.extra) need = have + need
     const short = Math.ceil((need - have) * 100) / 100

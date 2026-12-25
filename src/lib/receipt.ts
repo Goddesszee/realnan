@@ -5,6 +5,7 @@ import { withMyLogo } from './receipt-logo'
 import { saveFile, shareFile } from './files'
 import { fetchPayDetails, type PayAccount } from './pay-details'
 import { printReceiptImage } from './receipt-print'
+import { receiptPdf } from './receipt-pdf'
 
 /**
  * Shared NAN receipt builder (HTML for chat, PNG for download and share).
@@ -185,12 +186,16 @@ export function fileName(data: ReceiptData): string {
   return `nan-receipt-${ts}-${id}.png`
 }
 
-/** Saves the receipt to the phone as a PNG. */
+export const pdfFileName = (data: ReceiptData) => fileName(data).replace(/\.png$/, '.pdf')
+
+/** Saves the receipt as an A4 PDF (the picture is also on the phone's save sheet, so it can be kept as a picture too). */
 export async function downloadReceipt(data: ReceiptData) {
   try {
-    const blob = await buildReceiptImage(data)
-    saveFile(blob, fileName(data), 'Your receipt')
-    if (!/Android/i.test(navigator.userAgent)) toast.success('Receipt saved')
+    const picture = await buildReceiptImage(data)
+    const pdf = await receiptPdf(picture).catch(() => null)
+    if (pdf) saveFile(pdf, pdfFileName(data), 'Your receipt', picture)
+    else saveFile(picture, fileName(data), 'Your receipt')
+    if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) toast.success('Receipt saved')
   } catch {
     toast.error('Could not create the receipt. Please try again.')
   }
@@ -205,14 +210,15 @@ export async function printReceipt(data: ReceiptData) {
   }
 }
 
-/** Opens the phone share sheet with the receipt picture. Saves it instead if sharing is not available. */
+/** Opens the phone share sheet with the receipt picture (or the A4 PDF where pictures cannot be shared). Saves it instead if sharing is not available. */
 export async function shareReceipt(data: ReceiptData) {
-  let blob: Blob
+  let picture: Blob
   try {
-    blob = await buildReceiptImage(data)
+    picture = await buildReceiptImage(data)
   } catch {
     toast.error('Could not create the receipt. Please try again.')
     return
   }
-  await shareFile(blob, fileName(data), 'Nαn receipt')
+  const pdf = await receiptPdf(picture).catch(() => null)
+  await shareFile(picture, fileName(data), 'Nαn receipt', pdf ? { blob: pdf, filename: pdfFileName(data) } : undefined)
 }

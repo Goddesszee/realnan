@@ -821,30 +821,33 @@ function SendFlow({
     }
     return (
       <div style={{
-        minHeight: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontFamily: SANS, padding: '32px 24px',
+        minHeight: '100%', display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
+        fontFamily: SANS, padding: '8px 20px 16px',
       }}>
         <div style={{ maxWidth: 420, width: '100%', textAlign: 'center' }}>
-          <div style={{
-            width: 56, height: 56, borderRadius: '50%',
-            background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            margin: '0 auto 12px',
-          }}>
-            <Check size={32} color="#10B981" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', marginBottom: 12 }}>
+            <div style={{
+              width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
+              background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Check size={24} color="#10B981" />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ fontSize: 20, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.02em', margin: 0 }}>Sent!</h2>
+              <p style={{ fontSize: 13, color: 'var(--nan-text2)', margin: '2px 0 0' }}>
+                {formatUSDC(parseFloat(amount))} {selectedToken.symbol} sent to {formatAddress(recipient)}
+              </p>
+            </div>
           </div>
-          <h2 style={{ fontSize: 26, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.03em', marginBottom: 6 }}>Sent!</h2>
-          <p style={{ fontSize: 14, color: 'var(--nan-text2)', marginBottom: 20 }}>
-            {formatUSDC(parseFloat(amount))} {selectedToken.symbol} sent to {formatAddress(recipient)}
-          </p>
 
-          {/* The receipt itself, with Download, Share and Open */}
-          <div style={{ marginBottom: 16, textAlign: 'left' }}>
-            <ReceiptPanel data={successReceiptData} txHash={finalTxHash} />
+          {/* The receipt itself, with Download, Share and Print. Sized to fit the screen; tap it to see it full size. */}
+          <div style={{ marginBottom: 10, textAlign: 'left' }}>
+            <ReceiptPanel data={successReceiptData} txHash={finalTxHash} compact />
           </div>
 
           <button onClick={onSuccess} style={{
-            width: '100%', height: 50, borderRadius: 12,
+            width: '100%', height: 46, borderRadius: 12,
             background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)',
             color: 'var(--nan-text)', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: SANS,
           }}>Back to Wallet</button>

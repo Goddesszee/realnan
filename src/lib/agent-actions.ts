@@ -31,6 +31,7 @@ import { readRegistry, NAME_REGISTRY } from '../hooks/useNanName'
 import { disconnect as wagmiDisconnect } from 'wagmi/actions'
 import { config as wagmiConfig } from '../config'
 import { useAppStore, type AppState, type RecurringFrequency } from '../store/appStore'
+import { ensureAgentSession } from './agent-session'
 
 const USDC_TRANSFER_ABI = [{
   name: 'transfer', type: 'function', stateMutability: 'nonpayable',
@@ -1430,8 +1431,9 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
 
     case 'agent_wallet_send': {
       const { toAddress: rawTo3, amount, note } = action.params
-      const userToken = store.agentWallet.userToken
-      const walletId  = store.agentWallet.walletId
+      if (store.agentWallet.provisioned) await ensureAgentSession()
+      const userToken = useAppStore.getState().agentWallet.userToken
+      const walletId  = useAppStore.getState().agentWallet.walletId
       if (!store.agentWallet.provisioned) return 'Your Agent Wallet is not set up yet. Go to the Agent Wallet tab to create one first.'
       if (!userToken || !walletId) return 'Your Agent Wallet session has expired. Please re-authenticate in the Agent Wallet tab.'
       // Resolve @nanname / contact name → 0x address
@@ -1701,7 +1703,8 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
 
     case 'agent_service_pay': {
       const { serviceId, serviceName, amount, query } = action.params
-      const userToken = store.agentWallet.userToken
+      if (store.agentWallet.provisioned) await ensureAgentSession()
+      const userToken = useAppStore.getState().agentWallet.userToken
       if (!store.agentWallet.provisioned) return 'Your Agent Wallet is not set up yet. Set it up in the Agent Wallet tab first.'
       if (!userToken) return 'Agent Wallet session expired. Re-authenticate in the Agent Wallet tab.'
       try {

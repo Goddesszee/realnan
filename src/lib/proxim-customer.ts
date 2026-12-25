@@ -189,6 +189,39 @@ export async function convertHeld(address: string, a: { currency?: string; amoun
   return callCustomer<Record<string, unknown>>(address, 'convert-held', { ...a })
 }
 
+// ── Nαn wallets hold the money; the partner only runs bank accounts and cards ────────────────────────────────
+// Whatever lands on the partner's side (a bank deposit, a card refund, money from another network) is moved on to the person's own Nαn wallet
+// by itself. The destination is decided by the server, so the app cannot send it anywhere else.
+export interface SettleResult { settled: number; pending?: boolean; reason?: string; converted?: string[] }
+const settleTimes = new Map<string, number>()
+const settling = new Set<string>()
+
+const SETTLE_MIN: Record<string, number> = { NGN: 1000, KES: 150, GHS: 15, TZS: 2500, MXN: 20 }
+/** True when the partner holds enough (USDC, or a currency worth converting) for a move to the wallet to be worth asking for. */
+export const worthSettling = (arcUsdc: number, fiatHeld: Record<string, number> = {}): boolean =>
+  arcUsdc >= 0.5 || Object.entries(fiatHeld).some(([code, v]) => v >= (SETTLE_MIN[code] ?? 1))
+
+/** Moves what the partner holds for this account to the person's own Nαn wallet. Never throws: a failed try is simply made again later. */
+export async function settleToWallet(address: string, kind: AccountKind, everyMs = 45_000): Promise<SettleResult> {
+  const key = `${address.toLowerCase()}:${kind}`
+  if (settling.has(key) || Date.now() - (settleTimes.get(key) ?? 0) < everyMs) return { settled: 0, reason: 'recent' }
+  settling.add(key); settleTimes.set(key, Date.now())
+  try {
+    const r = await callCustomer<SettleResult & { success?: boolean }>(address, 'settle', { accountKind: kind })
+    return { settled: Number(r.settled) || 0, pending: r.pending === true, reason: r.reason, converted: r.converted }
+  } catch (e) {
+    // Converting is still under way (202): try again shortly. Anything else is quietly left for the next read.
+    if (e instanceof CustomerError && e.code === 'bridge_settling') { settleTimes.set(key, Date.now() - everyMs + 15_000); return { settled: 0, pending: true } }
+    return { settled: 0, reason: 'failed' }
+  } finally { settling.delete(key) }
+}
+
+/** Tells the server a payment is about to fund itself from the wallet, so the money sent over is not swept straight back. Safe to ignore if it fails. */
+export async function holdSettling(address: string, kind: AccountKind): Promise<void> {
+  settleTimes.set(`${address.toLowerCase()}:${kind}`, Date.now() + 9 * 60_000)
+  await callCustomer(address, 'settle-hold', { accountKind: kind }).catch(() => undefined)
+}
+
 /** Turns held fiat into USDC in the person's own wallet on Arc, with their PIN. Reuse the attemptId on a retry. */
 export async function convertFiatToWallet(address: string, a: { amountUsdc: number; pin: string; attemptId: string; /** The held currency being converted, and how much of it. Both together convert exactly that money first. */ currency?: string; amountMajor?: number }): Promise<Record<string, unknown>> {
   return callCustomer<Record<string, unknown>>(address, 'fiat-to-wallet', { ...a })

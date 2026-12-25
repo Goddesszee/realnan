@@ -13,6 +13,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { ArrowRight, ArrowLeftRight, CheckCircle2, ExternalLink, Loader2, AlertCircle, Info, RefreshCw } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
+import { ensureAgentSession } from '../../lib/agent-session'
 import { executeWithGuard, primeCircleSdk } from '../../lib/circle-execute'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
@@ -94,8 +95,9 @@ export function AgentBridgeTab({ C }: Props) {
     if (!amount || gross <= 0) return
     if (!agentWallet.provisioned) { setErrMsg('Agent Wallet not set up.'); setStatus('error'); return }
     if (gross > balance) { setErrMsg(`Insufficient balance: ${balance.toFixed(4)} USDC available.`); setStatus('error'); return }
-    const userToken = agentWallet.userToken
-    if (!userToken) { setErrMsg('Agent Wallet session expired. Re-authenticate.'); setStatus('error'); return }
+    await ensureAgentSession()
+    const userToken = useAppStore.getState().agentWallet.userToken
+    if (!userToken) { setErrMsg('Your Agent Wallet needs you to sign in to it again.'); setStatus('error'); return }
     const walletId = agentWallet.walletId
     const walletAddress = agentWallet.address
     if (!walletId || !walletAddress) { setErrMsg('Agent Wallet ID not found. Re-authenticate.'); setStatus('error'); return }
@@ -108,7 +110,8 @@ export function AgentBridgeTab({ C }: Props) {
     try {
       sdk = new W3SSdk({ appSettings: { appId } })
       await primeCircleSdk(sdk)
-      if (agentWallet.encryptionKey) sdk.setAuthentication({ userToken, encryptionKey: agentWallet.encryptionKey })
+      const encKey = useAppStore.getState().agentWallet.encryptionKey
+      if (encKey) sdk.setAuthentication({ userToken, encryptionKey: encKey })
     } catch {
       setErrMsg('Circle SDK not available. Ensure VITE_CIRCLE_APP_ID is set.')
       setStatus('error'); return

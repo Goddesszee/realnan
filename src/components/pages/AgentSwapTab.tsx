@@ -14,6 +14,7 @@ import {
   AlertCircle, Info, RefreshCw, Zap,
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
+import { ensureAgentSession } from '../../lib/agent-session'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -115,8 +116,9 @@ export function AgentSwapTab({ C }: Props) {
   const handleSwap = async () => {
     if (!quote || status !== 'quoted') return
     if (!agentWallet.provisioned) { setErrMsg('Agent Wallet not set up.'); setStatus('error'); return }
-    const userToken = agentWallet.userToken
-    if (!userToken) { setErrMsg('Agent Wallet session expired. Re-authenticate.'); setStatus('error'); return }
+    await ensureAgentSession()
+    const userToken = useAppStore.getState().agentWallet.userToken
+    if (!userToken) { setErrMsg('Your Agent Wallet needs you to sign in to it again.'); setStatus('error'); return }
 
     setStatus('swapping'); setErrMsg('')
     try {

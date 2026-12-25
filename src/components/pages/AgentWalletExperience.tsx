@@ -28,6 +28,8 @@ import { executeWithGuard } from '../../lib/circle-execute'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { AgentRobot } from './AgentRobot'
 import { syncAgentWallet } from '../../hooks/useBackendSync'
+import { AuthError, bindAgentCircle, dropAgentSession } from '../../lib/auth-client'
+import { clearAgentSession, markAgentSessionFresh } from '../../lib/agent-session'
 import { LocalWorth } from '../ui/LocalWorth'
 import { BudgetRing } from '../agent-wallet/BudgetRing'
 import { StartChecklist } from '../agent-wallet/StartChecklist'
@@ -84,7 +86,7 @@ type Screen =
   | 'detect' | 'welcome' | 'email' | 'otp_sent' | 'verifying' | 'wallet_setup'
   | 'edu' | 'setup' | 'creating' | 'success' | 'dashboard' | 'error'
 
-interface LoginResult { userToken: string; encryptionKey: string }
+interface LoginResult { userToken: string; encryptionKey: string; refreshToken?: string }
 
 // Held in memory only (never in browser storage) so a screen re-mount keeps the OTP login without leaving a token to read.
 let awLoginRes: LoginResult | null = null
@@ -1035,6 +1037,16 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
           })
           const d = await r.json() as { provisioned?: boolean; address?: string; walletId?: string; error?: string }
           if (d.provisioned && d.address) {
+            // The wallet is tied to this Nαn account for good: nobody else can add it, and the session is kept so the person stays signed in.
+            try {
+              let deviceId: string | undefined
+              try { deviceId = await _agentSdk?.getDeviceId() } catch { /* optional */ }
+              await bindAgentCircle({ userToken: loginRes.userToken, refreshToken: loginRes.refreshToken, deviceId })
+            } catch (e) {
+              // Only a clear "this wallet is someone else's" stops the sign-in. A passing network problem does not.
+              if (e instanceof AuthError && e.status === 409) { setErrorMsg(e.message); awLoginRes = null; setScreen('error'); return }
+            }
+            markAgentSessionFresh()
             const provisionPatch = {
               provisioned: true,
               address: d.address,
@@ -1339,8 +1351,10 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
         {screen === 'creating'     && <CreatingScreen    C={C} statusMsg={statusMsg} />}
         {screen === 'success'      && <SuccessScreen     address={newAddress} walletId={newWalletId} onDashboard={() => setScreen('dashboard')} C={C} />}
         {screen === 'dashboard'    && <DashboardScreen   C={C} onBack={() => setActiveView(backView)} onDisconnect={() => {
-          if (!window.confirm('Disconnect your Agent Wallet from this device? Your funds stay safe.')) return
-          setAgentWallet({ provisioned: false, address: undefined, walletId: undefined, balance_usdc: '0', userToken: undefined, lastRefreshed: undefined })
+          if (!window.confirm('Log out of your Agent Wallet? Your funds stay safe, and the wallet stays yours.')) return
+          // Logging out is the one thing that ends the Agent Wallet session. The wallet stays this account's.
+          void dropAgentSession(); clearAgentSession()
+          setAgentWallet({ provisioned: false, address: undefined, walletId: undefined, balance_usdc: '0', userToken: undefined, encryptionKey: undefined, lastRefreshed: undefined })
           awLoginRes = null
           setScreen('email')
         }} />}

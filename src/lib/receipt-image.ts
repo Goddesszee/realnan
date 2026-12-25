@@ -123,7 +123,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
 
   const W = 720, CX = 24, CW = W - 48, PAD = 48
   const left = CX + PAD, right = CX + CW - PAD, mid = W / 2
-  const rowH = 66
+  const rowH = 58
   const scale = 2
 
   // measure with a throw-away canvas so long narratives get the right height
@@ -132,14 +132,14 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   probe.font = `500 26px ${SANS}`
   const narrative = t ? [] : wrap(probe, f.narrative, right - left)
 
-  const headH = 150
-  const heroH = t ? 150 + 56 + 96 + 44 + 62 + (t.bad ? 0 : 112) + 10 : 126 + 62 + narrative.length * 38 + 20
+  const headH = 136
+  const heroH = t ? 150 + 56 + 96 + 44 + 62 + (t.bad ? 0 : 112) + 10 : 126 + 62 + narrative.length * 38 + 4
   const tearH = 52
   const rowsH = f.rows.length * rowH + 18
   // bank details the person can also be paid on (naira and international accounts)
   const pd = (data.payDetails ?? []).slice(0, 6)
   const payH = pd.length ? 96 + pd.reduce((s, a) => s + 62 + a.rows.length * 42 + 16, 0) : 0
-  const footH = 190
+  const footH = 160
   const H = 24 + headH + heroH + tearH + rowsH + payH + footH + 24
   const cardY = 24, cardH = H - 48
 

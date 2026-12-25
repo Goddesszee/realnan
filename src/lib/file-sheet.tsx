@@ -10,9 +10,11 @@ import { canMakeLink, makeFileLink } from './file-link'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
-function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: string; title: string; onClose: () => void }) {
+function Sheet({ blob, filename, title, preview, onClose }: { blob: Blob; filename: string; title: string; preview?: Blob; onClose: () => void }) {
   const [url] = useState(() => URL.createObjectURL(blob))
-  const isImage = blob.type.startsWith('image/')
+  // A picture of the file (or the file itself when it is a picture). Pressing and holding a picture saves it in any phone browser.
+  const shown = preview ?? (blob.type.startsWith('image/') ? blob : undefined)
+  const [previewUrl] = useState(() => (shown ? URL.createObjectURL(shown) : ''))
   const file = new File([blob], filename, { type: blob.type })
   const canShare = typeof navigator.share === 'function' && !!navigator.canShare?.({ files: [file] })
   const [shareError, setShareError] = useState(false)
@@ -21,7 +23,7 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
   const [linkError, setLinkError] = useState('')
   const [copied, setCopied] = useState(false)
 
-  const close = () => { setTimeout(() => URL.revokeObjectURL(url), 60_000); onClose() }
+  const close = () => { setTimeout(() => { URL.revokeObjectURL(url); if (previewUrl) URL.revokeObjectURL(previewUrl) }, 60_000); onClose() }
   const share = async () => {
     try { await navigator.share({ files: [file], title }) } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) setShareError(true)
@@ -51,7 +53,8 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
           <button onClick={close} aria-label="Close" style={{ background: 'none', border: 'none', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: 'var(--nan-text3, #9CA3AF)', minWidth: 40, minHeight: 40 }}>×</button>
         </div>
         <div style={{ fontSize: 13, color: 'var(--nan-text2, #6B7280)', marginBottom: 14, wordBreak: 'break-all' }}>{filename}</div>
-        {isImage && <img src={url} alt="Receipt preview" style={{ width: '100%', maxHeight: '48dvh', objectFit: 'contain', borderRadius: 14, background: 'var(--nan-surface2, #F3F5F9)', marginBottom: 14 }} />}
+        {previewUrl && <img src={previewUrl} alt="Receipt preview" style={{ display: 'block', maxWidth: '100%', maxHeight: '40dvh', objectFit: 'contain', margin: '0 auto 8px', borderRadius: 14, background: 'var(--nan-surface2, #F3F5F9)' }} />}
+        {previewUrl && <div style={{ fontSize: 12, color: 'var(--nan-text3, #9CA3AF)', textAlign: 'center', marginBottom: 14 }}>To keep it as a picture, press and hold the receipt and choose Save image.</div>}
         <div style={{ display: 'flex', gap: 10 }}>
           {canShare && <button onClick={() => { void share() }} style={btn(false)}>Share</button>}
           <a href={url} download={filename} style={btn(true)}>Download</a>
@@ -74,6 +77,7 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
             <div style={{ display: 'flex', gap: 10 }}>
               <a href={link.open} target="_blank" rel="noopener noreferrer" style={btn(true)}>Open link</a>
               <button onClick={() => { void copyLink() }} style={btn(false)}>{copied ? 'Copied' : 'Copy link'}</button>
+              {typeof navigator.share === 'function' && <button onClick={() => { void navigator.share({ title, url: link.open }).catch(() => undefined) }} style={btn(false)}>Share link</button>}
             </div>
             <div style={{ fontSize: 12, color: 'var(--nan-text3, #9CA3AF)', marginTop: 10, lineHeight: 1.5 }}>
               Anyone with this link can open the file for 15 minutes, so only send it to people you trust.
@@ -86,9 +90,9 @@ function Sheet({ blob, filename, title, onClose }: { blob: Blob; filename: strin
   )
 }
 
-export function showFileSheet(blob: Blob, filename: string, title: string): void {
+export function showFileSheet(blob: Blob, filename: string, title: string, preview?: Blob): void {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
-  root.render(<Sheet blob={blob} filename={filename} title={title} onClose={() => { root.unmount(); host.remove() }} />)
+  root.render(<Sheet blob={blob} filename={filename} title={title} preview={preview} onClose={() => { root.unmount(); host.remove() }} />)
 }

@@ -15,6 +15,7 @@ import { useAppStore } from '../store/appStore'
 import { executeWithGuard, primeCircleSdk } from './circle-execute'
 import { getClientKey } from './circle-session'
 import type { WagmiEnv } from './agent-exec'
+import { ensureAgentSession } from './agent-session'
 
 const ARC_CHAIN_ID = 5042
 const ARC_CHAIN = defineChain({ id: ARC_CHAIN_ID, name: 'Arc', nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 }, rpcUrls: { default: { http: ['https://rpc.mainnet.arc.io'] } } })
@@ -87,6 +88,7 @@ export async function sendUsdcOnArc(args: SendArgs): Promise<string> {
   if (!(Number(amount) > 0)) throw new Error('Invalid amount. Nothing was sent.')
 
   if (source === 'agent') {
+    await ensureAgentSession()
     const aw = useAppStore.getState().agentWallet
     if (!aw.provisioned || !aw.userToken || !aw.walletId || !aw.encryptionKey) {
       throw new Error('Your Agent Wallet session has expired. Open the Agent Wallet tab, sign in again, and retry.')

@@ -16,6 +16,8 @@ import { OnrampCardPanel } from './OnrampCardPanel'
 import { UniversalPayPanel } from './UniversalPayPanel'
 import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPrintStyles, PayTopBar, TearLine } from '../pay/PayParts'
 import { PayBankDetails } from '../pay/PayBankDetails'
+import { PayNairaPanel } from '../pay/PayNairaPanel'
+import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
 import { ReceiptPanel } from '../ui/ReceiptPanel'
 import type { ReceiptData } from '../../lib/receipt'
 
@@ -73,7 +75,7 @@ function LoadingScreen() {
   )
 }
 
-type Tab = 'card' | 'address' | 'nan' | 'universal'
+type Tab = 'card' | 'address' | 'nan' | 'universal' | 'naira'
 
 export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
   usePublicPage()
@@ -142,6 +144,14 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
       setPaid(true)
     }
   }
+
+  // Notice the payment by itself, whichever way it was sent (card, wallet, another chain, naira bank transfer or Nαn).
+  const [openedAt] = useState(() => Date.now() - 60_000)
+  useAutoDetectPayment({
+    to: invoice?.payToAddress, min: invoice ? Math.round(invoice.amountDue * 0.98 * 100) / 100 : 0, since: openedAt,
+    enabled: !!invoice && invoice.currency === 'USDC' && invoice.status !== 'paid' && invoice.amountDue > 0 && !paid && !nanPaid && !claiming,
+    onFound: p => { void markPaid(p.txHash) },
+  })
 
   if (loading) return <LoadingScreen />
   if (notFound || !invoice) return <NotFound />
@@ -307,20 +317,21 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
           <div style={{ padding: '20px 20px 16px', borderBottom: `1px solid ${BORDER}` }}>
             <div style={{ fontSize: 15, fontWeight: 600, color: '#111827', marginBottom: 14 }}>Pay with</div>
             {/* Tab bar */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
               {([
                 ['card',      <CreditCard key="c" size={14} />, 'Card'],
                 ['address',   <QrCode     key="q" size={14} />, 'Crypto'],
                 ['universal', <Globe      key="u" size={14} />, 'Any chain'],
+                ['naira',     <span key="ng" style={{ fontSize: 15, fontWeight: 700, lineHeight: '14px' }}>₦</span>, 'Naira'],
                 ['nan',       <Wallet     key="n" size={14} />, 'Nαn'],
               ] as const).map(([id, icon, label]) => (
                 <button key={id} onClick={() => setTab(id)} style={{
-                  height: 46, borderRadius: 12,
+                  height: 54, borderRadius: 12, padding: '0 2px',
                   background: tab === id ? BLUE : SURF,
                   color: tab === id ? '#fff' : GREY,
                   border: `1.5px solid ${tab === id ? BLUE : BORDER}`,
-                  fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  fontSize: 11.5, fontWeight: 600, cursor: 'pointer', fontFamily: F,
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
                   transition: 'all 0.15s',
                   boxShadow: tab === id ? '0 4px 12px rgba(18,89,245,0.25)' : 'none',
                 }}>
@@ -345,6 +356,9 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                 <div style={{ fontSize: 13, color: RED, textAlign: 'center', padding: '12px 0' }}>No wallet address on this invoice.</div>
               )
             )}
+
+            {/* ── Naira tab ── */}
+            {tab === 'naira' && <PayNairaPanel address={invoice.payToAddress} amount={invoice.amountDue} currency={invoice.currency} />}
 
             {/* ── Any chain tab ── */}
             {tab === 'universal' && (

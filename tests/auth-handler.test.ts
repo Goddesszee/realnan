@@ -420,3 +420,59 @@ test('signing out everywhere removes the phone locks', async () => {
   await call({ action: 'logout-all' }, { cookie })
   expect(devKeys.has(uid)).toBe(false)
 })
+
+// ── One owner for every business and agent wallet ──
+async function passkeyUser() {
+  const acct = privateKeyToAccount(generatePrivateKey())
+  const n = await call({ action: 'nonce', purpose: 'passkey', address: acct.address })
+  const login = await call({ action: 'passkey', mode: 'register', address: acct.address, signature: await acct.signMessage({ message: String(n.body.message) }), nonceId: n.body.nonceId })
+  expect(login.code).toBe(200)
+  return cookieOf(login)
+}
+const agentWallet = (n: number) => ({ ...circleWallet(n), refId: 'agent' })
+const agentBind = (userToken: string, cookie?: string) => call({ action: 'circle-agent-bind', userToken, refreshToken: 'r', deviceId: 'd' }, { cookie })
+
+test('a business wallet belongs to the first account that sets it up: nobody else can add it, and the owner cannot swap it', async () => {
+  useCircleClientForTests(fakeCircleWithRefresh({ 'own-biz-token-0123456789abcdef': circleWallet(0xa5), 'second-biz-token-0123456789abc': circleWallet(0xa6) }))
+  const owner = await passkeyUser(), stranger = await passkeyUser()
+  expect((await bizBind('own-biz-token-0123456789abcdef', owner)).code).toBe(200)
+  const refused = await bizBind('own-biz-token-0123456789abcdef', stranger)
+  expect(refused.code).toBe(409)
+  expect(refused.body.error).toBe('This business wallet belongs to another user.')
+  expect((await call({ action: 'circle-biz-session' }, { cookie: stranger })).code).toBe(404)
+  // the owner signing in to the same wallet again is fine; a different wallet is not
+  expect((await bizBind('own-biz-token-0123456789abcdef', owner)).code).toBe(200)
+  const swap = await bizBind('second-biz-token-0123456789abc', owner)
+  expect(swap.code).toBe(409); expect(swap.body.code).toBe('has_other_wallet')
+})
+
+test('a business wallet saved before owners were recorded is claimed by its owner the first time it is opened, and not served to anyone else', async () => {
+  useCircleClientForTests(fakeCircleWithRefresh({ 'old-biz-token-0123456789abcdefg': circleWallet(0xa7) }))
+  const owner = await passkeyUser()
+  expect((await bizBind('old-biz-token-0123456789abcdefg', owner)).code).toBe(200)
+  // someone else already holds it (the owner record says so): the saved session is dropped, not handed out
+  for (const k of [...store.keys()]) if (k.startsWith('auth:walletowner:')) store.set(k, 'someone-else')
+  const r = await call({ action: 'circle-biz-session' }, { cookie: owner })
+  expect(r.code).toBe(409)
+  expect((await call({ action: 'circle-biz-session' }, { cookie: owner })).code).toBe(404)
+})
+
+test('the Agent Wallet is tied to one account, stays signed in through refreshes, and only logging out ends it', async () => {
+  useCircleClientForTests(fakeCircleWithRefresh({ 'agent-token-0123456789abcdefgh': agentWallet(0xb7), 'plain-token-0123456789abcdefgh': circleWallet(0xb8) }))
+  const owner = await passkeyUser(), stranger = await passkeyUser()
+  expect((await agentBind('agent-token-0123456789abcdefgh')).code).toBe(401)           // nobody is signed in
+  expect((await agentBind('plain-token-0123456789abcdefgh', owner)).code).toBe(401)     // no wallet tagged agent: nothing to keep
+  expect((await agentBind('agent-token-0123456789abcdefgh', owner)).code).toBe(200)
+  const refused = await agentBind('agent-token-0123456789abcdefgh', stranger)
+  expect(refused.code).toBe(409); expect(refused.body.error).toBe('This agent wallet belongs to another user.')
+  // a fresh session whenever it is asked for, and the account knows it has one after a reload
+  const live = await call({ action: 'circle-agent-session' }, { cookie: owner })
+  expect(live.code).toBe(200); expect(live.body.userToken).toBe('refreshed-biz-token-0123456789')
+  expect(((await call({ action: 'session' }, { cookie: owner })).body.circleAgent as { address: string }).address).toBe(agentWallet(0xb7).address)
+  expect((await call({ action: 'circle-agent-session' }, { cookie: stranger })).code).toBe(404)
+  // logging out of the wallet ends the session, and the wallet stays the owner's
+  expect((await call({ action: 'circle-agent-drop' }, { cookie: owner })).code).toBe(200)
+  expect((await call({ action: 'circle-agent-session' }, { cookie: owner })).code).toBe(404)
+  expect((await agentBind('agent-token-0123456789abcdefgh', stranger)).code).toBe(409)
+  expect((await agentBind('agent-token-0123456789abcdefgh', owner)).code).toBe(200)
+})

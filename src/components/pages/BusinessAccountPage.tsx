@@ -17,11 +17,19 @@ import { UnlockDevice } from '../cards/UnlockDevice'
 import { GlobalAccounts } from '../cards/GlobalAccounts'
 import { Setup } from '../cards/Setup'
 import { useNanBalance } from '../ramp/NanBalanceCard'
+import { useBusinessWallet } from '../../hooks/useBusinessWallet'
+import { BusinessWalletStep } from '../home/BusinessWalletStep'
 import { Card, Err, F, T2, T3, TEXT } from '../cards/ui'
 
 function Body({ address }: { address: string }) {
   const { state, offReason, error, ready, reload } = useCustomer()
   const balance = useNanBalance(address)
+  // Step one for a business: its own wallet, before anything else (the company check comes after).
+  const bw = useBusinessWallet(true)
+  const [skipped, setSkipped] = useState(false)
+
+  if (bw.canHaveWallet && bw.wallet === undefined && !skipped) return <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color="var(--nan-text3)" style={{ animation: 'spin 1s linear infinite' }} /></div>
+  if (bw.canHaveWallet && bw.wallet === null && !skipped) return <BusinessWalletStep bw={bw} onSkip={() => setSkipped(true)} withSetupSheet />
 
   if (state === 'loading') return <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color="var(--nan-text3)" style={{ animation: 'spin 1s linear infinite' }} /></div>
   if (state === 'off') return <Card><div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>Not available right now</div><div style={{ fontSize: 13, color: T3, marginTop: 4 }}>{offReason === 'no_key' ? 'The payment connection is not set up on this server.' : offReason === 'no_storage' ? 'The server storage (Redis) is not connected.' : 'Please try again later.'}</div></Card>

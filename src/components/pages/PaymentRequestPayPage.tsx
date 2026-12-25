@@ -17,6 +17,8 @@ import { useAppStore, PaymentRequest } from '../../store/appStore'
 import { NanLogo } from '../NanLogo'
 import { PayAmount, PayChip, PayDocument, PayFooter, PayIssuer, PayPage, TearLine } from '../pay/PayParts'
 import { PayBankDetails } from '../pay/PayBankDetails'
+import { PayNairaPanel } from '../pay/PayNairaPanel'
+import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
 import { ReceiptPanel } from '../ui/ReceiptPanel'
 import { usePublicPage } from '../../hooks/usePublicPage'
 import { OnrampCardPanel } from './OnrampCardPanel'
@@ -89,7 +91,7 @@ function MethodTab({
       onClick={onClick}
       style={{
         flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
-        padding: '12px 8px', borderRadius: 12, cursor: 'pointer', transition: 'all 0.15s',
+        padding: '12px 4px', borderRadius: 12, cursor: 'pointer', transition: 'all 0.15s',
         background: active ? '#fff' : 'transparent',
         border: active ? '1px solid #e0e0e0' : '1px solid transparent',
         boxShadow: active ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
@@ -572,7 +574,7 @@ export function PaymentRequestPayPage({
       : null
     )
 
-  type Method = 'wallet' | 'qr' | 'copy' | 'card' | 'nan' | 'universal'
+  type Method = 'wallet' | 'qr' | 'copy' | 'card' | 'nan' | 'universal' | 'naira'
   const [method, setMethod] = useState<Method>('card')
   const [successHash, setSuccessHash] = useState<string | null>(null)
 
@@ -584,6 +586,14 @@ export function PaymentRequestPayPage({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeReq?.id])
 
+
+  // Notice the payment by itself, whichever way it was sent (card, wallet, another chain, naira bank transfer or Nαn).
+  const [openedAt] = useState(() => Date.now() - 60_000)
+  useAutoDetectPayment({
+    to: req?.creatorAddress, min: req ? Math.round(req.amount * 0.98 * 100) / 100 : 0, since: openedAt,
+    enabled: !!req && (req.status === 'pending' || req.status === 'viewed') && req.currency === 'USDC' && !successHash,
+    onFound: p => setSuccessHash(p.txHash),
+  })
 
   // Show loading while fetching invoice data
   if (isInvId && !fetchDone && !localInvReq) {
@@ -701,7 +711,8 @@ export function PaymentRequestPayPage({
               <MethodTab icon={<CreditCard size={18} />} label="Card"       active={method === 'card'}      onClick={() => setMethod('card')} />
               <MethodTab icon={<Wallet size={18} />}     label="Wallet"     active={method === 'wallet'}   onClick={() => setMethod('wallet')} />
               <MethodTab icon={<Globe size={18} />}      label="Any chain"  active={method === 'universal'} onClick={() => setMethod('universal')} />
-              <MethodTab icon={<span style={{ fontSize: 14, fontWeight: 600, lineHeight: 1 }}>N</span>} label="Nαn" active={method === 'nan'} onClick={() => setMethod('nan')} />
+              <MethodTab icon={<span style={{ fontSize: 16, fontWeight: 700, lineHeight: '18px' }}>₦</span>} label="Naira" active={method === 'naira'} onClick={() => setMethod('naira')} />
+              <MethodTab icon={<span style={{ fontSize: 14, fontWeight: 600, lineHeight: '18px' }}>N</span>} label="Nαn" active={method === 'nan'} onClick={() => setMethod('nan')} />
             </div>
 
             {/* Secondary: QR + Copy */}
@@ -733,6 +744,7 @@ export function PaymentRequestPayPage({
             {method === 'copy'   && <CopyPanel req={req} />}
             {method === 'wallet' && <WalletPanel req={req} onSuccess={setSuccessHash} />}
             {method === 'nan'    && <NanPanel req={req} />}
+            {method === 'naira'  && <PayNairaPanel address={req.creatorAddress} amount={req.amount} currency={req.currency} />}
 
           </div>
         )}

@@ -13,6 +13,7 @@ import { isAddress } from 'viem'
 import { toast } from 'sonner'
 import { Repeat, Plus, Play, Pause, Trash2, Clock, Check, AlertCircle, X, Calendar, Loader2 } from 'lucide-react'
 import { useAppStore, type RecurringFrequency, type RecurringTask } from '../../store/appStore'
+import { ensureAgentSession } from '../../lib/agent-session'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
@@ -70,8 +71,9 @@ export function AgentRecurringTab({ C }: Props) {
 
   // ── execute via Circle agent wallet backend ────────────────────────────────
   const executeAgentSend = async (task: RecurringTask): Promise<string | null> => {
-    const userToken = agentWallet.userToken
-    if (!userToken) throw new Error('Agent Wallet session expired. Please re-authenticate.')
+    await ensureAgentSession()
+    const userToken = useAppStore.getState().agentWallet.userToken
+    if (!userToken) throw new Error('Your Agent Wallet needs you to sign in to it again.')
     const r = await fetch('/api/agent-wallet', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-user-token': userToken },

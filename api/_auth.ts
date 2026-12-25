@@ -18,7 +18,7 @@ import { requireCircleKey } from './_circle-key.js'
 import { verifyOwnership } from './_proxim-device.js'
 import {
   ADDR_RE, EMAIL_RE, LOCK_CHOICES, loadLockChoice, saveLockChoice, setSessionLocked, touchSession, type Kv, attachEmailToLegacy, clientIp, createSession, createUser, destroySession, dropBizCircleCreds, dropCircleCreds, getSession, getUser,
-  isKnownWallet, issueNonce, legacySigninAllowed, linkWallet, loadBizCircleCreds, loadCircleCreds, noStore, normEmail, publicUser, rateLimit, saveBizCircleCreds, saveCircleCreds, sameOrigin,
+  isKnownWallet, issueNonce, legacySigninAllowed, linkWallet, loadBizCircleCreds, loadCircleCreds, loadAgentCircleCreds, saveAgentCircleCreds, dropAgentCircleCreds, claimWallet, claimMessage, noStore, normEmail, publicUser, rateLimit, saveBizCircleCreds, saveCircleCreds, sameOrigin,
   sessionCookie, sha256, signInMessage, siteHost, takeNonce, uidByEmail, uidByGoogle, uidByWallet, verifyGoogleIdToken, type UserRec,
 } from './_auth-core.js'
 import * as realDeviceKeys from './_device-key.js'
@@ -72,6 +72,13 @@ async function primaryWallet(userToken: string): Promise<{ id: string; address: 
   return w?.address && w.id ? { id: w.id, address: w.address } : null
 }
 
+/** The Agent Wallet (the one tagged `agent`) of a Circle session. */
+async function agentWalletOf(userToken: string): Promise<{ id: string; address: string } | null> {
+  const list = (await circleClient().listWallets({ userToken })).data?.wallets ?? []
+  const w = list.find(x => x.refId === 'agent')
+  return w?.address && w.id ? { id: w.id, address: w.address } : null
+}
+
 /** A wallet signature that the nonce record says we asked for, for this site, this wallet and this purpose. */
 async function checkSigned(kv: Kv, req: VercelRequest, body: Record<string, unknown>, purpose: string): Promise<string | null> {
   const address = typeof body.address === 'string' ? body.address : ''
@@ -112,7 +119,8 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       if (!s || !u) return res.status(200).json({ authenticated: false })
       const circle = await loadCircleCreds(kv, u.uid)
       const biz = await loadBizCircleCreds(kv, u.uid)
-      return res.status(200).json({ authenticated: true, user: publicUser(u), method: s.method, lock: await loadLockChoice(kv, u.uid), circle: circle ? { address: circle.address, walletId: circle.walletId } : null, circleBiz: biz ? { address: biz.address, walletId: biz.walletId } : null })
+      const agent = await loadAgentCircleCreds(kv, u.uid)
+      return res.status(200).json({ authenticated: true, user: publicUser(u), method: s.method, lock: await loadLockChoice(kv, u.uid), circle: circle ? { address: circle.address, walletId: circle.walletId } : null, circleBiz: biz ? { address: biz.address, walletId: biz.walletId } : null, circleAgent: agent ? { address: agent.address, walletId: agent.walletId } : null })
     }
 
     // ── one-time challenge ──
@@ -345,7 +353,10 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       const main = await loadCircleCreds(kv, s.uid)
       if (main && main.address.toLowerCase() === addr) return fail(res, 409, 'Use a different email for your business wallet.', 'same_wallet')
       const owner = await uidByWallet(kv, addr)
-      if (owner && owner !== s.uid) return fail(res, 409, 'This wallet belongs to another account.')
+      if (owner && owner !== s.uid) return fail(res, 409, 'This business wallet belongs to another user.', 'wallet_taken')
+      // One owner for good: the first account to set this wallet up keeps it, and nobody else can add it.
+      const claim = await claimWallet(kv, 'business', s.uid, w.address)
+      if (claim !== 'ok') return fail(res, 409, claimMessage(claim, 'business'), claim === 'taken' ? 'wallet_taken' : 'has_other_wallet')
       await saveBizCircleCreds(kv, s.uid, {
         userToken, walletId: w.id, address: w.address,
         refreshToken: typeof body.refreshToken === 'string' ? body.refreshToken : undefined,
@@ -359,6 +370,9 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       if (!(await rateLimit(kv, 'cbsess', s.uid, 30, 600))) return fail(res, 429, 'Too many tries. Please wait a moment.')
       const c = await loadBizCircleCreds(kv, s.uid)
       if (!c) return fail(res, 404, 'Create your business wallet first.', 'no_circle_biz')
+      // A wallet set up before owners were recorded is claimed the first time its owner opens it. If someone else already holds it, it is not served.
+      const owned = await claimWallet(kv, 'business', s.uid, c.address)
+      if (owned !== 'ok') { await dropBizCircleCreds(kv, s.uid); return fail(res, 409, claimMessage(owned, 'business'), owned === 'taken' ? 'wallet_taken' : 'has_other_wallet') }
       if (!c.refreshToken || !c.deviceId) return res.status(200).json({ userToken: c.userToken, walletId: c.walletId, address: c.address, stale: true })
       const lock = await kv.set(`auth:lockbiz:${s.uid}`, '1', { nx: true, ex: 10 })
       if (!lock) return fail(res, 429, 'Please try again in a moment.')
@@ -371,6 +385,51 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       } catch {
         return fail(res, 401, 'Your business wallet session expired. Please set it up again.', 'circle_expired')
       } finally { await kv.del(`auth:lockbiz:${s.uid}`) }
+    }
+
+    // ── The Agent Wallet's own Circle session ──
+    // The Agent Wallet has its own Circle login. The server checks it with Circle, makes sure the wallet is not already another user's, keeps it
+    // sealed beside the account, and hands back a fresh session whenever the page needs one, so the person stays signed in until they log out of it.
+    if (action === 'circle-agent-bind') {
+      if (!(await rateLimit(kv, 'cabind', s.uid, 20, 600))) return fail(res, 429, 'Too many tries. Please wait a few minutes.')
+      const userToken = typeof body.userToken === 'string' ? body.userToken : ''
+      if (userToken.length < 20 || userToken.length > 4000) return fail(res, 400, 'Missing session.')
+      const w = await agentWalletOf(userToken).catch(() => null)
+      if (!w) return fail(res, 401, 'Your Agent Wallet session could not be verified. Please try again.')
+      const claim = await claimWallet(kv, 'agent', s.uid, w.address)
+      if (claim !== 'ok') return fail(res, 409, claimMessage(claim, 'agent'), claim === 'taken' ? 'wallet_taken' : 'has_other_wallet')
+      await saveAgentCircleCreds(kv, s.uid, {
+        userToken, walletId: w.id, address: w.address,
+        refreshToken: typeof body.refreshToken === 'string' ? body.refreshToken : undefined,
+        deviceId: typeof body.deviceId === 'string' ? body.deviceId : undefined,
+      })
+      return res.status(200).json({ ok: true, address: w.address, walletId: w.id })
+    }
+
+    if (action === 'circle-agent-session') {
+      if (!(await rateLimit(kv, 'casess', s.uid, 60, 600))) return fail(res, 429, 'Too many tries. Please wait a moment.')
+      const c = await loadAgentCircleCreds(kv, s.uid)
+      if (!c) return fail(res, 404, 'Set up your Agent Wallet first.', 'no_circle_agent')
+      const owned = await claimWallet(kv, 'agent', s.uid, c.address)
+      if (owned !== 'ok') { await dropAgentCircleCreds(kv, s.uid); return fail(res, 409, claimMessage(owned, 'agent'), owned === 'taken' ? 'wallet_taken' : 'has_other_wallet') }
+      if (!c.refreshToken || !c.deviceId) return res.status(200).json({ userToken: c.userToken, walletId: c.walletId, address: c.address, stale: true })
+      const lock = await kv.set(`auth:lockagent:${s.uid}`, '1', { nx: true, ex: 10 })
+      if (!lock) return fail(res, 429, 'Please try again in a moment.')
+      try {
+        const client = circleClient()
+        const r = (await client.refreshUserToken({ userToken: c.userToken, refreshToken: c.refreshToken, deviceId: c.deviceId })).data as { userToken?: string; encryptionKey?: string; refreshToken?: string } | undefined
+        if (!r?.userToken) return fail(res, 401, 'Your Agent Wallet session ended. Please sign in to it again.', 'circle_expired')
+        await saveAgentCircleCreds(kv, s.uid, { ...c, userToken: r.userToken, refreshToken: r.refreshToken ?? c.refreshToken })
+        return res.status(200).json({ userToken: r.userToken, encryptionKey: r.encryptionKey, walletId: c.walletId, address: c.address })
+      } catch {
+        return fail(res, 401, 'Your Agent Wallet session ended. Please sign in to it again.', 'circle_expired')
+      } finally { await kv.del(`auth:lockagent:${s.uid}`) }
+    }
+
+    // The person's own "log out" of the Agent Wallet: only this ends its session. The wallet itself stays theirs.
+    if (action === 'circle-agent-drop') {
+      await dropAgentCircleCreds(kv, s.uid)
+      return res.status(200).json({ ok: true })
     }
 
     if (action === 'link-wallet') {
@@ -490,6 +549,7 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       await forgetAllPhones(kv, s.uid)
       await dropCircleCreds(kv, s.uid)
       await dropBizCircleCreds(kv, s.uid)
+      await dropAgentCircleCreds(kv, s.uid)
       await destroySession(kv, req, res)
       res.setHeader('Set-Cookie', [sessionCookie(req, '', 0), trustCookie(req, '', 0)])
       return res.status(200).json({ ok: true })

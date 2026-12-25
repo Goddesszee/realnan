@@ -425,7 +425,7 @@ export async function linkedUserId(address: string): Promise<{ userId: number | 
 }
 
 /** Actions that move money out of an account. */
-const OUTBOUND = new Set(['naira-payout', 'naira-withdraw', 'convert-held', 'fiat-to-wallet', 'net-withdraw', 'bridge', 'move', 'card-issue', 'card-topup', 'card-unload', 'payout-send'])
+const OUTBOUND = new Set(['naira-payout', 'naira-withdraw', 'convert-held', 'fiat-to-wallet', 'settle', 'net-withdraw', 'bridge', 'move', 'card-issue', 'card-topup', 'card-unload', 'payout-send'])
 const roKey = (uid: number | string) => `proxim:ro:${uid}`
 /** True while the last balance read for this account said it is a read-only email link. */
 async function readOnlyAccount(uid: number | string): Promise<boolean> {
@@ -1231,6 +1231,68 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (converted && !(e instanceof ProximError && e.status === 202)) return fail(res, 502, 'converted_not_sent', 'Your money was converted to USDC and is held safely on the bank side. Open Accounts and tap Move to my wallet to send it.')
           throw e
         }
+      }
+
+      // Nαn wallets hold every dollar and euro coin; the payment partner only runs the bank accounts and the cards. So whatever lands on the partner's side
+      // (a bank deposit, a card refund, money from another network) is moved on to the person's OWN Nαn wallet, by itself, with no PIN: the destination is
+      // fixed here (never taken from the request), so the money can only ever reach the wallet the person already owns. Business: their business wallet.
+      // A card, payout or network send funds itself from the wallet just before it runs, and `settle-hold` keeps this from sweeping that money back first.
+      case 'settle-hold': {
+        await kv.set(`proxim:settlehold:${uid}`, '1', { ex: 600 }).catch(() => undefined)
+        return res.status(200).json({ success: true })
+      }
+      case 'settle': {
+        // The owner's own account (and a wallet linked to it) is spent with a PIN set on Proxim, so it is never moved without one.
+        if (ownerPin) return res.status(200).json({ success: true, settled: 0, reason: 'needs_pin' })
+        let dest = address
+        if (kind === 'business') {
+          const saved = await kv.get<string>(`bizwallet:${address.toLowerCase()}`).catch(() => null)
+          let biz = typeof saved === 'string' ? saved : ''
+          if (!ADDR.test(biz)) {
+            const sess = await getAuthSession(kv as never, req as never).catch(() => null)
+            const creds = sess ? await loadBizCircleCreds(kv as never, sess.uid).catch(() => null) : null
+            biz = creds?.address ?? ''
+            if (ADDR.test(biz)) await kv.set(`bizwallet:${address.toLowerCase()}`, biz.toLowerCase()).catch(() => undefined)
+          }
+          if (!ADDR.test(biz)) return res.status(200).json({ success: true, settled: 0, reason: 'no_business_wallet' })
+          dest = biz
+        }
+        if (!ADDR.test(dest)) return res.status(200).json({ success: true, settled: 0, reason: 'no_wallet' })
+        if (await kv.get(`proxim:settlehold:${uid}`).catch(() => null)) return res.status(200).json({ success: true, settled: 0, reason: 'payment_in_progress' })
+        if (!(await allow(`st:${uid}`, 30, 3600))) return res.status(200).json({ success: true, settled: 0, reason: 'rate_limited' })
+        // One sweep at a time per account, so two open screens can never send the same money twice.
+        const locked = await kv.set(`proxim:settlelock:${uid}`, '1', { nx: true, ex: 90 }).catch(() => null)
+        if (!locked) return res.status(200).json({ success: true, settled: 0, reason: 'busy' })
+        const bucket = Math.floor(Date.now() / 300_000)
+        try {
+          type Held = { arcUsdc?: number; onchainUsdc?: number; fiatBalances?: unknown }
+          const readNow = async () => { const r = await readBalanceWithRetry<Held>(`/wallets/${uid}/balance`); const v = Number(r.arcUsdc ?? r.onchainUsdc); return { usdc: Number.isFinite(v) && v > 0 ? v : 0, fiat: readFiatBalances(r.fiatBalances) } }
+          const first = await readNow()
+          // Each held currency is turned into USDC first (free: NAN's fee is taken when money is sent out). One that cannot be converted is left where it is.
+          const MIN: Record<string, number> = { NGN: 1000, KES: 150, GHS: 15, TZS: 2500, MXN: 20 }
+          const converted: string[] = [], left: string[] = []
+          for (const [code, held] of Object.entries(first.fiat)) {
+            const major = Math.floor(held * 100) / 100
+            if (!FIAT_CODES.has(code) || !(major >= (MIN[code] ?? 1))) continue
+            try {
+              await post(`/wallets/${uid}/convert`, { currency: code, amountMajor: major, accountType: kind }, `settle_cv_${uid}_${code}_${Math.round(major * 100)}_${bucket}`)
+              converted.push(code)
+            } catch (e) {
+              if (e instanceof ProximError && e.status === 202) return res.status(202).json({ success: true, settled: 0, pending: true, retryAfterSeconds: e.retryAfterSeconds ?? 20 })
+              left.push(code)
+            }
+          }
+          const now = converted.length ? await readNow() : first
+          const amt = Math.floor(now.usdc * 100) / 100
+          if (amt < 0.5) return res.status(200).json({ success: true, settled: 0, converted, left, reason: converted.length ? 'converting' : 'nothing_to_move' })
+          try {
+            await post('/transfers', { fromUserId: uid, toAddress: dest, amountUsdc: amt, narration: 'NAN to wallet' }, `settle_nan_${uid}_${Math.round(amt * 100)}_${bucket}`)
+          } catch (e) {
+            if (e instanceof ProximError && e.status === 202) return res.status(202).json({ success: true, settled: 0, pending: true, converted, retryAfterSeconds: e.retryAfterSeconds ?? 20 })
+            throw e
+          }
+          return res.status(200).json({ success: true, settled: amt, converted, left })
+        } finally { await kv.del(`proxim:settlelock:${uid}`).catch(() => undefined) }
       }
 
       case 'net-deposit-info': {

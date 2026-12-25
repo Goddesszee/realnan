@@ -15,10 +15,9 @@ import { HomeCalm } from '../home/HomeCalm'
 import { WorkspaceSheet } from '../home/WorkspaceSheet'
 import { MoveMoney } from '../cards/MoveMoney'
 import { BusinessSendCard } from '../home/BusinessSendCard'
-import { WalletFunding } from '../home/WalletFunding'
-import { WalletToBusiness } from '../home/WalletToBusiness'
 import { HeldBalanceSheet } from '../home/HeldBalanceSheet'
 import { CircleEmailLogin } from '../CircleEmailLogin'
+import { BusinessWalletStep } from '../home/BusinessWalletStep'
 import { cachedBusinessWallet } from '../../lib/business-wallet'
 import { useBusinessWalletActivity } from '../../hooks/useBusinessWalletActivity'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
@@ -149,11 +148,13 @@ export function HomePage() {
   const isBiz = ws.kind === 'business'
   const prox = useProximAccounts(proxAddress)
   // The business account's own wallet (USDC and EURC, approved with the person's PIN) and its deposit address. Read only while that workspace is open.
-  const { bizArc, proxArc, wallet: bizWallet, bw } = useBusinessMode()
+  const { bizArc, wallet: bizWallet, bw } = useBusinessMode()
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
   // Move money opens straight on its own sheet, never the workspace switch.
   const [moveOpen, setMoveOpen] = useState(false)
   const [heldOpen, setHeldOpen] = useState(false)
+  // A business with no wallet yet sees this first, before anything else (it can be left for later).
+  const [walletLater, setWalletLater] = useState(false)
 
   const portfolio = usePortfolioBalances(address)
   const localCcy  = useDisplayCurrency()
@@ -508,29 +509,20 @@ export function HomePage() {
 
       {moveOpen && (
         <Sheet title="Move money" onClose={() => setMoveOpen(false)} zIndex={1300}>
-          {isBiz && bizWallet && (
-            <>
-              <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.t3, margin: '2px 0 10px' }}>Wallet and bank side</div>
-              <WalletFunding C={C} address={proxAddress} wallet={bizWallet} proxArc={proxArc} walletUsdc={bw.usdc} bankSideUsdc={prox.balanceUsd ?? 0} onDone={() => { prox.reload(); void bw.refetchBalances() }} />
-              <div style={{ height: 1, background: C.bdr, margin: '22px 0 16px' }} />
-              <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.t3, margin: '0 0 10px' }}>Between your personal and business accounts</div>
-            </>
-          )}
-          {!isBiz && (
-            <>
-              <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.t3, margin: '2px 0 10px' }}>From my wallet to business</div>
-              <WalletToBusiness C={C} address={proxAddress} available={rawBalance !== undefined ? Number(rawBalance) / 1e6 : 0} onDone={() => { void ws.refresh(); portfolio.refetch() }} />
-              <div style={{ height: 1, background: C.bdr, margin: '22px 0 16px' }} />
-              <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.t3, margin: '0 0 10px' }}>Between your personal and business bank sides</div>
-            </>
-          )}
-          <MoveMoney address={proxAddress} kind={ws.kind} available={(prox.balanceUsd ?? 0) + (prox.fiatHeld.USD ?? 0)} onDone={() => { prox.reload(); void ws.refresh() }} />
+          {/* Both sides are Nαn wallets: money moves between them on Arc. The payment partner holds no dollars. */}
+          <MoveMoney address={proxAddress} kind={ws.kind} onDone={() => { void ws.refresh(); void bw.refetchBalances(); portfolio.refetch() }} />
         </Sheet>
       )}
 
       {heldOpen && heldDestination && (
         <Sheet title="Move to my wallet" onClose={() => setHeldOpen(false)} zIndex={1300}>
           <HeldBalanceSheet C={C} address={proxAddress} kind={ws.kind} held={prox.balanceUsd ?? 0} destination={heldDestination} onDone={() => { prox.reload(); void bw.refetchBalances(); portfolio.refetch() }} />
+        </Sheet>
+      )}
+
+      {isBiz && bw.canHaveWallet && bw.wallet === null && !walletLater && !bw.setupOpen && (
+        <Sheet title="Business wallet" onClose={() => setWalletLater(true)} zIndex={1250}>
+          <BusinessWalletStep bw={bw} onSkip={() => setWalletLater(true)} />
         </Sheet>
       )}
 

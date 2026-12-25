@@ -314,9 +314,38 @@ export const dropCircleCreds = (kv: Kv, uid: string) => kv.del(`auth:circle:${ui
 // ── The business wallet's own Circle session ─────────────────────────────────
 // People who sign in with a passkey or a browser wallet have no Circle account of their own. The business wallet is a separate Circle user
 // (email code and PIN), kept here beside the account, sealed, and refreshed the same way. Same-shaped record, different key.
-export const saveBizCircleCreds = (kv: Kv, uid: string, c: CircleCreds) => kv.set(`auth:circlebiz:${uid}`, seal(c), { ex: 60 * 60 * 24 * 30 })
+/** How long a saved wallet session is kept without being used. Every use renews it, so it only ends when the person logs out (or Circle refuses to refresh it). */
+const WALLET_SESSION_TTL = 60 * 60 * 24 * 90
+export const saveBizCircleCreds = (kv: Kv, uid: string, c: CircleCreds) => kv.set(`auth:circlebiz:${uid}`, seal(c), { ex: WALLET_SESSION_TTL })
 export const loadBizCircleCreds = async (kv: Kv, uid: string) => unseal<CircleCreds>(await kv.get<string>(`auth:circlebiz:${uid}`))
 export const dropBizCircleCreds = (kv: Kv, uid: string) => kv.del(`auth:circlebiz:${uid}`)
+
+// ── The Agent Wallet's own Circle session ────────────────────────────────────
+// Same idea as the business wallet: the Agent Wallet has its own Circle login, kept here sealed beside the account and refreshed, so the person
+// is not signed out of it when the tab closes or the token ages. It ends only when they log out of it.
+export const saveAgentCircleCreds = (kv: Kv, uid: string, c: CircleCreds) => kv.set(`auth:circleagent:${uid}`, seal(c), { ex: WALLET_SESSION_TTL })
+export const loadAgentCircleCreds = async (kv: Kv, uid: string) => unseal<CircleCreds>(await kv.get<string>(`auth:circleagent:${uid}`))
+export const dropAgentCircleCreds = (kv: Kv, uid: string) => kv.del(`auth:circleagent:${uid}`)
+
+// ── One owner for every business and agent wallet ────────────────────────────
+// A business or agent wallet belongs to the one account that first set it up. Nobody else can add it, and the account cannot swap it for another.
+// Logging out of the wallet keeps this record (it only ends the session), so the wallet stays that person's. A lost account is released by hand:
+// delete `auth:walletowner:<address>` and `auth:bound:<kind>:<uid>` (see docs/nan-wallet-model.md).
+export type OwnedKind = 'business' | 'agent'
+export const walletOwner = (kv: Kv, address: string) => kv.get<string>(`auth:walletowner:${address.toLowerCase()}`)
+export async function claimWallet(kv: Kv, kind: OwnedKind, uid: string, address: string): Promise<'ok' | 'taken' | 'has_other'> {
+  const a = address.toLowerCase()
+  const mine = await kv.get<string>(`auth:bound:${kind}:${uid}`)
+  if (mine && mine !== a) return 'has_other'
+  const won = await kv.set(`auth:walletowner:${a}`, uid, { nx: true })
+  if (!won && (await walletOwner(kv, a)) !== uid) return 'taken'
+  await kv.set(`auth:bound:${kind}:${uid}`, a)
+  return 'ok'
+}
+/** What to tell the person when a wallet cannot be claimed. */
+export const claimMessage = (r: 'taken' | 'has_other', kind: OwnedKind) => r === 'taken'
+  ? `This ${kind} wallet belongs to another user.`
+  : `Your account already has a ${kind} wallet. Sign in to the one you first set up.`
 
 // ── Google ID token check (RS256, Google's public keys) ──────────────────────
 

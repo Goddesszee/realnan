@@ -24,6 +24,7 @@ import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 import { RewardsSheet } from '../pages/RewardsSheet'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
+import { useAgentSession } from '../../lib/agent-session'
 
 const F = "'DM Sans',-apple-system,sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
@@ -555,6 +556,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Global payment watcher — polls every 30 s regardless of which screen is open.
   // Fires notifications + adds to the activity store on new incoming USDC transfers.
   usePaymentWatcher()
+  // Keeps the Agent Wallet signed in (renewed in the background) until the person logs out of it.
+  useAgentSession()
   useBackendSync()
   useChatSync()
   // Web Push subscription — registers this device with the server chain watcher

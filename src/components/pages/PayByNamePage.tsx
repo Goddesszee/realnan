@@ -29,6 +29,8 @@ import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { PayDocument, PayFooter, PayIssuer, PayPage, TearLine } from '../pay/PayParts'
 import { PayBankDetails } from '../pay/PayBankDetails'
+import { PayNairaPanel } from '../pay/PayNairaPanel'
+import { useAutoDetectPayment } from '../../hooks/useAutoDetectPayment'
 import { ReceiptPanel } from '../ui/ReceiptPanel'
 import { createPublicClient, http } from 'viem'
 import { usePublicPage } from '../../hooks/usePublicPage'
@@ -634,7 +636,7 @@ function ProofFailedScreen({ handle, message }: { handle: string; message: strin
 }
 
 // ── Main page ──────────────────────────────────────────────────────────────────
-type PayMethod = 'card' | 'wallet' | 'universal' | 'qr' | 'copy'
+type PayMethod = 'card' | 'wallet' | 'universal' | 'naira' | 'qr' | 'copy'
 type ResolveState = 'loading' | 'found' | 'notfound' | 'noregistry'
 
 function getUrlAmount(): { amount: number; fixed: boolean } {
@@ -694,6 +696,13 @@ export function PayByNamePage({ handle }: { handle: string }) {
     return () => { live = false }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proofParam, resolveState, toAddress])
+
+  // Notice the payment by itself, whichever way it was sent (card, wallet, another chain, naira bank transfer or Nαn). Needs an amount to look for.
+  useAutoDetectPayment({
+    to: toAddress, min: Math.round(amount * 0.98 * 100) / 100, since: openedAt,
+    enabled: resolveState === 'found' && !!toAddress && amount > 0 && !successHash && !verified && !proofParam,
+    onFound: p => setVerified({ proof: { verified: true, amount: p.amount, from: p.from, at: p.at }, hash: p.txHash }),
+  })
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (resolveState === 'loading') return (
@@ -769,6 +778,9 @@ export function PayByNamePage({ handle }: { handle: string }) {
         {method === 'universal' && (
           <UniversalPayPanel toAddress={toAddress} amount={amount} handle={cleanHandle} onSuccess={setSuccessHash} />
         )}
+        {method === 'naira' && (
+          <PayNairaPanel address={toAddress} amount={amount} />
+        )}
         {method === 'qr' && (
           <QrTab toAddress={toAddress} amount={amount} handle={cleanHandle} onConfirm={(proof, hash) => setVerified({ proof, hash })} />
         )}
@@ -777,9 +789,9 @@ export function PayByNamePage({ handle }: { handle: string }) {
         )}
 
         {/* Primary method pills: Card + Wallet + Any Chain */}
-        {method !== 'card' && method !== 'wallet' && method !== 'universal' ? null : (
+        {method !== 'card' && method !== 'wallet' && method !== 'universal' && method !== 'naira' ? null : (
           <div style={{ display: 'flex', gap: 6, marginTop: 14 }}>
-            {(['card', 'wallet', 'universal'] as PayMethod[]).map(id => (
+            {(['card', 'wallet', 'universal', 'naira'] as PayMethod[]).map(id => (
               <button key={id} onClick={() => setMethod(id)}
                 style={{ flex: 1, height: 40, borderRadius: 10,
                   background: method === id ? BLUE : SURF2,
@@ -792,18 +804,20 @@ export function PayByNamePage({ handle }: { handle: string }) {
                   ? <><CreditCard size={13} />Card</>
                   : id === 'wallet'
                     ? <><Wallet size={13} />Arc</>
-                    : <><Globe size={13} />Any chain</>}
+                    : id === 'naira'
+                      ? <>₦ Naira</>
+                      : <><Globe size={13} />Any chain</>}
               </button>
             ))}
           </div>
         )}
 
-        {(method === 'card' || method === 'wallet' || method === 'universal') && (
+        {(method === 'card' || method === 'wallet' || method === 'universal' || method === 'naira') && (
           <AlreadyPaid toAddress={toAddress} handle={cleanHandle} amount={amount} since={openedAt} onVerified={(proof, hash) => setVerified({ proof, hash })} />
         )}
 
         {/* "More options" toggle */}
-        {(method === 'card' || method === 'wallet' || method === 'universal') && (
+        {(method === 'card' || method === 'wallet' || method === 'universal' || method === 'naira') && (
           <button onClick={() => setShowMore(v => !v)}
             style={{ width: '100%', marginTop: 10, height: 36, borderRadius: 10, background: 'none',
               border: `1px solid ${BDR}`, color: TEXT3, fontSize: 12, fontWeight: 600,
@@ -814,7 +828,7 @@ export function PayByNamePage({ handle }: { handle: string }) {
         )}
 
         {/* Secondary options: QR + Copy */}
-        {showMore && (method === 'card' || method === 'wallet' || method === 'universal') && (
+        {showMore && (method === 'card' || method === 'wallet' || method === 'universal' || method === 'naira') && (
           <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
             {(['qr', 'copy'] as PayMethod[]).map(id => (
               <button key={id} onClick={() => setMethod(id)}

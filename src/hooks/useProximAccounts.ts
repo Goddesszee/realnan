@@ -1,6 +1,6 @@
 /** Your Proxim bank accounts for the Home page: naira plus USD, EUR, GBP, CAD and AED. Quiet when not set up. */
 import { useEffect, useMemo, useState } from 'react'
-import { callCustomer, fetchCustomerStatus, getToken, type AccountKind, type GlobalAccount, type NairaStatus } from '../lib/proxim-customer'
+import { callCustomer, fetchCustomerStatus, getToken, settleToWallet, worthSettling, type AccountKind, type GlobalAccount, type NairaStatus } from '../lib/proxim-customer'
 import { useAccountKind } from './useAccountKind'
 import { buildAccounts, type Acct } from '../components/cards/accounts-model'
 import { cachedBusinessWallet } from '../lib/business-wallet'
@@ -149,7 +149,12 @@ export function useProximAccounts(address: string, only?: AccountKind) {
       if (!on) return
       if (notOpened) { setBalanceFailed(false); return }
       if (r && Number.isFinite(Number(r.arcUsdc))) { setBalanceUsd(Number(r.arcUsdc)); setBalanceEurc(Number(r.eurc) || 0); setPendingUsd((Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0)); setHeld(r.byCurrency ?? {}); setFiatHeld(r.fiatHeld ?? {}); setPortfolio(r.portfolio ?? null); setReadOnly(r.readOnly === true); setCanWithdrawNgn(r.canWithdrawNgn === true); setTransactions(r.transactions ?? []); setBalanceFailed(false); setBalanceError('')
-        writeSaved(address, kind, { balanceUsd: Number(r.arcUsdc), balanceEurc: Number(r.eurc) || 0, pendingUsd: (Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0), held: r.byCurrency ?? {}, fiatHeld: r.fiatHeld ?? {}, portfolio: r.portfolio ?? null, transactions: r.transactions ?? [] }) } else setBalanceFailed(true)
+        writeSaved(address, kind, { balanceUsd: Number(r.arcUsdc), balanceEurc: Number(r.eurc) || 0, pendingUsd: (Number(r.solanaUsdc) || 0) + (Number(r.pendingBridgeUsdc) || 0), held: r.byCurrency ?? {}, fiatHeld: r.fiatHeld ?? {}, portfolio: r.portfolio ?? null, transactions: r.transactions ?? [] })
+        // Nαn wallets hold the money; the partner only runs bank accounts and cards. Whatever landed on its side (a bank deposit, a card refund)
+        // is moved on to the person's own wallet by itself. Not for an account that is only linked for viewing.
+        if (r.readOnly !== true && worthSettling(Number(r.arcUsdc), r.fiatHeld)) {
+          void settleToWallet(address, kind).then(s => { if (on && (s.settled > 0 || s.pending)) setTimeout(() => { if (on) setTick(t => t + 1) }, 6_000) })
+        } } else setBalanceFailed(true)
     }
     const t = setTimeout(() => { void read() }, 0)
     // Proxim tells the server when something changed (a deposit, a payout, an approval). One shared, slow check for that answer replaces

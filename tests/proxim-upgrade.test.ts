@@ -380,3 +380,45 @@ test('a balance read is served from the saved one until money moves or Proxim re
   await call({ action: 'balance', address: ME, token })
   expect(reads()).toBe(first + 3)
 })
+
+test('settle moves what the partner holds to the person\'s own wallet, with no PIN and a destination the request cannot change', async () => {
+  const token = await activate()
+  calls = []
+  const r = await call({ action: 'settle', address: ME, token, toAddress: '0x9999999999999999999999999999999999999999' })
+  expect(r.code).toBe(200)
+  expect(r.body?.settled).toBe(4)
+  // Held dollars and naira are converted first (only the documented fields), then everything on Arc goes to the wallet.
+  const conv = calls.filter(c => c.url.endsWith('/wallets/-777/convert'))
+  expect(conv.map(c => (c.body as { currency: string }).currency).sort()).toEqual(['NGN', 'USD'])
+  const sent = calls.find(c => c.url.endsWith('/transfers'))
+  expect(sent?.body).toMatchObject({ fromUserId: -777, toAddress: ME, amountUsdc: 4 })
+  expect(sent?.body).not.toHaveProperty('pin')
+  expect(sent?.headers['Idempotency-Key']).toContain('settle_nan_-777_400_')
+})
+
+test('settle leaves money alone while a payment is funding itself from the wallet', async () => {
+  const token = await activate()
+  await call({ action: 'settle-hold', address: ME, token })
+  calls = []
+  const r = await call({ action: 'settle', address: ME, token })
+  expect(r.body).toMatchObject({ settled: 0, reason: 'payment_in_progress' })
+  expect(calls.some(c => c.url.endsWith('/transfers'))).toBe(false)
+})
+
+test('settle sends nothing when the partner holds less than the smallest amount worth moving', async () => {
+  const token = await activate()
+  balance = { ...balance, onchainUsdc: 0.2, fiatBalances: [{ currency: 'USD', available: 0.4, pending: 0, accountType: 'personal', accountRail: 'global' }] }
+  calls = []
+  const r = await call({ action: 'settle', address: ME, token })
+  expect(r.body).toMatchObject({ settled: 0, reason: 'nothing_to_move' })
+  expect(calls.some(c => c.url.endsWith('/transfers') || c.url.endsWith('/convert'))).toBe(false)
+})
+
+test('a business account with no business wallet is left where it is until the wallet exists', async () => {
+  const token = await activate()
+  await call({ action: 'activate', address: ME, pin: '4829', accountKind: 'business', token })
+  calls = []
+  const r = await call({ action: 'settle', address: ME, token, accountKind: 'business' })
+  expect(r.body).toMatchObject({ settled: 0, reason: 'no_business_wallet' })
+  expect(calls.some(c => c.url.endsWith('/transfers'))).toBe(false)
+})

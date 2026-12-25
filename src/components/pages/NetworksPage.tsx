@@ -2,7 +2,8 @@
  * NetworksPage - deposit crypto, or send USDC out to another blockchain network.
  * Deposit (from Add money): the person picks the network they are sending on and gets an address that lands in their NAN balance (the one
  * behind cards, bank deposits and payouts) as USDC on Arc.
- * Withdraw (from Send money): USDC from the NAN balance to an address on another network, confirmed with the PIN.
+ * Withdraw (from Send money): USDC from your Nαn wallet to an address on another network, confirmed with the PIN. The amount is sent over
+ * from the wallet just before the withdrawal, so nothing is held on the partner's side in advance.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Copy, Loader2, TriangleAlert } from 'lucide-react'
@@ -16,6 +17,7 @@ import { NetworkLogo } from '../ui/NetworkLogo'
 import { Setup } from '../cards/Setup'
 import { Sheet } from '../cards/Sheet'
 import { useCustomer } from '../cards/useCustomer'
+import { useWalletFunding } from '../cards/useWalletFunding'
 
 const fmt = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const newAttempt = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/-/g, '').padEnd(16, '0')
@@ -28,6 +30,8 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw'; fixedChain?: string }) {
   const { address, state, arc, error: setupError, ready } = useCustomer()
+  const ensureFunded = useWalletFunding(address, arc)
+  const [progress, setProgress] = useState('')
   const tab = mode
   const [chooseOpen, setChooseOpen] = useState(mode === 'deposit')
   const [info, setInfo] = useState<DepositInfo | null>(null)
@@ -81,14 +85,17 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   const fee = bridgeFee(chain, amt)
   const addrOk = validAddress(chain, to.trim())
   const amountOk = /^\d{1,7}(\.\d{1,6})?$/.test(amount) && amt >= 0.5
-  const short = bal !== null && amountOk && amt > bal.arc
   const withdraw = async () => {
     setBusy(true); setError('')
     try {
+      setProgress('Adding the amount from your wallet…')
+      await ensureFunded(amt, m => setProgress(m))
+      setProgress('')
       const r = await callCustomer(address, 'net-withdraw', { chain, destinationAddress: to.trim(), amountUsdc: amount, pin, attemptId: attempt.current })
       setDone({ ref: withdrawRef(r), chain, amount: amt }); setPin(''); refreshBalance()
     } catch (e) {
       if (e instanceof CustomerError && e.code === 'wrong_pin') attempt.current = newAttempt()
+      setProgress('')
       setError(errText(e))
     }
     setBusy(false)
@@ -188,9 +195,8 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
   return (
     <div style={{ fontFamily: F, color: TEXT }}>
       <Card>
-        <div style={label}>Nαn balance</div>
-        <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em' }}>{bal ? `$${fmt(bal.arc)}` : '-'}</div>
-        <div style={{ fontSize: 13, color: T2, marginTop: 2 }}>USDC on Arc{bal && bal.pending > 0 ? ` · $${fmt(bal.pending)} arriving` : ''}{bal && bal.solana > 0 ? ` · $${fmt(bal.solana)} on Solana` : ''}</div>
+        <div style={label}>Paid from your Nαn wallet</div>
+        <div style={{ fontSize: 13, color: T2, marginTop: 2 }}>USDC on Arc{bal && bal.arc > 0 ? ` · $${fmt(bal.arc)} already waiting here is used first` : ''}{bal && bal.pending > 0 ? ` · $${fmt(bal.pending)} arriving` : ''}{bal && bal.solana > 0 ? ` · $${fmt(bal.solana)} on Solana` : ''}</div>
       </Card>
 
       {!done && (
@@ -204,7 +210,7 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
             {to && !addrOk && <div style={{ fontSize: 12, color: '#EF4444', margin: '-4px 0 10px' }}>That is not a valid {chain} address.</div>}
             <div style={{ display: 'flex', gap: 8 }}>
               <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="Amount in USDC" aria-label="Amount in USDC" style={{ ...field, flex: 1 }} />
-              {bal && bal.arc > 0 && <button onClick={() => setAmount(String(Math.floor(bal.arc * 100) / 100))} style={{ height: 46, padding: '0 14px', borderRadius: 12, border: `1px solid ${BDR}`, background: 'transparent', color: BLUE, fontFamily: F, fontWeight: 600, cursor: 'pointer' }}>Max</button>}
+              
             </div>
             {amountOk && (
               <div style={{ marginBottom: 10 }}>
@@ -214,10 +220,10 @@ export function NetworksPage({ mode, fixedChain }: { mode: 'deposit' | 'withdraw
               </div>
             )}
             {amount && !amountOk && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>The smallest withdrawal is 0.50 USDC.</div>}
-            {short && <div style={{ fontSize: 12, color: '#EF4444', marginBottom: 10 }}>Your Nαn balance has ${fmt(bal?.arc ?? 0)}.</div>}
+            {progress && <div style={{ fontSize: 12.5, color: T2, marginBottom: 10 }}>{progress}</div>}
             <PinInput value={pin} onChange={setPin} label="Payments PIN" />
             {error && <Err text={error} />}
-            <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || short || !/^\d{4,6}$/.test(pin)}>{busy ? 'Sending…' : `Withdraw to ${chain}`}</Btn>
+            <Btn onClick={() => void withdraw()} disabled={busy || !addrOk || !amountOk || !/^\d{4,6}$/.test(pin)}>{busy ? 'Sending…' : `Withdraw to ${chain}`}</Btn>
           </Card>
           <p style={{ fontSize: 12.5, color: T3, lineHeight: 1.5 }}>Check the address. This cannot be undone.</p>
         </>
