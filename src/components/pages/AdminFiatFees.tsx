@@ -11,7 +11,8 @@ interface Data { totals: Record<string, Totals>; schedule: Row[]; markupRefusedT
 
 const S = 'var(--nan-surface)'
 const B = 'var(--nan-bdr)'
-const usd = (n: number) => `$${n.toFixed(n >= 100 ? 0 : 2)}`
+/** Small fees matter (a ₦1,000 payout earns under half a cent), so they keep their digits instead of rounding to $0.00. */
+const usd = (n: number) => `$${n === 0 ? '0.00' : n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(2) : n >= 0.01 ? n.toFixed(3) : n.toFixed(4)}`
 
 /** What is counted for each kind of fee, and whether it is money in hand or an estimate. */
 const COLLECTED: Array<{ kind: string; label: string; note: string }> = [

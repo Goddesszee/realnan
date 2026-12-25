@@ -8,7 +8,7 @@ import { AdminKycPanel } from './AdminKycPanel'
 import { AdminProxim } from './AdminProxim'
 import { FEE_WALLET } from '../../lib/fees'
 import { AdminFiatFees } from './AdminFiatFees'
-import { Zap, ArrowUpRight, ArrowDownLeft, RefreshCw, Shield, Globe, Cpu, CheckCircle, XCircle, ArrowLeft, Send, Save, ChevronRight, ChevronLeft } from 'lucide-react'
+import { Shield, ArrowLeft, Send, Save, ChevronRight, ChevronLeft } from 'lucide-react'
 
 // ── Admin Password Gate ────────────────────────────────────────────────────────
 // The password is checked on the server (ADMIN_PASSWORD env var in Vercel). The server returns a signed, expiring token.
@@ -757,28 +757,6 @@ function MetricCard({ label, value, sub, icon, trend }: Metric) {
   )
 }
 
-type InfraItem = { name: string; status: 'live' | 'ready' | 'pending'; desc: string; icon: React.ReactNode }
-
-function InfraCard({ name, status, desc, icon }: InfraItem) {
-  const label = status === 'live' ? 'Live' : status === 'ready' ? 'Ready' : 'Needs key'
-  const badgeColor = status === 'live' ? 'var(--nan-green)' : status === 'ready' ? 'var(--nan-blue)' : 'var(--nan-text3)'
-  const badgeBg = status === 'live' ? 'var(--nan-green-dim)' : status === 'ready' ? 'var(--nan-blue-dim)' : 'var(--nan-surface2)'
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 12, marginBottom: 8 }}>
-      <div style={{ width: 36, height: 36, borderRadius: 9, background: S, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        {icon}
-      </div>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 14, fontWeight: 600 }}>{name}</div>
-        <div style={{ fontSize: 12, color: 'var(--nan-text2)' }}>{desc}</div>
-      </div>
-      <span style={{ fontSize: 11, fontWeight: 600, color: badgeColor, background: badgeBg, padding: '3px 9px', borderRadius: 20, flexShrink: 0 }}>
-        {label}
-      </span>
-    </div>
-  )
-}
-
 export function AdminDashboard() {
   const [unlocked, setUnlocked] = useState(() => Boolean(getAdminToken()))
   useEffect(() => {
@@ -967,7 +945,7 @@ function AdminFeesPanel() {
   return (
     <div>
       <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Fees & Revenue</div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>Platform fees collected via Circle App Kit + Nαn Name registrations</div>
+      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>Everything Nαn earns: fiat, cards, international payouts, swaps, bridges and names</div>
 
       <AdminFiatFees />
 
@@ -1039,43 +1017,26 @@ function AdminFeesPanel() {
   )
 }
 
+type TabId = 'overview' | 'fees' | 'transactions' | 'proxim' | 'treasury' | 'users' | 'kyc' | 'disputes' | 'support' | 'feedback' | 'suggestions' | 'rewards' | 'audit'
+/** The admin pages, grouped so the top bar stays short. Every page keeps its data and history. */
+const TAB_GROUPS: Array<{ id: string; label: string; tabs: Array<{ id: TabId; label: string }> }> = [
+  { id: 'overview', label: 'Overview', tabs: [{ id: 'overview', label: 'Overview' }] },
+  { id: 'money', label: 'Money', tabs: [
+    { id: 'fees', label: 'Fees & Revenue' }, { id: 'transactions', label: 'Transactions' }, { id: 'proxim', label: 'Proxim' }, { id: 'treasury', label: 'Treasury' },
+  ] },
+  { id: 'people', label: 'People', tabs: [
+    { id: 'users', label: 'Users & Wallets' }, { id: 'kyc', label: 'Identity checks' }, { id: 'disputes', label: 'Disputes' }, { id: 'support', label: 'Support' },
+  ] },
+  { id: 'community', label: 'Community', tabs: [
+    { id: 'feedback', label: 'Feedback' }, { id: 'suggestions', label: 'Suggestions' }, { id: 'rewards', label: 'Rewards' },
+  ] },
+  { id: 'system', label: 'System', tabs: [{ id: 'audit', label: 'Audit Log' }] },
+]
+
 function AdminDashboardInner() {
-  const { activity, setActiveView } = useAppStore()
-  const [tab, setTab] = useState<'overview' | 'fees' | 'transactions' | 'support' | 'activity' | 'circle' | 'users' | 'feedback' | 'suggestions' | 'rewards' | 'treasury' | 'audit' | 'disputes' | 'kyc' | 'proxim'>('overview')
-  // 'My Activity' tab shows only this browser's own activity store
-  // Env var check (Vite exposes VITE_ vars)
-  const hasGroq = Boolean(import.meta.env.VITE_GROQ_API_KEY)
-  const hasX402 = Boolean(import.meta.env.VITE_X402_SELLER_ADDRESS)
-  const hasOnramp = Boolean(import.meta.env.VITE_STABLECOIN_KIT_KEY)
-
-  const CIRCLE_INFRA: InfraItem[] = [
-    { name: 'Arc RPC', status: 'live', desc: 'USDC as native gas · sub-second finality', icon: <Globe size={16} /> },
-    { name: 'USDC ERC-20 Contract', status: 'live', desc: '0x3600...0000 · balances + transfers', icon: <CheckCircle size={16} color="var(--nan-green)" /> },
-    { name: 'CCTP V2 Bridge', status: 'live', desc: 'Arc ↔ Base ↔ Arbitrum ↔ Ethereum', icon: <ArrowUpRight size={16} /> },
-    { name: 'Circle AppKit Swap', status: 'live', desc: 'USDC ↔ tokens via Circle swap routes', icon: <RefreshCw size={16} /> },
-    { name: 'x402 Micropayments', status: hasX402 ? 'live' : 'ready', desc: 'Per-call USDC payments for AI agent API', icon: <Zap size={16} /> },
-    { name: 'Circle Onramp Kit', status: hasOnramp ? 'live' : 'pending', desc: 'Fiat → USDC · needs Kit Key', icon: <ArrowDownLeft size={16} /> },
-    { name: 'Groq AI (Agent Chat)', status: hasGroq ? 'live' : 'pending', desc: 'Real AI responses · needs GROQ_API_KEY', icon: <Cpu size={16} /> },
-    { name: 'Permit2', status: 'live', desc: '0x0000...D473 · gasless USDC approvals', icon: <Shield size={16} /> },
-  ]
-
-  const tabs = [
-    { id: 'overview',     label: 'Overview' },
-    { id: 'fees',         label: 'Fees & Revenue' },
-    { id: 'users',        label: 'Users & Wallets' },
-    { id: 'transactions', label: 'Transactions' },
-    { id: 'support',      label: 'Support' },
-    { id: 'disputes',     label: 'Disputes' },
-    { id: 'kyc',          label: 'Identity checks' },
-    { id: 'proxim',       label: 'Proxim' },
-    { id: 'feedback',     label: 'Feedback' },
-    { id: 'suggestions',  label: 'Suggestions' },
-    { id: 'activity',     label: 'My Activity' },
-    { id: 'circle',       label: 'Circle Infra' },
-    { id: 'rewards',      label: 'Rewards' },
-    { id: 'treasury',     label: 'Treasury' },
-    { id: 'audit',        label: 'Audit Log' },
-  ] as const
+  const { setActiveView } = useAppStore()
+  const [tab, setTab] = useState<TabId>('overview')
+  const group = TAB_GROUPS.find(g => g.tabs.some(t => t.id === tab)) ?? TAB_GROUPS[0]
 
   return (
     <div style={{ height: '100dvh', background: 'var(--nan-bg)', fontFamily: SANS, color: 'var(--nan-text)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -1100,23 +1061,34 @@ function AdminDashboardInner() {
         <button onClick={adminLogout} style={{ flexShrink: 0, minHeight: 38, fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', border: `1px solid ${B}`, borderRadius: 12, padding: '0 14px', cursor: 'pointer', fontFamily: SANS, whiteSpace: 'nowrap' }}>Sign out</button>
       </div>
 
-      {/* Tab bar */}
-      <div role="tablist" aria-label="Admin sections" style={{ background: 'var(--nan-bg)', borderBottom: `1px solid ${B}`, display: 'flex', gap: 8, overflowX: 'auto', padding: '10px 16px', flexShrink: 0, scrollbarWidth: 'none' }}>
-        {tabs.map(t => {
-          const on = tab === t.id
+      {/* Navigation: five sections, and the pages inside the open one */}
+      <div role="tablist" aria-label="Admin sections" style={{ background: 'var(--nan-bg)', borderBottom: group.tabs.length > 1 ? 'none' : `1px solid ${B}`, display: 'flex', gap: 8, overflowX: 'auto', padding: '10px 16px', flexShrink: 0, scrollbarWidth: 'none' }}>
+        {TAB_GROUPS.map(g => {
+          const on = g.id === group.id
           return (
-            <button key={t.id} role="tab" aria-selected={on}
-              onClick={e => { setTab(t.id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }}
+            <button key={g.id} role="tab" aria-selected={on}
+              onClick={e => { setTab(g.tabs[0].id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }}
               style={{
                 flexShrink: 0, minHeight: 38, padding: '0 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
                 borderRadius: 19, fontFamily: SANS, whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent',
                 border: `1px solid ${on ? 'var(--nan-blue)' : B}`,
                 background: on ? 'var(--nan-blue)' : S,
                 color: on ? '#fff' : 'var(--nan-text2)',
-              }}>{t.label}</button>
+              }}>{g.label}</button>
           )
         })}
       </div>
+      {group.tabs.length > 1 && (
+        <div role="tablist" aria-label={`${group.label} pages`} style={{ background: 'var(--nan-bg)', borderBottom: `1px solid ${B}`, display: 'flex', gap: 20, overflowX: 'auto', padding: '0 16px', flexShrink: 0, scrollbarWidth: 'none' }}>
+          {group.tabs.map(t => {
+            const on = tab === t.id
+            return (
+              <button key={t.id} role="tab" aria-selected={on} onClick={() => setTab(t.id)}
+                style={{ flexShrink: 0, minHeight: 42, padding: '0 2px', fontSize: 13, fontWeight: 600, cursor: 'pointer', background: 'none', border: 'none', borderBottom: `2px solid ${on ? 'var(--nan-blue)' : 'transparent'}`, color: on ? 'var(--nan-blue)' : 'var(--nan-text2)', fontFamily: SANS, whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>{t.label}</button>
+            )
+          })}
+        </div>
+      )}
 
       <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
       <div style={{ padding: '16px 16px 40px', maxWidth: 900, margin: '0 auto' }}>
@@ -1136,89 +1108,11 @@ function AdminDashboardInner() {
         {tab === 'kyc' && <AdminKycPanel />}
         {tab === 'proxim' && <AdminProxim />}
 
-        {/* ── FEEDBACK ── */}
+        {/* ── COMMUNITY ── */}
         {tab === 'feedback' && <AdminFeedbackPanel />}
-
-        {/* ── SUGGESTIONS ── */}
         {tab === 'suggestions' && <AdminSuggestionsPanel />}
 
-
-
-
-        {/* ── ACTIVITY ── */}
-        {tab === 'activity' && (
-          <div>
-            <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 16 }}>All Transactions</div>
-            {activity.length === 0 ? (
-              <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, padding: '48px 20px', textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>
-                No transactions yet. Connect a wallet and make a transfer to see activity here.
-              </div>
-            ) : (
-              <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, overflow: 'hidden' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', padding: '10px 16px', borderBottom: `1px solid ${B}`, background: S }}>
-                  {['Type', 'Amount', 'Status', 'Hash'].map(h => (
-                    <div key={h} style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text2)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</div>
-                  ))}
-                </div>
-                {activity.map((a, i) => (
-                  <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', padding: '12px 16px', borderBottom: i < activity.length - 1 ? `1px solid ${B}` : 'none', alignItems: 'center' }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, textTransform: 'capitalize' }}>{a.type}</div>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{a.amount?.toFixed(2) ?? '0.00'} USDC</div>
-                    <div>
-                      <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text)', background: 'var(--nan-surface2)', padding: '2px 7px', borderRadius: 20 }}>
-                        {a.status}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--nan-text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {a.txHash ? a.txHash.slice(0, 12) + '...' : 'No hash'}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ── CIRCLE INFRA ── */}
-        {tab === 'circle' && (
-          <div>
-            <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Circle Infrastructure</div>
-            <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>All Circle SDKs and contracts integrated into Nαn</div>
-            {CIRCLE_INFRA.map(item => <InfraCard key={item.name} {...item} />)}
-
-            {/* Env var checklist */}
-            <div style={{ marginTop: 24, fontSize: 15, fontWeight: 600, marginBottom: 12 }}>Environment Variables</div>
-            <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 14, overflow: 'hidden' }}>
-              {[
-                { key: 'GROQ_API_KEY', desc: 'Real AI agent chat', set: hasGroq },
-                { key: 'VITE_X402_SELLER_ADDRESS', desc: 'x402 micropayment receiver', set: hasX402 },
-                { key: 'CIRCLE_API_KEY', desc: 'Buy USDC onramp widget', set: hasOnramp },
-                { key: 'SMTP_HOST + SMTP_USER + SMTP_PASS', desc: 'Real email OTP delivery', set: false },
-              ].map(({ key, desc, set }, i) => (
-                <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', borderBottom: i < 3 ? `1px solid ${B}` : 'none' }}>
-                  <div>
-                    <div style={{ fontSize: 12, fontWeight: 600, fontFamily: 'var(--nan-mono)', color: 'var(--nan-text)' }}>{key}</div>
-                    <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 2 }}>{desc}</div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginLeft: 12 }}>
-                    {set ? <CheckCircle size={14} color="var(--nan-green)" /> : <XCircle size={14} color="var(--nan-text3)" />}
-                    <span style={{ fontSize: 11, fontWeight: 600, color: set ? 'var(--nan-green)' : 'var(--nan-text3)' }}>{set ? 'Set' : 'Not set'}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-
-
-        {/* ── FEEDBACK ── */}
-        {tab === 'feedback' && <AdminFeedbackPanel />}
-
-        {/* ── SUGGESTIONS ── */}
-        {tab === 'suggestions' && <AdminSuggestionsPanel />}
-
-        {/* ── AUDIT LOG ── */}
+        {/* ── REWARDS, TREASURY, AUDIT LOG ── */}
         {tab === 'rewards' && <AdminRewardsPanel />}
         {tab === 'treasury' && <AdminTreasuryPanel />}
         {tab === 'audit' && <AdminAuditPanel />}
