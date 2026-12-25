@@ -23,8 +23,8 @@ import { useAppStore } from '../store/appStore'
 import { executeWithGuard } from '../lib/circle-execute'
 import { fetchPrimaryWallet } from '../lib/circle-session'
 import { bindCircleLogin } from '../lib/session-restore'
-import { bindBizCircle } from '../lib/auth-client'
-import { rememberBusinessWallet, setBizCreds } from '../lib/business-wallet'
+import { AuthError, bindBizCircle, pingSession } from '../lib/auth-client'
+import { SIGNED_OUT_MSG, rememberBusinessWallet, setBizCreds, signInAgain } from '../lib/business-wallet'
 import { ArrowLeft, ArrowRight, Loader, Mail } from 'lucide-react'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -77,6 +77,8 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
   const [loading,   setLoading]   = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
   const [trace,     setTrace]     = useState('')
+  // Business setup only: the server ended the sign-in, so the wallet could not be saved to the account.
+  const [signedOut, setSignedOut] = useState(false)
   const traceRef      = useRef<((e: MessageEvent) => void) | null>(null)
 
   useEffect(() => () => {
@@ -86,6 +88,22 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
 
   // Keep emailRef in sync with controlled input
   useEffect(() => { emailRef.current = email }, [email])
+
+  // Business setup: the sign-in is checked and kept open while the person fetches the code (reading an email can take a while).
+  // If the server has already ended it, say so now instead of after the code is typed.
+  useEffect(() => {
+    if (mode !== 'business') return
+    const beat = () => {
+      pingSession().catch(e => {
+        if (e instanceof AuthError && e.code === 'no_session') { setSignedOut(true); setError(SIGNED_OUT_MSG); setStep(s => (s === 'done' ? s : 'error')) }
+      })
+    }
+    beat()
+    const id = setInterval(beat, 30_000)
+    const onVisible = () => { if (document.visibilityState === 'visible') beat() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible) }
+  }, [mode])
 
   // ── Step 4b: load wallets and call onSuccess ──────────────────────────────
   const handleFinishAuth = async (userToken: string, encryptionKey?: string) => {
@@ -131,6 +149,7 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
       setStep('done')
       onSuccessRef.current(addr, userToken, em, ek)
     } catch (e) {
+      if (mode === 'business' && e instanceof AuthError && e.code === 'no_session') { setSignedOut(true); setError(SIGNED_OUT_MSG); setStep('error'); return }
       setError(e instanceof Error ? e.message : 'Could not load wallet. Please try again.')
       setStep('error')
     }
@@ -494,10 +513,12 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
       {step === 'error' && (
         <>
           <p style={errS}>{error}</p>
-          <button onClick={() => { setStep('email'); setError(''); loginResultRef.current = null; otpTokensRef.current = null }}
-            style={{ ...btnS(SURF, TEXT, BDR), marginTop: 16 }}>
-            Try again
-          </button>
+          {signedOut
+            ? <button onClick={signInAgain} style={{ ...btnS(BLUE, '#fff'), marginTop: 16 }}>Sign in again</button>
+            : <button onClick={() => { setStep('email'); setError(''); loginResultRef.current = null; otpTokensRef.current = null }}
+                style={{ ...btnS(SURF, TEXT, BDR), marginTop: 16 }}>
+                Try again
+              </button>}
         </>
       )}
     </div>

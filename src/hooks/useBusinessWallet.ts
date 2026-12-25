@@ -6,7 +6,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useReadContracts } from 'wagmi'
 import { erc20Abi, formatUnits } from 'viem'
 import { getUsdc } from '@/onchain-facts'
-import { ARC_EURC, businessWalletMode, canHaveBusinessWallet, cachedBusinessWallet, createBusinessWallet, findBusinessWallet, type BusinessWallet } from '../lib/business-wallet'
+import { ARC_EURC, SIGNED_OUT_MSG, businessWalletMode, canHaveBusinessWallet, cachedBusinessWallet, createBusinessWallet, findBusinessWallet, type BusinessWallet } from '../lib/business-wallet'
+import { getSession } from '../lib/auth-client'
 
 const ARC = 5042
 
@@ -17,6 +18,8 @@ export function useBusinessWallet(enabled: boolean) {
   // Passkey and browser-wallet sign-ins set the business wallet up with their own email and PIN, in a sheet.
   const [setupOpen, setSetupOpen] = useState(false)
   const [error, setError] = useState('')
+  // The server no longer knows this sign-in, so nothing can be saved to the account until the person signs in again.
+  const [signedOut, setSignedOut] = useState(false)
 
   useEffect(() => {
     if (!can) return
@@ -26,7 +29,13 @@ export function useBusinessWallet(enabled: boolean) {
   }, [can])
 
   const create = useCallback(async () => {
-    if (businessWalletMode() === 'biz') { setError(''); setSetupOpen(true); return null }
+    if (businessWalletMode() === 'biz') {
+      setError(''); setSignedOut(false)
+      // The wallet is saved on the account, so check the server still has the sign-in before asking for an email code.
+      const s = await getSession()
+      if (s && !s.authenticated) { setSignedOut(true); setError(SIGNED_OUT_MSG); return null }
+      setSetupOpen(true); return null
+    }
     setCreating(true); setError('')
     try { const w = await createBusinessWallet(); setWallet(w); return w }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not create your business wallet'); return null }
@@ -50,7 +59,7 @@ export function useBusinessWallet(enabled: boolean) {
     /** Signed in with a Circle account, so a business wallet is possible. */
     canHaveWallet: can,
     /** undefined while looking, null when it does not exist yet. */
-    wallet, creating, error, create, setupOpen, closeSetup: () => setSetupOpen(false), onSetupDone,
+    wallet, creating, error, signedOut, create, setupOpen, closeSetup: () => setSetupOpen(false), onSetupDone,
     usdc: num(0), eurc: num(1), refetchBalances: reads.refetch,
     loadingBalances: !!addr && reads.isLoading,
   }

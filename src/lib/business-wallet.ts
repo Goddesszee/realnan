@@ -27,6 +27,16 @@ export function businessWalletMode(): BusinessWalletSession | null {
 }
 export const canHaveBusinessWallet = (): boolean => businessWalletMode() !== null
 
+/** Shown when the server no longer knows this sign-in (it ended while the person was away). The business wallet is saved on the account, so it needs one. */
+export const SIGNED_OUT_MSG = 'Your sign-in has ended. Sign in again, then set up your business wallet.'
+
+/** Goes to the sign-in page. The person's data on this device is kept. */
+export function signInAgain(): void {
+  const st = useAppStore.getState()
+  st.setAuth(null)
+  st.setActiveView('login')
+}
+
 /** What Circle's transfer call needs to send from this wallet. */
 export const walletOpts = (w: BusinessWallet | null | undefined): { walletId?: string; bizSession?: boolean } =>
   w ? { walletId: w.walletId, bizSession: w.session === 'biz' } : {}

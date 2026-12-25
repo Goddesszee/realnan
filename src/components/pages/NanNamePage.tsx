@@ -24,7 +24,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { buildAddressExplorerUrl } from '../../onchain-facts'
 import { getClientKey } from '../../lib/circle-session'
-import { walletOpts, cachedBusinessWallet } from '../../lib/business-wallet'
+import { walletOpts, cachedBusinessWallet, signInAgain } from '../../lib/business-wallet'
 import { Sheet } from '../cards/Sheet'
 import { CircleEmailLogin } from '../CircleEmailLogin'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
@@ -606,7 +606,10 @@ export function NanNamePage() {
           </div>
           <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 6 }}>Set up your business wallet</div>
           <div style={{ fontSize: 13, color: C.t3, marginBottom: 20, lineHeight: 1.5 }}>{bw.canHaveWallet ? 'Your business name needs its own wallet.' : 'Sign in to your Nαn account to set up a business wallet.'}</div>
-          {bw.canHaveWallet && (
+          {bw.signedOut && (
+            <button onClick={signInAgain} style={{ height: 46, padding: '0 24px', borderRadius: 13, background: 'var(--nan-blue)', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Sign in again</button>
+          )}
+          {bw.canHaveWallet && !bw.signedOut && (
             <button onClick={() => void bw.create()} disabled={bw.creating} style={{ height: 46, padding: '0 24px', borderRadius: 13, background: 'var(--nan-blue)', border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: bw.creating ? 'default' : 'pointer', opacity: bw.creating ? 0.7 : 1, fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               {bw.creating && <Loader2 size={16} style={{ animation: 'nan-spin 0.9s linear infinite' }} />}
               {bw.creating ? 'Setting up' : 'Set up wallet'}
