@@ -352,6 +352,7 @@ function SendFlow({ address }: { address: string }) {
       const toSend = parseFloat(created.amountToTransfer)
       if (!(toSend > 0) || toSend > available) throw new Error('Your wallet does not hold enough USDC on Arc for this payment.')
       try { sessionStorage.setItem(ACTIVE_KEY, created.id) } catch { /* ignore */ }
+      setProgress(`Sending ${toSend.toFixed(2)} USDC…`)
       sendStarted = true
       const tx = await sendUsdcOnArc({
         to: created.receiveAddress, amount: formatUsdc(toSend), env, notify: setProgress, source: 'main', viaCircle: business,

@@ -126,6 +126,12 @@ describe('a payout paid from the wallet', () => {
     funding = { ...funding, fundingAmountUsdc: 25 }
     expect((await call({ action: 'create' }, body)).code).toBe(502)
   })
+  test('accepts the partner asking for a little more than the quote, and tells the wallet exactly what to send', async () => {
+    funding = { ...funding, fundingAmountUsdc: 20.6 }
+    const r = await call({ action: 'create' }, body)
+    expect(r.code).toBe(200)
+    expect(r.body.order.amountToTransfer).toBe('20.600000')
+  })
 })
 
 describe('following a payout', () => {

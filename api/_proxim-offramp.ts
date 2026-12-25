@@ -447,8 +447,9 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
       if (!ADDR.test(String(p.fundingAddress ?? ''))) return bad('bad funding address')
       // Sandbox orders point at a burn address on purpose. A live order must never.
       if (!sandbox && isBurnAddress(String(p.fundingAddress))) return bad('funding address is a burn address')
-      // The wallet will be asked to send exactly this amount, so it must be what the person agreed to.
-      if (!Number.isFinite(fundAmount) || fundAmount <= 0 || fundAmount > amountUsdc + 0.000001) return bad(`funding amount ${String(p.fundingAmountUsdc)} vs ${amountUsdc}`)
+      // The wallet will be asked to send exactly this amount, so it must be close to what the person agreed to. The partner's own price can sit a little
+      // above the quote (its fee and rate on a small payout), so a small allowance is fine. Anything beyond it is refused and nothing is sent.
+      if (!Number.isFinite(fundAmount) || fundAmount <= 0 || fundAmount > amountUsdc * 1.08 + 0.05) return bad(`funding amount ${String(p.fundingAmountUsdc)} vs ${amountUsdc}`)
 
       const orderRate = Number(p.rate) > 0 ? Number(p.rate) : rate
       const now = Date.now()
