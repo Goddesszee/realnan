@@ -1,7 +1,7 @@
-/** Virtual card tab: the card, its number, the action buttons, and the card wallet. */
+/** Virtual card tab: the card, its number and the action buttons. Cards are paid from the person's wallet or held money, chosen when a card is made or topped up. */
 import { BrandLockup } from '../BrandLockup'
 import { useCallback, useEffect, useRef, useState, type ElementType } from 'react'
-import { ArrowLeftRight, Copy, CreditCard, EyeOff, Plus, ReceiptText, Settings2, Snowflake, Wallet } from 'lucide-react'
+import { ArrowLeftRight, Copy, CreditCard, EyeOff, Plus, ReceiptText, Settings2, Snowflake } from 'lucide-react'
 import { toast } from 'sonner'
 import { callCustomer, CustomerError, money, type CardDetails, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
@@ -13,14 +13,14 @@ import { LinkCardSheet } from './LinkCard'
 import { CloseSheet, DetailsSheet, HistorySheet, TopUpSheet, TxRow, UnloadSheet } from './CardSheets'
 import { Group, ListRow, MoveMenu, SectionTitle, SettingsMenu, Skeleton } from './CardParts'
 import { Sheet } from './Sheet'
-import { FundSheet, NewCardSheet } from './WalletSheets'
-import { CARD_READY_USD, FundFirst } from './FundFirst'
+import { NewCardSheet } from './WalletSheets'
+import { FundFirst } from './FundFirst'
 import { DevicesList } from './DevicesList'
 import { Err, F, T2, T3, TEXT, errText } from './ui'
 import type { CardPinMode } from './PinInput'
 
-type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'fund' | 'pin' | 'link' | 'move' | 'settings'
-const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Withdraw from card', history: 'Transactions', close: 'Close card', new: 'New card', fund: 'Add money to card wallet', pin: 'Change PIN', link: 'Add a card', move: 'Move money', settings: 'Card settings' }
+type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'pin' | 'link' | 'move' | 'settings'
+const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Withdraw from card', history: 'Transactions', close: 'Close card', new: 'New card', pin: 'Change PIN', link: 'Add a card', move: 'Move money', settings: 'Card settings' }
 
 /** One of the three main card actions: a big soft button with a blue icon circle. */
 function Action({ Icon, label, onClick, disabled, active }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean; active?: boolean }) {
@@ -37,7 +37,6 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   // The open workspace decides whose cards these are: every call below already goes to that account.
   const [workspace] = useAccountKind(address)
   const business = workspace === 'business'
-  const [balance, setBalance] = useState<number | null>(null)
   const [cards, setCards] = useState<VirtualCard[] | null>(null)
   const [index, setIndex] = useState(0)
   /** Which PIN card actions need: the owner's four-digit Proxim PIN, or none for a customer wallet. Until it is known, none is asked for. */
@@ -57,8 +56,6 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const [shown, setShown] = useState<CardDetails | null>(null)
   const displayName = useAppStore(s => s.profile.displayName)
   const [busy, setBusy] = useState(false)
-  /** True from the moment money was sent to the card wallet until it shows up (or a minute passes). */
-  const [arriving, setArriving] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   /** The last few card payments, for the list on this page. Null while loading. */
   const [recent, setRecent] = useState<CardTx[] | null>(null)
@@ -80,8 +77,6 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   }, [business, checkIdentity])
 
   const load = useCallback(async (): Promise<VirtualCard[]> => {
-    const readBalance = (left: number): void => { callCustomer<{ arcUsdc: number }>(address, 'balance').then(r => setBalance(r.arcUsdc)).catch(() => { if (left > 0) setTimeout(() => readBalance(left - 1), 2500); else setBalance(null) }) }
-    readBalance(1)
     try { const r = await callCustomer<{ cards?: VirtualCard[]; note?: string; holder?: string; pinMode?: CardPinMode; hasPin?: boolean }>(address, 'cards'); const l = r.cards ?? []; setHolder(r.holder ?? ''); setPinMode(r.pinMode === 'owner' ? 'owner' : 'none'); setHasPin(r.hasPin === true); setCards(l); setError(''); setNeedsVerify(false); return l } catch (e) {
       setCards([])
       if (e instanceof CustomerError && e.code === 'kyc_required') { setNeedsVerify(true); setError('') } else setError(errText(e))
@@ -131,7 +126,6 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
   const loading = cards === null
   const isFrozen = frozen(card)
-  const fundSub = 'Add money first, then top up or create a card.'
 
   // Not verified yet: show the card and ask the person to verify to activate it. Anyone who already holds a card has passed the check.
   const unverified = !business && (identity === 'none' || identity === 'pending') && cards !== null && cards.length === 0
@@ -190,7 +184,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       ) : (
         <div style={{ padding: '2px 0 4px' }}>
           <div style={{ maxWidth: 280, margin: '0 auto' }}><CardVisual muted holder={holderOf()} /></div>
-          {!needsVerify && <FundFirst balance={balance} arriving={arriving && (balance === null || balance < CARD_READY_USD)} onFund={() => setOpen('fund')} onCreate={newCard} onLink={() => setOpen('link')} />}
+          {!needsVerify && <FundFirst onCreate={newCard} onLink={() => setOpen('link')} />}
         </div>
       )}
       {list.length > 1 && (
@@ -226,19 +220,6 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
         <Action Icon={Snowflake} label={isFrozen ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} active={isFrozen} />
       </div>
-
-      {/* The wallet that fills the cards, kept apart from what a card can spend */}
-      {card && <div style={{ padding: 16, borderRadius: 22, background: 'var(--nan-surface)', marginBottom: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Wallet size={20} strokeWidth={1.9} /></span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12.5, color: T3 }}>Card funding wallet</div>
-            {balance === null && !error ? <Skeleton w={90} h={24} r={8} style={{ marginTop: 3 }} /> : <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{balance === null ? 'Unavailable' : money(balance)}</div>}
-          </div>
-          <button onClick={() => setOpen('fund')} className="nan-home-hit" style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: 'var(--nan-solid-bg, #1259F5)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', flexShrink: 0 }}>Add money</button>
-        </div>
-        <div style={{ marginTop: 12, fontSize: 12.5, lineHeight: 1.45, color: T3 }}>{fundSub}</div>
-      </div>}
 
       {/* More */}
       <Group>
@@ -282,7 +263,6 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           {open === 'new' && <NewCardSheet address={address} arc={arc} pinMode={pinMode} onDone={madeCard} />}
           {open === 'link' && <LinkCardSheet address={address} onDone={() => { setOpen(null); void load() }} />}
           {open === 'pin' && <ChangePinSheet address={address} hasPin={hasPin} onDone={() => { setHasPin(true); setOpen(null) }} />}
-          {open === 'fund' && <FundSheet arc={arc} onDone={() => { setOpen(null); setArriving(true); for (const ms of [4000, 9000, 16000, 26000]) setTimeout(() => { void load() }, ms); setTimeout(() => setArriving(false), 60_000) }} />}
         </Sheet>
       )}
     </div>

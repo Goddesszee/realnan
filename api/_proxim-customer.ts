@@ -22,7 +22,7 @@ import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout 
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
 import { FEE_UNAVAILABLE_MESSAGE, nairaFee, nairaMarkupBps, ngnPerUsd, withMarkup } from './_nan-fees.js'
 import { recordFeeOnce } from './_fee-ledger.js'
-import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, type FeeFirstKv } from './_nan-fee-first.js'
+import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFingerprint, type FeeFirstKv } from './_nan-fee-first.js'
 import { claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
 import { normStatus, saveContact } from './_contacts.js'
@@ -1438,7 +1438,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (c.owner !== true) {
             const feeMicro = intlFeeMicro(quoteAmountUsd(await post<Record<string, unknown>>('/global/payouts/quote', { userId: gid, ...p })))
             if (!(feeMicro > 0)) return fail(res, 502, 'nan_fee_unavailable', FEE_UNAVAILABLE_MESSAGE)
-            await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post(`/transfers`, body, key), { gid, attempt, feeMicro, pin: gate.send || undefined, kind: 'intl' })
+            await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post(`/transfers`, body, key), { gid, attempt, feeMicro, pin: gate.send || undefined, kind: 'intl', fingerprint: requestFingerprint(p.targetCurrency, p.targetAmountMajor, recipientDetails) })
             feeTaken = true
           }
           try { r = await post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', payBody, payKey) } catch (e) {

@@ -21,8 +21,9 @@ import { NAN_FEE_WALLET, cleanAddress } from './nan-wallet'
 
 /** A rate in basis points from an env value. Empty, zero, negative or invalid values never switch a fee off: they give the default. */
 function bpsOr(raw: unknown, fallback: number): number {
-  const v = Number(String(raw ?? '').trim())
-  return String(raw ?? '').trim() !== '' && Number.isInteger(v) && v > 0 && v <= 2000 ? v : fallback
+  const text = typeof raw === 'string' || typeof raw === 'number' ? String(raw).trim() : ''
+  const v = Number(text)
+  return text !== '' && Number.isInteger(v) && v > 0 && v <= 2000 ? v : fallback
 }
 
 /** Platform fee wallet: receives all USDC fees. VITE_FEE_WALLET overrides it; otherwise it is NAN's own wallet. */

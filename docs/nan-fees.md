@@ -39,3 +39,9 @@
 - On create and top-up the person chooses what pays: their wallet (USDC) or held money (USDC, dollars and naira, including the naira account, that the payment partner holds for them). A choice with nothing in it is not shown, and a choice that cannot cover the card plus fee says "Not enough".
 - The Nαn card fee is taken whichever is chosen. From the wallet: paid on chain to the fee wallet first. From held money: taken first from the held balance by a transfer to Nαn's partner account (Proxim converts held fiat to cover it), then the card is loaded. If the held money cannot cover the fee, nothing is loaded; the screen then offers to pay the fee from the wallet. A card the partner refuses outright gives the fee back as credit.
 - Code: `takeCardFee` in `api/_proxim-customer.ts` (`fundFrom: 'held'`), `src/components/cards/CardSource.tsx` (the picker).
+
+## Update (26 Dec 2026)
+- A payout fee taken first is now tied to the request it was paid for (amount and recipient). Reusing a paid attempt id for a different payout is refused, so a fee cannot be skipped that way (`requestFingerprint` in `api/_nan-fee-first.ts`).
+- Pay with another token or chain (`UniversalPayPanel`) now carries the same swap (0.3%) and bridge (0.5%) fee, and shows it before the wallet prompt.
+- Cards no longer show a separate "card funding wallet". A card is paid from the wallet or held money, picked when the card is made or topped up.
+- Still not enforceable by a server: swaps and bridges signed in a browser wallet, and Gateway transfers (signed by the person and sent to Circle).

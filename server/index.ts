@@ -20,6 +20,7 @@ import { bridgeFeeConfig, swapFeeConfig } from '../api/_fee-config.js'
 import { handleOnrampFee, onrampFeeBlock, feeDueBody } from '../api/_onramp-fee.js'
 import { handleAuth } from '../api/_auth.js'
 import { handleFileLink } from '../api/_file-link.js'
+import { handleNearby } from '../api/_nearby.js'
 import { getRedis } from '../api/_redis.js'
 import { getCaller, owns } from '../api/_caller.js'
 import { supportAi } from '../api/_support-ai.js'
@@ -91,6 +92,7 @@ app.all('/api/naira-ramp', asVercel(handleProximOfframp))
 app.all('/api/proxim-onramp', asVercel(handleProximOnramp))
 app.all('/api/proxim-customer', asVercel(handleProximCustomer))
 app.all('/api/onramp-fee', asVercel(handleOnrampFee))
+app.all('/api/nearby', asVercel(handleNearby))
 
 // ── Who is calling ────────────────────────────────────────────────────────────
 // The routes below keep a wallet's data. A wallet address in a header, a query or a body is public, so it proves nothing: the caller must be

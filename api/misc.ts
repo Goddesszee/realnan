@@ -24,6 +24,7 @@ import { handleProximCustomer } from './_proxim-customer.js'
 import { handleAuth } from './_auth.js'
 import { codeEmail } from './_emails.js'
 import { handleOnrampFee } from './_onramp-fee.js'
+import { handleNearby } from './_nearby.js'
 import { handleFileLink } from './_file-link.js'
 import { clientIpOf, getCaller, limit, owns, sameSiteOnly } from './_caller.js'
 
@@ -137,6 +138,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Proxim pays the bank. Until PROXIM_API_KEY is set the status answer is "not configured".
   // Logic lives in api/_proxim-offramp.ts.
   if (route === 'naira-ramp') return handleProximOfframp(req, res)
+
+  // ── nearby: show up for ten minutes and see (and pay) other people close by. Logic lives in api/_nearby.ts.
+  if (route === 'nearby') return handleNearby(req, res)
 
   // ── proxim-onramp: add money with naira through Proxim (api/_proxim-onramp.ts) ──
   if (route === 'proxim-onramp') return handleProximOnramp(req, res)

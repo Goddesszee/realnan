@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { chargeFeeFirst, creditFeeBack, type FeeFirstKv } from '../api/_nan-fee-first'
+import { chargeFeeFirst, creditFeeBack, requestFingerprint, type FeeFirstKv } from '../api/_nan-fee-first'
 import { readFeeLog, readFeeTotals, recordFee } from '../api/_fee-ledger'
 
 // A small in-memory stand-in for Redis with just what the fee code uses.
@@ -48,4 +48,19 @@ test('fees stay visible for a year and every one is listed with its reference, n
   expect(t.card.d90).toBe(2)
   const log = await readFeeLog(kv)
   expect(log.map(e => e.ref)).toEqual(['0xabc', 'order_1'])
+})
+
+test('a paid attempt id cannot be reused for a different payout to skip its fee', async () => {
+  const kv = fakeKv()
+  let sent = 0
+  const send = async () => { sent++; return { ok: true } }
+  const small = requestFingerprint('USD', 100, { iban: 'A' })
+  await chargeFeeFirst(kv, send, { gid: 9, attempt: 'r1', feeMicro: 3_000_000, kind: 'intl', fingerprint: small })
+  // The same payout again is one fee.
+  await chargeFeeFirst(kv, send, { gid: 9, attempt: 'r1', feeMicro: 3_000_000, kind: 'intl', fingerprint: small })
+  expect(sent).toBe(1)
+  // A bigger payout or another recipient under the same id is refused, and nothing more is charged or counted.
+  await expect(chargeFeeFirst(kv, send, { gid: 9, attempt: 'r1', feeMicro: 30_000_000, kind: 'intl', fingerprint: requestFingerprint('USD', 1000, { iban: 'A' }) })).rejects.toThrow()
+  await expect(chargeFeeFirst(kv, send, { gid: 9, attempt: 'r1', feeMicro: 3_000_000, kind: 'intl', fingerprint: requestFingerprint('USD', 100, { iban: 'B' }) })).rejects.toThrow()
+  expect(sent).toBe(1)
 })

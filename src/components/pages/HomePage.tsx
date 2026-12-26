@@ -414,7 +414,7 @@ export function HomePage() {
 
       {sendOpen && isBiz && <BusinessSendCard C={C} address={proxAddress} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onSent={() => { prox.reload(); void bw.refetchBalances() }} wallet={bizWallet} />}
 
-      {sendOpen && !isBiz && <SendMoneyCard C={C} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
+      {sendOpen && !isBiz && <SendMoneyCard C={C} address={address} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
 
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 

@@ -67,7 +67,6 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(amount)))} />
         </div>
       )}
-      <div style={{ fontSize: 12.5, color: T3, marginBottom: 10, lineHeight: 1.45 }}>Paid from the balance you pick above, in one step: the amount is loaded on the card, nothing to move first. Nαn's fee is taken the same way.</div>
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
@@ -126,7 +125,7 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
           <div style={{ fontSize: 12.5, color: T2 }}>On the card · you can withdraw all of it</div>
           <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{money(card.availableUsd)}</div>
           <div style={{ fontSize: 12.5, color: T3, marginTop: 4 }}>
-            {moveOn ? `To your ${business ? 'business ' : ''}wallet.` : 'To your card wallet.'}
+            {moveOn ? `To your ${business ? 'business ' : ''}wallet.` : 'To your held money.'}
           </div>
         </div>
       )}
@@ -153,13 +152,13 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
               if (!attemptIsOpen(e)) moveAttempt.current = ''
               if (/balance|insufficient|not enough/i.test(errText(e)) && i < 3) { await new Promise(r => setTimeout(r, 3000)); continue }
               setProgress(''); setPin(''); setMovePin('')
-              toast.error(`It is off the card but the last step did not finish (${errText(e)}). It is safe in your card wallet. Tap "held on the bank side" under Accounts to send it to your wallet.`)
+              toast.error(`It is off the card but the last step did not finish (${errText(e)}). It is safe in your held money. Tap "held on the bank side" under Accounts to send it to your wallet.`)
               onDone(); return
             }
           }
         }
         setProgress(''); setPin(''); setMovePin('')
-        toast.success('Withdrawn to your card wallet'); onDone()
+        toast.success('Withdrawn to your held money'); onDone()
       })} disabled={busy || !ready}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
     </div>
   )
@@ -196,7 +195,7 @@ export function TxRow({ t }: { t: CardTx }) {
 
 /** A top-up, a withdrawal or the card being made. */
 function LogRow({ e }: { e: CardLogEntry }) {
-  const label = e.type === 'topup' ? 'Top-up' : e.type === 'withdraw' ? 'Withdrawn to card wallet' : 'Card created'
+  const label = e.type === 'topup' ? 'Top-up' : e.type === 'withdraw' ? 'Withdrawn to held money' : 'Card created'
   const sign = e.type === 'withdraw' ? '-' : '+'
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', fontFamily: F }}>

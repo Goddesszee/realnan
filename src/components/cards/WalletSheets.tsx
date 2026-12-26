@@ -41,7 +41,7 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
           return hash
         },
       })
-      toast.success('Sent. Your card wallet updates shortly.')
+      toast.success('Sent. Your balance updates shortly.')
       onDone()
     } catch (e) { setError(errText(e)) }
     setBusy(false); setProgress('')

@@ -29,6 +29,8 @@ import { createViemAdapterFromProvider } from '@circle-fin/adapter-viem-v2'
 import type { EIP1193Provider } from 'viem'
 import { createPublicClient, http, erc20Abi, parseUnits, formatUnits } from 'viem'
 import { toast } from 'sonner'
+import { swapCustomFee, bridgeCustomFee } from '../../lib/fee-config'
+import { swapFee, bridgeFee, SWAP_FEE_BPS, bpsToPercent } from '../../lib/fees'
 
 // ── Design tokens (match PayByNamePage light theme) ──────────────────────────
 const F     = "'DM Sans', -apple-system, sans-serif"
@@ -390,7 +392,7 @@ export function UniversalPayPanel({
         tokenIn: route.tokenIn.symbol,
         tokenOut: 'USDC',
         amountIn: amount.toFixed(6),
-        config: { slippageBps: 100 },
+        config: { slippageBps: 100, ...swapCustomFee() },
       })
       const estimatedOut = parseFloat(est.estimatedOutput?.amount ?? '0')
       setExecState({ phase: 'review', route, estimate: estimatedOut })
@@ -440,6 +442,7 @@ export function UniversalPayPanel({
             useForwarder: true,
           },
           amount: amount.toFixed(6),
+          config: { ...bridgeCustomFee(amount) },
         })
         const txHash = result.steps?.find(s => s.name === 'burn')?.txHash ?? result.steps?.[0]?.txHash ?? ''
         setExecState({ phase: 'success', txHash, amountOut: estimate, explorerUrl: result.steps?.find(s => s.name === 'mint')?.explorerUrl })
@@ -456,7 +459,7 @@ export function UniversalPayPanel({
         tokenIn: route.tokenIn.symbol,
         tokenOut: 'USDC',
         amountIn: amount.toFixed(6),
-        config: { slippageBps: 100 },
+        config: { slippageBps: 100, ...swapCustomFee() },
       })
       const txHash = result.txHash ?? ''
       setExecState({ phase: 'success', txHash, amountOut: estimate, explorerUrl: result.explorerUrl })
@@ -548,7 +551,12 @@ export function UniversalPayPanel({
               <ChainBadge chain="Arc" token="USDC" />
             </div>
           </div>
-          <div style={{ fontSize: 12, color: TEXT2, lineHeight: 1.5 }}>{route.description}</div>
+          {route.type !== 'transfer' && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: TEXT2 }}>
+              <span>Nαn fee{route.type === 'swap' ? ` (${bpsToPercent(SWAP_FEE_BPS)})` : ''}</span>
+              <span style={{ fontFamily: MONO }}>{fmt(route.type === 'swap' ? swapFee(amount) : bridgeFee(amount))}</span>
+            </div>
+          )}
           {route.type === 'swap' && (
             <div style={{ marginTop: 8, fontSize: 11, color: AMBER, background: AMBER_L,
               border: '1px solid #FDE68A', borderRadius: 8, padding: '6px 10px' }}>

@@ -17,7 +17,7 @@ import { getCaller, owns } from './_caller.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 import { readFiatPockets } from './_proxim-balance.js'
 import { FEE_UNAVAILABLE_MESSAGE, nairaFee, nairaMarkupBps, ngnPerUsd, withMarkup } from './_nan-fees.js'
-import { chargeFeeFirst, creditFeeBack, nairaFeeMicro, type FeeFirstKv } from './_nan-fee-first.js'
+import { chargeFeeFirst, creditFeeBack, nairaFeeMicro, requestFingerprint, type FeeFirstKv } from './_nan-fee-first.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
 const BANK_CODE = /^[A-Za-z0-9]{3,16}$/
@@ -601,7 +601,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
       const feeMicro = nairaFeeMicro(estNgn, rate)
       if (!(feeMicro > 0)) return bad(502, FEE_UNAVAILABLE_MESSAGE, 'nan_fee_unavailable')
       if (!kv) return bad(503, 'Sending to a bank is temporarily unavailable. Please try again later.', 'storage_not_configured')
-      await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: a.userId, attempt: a.attempt, feeMicro, pin: a.pin || undefined, kind: 'naira_first' })
+      await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: a.userId, attempt: a.attempt, feeMicro, pin: a.pin || undefined, kind: 'naira_first', fingerprint: requestFingerprint('payout', a.institution, a.account, a.amountUsdc ?? 0, a.amountNgn ?? 0) })
       feeTaken = true
     }
     const r = await proximRequest<{ orderId?: string; mode?: string; status?: string; txHash?: string; estimatedNgn?: number; rate?: number; feeUsdc?: number }>('/offramp/bank-transfer', {
@@ -773,7 +773,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
       if (!(feeMicro > 0)) { if (kv) await kv.del(`proxim:vaw:attempt:${a.attempt}`).catch(() => undefined); return bad(502, FEE_UNAVAILABLE_MESSAGE, 'nan_fee_unavailable') }
       if (!kv) return bad(503, 'Paying from your naira account is temporarily unavailable. Please try again later.', 'storage_not_configured')
       try {
-        await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: a.userId, attempt: a.attempt, feeMicro, pin: a.pin || undefined, kind: 'naira_first' })
+        await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), { gid: a.userId, attempt: a.attempt, feeMicro, pin: a.pin || undefined, kind: 'naira_first', fingerprint: requestFingerprint('withdraw', a.institution, a.account, amountNgn, a.rail ?? '') })
         feeTaken = true; useMarkup = false
       } catch (e) {
         if (!(e instanceof ProximError && e.status >= 400 && e.status < 500 && /insufficient|balance/i.test(`${e.code} ${e.message}`))) throw e

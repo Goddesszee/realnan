@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
-import { ArrowRight, AtSign, Check, Copy, Globe, Landmark, Loader2, QrCode, Send, Share2, X } from 'lucide-react'
+import { ArrowRight, AtSign, Check, ChevronRight, Copy, Globe, Landmark, Loader2, MapPin, QrCode, Send, Share2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { isAddress } from 'viem'
@@ -13,6 +13,7 @@ import { FlagStack, PhoneScanIcon } from './SendIcons'
 import { INTL_FEE_PERCENT } from '../../lib/nan-fees'
 import { TokenPills, type SendCoin } from './TokenPills'
 import { AddMoneyPage } from './AddMoneyPage'
+import { useNearby } from '../../hooks/useNearby'
 
 /** A card in the middle of the screen over a dimmed page, with no header: a small close button and the content. Tap outside, the close button or Escape to dismiss. */
 export function CenterCard({ C, title, subtitle, onClose, children, zIndex = 1100, sky, full }: { C: NanTheme; title: string; subtitle?: string; Icon?: ElementType; onClose: () => void; children: ReactNode; zIndex?: number; /** A soft sky-blue face that fades to white, for cards with a big title. */ sky?: boolean; /** Opens as a full page with a back button instead of a card. */ full?: boolean }) {
@@ -54,7 +55,8 @@ export function Option({ C, Icon, label, onClick, flag, sub, subColor, extra }: 
 }
 
 /** Send money: type a Nαn name or wallet address, or pick scan, send abroad or send to a bank. */
-export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClose: () => void; onGo: (view: string) => void; onScan: () => void }) {
+export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanTheme; address?: string; onClose: () => void; onGo: (view: string) => void; onScan: () => void }) {
+  const [nearbyOpen, setNearbyOpen] = useState(false)
   const { lookup } = useNanName()
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
@@ -104,9 +106,59 @@ export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClo
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <Option C={C} Icon={PhoneScanIcon} label="Scan to pay" sub="Use your camera" subColor={C.blue} onClick={onScan} />
+        {address && <Option C={C} Icon={MapPin} label="Nearby" sub="People close by" subColor={C.blue} onClick={() => setNearbyOpen(true)} />}
         <Option C={C} Icon={Globe} label="Send abroad" sub={`${INTL_FEE_PERCENT}% fee`} subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
         {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>
+      {nearbyOpen && address && <NearbyCard C={C} address={address} onClose={() => setNearbyOpen(false)} onGo={onGo} />}
+    </CenterCard>
+  )
+}
+
+const clock = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+
+/** Pay someone close by: show up for ten minutes, see who else is showing up, tap a name to pay them. Closing this screen stops it. */
+export function NearbyCard({ C, address, onClose, onGo }: { C: NanTheme; address: string; onClose: () => void; onGo: (view: string) => void }) {
+  const { state, people, until, error, start, stop } = useNearby(address)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { if (state !== 'on') return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [state])
+  const pay = (to: string) => {
+    try { localStorage.setItem('nan_send_prefill', JSON.stringify({ to, amount: '', note: '', currency: 'USDC' })) } catch { /* ignore */ }
+    stop(); onGo('send')
+  }
+  const btn = { width: '100%', height: 48, borderRadius: 24, fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' } as const
+  return (
+    <CenterCard full C={C} title="Nearby" subtitle="People close to you" Icon={MapPin} onClose={onClose}>
+      {state !== 'on' ? (
+        <button onClick={() => void start()} disabled={state === 'locating'} className="nan-home-hit" style={{ ...btn, border: 'none', background: C.blue, color: '#fff', opacity: state === 'locating' ? 0.7 : 1 }}>
+          {state === 'locating' ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <MapPin size={17} />}
+          {state === 'locating' ? 'Finding you' : 'Show me nearby'}
+        </button>
+      ) : (
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, fontSize: 13, color: C.t2 }}>
+            <span>Visible for {clock(until - now)}</span>
+            <button onClick={stop} style={{ border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>Stop</button>
+          </div>
+          {people.length === 0 ? (
+            <div style={{ padding: '28px 0', textAlign: 'center', fontSize: 14, color: C.t3 }}>No one nearby yet</div>
+          ) : (
+            <div style={{ display: 'grid', gap: 8 }}>
+              {people.map(p => (
+                <button key={p.address} onClick={() => pay(p.address)} className="nan-home-hit" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 18, border: 'none', background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text, fontFamily: F, cursor: 'pointer', textAlign: 'left' }}>
+                  <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, flexShrink: 0 }}>{p.name.replace('@', '').charAt(0).toUpperCase()}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+                    <span style={{ display: 'block', fontSize: 12, color: C.t3, fontFamily: 'var(--nan-mono)' }}>···{p.address.slice(-4)}</span>
+                  </span>
+                  <ChevronRight size={18} color={C.t3} />
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {error && <div role="alert" style={{ marginTop: 12, fontSize: 12.5, color: '#EF4444' }}>{error}</div>}
     </CenterCard>
   )
 }
@@ -141,7 +193,6 @@ export function ReceiveCryptoCard({ C, address, onClose }: { C: NanTheme; addres
           <button onClick={() => { void shareLink({ title: 'Pay me on Nαn', text: 'Send me money on Nαn:', url: `${window.location.origin}/?pay=${address}` }) }} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 10, borderRadius: 24, border: `1px solid ${C.bdr}`, background: 'transparent', color: C.text, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer', fontFamily: F }}>
             <Share2 size={17} />Share with someone nearby
           </button>
-          <p style={{ margin: '8px 2px 0', fontSize: 12, lineHeight: 1.5, color: C.t3 }}>Opens your phone's share menu: AirDrop on iPhone, Nearby Share on Android. They get a link to pay you.</p>
           <p style={{ margin: '14px 2px 0', fontSize: 12.5, lineHeight: 1.5, color: C.t3 }}>Send only USDC or EURC on Arc.</p>
         </>
       ) : (

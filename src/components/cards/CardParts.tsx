@@ -41,8 +41,8 @@ export function ListRow({ Icon, title, sub, onClick, disabled, danger, last, tra
 export function MoveMenu({ onTopUp, onWithdraw }: { onTopUp: () => void; onWithdraw: () => void }) {
   return (
     <Group>
-      <ListRow Icon={Plus} title="Top up this card" sub="From your card funding wallet" onClick={onTopUp} />
-      <ListRow Icon={ArrowDownToLine} title="Withdraw from this card" sub="Back to your card funding wallet" onClick={onWithdraw} last />
+      <ListRow Icon={Plus} title="Top up this card" sub="From your wallet or held money" onClick={onTopUp} />
+      <ListRow Icon={ArrowDownToLine} title="Withdraw from this card" sub="Back to your held money" onClick={onWithdraw} last />
     </Group>
   )
 }

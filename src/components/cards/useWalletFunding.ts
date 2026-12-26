@@ -29,7 +29,7 @@ export function useWalletFunding(address: string, arc: string) {
     const short = Math.ceil((need - have) * 100) / 100
     if (short <= 0.005) return
     if (business && !bizWallet) throw new Error('Your business account does not have enough USDC for this. Add USDC to it first, then try again.')
-    if (!arc) throw new Error('Your card wallet is not ready yet. Try again in a moment.')
+    if (!arc) throw new Error('Your account is not ready yet. Try again in a moment.')
     notify(`Adding $${short.toFixed(2)} from your wallet…`)
     await sendUsdcOnArc({
       to: arc, amount: formatUsdc(short), env, notify, viaCircle: business && !!bizWallet,

@@ -57,7 +57,7 @@ export const FAQS: FaqItem[] = [
   { id: 'mon5', category: 'Money In and Out', order: 5, question: 'Can I send money to another country?', answer: 'Yes. Use Send abroad to pay out in other currencies. The fee is 3% and is shown before you confirm.' },
 
   // ── Cards ──
-  { id: 'car1', category: 'Cards', order: 1, question: 'How do I get a Nαn card?', answer: 'Open Cards. Step 1: add at least $5 to your card wallet. Step 2: create the card, pick a name and an amount, and approve with your card PIN. You can also create a single-use card for one online purchase.' },
+  { id: 'car1', category: 'Cards', order: 1, question: 'How do I get a Nαn card?', answer: 'Open Cards, tap Create your card, pick a name and an amount, choose to pay from your wallet or held money, and approve with your card PIN. You can also create a single-use card for one online purchase.' },
   { id: 'car2', category: 'Cards', order: 2, question: 'How do I see my card number?', answer: 'Tap Details and enter your card PIN. The number, expiry and CVV show for about a minute, then hide again. Copy buttons let you paste them at checkout.' },
   { id: 'car3', category: 'Cards', order: 3, question: 'What does the card cost?', answer: 'Creating a card and every top-up carry a 3% Nαn fee, shown before you confirm. The card provider may add its own small fees.' },
   { id: 'car4', category: 'Cards', order: 4, question: 'How do I freeze or close my card?', answer: 'Open Cards, pick the card, and tap Freeze to pause it, or Close to end it for good. A frozen card can be unfrozen at any time.' },
