@@ -9,7 +9,7 @@ import { F } from './shared'
 /** Asks for the name shown in the Home greeting. Replaced by the NAN name once one is claimed. */
 export function AddNameSheet({ C, onClose }: { C: NanTheme; onClose: () => void }) {
   const { setProfile, profile } = useAppStore()
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(profile.displayName ?? '')
   const [saving, setSaving] = useState(false)
   const name = value.trim().slice(0, 40)
 
@@ -26,7 +26,7 @@ export function AddNameSheet({ C, onClose }: { C: NanTheme; onClose: () => void 
   }
 
   return (
-    <AccountsSheet C={C} title="What should we call you?" onClose={onClose}>
+    <AccountsSheet C={C} title={profile.displayName ? 'Edit your name' : 'What should we call you?'} onClose={onClose}>
       <form onSubmit={e => { e.preventDefault(); void save() }} style={{ fontFamily: F, paddingBottom: 8 }}>
         <input
           autoFocus

@@ -227,8 +227,8 @@ export function HomePage() {
   useEffect(() => { setHydrated(true) }, [])
   /* eslint-enable react/set-state-in-effect */
 
-  // Greeting name: the NAN name once claimed, otherwise the name the person gave us. Empty prompts them to add one.
-  const name = nanHandle ? `@${nanHandle.replace(/^@/, '')}` : profile.displayName?.trim() || ''
+  // Greeting name: the name the person gave us (they can edit it from the greeting), otherwise the NAN name once claimed. Empty prompts them to add one.
+  const name = profile.displayName?.trim() || (nanHandle ? `@${nanHandle.replace(/^@/, '')}` : '')
 
   const addMoney = () => setAddMoneyOpen(true)
 
@@ -449,7 +449,7 @@ export function HomePage() {
         </CenterCard>
       )}
 
-      {receiveOpen && <ReceiveCryptoCard C={C} address={(isBiz ? bizArc : (proxAddress || address)) ?? ''} onClose={() => setReceiveOpen(false)} />}
+      {receiveOpen && <ReceiveCryptoCard C={C} business={isBiz} address={(isBiz ? bizArc : (proxAddress || address)) ?? ''} onClose={() => setReceiveOpen(false)} />}
 
       {accountsOpen && (
         <CenterCard sky C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>

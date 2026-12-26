@@ -43,12 +43,12 @@ export function CenterCard({ C, title, subtitle, onClose, children, zIndex = 110
 
 export function Option({ C, Icon, label, onClick, flag, sub, subColor, extra }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; /** A small badge on the icon (a country flag), a short line under the label, and a picture under that (a row of flags). */ flag?: ReactNode; sub?: string; subColor?: string; extra?: ReactNode }) {
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 4px 12px', border: 'none', borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', fontFamily: F, color: C.text }}>
-      <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-        <Icon size={20} strokeWidth={1.8} />
-        {flag && <span style={{ position: 'absolute', right: -5, bottom: -5, width: 20, height: 20, borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px ' + (C.isDark ? '#1B1D22' : '#F3F4F7') }}>{flag}</span>}
+    <button onClick={onClick} className="nan-home-hit" style={{ minWidth: 0, minHeight: 148, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '20px 8px 18px', border: 'none', borderRadius: 24, background: C.isDark ? C.surf2 : '#F5F6F8', fontFamily: F, color: C.text }}>
+      <span aria-hidden style={{ width: 56, height: 56, borderRadius: 28, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+        <Icon size={26} strokeWidth={1.8} />
+        {flag && <span style={{ position: 'absolute', right: -6, bottom: -6, width: 24, height: 24, borderRadius: 12, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px ' + (C.isDark ? '#1B1D22' : '#F3F4F7') }}>{flag}</span>}
       </span>
-      <span style={{ fontSize: 12.5, fontWeight: 500, lineHeight: 1.25, textAlign: 'center' }}>{label}{sub && <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: subColor ?? '#00693F', letterSpacing: '0.04em' }}>{sub}</span>}</span>
+      <span style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.25, textAlign: 'center' }}>{label}{sub && <span style={{ display: 'block', marginTop: 2, fontSize: 12.5, fontWeight: 600, color: subColor ?? '#00693F', letterSpacing: '0.03em' }}>{sub}</span>}</span>
       {extra}
     </button>
   )
@@ -104,7 +104,7 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '20px 0 14px', color: C.t3, fontSize: 12 }}>
         <span style={{ flex: 1, height: 1, background: C.bdr }} />or choose<span style={{ flex: 1, height: 1, background: C.bdr }} />
       </div>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
         <Option C={C} Icon={PhoneScanIcon} label="Scan to pay" sub="Use your camera" subColor={C.blue} onClick={onScan} />
         {address && <Option C={C} Icon={MapPin} label="Nearby" sub="People close by" subColor={C.blue} onClick={() => setNearbyOpen(true)} />}
         <Option C={C} Icon={Globe} label="Send abroad" sub={`${INTL_FEE_PERCENT}% fee`} subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
@@ -164,7 +164,7 @@ export function NearbyCard({ C, address, onClose, onGo }: { C: NanTheme; address
 }
 
 /** Receive crypto: the wallet address as a QR code, with a copy button. */
-export function ReceiveCryptoCard({ C, address, onClose }: { C: NanTheme; address: string; onClose: () => void }) {
+export function ReceiveCryptoCard({ C, address, onClose, business }: { C: NanTheme; address: string; onClose: () => void; business?: boolean }) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -196,7 +196,7 @@ export function ReceiveCryptoCard({ C, address, onClose }: { C: NanTheme; addres
           <p style={{ margin: '14px 2px 0', fontSize: 12.5, lineHeight: 1.5, color: C.t3 }}>Send only USDC or EURC on Arc.</p>
         </>
       ) : (
-        <div style={{ fontSize: 13.5, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>Connect a wallet to receive.</div>
+        <div style={{ fontSize: 13.5, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>{business ? 'Create your business wallet first. It gives you the address to receive on.' : 'Connect a wallet to receive.'}</div>
       )}
     </CenterCard>
   )

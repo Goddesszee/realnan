@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Briefcase, ChevronDown, QrCode, ScanLine, UserRound } from 'lucide-react'
+import { Briefcase, ChevronDown, Pencil, QrCode, ScanLine, UserRound } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
 import { SupportButton } from '../ui/SupportButton'
@@ -55,6 +55,9 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
           </span>
           <ChevronDown size={16} aria-hidden style={{ flexShrink: 0, opacity: 0.85 }} />
         </button>
+        {first && !business && (
+          <button onClick={onAddName} className="nan-home-hit" aria-label="Edit your name" style={{ width: 28, height: 28, minHeight: 0, padding: 0, borderRadius: 14, border: 'none', background: 'rgba(255,255,255,0.22)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Pencil size={14} /></button>
+        )}
         {!first && !business && (
           <button onClick={onAddName} className="nan-home-hit" style={{ minHeight: 0, height: 26, padding: '0 12px', borderRadius: 13, border: 'none', background: '#fff', color: C.blue, fontFamily: F, fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}>Add your name</button>
         )}

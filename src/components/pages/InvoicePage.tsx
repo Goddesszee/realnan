@@ -485,7 +485,7 @@ export function InvoicePage() {
   // ── Create quick request ──────────────────────────────────────────────────
   const handleCreateQuick = () => {
     if (!validateQuick()) return
-    if (business && !bizArc) { toast.error('Your business address is still loading. Try again in a moment.'); return }
+    if (business && !bizArc) { toast.error('Create your business wallet first. It gives you the address invoices are paid to.'); return }
     const amount = parseFloat(form.quickAmount)
     const inv = addInvoice({
       businessName: senderName || (business ? '' : auth?.email) || form.quickRecipient.trim(),
@@ -518,7 +518,7 @@ export function InvoicePage() {
   // ── Create full invoice ───────────────────────────────────────────────────
   const handleCreate = (status: InvoiceStatus = 'draft') => {
     if (!validateFull()) return
-    if (business && !bizArc) { toast.error('Your business address is still loading. Try again in a moment.'); return }
+    if (business && !bizArc) { toast.error('Create your business wallet first. It gives you the address invoices are paid to.'); return }
     const t = computeTotals(form.items)
     const inv = addInvoice({
       businessName: form.businessName.trim(),
@@ -1021,7 +1021,7 @@ export function InvoicePage() {
               <div style={{ fontSize: 13, color: T2, marginTop: 3, lineHeight: 1.5 }}>Add your Nαn handle or a wallet address so payers can send crypto.</div>
             </div>
             {business ? (
-              <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>Payers send USDC on Arc to your business account{bizArc ? `: ${bizArc.slice(0, 8)}…${bizArc.slice(-6)}` : ' (loading its address…)'}.</div>
+              <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>Payers send USDC on Arc to your business account{bizArc ? `: ${bizArc.slice(0, 8)}…${bizArc.slice(-6)}` : '. Create your business wallet first to get its address'}.</div>
             ) : (
               <>
             <Field t2={T2} red={RED} label="Your Nαn handle">
@@ -1064,7 +1064,7 @@ export function InvoicePage() {
             <input value={form.businessEmail} onChange={e => setForm(f => ({ ...f, businessEmail: e.target.value }))} placeholder="you@email.com" style={inputBase} />
           </Field>
           {business ? (
-            <div style={{ fontSize: 12, color: T3, lineHeight: 1.5 }}>Payers send USDC on Arc to your business account{bizArc ? `: ${bizArc.slice(0, 8)}…${bizArc.slice(-6)}` : ' (loading its address…)'}.</div>
+            <div style={{ fontSize: 12, color: T3, lineHeight: 1.5 }}>Payers send USDC on Arc to your business account{bizArc ? `: ${bizArc.slice(0, 8)}…${bizArc.slice(-6)}` : '. Create your business wallet first to get its address'}.</div>
           ) : (
             <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>

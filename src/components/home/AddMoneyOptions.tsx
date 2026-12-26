@@ -128,7 +128,7 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
               </button>}
             </>
           ) : (
-            <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>Connect a wallet to receive.</div>
+            <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>{business ? 'Create your business wallet first to get its address.' : 'Connect a wallet to receive.'}</div>
           )}
         </div>
       )}

@@ -141,7 +141,7 @@ function BusinessSettings() {
       <SectionLabel>Business account</SectionLabel>
       <CardBlock>
         <RowItem icon={<Briefcase />} label="Company" sub={ws.info.businessName || 'Name not set yet'} />
-        <RowItem icon={<Wallet />} label="Business wallet address (Arc)" sub={bizArc ? formatAddress(bizArc) : 'Loading…'} right={bizArc ? <Copy size={15} color={T2} /> : null} onClick={bizArc ? copy : undefined} />
+        <RowItem icon={<Wallet />} label="Business wallet address (Arc)" sub={bizArc ? formatAddress(bizArc) : 'Not created yet. Create it from Accounts on Home.'} right={bizArc ? <Copy size={15} color={T2} /> : null} onClick={bizArc ? copy : undefined} />
         <RowItem icon={<Shield />} label="Network" sub={chain.name} right={<Badge variant={chain.isTestnet ? 'default' : 'success'} size="sm">{chain.isTestnet ? 'Testnet' : 'Mainnet'}</Badge>} />
         <RowItem icon={<Briefcase />} label="Company details and verification" sub="Company check, documents, bank accounts" onClick={() => setActiveView('business-account')} noBorder />
       </CardBlock>

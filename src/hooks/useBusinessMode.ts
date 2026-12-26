@@ -45,8 +45,8 @@ export function useBusinessMode() {
   }, [business, bizWallet, proxAddr])
   return {
     proxAddr, business,
-    /** Where the business receives USDC and EURC: its own wallet when it has one, else the Proxim-held business address. */
-    bizArc: business ? (walletAddress || proxArc) : '',
+    /** Where the business receives USDC and EURC: only the wallet the business created with Nαn. Empty until then; no other address is ever offered. */
+    bizArc: business ? walletAddress : '',
     /** The Proxim business account's own Arc address (the fiat side: cards, payouts). */
     proxArc: business ? proxArc : '',
     /** The business's own USDC and EURC wallet (null: none yet or not possible for this sign-in). */
