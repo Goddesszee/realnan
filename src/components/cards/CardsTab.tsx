@@ -205,6 +205,14 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
         ) : null
       )}
 
+      {/* What is on the card and can be spent right now */}
+      {card && (
+        <div style={{ margin: '14px 0 0', padding: '14px 16px', borderRadius: 18, background: 'var(--nan-surface)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <span style={{ fontSize: 13.5, color: T2 }}>Available to spend</span>
+          <span style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{card.availableUsd !== undefined ? money(card.availableUsd) : 'Not available'}</span>
+        </div>
+      )}
+
       {/* A frozen card says so plainly and offers the way back */}
       {card && isFrozen && (
         <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '14px 0 0', padding: '12px 14px', borderRadius: 18, background: 'rgba(18,89,245,0.08)' }}>
