@@ -75,6 +75,22 @@ export async function primaryWallet(userToken: string): Promise<{ id: string; ad
   return w?.address && w.id ? { id: w.id, address: w.address } : null
 }
 
+/**
+ * Which other wallet of this person an address already is, if any: their main (linked) wallet, their business wallet or their Agent Wallet.
+ * The business wallet, the Agent Wallet and the main wallet are always three different wallets.
+ */
+async function sameAsOwnWallet(kv: Kv, uid: string, address: string, kind: 'business' | 'agent'): Promise<'main' | 'business' | 'agent' | null> {
+  const a = address.toLowerCase()
+  const u = await getUser(kv, uid)
+  if (u?.wallets.some(w => w.toLowerCase() === a)) return 'main'
+  const main = await loadCircleCreds(kv, uid).catch(() => null)
+  if (main && main.address.toLowerCase() === a) return 'main'
+  if (kind !== 'business') { const b = await loadBizCircleCreds(kv, uid).catch(() => null); if (b && b.address.toLowerCase() === a) return 'business' }
+  if (kind !== 'agent') { const g = await loadAgentCircleCreds(kv, uid).catch(() => null); if (g && g.address.toLowerCase() === a) return 'agent' }
+  return null
+}
+const sameWalletMessage = (what: string, kind: 'business' | 'agent') => `That is already your ${what} wallet. Your main wallet, business wallet and Agent Wallet are always three different wallets. Use a different email for your ${kind === 'business' ? 'business' : 'Agent'} wallet.`
+
 /** The Agent Wallet (the one tagged `agent`) of a Circle session. */
 async function agentWalletOf(userToken: string): Promise<{ id: string; address: string } | null> {
   const list = (await circleClient().listWallets({ userToken })).data?.wallets ?? []
@@ -185,6 +201,9 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       const email = normEmail(String(body.email ?? ''))
       if (!EMAIL_RE.test(email)) return fail(res, 400, 'Enter a valid email address.')
       if (!(await rateLimit(kv, 'ecode-e', email, 5, 600)) || !(await rateLimit(kv, 'ecode-i', ip, 20, 3600))) return fail(res, 429, 'Too many code requests. Please wait 10 minutes.')
+      // An email that already belongs to an account cannot be used for another one: no code is sent. (The owner's own account may ask again.)
+      const holder = await uidByEmail(kv, email)
+      if (holder && (await getSession(kv, req))?.uid !== holder) return fail(res, 409, 'That email already belongs to a Nαn account. Sign in with it instead.', 'email_taken')
       const code = crypto.randomInt(100000, 1000000).toString()
       await kv.set(`auth:ecode:${sha256(email)}`, { h: sha256(`${email}|${code}`), tries: 0 }, { ex: 600 })
       const sent = await sendCode(email, code).catch(() => false)
@@ -355,6 +374,8 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       const addr = w.address.toLowerCase()
       const main = await loadCircleCreds(kv, s.uid)
       if (main && main.address.toLowerCase() === addr) return fail(res, 409, 'Use a different email for your business wallet.', 'same_wallet')
+      const same = await sameAsOwnWallet(kv, s.uid, addr, 'business')
+      if (same) return fail(res, 409, sameWalletMessage(same, 'business'), 'same_wallet')
       const owner = await uidByWallet(kv, addr)
       if (owner && owner !== s.uid) return fail(res, 409, 'This business wallet belongs to another user.', 'wallet_taken')
       // One owner for good: the first account to set this wallet up keeps it, and nobody else can add it.
@@ -399,6 +420,8 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
       if (userToken.length < 20 || userToken.length > 4000) return fail(res, 400, 'Missing session.')
       const w = await agentWalletOf(userToken).catch(() => null)
       if (!w) return fail(res, 401, 'Your Agent Wallet session could not be verified. Please try again.')
+      const same = await sameAsOwnWallet(kv, s.uid, w.address, 'agent')
+      if (same) return fail(res, 409, sameWalletMessage(same, 'agent'), 'same_wallet')
       const claim = await claimWallet(kv, 'agent', s.uid, w.address)
       if (claim !== 'ok') return fail(res, 409, claimMessage(claim, 'agent'), claim === 'taken' ? 'wallet_taken' : 'has_other_wallet')
       await saveAgentCircleCreds(kv, s.uid, {

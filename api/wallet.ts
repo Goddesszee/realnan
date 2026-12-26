@@ -121,8 +121,8 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
       // Always list the Arc wallet first: much of the app (swap, send, login) takes wallets[0] as the user's
       // main wallet, and wallets created on other chains (for bridging) must never become the main one.
       const wallets = [...(response.data?.wallets ?? [])].sort((a, b) =>
-        // the dedicated agent wallet (refId='agent') must never become the main wallet
-        (Number(a.refId === 'agent') - Number(b.refId === 'agent')) ||
+        // the dedicated agent wallet (refId='agent') and the business wallet must never become the main wallet
+        (Number(a.refId === 'agent' || a.refId === BUSINESS_WALLET_REF) - Number(b.refId === 'agent' || b.refId === BUSINESS_WALLET_REF)) ||
         Number(/^ARC(-|$)/.test(String(b.blockchain))) - Number(/^ARC(-|$)/.test(String(a.blockchain))))
 
       // Write a session record to Redis so community endpoints (suggestions,
@@ -202,6 +202,24 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
       }
     } catch { return res.status(503).json({ error: 'Sign-in is not available right now. Please try again later.' }) }
     if (!/^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/.test(String(email)) || String(email).length > 254) return err(res, 400, 'A valid email is required')
+
+    // An email already tied to a Nαn account that signs in another way (Google or a passkey) cannot start a second account here.
+    // The account's own owner (signed in) and an account that already uses a Circle wallet are let through.
+    try {
+      const { getRedis } = await import('./_redis.js')
+      const kv = getRedis()
+      if (kv) {
+        const { uidByEmail, getUser, getSession } = await import('./_auth-core.js')
+        const holder = await uidByEmail(kv as never, String(email))
+        if (holder) {
+          const sess = await getSession(kv as never, req as never)
+          const owner = await getUser(kv as never, holder)
+          if (sess?.uid !== holder && !(owner?.methods ?? []).includes('circle')) {
+            return res.status(409).json({ error: 'That email already belongs to a Nαn account. Sign in with Google or your passkey instead.', code: 'email_taken' })
+          }
+        }
+      }
+    } catch { /* a courtesy check: the code Circle emails still proves who owns the inbox */ }
 
     try {
       const client = ucwClient()

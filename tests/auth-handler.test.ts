@@ -71,6 +71,7 @@ async function call(body: Record<string, unknown>, o: { cookie?: string; origin?
   return out
 }
 const cookieOf = (o: Out) => o.cookie.split(';')[0]
+const uidHolder = async (email: string) => store.get(`auth:email:${email.trim().toLowerCase()}`)
 
 async function walletLogin(acct: ReturnType<typeof privateKeyToAccount>, mutate?: (m: string) => string) {
   const n = await call({ action: 'nonce', purpose: 'wallet', address: acct.address })
@@ -163,9 +164,13 @@ test('a passkey account is created with no email, signs in again, and can still 
   const withEmail = await signed('register', String(proof.body.proofId), other)
   expect((withEmail.body.user as { email: string }).email).toBe('zed@example.com')
   const third = privateKeyToAccount(generatePrivateKey())
+  // The same email is refused before any code is sent, and nothing can start a second account with it
   const sent2 = await call({ action: 'email-code', email: 'zed@example.com' })
-  const proof2 = await call({ action: 'email-verify', email: 'zed@example.com', code: String(sent2.body.devCode) })
-  expect((await signed('register', String(proof2.body.proofId), third)).code).toBe(409)
+  expect(sent2.code).toBe(409); expect(sent2.body.code).toBe('email_taken')
+  expect(sent2.body.devCode).toBeUndefined()
+  const proof2 = await call({ action: 'email-verify', email: 'zed@example.com', code: '123456' })
+  expect((await signed('register', String(proof2.body.proofId), third)).body.created).toBe(true) // no proof, so no email: it never holds the taken one
+  expect((await uidHolder('zed@example.com'))).not.toBe(undefined)
 })
 
 

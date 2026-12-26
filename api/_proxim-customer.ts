@@ -8,7 +8,7 @@
  * send address + token. Card numbers are passed straight through and never stored or logged.
  */
 import { businessWalletForToken } from './_business-wallet.js'
-import { getSession as getAuthSession, loadBizCircleCreds } from './_auth-core.js'
+import { claimMessage, claimWallet, getUser, getSession as getAuthSession, loadAgentCircleCreds, loadBizCircleCreds, loadCircleCreds } from './_auth-core.js'
 import { getCaller, owns } from './_caller.js'
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
@@ -1618,14 +1618,21 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (saved) found = { walletId: saved.walletId, address: saved.address }
         }
         if (!found) return fail(res, 404, 'no_business_wallet', 'We could not find your business wallet.')
+        const bizAddr = found.address.toLowerCase()
+        // The business wallet is never the person's main wallet or their Agent Wallet: three jobs, three different wallets.
+        const me = await getUser(kv as never, caller.uid).catch(() => null)
+        const mainCreds = await loadCircleCreds(kv as never, caller.uid).catch(() => null)
+        const agentCreds = await loadAgentCircleCreds(kv as never, caller.uid).catch(() => null)
+        const mains = [address, ...(me?.wallets ?? []), mainCreds?.address ?? ''].map(w => w.toLowerCase()).filter(Boolean)
+        if (mains.includes(bizAddr)) return fail(res, 409, 'same_wallet', 'That is your main wallet. Your business wallet must be a different wallet.')
+        if (agentCreds && agentCreds.address.toLowerCase() === bizAddr) return fail(res, 409, 'same_wallet', 'That is your Agent Wallet. Your business wallet must be a different wallet.')
+        // One owner for good: the first account to register a wallet keeps it. Nobody else can add it, and it is not changed afterwards.
         const bizKey = `bizwallet:${address.toLowerCase()}`
         const existing = await kv.get<string>(bizKey)
-        if (existing && existing.toLowerCase() !== found.address.toLowerCase()) {
-          const biz = await load(address, 'business')
-          const pin = str(b.pin, 12)
-          if (!biz || !PIN.test(pin) || !checkPin(pin, biz.pinHash)) return fail(res, 403, 'business_wallet_set', 'Your business wallet is already set. Changing it needs your business PIN.')
-        }
-        await kv.set(bizKey, found.address.toLowerCase())
+        if (existing && existing.toLowerCase() !== bizAddr) return fail(res, 403, 'business_wallet_set', 'Your business wallet is already set and cannot be changed here. Contact support if you need to replace it.')
+        const claim = await claimWallet(kv as never, 'business', caller.uid, found.address)
+        if (claim !== 'ok') return fail(res, 409, claim === 'taken' ? 'wallet_taken' : 'has_other_wallet', claimMessage(claim, 'business'))
+        await kv.set(bizKey, bizAddr)
         return res.status(200).json({ success: true, address: found.address })
       }
       case 'card-quote': {

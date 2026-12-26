@@ -265,3 +265,31 @@ test('converting held money in the business account lands in the business wallet
   expect(sent?.body).toMatchObject({ fromUserId: -888, toAddress: BIZ_WALLET })
   expect(sent?.body?.toAddress).not.toBe(ME)
 })
+
+test('the business wallet cannot be the main wallet or the Agent Wallet, is claimed once, and is not changed afterwards', async () => {
+  process.env.AUTH_SECRET = process.env.AUTH_SECRET || 'test-secret-business-wallet'
+  const { saveBizCircleCreds, saveAgentCircleCreds } = await import('../api/_auth-core')
+  const token = await setup(); await openBusiness(token)
+  const creds = (address: string) => ({ userToken: 'u'.repeat(30), walletId: `w-${address.slice(2, 6)}`, address })
+  const register = () => call({ action: 'register-biz-wallet', address: ME, token, accountKind: 'business' })
+  const BIZ = '0x9999999999999999999999999999999999999999', BIZ2 = '0x8888888888888888888888888888888888888888'
+  // The main wallet is not a business wallet.
+  await saveBizCircleCreds(fakeKv as never, 'test-user', creds(ME))
+  const same = await register()
+  expect(same.code).toBe(409); expect(same.body?.code).toBe('same_wallet')
+  // The Agent Wallet is not a business wallet.
+  await saveAgentCircleCreds(fakeKv as never, 'test-user', creds(BIZ))
+  await saveBizCircleCreds(fakeKv as never, 'test-user', creds(BIZ))
+  const agent = await register()
+  expect(agent.code).toBe(409); expect(agent.body?.code).toBe('same_wallet')
+  // A different wallet is registered, and claimed for this person.
+  await saveBizCircleCreds(fakeKv as never, 'test-user', creds(BIZ2))
+  expect((await register()).code).toBe(200)
+  expect(store.get(`bizwallet:${ME.toLowerCase()}`)).toBe(BIZ2)
+  expect(store.get(`auth:walletowner:${BIZ2}`)).toBe('test-user')
+  // It cannot be swapped for another one afterwards.
+  await saveBizCircleCreds(fakeKv as never, 'test-user', creds('0x7777777777777777777777777777777777777777'))
+  const changed = await register()
+  expect(changed.code).toBe(403); expect(changed.body?.code).toBe('business_wallet_set')
+  expect(store.get(`bizwallet:${ME.toLowerCase()}`)).toBe(BIZ2)
+})

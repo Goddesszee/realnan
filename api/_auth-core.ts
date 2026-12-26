@@ -333,19 +333,25 @@ export const dropAgentCircleCreds = (kv: Kv, uid: string) => kv.del(`auth:circle
 // delete `auth:walletowner:<address>` and `auth:bound:<kind>:<uid>` (see docs/nan-wallet-model.md).
 export type OwnedKind = 'business' | 'agent'
 export const walletOwner = (kv: Kv, address: string) => kv.get<string>(`auth:walletowner:${address.toLowerCase()}`)
-export async function claimWallet(kv: Kv, kind: OwnedKind, uid: string, address: string): Promise<'ok' | 'taken' | 'has_other'> {
+export async function claimWallet(kv: Kv, kind: OwnedKind, uid: string, address: string): Promise<'ok' | 'taken' | 'has_other' | 'other_role'> {
   const a = address.toLowerCase()
   const mine = await kv.get<string>(`auth:bound:${kind}:${uid}`)
   if (mine && mine !== a) return 'has_other'
   const won = await kv.set(`auth:walletowner:${a}`, uid, { nx: true })
   if (!won && (await walletOwner(kv, a)) !== uid) return 'taken'
+  // One address has one job: the business wallet and the Agent Wallet can never be the same wallet, even for the same person.
+  const role = await kv.get<string>(`auth:walletrole:${a}`)
+  if (role && role !== kind) return 'other_role'
+  if (!role) await kv.set(`auth:walletrole:${a}`, kind, { nx: true })
   await kv.set(`auth:bound:${kind}:${uid}`, a)
   return 'ok'
 }
 /** What to tell the person when a wallet cannot be claimed. */
-export const claimMessage = (r: 'taken' | 'has_other', kind: OwnedKind) => r === 'taken'
+export const claimMessage = (r: 'taken' | 'has_other' | 'other_role', kind: OwnedKind) => r === 'taken'
   ? `This ${kind} wallet belongs to another user.`
-  : `Your account already has a ${kind} wallet. Sign in to the one you first set up.`
+  : r === 'other_role'
+    ? `This wallet is already your ${kind === 'business' ? 'Agent' : 'business'} wallet. Your business wallet and Agent Wallet must be two different wallets.`
+    : `Your account already has a ${kind} wallet. Sign in to the one you first set up.`
 
 // ── Google ID token check (RS256, Google's public keys) ──────────────────────
 
