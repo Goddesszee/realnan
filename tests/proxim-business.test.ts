@@ -235,7 +235,7 @@ test('a business that has not passed its company check cannot send money out, pa
 
 test('the business account refuses the steps that belong to the person: card-to-wallet, converting into the personal wallet, and the personal identity check', async () => {
   const token = await setup(); await openBusiness(token)
-  for (const action of ['onramp-create', 'fiat-to-wallet', 'link-remove', 'global-kyc-submit', 'global-kyc-doc', 'global-kyc-patch']) {
+  for (const action of ['onramp-create', 'link-remove', 'global-kyc-submit', 'global-kyc-doc', 'global-kyc-patch']) {
     const r = await call({ action, address: ME, token, accountKind: 'business' })
     expect(r.code).toBe(400); expect(r.body?.code).toBe('personal_only')
   }
@@ -251,4 +251,17 @@ test('an attempt id belongs to one amount: the same id with another amount is re
   expect(changed.code).toBe(409); expect(changed.body?.code).toBe('attempt_reused')
   const moves = calls.filter(c => c.url.endsWith('/transfers') && c.body?.toUserId)
   expect(moves.every(m => m.body?.amountUsdc === 5)).toBe(true)
+})
+
+test('converting held money in the business account lands in the business wallet, never the personal one, and needs that wallet', async () => {
+  const token = await setup(); await openBusiness(token)
+  const BIZ_WALLET = '0x9999999999999999999999999999999999999999'
+  const convert = () => call({ action: 'fiat-to-wallet', address: ME, token, accountKind: 'business', amountUsdc: 5, currency: 'USD', amountMajor: 5, pin: '1357', attemptId: 'f'.repeat(20) })
+  const none = await convert()
+  expect(none.code).toBe(400); expect(none.body?.code).toBe('no_business_wallet')
+  store.set(`bizwallet:${ME.toLowerCase()}`, BIZ_WALLET)
+  expect((await convert()).code).toBe(200)
+  const sent = calls.filter(c => c.url.endsWith('/transfers')).at(-1)
+  expect(sent?.body).toMatchObject({ fromUserId: -888, toAddress: BIZ_WALLET })
+  expect(sent?.body?.toAddress).not.toBe(ME)
 })

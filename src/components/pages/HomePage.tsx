@@ -412,7 +412,7 @@ export function HomePage() {
         </TopCard>
       )}
 
-      {sendOpen && isBiz && <BusinessSendCard C={C} address={proxAddress} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onSent={() => { prox.reload(); void bw.refetchBalances() }} wallet={bizWallet} />}
+      {sendOpen && isBiz && <BusinessSendCard C={C} address={proxAddress} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onSent={() => { prox.reload(); void bw.refetchBalances() }} wallet={bizWallet} balances={bizWallet ? { usdc: bw.loadingBalances ? null : bw.usdc, eurc: bw.loadingBalances ? null : bw.eurc } : { usdc: prox.balanceUsd, eurc: null }} />}
 
       {sendOpen && !isBiz && <SendMoneyCard C={C} address={proxAddress || address} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
 

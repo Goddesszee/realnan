@@ -430,7 +430,7 @@ export async function businessCheck(address: string): Promise<'approved' | 'not_
   } catch { return 'unknown' }
 }
 /** Actions a business may not run before its company check is approved: anything that sends money out, opens accounts or makes cards. */
-const PERSONAL_ONLY = new Set(['onramp-create', 'fiat-to-wallet', 'link-start', 'link-remove', 'global-kyc-submit', 'global-kyc-doc', 'global-kyc-patch'])
+const PERSONAL_ONLY = new Set(['onramp-create', 'link-start', 'link-remove', 'global-kyc-submit', 'global-kyc-doc', 'global-kyc-patch'])
 const NEEDS_KYB = new Set(['net-withdraw', 'naira-payout', 'naira-withdraw', 'payout-send', 'card-issue', 'card-topup', 'global-account-open', 'bridge'])
 
 /**
@@ -1285,7 +1285,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(await allow(`fw:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         const gate = await pinGate(pin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
-        // The destination is always the signed-in person's own wallet: it is never taken from the request.
+        // The destination is always the signed-in person's own wallet (the business wallet in the business account): it is never taken from the request.
+        const dest = kind === 'business' ? ((await kv.get<string>(`bizwallet:${address.toLowerCase()}`).catch(() => null)) ?? '') : address
+        if (!ADDR.test(dest)) return fail(res, 400, 'no_business_wallet', 'Create your business wallet first, then convert into it.')
         // When the screen names the currency and the amount, that exact pocket is converted first (Proxim's own documented step).
         // The same attempt id is one Idempotency-Key for the conversion, so a retry replays it and never converts twice.
         const cur = str(b.currency, 3).toUpperCase(), major = Number(b.amountMajor)
@@ -1301,7 +1303,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }
         if (sendUsdc < 0.01) return fail(res, 400, 'bad_request', 'That amount is too small after the conversion fee.')
         try {
-          const sent = await transferAutoConvert(gid, { fromUserId: gid, toAddress: address, amountUsdc: sendUsdc, ...(gate.send ? { pin: gate.send } : {}), narration: 'NAN to wallet' }, `f2w_nan_${gid}_${attempt}`, { amountUsdc: sendUsdc, kind, pin: gate.send })
+          const sent = await transferAutoConvert(gid, { fromUserId: gid, toAddress: dest, amountUsdc: sendUsdc, ...(gate.send ? { pin: gate.send } : {}), narration: 'NAN to wallet' }, `f2w_nan_${gid}_${attempt}`, { amountUsdc: sendUsdc, kind, pin: gate.send })
           await gate.done()
           return res.status(200).json(sent)
         } catch (e) {

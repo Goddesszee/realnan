@@ -31,9 +31,13 @@ interface Props {
   onSent: () => void
   /** The business's own USDC and EURC wallet, when it has one. */
   wallet?: BusinessWallet | null
+  /** What can be sent now: the wallet's USDC and EURC, or (with no wallet) the USDC held on the business account. null while it is being read. */
+  balances: { usdc: number | null; eurc: number | null }
 }
 
-export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: Props) {
+const fmt = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+
+export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet, balances }: Props) {
   const circleTx = useCircleTransaction()
   const [token, setToken] = useState<'USDC' | 'EURC'>('USDC')
   const { lookup } = useNanName()
@@ -45,7 +49,12 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
   const [done, setDone] = useState<{ amount: number; to: string } | null>(null)
   const attempt = useRef(newAttemptId())
   const n = Number(amount)
-  const valid = /^\d{1,7}(\.\d{1,6})?$/.test(amount) && n >= (wallet ? 0.000001 : 0.5)
+  // What the person can send right now, so nobody has to guess. Unknown while it is being read: then nothing is blocked.
+  const balance = wallet && token === 'EURC' ? balances.eurc : balances.usdc
+  const unit = wallet ? token : 'USDC'
+  const tooMuch = balance !== null && n > balance + 1e-9
+  const valid = /^\d{1,7}(\.\d{1,6})?$/.test(amount) && n >= (wallet ? 0.000001 : 0.5) && !tooMuch
+  const useAll = () => { if (balance !== null && balance > 0) { setAmount((Math.floor(balance * 1e6) / 1e6).toString()); setError('') } }
 
   const send = async () => {
     const v = to.trim()
@@ -87,7 +96,16 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
         </div>
       ) : (
         <>
-          <div style={{ fontSize: 13, color: C.t2, marginBottom: 12, lineHeight: 1.45 }}>{wallet ? 'From your business wallet.' : 'From your business account.'}</div>
+          <div style={{ padding: '14px 16px', borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', marginBottom: 14 }}>
+            <div style={{ fontSize: 12.5, color: C.t2 }}>Available to send · {wallet ? 'business wallet' : 'business account'}</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4, fontFamily: F }}>
+              <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>{balance === null ? '…' : fmt(balance)}</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: C.t2 }}>{unit}</span>
+            </div>
+            {wallet && balances.usdc !== null && balances.eurc !== null && (
+              <div style={{ fontSize: 12.5, color: C.t3, marginTop: 4 }}>USDC {fmt(balances.usdc)} · EURC {fmt(balances.eurc)}</div>
+            )}
+          </div>
           <label htmlFor="biz-to" style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Nαn name or wallet address</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', marginBottom: 10 }}>
             <AtSign size={18} color={C.t3} aria-hidden style={{ flexShrink: 0 }} />
@@ -95,11 +113,13 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
               style={{ flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: F, fontSize: 15, color: C.text }} />
           </div>
           {wallet && <TokenPills C={C} value={token} onChange={setToken} />}
-          <label htmlFor="biz-amt" style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Amount ({wallet ? token : 'USDC'})</label>
+          <label htmlFor="biz-amt" style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Amount ({unit})</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', marginBottom: 12 }}>
             <input id="biz-amt" className="nan-bare-input" value={amount} onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); setError('') }} inputMode="decimal" placeholder="0.00"
               style={{ flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: F, fontSize: 18, fontWeight: 600, color: C.text }} />
+            <button type="button" onClick={useAll} disabled={!balance} style={{ border: 'none', background: 'none', padding: '6px 4px', color: C.blue, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: balance ? 'pointer' : 'default', opacity: balance ? 1 : 0.4 }}>Max</button>
           </div>
+          {tooMuch && <div role="alert" style={{ margin: '-4px 0 10px', fontSize: 12.5, color: '#EF4444' }}>That is more than the {fmt(balance ?? 0)} {unit} available.</div>}
           {!wallet && <PinInput value={pin} onChange={setPin} label="Business account PIN" />}
           {(error || circleTx.error) && <div role="alert" style={{ marginBottom: 10, fontSize: 12.5, color: '#EF4444' }}>{error || circleTx.error}</div>}
           <button onClick={() => void send()} disabled={busy || !to.trim() || !valid || (!wallet && pin.length < PIN_LENGTH)} className="nan-home-hit"
@@ -111,7 +131,8 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '20px 0 14px', color: C.t3, fontSize: 12 }}>
         <span style={{ flex: 1, height: 1, background: C.bdr }} />or choose<span style={{ flex: 1, height: 1, background: C.bdr }} />
       </div>
-      <div style={{ display: 'flex', gap: 8 }}>
+      {/* The same tile size as on the personal Send screen: four to a row, however many show. */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
         <Option C={C} Icon={Globe} label="Send abroad" sub={`${INTL_FEE_PERCENT}% fee`} subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
         {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>

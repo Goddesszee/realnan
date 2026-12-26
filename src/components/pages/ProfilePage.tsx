@@ -3,7 +3,7 @@
  * and help. Anything already on Home or in the bottom bar is left out on purpose.
  */
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, ArrowRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, Trash2, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -35,6 +35,7 @@ export function ProfilePage() {
   const ccy = useDisplayCurrency()
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [photoError, setPhotoError] = useState('')
+  const [photoMenu, setPhotoMenu] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const walletAddr = (address ?? auth?.walletAddress ?? auth?.circleWalletAddress ?? '').toLowerCase()
@@ -88,6 +89,12 @@ export function ProfilePage() {
     }
     reader.readAsDataURL(file)
     e.target.value = '' // so picking the same file again still fires
+  }
+
+  const removePhoto = () => {
+    setPhotoMenu(false); setPhotoError('')
+    setProfile({ avatarUrl: '' })
+    void pushProfile({ avatarUrl: '' }, address).then(ok => { if (!ok) setPhotoError('Removed here. We will remove it everywhere once you are back online.') })
   }
 
   // Load the onchain NAN handle and sync it to the global store
@@ -199,10 +206,31 @@ export function ProfilePage() {
             </div>
           )}
           <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
-          {!biz && <button onClick={() => fileInputRef.current?.click()} disabled={avatarUploading} aria-label="Change photo"
-            style={{ position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, minWidth: 0, minHeight: 0, lineHeight: 0, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `1.5px solid ${C.surf}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-            <Camera size={8} color="#fff" />
-          </button>}
+          {!biz && (
+            <>
+              <button onClick={() => setPhotoMenu(m => !m)} disabled={avatarUploading} aria-label="Edit photo" aria-expanded={photoMenu}
+                style={{ position: 'absolute', bottom: -4, right: -4, width: 24, height: 24, minWidth: 0, minHeight: 0, lineHeight: 0, borderRadius: '50%', background: avatarUploading ? '#555' : C.blue, border: `2px solid ${C.surf}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+                <Camera size={12} color="#fff" />
+              </button>
+              {photoMenu && (
+                <>
+                  <div onClick={() => setPhotoMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
+                  <div role="menu" style={{ position: 'absolute', top: 64, left: 0, zIndex: 41, minWidth: 190, padding: 6, borderRadius: 16, background: C.surf, border: `1px solid ${C.bdr}`, boxShadow: '0 10px 30px rgba(0,0,0,0.18)', fontFamily: F }}>
+                    <button role="menuitem" onClick={() => { setPhotoMenu(false); fileInputRef.current?.click() }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, padding: '0 12px', border: 'none', background: 'transparent', borderRadius: 12, color: C.text, fontFamily: F, fontSize: 14.5, fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>
+                      <Camera size={16} color={C.blue} />{profile.avatarUrl ? 'Change photo' : 'Add a photo'}
+                    </button>
+                    {profile.avatarUrl && (
+                      <button role="menuitem" onClick={removePhoto}
+                        style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, padding: '0 12px', border: 'none', background: 'transparent', borderRadius: 12, color: '#EF4444', fontFamily: F, fontSize: 14.5, fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>
+                        <Trash2 size={16} />Remove photo
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </>
+          )}
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
           {biz ? (

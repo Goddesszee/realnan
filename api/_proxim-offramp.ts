@@ -421,7 +421,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     {
       const nairaIdentity = identityCheck ?? (await import('./_proxim-customer.js')).nairaIdentity
       const idStatus = await nairaIdentity(address.toLowerCase(), isBusiness ? 'business' : 'personal')
-      if (idStatus === 'not_verified') return fail(res, 403, 'Please verify your identity first. Then you can send money to a bank.', { code: 'kyc_required' })
+      if (idStatus === 'not_verified') return fail(res, 403, isBusiness ? 'Finish your business check first. Then you can send money to a bank.' : 'Please verify your identity first. Then you can send money to a bank.', { code: isBusiness ? 'kyb_required' : 'kyc_required' })
       if (idStatus === 'unknown') return fail(res, 503, 'We could not check your identity status just now. Please try again in a moment.')
     }
 

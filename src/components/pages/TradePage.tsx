@@ -45,10 +45,10 @@ function TradeTabs({ tab, setTab, c, bridgeAvailable, swapOnly }: {
   setTab: (t: Tab) => void
   c: ReturnType<typeof useNanTheme>
   bridgeAvailable: boolean
-  /** Business: only the swap, made from the business wallet. */
+  /** Business: swap and convert, both made into and from the business wallet (no bridge). */
   swapOnly?: boolean
 }) {
-  const tabs = (['swap', 'bridge', 'convert'] as Tab[]).filter(t => swapOnly ? t === 'swap' : (t !== 'bridge' || bridgeAvailable))
+  const tabs = (['swap', 'bridge', 'convert'] as Tab[]).filter(t => swapOnly ? t !== 'bridge' : (t !== 'bridge' || bridgeAvailable))
   if (tabs.length < 2) return null
   return (
     <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 26, marginBottom: 14, background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)' }}>
@@ -171,7 +171,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   // Browser-wallet and email/Google users can bridge. A passkey wallet cannot yet: USDC bridged out of Arc would land at an
   // address the app has no way to sign for on the other chain.
   const bridgeAvailable = !isPasskeyUser
-  // Business exchanges only through the business wallet, and only swaps: bridging and converting use the personal wallet.
+  // Business exchanges only through the business wallet: it can swap and convert held money into the wallet. Bridging stays personal.
   const { business, wallet: bizWallet, bw } = useBusinessMode()
   const setActiveView = useAppStore(s => s.setActiveView)
   const [tab, setTab] = useState<Tab>(business ? 'swap' : initialTab === 'bridge' && !bridgeAvailable ? 'swap' : initialTab)
