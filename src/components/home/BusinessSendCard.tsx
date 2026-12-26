@@ -4,6 +4,8 @@
  * Without one (browser-wallet and passkey sign-ins), USDC leaves the Proxim-held business account with the business PIN.
  */
 import { NgFlag } from '../ramp/NgFlag'
+import { FlagStack } from './SendIcons'
+import { INTL_FEE_PERCENT } from '../../lib/nan-fees'
 import { useRef, useState } from 'react'
 import { ArrowRight, AtSign, Check, Globe, Landmark, Loader2, Send } from 'lucide-react'
 import { isAddress } from 'viem'
@@ -110,7 +112,7 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
         <span style={{ flex: 1, height: 1, background: C.bdr }} />or choose<span style={{ flex: 1, height: 1, background: C.bdr }} />
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <Option C={C} Icon={Globe} label="Send abroad" onClick={() => onGo('send-abroad')} />
+        <Option C={C} Icon={Globe} label="Send abroad" sub={`${INTL_FEE_PERCENT}% fee`} subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
         {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>
     </CenterCard>
