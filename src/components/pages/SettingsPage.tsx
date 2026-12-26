@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
-import { Wallet, Bot, Shield, HelpCircle, ExternalLink, ChevronRight, LogOut, Save, Mail, Briefcase, Copy, KeyRound } from 'lucide-react'
+import { Wallet, Bot, Shield, HelpCircle, ExternalLink, ChevronRight, LogOut, Save, Mail, Briefcase, Copy, KeyRound, UserRound } from 'lucide-react'
+import { useNanTheme } from '../../hooks/useNanTheme'
+import { AddNameSheet } from '../home/AddNameSheet'
 import { toast } from 'sonner'
 import { useAccount } from 'wagmi'
 import { ConnectKitButton } from 'connectkit'
@@ -185,7 +187,9 @@ export function SettingsPage() {
 
 function PersonalSettings() {
   const { address: wagmiAddress, isConnected: wagmiConnected } = useAccount()
-  const { agentPermissions, setAgentPermissions, setOnboarding, setActiveView, auth, mainWalletAddress } = useAppStore()
+  const { agentPermissions, setAgentPermissions, setOnboarding, setActiveView, auth, mainWalletAddress, profile } = useAppStore()
+  const C = useNanTheme()
+  const [nameOpen, setNameOpen] = useState(false)
   // Email / Google / passkey users have a Circle wallet instead of a browser-wallet connection
   const nanWallet = auth?.circleWalletAddress || auth?.walletAddress || mainWalletAddress || ''
   const signedIn = Boolean(nanWallet || auth?.userToken || auth?.isPasskeyUser)
@@ -221,6 +225,13 @@ function PersonalSettings() {
           <ConnectKitButton />
         </div>
       )}
+
+      <SectionLabel>Profile</SectionLabel>
+      <CardBlock>
+        <RowItem icon={<UserRound />} label="Your name" sub={profile.displayName?.trim() || 'Not set yet'} onClick={() => setNameOpen(true)}
+          right={<span style={{ fontSize:13, fontWeight: 600, color:'var(--nan-blue)' }}>{profile.displayName?.trim() ? 'Edit' : 'Add'}</span>} noBorder />
+      </CardBlock>
+      {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
       <SectionLabel>Wallet</SectionLabel>
       <CardBlock>

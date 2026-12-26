@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Briefcase, ChevronDown, Pencil, QrCode, ScanLine, UserRound } from 'lucide-react'
+import { Briefcase, ChevronDown, QrCode, ScanLine, UserRound } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
 import { SupportButton } from '../ui/SupportButton'
@@ -45,23 +45,20 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
     const first = base.charAt(0).toUpperCase() + base.slice(1)
     return (
       <div style={{ fontFamily: F, display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button onClick={onProfile} className="nan-home-hit" aria-label="Switch workspace" aria-haspopup="dialog" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1, minHeight: 0, padding: 0, border: 'none', background: 'none', textAlign: 'left', fontFamily: F, color: '#fff' }}>
+        <button onClick={onProfile} className="nan-home-hit" aria-label="Switch workspace" aria-haspopup="dialog" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: '0 1 auto', minHeight: 0, padding: 0, border: 'none', background: 'none', textAlign: 'left', fontFamily: F, color: '#fff' }}>
           <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, overflow: 'hidden', flexShrink: 0, background: 'rgba(255,255,255,0.22)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 500 }}>
             {business ? <Briefcase size={18} /> : avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (initial || <UserRound size={18} />)}
           </span>
-          <span style={{ minWidth: 0, flex: 1 }}>
+          <span style={{ minWidth: 0 }}>
             <span style={{ display: 'block', margin: 0, fontSize: 15, fontWeight: 500, color: '#fff', lineHeight: 1.25, ...ellipsis }}>{business ? business.name : first ? `Hello, ${first}` : 'Hello'}</span>
             {business && <span style={{ display: 'block', fontSize: 12, color: 'rgba(255,255,255,0.8)', lineHeight: 1.2 }}>Business</span>}
           </span>
           <ChevronDown size={16} aria-hidden style={{ flexShrink: 0, opacity: 0.85 }} />
         </button>
-        {first && !business && (
-          <button onClick={onAddName} className="nan-home-hit" aria-label="Edit your name" style={{ width: 28, height: 28, minHeight: 0, padding: 0, borderRadius: 14, border: 'none', background: 'rgba(255,255,255,0.22)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Pencil size={14} /></button>
-        )}
         {!first && !business && (
           <button onClick={onAddName} className="nan-home-hit" style={{ minHeight: 0, height: 26, padding: '0 12px', borderRadius: 13, border: 'none', background: '#fff', color: C.blue, fontFamily: F, fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}>Add your name</button>
         )}
-        <div style={{ flexShrink: 0, marginRight: -6, display: 'flex', alignItems: 'center' }}>
+        <div style={{ flexShrink: 0, marginRight: -6, marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
           <SupportButton color="#fff" size={21} plain />
           <NotificationBell color="#fff" size={21} plain badgeColor={C.red} />
         </div>
