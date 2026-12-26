@@ -240,7 +240,8 @@ export function ProfilePage() {
         </button>
       </div>
 
-      <LogoSetting />
+      {/* The logo is the business's: only the business workspace offers it. */}
+      {biz && <LogoSetting />}
 
       {groups.map(g => {
         const items = g.keys.map(k => rows.find(r => r.key === k)).filter((r): r is RowOpts => !!r)

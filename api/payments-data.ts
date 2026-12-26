@@ -382,7 +382,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const inv = await kv.get<Record<string, unknown>>(`inv:${id}`)
       if (!inv) return res.status(404).json({ success: false, error: 'Invoice not found' })
       const { _owner: _o, _ownerEmail: _e, customerEmail: _c, ...publicInvoice } = inv
-      const logoUrl = await ownerLogo(kv, _e, _o)
+      // The logo belongs to the business: only a business invoice shows one.
+      const logoUrl = inv.workspace === 'business' ? await ownerLogo(kv, _e, _o) : ''
       void _o; void _e; void _c
       // The logo shown is always the owner's saved one, never a value that came in with the invoice.
       return res.json({ success: true, invoice: { ...publicInvoice, logoUrl: logoUrl || undefined } })
