@@ -263,12 +263,19 @@ export function SendAbroadPage() {
             </div>
             <Line k="Sent to" v={Object.values(values).filter(Boolean).slice(0, 2).join(' · ')} />
             <Line k="Amount" v={`$${fmt(quote.transferAmountUsd)}`} />
-            <Line k="Fee" v={`$${fmt(quote.transferFeeUsd)}`} />
+            <Line k="Transfer fee" v={`$${fmt(quote.transferFeeUsd)}`} />
             {quote.nanFeeUsd > 0 ? <Line k="Nαn fee (3%)" v={`$${fmt(quote.nanFeeUsd)}`} /> : null}
             <Line k="You pay" v={`$${fmt(total)}`} />
-            {quote.effectiveRate ? <Line k="Rate" v={`1 USD = ${fmt(1 / quote.effectiveRate, 4)} ${cur.code}`} /> : null}
+            {/* The exchange rate alone: what the recipient gets for the amount, before any fee. */}
+            {quote.transferAmountUsd > 0 && Number(amount) > 0 ? <Line k="Rate" v={`1 USD = ${fmt(Number(amount) / quote.transferAmountUsd, 4)} ${cur.code}`} /> : null}
             <Line k="Available to send" v={balance === null ? '-' : `$${fmt(balance)}`} />
           </Card>
+
+          {quote.transferFeeUsd > quote.transferAmountUsd * 0.1 && (
+            <Card>
+              <div style={{ fontSize: 14, color: T2, lineHeight: 1.5 }}>The transfer fee is a fixed charge for this payment route, so it costs more on small amounts. Sending a larger amount in one payment lowers the fee as a share of what you send.</div>
+            </Card>
+          )}
 
           {short && (
             <Card>
