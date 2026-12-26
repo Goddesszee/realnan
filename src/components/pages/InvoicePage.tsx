@@ -24,6 +24,7 @@ import { useDisplayCurrency } from '../../lib/display-currency'
 import { showIncomeStatement } from '../../lib/income-statement'
 import { shareOnWhatsApp, invoiceChaseText, isInvoiceOverdue } from '../../lib/whatsapp'
 import { useAccount } from 'wagmi'
+import { useWorkspace } from '../../hooks/useWorkspace'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { TokenLogo } from '../ui/TokenLogo'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -204,9 +205,12 @@ interface DraftForm {
   quickAmount: string; quickNote: string; quickRecipient: string
 }
 
-function emptyForm(defaultAddress = ''): DraftForm {
+/** What is already known about the sender, so a new invoice or payment request never starts with these blank. */
+interface SenderDefaults { businessName: string; businessEmail: string; businessAddress: string }
+
+function emptyForm(defaultAddress = '', who: SenderDefaults = { businessName: '', businessEmail: '', businessAddress: '' }): DraftForm {
   return {
-    businessName: '', businessEmail: '', businessAddress: '',
+    businessName: who.businessName, businessEmail: who.businessEmail, businessAddress: who.businessAddress,
     customerName: '', customerEmail: '', customerAddress: '',
     issueDate: today(), dueDate: inDays(30),
     currency: 'USDC', notes: '', paymentInstructions: '',
@@ -407,6 +411,8 @@ export function InvoicePage() {
   const personalWallet = wagmiAddress ?? auth?.circleWalletAddress ?? auth?.walletAddress ?? ''
   // In the business workspace an invoice is paid into the business account's own Arc address and is listed only there.
   const { business, bizArc } = useBusinessMode()
+  // The company name is already on the business account, so it fills in by itself (the personal name in the personal workspace).
+  const ws = useWorkspace(personalWallet)
   const walletAddress = business ? bizArc : personalWallet
   const scope = business ? { workspace: 'business' as const } : {}
   // The address an invoice pays to: the business address in business, otherwise what was typed or the wallet.
@@ -426,6 +432,20 @@ export function InvoicePage() {
   const selected = useMemo(() => invoices.find(i => i.id === selectedId) ?? null, [invoices, selectedId])
   const totals   = useMemo(() => computeTotals(form.items), [form.items])
   const scoped = useMemo(() => invoices.filter(i => business ? i.workspace === 'business' : i.workspace !== 'business'), [invoices, business])
+  const senderName = (business ? ws.info.businessName : '') || profile?.displayName?.trim() || ''
+  const senderDefaults = useMemo<SenderDefaults>(() => ({
+    businessName: senderName,
+    businessEmail: auth?.email ?? '',
+    // The address last used on an invoice in this workspace.
+    businessAddress: [...scoped].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find(i => i.businessAddress)?.businessAddress ?? '',
+  }), [senderName, auth?.email, scoped])
+  // The name can arrive a moment after the form opens: fill it in then, but never over something the person typed.
+  const senderKey = `${senderDefaults.businessName}|${senderDefaults.businessEmail}|${senderDefaults.businessAddress}`
+  const [filledFor, setFilledFor] = useState(senderKey)
+  if (view === 'new' && filledFor !== senderKey) {
+    setFilledFor(senderKey)
+    setForm(f => ({ ...f, businessName: f.businessName || senderDefaults.businessName, businessEmail: f.businessEmail || senderDefaults.businessEmail, businessAddress: f.businessAddress || senderDefaults.businessAddress }))
+  }
   const filtered = useMemo(() => {
     const list = [...scoped].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     if (filterStatus === 'all') return list
@@ -467,7 +487,7 @@ export function InvoicePage() {
     if (business && !bizArc) { toast.error('Your business address is still loading. Try again in a moment.'); return }
     const amount = parseFloat(form.quickAmount)
     const inv = addInvoice({
-      businessName: profile?.displayName?.trim() || auth?.email || form.quickRecipient.trim(),
+      businessName: senderName || auth?.email || form.quickRecipient.trim(),
       businessEmail: auth?.email ?? '',
       customerName: form.quickRecipient.trim(),
       issueDate: today(), dueDate: inDays(30),
@@ -582,7 +602,8 @@ export function InvoicePage() {
   const removeItem = (id: string) => setForm(f => ({ ...f, items: f.items.filter(it => it.id !== id) }))
 
   const openNew = () => {
-    setForm(emptyForm(walletAddress))
+    setFilledFor(senderKey)
+    setForm(emptyForm(walletAddress, senderDefaults))
     setErrors({})
     setNewMode('quick')
     setView('new')
