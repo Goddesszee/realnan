@@ -20,7 +20,8 @@ import { ProximError, proximEnvironment, proximConfigured, proximRequest } from 
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
-import { FEE_UNAVAILABLE_MESSAGE, nairaMarkupBps, withMarkup } from './_nan-fees.js'
+import { FEE_UNAVAILABLE_MESSAGE, nairaFee, nairaMarkupBps, ngnPerUsd, withMarkup } from './_nan-fees.js'
+import { recordFeeOnce } from './_fee-ledger.js'
 import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, type FeeFirstKv } from './_nan-fee-first.js'
 import { claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
@@ -1423,6 +1424,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           }
         }
         await gate.done()
+        // For the admin Fees tab: the naira markup on this payout (an estimate: Proxim settles it), counted once per attempt.
+        if (p.targetCurrency === 'NGN') { const nr = await ngnPerUsd(); const nf = nairaFee(p.targetAmountMajor); if (nr && nf > 0) await recordFeeOnce(kv as unknown as Parameters<typeof recordFeeOnce>[0], 'naira_markup', `${gid}_${attempt}`, Math.round((nf / nr) * 1e6), nf) }
         const reference = String(r.reference ?? r.payout?.reference ?? '')
         if (ID.test(reference)) await kv.set(`proxim:payout:${reference}`, String(gid), { ex: 60 * 60 * 24 * 90 })
         return res.status(200).json(r)

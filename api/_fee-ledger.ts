@@ -12,6 +12,7 @@ interface LedgerKv {
   lpush?: (k: string, ...v: string[]) => Promise<number>
   ltrim?: (k: string, a: number, b: number) => Promise<unknown>
   lrange?: <T = unknown>(k: string, a: number, b: number) => Promise<T[]>
+  sadd?: (k: string, ...v: string[]) => Promise<number>
 }
 const LOG_KEY = 'nan:feeled:log'
 
@@ -20,17 +21,30 @@ const day = (d = new Date()) => new Date(d.getTime() + 3_600_000).toISOString().
 const key = (kind: FeeKind, d: string, f: 'micro' | 'n') => `nan:feeled:${kind}:${d}:${f}`
 
 /** Adds (or, when negative, takes off) a fee, in millionths of a dollar. `ref` is the payout or payment it came from, kept in the recent list. */
-export async function recordFee(kv: LedgerKv | null | undefined, kind: FeeKind, micro: number, ref?: string, ngn?: number): Promise<void> {
+export async function recordFee(kv: LedgerKv | null | undefined, kind: FeeKind, micro: number, ref?: string, ngn?: number, at: number = Date.now()): Promise<void> {
   if (!kv || !Number.isFinite(micro) || micro === 0) return
   try {
-    const d = day()
+    const d = day(new Date(at))
     await kv.incrby(key(kind, d, 'micro'), Math.round(micro))
     await kv.incrby(key(kind, d, 'n'), micro > 0 ? 1 : -1)
     if (kv.lpush) {
-      await kv.lpush(LOG_KEY, JSON.stringify({ at: Date.now(), kind, micro: Math.round(micro), ref: ref ? String(ref).slice(0, 80) : undefined, ...(ngn ? { ngn: Math.round(ngn * 100) / 100 } : {}) }))
+      await kv.lpush(LOG_KEY, JSON.stringify({ at, kind, micro: Math.round(micro), ref: ref ? String(ref).slice(0, 80) : undefined, ...(ngn ? { ngn: Math.round(ngn * 100) / 100 } : {}) }))
       await kv.ltrim?.(LOG_KEY, 0, 499)
     }
   } catch { /* the tally is for reporting only */ }
+}
+
+/**
+ * Counts a fee once per payment, however many times the payment is seen (every status check, every webhook, a later backfill).
+ * Returns true when this call counted it.
+ */
+export async function recordFeeOnce(kv: LedgerKv | null | undefined, kind: FeeKind, ref: string, micro: number, ngn?: number, at?: number): Promise<boolean> {
+  if (!kv?.sadd || !ref) return false
+  try {
+    if (!(await kv.sadd('nan:feeled:seen', `${kind}:${ref}`))) return false
+    await recordFee(kv, kind, micro, ref, ngn, at)
+    return true
+  } catch { return false }
 }
 
 export interface FeeTotals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }

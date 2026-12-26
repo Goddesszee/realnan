@@ -8,7 +8,8 @@ import { adminFetch } from '../../lib/admin-api'
 interface Totals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }
 interface FeeEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number }
 interface Row { id: string; group: string; label: string; rate: string; how: string }
-interface Data { ngnPerUsd?: number | null; totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
+interface Earnings { feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; partnerHeld: Record<string, number>; canWithdraw: boolean }
+interface Data { earnings?: Earnings; ngnPerUsd?: number | null; totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
 type Range = 'today' | 'd7' | 'd30' | 'd90' | 'd365'
 const RANGES: Array<[Range, string]> = [['today', 'Today'], ['d7', '7 days'], ['d30', '30 days'], ['d90', '90 days'], ['d365', '1 year']]
 
@@ -34,11 +35,32 @@ export function AdminFiatFees() {
   const [err, setErr] = useState('')
   const [range, setRange] = useState<Range>('today')
   const [showAll, setShowAll] = useState(false)
-  useEffect(() => {
-    adminFetch('/api/admin/fees').then(r => r.json()).then((j: Data & { success?: boolean; error?: string }) => {
-      if (j.success === false) setErr(j.error ?? 'Could not load the fees.'); else setD(j)
-    }).catch(() => setErr('Could not load the fees.'))
-  }, [])
+  const [amount, setAmount] = useState('')
+  const [pin, setPin] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
+  const load = () => adminFetch('/api/admin/fees').then(r => r.json()).then((j: Data & { success?: boolean; error?: string }) => {
+    if (j.success === false) setErr(j.error ?? 'Could not load the fees.'); else setD(j)
+  }).catch(() => setErr('Could not load the fees.'))
+  useEffect(() => { void load() }, [])
+
+  type Reply = { success?: boolean; error?: string; counted?: number; checked?: number; amountUsdc?: number }
+  const post = async (path: string, body: Record<string, unknown>): Promise<Reply> => {
+    setBusy(true); setNote(null)
+    try {
+      const r = await adminFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      return await r.json() as Reply
+    } catch { return { success: false, error: 'Could not reach the server.' } } finally { setBusy(false) }
+  }
+  const withdraw = async () => {
+    const j = await post('/api/admin/fees/withdraw', { amountUsdc: Number(amount), pin })
+    setPin('')
+    if (j.success) { setNote({ ok: true, text: `Sent ${usd(Number(j.amountUsdc ?? amount))} USDC to the fee wallet. It can take a minute to arrive.` }); setAmount(''); void load() } else setNote({ ok: false, text: j.error ?? 'The withdrawal did not go through.' })
+  }
+  const backfill = async () => {
+    const j = await post('/api/admin/fees/backfill', {})
+    if (j.success) { setNote({ ok: true, text: `Counted ${j.counted ?? 0} past naira order(s) (${j.checked ?? 0} paid orders checked).` }); void load() } else setNote({ ok: false, text: j.error ?? 'Could not count past orders.' })
+  }
 
   const sum = (k: keyof Totals) => COLLECTED.reduce((a, c) => a + (d?.totals?.[c.kind]?.[k] ?? 0), 0)
   const label = (kind: string) => COLLECTED.find(c => c.kind === kind)?.label ?? kind
@@ -58,6 +80,42 @@ export function AdminFiatFees() {
       {!d && !err && <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Loading…</div>}
       {d && (
         <>
+          <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px', marginBottom: 14 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Earned so far · all time counted</div>
+            <div style={{ fontSize: 30, fontWeight: 600, color: 'var(--nan-blue)', letterSpacing: '-0.03em' }}>{usd(sum('d365'))}</div>
+            {rate > 0 && <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>{ngnText(sum('d365') * rate)}</div>}
+            <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 4 }}>{COLLECTED.reduce((a, c) => a + (d.totals?.[c.kind]?.count365 ?? 0), 0)} fees counted over the last year. Fiat, card and international fees only (swaps, bridges and names are below).</div>
+            <button disabled={busy} onClick={() => { void backfill() }} style={{ marginTop: 10, minHeight: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontSize: 12, fontWeight: 600, cursor: 'pointer', opacity: busy ? 0.6 : 1 }}>Count earlier naira payments</button>
+          </div>
+
+          {d.earnings && (
+            <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px', marginBottom: 14 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Where it is, and withdraw</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 6 }}>
+                <div><div style={{ fontWeight: 600 }}>Partner account</div><div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Naira and international fees settle here</div></div>
+                <div style={{ fontWeight: 600, textAlign: 'right' }}>{d.earnings.partnerUsdc === null ? 'Unavailable' : `${usd(d.earnings.partnerUsdc)} USDC`}{rate > 0 && d.earnings.partnerUsdc ? <div style={{ fontSize: 11, color: 'var(--nan-text2)', fontWeight: 500 }}>{ngnText(d.earnings.partnerUsdc * rate)}</div> : null}</div>
+              </div>
+              {Object.entries(d.earnings.partnerHeld ?? {}).filter(([, v]) => v > 0).length > 0 && <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginBottom: 6 }}>Also held there: {Object.entries(d.earnings.partnerHeld).filter(([, v]) => v > 0).map(([c, v]) => `${c} ${v.toLocaleString('en')}`).join(', ')}</div>}
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, padding: '8px 0', borderTop: `1px solid ${B}` }}>
+                <div style={{ minWidth: 0 }}><div style={{ fontWeight: 600 }}>Fee wallet (Arc)</div><div style={{ fontSize: 11, color: 'var(--nan-text2)', fontFamily: 'var(--nan-mono)', wordBreak: 'break-all' }}>{d.earnings.feeWallet}</div><div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Card and buy-USDC fees are paid here</div></div>
+                <div style={{ fontWeight: 600, textAlign: 'right', flexShrink: 0 }}>{d.earnings.feeWalletUsdc === null ? 'Unavailable' : `${usd(d.earnings.feeWalletUsdc)} USDC`}</div>
+              </div>
+              {d.earnings.canWithdraw && (
+                <div style={{ borderTop: `1px solid ${B}`, paddingTop: 12 }}>
+                  <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>Move USDC from the partner account to the fee wallet above. It always goes to that wallet. You confirm with the partner account PIN.</div>
+                  <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                    <input inputMode="decimal" placeholder="Amount (USDC)" value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, ''))} style={{ flex: 1, minWidth: 0, minHeight: 42, borderRadius: 12, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', padding: '0 12px', fontSize: 14 }} />
+                    {d.earnings.partnerUsdc ? <button onClick={() => setAmount(String(Math.floor(d.earnings!.partnerUsdc! * 100) / 100))} style={{ minHeight: 42, padding: '0 12px', borderRadius: 12, border: `1px solid ${B}`, background: S, color: 'var(--nan-blue)', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>Max</button> : null}
+                  </div>
+                  <input type="password" inputMode="numeric" autoComplete="off" placeholder="Partner account PIN" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} style={{ width: '100%', boxSizing: 'border-box', minHeight: 42, borderRadius: 12, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', padding: '0 12px', fontSize: 14, marginBottom: 8 }} />
+                  <button disabled={busy || !(Number(amount) >= 1) || pin.length < 4} onClick={() => { void withdraw() }} style={{ width: '100%', minHeight: 44, borderRadius: 22, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', opacity: busy || !(Number(amount) >= 1) || pin.length < 4 ? 0.5 : 1 }}>{busy ? 'Working…' : 'Withdraw to fee wallet'}</button>
+                </div>
+              )}
+              <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 10, lineHeight: 1.5 }}>From the fee wallet on Arc you can send the USDC to your own wallet or exchange with any wallet app.</div>
+            </div>
+          )}
+          {note && <div style={{ fontSize: 13, marginBottom: 12, color: note.ok ? '#10B981' : '#ef4444', fontWeight: 600 }}>{note.text}</div>}
+
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 12, scrollbarWidth: 'none' }}>
             {RANGES.map(([id, text]) => (
               <button key={id} onClick={() => setRange(id)} style={{ flexShrink: 0, minHeight: 34, padding: '0 14px', borderRadius: 17, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: `1px solid ${range === id ? 'var(--nan-blue)' : B}`, background: range === id ? 'var(--nan-blue)' : S, color: range === id ? '#fff' : 'var(--nan-text2)' }}>{text}</button>

@@ -10,13 +10,13 @@
  *   GET  ?action=order&id=&address=   one order, re-read from Proxim while it is still open
  *   GET  ?action=orders&address=      this wallet's recent orders
  */
-import { recordFee } from './_fee-ledger.js'
+import { recordFeeOnce } from './_fee-ledger.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { getCaller, owns } from './_caller.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 import { readFiatPockets } from './_proxim-balance.js'
-import { FEE_UNAVAILABLE_MESSAGE, nairaFee, nairaMarkupBps, withMarkup } from './_nan-fees.js'
+import { FEE_UNAVAILABLE_MESSAGE, nairaFee, nairaMarkupBps, ngnPerUsd, withMarkup } from './_nan-fees.js'
 import { chargeFeeFirst, creditFeeBack, nairaFeeMicro, type FeeFirstKv } from './_nan-fee-first.js'
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/
@@ -122,7 +122,35 @@ async function countOutcome(o: RampOrder): Promise<void> {
     if (!(await kv.set(`ramp:counted:${o.id}`, '1', { nx: true, ex: 60 * 60 * 24 * 90 }))) return
     const m = monthOf()
     await Promise.all([kv.incr(statKey(m, o.institution, kind)), kv.incr(statKey(m, 'all', kind)), kv.sadd('ramp:stat:banks', o.institution)])
+    if (kind === 'ok') await countNairaFee(o)
   } catch { /* a missed tally never blocks a payout */ }
+}
+
+/**
+ * For the admin Fees tab: Nαn's markup on a payout that was paid from the wallet (an estimate: Proxim settles it). It is counted when the payout is paid,
+ * never when it is only started, and once per order. Test orders and payouts paid from the naira account (their fee is taken first and counted there) are left out.
+ */
+async function countNairaFee(o: RampOrder, at?: number): Promise<boolean> {
+  const kv = getRedis()
+  const ngn = nairaFee(Number(o.naira))
+  const rate = Number(o.rate) > 0 ? Number(o.rate) : Number(o.amountUsdc) > 0 ? Number(o.naira) / Number(o.amountUsdc) : 0
+  if (!kv || o.sandbox || o.network === 'ngn' || !(ngn > 0) || !(rate > 0)) return false
+  return recordFeeOnce(kv as unknown as Parameters<typeof recordFeeOnce>[0], 'naira_markup', o.id, Math.round((ngn / rate) * 1e6), ngn, at)
+}
+
+/** Counts the naira payouts still kept (30 days) that were paid before the fee tally existed. Safe to run again: each order is counted once. */
+export async function backfillNairaFees(): Promise<{ counted: number; seen: number }> {
+  const kv = getRedis(); if (!kv) return { counted: 0, seen: 0 }
+  let counted = 0, seen = 0
+  const lists = ((await kv.keys('proxim:payout:wallet:*').catch(() => [])) ?? []) as string[]
+  for (const l of lists) {
+    for (const id of ((await kv.lrange<string>(l, 0, 49).catch(() => [])) ?? [])) {
+      const o = await loadOrder(String(id)); if (!o || o.phase !== 'paid') continue
+      seen++
+      if (await countNairaFee(o, o.updatedAt || o.createdAt)) counted++
+    }
+  }
+  return { counted, seen }
 }
 
 // A bank that answers the account-name check is up; one that errors or times out is not. Every check made in the app (finding a bank from an account
@@ -463,8 +491,6 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
         paymentReference: null, sandbox, createdAt: now, updatedAt: now,
       }
       await saveOrder(order)
-      // For the admin Fees tab: Nαn's markup on this payout (an estimate: Proxim settles it). Test orders do not count.
-      if (!sandbox && Number(order.naira) > 0 && orderRate > 0) await recordFee(kv as unknown as Parameters<typeof recordFee>[0], 'naira_markup', Math.round((nairaFee(Number(order.naira)) / orderRate) * 1e6), order.id, nairaFee(Number(order.naira)))
       if (kv) {
         await kv.lpush(`proxim:payout:wallet:${order.address}`, order.id).catch(() => undefined)
         await kv.ltrim(`proxim:payout:wallet:${order.address}`, 0, 49).catch(() => undefined)
@@ -760,6 +786,8 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
       body: { userId: a.userId, amountNgn, bankCode: a.institution, accountNumber: a.account, accountName: finalName, preferRail, ...(a.pin ? { pin: a.pin } : {}), ...(narration ? { narration } : {}), ...(markupBps ? { markupBps } : {}) },
     })
     const r = useMarkup ? await withMarkup(nairaMarkupBps(amountNgn), send) : await send(undefined, '')
+    // The fee rode on the payout as Proxim's markup (the fee-first transfer could not be covered): count it, once, as an estimate.
+    if (useMarkup && !a.ownerAccount && kv) { const nr = await ngnPerUsd(); if (nr) await recordFeeOnce(kv as unknown as Parameters<typeof recordFeeOnce>[0], 'naira_markup', a.attempt, Math.round((nairaFee(amountNgn) / nr) * 1e6), nairaFee(amountNgn)) }
     const p = r.data
     const inner = p.withdrawal && typeof p.withdrawal === 'object' ? p.withdrawal as Record<string, unknown> : p.payout && typeof p.payout === 'object' ? p.payout as Record<string, unknown> : p
     // A reply that says it did not work is never shown as paid.

@@ -7,6 +7,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { F } from './shared'
+import { NgFlag } from '../ramp/NgFlag'
 import { TokenPills, type SendCoin } from './TokenPills'
 import { AddMoneyPage } from './AddMoneyPage'
 
@@ -36,11 +37,14 @@ export function CenterCard({ C, title, subtitle, onClose, children, zIndex = 110
   )
 }
 
-export function Option({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
+export function Option({ C, Icon, label, onClick, flag, sub }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; /** A small badge on the icon (a country flag), and a short line under the label (a currency code). */ flag?: ReactNode; sub?: string }) {
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 4px 12px', border: 'none', borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', fontFamily: F, color: C.text }}>
-      <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.8} /></span>
-      <span style={{ fontSize: 12.5, fontWeight: 500, lineHeight: 1.25, textAlign: 'center' }}>{label}</span>
+      <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+        <Icon size={20} strokeWidth={1.8} />
+        {flag && <span style={{ position: 'absolute', right: -5, bottom: -5, width: 20, height: 20, borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px ' + (C.isDark ? '#1B1D22' : '#F3F4F7') }}>{flag}</span>}
+      </span>
+      <span style={{ fontSize: 12.5, fontWeight: 500, lineHeight: 1.25, textAlign: 'center' }}>{label}{sub && <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: '#00693F', letterSpacing: '0.04em' }}>{sub}</span>}</span>
     </button>
   )
 }
@@ -97,7 +101,7 @@ export function SendMoneyCard({ C, onClose, onGo, onScan }: { C: NanTheme; onClo
       <div style={{ display: 'flex', gap: 8 }}>
         <Option C={C} Icon={QrCode} label="Scan to pay" onClick={onScan} />
         <Option C={C} Icon={Globe} label="Send abroad" onClick={() => onGo('send-abroad')} />
-        {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" onClick={() => onGo('cashout')} />}
+        {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>
     </CenterCard>
   )

@@ -3,6 +3,7 @@
  * With a business wallet, USDC and EURC leave that wallet and the person approves with their PIN in Circle's window.
  * Without one (browser-wallet and passkey sign-ins), USDC leaves the Proxim-held business account with the business PIN.
  */
+import { NgFlag } from '../ramp/NgFlag'
 import { useRef, useState } from 'react'
 import { ArrowRight, AtSign, Check, Globe, Landmark, Loader2, Send } from 'lucide-react'
 import { isAddress } from 'viem'
@@ -110,7 +111,7 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet }: 
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <Option C={C} Icon={Globe} label="Send abroad" onClick={() => onGo('send-abroad')} />
-        {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" onClick={() => onGo('cashout')} />}
+        {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>
     </CenterCard>
   )

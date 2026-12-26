@@ -10,7 +10,7 @@
  * The fee is part of the request NAN sends, so it is worked out before Proxim is called and Proxim never sees the request without it.
  * There is no switch to turn it off, and a request Proxim will not accept with the fee is not sent without it (see `withMarkup`).
  */
-import { ProximError } from './_proxim.js'
+import { ProximError, proximRequest } from './_proxim.js'
 import { getRedis } from './_redis.js'
 
 export const NAIRA_FEE_BPS = 60
@@ -38,6 +38,20 @@ export function nairaMarkupBps(amountNgn: number): number {
 
 /** The markup to send on a request in another currency. */
 export const intlMarkupBps = () => Math.min(INTL_FEE_BPS, MAX_BPS)
+
+/** Naira per US dollar as the partner prices it right now (for reports). Null when it cannot be read. Kept for a minute. */
+let rateAt = 0
+let rateVal: number | null = null
+export async function ngnPerUsd(): Promise<number | null> {
+  if (Date.now() - rateAt < 60_000) return rateVal
+  try {
+    const r = await proximRequest<{ offRampRate?: number; ngnPerUsdc?: number }>('/offramp/rates')
+    const n = Number(r.data.offRampRate ?? r.data.ngnPerUsdc)
+    rateVal = Number.isFinite(n) && n > 0 ? n : null
+  } catch { rateVal = null }
+  rateAt = Date.now()
+  return rateVal
+}
 
 /** What the person is told when NAN's fee could not be applied. Nothing was sent, so trying again later is safe. */
 export const FEE_UNAVAILABLE_MESSAGE = 'We could not apply the Nαn fee to this payment, so nothing was sent. Please try again later.'

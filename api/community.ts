@@ -12,9 +12,14 @@
  *   (Vercel cannot interpolate :id into query strings, so vercel.json passes
  *   the real id as a separate ?_id= param and uses a simplified route name.)
  */
-import { proximRequest } from './_proxim.js'
+import { ProximError, proximRequest } from './_proxim.js'
+import { backfillNairaFees } from './_proxim-offramp.js'
+import { backfillDepositFees } from './_proxim-onramp.js'
+import { rpc as arcRpc, USDC_ARC } from './_txverify.js'
+import { feeWalletAddress } from './_card-fee.js'
+import { readFiatBalances } from './_proxim-balance.js'
 import { readFeeLog, readFeeTotals } from './_fee-ledger.js'
-import { INTL_FEE_BPS, NAIRA_FEE_BPS, NAIRA_FEE_CAP_NGN } from './_nan-fees.js'
+import { INTL_FEE_BPS, NAIRA_FEE_BPS, NAIRA_FEE_CAP_NGN, ngnPerUsd } from './_nan-fees.js'
 import { cardFeeBps } from './_card-fee.js'
 import { onrampFeeBps } from './_onramp-fee.js'
 import { bridgeFeeConfig, swapFeeConfig } from './_fee-config.js'
@@ -269,6 +274,35 @@ async function loadCase(kv: RedisClient, orderId: string): Promise<EscrowCase | 
 
 // ── handler ───────────────────────────────────────────────────────────────────
 
+/** Where Nαn's earnings sit: the partner account that fiat fees settle into, and the fee wallet on Arc that card and buy-USDC fees are paid to. */
+async function developerId(): Promise<number | null> {
+  try {
+    const me = (await proximRequest<Record<string, unknown>>('/auth/me')).data
+    const n = Number(String(me.developerUserId ?? me.userId ?? '').trim().replace(/\.0+$/, ''))
+    return Number.isSafeInteger(n) && n !== 0 ? n : null
+  } catch { return null }
+}
+async function feeEarnings() {
+  const wallet = feeWalletAddress()
+  let walletUsdc: number | null = null
+  try {
+    const hex = await arcRpc('eth_call', [{ to: USDC_ARC, data: `0x70a08231${wallet.slice(2).toLowerCase().padStart(64, '0')}` }, 'latest']) as string
+    walletUsdc = Number(BigInt(hex)) / 1e6
+  } catch { /* shown as unavailable */ }
+  let partnerUsdc: number | null = null
+  let partnerHeld: Record<string, number> = {}
+  const id = await developerId()
+  if (id !== null) {
+    try {
+      const b = (await proximRequest<Record<string, unknown>>(`/wallets/${id}/balance`)).data
+      const usdc = Number(b.arcUsdc ?? b.onchainUsdc ?? b.usdc)
+      partnerUsdc = Number.isFinite(usdc) ? usdc : null
+      partnerHeld = readFiatBalances(b.fiatBalances)
+    } catch { /* shown as unavailable */ }
+  }
+  return { feeWallet: wallet, feeWalletUsdc: walletUsdc, partnerUsdc, partnerHeld, canWithdraw: id !== null }
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   Object.entries(CORS).forEach(([k, v]) => res.setHeader(k, v))
   if (req.method === 'OPTIONS') return res.status(204).end()
@@ -330,6 +364,42 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
   // ── admin: Proxim tools (bank lookup, test checkout, webhook events) ───────────
   if (route === 'admin/proxim') return handleProximAdmin(req, res, kv)
 
+  // Count the naira deposits and payouts paid before the fee tally existed (the ones still kept). Each order is counted once, so it is safe to run again.
+  if (route === 'admin/fees/backfill' && req.method === 'POST') {
+    const [a, b] = await Promise.all([backfillNairaFees().catch(() => ({ counted: 0, seen: 0 })), backfillDepositFees().catch(() => ({ counted: 0, seen: 0 }))])
+    await auditLog(kv, 'fees_backfill', `Counted ${a.counted + b.counted} past naira orders (${a.seen + b.seen} paid orders checked)`)
+    return res.status(200).json({ success: true, counted: a.counted + b.counted, checked: a.seen + b.seen })
+  }
+
+  // Move USDC from the partner account that fiat fees settle into, to the fee wallet. The destination is fixed here and never comes from the request,
+  // the partner account's own PIN is needed every time, and the same amount tapped twice within ten minutes is one transfer.
+  if (route === 'admin/fees/withdraw' && req.method === 'POST') {
+    const b = (req.body ?? {}) as Record<string, unknown>
+    const amount = Math.floor(Number(b.amountUsdc) * 100) / 100
+    const pin = String(b.pin ?? '')
+    if (!Number.isFinite(amount) || amount < 1 || amount > 100_000) return res.status(400).json({ success: false, error: 'Enter an amount from 1 USDC.' })
+    if (!/^\d{4,8}$/.test(pin)) return res.status(400).json({ success: false, error: 'Enter the partner account PIN (4 to 8 digits).' })
+    const hour = new Date().toISOString().slice(0, 13)
+    const tries = await kv.incr(`admin:feewd:${hour}`)
+    if (tries === 1) await kv.expire(`admin:feewd:${hour}`, 7200)
+    if (tries > 6) return res.status(429).json({ success: false, error: 'Too many withdrawals this hour. Please try again later.' })
+    const id = await developerId()
+    if (id === null) return res.status(502).json({ success: false, error: 'The partner account could not be found. Check the Proxim key.' })
+    const to = feeWalletAddress()
+    try {
+      await proximRequest('/transfers', {
+        method: 'POST', idempotencyKey: `feewd_${id}_${Math.round(amount * 100)}_${Math.floor(Date.now() / 600_000)}`,
+        body: { fromUserId: id, toAddress: to, amountUsdc: amount, pin, autoConvert: true, narration: 'NAN fees to wallet' },
+      })
+    } catch (e) {
+      await auditLog(kv, 'fees_withdraw_failed', `${amount} USDC to the fee wallet was refused`)
+      const status = e instanceof ProximError && e.status >= 400 && e.status < 500 ? e.status : 502
+      return res.status(status === 401 ? 400 : status).json({ success: false, error: e instanceof ProximError ? e.message : 'The withdrawal did not go through.' })
+    }
+    await auditLog(kv, 'fees_withdraw', `${amount} USDC from the partner account to the fee wallet ${to}`)
+    return res.status(200).json({ success: true, amountUsdc: amount, to })
+  }
+
   // The fees NAN earns on fiat, cards and international payouts: the rates in force and what has been collected.
   if (route === 'admin/fees' && req.method === 'GET') {
     const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`
@@ -339,7 +409,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       success: true,
       totals: await readFeeTotals(kv as unknown as Parameters<typeof readFeeTotals>[0]),
       log: await readFeeLog(kv as unknown as Parameters<typeof readFeeLog>[0]),
-      ngnPerUsd: await (async () => { try { const r = await proximRequest<{ offRampRate?: number; ngnPerUsdc?: number }>('/offramp/rates'); const n = Number(r.data.offRampRate ?? r.data.ngnPerUsdc); return Number.isFinite(n) && n > 0 ? n : null } catch { return null } })(),
+      ngnPerUsd: await ngnPerUsd(),
+      earnings: await feeEarnings(),
       markupRefusedToday: refused,
       schedule: [
         { id: 'naira_deposit', group: 'Fiat', label: 'Naira deposit (bank transfer to USDC)', rate: `${pct(NAIRA_FEE_BPS)}, at most ₦${NAIRA_FEE_CAP_NGN.toLocaleString('en')}`, how: 'Markup on the Proxim order. Proxim settles it into the developer account.' },

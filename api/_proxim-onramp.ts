@@ -9,7 +9,7 @@
  * creates the order and reports its state. Order state is always read from Proxim with our own key,
  * never taken from a webhook body or from the browser. Orders live in Redis (`proxim:onramp:<id>`).
  */
-import { recordFee } from './_fee-ledger.js'
+import { recordFeeOnce } from './_fee-ledger.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
 import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
@@ -83,6 +83,26 @@ async function loadOrder(id: string): Promise<StoredOrder | null> {
 }
 
 /** Asks Proxim where an open order stands (with our own key) and saves the answer. Throws when Proxim cannot be reached. */
+/** For the admin Fees tab: Nαn's markup on a naira deposit, counted when the deposit is paid and once per order (an estimate: Proxim settles it). */
+async function countDepositFee(o: StoredOrder, at?: number): Promise<boolean> {
+  const kv = getRedis()
+  const ngn = nairaFee(o.amountNgn)
+  if (!kv || proximEnvironment() === 'test' || !(ngn > 0) || !(o.amountNgn > 0) || !(o.estimatedUsdc > 0)) return false
+  return recordFeeOnce(kv as unknown as Parameters<typeof recordFeeOnce>[0], 'naira_markup', o.id, Math.round((ngn / o.amountNgn) * o.estimatedUsdc * 1e6), ngn, at)
+}
+
+/** Counts the naira deposits still kept that were paid before the fee tally existed. Safe to run again. */
+export async function backfillDepositFees(): Promise<{ counted: number; seen: number }> {
+  const kv = getRedis(); if (!kv) return { counted: 0, seen: 0 }
+  let counted = 0, seen = 0
+  for (const k of ((await kv.keys('proxim:onramp:*').catch(() => [])) ?? []) as string[]) {
+    const o = await loadOrder(k.slice('proxim:onramp:'.length)); if (!o || o.phase !== 'paid') continue
+    seen++
+    if (await countDepositFee(o, o.updatedAt || o.createdAt)) counted++
+  }
+  return { counted, seen }
+}
+
 async function refreshOnramp(o: StoredOrder): Promise<StoredOrder> {
   const kv = getRedis()
   const r = await proximRequest<{ order?: { status?: string; amountUsdc?: number } }>(`/onramp/status/${encodeURIComponent(o.id)}`)
@@ -91,6 +111,7 @@ async function refreshOnramp(o: StoredOrder): Promise<StoredOrder> {
   const word = typeof r.data.order?.status === 'string' ? r.data.order.status.slice(0, 40) : o.partnerStatus
   const next: StoredOrder = { ...o, phase: expired ? 'expired' : phase, amountUsdc: Number(r.data.order?.amountUsdc) || o.amountUsdc, partnerStatus: word, updatedAt: Date.now() }
   if (kv && (next.phase !== o.phase || next.amountUsdc !== o.amountUsdc || next.partnerStatus !== o.partnerStatus)) await kv.set(`proxim:onramp:${o.id}`, JSON.stringify(next), { ex: ORDER_TTL })
+  if (next.phase === 'paid') await countDepositFee(next)
   return next
 }
 
@@ -140,8 +161,6 @@ export async function createAccountOnramp(a: { address: string; userId: number |
       phase: phaseOf(d.status), createdAt: now, updatedAt: now,
     }
     await kv.set(`proxim:onramp:${order.id}`, JSON.stringify(order), { ex: ORDER_TTL })
-    // For the admin Fees tab: Nαn's markup on this deposit (an estimate: Proxim settles it). Test orders do not count.
-    if (proximEnvironment() !== 'test' && order.amountNgn > 0 && order.estimatedUsdc > 0) await recordFee(kv as unknown as Parameters<typeof recordFee>[0], 'naira_markup', Math.round((nairaFee(order.amountNgn) / order.amountNgn) * order.estimatedUsdc * 1e6), order.id, nairaFee(order.amountNgn))
     return { ok: true, order: publicOrder(order) }
   } catch (e) { return onrampFail(e) }
 }

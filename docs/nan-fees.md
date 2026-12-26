@@ -21,3 +21,15 @@
 - Payout in another currency, step by step: the server asks Proxim for its own quote, works out 3% (at least one cent, rounded up), transfers it to NAN's account with its own Idempotency-Key, and only then sends the payout. If the transfer fails the payout is never sent. If Proxim then refuses the payout outright, the fee is kept as credit (`nanfee:credit:<account>`) and the person's next payout uses it first. One attempt id is one fee, so a retry never pays twice. The owner's own account pays none. The payout screen shows the Nαn fee line and adds it to "You pay".
 - Swaps and bridges from a browser wallet (not Circle wallets) cannot be forced by a server: the person's own browser builds and signs the transaction. Only a router contract that takes the fee on chain (or a server-built swap) can enforce it.
 - Crypto is free: sending and receiving USDC, in the app or to another wallet, carries no NAN fee. Only fiat is charged: naira deposits and payouts (0.6%) and payouts in another currency (3%). Receiving money in another currency and converting it to USDC are free.
+
+## Where the fees end up, and how to withdraw (admin, Fees tab)
+
+| Fee | Where it lands |
+|---|---|
+| Naira deposits and payouts paid from the wallet (markup) | Partner (Proxim) account, settled by Proxim |
+| Naira payouts from held balances, international payouts | Partner account (a transfer to NAN's account, taken first) |
+| Cards, buying USDC with card or bank, swaps, bridges | The fee wallet on Arc (`FEE_WALLET`, else NAN's own wallet) |
+
+- Admin, Fees: "Earned so far" adds every fiat, card and international fee counted. Counts a naira fee when its payment is paid, once per payment. "Count earlier naira payments" counts paid orders from before the tally started (only the last 30 days are kept by Proxim orders).
+- "Withdraw to fee wallet" moves USDC from the partner account to the fee wallet. The destination is fixed on the server, the partner account PIN is needed each time, and the same amount twice within ten minutes is one transfer. Each withdrawal is written to the audit log.
+- Fees counted in naira are an estimate of what Proxim settles; the partner account balance is the real figure.
