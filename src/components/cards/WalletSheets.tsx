@@ -5,11 +5,12 @@ import { toast } from 'sonner'
 import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
-import { attemptIsOpen, callCustomer, money, newAttemptId } from '../../lib/proxim-customer'
+import { attemptIsOpen, callCustomer, CustomerError, money, newAttemptId } from '../../lib/proxim-customer'
 import { BDR, BLUE, Btn, Err, F, Line, T2, errText, field } from './ui'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { SuccessSplash } from '../ui/SuccessSplash'
 import { useWalletFunding } from './useWalletFunding'
+import { CardSourcePicker, pickSource, useCardSources, type CardSource } from './CardSource'
 import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { CARD_FUND_SUGGEST_USD } from './FundFirst'
@@ -72,6 +73,8 @@ interface IssuedCard { cardId?: string; last4?: string; cardName?: string }
 export function NewCardSheet({ address, arc, pinMode, onDone }: { address: string; arc: string; pinMode: CardPinMode; onDone: (made?: { cardId?: string; showDetails?: boolean }) => void }) {
   const ensureFunded = useWalletFunding(address, arc)
   const { ensureFeePaid, cardFee } = useCardFee(address)
+  const sources = useCardSources(address)
+  const [chosen, setChosen] = useState<CardSource | null>(null)
   const [progress, setProgress] = useState('')
   const [form, setForm] = useState({ amount: '', name: '', pin: '', type: 'virtual' as 'virtual' | 'disposable' })
   const [fee, setFee] = useState<CardQuote | null>(null)
@@ -97,18 +100,35 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
     return firstNumber(fee.userTotalUsd, fee.totalDebitUsd) ?? Math.round((amt + (creationCost ?? 0)) * 100) / 100
   }
 
+  // What the card costs in all: its load and creation cost, plus Nαn's fee. The person pays it from whichever balance they pick.
+  const needNow = (totalPay(Number(form.amount)) ?? Number(form.amount) ?? 0) + cardFee(Number(form.amount))
+  const source = chosen ?? pickSource(sources, needNow)
+  const available = source === 'wallet' ? sources.walletUsd : source === 'held' ? sources.heldUsd : 0
+  const enough = !!source && available + 0.005 >= needNow
   const attempt = useRef('')
   const go = async () => {
     setBusy(true); setError('')
     attempt.current = attempt.current || newAttemptId()
     try {
-      // The card is paid from the card wallet. If it holds less than the card needs, the rest comes from the person's own wallet first.
       const amt = Number(form.amount)
-      await ensureFunded(totalPay(amt) ?? Math.ceil((amt * 1.05 + 0.5) * 100) / 100, setProgress)
-      // The 3% Nαn fee is paid and confirmed on the network first; the server refuses to make the card without it.
-      await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current })
+      const held = source === 'held'
+      if (!held) {
+        // The card is paid from the card wallet. If it holds less than the card needs, the rest comes from the person's own wallet first.
+        await ensureFunded(totalPay(amt) ?? Math.ceil((amt * 1.05 + 0.5) * 100) / 100, setProgress)
+        // The 3% Nαn fee is paid and confirmed on the network first; the server refuses to make the card without it.
+        await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current })
+      }
       setProgress('Creating your card…')
-      const r = await callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, ...(pinMode === 'owner' ? { pin: form.pin } : {}), attemptId: attempt.current })
+      const issue = () => callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, ...(pinMode === 'owner' ? { pin: form.pin } : {}), attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
+      let r
+      try { r = await issue() } catch (e) {
+        // The held money could not cover Nαn's fee: if the wallet can, the fee is paid from it and the card is still paid from the held money.
+        if (held && e instanceof CustomerError && e.code === 'fee_not_covered' && sources.walletUsd >= cardFee(amt)) {
+          await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current })
+          setProgress('Creating your card…')
+          r = await issue()
+        } else throw e
+      }
       attempt.current = ''
       setMade({ cardId: r.card?.cardId ?? r.cardId, last4: r.card?.last4 ?? r.last4, name: form.name.trim(), loaded: amt, single: form.type === 'disposable' })
     } catch (e) {
@@ -140,6 +160,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />
       <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder={`Amount to load in USD (minimum $${CARD_MIN_USD})`} aria-label="Amount" style={field} />
       {pinMode === 'owner' && <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label="Business account PIN" length={4} exact />}
+      <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={needNow} />
       <div style={{ marginBottom: 12 }}>
         <Line k="Card creation cost" v={creationCost !== undefined ? money(creationCost) : '-'} />
         <Line k="Loaded on the card" v={Number(form.amount) >= CARD_MIN_USD ? money(Number(form.amount)) : '-'} />
@@ -148,7 +169,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
         {!fee && <div style={{ fontSize: 12.5, color: Number(form.amount) > 0 && Number(form.amount) < CARD_MIN_USD ? '#EF4444' : T2, marginTop: 4 }}>{Number(form.amount) > 0 && Number(form.amount) < CARD_MIN_USD ? `The smallest amount is $${CARD_MIN_USD}.` : `Enter at least $${CARD_MIN_USD} to see the cost.`}</div>}
       </div>
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
-      <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= CARD_MIN_USD) || form.pin.length < cardPinLength(pinMode)}>{busy ? 'Creating…' : 'Create card'}</Btn>
+      <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= CARD_MIN_USD) || form.pin.length < cardPinLength(pinMode) || !enough}>{busy ? 'Creating…' : 'Create card'}</Btn>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
-import { ArrowRight, AtSign, Check, Copy, Globe, Landmark, Loader2, QrCode, Send, X } from 'lucide-react'
+import { ArrowRight, AtSign, Check, Copy, Globe, Landmark, Loader2, QrCode, Send, Share2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { isAddress } from 'viem'
@@ -7,6 +7,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import { useNanName } from '../../hooks/useNanName'
 import { nairaRampVisible } from '../../lib/naira-ramp'
 import { F } from './shared'
+import { shareLink } from '../../lib/share-sheet'
 import { NgFlag } from '../ramp/NgFlag'
 import { FlagStack, PhoneScanIcon } from './SendIcons'
 import { INTL_FEE_PERCENT } from '../../lib/nan-fees'
@@ -136,6 +137,11 @@ export function ReceiveCryptoCard({ C, address, onClose }: { C: NanTheme; addres
           <button onClick={copy} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: copied ? C.green : C.blue, color: copied ? '#fff' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             {copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Copied' : 'Copy address'}
           </button>
+          {/* The phone's own share menu lists AirDrop (iPhone) and Nearby Share (Android), so someone close by gets a payment link without typing anything. */}
+          <button onClick={() => { void shareLink({ title: 'Pay me on Nαn', text: 'Send me money on Nαn:', url: `${window.location.origin}/?pay=${address}` }) }} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 10, borderRadius: 24, border: `1px solid ${C.bdr}`, background: 'transparent', color: C.text, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer', fontFamily: F }}>
+            <Share2 size={17} />Share with someone nearby
+          </button>
+          <p style={{ margin: '8px 2px 0', fontSize: 12, lineHeight: 1.5, color: C.t3 }}>Opens your phone's share menu: AirDrop on iPhone, Nearby Share on Android. They get a link to pay you.</p>
           <p style={{ margin: '14px 2px 0', fontSize: 12.5, lineHeight: 1.5, color: C.t3 }}>Send only USDC or EURC on Arc.</p>
         </>
       ) : (

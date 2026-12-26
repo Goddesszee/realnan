@@ -437,9 +437,33 @@ async function readOnlyAccount(uid: number | string): Promise<boolean> {
 /** True when the card partner plainly refused a request (so nothing happened). A timeout or a server error is not: that may have gone through. */
 const refused = (e: unknown) => e instanceof ProximError && [400, 401, 402, 403, 404, 422].includes(e.status)
 /** After a card load failed: give the NAN fee back only if the partner refused it outright, then pass the error on. */
-async function refundOnRefusal(kv: FeeKv, address: string, attempt: string, e: unknown): Promise<never> {
-  if (refused(e)) await refundFee(kv, address, attempt).catch(() => undefined)
+async function refundOnRefusal(kv: FeeKv, address: string, attempt: string, e: unknown, how: 'credit' | 'held' = 'credit', gid: number | string = ''): Promise<never> {
+  if (refused(e)) {
+    if (how === 'held') await creditFeeBack(kv as unknown as FeeFirstKv, gid, attempt.replace(/[^A-Za-z0-9]/g, '_')).catch(() => undefined)
+    else await refundFee(kv, address, attempt).catch(() => undefined)
+  }
   throw e
+}
+
+/**
+ * Takes NAN's card fee for one load, whatever the load is paid from.
+ *  - Paid from the wallet: the fee was paid on chain to the fee wallet first, and is taken out of that credit.
+ *  - Paid from held money (`fundFrom: 'held'`): the credit is used if there is some. Otherwise the fee is taken FIRST from the held balance, by a
+ *    transfer to NAN's account (Proxim converts held fiat to cover it), and only then is the card loaded. If the held balance cannot cover the fee,
+ *    the load does not run.
+ * Either way no fee, no card load.
+ */
+async function takeCardFee(kv: FeeKv, a: { address: string; gid: number | string; feeAttempt: string; amount: number; held: boolean; pin?: string }): Promise<{ ok: true; how: 'credit' | 'held' } | { ok: false; status: number; code: string; message: string }> {
+  const fee = await spendFee(kv, a.address, a.feeAttempt, a.amount)
+  if (fee.ok) return { ok: true, how: 'credit' }
+  if (!a.held) return { ok: false, status: 402, code: 'fee_required', message: `The NAN card fee of $${(fee.requiredMicro / 1e6).toFixed(2)} has not been paid yet.` }
+  try {
+    await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post('/transfers', body, key), { gid: a.gid, attempt: a.feeAttempt.replace(/[^A-Za-z0-9]/g, '_'), feeMicro: fee.requiredMicro, pin: a.pin || undefined, kind: 'card' })
+    return { ok: true, how: 'held' }
+  } catch (e) {
+    if (e instanceof ProximError && e.status >= 400 && e.status < 500) return { ok: false, status: 402, code: 'fee_not_covered', message: 'Your held balance could not cover the Nαn card fee. Pay the fee from your wallet instead, or add money to your held balance.' }
+    throw e
+  }
 }
 /**
  * One id per card load, used to take its fee once. It binds the screen's attempt id to the action, the card and the amount, so the same
@@ -1552,10 +1576,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const cardName = str(b.cardName, 40).replace(/[^\w .'-]/g, '')
         // The 3% NAN fee comes first: no fee paid, no card.
         const feeAttempt = feeAttemptId('issue', 'new', amount, attempt)
-        const feeTaken = await spendFee(kv as unknown as FeeKv, address, feeAttempt, amount)
-        if (!feeTaken.ok) return fail(res, 402, 'fee_required', `The NAN card fee of $${(feeTaken.requiredMicro / 1e6).toFixed(2)} has not been paid yet.`)
+        const fromHeld = str(b.fundFrom, 8) === 'held'
+        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, feeAttempt, amount, held: fromHeld, pin })
+        if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
         // One key per attempt (sent by the screen): a retry after a timeout replays the first request instead of making a second card.
-        const made = await post<Record<string, unknown>>('/global/cards/issue', { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e))
+        const made = await post<Record<string, unknown>>('/global/cards/issue', { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid))
         // Keep the new card's id, so it still shows if Proxim's list leaves it out.
         const madeId = findCardId(made)
         if (!madeId) console.warn(`[proxim-customer] card issued but no card id in the reply; fields: ${isObj(made) ? Object.keys(made).join(',').slice(0, 160) : typeof made}`)
@@ -1584,9 +1609,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (ownerPin && !PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your business account PIN.')
         if (!(amount >= CARD_MIN_USD) || amount > 10_000) return fail(res, 400, 'bad_request', `The smallest amount is $${CARD_MIN_USD}.`)
         const feeAttempt = feeAttemptId('topup', cardId, amount, attempt)
-        const feeTaken = await spendFee(kv as unknown as FeeKv, address, feeAttempt, amount)
-        if (!feeTaken.ok) return fail(res, 402, 'fee_required', `The NAN card fee of $${(feeTaken.requiredMicro / 1e6).toFixed(2)} has not been paid yet.`)
-        const topped = await post(`/global/cards/${cardId}/topup`, { userId: cuid, ...(pin ? { pin } : {}), amountUsd: amount }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `topup_nan_${gid}_${attempt}` : `topup_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e))
+        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, feeAttempt, amount, held: str(b.fundFrom, 8) === 'held', pin })
+        if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
+        const topped = await post(`/global/cards/${cardId}/topup`, { userId: cuid, ...(pin ? { pin } : {}), amountUsd: amount }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `topup_nan_${gid}_${attempt}` : `topup_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid))
         await logCardEntry(kv as unknown as LogKv, gid, cardId, `topup_${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : crypto.randomUUID()}`, 'topup', amount)
         return res.status(200).json(topped)
       }

@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
-import { attemptIsOpen, callCustomer, money, newAttemptId, type CardDetails, type CardLogEntry, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
+import { attemptIsOpen, callCustomer, CustomerError, money, newAttemptId, type CardDetails, type CardLogEntry, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { Btn, Err, F, Line, T2, T3, TEXT, errText, field } from './ui'
 import { Group, Skeleton } from './CardParts'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { useWalletFunding } from './useWalletFunding'
+import { CardSourcePicker, pickSource, useCardSources, type CardSource } from './CardSource'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
@@ -14,8 +15,6 @@ import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
 /** The PIN box a card action needs: the owner's four-digit Proxim PIN, or nothing for a customer wallet. */
 const pinInput = (mode: CardPinMode, value: string, set: (v: string) => void) => (mode === 'owner' ? <PinInput value={value} onChange={set} label="Business account PIN" length={4} exact /> : null)
-/** "business " while the business workspace is open, for sentences about whose wallet pays. */
-const useBusinessModeLabel = () => (useBusinessMode().business ? 'business ' : '')
 const pinReady = (mode: CardPinMode, pin: string) => pin.length >= cardPinLength(mode)
 const useRun = () => {
   const [busy, setBusy] = useState(false)
@@ -43,39 +42,58 @@ export function DetailsSheet({ address, card, pinMode, onReveal }: P & { onRevea
 export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: string; onDone: () => void }) {
   const ensureFunded = useWalletFunding(address, arc)
   const { ensureFeePaid, cardFee } = useCardFee(address)
+  const sources = useCardSources(address)
+  const [chosen, setChosen] = useState<CardSource | null>(null)
   const [progress, setProgress] = useState('')
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
   const { busy, error, run } = useRun()
   const attempt = useRef('')
+  // What the top-up costs in all: the amount added plus Nαn's fee, paid from whichever balance the person picks.
+  const needNow = Number(amount) + cardFee(Number(amount))
+  const source = chosen ?? pickSource(sources, needNow)
+  const available = source === 'wallet' ? sources.walletUsd : source === 'held' ? sources.heldUsd : 0
+  const enough = !!source && available + 0.005 >= needNow
   return (
     <div>
       {error && <Err text={error} />}
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder={`Amount in USD (minimum $${CARD_MIN_USD})`} aria-label="Amount" style={field} />
       {Number(amount) > 0 && Number(amount) < CARD_MIN_USD && <div role="alert" style={{ fontSize: 12.5, color: '#EF4444', margin: '-6px 0 10px' }}>The smallest top-up is ${CARD_MIN_USD}.</div>}
       {pinInput(pinMode, pin, setPin)}
+      <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={needNow} />
       {Number(amount) >= CARD_MIN_USD && (
         <div style={{ marginBottom: 12 }}>
           <Line k="Added to your card" v={money(Number(amount))} />
           <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(amount)))} />
         </div>
       )}
-      <div style={{ fontSize: 12.5, color: T3, marginBottom: 10, lineHeight: 1.45 }}>Paid from your {useBusinessModeLabel()}wallet in one step: the amount is sent to the card and loaded, nothing to move first.</div>
+      <div style={{ fontSize: 12.5, color: T3, marginBottom: 10, lineHeight: 1.45 }}>Paid from the balance you pick above, in one step: the amount is loaded on the card, nothing to move first. Nαn's fee is taken the same way.</div>
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
         try {
           // Top-ups come from the card wallet. If it holds less, the rest is added from the person's own wallet first.
           const amt = Number(amount)
-          await ensureFunded(Math.ceil((amt * 1.05 + 0.25) * 100) / 100, setProgress)
-          // The 3% Nαn fee is paid and confirmed on the network first; the server refuses the top-up without it.
-          await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
+          const held = source === 'held'
+          if (!held) {
+            await ensureFunded(Math.ceil((amt * 1.05 + 0.25) * 100) / 100, setProgress)
+            // The 3% Nαn fee is paid and confirmed on the network first; the server refuses the top-up without it.
+            await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
+          }
           setProgress('Topping up your card…')
-          await act(address, card, 'card-topup', { ...(pinMode === 'owner' ? { pin } : {}), amountUsd: amt, attemptId: attempt.current })
+          const topUp = () => act(address, card, 'card-topup', { ...(pinMode === 'owner' ? { pin } : {}), amountUsd: amt, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
+          try { await topUp() } catch (e) {
+            // The held money could not cover Nαn's fee: if the wallet can, the fee is paid from it and the top-up is still paid from the held money.
+            if (held && e instanceof CustomerError && e.code === 'fee_not_covered' && sources.walletUsd >= cardFee(amt)) {
+              await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
+              setProgress('Topping up your card…')
+              await topUp()
+            } else throw e
+          }
           attempt.current = ''
         } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e } finally { setProgress('') }
         toast.success('Card topped up'); onDone()
-      })} disabled={busy || !(Number(amount) >= CARD_MIN_USD) || !pinReady(pinMode, pin)}>{busy ? 'Topping up…' : 'Top up'}</Btn>
+      })} disabled={busy || !(Number(amount) >= CARD_MIN_USD) || !pinReady(pinMode, pin) || !enough}>{busy ? 'Topping up…' : 'Top up'}</Btn>
     </div>
   )
 }

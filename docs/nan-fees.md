@@ -33,3 +33,9 @@
 - Admin, Fees: "Earned so far" adds every fiat, card and international fee counted. Counts a naira fee when its payment is paid, once per payment. "Count earlier naira payments" counts paid orders from before the tally started (only the last 30 days are kept by Proxim orders).
 - "Withdraw to fee wallet" moves USDC from the partner account to the fee wallet. The destination is fixed on the server, the partner account PIN is needed each time, and the same amount twice within ten minutes is one transfer. Each withdrawal is written to the audit log.
 - Fees counted in naira are an estimate of what Proxim settles; the partner account balance is the real figure.
+
+## Funding a card from held money
+
+- On create and top-up the person chooses what pays: their wallet (USDC) or held money (USDC, dollars and naira, including the naira account, that the payment partner holds for them). A choice with nothing in it is not shown, and a choice that cannot cover the card plus fee says "Not enough".
+- The Nαn card fee is taken whichever is chosen. From the wallet: paid on chain to the fee wallet first. From held money: taken first from the held balance by a transfer to Nαn's partner account (Proxim converts held fiat to cover it), then the card is loaded. If the held money cannot cover the fee, nothing is loaded; the screen then offers to pay the fee from the wallet. A card the partner refuses outright gives the fee back as credit.
+- Code: `takeCardFee` in `api/_proxim-customer.ts` (`fundFrom: 'held'`), `src/components/cards/CardSource.tsx` (the picker).

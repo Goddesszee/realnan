@@ -34,12 +34,13 @@ const hash = (n: number) => '0x' + n.toString(16).padStart(64, '0')
 interface Chain { from: string; to: string; micro: number; status?: string; ageSec?: number; missing?: boolean }
 const chain = new Map<string, Chain>()
 let issueStatus = 200
+let transferStatus = 200
 let calls: Array<{ method: string; url: string; body?: Record<string, unknown> }> = []
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
 
 beforeEach(() => {
-  store.clear(); calls = []; chain.clear(); issueStatus = 200
+  store.clear(); calls = []; chain.clear(); issueStatus = 200; transferStatus = 200
   process.env.PROXIM_API_KEY = 'prx_live_abc123'
   delete process.env.FEE_CARD_BPS; delete process.env.VITE_FEE_CARD_BPS; delete process.env.FEE_WALLET; delete process.env.VITE_FEE_WALLET
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
@@ -58,6 +59,7 @@ beforeEach(() => {
     calls.push({ method: init?.method ?? 'GET', url, body })
     if (url.endsWith('/wallets')) return json({ success: true, userId: -777, addresses: { arc: ARC } }, 201)
     if (url.endsWith('/global/cards/-777')) return json({ success: true, cards: [{ cardId: 'card_mine', last4: '4242', status: 'active', availableUsd: 5 }] })
+    if (url.endsWith('/transfers')) return transferStatus === 200 ? json({ success: true }) : json({ success: false, code: 'insufficient_balance', error: 'Insufficient balance' }, transferStatus)
     if (url.endsWith('/global/cards/issue')) return issueStatus === 200 ? json({ success: true, card: { cardId: 'card_new' } }) : json({ success: false, code: 'rejected', error: 'no' }, issueStatus)
     return json({ success: true })
   }) as unknown as typeof fetch
@@ -303,4 +305,40 @@ test('the card fee is 3% but never more than $10 a load, and the cap can be chan
   expect(requiredMicro(10_000)).toBe(5_000_000)
   for (const bad of ['0', '-1', 'abc', '', '5000']) { process.env.FEE_CARD_MAX_USD = bad; expect(requiredMicro(10_000)).toBe(10_000_000) }
   delete process.env.FEE_CARD_MAX_USD
+})
+
+test('a card paid from held money still pays the Nαn fee: it is taken first from the held balance, once, and given back if the card is refused', async () => {
+  const token = await activate()
+  const a = await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
+  expect(a.code).toBe(200)
+  const sent = calls.filter(c => c.url.endsWith('/transfers'))
+  expect(sent).toHaveLength(1)
+  const body = sent[0].body as Record<string, unknown>
+  expect(body.toUserId).toBe('me'); expect(body.fromUserId).toBe(-777); expect(body.autoConvert).toBe(true)
+  expect(Number(body.amountUsdc)).toBeCloseTo(0.09, 6)
+  // the fee went before the card
+  expect(calls.findIndex(c => c.url.endsWith('/transfers'))).toBeLessThan(calls.findIndex(c => c.url.endsWith('/global/cards/issue')))
+  // the same attempt again does not take the fee twice
+  await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
+  expect(calls.filter(c => c.url.endsWith('/transfers'))).toHaveLength(1)
+  // a card the partner refuses outright gives the fee back as credit
+  calls = []; issueStatus = 422
+  const refused = await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'i'.repeat(20), fundFrom: 'held' })
+  expect(refused.code).toBeGreaterThanOrEqual(400)
+  expect(Number(store.get('nanfee:credit:-777') ?? 0)).toBe(90_000)
+})
+
+test('held money that cannot cover the Nαn fee does not load the card at all', async () => {
+  const token = await activate()
+  transferStatus = 402
+  const r = await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'j'.repeat(20), fundFrom: 'held' })
+  expect(r.code).toBe(402)
+  expect(r.body?.code).toBe('fee_not_covered')
+  expect(issues()).toBe(0)
+  const t = await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'k'.repeat(20), fundFrom: 'held' })
+  expect(t.body?.code).toBe('fee_not_covered')
+  expect(calls.some(c => c.url.endsWith('/topup'))).toBe(false)
+  // asking for held money never skips the fee when nothing was paid and nothing is held
+  const plain = await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'l'.repeat(20) })
+  expect(plain.body?.code).toBe('fee_required')
 })
