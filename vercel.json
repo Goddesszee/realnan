@@ -108,6 +108,7 @@
     { "source": "/api/admin/fees/withdraw",                      "destination": "/api/community?route=admin/fees/withdraw" },
     { "source": "/api/admin/fees/backfill",                      "destination": "/api/community?route=admin/fees/backfill" },
     { "source": "/api/admin/users",                              "destination": "/api/community?route=admin/users" },
+    { "source": "/api/admin/business",                           "destination": "/api/community?route=admin/business" },
     { "source": "/api/admin/users/:id",                          "destination": "/api/community?route=admin/users/item&_id=:id" },
     { "source": "/api/admin/audit",                              "destination": "/api/community?route=admin/audit" },
     { "source": "/api/admin/backfill",                           "destination": "/api/community?route=admin/backfill" },

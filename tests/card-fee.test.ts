@@ -81,7 +81,7 @@ async function pay(token: string, amountUsd: number, tx: Chain, n: number, overr
   const claim = await call({ action: 'card-fee-claim', address: ME, token, quoteId: q.quoteId, txHash: hash(n), ...overrides })
   return { q, claim }
 }
-const issue = (token: string, attempt: string, amountUsd = 3) => call({ action: 'card-issue', address: ME, token, amountUsd, cardType: 'virtual', attemptId: attempt })
+const issue = (token: string, attempt: string, amountUsd = 3) => call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd, cardType: 'virtual', attemptId: attempt })
 
 test('calling the API directly without the fee is refused, and the card partner is never called', async () => {
   const token = await activate()
@@ -89,11 +89,11 @@ test('calling the API directly without the fee is refused, and the card partner 
   expect(a.code).toBe(402)
   expect(a.body?.code).toBe('fee_required')
   expect(issues()).toBe(0)
-  const t = await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'b'.repeat(20) })
+  const t = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 5, attemptId: 'b'.repeat(20) })
   expect(t.code).toBe(402)
   expect(calls.some(c => c.url.endsWith('/topup'))).toBe(false)
   // fields the browser might add to dodge the fee change nothing
-  const c = await call({ action: 'card-issue', address: ME, token, amountUsd: 3, attemptId: 'c'.repeat(20), feeUsd: 0, feePaid: true, skipFee: true })
+  const c = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, attemptId: 'c'.repeat(20), feeUsd: 0, feePaid: true, skipFee: true })
   expect(c.code).toBe(402)
   expect(issues()).toBe(0)
 })
@@ -214,7 +214,7 @@ test('an attempt id cannot be reused for a different amount or card to skip a fe
   await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 90_000 }, 11)
   expect((await issue(token, 'j'.repeat(20), 3)).code).toBe(200)
   expect((await issue(token, 'j'.repeat(20), 400)).code).toBe(402)
-  const t = await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 3, attemptId: 'j'.repeat(20) })
+  const t = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 3, attemptId: 'j'.repeat(20) })
   expect(t.code).toBe(402)
 })
 
@@ -246,7 +246,7 @@ test('the card provider\'s $2 minimum is enforced by the server for creating a c
   const low = await issue(token, 'm'.repeat(20), 1.99)
   expect(low.code).toBe(400)
   expect(issues()).toBe(0)
-  const lowTop = await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 1, attemptId: 'n'.repeat(20) })
+  const lowTop = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 1, attemptId: 'n'.repeat(20) })
   expect(lowTop.code).toBe(400)
   expect((await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 1.5 })).code).toBe(400)
   expect((await call({ action: 'card-quote', address: ME, token, amountUsd: 1, kind: 'issue' })).code).toBe(400)
@@ -284,11 +284,11 @@ test('registering a business wallet needs Circle to confirm it, so a made-up add
 test('a top-up and a withdrawal show up in the card history, once each, newest first', async () => {
   const token = await activate()
   await pay(token, 5, { from: ME, to: NAN_FEE_WALLET, micro: 500_000 }, 31)
-  const up = await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'u'.repeat(20) })
+  const up = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 5, attemptId: 'u'.repeat(20) })
   expect(up.code).toBeLessThan(400)
-  const again = await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'u'.repeat(20) })
+  const again = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 5, attemptId: 'u'.repeat(20) })
   expect(again.code).toBeLessThan(500)
-  await call({ action: 'card-unload', address: ME, token, cardId: 'card_mine', attemptId: 'w'.repeat(20), amountUsd: 4.5 })
+  await call({ action: 'card-unload', address: ME, token, pin: '4829', cardId: 'card_mine', attemptId: 'w'.repeat(20), amountUsd: 4.5 })
   const h = await call({ action: 'card-history', address: ME, token, cardId: 'card_mine' })
   const entries = (h.body as { entries: Array<{ type: string; amountUsd: number }> }).entries
   expect(entries.filter(e => e.type === 'topup')).toHaveLength(1)
@@ -309,7 +309,7 @@ test('the card fee is 3% but never more than $10 a load, and the cap can be chan
 
 test('a card paid from held money still pays the Nαn fee: it is taken first from the held balance, once, and given back if the card is refused', async () => {
   const token = await activate()
-  const a = await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
+  const a = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
   expect(a.code).toBe(200)
   const sent = calls.filter(c => c.url.endsWith('/transfers'))
   expect(sent).toHaveLength(1)
@@ -319,11 +319,11 @@ test('a card paid from held money still pays the Nαn fee: it is taken first fro
   // the fee went before the card
   expect(calls.findIndex(c => c.url.endsWith('/transfers'))).toBeLessThan(calls.findIndex(c => c.url.endsWith('/global/cards/issue')))
   // the same attempt again does not take the fee twice
-  await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
+  await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
   expect(calls.filter(c => c.url.endsWith('/transfers'))).toHaveLength(1)
   // a card the partner refuses outright gives the fee back as credit
   calls = []; issueStatus = 422
-  const refused = await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'i'.repeat(20), fundFrom: 'held' })
+  const refused = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'i'.repeat(20), fundFrom: 'held' })
   expect(refused.code).toBeGreaterThanOrEqual(400)
   expect(Number(store.get('nanfee:credit:-777') ?? 0)).toBe(90_000)
 })
@@ -331,14 +331,31 @@ test('a card paid from held money still pays the Nαn fee: it is taken first fro
 test('held money that cannot cover the Nαn fee does not load the card at all', async () => {
   const token = await activate()
   transferStatus = 402
-  const r = await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'j'.repeat(20), fundFrom: 'held' })
+  const r = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'j'.repeat(20), fundFrom: 'held' })
   expect(r.code).toBe(402)
   expect(r.body?.code).toBe('fee_not_covered')
   expect(issues()).toBe(0)
-  const t = await call({ action: 'card-topup', address: ME, token, cardId: 'card_mine', amountUsd: 5, attemptId: 'k'.repeat(20), fundFrom: 'held' })
+  const t = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 5, attemptId: 'k'.repeat(20), fundFrom: 'held' })
   expect(t.body?.code).toBe('fee_not_covered')
   expect(calls.some(c => c.url.endsWith('/topup'))).toBe(false)
   // asking for held money never skips the fee when nothing was paid and nothing is held
-  const plain = await call({ action: 'card-issue', address: ME, token, amountUsd: 3, cardType: 'virtual', attemptId: 'l'.repeat(20) })
+  const plain = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'l'.repeat(20) })
   expect(plain.body?.code).toBe('fee_required')
+})
+
+test('moving money on a card needs the wallet PIN: none or a wrong one is refused before any fee or card call', async () => {
+  const token = await activate()
+  const before = calls.length
+  for (const body of [
+    { action: 'card-issue', amountUsd: 3, cardType: 'virtual', attemptId: 'p'.repeat(20) },
+    { action: 'card-topup', cardId: 'card_mine', amountUsd: 5, attemptId: 'q'.repeat(20) },
+    { action: 'card-unload', cardId: 'card_mine', attemptId: 'r'.repeat(20), amountUsd: 1 },
+    { action: 'card-close', cardId: 'card_mine' },
+  ]) {
+    const none = await call({ address: ME, token, ...body })
+    expect(none.code).toBe(400); expect(none.body?.code).toBe('bad_pin')
+    const wrong = await call({ address: ME, token, pin: '1111', ...body })
+    expect(wrong.code).toBe(401); expect(wrong.body?.code).toBe('wrong_pin')
+  }
+  expect(calls.slice(before).some(c => /\/global\/cards\/(issue|card_mine)/.test(c.url) && c.method !== 'GET')).toBe(false)
 })

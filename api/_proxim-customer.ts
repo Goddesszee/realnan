@@ -156,6 +156,17 @@ async function allow(bucket: string, max: number, seconds: number): Promise<bool
   return n <= max
 }
 
+/**
+ * Ties one attempt id to what it was made for (a short fingerprint of the amount and where it goes). The first use records it; a later use
+ * of the same id for something else is refused, so a retried tap is safe and a changed payment can never ride on an earlier one.
+ */
+async function bindAttempt(key: string, fingerprint: string): Promise<boolean> {
+  const kv = getRedis(); if (!kv) return true
+  const k = `proxim:cust:att:${key}`
+  if (await kv.set(k, fingerprint, { nx: true, ex: 60 * 60 * 24 * 7 })) return true
+  return (await kv.get<string>(k)) === fingerprint
+}
+
 /** Give an attempt back when the failure was ours or the partner's (not the person's wrong input), so outages never lock anyone out. */
 async function refund(bucket: string, e: unknown): Promise<void> {
   const kv = getRedis() as unknown as { decr?: (k: string) => Promise<number> } | null
@@ -399,6 +410,30 @@ export async function linkOwnerWallet(kv: { set: (k: string, v: string) => Promi
 }
 export async function unlinkWallet(kv: { del: (k: string) => Promise<unknown> }, address: string): Promise<void> { await kv.del(ckey(address)) }
 /**
+ * Whether the person's business account has passed its company check (KYB) with Proxim. A business that has not can hold money and receive it,
+ * but cannot send it out, pay a bank, open accounts or make cards. "unknown" means the answer could not be read, and callers treat it as "not yet".
+ * Only an approved answer is kept (for an hour); anything else is asked again.
+ */
+export async function businessCheck(address: string): Promise<'approved' | 'not_approved' | 'unknown'> {
+  try {
+    const kv = getRedis(); if (!kv) return 'unknown'
+    const c = await load(address, 'business')
+    if (!c) return 'not_approved'
+    const ck = `bizkyb:${proximEnvironment()}:${address.toLowerCase()}`
+    if ((await kv.get<string>(ck)) === 'approved') return 'approved'
+    // The verified owner's own business account is already approved by Proxim.
+    if ((await ownerLedgerId(address)) !== null && (await ownerCompliance()).business) return 'approved'
+    const uid = (await upgradeId(kv, address, c)).userId
+    const st = String(normaliseKyc(await get(`/global/kyb/${uid}`)).status ?? '').toLowerCase()
+    if (/^(approved|verified|active)$/.test(st)) { await kv.set(ck, 'approved', { ex: 3600 }).catch(() => undefined); return 'approved' }
+    return 'not_approved'
+  } catch { return 'unknown' }
+}
+/** Actions a business may not run before its company check is approved: anything that sends money out, opens accounts or makes cards. */
+const PERSONAL_ONLY = new Set(['onramp-create', 'fiat-to-wallet', 'link-start', 'link-remove', 'global-kyc-submit', 'global-kyc-doc', 'global-kyc-patch'])
+const NEEDS_KYB = new Set(['net-withdraw', 'naira-payout', 'naira-withdraw', 'payout-send', 'card-issue', 'card-topup', 'global-account-open', 'bridge'])
+
+/**
  * Whether this wallet's owner has passed the identity check (BVN or NIN) for naira payouts. NAN asks this itself before it starts a
  * payout, instead of leaving the check to the payout partner. A business account is checked as a company by the partner, so it only
  * has to exist here. "unknown" means the answer could not be read, and the caller must treat that as "not yet".
@@ -408,7 +443,7 @@ export async function nairaIdentity(address: string, kind: Kind = 'personal'): P
     const kv = getRedis(); if (!kv) return 'unknown'
     const c = await load(address, kind)
     if (!c) return 'not_verified'
-    if (kind === 'business') return 'verified'
+    if (kind === 'business') { const s = await businessCheck(address); return s === 'approved' ? 'verified' : s === 'unknown' ? 'unknown' : 'not_verified' }
     if (c.owner) { const comp = await ownerCompliance(); return comp.naira || comp.business ? 'verified' : 'not_verified' }
     const uid = (await upgradeId(kv, address, c)).userId
     const st = await get<Record<string, unknown>>(`/naira/kyc/status/${uid}`)
@@ -437,10 +472,10 @@ async function readOnlyAccount(uid: number | string): Promise<boolean> {
 /** True when the card partner plainly refused a request (so nothing happened). A timeout or a server error is not: that may have gone through. */
 const refused = (e: unknown) => e instanceof ProximError && [400, 401, 402, 403, 404, 422].includes(e.status)
 /** After a card load failed: give the NAN fee back only if the partner refused it outright, then pass the error on. */
-async function refundOnRefusal(kv: FeeKv, address: string, attempt: string, e: unknown, how: 'credit' | 'held' = 'credit', gid: number | string = ''): Promise<never> {
+async function refundOnRefusal(kv: FeeKv, address: string, attempt: string, e: unknown, how: 'credit' | 'held' = 'credit', gid: number | string = '', scope?: string): Promise<never> {
   if (refused(e)) {
     if (how === 'held') await creditFeeBack(kv as unknown as FeeFirstKv, gid, attempt.replace(/[^A-Za-z0-9]/g, '_')).catch(() => undefined)
-    else await refundFee(kv, address, attempt).catch(() => undefined)
+    else await refundFee(kv, address, attempt, scope).catch(() => undefined)
   }
   throw e
 }
@@ -453,8 +488,8 @@ async function refundOnRefusal(kv: FeeKv, address: string, attempt: string, e: u
  *    the load does not run.
  * Either way no fee, no card load.
  */
-async function takeCardFee(kv: FeeKv, a: { address: string; gid: number | string; feeAttempt: string; amount: number; held: boolean; pin?: string }): Promise<{ ok: true; how: 'credit' | 'held' } | { ok: false; status: number; code: string; message: string }> {
-  const fee = await spendFee(kv, a.address, a.feeAttempt, a.amount)
+async function takeCardFee(kv: FeeKv, a: { address: string; gid: number | string; feeAttempt: string; amount: number; held: boolean; pin?: string; scope?: string }): Promise<{ ok: true; how: 'credit' | 'held' } | { ok: false; status: number; code: string; message: string }> {
+  const fee = await spendFee(kv, a.address, a.feeAttempt, a.amount, a.scope)
   if (fee.ok) return { ok: true, how: 'credit' }
   if (!a.held) return { ok: false, status: 402, code: 'fee_required', message: `The NAN card fee of $${(fee.requiredMicro / 1e6).toFixed(2)} has not been paid yet.` }
   try {
@@ -578,9 +613,17 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     if (!(await load(address))) return fail(res, 401, 'not_set_up', 'Set up your wallet to continue.')
     return fail(res, 401, 'not_signed_in', 'Please set up or unlock this on the device you first used.')
   }
+  // The device token alone is not enough: the person must also be signed in and own this wallet. A token copied off a phone, without the
+  // signed-in session, opens nothing (and the business account, which shares the personal token, is covered the same way).
+  {
+    const who = await getCaller(kv as never, req as never).catch(() => null)
+    if (!who || !owns(who, address)) return fail(res, 401, 'not_signed_in', 'Please sign in again.')
+  }
   const uid = (await upgradeId(kv, address, c)).userId
   // The business owner's wallet sends, pays out and issues cards from the owner's own approved Proxim account (no second verification).
   const gid = (await loadLinkedFor(address, kind))?.ownerUserId ?? uid
+  /** The card fee credit of a business is kept apart from the person's. */
+  const feeScope = kind === 'business' ? 'business' : undefined
   // Cards on the business owner's own Proxim account need that account's 4-digit PIN. A customer wallet made through POST /wallets is authorised by
   // NAN's own key on the server, so card calls for it carry no PIN at all.
   const ownerPin = c.owner === true || String(gid) !== String(uid)
@@ -636,20 +679,28 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     const nothing = async () => undefined
     if (ownerPin) return { ok: true, send: pin, done: nothing }
     if (c.pinHash) {
-      if ((Number(await kv.get(pinKey).catch(() => 0)) || 0) >= 5) { pinLocked = true; return { ok: false } }
-      if (checkPin(pin, c.pinHash)) { await kv.del(pinKey).catch(() => undefined); return { ok: true, send: '', done: nothing } }
+      // Every try is counted BEFORE the PIN is checked, so many guesses sent at the same moment cannot all slip under the limit.
       const n = Number(await kv.incr(pinKey).catch(() => 0)); if (n === 1) await kv.expire(pinKey, 1800).catch(() => undefined)
+      if (n > 5) { pinLocked = true; return { ok: false } }
+      if (checkPin(pin, c.pinHash)) { await kv.del(pinKey).catch(() => undefined); return { ok: true, send: '', done: nothing } }
       return { ok: false }
     }
     return { ok: true, send: '', done: async () => { c.pinHash = hashPin(pin); await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined) } }
   }
   // BVN / NIN checks and the naira account are for a person. A company gets its NGN account through its business check instead.
   if (kind === 'business' && /^naira-(kyc|account)/.test(action)) return fail(res, 400, 'personal_only', 'A business account opens its naira account after the business check.')
+  // These belong to the person's own wallet and identity: the money lands in the personal wallet, or they edit the personal check and links.
+  if (kind === 'business' && PERSONAL_ONLY.has(action)) return fail(res, 400, 'personal_only', 'This is only for your personal account.')
   // A wallet that was only linked by email (`linkedIdentity`, scope accounts_read) shows balances but can never be debited: stop before asking Proxim.
   if (OUTBOUND.has(action)) {
     // Money is about to move: forget the saved balance now, and again once the answer is sent (a read in between could have saved the old one).
     await dropBalanceCache(address)
     ;(res as unknown as { once?: (e: string, f: () => void) => void }).once?.('finish', () => { void dropBalanceCache(address) })
+  }
+  if (kind === 'business' && NEEDS_KYB.has(action)) {
+    const check = await businessCheck(address)
+    if (check === 'unknown') return fail(res, 503, 'check_unavailable', 'We could not check your business status just now. Please try again in a moment.')
+    if (check !== 'approved') return fail(res, 403, 'kyb_required', 'Finish your business check first. Then you can send money from the business account.')
   }
   if (OUTBOUND.has(action) && (await readOnlyAccount(uid))) return fail(res, 403, 'linked_read_only', 'This account is linked for viewing only, so nothing can be sent from it.')
 
@@ -1191,6 +1242,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(await allow(`mv:${uid}`, 20, 3600))) return fail(res, 429, 'rate_limited', 'Too many transfers. Please try again later.')
         const gate = await pinGate(pin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
+        // One attempt id is for one amount: the same id with another amount is refused, never answered with the first transfer's result.
+        if (!(await bindAttempt(`move:${uid}:${attempt}`, requestFingerprint('move', kind, rawAmt)))) return fail(res, 409, 'attempt_reused', 'This transfer changed. Please start it again.')
         // Between two of the person's own accounts no address is needed: Proxim moves it internally by `toUserId`. With autoConvert, held fiat covers
         // what the on-chain balance cannot (Proxim may answer 202 bridge_settling while it converts; the app tries again shortly).
         // One attempt id is one Idempotency-Key, so a retried tap can never move the money twice.
@@ -1347,6 +1400,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const gate = await pinGate(pin)
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         const amountUsdc = Number(rawAmt)
+        if (!(await bindAttempt(`nw:${uid}:${attempt}`, requestFingerprint('withdraw', kind, chain.toLowerCase(), to.toLowerCase(), rawAmt)))) return fail(res, 409, 'attempt_reused', 'This payment changed. Please start it again.')
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
         if (/^arc$/i.test(chain)) {
           // Held fiat covers what the on-chain balance cannot, so moving the whole bank-side balance to a wallet works.
@@ -1536,30 +1590,40 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(await allow(`cfq:${gid}`, 30, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
         const forTopup = str(b.kind, 8) === 'topup'
         const goodAttempt = /^[A-Za-z0-9]{16,64}$/.test(str(b.attemptId, 64))
-        const q = await quoteFee(kv as unknown as FeeKv, address, amount, goodAttempt ? feeAttemptId(forTopup ? 'topup' : 'issue', forTopup ? str(b.cardId, 128) : 'new', amount, str(b.attemptId, 64)) : undefined)
+        const q = await quoteFee(kv as unknown as FeeKv, address, amount, goodAttempt ? feeAttemptId(forTopup ? 'topup' : 'issue', forTopup ? str(b.cardId, 128) : 'new', amount, str(b.attemptId, 64)) : undefined, feeScope)
         return res.status(200).json({ success: true, ...q, payUsd: q.payMicro / 1e6, requiredUsd: q.requiredMicro / 1e6, creditUsd: q.creditMicro / 1e6 })
       }
       case 'card-fee-claim': {
         if (!(await allow(`cfc:${gid}`, 60, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
         const biz = await kv.get<string>(`bizwallet:${address.toLowerCase()}`).catch(() => null)
-        const r = await claimFee(kv as unknown as FeeKv, address, str(b.quoteId, 64), str(b.txHash, 80), undefined, biz ? [biz] : [])
+        const r = await claimFee(kv as unknown as FeeKv, address, str(b.quoteId, 64), str(b.txHash, 80), undefined, biz ? [biz] : [], feeScope)
         if (!r.ok) return fail(res, r.status, r.code, r.message)
         return res.status(200).json({ success: true, creditUsd: r.creditMicro / 1e6, addedUsd: r.addedMicro / 1e6 })
       }
       case 'register-biz-wallet': {
-        // Remembers which wallet is this person's business wallet, proven with their own Circle session, so it can pay the card fee.
+        // Remembers which wallet is this person's business wallet, proven with their own Circle session, so it can pay the card fee and receive sweeps.
+        // The device token alone is not enough: the signed-in session must own this wallet address, and a wallet already saved is never replaced
+        // without the business PIN, so a stolen device token cannot point the business money somewhere else.
         if (!(await allow(`rbw:${gid}`, 20, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
+        const caller = await getCaller(kv as never, req as never).catch(() => null)
+        if (!caller || !owns(caller, address)) return fail(res, 403, 'not_your_wallet', 'Please sign in again to set up your business wallet.')
         const ut = str(b.userToken, 4000)
         let found: { walletId: string; address: string } | null = null
         if (ut) found = await businessWalletForToken(ut).catch(() => null)
         else {
           // No token from the page: the business wallet of a passkey or browser-wallet sign-in is confirmed from the session the server itself saved for it.
-          const sess = await getAuthSession(kv as never, req as never).catch(() => null)
-          const saved = sess ? await loadBizCircleCreds(kv as never, sess.uid).catch(() => null) : null
+          const saved = await loadBizCircleCreds(kv as never, caller.uid).catch(() => null)
           if (saved) found = { walletId: saved.walletId, address: saved.address }
         }
         if (!found) return fail(res, 404, 'no_business_wallet', 'We could not find your business wallet.')
-        await kv.set(`bizwallet:${address.toLowerCase()}`, found.address.toLowerCase())
+        const bizKey = `bizwallet:${address.toLowerCase()}`
+        const existing = await kv.get<string>(bizKey)
+        if (existing && existing.toLowerCase() !== found.address.toLowerCase()) {
+          const biz = await load(address, 'business')
+          const pin = str(b.pin, 12)
+          if (!biz || !PIN.test(pin) || !checkPin(pin, biz.pinHash)) return fail(res, 403, 'business_wallet_set', 'Your business wallet is already set. Changing it needs your business PIN.')
+        }
+        await kv.set(bizKey, found.address.toLowerCase())
         return res.status(200).json({ success: true, address: found.address })
       }
       case 'card-quote': {
@@ -1569,18 +1633,23 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(await post('/global/cards/quote', { userId: gid, action: act, cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount }))
       }
       case 'card-issue': {
-        const pin = ownerPin ? str(b.pin, 12) : '', amount = Number(b.amountUsd), attempt = str(b.attemptId, 64)
-        if (ownerPin && !PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your business account PIN.')
+        const amount = Number(b.amountUsd), attempt = str(b.attemptId, 64)
+        // Moving money on a card needs the PIN, whatever kind of wallet it is: the owner's account sends its own PIN on to Proxim, a customer wallet is checked against NAN's record.
+        const rawPin = str(b.pin, 12)
+        if (!PIN.test(rawPin)) return fail(res, 400, 'bad_pin', ownerPin ? 'Enter your business account PIN.' : 'Enter your PIN.')
+        const gate = await pinGate(rawPin)
+        if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
+        const pin = gate.send
         if (!(amount >= CARD_MIN_USD) || amount > 10_000) return fail(res, 400, 'bad_request', `The smallest amount is $${CARD_MIN_USD}.`)
         if (!(await allow(`ci:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         const cardName = str(b.cardName, 40).replace(/[^\w .'-]/g, '')
         // The 3% NAN fee comes first: no fee paid, no card.
         const feeAttempt = feeAttemptId('issue', 'new', amount, attempt)
         const fromHeld = str(b.fundFrom, 8) === 'held'
-        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, feeAttempt, amount, held: fromHeld, pin })
+        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, feeAttempt, amount, held: fromHeld, pin, scope: feeScope })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
         // One key per attempt (sent by the screen): a retry after a timeout replays the first request instead of making a second card.
-        const made = await post<Record<string, unknown>>('/global/cards/issue', { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid))
+        const made = await post<Record<string, unknown>>('/global/cards/issue', { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid, feeScope))
         // Keep the new card's id, so it still shows if Proxim's list leaves it out.
         const madeId = findCardId(made)
         if (!madeId) console.warn(`[proxim-customer] card issued but no card id in the reply; fields: ${isObj(made) ? Object.keys(made).join(',').slice(0, 160) : typeof made}`)
@@ -1588,6 +1657,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         c.lastIssue = isObj(made) ? Object.keys(made).join(',').slice(0, 80) : ''
         if (madeId && ID.test(madeId)) c.cardIds = [...(c.cardIds ?? []).filter(x => x !== madeId), madeId].slice(-20)
         await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined)
+        await gate.done()
         return res.status(200).json({ ...(isObj(made) ? made : {}), ...(madeId ? { cardId: madeId } : {}) })
       }
     }
@@ -1605,14 +1675,20 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     }
     switch (action) {
       case 'card-topup': {
-        const pin = ownerPin ? str(b.pin, 12) : '', amount = Number(b.amountUsd), attempt = str(b.attemptId, 64)
-        if (ownerPin && !PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your business account PIN.')
+        const amount = Number(b.amountUsd), attempt = str(b.attemptId, 64)
+        // Moving money on a card needs the PIN, whatever kind of wallet it is: the owner's account sends its own PIN on to Proxim, a customer wallet is checked against NAN's record.
+        const rawPin = str(b.pin, 12)
+        if (!PIN.test(rawPin)) return fail(res, 400, 'bad_pin', ownerPin ? 'Enter your business account PIN.' : 'Enter your PIN.')
+        const gate = await pinGate(rawPin)
+        if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
+        const pin = gate.send
         if (!(amount >= CARD_MIN_USD) || amount > 10_000) return fail(res, 400, 'bad_request', `The smallest amount is $${CARD_MIN_USD}.`)
         const feeAttempt = feeAttemptId('topup', cardId, amount, attempt)
-        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, feeAttempt, amount, held: str(b.fundFrom, 8) === 'held', pin })
+        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, feeAttempt, amount, held: str(b.fundFrom, 8) === 'held', pin, scope: feeScope })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
-        const topped = await post(`/global/cards/${cardId}/topup`, { userId: cuid, ...(pin ? { pin } : {}), amountUsd: amount }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `topup_nan_${gid}_${attempt}` : `topup_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid))
+        const topped = await post(`/global/cards/${cardId}/topup`, { userId: cuid, ...(pin ? { pin } : {}), amountUsd: amount }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `topup_nan_${gid}_${attempt}` : `topup_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid, feeScope))
         await logCardEntry(kv as unknown as LogKv, gid, cardId, `topup_${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : crypto.randomUUID()}`, 'topup', amount)
+        await gate.done()
         return res.status(200).json(topped)
       }
       case 'card-details': {
@@ -1629,13 +1705,19 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       }
       case 'card-unload': {
         // Moves the unused dollars back to the person's balance without closing the card.
-        const pin = ownerPin ? str(b.pin, 12) : '', attempt = str(b.attemptId, 64), reason = str(b.reason, 80).replace(/[^\w .,'#-]/g, '')
-        if (pin && !PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+        const attempt = str(b.attemptId, 64), reason = str(b.reason, 80).replace(/[^\w .,'#-]/g, '')
+        // Moving money on a card needs the PIN, whatever kind of wallet it is: the owner's account sends its own PIN on to Proxim, a customer wallet is checked against NAN's record.
+        const rawPin = str(b.pin, 12)
+        if (!PIN.test(rawPin)) return fail(res, 400, 'bad_pin', ownerPin ? 'Enter your business account PIN.' : 'Enter your PIN.')
+        const gate = await pinGate(rawPin)
+        if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
+        const pin = gate.send
         const unloaded = await post<unknown>(`/global/cards/${cardId}/unload`, { userId: cuid, ...(pin ? { pin } : {}), ...(reason ? { reason } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `unload_nan_${gid}_${attempt}` : `unload_nan_${gid}_${crypto.randomUUID()}`)
         // The amount comes from Proxim's reply when it gives one; the screen's own figure is only a label for the history.
         const got = isObj(unloaded) ? Number(unloaded.amountUsd ?? unloaded.amount ?? unloaded.unloadedUsd) : NaN
         const hint = Number(b.amountUsd)
         await logCardEntry(kv as unknown as LogKv, gid, cardId, `unload_${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : crypto.randomUUID()}`, 'withdraw', Number.isFinite(got) && got > 0 ? got : Number.isFinite(hint) && hint > 0 && hint < 1_000_000 ? hint : 0)
+        await gate.done()
         return res.status(200).json(unloaded)
       }
       case 'card-history': {
@@ -1648,8 +1730,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'card-unfreeze': return res.status(200).json(await post(`/global/cards/${cardId}/unfreeze`, { userId: cuid }))
       case 'card-transactions': return res.status(200).json(await get(`/global/cards/${cardId}/transactions?userId=${cuid}&limit=20`))
       case 'card-close': {
+        // Moving money on a card needs the PIN, whatever kind of wallet it is: the owner's account sends its own PIN on to Proxim, a customer wallet is checked against NAN's record.
+        const rawPin = str(b.pin, 12)
+        if (!PIN.test(rawPin)) return fail(res, 400, 'bad_pin', ownerPin ? 'Enter your business account PIN.' : 'Enter your PIN.')
+        const gate = await pinGate(rawPin)
+        if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         const closed = (await proximRequest(`/global/cards/${cardId}?userId=${cuid}`, { method: 'DELETE' })).data
         if (c.cardIds?.includes(cardId)) { c.cardIds = c.cardIds.filter(x => x !== cardId); await kv.set(ckey(address, kind), JSON.stringify(c)).catch(() => undefined) }
+        await gate.done()
         return res.status(200).json(closed)
       }
     }

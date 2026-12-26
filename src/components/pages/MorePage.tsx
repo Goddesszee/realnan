@@ -4,6 +4,7 @@ import { PageShell } from '../ui/PageShell'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useAppStore } from '../../store/appStore'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
 
 interface Item { view: string; label: string; sub?: string; Icon: ElementType }
 
@@ -26,6 +27,11 @@ export function MorePage() {
   const C = useNanTheme()
   const goBack = useGoBack('more')
   const setActiveView = useAppStore(s => s.setActiveView)
+  // Sell safely and Gateway use the personal wallet, so they are not offered while the business is open.
+  const { business } = useBusinessMode()
+  const personalOnly = new Set(['safe-sale', 'gateway'])
+  const tools = business ? TOOLS.filter(t => !personalOnly.has(t.view)) : TOOLS
+  const list = business ? LIST.filter(t => !personalOnly.has(t.view)) : LIST
   const panel = { background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, boxSizing: 'border-box' as const }
   const open = (view: string) => setActiveView(view)
 
@@ -43,7 +49,7 @@ export function MorePage() {
   return (
     <PageShell title="Business" subtitle="Tools for selling and getting paid" onBack={goBack} noBack>
       <div role="group" aria-label="Business tools" style={{ ...panel, display: 'flex', gap: 6, padding: '12px 8px', marginBottom: 10 }}>
-        {TOOLS.map(({ view, label, Icon }) => (
+        {tools.map(({ view, label, Icon }) => (
           <button key={view} onClick={() => open(view)} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'none', fontFamily: 'var(--nan-font)', color: C.text }}>
             <span style={{ width: 44, height: 44, borderRadius: 22, border: `1px solid ${C.bdr}`, boxSizing: 'border-box', background: C.surf2, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.8} /></span>
             <span style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.2, textAlign: 'center', color: C.t2 }}>{label}</span>
@@ -52,7 +58,7 @@ export function MorePage() {
       </div>
 
       <div style={{ ...panel, overflow: 'hidden', marginBottom: 12 }}>
-        {LIST.map((it, i) => row(it, i === LIST.length - 1))}
+        {list.map((it, i) => row(it, i === list.length - 1))}
       </div>
 
     </PageShell>

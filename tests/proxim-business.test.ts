@@ -25,10 +25,12 @@ const realFetch = globalThis.fetch
 const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
 const PERSONAL_ARC = '0x2222222222222222222222222222222222222222'
 const BUSINESS_ARC = '0x3333333333333333333333333333333333333333'
+/** What Proxim says about the company check of the business customer. */
+let kybStatus = 'under_review'
 let calls: Array<{ method: string; url: string; headers: Record<string, string>; body?: Record<string, unknown> }> = []
 
 beforeEach(() => {
-  store.clear(); calls = []
+  store.clear(); calls = []; kybStatus = 'under_review'
   process.env.PROXIM_API_KEY = 'prx_live_abc123'
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     calls.push({ method: init?.method ?? 'GET', url, headers: (init?.headers ?? {}) as Record<string, string>, body: init?.body ? JSON.parse(String(init.body)) : undefined })
@@ -37,7 +39,7 @@ beforeEach(() => {
       const biz = String(JSON.parse(String(init?.body)).externalId).startsWith('nanb_')
       return json({ success: true, userId: biz ? -888 : -777, addresses: { arc: biz ? BUSINESS_ARC : PERSONAL_ARC } }, 201)
     }
-    if (url.endsWith('/global/kyb/-888')) return json({ success: true, status: 'under_review', onboardingProgress: { missingDocuments: ['certificate_of_incorporation'] } })
+    if (url.endsWith('/global/kyb/-888')) return json({ success: true, status: kybStatus, onboardingProgress: { missingDocuments: ['certificate_of_incorporation'] } })
     if (url.endsWith('/global/cards/-777')) return json({ success: true, cards: [{ cardId: 'personal_card' }] })
     if (url.endsWith('/global/cards/-888')) return json({ success: true, cards: [{ cardId: 'business_card' }] })
     return json({ success: true })
@@ -98,7 +100,9 @@ test('a business is checked as a company, and has no BVN or naira flow', async (
   expect(calls.some(c => c.url.endsWith('/global/kyb/-888'))).toBe(true)
   expect(String((st.body?.kyc as Record<string, unknown>).status)).toBe('under_review')
   for (const action of ['naira-kyc-start', 'naira-account']) expect((await call({ action, address: ME, token, accountKind: 'business', idType: 'BVN', idNumber: '12345678901' })).code).toBe(400)
-  // NGN is allowed for a business (through the global route), and not for a person.
+  // Nothing is opened before the company check is approved. NGN is then allowed for a business (through the global route), and not for a person.
+  expect((await call({ action: 'global-account-open', address: ME, token, accountKind: 'business', currency: 'NGN' })).body?.code).toBe('kyb_required')
+  kybStatus = 'approved'
   expect((await call({ action: 'global-account-open', address: ME, token, accountKind: 'business', currency: 'NGN' })).code).toBe(200)
   expect(calls.at(-1)?.body).toMatchObject({ userId: -888, currency: 'NGN' })
   expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).code).toBe(400)
@@ -157,6 +161,7 @@ test('the company name is kept after the business check and shown by the workspa
 })
 
 test('a business send on Arc leaves the business wallet with the business PIN, one key per attempt, and never the personal wallet', async () => {
+  kybStatus = 'approved'
   const token = await setup(); await openBusiness(token)
   const dest = '0x4444444444444444444444444444444444444444'
   const send = (extra: Record<string, unknown> = {}) => call({ action: 'net-withdraw', address: ME, token, accountKind: 'business', chain: 'Arc', destinationAddress: dest, amountUsdc: 12.5, pin: '1357', attemptId: 'a'.repeat(20), ...extra })
@@ -169,6 +174,7 @@ test('a business send on Arc leaves the business wallet with the business PIN, o
 })
 
 test('a business can pay a whole payroll: more than ten sends in an hour, each with its own key, every one needing the PIN', async () => {
+  kybStatus = 'approved'
   const token = await setup(); await openBusiness(token)
   const dest = '0x4444444444444444444444444444444444444444'
   const send = (i: number, pin = '1357') => call({ action: 'net-withdraw', address: ME, token, accountKind: 'business', chain: 'Arc', destinationAddress: dest, amountUsdc: 1, pin, attemptId: `p${String(i).padStart(19, '0')}` })
@@ -208,4 +214,41 @@ test('a verified owner opens the business workspace with no company check, and i
   calls = []
   expect((await call({ action: 'global-account-open', address: ME, token, accountKind: 'business', currency: 'GBP' })).code).toBe(200)
   expect(calls.find(c => c.url.endsWith('/global/accounts') && c.method === 'POST')?.body).toEqual({ userId: -2430174323, currency: 'GBP', accountType: 'business' })
+})
+
+test('a business that has not passed its company check cannot send money out, pay a bank, or make cards, and nothing reaches Proxim', async () => {
+  const token = await setup(); await openBusiness(token)
+  const dest = '0x4444444444444444444444444444444444444444'
+  const before = calls.length
+  for (const body of [
+    { action: 'net-withdraw', chain: 'Arc', destinationAddress: dest, amountUsdc: 12.5, pin: '1357', attemptId: 'a'.repeat(20) },
+    { action: 'naira-payout', institution: '058', accountIdentifier: '0123456789', amountNgn: 15000, pin: '1357', attemptId: 'b'.repeat(20) },
+    { action: 'card-issue', amountUsd: 5, pin: '1357', attemptId: 'c'.repeat(20) },
+  ]) {
+    const r = await call({ address: ME, token, accountKind: 'business', ...body })
+    expect(r.code).toBe(403); expect(r.body?.code).toBe('kyb_required')
+  }
+  expect(calls.slice(before).some(c => /\/(transfers|offramp|global\/cards\/issue|payouts)/.test(c.url))).toBe(false)
+  // The personal account is not held back by the company check.
+  expect((await call({ action: 'net-withdraw', address: ME, token, chain: 'Arc', destinationAddress: dest, amountUsdc: 12.5, pin: '4829', attemptId: 'd'.repeat(20) })).code).toBe(200)
+})
+
+test('the business account refuses the steps that belong to the person: card-to-wallet, converting into the personal wallet, and the personal identity check', async () => {
+  const token = await setup(); await openBusiness(token)
+  for (const action of ['onramp-create', 'fiat-to-wallet', 'link-remove', 'global-kyc-submit', 'global-kyc-doc', 'global-kyc-patch']) {
+    const r = await call({ action, address: ME, token, accountKind: 'business' })
+    expect(r.code).toBe(400); expect(r.body?.code).toBe('personal_only')
+  }
+})
+
+test('an attempt id belongs to one amount: the same id with another amount is refused, and the same request again is fine', async () => {
+  kybStatus = 'approved'
+  const token = await setup(); await openBusiness(token)
+  const move = (amountUsdc: number) => call({ action: 'move', address: ME, token, accountKind: 'business', amountUsdc, pin: '1357', attemptId: 'm'.repeat(20) })
+  expect((await move(5)).code).toBe(200)
+  expect((await move(5)).code).toBe(200)
+  const changed = await move(50)
+  expect(changed.code).toBe(409); expect(changed.body?.code).toBe('attempt_reused')
+  const moves = calls.filter(c => c.url.endsWith('/transfers') && c.body?.toUserId)
+  expect(moves.every(m => m.body?.amountUsdc === 5)).toBe(true)
 })

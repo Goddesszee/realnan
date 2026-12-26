@@ -1096,6 +1096,38 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ success: true, total: list.length, counts: countUsers(list), users: list.slice(0, 2000) })
   }
 
+  // route=admin/business: every business account and where its company check and wallet stand. Read from NAN's own records (no Proxim call per row).
+  if (route === 'admin/business' && req.method === 'GET') {
+    const found: Array<{ key: string; env: string; address: string }> = []
+    let cursor: string | number = 0
+    for (let i = 0; i < 50; i++) {
+      const [next, keys] = await kv.scan(cursor, { match: 'proxim:cust:*:business', count: 300 })
+      for (const k of keys) {
+        const m = /^proxim:cust:([a-z]+):(0x[0-9a-f]{40}):business$/.exec(k)
+        if (m && m[1] !== 'pinfail' && m[1] !== 'rl') found.push({ key: k, env: m[1], address: m[2] })
+      }
+      cursor = next
+      if (String(cursor) === '0' || found.length >= 1000) break
+    }
+    const rows = found.length ? await kv.mget<unknown[]>(...found.map(f => f.key)) : []
+    const checks = found.length ? await kv.mget<(string | null)[]>(...found.map(f => `bizkyb:${f.env}:${f.address}`)) : []
+    const wallets = found.length ? await kv.mget<(string | null)[]>(...found.map(f => `bizwallet:${f.address}`)) : []
+    const accounts = found.map((f, i) => {
+      const raw = rows[i]
+      let rec: { businessName?: string; createdAt?: number } = {}
+      try { rec = (typeof raw === 'string' ? JSON.parse(raw) : raw) as typeof rec ?? {} } catch { rec = {} }
+      return {
+        address: f.address, environment: f.env, businessName: rec.businessName ?? '',
+        openedAt: rec.createdAt ? new Date(rec.createdAt).toISOString() : '',
+        // Only an approved company check is remembered, so anything else reads "not confirmed" until the person next uses the account.
+        companyCheck: checks[i] === 'approved' ? 'approved' : 'not_confirmed',
+        businessWallet: typeof wallets[i] === 'string' ? wallets[i] : '',
+      }
+    }).sort((a, b) => b.openedAt.localeCompare(a.openedAt))
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(200).json({ success: true, total: accounts.length, approved: accounts.filter(a => a.companyCheck === 'approved').length, accounts })
+  }
+
   // route=admin/users/item&_id=<user key>
   if (route === 'admin/users/item' && req.method === 'GET') {
     const key = id.toLowerCase()

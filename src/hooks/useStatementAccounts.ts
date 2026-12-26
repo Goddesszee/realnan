@@ -1,16 +1,19 @@
 /**
  * useStatementAccounts - the money accounts the open workspace can print a statement for, and each bank account's records.
- * Personal has the wallet plus its bank accounts; business has only its own bank accounts. One account is never mixed into the other.
+ * Personal has the wallet plus its bank accounts; business has its own wallet (when it has one) plus its own bank accounts. One account is never mixed into the other.
  * Bank records carry their own currency (`fiat`) and a dollar value (`amount`) for the "all accounts" view.
  */
 import { useMemo } from 'react'
 import type { ActivityItem } from '../store/appStore'
 import { useFxRate } from '../lib/display-currency'
 import { useBusinessMode } from './useBusinessMode'
+import { useBusinessWalletActivity } from './useBusinessWalletActivity'
 import { useProximAccounts } from './useProximAccounts'
 
 export function useStatementAccounts() {
-  const { proxAddr, business } = useBusinessMode()
+  const { proxAddr, business, wallet: bizWallet, bw } = useBusinessMode()
+  // The business's own USDC and EURC wallet: its payments and balances are part of the business statement.
+  const walletItems = useBusinessWalletActivity(business ? (bizWallet?.address ?? '') : '')
   // Follows the open workspace, so it reads the business account's bank accounts in business and the person's own in personal.
   const prox = useProximAccounts(proxAddr)
   const ngn = useFxRate('NGN'), eur = useFxRate('EUR'), gbp = useFxRate('GBP'), cad = useFxRate('CAD'), aed = useFxRate('AED')
@@ -39,5 +42,9 @@ export function useStatementAccounts() {
   /** What a bank account holds right now, in its own currency. Undefined while Proxim has not reported it. */
   const balanceOf = (code: string): number | undefined => prox.held[code] ?? (code === 'USD' && prox.balanceUsd !== null ? prox.balanceUsd : undefined)
 
-  return { proxAddr, business, bankItems, codes, balanceOf }
+  return {
+    proxAddr, business, bankItems, codes, balanceOf,
+    /** The business wallet, its on-chain payments and what it holds now. Empty for the personal workspace or a business with no wallet. */
+    bizWallet: bizWallet?.address ?? '', walletItems, walletBalances: { USDC: bw.usdc, EURC: bw.eurc },
+  }
 }

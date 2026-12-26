@@ -27,6 +27,7 @@ import { getUsdc } from '../onchain-facts'
 import { buildReceiptHtml } from './receipt'
 import { nairaRampVisible } from './naira-ramp'
 import { syncRtCreate } from '../hooks/useBackendSync'
+import { workspaceNow } from './workspace-now'
 import { readRegistry, NAME_REGISTRY } from '../hooks/useNanName'
 import { disconnect as wagmiDisconnect } from 'wagmi/actions'
 import { config as wagmiConfig } from '../config'
@@ -1078,7 +1079,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       if (frequency === 'daily')   nextRunAt = new Date(now.getTime() + 86400000).toISOString()
       if (frequency === 'weekly')  nextRunAt = new Date(now.getTime() + 7 * 86400000).toISOString()
       if (frequency === 'monthly') nextRunAt = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate()).toISOString()
-      const rid = store.addRecurringTask({ name, recipient, amount, active: true, frequency, nextRunAt })
+      const rid = store.addRecurringTask({ name, recipient, amount, active: true, frequency, nextRunAt, ...(workspaceNow() === 'business' ? { workspace: 'business' as const } : {}) })
       const created = useAppStore.getState().recurringTasks.find(t => t.id === rid)
       const owner = ctx.connectedAddress ?? store.auth?.walletAddress ?? store.auth?.circleWalletAddress ?? ''
       if (created && owner) void syncRtCreate(owner, created)
@@ -1094,7 +1095,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       if (frequency === 'daily')   nextRunAt = new Date(now.getTime() + 86400000).toISOString()
       if (frequency === 'weekly')  nextRunAt = new Date(now.getTime() + 7 * 86400000).toISOString()
       if (frequency === 'monthly') nextRunAt = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate()).toISOString()
-      const rid = store.addRecurringTask({ name: `agent:${name}`, recipient, amount, active: true, frequency, nextRunAt })
+      const rid = store.addRecurringTask({ name: `agent:${name}`, recipient, amount, active: true, frequency, nextRunAt, ...(workspaceNow() === 'business' ? { workspace: 'business' as const } : {}) })
       const created = useAppStore.getState().recurringTasks.find(t => t.id === rid)
       const owner = ctx.connectedAddress ?? store.auth?.walletAddress ?? store.auth?.circleWalletAddress ?? ''
       if (created && owner) void syncRtCreate(owner, created)

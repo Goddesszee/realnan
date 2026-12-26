@@ -259,7 +259,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
           {open === 'history' && card && <HistorySheet address={address} card={card} />}
           {open === 'move' && card && <MoveMenu onTopUp={() => setOpen('topup')} onWithdraw={() => setOpen('unload')} />}
           {open === 'settings' && <SettingsMenu canChangePin={pinMode === 'none' && cards !== null && !needsVerify} canClose={!!card} onPin={() => setOpen('pin')} onLink={() => setOpen('link')} onClose={() => setOpen('close')} />}
-          {open === 'close' && card && <CloseSheet address={address} card={card} onCancel={() => setOpen(null)} onDone={() => { setIndex(0); done() }} />}
+          {open === 'close' && card && <CloseSheet address={address} card={card} pinMode={pinMode} onCancel={() => setOpen(null)} onDone={() => { setIndex(0); done() }} />}
           {open === 'new' && <NewCardSheet address={address} arc={arc} pinMode={pinMode} onDone={madeCard} />}
           {open === 'link' && <LinkCardSheet address={address} onDone={() => { setOpen(null); void load() }} />}
           {open === 'pin' && <ChangePinSheet address={address} hasPin={hasPin} onDone={() => { setHasPin(true); setOpen(null) }} />}

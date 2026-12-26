@@ -13,6 +13,7 @@
  *
  * Falls back silently when backend is unreachable or returns storage_not_configured.
  */
+import { workspaceNow } from '../lib/workspace-now'
 import { useEffect, useRef } from 'react'
 import { useAccount } from 'wagmi'
 import { pullChat, pushChat, mergeChat, getLastSync, setLastSync } from '../lib/chat-sync'
@@ -58,8 +59,9 @@ export async function syncPrDelete(address: string, id: string) {
 
 // ── Recurring Task sync ──────────────────────────────────────────────────────
 
+// A business schedule stays on this device: the server never holds it, and nothing runs it by itself (the PIN is never stored).
 export async function syncRtCreate(address: string, task: RecurringTask) {
-  if (!address) return
+  if (!address || task.workspace === 'business' || workspaceNow() === 'business') return
   try {
     await fetch('/api/recurring-tasks', {
       method: 'POST',
@@ -70,7 +72,7 @@ export async function syncRtCreate(address: string, task: RecurringTask) {
 }
 
 export async function syncRtUpdate(address: string, id: string, patch: Partial<RecurringTask>) {
-  if (!address) return
+  if (!address || workspaceNow() === 'business') return
   try {
     await fetch(`/api/recurring-tasks/${id}`, {
       method: 'PATCH',
@@ -81,7 +83,7 @@ export async function syncRtUpdate(address: string, id: string, patch: Partial<R
 }
 
 export async function syncRtDelete(address: string, id: string) {
-  if (!address) return
+  if (!address || workspaceNow() === 'business') return
   try {
     await fetch(`/api/recurring-tasks/${id}`, {
       method: 'DELETE',

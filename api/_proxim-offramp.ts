@@ -413,12 +413,14 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     if (!BANK_CODE.test(institution) || !/^\d{10}$/.test(account)) return fail(res, 400, 'Enter a bank and a 10-digit account number.')
     const usdcIn = num(body.amountUsdc), ngnIn = num(body.amountNgn)
     if (!(usdcIn > 0) && !(ngnIn > 0)) return fail(res, 400, 'Enter an amount.')
+    // A business has its own daily allowance and its own history, apart from the person's.
+    const isBusiness = body.accountKind === 'business'
 
     // The person must have passed the identity check before NAN starts a payout. The partner does not ask for it on a wallet-funded order,
     // so NAN does. If the check cannot be read, the payout is not started (nothing is sent, and trying again is safe).
     {
       const nairaIdentity = identityCheck ?? (await import('./_proxim-customer.js')).nairaIdentity
-      const idStatus = await nairaIdentity(address.toLowerCase(), body.accountKind === 'business' ? 'business' : 'personal')
+      const idStatus = await nairaIdentity(address.toLowerCase(), isBusiness ? 'business' : 'personal')
       if (idStatus === 'not_verified') return fail(res, 403, 'Please verify your identity first. Then you can send money to a bank.', { code: 'kyc_required' })
       if (idStatus === 'unknown') return fail(res, 503, 'We could not check your identity status just now. Please try again in a moment.')
     }
@@ -439,7 +441,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
 
     // Daily allowance per wallet
     const kv = getRedis()
-    const dayKey = `ramp:day:${address.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`
+    const dayKey = `ramp:day:${address.toLowerCase()}${isBusiness ? ':business' : ''}:${new Date().toISOString().slice(0, 10)}`
     const usedToday = kv ? Number(await kv.get<number>(dayKey)) || 0 : 0
     if (usedToday + amountUsdc > DAILY_USDC()) return fail(res, 429, `You can send up to ${DAILY_USDC().toLocaleString('en')} USDC to banks per day. Try a smaller amount or come back tomorrow.`)
 
@@ -488,7 +490,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
         amountToTransfer: fundAmount.toFixed(6), amountUsdc: String(amountUsdc),
         naira: String(Math.round(Number(p.estimatedNgn) > 0 ? Number(p.estimatedNgn) : estNgn)), rate: String(orderRate),
         institution, bankName: String(body.bankName ?? '').slice(0, 60), accountLast4: account.slice(-4), accountName: finalName,
-        paymentReference: null, sandbox, createdAt: now, updatedAt: now,
+        paymentReference: null, sandbox, ...(isBusiness ? { kind: 'business' as const } : {}), createdAt: now, updatedAt: now,
       }
       await saveOrder(order)
       if (kv) {

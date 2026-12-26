@@ -221,6 +221,46 @@ interface Detail { user: UserRow; transactions: Tx[]; tickets: Ticket[]; feedbac
 
 function csvEscape(v: unknown) { const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : `${v as string | number | boolean}`; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
 
+interface BusinessRow { address: string; businessName: string; openedAt: string; companyCheck: 'approved' | 'not_confirmed'; businessWallet: string }
+
+/** Business accounts, apart from the people list: who opened one, its company check, and its wallet. */
+function AdminBusinessList() {
+  const [rows, setRows] = useState<BusinessRow[] | null>(null)
+  const [approved, setApproved] = useState(0)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    let on = true
+    adminJson<{ accounts: BusinessRow[]; approved: number }>('/api/admin/business')
+      .then(r => { if (!on) return; if (r.success) { setRows(r.accounts); setApproved(r.approved) } else setErr(r.error ?? 'Could not load business accounts') })
+      .catch(() => { if (on) setErr('Could not reach the server.') })
+    return () => { on = false }
+  }, [])
+  return (
+    <div style={{ marginTop: 28 }}>
+      <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Business accounts</div>
+      <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 12 }}>{rows ? `${rows.length} opened · ${approved} company check approved` : 'Loading…'}</div>
+      {err && <div style={{ ...card, color: '#EF4444', fontSize: 13 }}>{err}</div>}
+      {rows && rows.length === 0 && <div style={{ ...card, textAlign: 'center', color: 'var(--nan-text2)', fontSize: 13 }}>No business accounts yet.</div>}
+      {rows && rows.length > 0 && (
+        <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
+          {rows.slice(0, 200).map((b, i) => (
+            <div key={b.address} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 10, padding: '12px 16px', borderTop: i ? `1px solid ${B}` : 'none' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.businessName || 'Name not set'}</div>
+                <div style={{ fontSize: 11, color: 'var(--nan-text3)', fontFamily: 'var(--nan-mono)' }}>owner {short(b.address)}{b.businessWallet ? ` · wallet ${short(b.businessWallet)}` : ' · no wallet'}</div>
+              </div>
+              <div style={{ textAlign: 'right', fontSize: 12 }}>
+                <div style={{ fontWeight: 600, color: b.companyCheck === 'approved' ? '#10B981' : '#F59E0B' }}>{b.companyCheck === 'approved' ? 'Check approved' : 'Check not confirmed'}</div>
+                <div style={{ color: 'var(--nan-text3)' }}>{b.openedAt ? when(b.openedAt) : ''}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function AdminUsersPanel() {
   const [users, setUsers] = useState<UserRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -378,6 +418,7 @@ export function AdminUsersPanel() {
             ))}
           </div>
         )}
+      <AdminBusinessList />
     </div>
   )
 }

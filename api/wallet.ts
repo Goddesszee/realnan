@@ -48,6 +48,18 @@ function swapApiKey(fallback: string): string {
 const swapFeeCfg = swapFeeConfig
 const bridgeFeeCfg = (amount: string) => bridgeFeeConfig(amount)
 
+/**
+ * The account type of one of the person's own Circle wallets, as Circle lists it. The personal wallet is a smart account (SCA) and the business
+ * wallet is a plain one (EOA), so a swap must be built for the right kind. Falls back to SCA when Circle does not say.
+ */
+async function ucwAccountType(userToken: string, walletId: string): Promise<'SCA' | 'EOA'> {
+  try {
+    const list = (await ucwClient().listWallets({ userToken })).data?.wallets ?? []
+    const w = list.find(x => x.id === walletId) as { accountType?: string } | undefined
+    return w?.accountType === 'EOA' ? 'EOA' : 'SCA'
+  } catch { return 'SCA' }
+}
+
 function ucwClient() {
   const key = requireCircleKey()
   return initiateUserControlledWalletsClient({ apiKey: key })
@@ -392,7 +404,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
         walletId,
         walletAddress: walletAddress as `0x${string}`,
         chain: 'Arc',
-        accountType: 'SCA',
+        accountType: await ucwAccountType(userToken, walletId),
       })
       const estimate = await kit.estimateSwap({
         from: { adapter, chain: 'Arc' },
@@ -433,7 +445,7 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
         walletId,
         walletAddress: walletAddress as `0x${string}`,
         chain: 'Arc',
-        accountType: 'SCA',
+        accountType: await ucwAccountType(userToken, walletId),
         onChallenge: ({ challengeId }: { challengeId: string }) => { resolveChallenge(challengeId) },
       })
 

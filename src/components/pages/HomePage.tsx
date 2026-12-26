@@ -398,7 +398,7 @@ export function HomePage() {
         onSelectTx={setSelectedTx}
       />
 
-      {scanOpen && (
+      {scanOpen && !isBiz && (
         <TopCard C={C} title="Scan to pay" onClose={() => setScanOpen(false)}>
           <QRScanModal
             embedded
@@ -414,12 +414,12 @@ export function HomePage() {
 
       {sendOpen && isBiz && <BusinessSendCard C={C} address={proxAddress} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onSent={() => { prox.reload(); void bw.refetchBalances() }} wallet={bizWallet} />}
 
-      {sendOpen && !isBiz && <SendMoneyCard C={C} address={address} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
+      {sendOpen && !isBiz && <SendMoneyCard C={C} address={proxAddress || address} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
 
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
       {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />}
-      {myCodeOpen && <MyCodeSheet C={C} address={address} nanHandle={nanHandle} onClose={() => setMyCodeOpen(false)} />}
+      {myCodeOpen && !isBiz && <MyCodeSheet C={C} address={address} nanHandle={nanHandle} onClose={() => setMyCodeOpen(false)} />}
 
       {historyOpen && (
         <TransactionsPage C={C} fmt={fmtTx} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
@@ -449,7 +449,7 @@ export function HomePage() {
         </CenterCard>
       )}
 
-      {receiveOpen && <ReceiveCryptoCard C={C} address={(isBiz ? bizArc : address) ?? ''} onClose={() => setReceiveOpen(false)} />}
+      {receiveOpen && <ReceiveCryptoCard C={C} address={(isBiz ? bizArc : (proxAddress || address)) ?? ''} onClose={() => setReceiveOpen(false)} />}
 
       {accountsOpen && (
         <CenterCard sky C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>

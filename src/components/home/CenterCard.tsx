@@ -146,9 +146,9 @@ export function NearbyCard({ C, address, onClose, onGo }: { C: NanTheme; address
             <div style={{ display: 'grid', gap: 8 }}>
               {people.map(p => (
                 <button key={p.address} onClick={() => pay(p.address)} className="nan-home-hit" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 18, border: 'none', background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text, fontFamily: F, cursor: 'pointer', textAlign: 'left' }}>
-                  <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, flexShrink: 0 }}>{p.name.replace('@', '').charAt(0).toUpperCase()}</span>
+                  <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600, flexShrink: 0 }}>{(p.name || 'N').replace('@', '').charAt(0).toUpperCase()}</span>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name || 'Nαn user'}</span>
                     <span style={{ display: 'block', fontSize: 12, color: C.t3, fontFamily: 'var(--nan-mono)' }}>···{p.address.slice(-4)}</span>
                   </span>
                   <ChevronRight size={18} color={C.t3} />

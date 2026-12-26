@@ -18,7 +18,20 @@ function PhoneUnlockRow() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => { let live = true; void deviceUnlockSupported().then(v => { if (live) setSupported(v) }); return () => { live = false } }, [])
-  if (isPasskey || !uid) return null
+  if (!uid) return null
+  // A passkey account is always opened with this phone's lock (fingerprint, face or screen lock), so there is nothing to turn on.
+  if (isPasskey) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderTop: '1px solid var(--nan-bdr)' }}>
+        <span aria-hidden style={{ width: 36, height: 36, borderRadius: 18, background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Fingerprint size={18} /></span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--nan-text)' }}>Unlock with phone lock</div>
+          <div style={{ fontSize: 12.5, color: 'var(--nan-text3)', marginTop: 1, lineHeight: 1.4 }}>Fingerprint, face or screen lock opens Nαn.</div>
+        </div>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 600, color: 'var(--nan-blue)', flexShrink: 0 }}><Check size={16} strokeWidth={2.4} aria-hidden />On</span>
+      </div>
+    )
+  }
 
   const toggle = async () => {
     setBusy(true); setError('')

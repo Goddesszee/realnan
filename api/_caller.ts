@@ -23,6 +23,12 @@ export async function getCaller(kv: Kv, req: VercelRequest): Promise<Caller | nu
   if (main?.address && ADDR_RE.test(main.address)) wallets.add(lower(main.address))
   const biz = await loadBizCircleCreds(kv, u.uid).catch(() => null)
   if (biz?.address && ADDR_RE.test(biz.address)) wallets.add(lower(biz.address))
+  // The business wallet of an email or Google sign-in is a second wallet on the same Circle account. It was registered by this signed-in person
+  // (api/_proxim-customer.ts, register-biz-wallet), so it is theirs too: their bank details, activity and push for it are allowed.
+  for (const w of [...wallets]) {
+    const biz = await kv.get<string>(`bizwallet:${w}`).catch(() => null)
+    if (typeof biz === 'string' && ADDR_RE.test(biz)) wallets.add(lower(biz))
+  }
   return { uid: u.uid, email: u.email || '', wallets: [...wallets] }
 }
 

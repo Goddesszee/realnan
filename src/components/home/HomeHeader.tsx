@@ -84,8 +84,9 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
         </button>
       )}
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginRight: -6, marginLeft: 'auto' }}>
-        <button onClick={onScan} className="nan-home-hit" aria-label="Scan to pay" style={icon}><ScanLine size={20} /></button>
-        <button onClick={onMyCode} className="nan-home-hit" aria-label="My code" style={icon}><QrCode size={20} /></button>
+        {/* Scan and My code belong to the personal wallet, so a business does not show them. */}
+        {!business && <button onClick={onScan} className="nan-home-hit" aria-label="Scan to pay" style={icon}><ScanLine size={20} /></button>}
+        {!business && <button onClick={onMyCode} className="nan-home-hit" aria-label="My code" style={icon}><QrCode size={20} /></button>}
         <SupportButton color={onBlue ? '#fff' : C.t2} size={20} plain />
         <NotificationBell color={onBlue ? '#fff' : C.t2} size={20} plain badgeColor={onBlue ? C.red : undefined} />
       </div>

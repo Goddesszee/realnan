@@ -435,10 +435,11 @@ export function InvoicePage() {
   const senderName = (business ? ws.info.businessName : '') || profile?.displayName?.trim() || ''
   const senderDefaults = useMemo<SenderDefaults>(() => ({
     businessName: senderName,
-    businessEmail: auth?.email ?? '',
+    // A business never borrows the person's own sign-in email: it would end up on the public invoice.
+    businessEmail: business ? '' : (auth?.email ?? ''),
     // The address last used on an invoice in this workspace.
     businessAddress: [...scoped].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find(i => i.businessAddress)?.businessAddress ?? '',
-  }), [senderName, auth?.email, scoped])
+  }), [senderName, auth?.email, scoped, business])
   // The name can arrive a moment after the form opens: fill it in then, but never over something the person typed.
   const senderKey = `${senderDefaults.businessName}|${senderDefaults.businessEmail}|${senderDefaults.businessAddress}`
   const [filledFor, setFilledFor] = useState(senderKey)
@@ -487,8 +488,8 @@ export function InvoicePage() {
     if (business && !bizArc) { toast.error('Your business address is still loading. Try again in a moment.'); return }
     const amount = parseFloat(form.quickAmount)
     const inv = addInvoice({
-      businessName: senderName || auth?.email || form.quickRecipient.trim(),
-      businessEmail: auth?.email ?? '',
+      businessName: senderName || (business ? '' : auth?.email) || form.quickRecipient.trim(),
+      businessEmail: business ? '' : (auth?.email ?? ''),
       customerName: form.quickRecipient.trim(),
       issueDate: today(), dueDate: inDays(30),
       currency: form.currency,
@@ -503,7 +504,8 @@ export function InvoicePage() {
       mode: 'quick' as const,
     })
     // Auto-save recipient as a contact (use name-derived id as pseudo-address for dedup)
-    if (form.quickRecipient.trim()) {
+    // Contacts are the person's own, so a business does not add its customers to them.
+    if (!business && form.quickRecipient.trim()) {
       const seed = form.quickRecipient.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
       const pseudoAddr = `0x${seed.padEnd(40, '0').slice(0, 40)}`
       addContact({ address: pseudoAddr, name: form.quickRecipient.trim(), note: form.quickNote.trim() || undefined })
@@ -538,7 +540,7 @@ export function InvoicePage() {
     })
     // Auto-add customer as a contact when they have a wallet address
     const custAddr = form.customerAddress.trim()
-    if (custAddr && /^0x[0-9a-fA-F]{40}$/.test(custAddr) && form.customerName.trim()) {
+    if (!business && custAddr && /^0x[0-9a-fA-F]{40}$/.test(custAddr) && form.customerName.trim()) {
       addContact({ address: custAddr, name: form.customerName.trim(), note: form.customerEmail.trim() || undefined })
     }
     toast.success(status === 'draft' ? 'Invoice saved as draft' : 'Invoice created')
@@ -631,14 +633,14 @@ export function InvoicePage() {
 
   if (view === 'list') {
   const openStatuses = ['sent', 'viewed', 'partially_paid', 'overdue']
-  const outstanding = invoices.filter(i => openStatuses.includes(i.status)).reduce((sum, i) => sum + i.amountDue, 0)
+  const outstanding = scoped.filter(i => openStatuses.includes(i.status)).reduce((sum, i) => sum + i.amountDue, 0)
   const fmt0 = (n: number) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const chips: { id: InvoiceStatus | 'all' | 'unpaid'; label: string; n: number }[] = [
     { id: 'all',     label: 'All',     n: stats.total },
     { id: 'unpaid',  label: 'Unpaid',  n: stats.unpaid },
-    { id: 'paid',    label: 'Paid',    n: invoices.filter(i => i.status === 'paid').length },
+    { id: 'paid',    label: 'Paid',    n: scoped.filter(i => i.status === 'paid').length },
     { id: 'overdue', label: 'Overdue', n: stats.overdue },
-    { id: 'draft',   label: 'Drafts',  n: invoices.filter(i => i.status === 'draft').length },
+    { id: 'draft',   label: 'Drafts',  n: scoped.filter(i => i.status === 'draft').length },
   ]
   const pageBg = C.isDark ? C.bg : '#FFFFFF'
   const startQuick = () => { openNew(); setNewMode('quick') }
@@ -668,7 +670,7 @@ export function InvoicePage() {
             <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{fmt0(outstanding)}</span>
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>USDC</span>
           </div>
-          {invoices.length > 0 && (
+          {scoped.length > 0 && (
             <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap', fontSize: 13, color: 'var(--nan-text2)' }}>
               <span><b style={{ color: 'var(--nan-text)' }}>{stats.unpaid}</b> unpaid</span>
               <span><b style={{ color: 'var(--nan-text)' }}>{stats.overdue}</b> overdue</span>
@@ -685,7 +687,7 @@ export function InvoicePage() {
         {action(Users, 'Split bill', 'Share the cost', () => setView('split'))}
       </div>
 
-      {invoices.length > 0 && (
+      {scoped.length > 0 && (
         <>
           <div role="tablist" aria-label="Filter" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -16px 14px', padding: '0 16px', scrollbarWidth: 'none' }}>
             {chips.map(c => {
@@ -698,11 +700,11 @@ export function InvoicePage() {
               )
             })}
           </div>
-          <button onClick={() => showIncomeStatement(invoices)} style={{ margin: '0 0 14px', minHeight: 40, padding: 0, background: 'none', border: 'none', color: BLUE, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Income statement</button>
+          <button onClick={() => showIncomeStatement(scoped)} style={{ margin: '0 0 14px', minHeight: 40, padding: 0, background: 'none', border: 'none', color: BLUE, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Income statement</button>
         </>
       )}
 
-      {invoices.length === 0 && (
+      {scoped.length === 0 && (
         <div style={{ textAlign: 'center', padding: '28px 24px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
           <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, background: C.blueDim, color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <FileText size={24} />
@@ -795,7 +797,7 @@ export function InvoicePage() {
           )
         })}
       </div>
-      {filtered.length === 0 && invoices.length > 0 && (
+      {filtered.length === 0 && scoped.length > 0 && (
         <div style={{ textAlign: 'center', padding: '32px 0', color: T3, fontSize: 13 }}>No items match this filter.</div>
       )}
       </div>
@@ -880,7 +882,7 @@ export function InvoicePage() {
         )}
 
         {/* ── Autopay toggle ── */}
-        {['sent', 'viewed', 'partially_paid', 'overdue'].includes(selected.status) && (
+        {!business && ['sent', 'viewed', 'partially_paid', 'overdue'].includes(selected.status) && (
           <AutopayToggle
             invoice={selected}
             recurringTasks={recurringTasks}

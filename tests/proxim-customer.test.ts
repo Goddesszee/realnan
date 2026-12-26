@@ -48,7 +48,7 @@ afterEach(() => { globalThis.fetch = realFetch; delete process.env.PROXIM_API_KE
 
 function call(body: Record<string, unknown>) {
   const res = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
-  return handleProximCustomer({ method: 'POST', body, headers: { cookie: signedInCookie(store, [ME, OTHER]) } } as never, res as never).then(() => res)
+  return handleProximCustomer({ method: 'POST', body, headers: { cookie: signedInCookie(store, [ME, OTHER, '0x0000000000000000000000000000000000000002']) } } as never, res as never).then(() => res)
 }
 /** Card loads need the NAN fee paid first; these tests are about PINs, so they start with fee credit in hand. */
 const giveFeeCredit = (usd: number) => store.set(`cardfee:credit:${ME.toLowerCase()}`, Math.round(usd * 1e6))
@@ -750,4 +750,17 @@ test('the payout quote tells the screen what the NAN fee will be', async () => {
   const token = await activate()
   const q = await call({ action: 'payout-quote', address: ME, token, railKey: 'gbp_fps', targetCurrency: 'GBP', targetAmountMajor: 50 })
   expect(q.body?.nanFeeUsd).toBe(2.0094)
+})
+
+test('a device token without the signed-in session opens nothing, and a session for another wallet does not either', async () => {
+  const token = await activate()
+  const bare = async (body: Record<string, unknown>, cookie?: string) => {
+    const res = { code: 0, body: undefined as Record<string, unknown> | undefined, status(c: number) { res.code = c; return res }, json(b: never) { res.body = b; return res }, setHeader() {} }
+    await handleProximCustomer({ method: 'POST', body, headers: cookie ? { cookie } : {} } as never, res as never)
+    return res
+  }
+  const noSession = await bare({ action: 'cards', address: ME, token })
+  expect(noSession.code).toBe(401); expect(noSession.body?.code).toBe('not_signed_in')
+  const stranger = await bare({ action: 'net-withdraw', address: ME, token, chain: 'Arc', destinationAddress: OTHER, amountUsdc: 5, pin: '4829', attemptId: 'z'.repeat(20) }, signedInCookie(store, [OTHER], 'someone-else'))
+  expect(stranger.code).toBe(401)
 })

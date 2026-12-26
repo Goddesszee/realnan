@@ -70,6 +70,6 @@ export function PinInput({ value, onChange, label, kind = 'current', autoFocus, 
   )
 }
 
-/** Which PIN a card call needs. "owner": the business owner's Proxim account, a four-digit PIN. "none": a customer wallet, which carries no PIN. */
+/** Which PIN a card call needs. "owner": the business owner's Proxim account, a four-digit PIN. "none": a customer wallet, checked against the PIN Nαn keeps for it. Both need a PIN to move money on a card. */
 export type CardPinMode = 'owner' | 'none'
-export const cardPinLength = (mode: CardPinMode): number => (mode === 'owner' ? 4 : 0)
+export const cardPinLength = (_mode: CardPinMode): number => 4

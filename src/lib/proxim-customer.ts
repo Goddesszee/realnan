@@ -57,6 +57,20 @@ export const setKind = (address: string, kind: AccountKind) => {
   try { if (kind === 'business') localStorage.setItem(kindStoreKey(address), 'business'); else localStorage.removeItem(kindStoreKey(address)) } catch { /* private mode: kept in memory only */ }
   kindListeners.forEach(l => l())
 }
+/** Signing out: forget which workspace was open and the saved lists and balances of both, so the next person on this phone starts clean. */
+export const forgetWorkspaces = (): void => {
+  openKind.clear()
+  setWorkspaceNow('personal')
+  try {
+    const drop: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) ?? ''
+      if (/^(nan_workspace:|nan_prox_bal:|nan_biz_name:|nan_bank_recents|nan_card_fee_pending:)/.test(k)) drop.push(k)
+    }
+    drop.forEach(k => localStorage.removeItem(k))
+  } catch { /* private mode: nothing was kept */ }
+  kindListeners.forEach(l => l())
+}
 export const subscribeKind = (l: () => void) => { kindListeners.add(l); return () => { kindListeners.delete(l) } }
 
 const TOKEN_KEY = 'nan_proxim_token'

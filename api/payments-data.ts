@@ -42,10 +42,10 @@ function addrTopic(addr: string) { return '0x' + addr.replace(/^0x/, '').toLower
 
 interface LogEntry { topics: string[]; data: string; transactionHash: string }
 
-async function findMatchingTransfer(toAddress: string, expectedAmount: number, issuedAt: string) {
+/** A transfer that pays at least the amount due, to the invoice's wallet, that no other invoice has already used (`used` says so). */
+async function findMatchingTransfer(toAddress: string, expectedAmount: number, issuedAt: string, used: (txHash: string) => Promise<boolean> = async () => false) {
   try {
     const expectedRaw = BigInt(Math.round(expectedAmount * Math.pow(10, USDC_DECIMALS)))
-    const tolerance   = expectedRaw / 100n
     const nowBlock    = Number(await arcRpc('eth_blockNumber', []))
     const ageSeconds  = Math.max(0, (Date.now() - new Date(issuedAt || 0).getTime()) / 1000)
     const fromBlock   = Math.max(0, nowBlock - Math.min(Math.ceil(ageSeconds / 1.4) + 200, Math.ceil(30 * 86400 / 1.4)))
@@ -55,7 +55,8 @@ async function findMatchingTransfer(toAddress: string, expectedAmount: number, i
     }]) as LogEntry[]
     for (const log of (logs ?? []).reverse()) {
       const amount = BigInt('0x' + log.data.replace(/^0x/, '').padStart(64, '0'))
-      if (amount >= expectedRaw - tolerance && amount <= expectedRaw + tolerance)
+      // At least what is due (never less), and a payment can settle only one invoice.
+      if (amount >= expectedRaw && !(await used(log.transactionHash)))
         return { matched: true, txHash: log.transactionHash, foundAmount: Number(amount) / Math.pow(10, USDC_DECIMALS) }
     }
     return { matched: false, txHash: undefined as string | undefined, foundAmount: undefined as number | undefined }
@@ -323,7 +324,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (req.method === 'POST') {
-      const body = req.body as Partial<StoredTask>
+      const body = req.body as Partial<StoredTask> & { workspace?: string }
+      // A business schedule is paid with a PIN each time and stays on the person's device. The server never keeps one.
+      if (body.workspace === 'business') return res.status(400).json({ success: false, error: 'Business schedules stay on your device.' })
       if (!body.name || !body.recipient || !body.amount)
         return res.status(400).json({ success: false, error: 'name, recipient, amount required' })
       const list = (await kv.get<StoredTask[]>(storeKey)) ?? []
@@ -399,7 +402,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (existing && existing._owner !== wallet) return res.status(403).json({ success: false, error: 'This invoice belongs to another account.' })
       }
       // The owner and the owner's email come from the sign-in, never from what the page sends.
-      const toStore = { ...body, logoUrl: undefined, id: invId, _owner: wallet, _ownerEmail: caller?.email || undefined, _savedAt: new Date().toISOString() }
+      // Whether it is a business invoice is set once, when it is made, and only ever 'business' or nothing.
+      const existingWs = kv ? (await kv.get<{ workspace?: string }>(`inv:${invId}`))?.workspace : undefined
+      const workspace = (existingWs ?? (body as { workspace?: unknown }).workspace) === 'business' ? 'business' : undefined
+      const toStore = { ...body, workspace, logoUrl: undefined, id: invId, _owner: wallet, _ownerEmail: caller?.email || undefined, _savedAt: new Date().toISOString() }
       if (kv) {
         await kv.set(`inv:${invId}`, toStore, { ex: 60 * 60 * 24 * 180 }) // 180 days TTL
       }
@@ -436,12 +442,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       id: string; number: string; businessName: string; businessEmail?: string
       customerName: string; customerEmail?: string; amountDue: number; total: number; currency: string
       payToAddress?: string; issuedDate?: string; createdAt?: string
-      _owner?: string; _ownerEmail?: string; status?: string
+      _owner?: string; _ownerEmail?: string; status?: string; workspace?: string
     }
     interface ClaimNotif {
       id: string; userEmail: string; type: string; title: string; body: string
       read: boolean; createdAt: string; invoiceId?: string; claimId?: string
-      matched?: boolean; txHash?: string; aiSummary?: string
+      matched?: boolean; txHash?: string; aiSummary?: string; workspace?: 'personal' | 'business'
     }
 
     const inv = await kv.get<ClaimInvoice>(`inv:${invoiceId}`)
@@ -450,9 +456,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const claimId  = `claim-${randomBytes(6).toString('hex')}`
     const issuedAt = inv.issuedDate ?? inv.createdAt ?? new Date(Date.now() - 7 * 86400_000).toISOString()
 
-    const { matched, txHash: foundTxHash, foundAmount } = inv.payToAddress
-      ? await findMatchingTransfer(inv.payToAddress, inv.amountDue, issuedAt)
+    const usedBy = async (h: string) => { const v = await kv.get<string>(`invpaid:${h.toLowerCase()}`).catch(() => null); return !!v && v !== invoiceId }
+    let { matched, txHash: foundTxHash, foundAmount } = inv.payToAddress
+      ? await findMatchingTransfer(inv.payToAddress, inv.amountDue, issuedAt, usedBy)
       : { matched: false, txHash: undefined, foundAmount: undefined }
+    // Take the payment for this invoice, once. If another claim took it first, this one is not paid.
+    if (matched && foundTxHash) {
+      const won = await kv.set(`invpaid:${foundTxHash.toLowerCase()}`, invoiceId, { nx: true, ex: 60 * 60 * 24 * 365 })
+      if (!won && (await kv.get<string>(`invpaid:${foundTxHash.toLowerCase()}`)) !== invoiceId) { matched = false; foundTxHash = undefined; foundAmount = undefined }
+    }
 
     const resolvedTxHash = foundTxHash ?? claimedTxHash
     const customerDisplay = String(payerName ?? inv.customerName ?? 'Your customer').replace(/[\u0000-\u001f<>]/g, '').slice(0, 60)
@@ -484,6 +496,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         title: matched ? `Invoice ${inv.number} paid ✓` : `Payment claimed — ${inv.number}`,
         body: aiSummary, read: false, createdAt: new Date().toISOString(),
         invoiceId, claimId, matched, txHash: resolvedTxHash, aiSummary,
+        // The bell of the workspace the invoice was made in: a business invoice never shows up in the personal feed.
+        workspace: inv.workspace === 'business' ? 'business' : 'personal',
       }
       await kv.lpush(`notifs:${notifEmail}`, notif)
       await kv.ltrim(`notifs:${notifEmail}`, 0, 99)

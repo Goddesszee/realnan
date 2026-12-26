@@ -224,15 +224,15 @@ export function ExportsPage() {
   } = useAppStore()
 
   // Each account has its own statement. Business shows only its own bank accounts; personal shows the wallet and its bank accounts.
-  const { proxAddr, business, bankItems, codes, balanceOf } = useStatementAccounts()
+  const { proxAddr, business, bankItems, codes, balanceOf, bizWallet, walletItems, walletBalances } = useStatementAccounts()
   const ws = useWorkspace(proxAddr)
   const [chosen, setChosen] = useState<string | null>(null)
   const accountOptions = useMemo(() => [
     { value: 'all', label: 'All accounts' },
-    ...(business ? [] : [{ value: 'wallet', label: 'Wallet (USDC)' }]),
+    ...(business ? (bizWallet ? [{ value: 'wallet', label: 'Business wallet (USDC and EURC)' }] : []) : [{ value: 'wallet', label: 'Wallet (USDC)' }]),
     ...codes.map(c => ({ value: c, label: `${BANK_TITLES[c] ?? c} account (${c})` })),
-  ], [business, codes])
-  const defaultAccount = business ? (codes[0] ?? 'all') : 'wallet'
+  ], [business, codes, bizWallet])
+  const defaultAccount = business ? (codes[0] ?? (bizWallet ? 'wallet' : 'all')) : 'wallet'
   // A choice that is not in this workspace's list (after switching account) falls back to the default.
   const account = chosen && accountOptions.some(o => o.value === chosen) ? chosen : defaultAccount
   const accountLabel = accountOptions.find(o => o.value === account)?.label ?? account
@@ -272,6 +272,18 @@ export function ExportsPage() {
           serviceName:    '',
           currency:       isBank ? account : 'USD',
           native:         a.fiat ? { code: a.fiat.code, amount: a.fiat.amount } : undefined,
+        })
+      }
+    }
+
+    // 1a. The business wallet's own payments (USDC and EURC on Arc).
+    if (business && (account === 'all' || account === 'wallet')) {
+      for (const a of walletItems) {
+        out.push({
+          date: new Date(a.timestamp).toISOString(), source: 'Business wallet', type: a.type, description: a.description,
+          amount: a.amount.toFixed(account === 'all' ? 2 : 6), sign: a.sign, status: a.status, counterparty: a.counterparty ?? '',
+          txHash: a.txHash ?? '', chain: a.chain ?? 'Arc', agentInitiated: 'no', serviceName: '',
+          currency: a.token ?? 'USDC', native: { code: a.token ?? 'USDC', amount: a.amount },
         })
       }
     }
@@ -360,7 +372,7 @@ export function ExportsPage() {
     }
 
     return out
-  }, [activity, agentSpendLog, recurringTasks, agentWallet, bankItems, account, isBank, business])
+  }, [activity, agentSpendLog, recurringTasks, agentWallet, bankItems, walletItems, account, isBank, business])
 
   // ── Filter ──────────────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -428,6 +440,7 @@ export function ExportsPage() {
   const walletAddr = mainWalletAddress || auth?.walletAddress || auth?.circleWalletAddress || null
   const current: Record<string, number | undefined> = {}
   if (!business && (account === 'all' || account === 'wallet')) current.USDC = mainWalletBalance ? parseFloat(mainWalletBalance) : undefined
+  if (business && bizWallet && (account === 'all' || account === 'wallet')) { current.USDC = walletBalances.USDC; current.EURC = walletBalances.EURC }
   for (const c of codes) if (account === 'all' || account === c) current[c] = balanceOf(c)
   const statementRecords: StatementRecord[] = allRecords.filter(r => r.source !== 'Agent Wallet').map(r => ({
     date: r.date, currency: r.native?.code ?? r.currency, sign: r.sign, amount: r.native ? r.native.amount : parseFloat(r.amount) || 0,
@@ -463,6 +476,7 @@ export function ExportsPage() {
     ]
     const businessDetails = [
       { label: 'Account type', value: 'Nαn Business account' },
+      ...(bizWallet && (account === 'wallet' || account === 'all') ? [{ label: 'Business wallet address (Arc)', value: bizWallet }] : []),
       ...(email ? [{ label: 'Contact email', value: email }] : []),
     ]
     return buildStatementPdf({
@@ -533,7 +547,7 @@ export function ExportsPage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
  <Dropdown<string>  label="Account" value={account} options={accountOptions} onChange={setChosen} />
           <Dropdown<Period>  label="Period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} />
-          {account === 'wallet' && <Dropdown<Source>  label="Source" value={source} options={SOURCE_OPTIONS} onChange={setSource} />}
+          {account === 'wallet' && !business && <Dropdown<Source>  label="Source" value={source} options={SOURCE_OPTIONS} onChange={setSource} />}
         </div>
 
         {/* Custom date range */}

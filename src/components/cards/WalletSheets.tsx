@@ -119,7 +119,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
         await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current })
       }
       setProgress('Creating your card…')
-      const issue = () => callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, ...(pinMode === 'owner' ? { pin: form.pin } : {}), attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
+      const issue = () => callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
       let r
       try { r = await issue() } catch (e) {
         // The held money could not cover Nαn's fee: if the wallet can, the fee is paid from it and the card is still paid from the held money.
@@ -159,7 +159,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       </div>
       <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />
       <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder={`Amount to load in USD (minimum $${CARD_MIN_USD})`} aria-label="Amount" style={field} />
-      {pinMode === 'owner' && <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label="Business account PIN" length={4} exact />}
+      <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label={pinMode === 'owner' ? 'Business account PIN' : 'Enter your PIN'} length={4} exact={pinMode === 'owner'} />
       <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={needNow} />
       <div style={{ marginBottom: 12 }}>
         <Line k="Card creation cost" v={creationCost !== undefined ? money(creationCost) : '-'} />

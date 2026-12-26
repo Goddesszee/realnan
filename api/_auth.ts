@@ -9,6 +9,7 @@
  * The browser gets only an HttpOnly cookie. Circle tokens stay sealed on the server and are handed to the page
  * only for the moment a PIN approval needs them.
  */
+import { BUSINESS_WALLET_REF } from './_business-wallet.js'
 import crypto from 'crypto'
 import nodemailer from 'nodemailer'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
@@ -64,11 +65,13 @@ export const useCircleClientForTests = (c: unknown) => { circleOverride = (c as 
 const circleClient = (): CircleClient => circleOverride ?? initiateUserControlledWalletsClient({ apiKey: requireCircleKey() })
 
 /** Picks the Arc wallet (never the agent wallet) the way the rest of the app does. */
-async function primaryWallet(userToken: string): Promise<{ id: string; address: string } | null> {
+export async function primaryWallet(userToken: string): Promise<{ id: string; address: string } | null> {
   const client = circleClient()
   const list = (await client.listWallets({ userToken })).data?.wallets ?? []
-  const w = [...list].sort((a, b) =>
-    (Number(a.refId === 'agent') - Number(b.refId === 'agent')) || Number(/^ARC(-|$)/.test(String(b.blockchain))) - Number(/^ARC(-|$)/.test(String(a.blockchain))))[0]
+  // Neither the agent wallet nor the business wallet is ever the person's main wallet, whatever order Circle lists them in.
+  const side = (x: { refId?: string }) => Number(x.refId === 'agent' || x.refId === BUSINESS_WALLET_REF)
+  const w = [...list].filter(x => x.refId !== BUSINESS_WALLET_REF).sort((a, b) =>
+    (side(a) - side(b)) || Number(/^ARC(-|$)/.test(String(b.blockchain))) - Number(/^ARC(-|$)/.test(String(a.blockchain))))[0]
   return w?.address && w.id ? { id: w.id, address: w.address } : null
 }
 

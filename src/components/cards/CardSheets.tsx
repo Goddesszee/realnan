@@ -13,8 +13,8 @@ import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 
 interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
-/** The PIN box a card action needs: the owner's four-digit Proxim PIN, or nothing for a customer wallet. */
-const pinInput = (mode: CardPinMode, value: string, set: (v: string) => void) => (mode === 'owner' ? <PinInput value={value} onChange={set} label="Business account PIN" length={4} exact /> : null)
+/** The PIN box a card action needs: the owner's four-digit Proxim PIN, or the person's own PIN. */
+const pinInput = (mode: CardPinMode, value: string, set: (v: string) => void) => <PinInput value={value} onChange={set} label={mode === 'owner' ? 'Business account PIN' : 'Enter your PIN'} length={4} exact={mode === 'owner'} />
 const pinReady = (mode: CardPinMode, pin: string) => pin.length >= cardPinLength(mode)
 const useRun = () => {
   const [busy, setBusy] = useState(false)
@@ -80,7 +80,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
             await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
           }
           setProgress('Topping up your card…')
-          const topUp = () => act(address, card, 'card-topup', { ...(pinMode === 'owner' ? { pin } : {}), amountUsd: amt, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
+          const topUp = () => act(address, card, 'card-topup', { pin, amountUsd: amt, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
           try { await topUp() } catch (e) {
             // The held money could not cover Nαn's fee: if the wallet can, the fee is paid from it and the top-up is still paid from the held money.
             if (held && e instanceof CustomerError && e.code === 'fee_not_covered' && sources.walletUsd >= cardFee(amt)) {
@@ -135,7 +135,7 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
       <Btn onClick={() => void run(async () => {
         attempt.current = attempt.current || newAttemptId()
         let taken: { amountUsd?: number; amount?: number } | undefined
-        try { setProgress('Taking it off the card…'); taken = await act<{ amountUsd?: number; amount?: number }>(address, card, 'card-unload', { ...(owner ? { pin } : {}), attemptId: attempt.current, amountUsd: amount }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; setProgress(''); throw e }
+        try { setProgress('Taking it off the card…'); taken = await act<{ amountUsd?: number; amount?: number }>(address, card, 'card-unload', { pin, attemptId: attempt.current, amountUsd: amount }) } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; setProgress(''); throw e }
         attempt.current = ''
         const got = Number(taken?.amountUsd ?? taken?.amount)
         const sendAmount = Math.floor(((Number.isFinite(got) && got > 0 ? got : amount) * 100)) / 100
@@ -250,8 +250,9 @@ export function HistorySheet({ address, card }: Omit<P, 'pinMode'>) {
 }
 
 /** Closing a card cannot be undone, so this asks first and says what will happen. */
-export function CloseSheet({ address, card, onDone, onCancel }: Omit<P, 'pinMode'> & { onDone: () => void; onCancel: () => void }) {
+export function CloseSheet({ address, card, pinMode, onDone, onCancel }: P & { onDone: () => void; onCancel: () => void }) {
   const { busy, error, run } = useRun()
+  const [pin, setPin] = useState('')
   return (
     <div style={{ fontFamily: F }}>
       {error && <Err text={error} />}
@@ -262,9 +263,10 @@ export function CloseSheet({ address, card, onDone, onCancel }: Omit<P, 'pinMode
           <div style={{ color: T2, marginTop: 4 }}>This cannot be undone.{card.availableUsd ? ` It still holds ${money(card.availableUsd)}. Withdraw it first.` : ''}</div>
         </div>
       </div>
+      {pinInput(pinMode, pin, setPin)}
       <div style={{ display: 'flex', gap: 10 }}>
         <Btn ghost onClick={onCancel}>Keep card</Btn>
-        <button onClick={() => void run(async () => { await act(address, card, 'card-close'); toast.success('Card closed'); onDone() })} disabled={busy}
+        <button onClick={() => void run(async () => { await act(address, card, 'card-close', { pin }); toast.success('Card closed'); onDone() })} disabled={busy || !pinReady(pinMode, pin)}
           style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: '#EF4444', color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: F, opacity: busy ? 0.6 : 1, cursor: busy ? 'not-allowed' : 'pointer' }}>
           {busy ? 'Closing…' : 'Yes, close card'}
         </button>

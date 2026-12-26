@@ -20,12 +20,12 @@ export const CARD_FEE_LABEL = `Nαn fee (${CARD_FEE_BPS / 100}%, at most $${CARD
 interface Quote { quoteId: string; to: string; payMicro: number; payUsd: number }
 interface Pending { quoteId: string; hash: string }
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
-const pendingKey = (address: string) => `nan_card_fee_pending:${address.toLowerCase()}`
-const readPending = (address: string): Pending | null => {
-  try { const p = JSON.parse(localStorage.getItem(pendingKey(address)) ?? 'null') as Pending | null; return p && typeof p.quoteId === 'string' && /^0x[0-9a-fA-F]{64}$/.test(p.hash) ? p : null } catch { return null }
+const pendingKey = (address: string, kind: string) => `nan_card_fee_pending:${address.toLowerCase()}:${kind}`
+const readPending = (address: string, kind: string): Pending | null => {
+  try { const p = JSON.parse(localStorage.getItem(pendingKey(address, kind)) ?? 'null') as Pending | null; return p && typeof p.quoteId === 'string' && /^0x[0-9a-fA-F]{64}$/.test(p.hash) ? p : null } catch { return null }
 }
-const savePending = (address: string, p: Pending) => { try { localStorage.setItem(pendingKey(address), JSON.stringify(p)) } catch { /* the claim below still runs */ } }
-const clearPending = (address: string) => { try { localStorage.removeItem(pendingKey(address)) } catch { /* nothing to clear */ } }
+const savePending = (address: string, kind: string, p: Pending) => { try { localStorage.setItem(pendingKey(address, kind), JSON.stringify(p)) } catch { /* the claim below still runs */ } }
+const clearPending = (address: string, kind: string) => { try { localStorage.removeItem(pendingKey(address, kind)) } catch { /* nothing to clear */ } }
 
 export function useCardFee(address: string) {
   const { address: from, chainId, connector } = useAccount()
@@ -34,24 +34,27 @@ export function useCardFee(address: string) {
   const circleTx = useCircleTransaction()
   // In the business workspace the fee is paid from the business wallet (never the personal one) once the server has confirmed that wallet with Circle.
   const { business, wallet: bizWallet } = useBusinessMode()
+  const kind = business ? 'business' : 'personal'
 
   /** Asks the server to read the payment on the chain. Waits while the network is still showing it. Throws if it is never confirmed. */
   const claim = useCallback(async (p: Pending, notify: (m: string) => void) => {
     for (let i = 0; i < 20; i++) {
-      try { await callCustomer(address, 'card-fee-claim', { quoteId: p.quoteId, txHash: p.hash }); clearPending(address); return } catch (e) {
+      try { await callCustomer(address, 'card-fee-claim', { quoteId: p.quoteId, txHash: p.hash }); clearPending(address, kind); return } catch (e) {
         if (e instanceof CustomerError && e.code === 'fee_pending') { notify('Confirming your fee payment…'); await sleep(3000); continue }
         // A claim the server will never accept (expired, not a payment from this wallet) is dropped so it cannot block the next try.
-        if (e instanceof CustomerError && ['fee_quote_expired', 'fee_not_paid', 'fee_short', 'fee_used'].includes(e.code ?? '')) clearPending(address)
+        if (e instanceof CustomerError && ['fee_quote_expired', 'fee_not_paid', 'fee_short', 'fee_used'].includes(e.code ?? '')) clearPending(address, kind)
         throw e
       }
     }
     throw new Error('Your fee payment was sent and is still being confirmed. Try again in a minute. You will not be charged twice.')
-  }, [address])
+  }, [address, kind])
 
   /** Makes sure the fee for loading `loadUsd` has been paid. Throws, and nothing is loaded, if it could not be. */
   const ensureFeePaid = useCallback(async (loadUsd: number, notify: (m: string) => void, load: { kind: 'issue' | 'topup'; cardId?: string; attemptId: string }): Promise<void> => {
     // A payment an earlier try sent but could not confirm: finish counting it first, so it is never paid twice.
-    const earlier = readPending(address)
+    // The business pays from its own wallet. Without it nothing is paid, so the personal wallet can never cover a business card by mistake.
+    if (business && !bizWallet) throw new Error('Set up your business wallet first, then try again.')
+    const earlier = readPending(address, kind)
     if (earlier) await claim(earlier, notify)
     const q = await callCustomer<Quote>(address, 'card-fee-quote', { amountUsd: loadUsd, kind: load.kind, ...(load.cardId ? { cardId: load.cardId } : {}), attemptId: load.attemptId })
     if (!(q.payMicro > 0)) return
@@ -70,9 +73,9 @@ export function useCardFee(address: string) {
       },
     })
     const p = { quoteId: q.quoteId, hash }
-    savePending(address, p)
+    savePending(address, kind, p)
     await claim(p, notify)
-  }, [address, claim, env, circleTx, business, bizWallet])
+  }, [address, kind, claim, env, circleTx, business, bizWallet])
 
   return { ensureFeePaid, cardFee }
 }

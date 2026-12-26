@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNanName } from './useNanName'
 
+/** `name` is the registered Nαn name, or empty when the person has none: they are then shown as "Nαn user" with the end of their address. */
 export interface NearbyPerson { address: string; name: string }
 export type NearbyState = 'off' | 'locating' | 'on'
 
@@ -51,7 +52,7 @@ export function useNearby(wallet: string) {
     } catch (e) { setState('off'); setError(e instanceof Error ? e.message : 'Could not start Nearby.') }
   }, [wallet])
 
-  // While showing up: look around every few seconds. Names come from the Nαn registry on Arc, so only people with a registered name are listed.
+  // While showing up: look around every few seconds. Names come from the Nαn registry on Arc (never typed by the person), so nobody can pose as someone else.
   useEffect(() => {
     if (state !== 'on') return
     let dead = false
@@ -65,8 +66,9 @@ export function useNearby(wallet: string) {
         for (const a of r.people) {
           let n = names.current.get(a)
           if (n === undefined) { n = await resolveName(a).catch(() => ''); names.current.set(a, n) }
-          if (n) out.push({ address: a, name: n.startsWith('@') ? n : `@${n}` })
+          out.push({ address: a, name: n ? (n.startsWith('@') ? n : `@${n}`) : '' })
         }
+        out.sort((x, y) => Number(!x.name) - Number(!y.name))
         if (!dead) setPeople(out)
       } catch (e) { if (!dead) setError(e instanceof Error ? e.message : 'Could not look around.') }
     }

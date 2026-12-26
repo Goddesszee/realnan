@@ -527,6 +527,12 @@ export interface AppState {
   recordInvoicePayment: (invoiceId: string, payment: Omit<InvoicePayment, 'id'>) => void
 }
 
+/** Signing out or switching account: forget the open workspace and the business wallet, and the lists and balances kept for them on this phone. */
+function forgetWorkspaceData(): void {
+  void import('../lib/proxim-customer').then(m => m.forgetWorkspaces()).catch(() => undefined)
+  void import('../lib/business-wallet').then(m => m.clearBusinessWalletCache()).catch(() => undefined)
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -538,7 +544,7 @@ export const useAppStore = create<AppState>()(
           const nextAddr = auth?.walletAddress ?? auth?.circleWalletAddress ?? ''
           const accountChanged = !!auth && !!prevAddr && prevAddr !== nextAddr
           // Signing out, or switching to another account, must not leave saved identity-check details behind.
-          if (!auth || accountChanged) clearAllDrafts()
+          if (!auth || accountChanged) { clearAllDrafts(); forgetWorkspaceData() }
           return accountChanged ? { auth, ...USER_DEFAULTS } : { auth }
         })
       },
@@ -549,6 +555,7 @@ export const useAppStore = create<AppState>()(
         forgetThisPhone(uid)
         try { sessionStorage.removeItem('circle_ek'); localStorage.removeItem('nan_last_view') } catch { /* ignore */ }
         clearAllDrafts()
+        forgetWorkspaceData()
         set({ auth: null, ...USER_DEFAULTS })
       },
       setWallet: (walletAddress, walletId) =>
