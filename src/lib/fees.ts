@@ -6,7 +6,7 @@
  *
  * Fee schedule:
  *   Onramp (buy USDC)   1%   (VITE_FEE_ONRAMP_BPS = 100)
- *   Card load / top-up  2%   (VITE_FEE_CARD_BPS = 200)
+ *   Card load / top-up  3%   (VITE_FEE_CARD_BPS = 300)
  *   Marketplace sale    1%   (fixed by the deployed escrow contract, FEE_BPS = 100)
  *   Swap                0.3% (VITE_FEE_SWAP_BPS = 30)
  *   Bridge              0.5% (VITE_FEE_BRIDGE_BPS = 50, min VITE_FEE_BRIDGE_MIN_USDC)
@@ -29,9 +29,9 @@ function bpsOr(raw: unknown, fallback: number): number {
 export const FEE_WALLET: `0x${string}` =
   (cleanAddress(import.meta.env.VITE_FEE_WALLET as string | undefined) ?? NAN_FEE_WALLET) as `0x${string}`
 
-/** Card platform fee in basis points (200 = 2%), charged on every card load and top-up. */
+/** Card platform fee in basis points (300 = 3%), charged on every card load and top-up. */
 export const CARD_FEE_BPS: number =
-  bpsOr(import.meta.env.VITE_FEE_CARD_BPS, 200)
+  bpsOr(import.meta.env.VITE_FEE_CARD_BPS, 300)
 
 /** Onramp (buy USDC) platform fee in basis points (100 = 1%). */
 export const ONRAMP_FEE_BPS: number =
@@ -65,7 +65,7 @@ export function calcFee(amountUsdc: number, bps: number): number {
   return Math.round(amountUsdc * bps) / 10000
 }
 
-/** Returns the card fee in USDC for an amount loaded on a card (2%). */
+/** Returns the card fee in USDC for an amount loaded on a card (3%). */
 export function cardFee(amountUsd: number): number {
   return amountUsd > 0 ? calcFee(amountUsd, CARD_FEE_BPS) : 0
 }

@@ -1,7 +1,7 @@
 # Fee security audit (24 Dec 2026)
 
 ## Result in one line
-The 2% card fee is now enforced by the server, on the chain's own records. Swap and bridge fees on a browser wallet cannot be enforced by any server. Two fees are not collected (buy-USDC 1%, marketplace 2% vs the contract's 1%).
+The 3% card fee is now enforced by the server, on the chain's own records. Swap and bridge fees on a browser wallet cannot be enforced by any server. Two fees are not collected (buy-USDC 1%, marketplace 2% vs the contract's 1%).
 
 ## Revenue wallet
 - `0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2`, in `src/lib/nan-wallet.ts`.
@@ -21,7 +21,7 @@ The 2% card fee is now enforced by the server, on the chain's own records. Swap 
 | Agent payments | per agent price | The payer sends to the registered address | n/a | Registry now points to the fee wallet |
 
 ## How the card fee works
-1. `card-fee-quote`: the server returns the amount (2% of the load, rounded up, in micro-USDC), the wallet, and a quote id. The browser's own numbers are ignored.
+1. `card-fee-quote`: the server returns the amount (3% of the load, rounded up, in micro-USDC), the wallet, and a quote id. The browser's own numbers are ignored.
 2. The person pays that USDC on Arc.
 3. `card-fee-claim`: the server reads the transaction on Arc. It must hold a USDC Transfer from the person's wallet to the fee wallet, made after the quote, for at least the quoted amount. Each transaction can be claimed once, ever. The amount paid becomes credit.
 4. `card-issue` and `card-topup`: the server takes the fee out of the credit before calling the card partner. The same attempt id never pays twice (it is bound to the action, card and amount). A load the partner refuses outright gives the fee back. A load that may have gone through (timeout, server error) keeps the fee for that attempt.
@@ -34,7 +34,7 @@ The 2% card fee is now enforced by the server, on the chain's own records. Swap 
 
 ## Still needs configuration or a decision
 - Redis must be set (the server refuses card actions without it).
-- `FEE_WALLET` / `VITE_FEE_WALLET` and `FEE_CARD_BPS` are optional; leave them unset to use the wallet above and 2%.
+- `FEE_WALLET` / `VITE_FEE_WALLET` and `FEE_CARD_BPS` are optional; leave them unset to use the wallet above and 3%.
 - Decide on the buy-USDC 1% (remove the display, or find another way to collect it).
 - `src/lib/fees.ts` says marketplace 2%, the deployed escrow contract takes 1% and cannot change it. A new contract would be needed for 2%.
 - A user who pays the card fee and never loads a card keeps the credit; it is used on the next load. There is no refund path.

@@ -989,7 +989,7 @@ function AdminFeesPanel() {
               </a>
             </div>
             <div style={{ marginTop: 10, fontSize: 12, color: 'var(--nan-text2)', lineHeight: 1.6 }}>
-              Swap (0.3%) and bridge (0.5%) fees are sent here by Circle App Kit on every transaction. Card (2%), buy-USDC (1%) and agent payments are paid here by the customer and checked on the chain by the server, and the marketplace escrow (1%) pays its fee here from the contract. Check the balance on the Arc explorer above.
+              Swap (0.3%) and bridge (0.5%) fees are sent here by Circle App Kit on every transaction. Card (3%), buy-USDC (1%) and agent payments are paid here by the customer and checked on the chain by the server, and the marketplace escrow (1%) pays its fee here from the contract. Check the balance on the Arc explorer above.
             </div>
           </div>
         )}

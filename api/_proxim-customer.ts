@@ -1505,7 +1505,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           throw e
         }
       }
-      // NAN's 2% card fee: the server says what to pay, reads the payment on the chain, and only then lets a card load through.
+      // NAN's 3% card fee: the server says what to pay, reads the payment on the chain, and only then lets a card load through.
       case 'card-fee-quote': {
         const amount = Number(b.amountUsd)
         if (!(amount >= CARD_MIN_USD) || amount > 10_000) return fail(res, 400, 'bad_request', `The smallest amount is $${CARD_MIN_USD}.`)
@@ -1550,7 +1550,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(amount >= CARD_MIN_USD) || amount > 10_000) return fail(res, 400, 'bad_request', `The smallest amount is $${CARD_MIN_USD}.`)
         if (!(await allow(`ci:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         const cardName = str(b.cardName, 40).replace(/[^\w .'-]/g, '')
-        // The 2% NAN fee comes first: no fee paid, no card.
+        // The 3% NAN fee comes first: no fee paid, no card.
         const feeAttempt = feeAttemptId('issue', 'new', amount, attempt)
         const feeTaken = await spendFee(kv as unknown as FeeKv, address, feeAttempt, amount)
         if (!feeTaken.ok) return fail(res, 402, 'fee_required', `The NAN card fee of $${(feeTaken.requiredMicro / 1e6).toFixed(2)} has not been paid yet.`)

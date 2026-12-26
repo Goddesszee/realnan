@@ -42,7 +42,7 @@ export function TermsPage() {
         • Token swaps: 0.3%<br />
         • Bridging: 0.5%<br />
         • Buying USDC with a card or bank: 1%<br />
-        • Loading or topping up a card: 2%<br />
+        • Loading or topping up a card: 3%<br />
         • Safe payments (marketplace): 1%, taken from the seller's payout<br />
         • Naira deposits and bank payouts: 0.6%, at most ₦1,000<br />
         • Receiving money in other currencies and converting it to USDC: free<br />

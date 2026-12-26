@@ -59,7 +59,7 @@ export const FAQS: FaqItem[] = [
   // ── Cards ──
   { id: 'car1', category: 'Cards', order: 1, question: 'How do I get a Nαn card?', answer: 'Open Cards. Step 1: add at least $5 to your card wallet. Step 2: create the card, pick a name and an amount, and approve with your card PIN. You can also create a single-use card for one online purchase.' },
   { id: 'car2', category: 'Cards', order: 2, question: 'How do I see my card number?', answer: 'Tap Details and enter your card PIN. The number, expiry and CVV show for about a minute, then hide again. Copy buttons let you paste them at checkout.' },
-  { id: 'car3', category: 'Cards', order: 3, question: 'What does the card cost?', answer: 'Creating a card and every top-up carry a 2% Nαn fee, shown before you confirm. The card provider may add its own small fees.' },
+  { id: 'car3', category: 'Cards', order: 3, question: 'What does the card cost?', answer: 'Creating a card and every top-up carry a 3% Nαn fee, shown before you confirm. The card provider may add its own small fees.' },
   { id: 'car4', category: 'Cards', order: 4, question: 'How do I freeze or close my card?', answer: 'Open Cards, pick the card, and tap Freeze to pause it, or Close to end it for good. A frozen card can be unfrozen at any time.' },
   { id: 'car5', category: 'Cards', order: 5, question: 'I forgot my card PIN.', answer: 'Your card PIN is set by you and Nαn never stores it. Request live support from the Support chat and an agent will help you reset it.' },
 
@@ -82,7 +82,7 @@ export const FAQS: FaqItem[] = [
   { id: 'bus3', category: 'Business', order: 3, question: 'How do I move money to my business?', answer: 'From Home in Personal, use the move to business option to send from your personal wallet into the business account. Each account keeps its own balance and history.' },
 
   // ── Fees ──
-  { id: 'fee1', category: 'Fees', order: 1, question: 'What does Nαn charge?', answer: 'Sending and receiving USDC: free. Swaps 0.3%. Bridging 0.5%. Buying USDC with card or bank 1%. Card creation and top-ups 2%. Safe payments 1% from the seller. Naira deposits and bank payouts 0.6%, at most ₦1,000. Receiving money in other currencies and converting it to USDC is free. Sending it out in another currency costs 3%, taken when you send. Fees are always shown before you confirm.' },
+  { id: 'fee1', category: 'Fees', order: 1, question: 'What does Nαn charge?', answer: 'Sending and receiving USDC: free. Swaps 0.3%. Bridging 0.5%. Buying USDC with card or bank 1%. Card creation and top-ups 3%. Safe payments 1% from the seller. Naira deposits and bank payouts 0.6%, at most ₦1,000. Receiving money in other currencies and converting it to USDC is free. Sending it out in another currency costs 3%, taken when you send. Fees are always shown before you confirm.' },
 
   // ── Agent ──
   { id: 'age1', category: 'Agent', order: 1, question: 'What is the Nαn Agent?', answer: 'An assistant that understands plain language. Ask it for your balance, to send, swap or bridge, or to create an invoice. It shows what it will do and nothing moves until you approve.' },

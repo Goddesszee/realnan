@@ -1,7 +1,7 @@
 /**
  * api/_card-fee.ts - NAN's card fee, enforced on the server.
  *
- * The fee is 2% of every card load (creation and top-up). The server will not call the card partner until the fee has been paid on chain:
+ * The fee is 3% of every card load (creation and top-up). The server will not call the card partner until the fee has been paid on chain:
  *   1. quote    the server says how much to pay and to which wallet (its own numbers, never the browser's)
  *   2. pay      the person sends that USDC on Arc to the fee wallet
  *   3. claim    the server reads the transaction on the chain: a USDC Transfer from the person's wallet to the fee wallet, made after the
@@ -25,9 +25,9 @@ export interface FeeKv {
   getdel?: <T = unknown>(k: string) => Promise<T | null>
 }
 
-export const DEFAULT_CARD_FEE_BPS = 200
+export const DEFAULT_CARD_FEE_BPS = 300
 
-/** The card fee in basis points. A missing, zero or invalid setting never switches the fee off: it falls back to 2%. */
+/** The card fee in basis points. A missing, zero or invalid setting never switches the fee off: it falls back to 3%. */
 export function cardFeeBps(): number {
   const raw = Number((process.env.FEE_CARD_BPS ?? process.env.VITE_FEE_CARD_BPS ?? '').toString().trim())
   return Number.isInteger(raw) && raw > 0 && raw <= 2000 ? raw : DEFAULT_CARD_FEE_BPS

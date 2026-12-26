@@ -1,5 +1,5 @@
 /**
- * NAN's card fee: 2% of what is loaded on a card, paid on chain to NAN's fee wallet BEFORE the card is made or topped up.
+ * NAN's card fee: 3% of what is loaded on a card, paid on chain to NAN's fee wallet BEFORE the card is made or topped up.
  * The server decides the amount and the wallet, checks the payment on the chain, and refuses the card load without it, so nothing here
  * can be skipped by changing this code. This hook only does the paying.
  */
@@ -14,7 +14,7 @@ import { walletOpts } from '../../lib/business-wallet'
 import { ensureCircleCreds } from '../../lib/circle-session'
 import { CARD_FEE_BPS, cardFee } from '../../lib/fees'
 
-/** The fee line shown in the sheets, for example "Nαn fee (2%)". */
+/** The fee line shown in the sheets, for example "Nαn fee (3%)". */
 export const CARD_FEE_LABEL = `Nαn fee (${CARD_FEE_BPS / 100}%)`
 
 interface Quote { quoteId: string; to: string; payMicro: number; payUsd: number }

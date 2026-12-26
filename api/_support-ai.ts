@@ -13,7 +13,7 @@ export interface SupportAiResult { reply: string; handoff: boolean }
 const MARKER = '[[HANDOFF]]'
 const HUMAN = /\b(human|real person|live agent|agent please|support agent|representative|someone from|talk to (a |an )?(person|agent|someone)|speak (to|with) (a |an )?(person|agent|someone)|customer care|customer service)\b/i
 
-const FACTS = `Fees: send and receive USDC free; swaps 0.3%; bridging 0.5%; buying USDC with card or bank 1%; card load or top-up 2%; safe payments 1% from the seller; naira deposits and bank payouts 0.6% (at most N1,000); converting held USD, EUR, GBP, CAD or AED to USDC and payouts in other currencies 3%; a Nαn name costs 2 USDC for 1 year, 3 for 2 years, 8 for 5 years.
+const FACTS = `Fees: send and receive USDC free; swaps 0.3%; bridging 0.5%; buying USDC with card or bank 1%; card load or top-up 3%; safe payments 1% from the seller; naira deposits and bank payouts 0.6% (at most N1,000); converting held USD, EUR, GBP, CAD or AED to USDC and payouts in other currencies 3%; a Nαn name costs 2 USDC for 1 year, 3 for 2 years, 8 for 5 years.
 Sign in: Google, passkey, email code, or an existing wallet. Email and passkey wallets need no seed phrase. Transfers on a blockchain cannot be reversed.
 Add money: by naira bank transfer (N1,000 to N500,000) or by card or bank with Buy USDC. Send to a bank pays naira to any Nigerian bank account (minimum N1,000).
 Cards: virtual Mastercard made with your card PIN. Add at least $5 to the card wallet first, then create the card. Freeze, top up, show details and close from the Cards tab.

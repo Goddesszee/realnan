@@ -68,7 +68,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           // Top-ups come from the card wallet. If it holds less, the rest is added from the person's own wallet first.
           const amt = Number(amount)
           await ensureFunded(Math.ceil((amt * 1.05 + 0.25) * 100) / 100, setProgress)
-          // The 2% Nαn fee is paid and confirmed on the network first; the server refuses the top-up without it.
+          // The 3% Nαn fee is paid and confirmed on the network first; the server refuses the top-up without it.
           await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
           setProgress('Topping up your card…')
           await act(address, card, 'card-topup', { ...(pinMode === 'owner' ? { pin } : {}), amountUsd: amt, attemptId: attempt.current })
