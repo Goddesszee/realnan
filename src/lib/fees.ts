@@ -33,6 +33,12 @@ export const FEE_WALLET: `0x${string}` =
 export const CARD_FEE_BPS: number =
   bpsOr(import.meta.env.VITE_FEE_CARD_BPS, 300)
 
+/** The most a single card load is charged, in dollars. */
+export const CARD_FEE_MAX_USD: number = (() => {
+  const n = Number(String(import.meta.env.VITE_FEE_CARD_MAX_USD ?? '').trim())
+  return Number.isFinite(n) && n >= 0.01 && n <= 1000 ? n : 10
+})()
+
 /** Onramp (buy USDC) platform fee in basis points (100 = 1%). */
 export const ONRAMP_FEE_BPS: number =
   bpsOr(import.meta.env.VITE_FEE_ONRAMP_BPS, 100)
@@ -65,9 +71,9 @@ export function calcFee(amountUsdc: number, bps: number): number {
   return Math.round(amountUsdc * bps) / 10000
 }
 
-/** Returns the card fee in USDC for an amount loaded on a card (3%). */
+/** Returns the card fee in USDC for an amount loaded on a card (3%, at most $10). */
 export function cardFee(amountUsd: number): number {
-  return amountUsd > 0 ? calcFee(amountUsd, CARD_FEE_BPS) : 0
+  return amountUsd > 0 ? Math.min(CARD_FEE_MAX_USD, calcFee(amountUsd, CARD_FEE_BPS)) : 0
 }
 
 /** Returns the onramp fee amount in USDC (1% of purchase). */

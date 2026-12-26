@@ -34,7 +34,7 @@ The 3% card fee is now enforced by the server, on the chain's own records. Swap 
 
 ## Still needs configuration or a decision
 - Redis must be set (the server refuses card actions without it).
-- `FEE_WALLET` / `VITE_FEE_WALLET` and `FEE_CARD_BPS` are optional; leave them unset to use the wallet above and 3%.
+- `FEE_WALLET` / `VITE_FEE_WALLET` `FEE_CARD_BPS` and `FEE_CARD_MAX_USD` are optional; leave them unset to use the wallet above, 3% and a $10 cap.
 - Decide on the buy-USDC 1% (remove the display, or find another way to collect it).
 - `src/lib/fees.ts` says marketplace 2%, the deployed escrow contract takes 1% and cannot change it. A new contract would be needed for 2%.
 - A user who pays the card fee and never loads a card keeps the credit; it is used on the next load. There is no refund path.

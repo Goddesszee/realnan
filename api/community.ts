@@ -20,7 +20,7 @@ import { feeWalletAddress } from './_card-fee.js'
 import { readFiatBalances } from './_proxim-balance.js'
 import { readFeeLog, readFeeTotals } from './_fee-ledger.js'
 import { INTL_FEE_BPS, NAIRA_FEE_BPS, NAIRA_FEE_CAP_NGN, ngnPerUsd } from './_nan-fees.js'
-import { cardFeeBps } from './_card-fee.js'
+import { cardFeeBps, cardFeeMaxMicro } from './_card-fee.js'
 import { onrampFeeBps } from './_onramp-fee.js'
 import { bridgeFeeConfig, swapFeeConfig } from './_fee-config.js'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
@@ -417,7 +417,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
         { id: 'naira_payout', group: 'Fiat', label: 'Naira payout to a bank', rate: `${pct(NAIRA_FEE_BPS)}, at most ₦${NAIRA_FEE_CAP_NGN.toLocaleString('en')}`, how: 'Markup on the order when paid from the wallet. Taken first as a USDC transfer when paid from held balances.' },
         { id: 'intl_payout', group: 'International', label: 'Payout in another currency', rate: `${pct(INTL_FEE_BPS)} of the payout in USD`, how: 'Taken first as a USDC transfer to the fee account, then the payout is sent.' },
         { id: 'intl_receive', group: 'International', label: 'Receiving another currency and converting to USDC', rate: 'Free', how: 'Proxim credits the account itself.' },
-        { id: 'card', group: 'Cards', label: 'Card creation and top-ups', rate: pct(cardFeeBps()), how: 'Paid by the customer in USDC to the fee wallet, checked on chain. Proxim\'s own card fees are separate.' },
+        { id: 'card', group: 'Cards', label: 'Card creation and top-ups', rate: `${pct(cardFeeBps())}, at most $${(cardFeeMaxMicro() / 1e6).toLocaleString('en')} per load`, how: 'Paid by the customer in USDC to the fee wallet, checked on chain. Proxim\'s own card fees are separate.' },
         { id: 'buy', group: 'Fiat', label: 'Buying USDC with a card or bank', rate: pct(onrampFeeBps()), how: 'Owed after the deposit and paid in USDC to the fee wallet.' },
         { id: 'swap', group: 'Crypto', label: 'Swap', rate: pct(swapFeeConfig().customFee.percentageBps), how: 'Taken in the same transaction by Circle App Kit.' },
         { id: 'bridge', group: 'Crypto', label: 'Bridge', rate: pct(Math.round(Number(bridgeFeeConfig(10_000).customFee?.value ?? 0))), how: 'Added on top of the bridge amount by Circle App Kit.' },

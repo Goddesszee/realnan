@@ -293,3 +293,14 @@ test('a top-up and a withdrawal show up in the card history, once each, newest f
   expect(entries.map(e => e.type)).toEqual(['withdraw', 'topup'])
   expect(entries[0].amountUsd).toBe(4.5)
 })
+
+test('the card fee is 3% but never more than $10 a load, and the cap can be changed but never removed', () => {
+  expect(requiredMicro(100)).toBe(3_000_000)
+  expect(requiredMicro(333)).toBe(9_990_000)
+  expect(requiredMicro(334)).toBe(10_000_000)
+  expect(requiredMicro(10_000)).toBe(10_000_000)
+  process.env.FEE_CARD_MAX_USD = '5'
+  expect(requiredMicro(10_000)).toBe(5_000_000)
+  for (const bad of ['0', '-1', 'abc', '', '5000']) { process.env.FEE_CARD_MAX_USD = bad; expect(requiredMicro(10_000)).toBe(10_000_000) }
+  delete process.env.FEE_CARD_MAX_USD
+})

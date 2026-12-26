@@ -12,10 +12,10 @@ import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { walletOpts } from '../../lib/business-wallet'
 import { ensureCircleCreds } from '../../lib/circle-session'
-import { CARD_FEE_BPS, cardFee } from '../../lib/fees'
+import { CARD_FEE_BPS, CARD_FEE_MAX_USD, cardFee } from '../../lib/fees'
 
 /** The fee line shown in the sheets, for example "Nαn fee (3%)". */
-export const CARD_FEE_LABEL = `Nαn fee (${CARD_FEE_BPS / 100}%)`
+export const CARD_FEE_LABEL = `Nαn fee (${CARD_FEE_BPS / 100}%, at most $${CARD_FEE_MAX_USD})`
 
 interface Quote { quoteId: string; to: string; payMicro: number; payUsd: number }
 interface Pending { quoteId: string; hash: string }

@@ -1,7 +1,7 @@
 /**
  * api/_card-fee.ts - NAN's card fee, enforced on the server.
  *
- * The fee is 3% of every card load (creation and top-up). The server will not call the card partner until the fee has been paid on chain:
+ * The fee is 3% of every card load (creation and top-up), never more than $10. The server will not call the card partner until the fee has been paid on chain:
  *   1. quote    the server says how much to pay and to which wallet (its own numbers, never the browser's)
  *   2. pay      the person sends that USDC on Arc to the fee wallet
  *   3. claim    the server reads the transaction on the chain: a USDC Transfer from the person's wallet to the fee wallet, made after the
@@ -36,10 +36,19 @@ export function cardFeeBps(): number {
 /** The wallet that receives the fee. Only a valid address from the server's own settings, else NAN's wallet. */
 export const feeWalletAddress = (): string => cleanAddress(process.env.FEE_WALLET ?? process.env.VITE_FEE_WALLET) ?? NAN_FEE_WALLET
 
-/** The fee for loading `amountUsd`, in micro-USDC, rounded up so it is never short. */
+export const DEFAULT_CARD_FEE_MAX_USD = 10
+
+/** The most one card load can be charged, in micro-USDC: $10 unless FEE_CARD_MAX_USD sets another amount from $0.01 to $1,000. A bad value falls back to $10. */
+export function cardFeeMaxMicro(): number {
+  const raw = Number((process.env.FEE_CARD_MAX_USD ?? process.env.VITE_FEE_CARD_MAX_USD ?? '').toString().trim())
+  const usd = Number.isFinite(raw) && raw >= 0.01 && raw <= 1000 ? raw : DEFAULT_CARD_FEE_MAX_USD
+  return Math.round(usd * 1e6)
+}
+
+/** The fee for loading `amountUsd`, in micro-USDC, rounded up so it is never short, and never above the cap. */
 export function requiredMicro(amountUsd: number): number {
   const micro = Math.round(amountUsd * 1e6)
-  return Math.max(1, Math.ceil((micro * cardFeeBps()) / 10_000))
+  return Math.min(cardFeeMaxMicro(), Math.max(1, Math.ceil((micro * cardFeeBps()) / 10_000)))
 }
 
 const lower = (a: string) => a.toLowerCase()
