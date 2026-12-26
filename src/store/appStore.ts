@@ -394,7 +394,13 @@ const USER_DEFAULTS = {
   invoiceSeq:         1,
 }
 
+/** Who the data kept on this phone (activity, contacts, invoices, notifications, profile) belongs to: the ids of the account it was saved for. */
+const idsOf = (a: PaywellAuth | null): string[] =>
+  a ? [a.uid, a.walletAddress, a.circleWalletAddress, a.email].filter((v): v is string => !!v).map(v => v.toLowerCase()) : []
+
 export interface AppState {
+  /** The ids of the account the saved data belongs to. Another account signing in on this phone never sees it: it is cleared first. */
+  ownerIds: string[]
   auth: PaywellAuth | null
   setAuth: (auth: PaywellAuth | null) => void
   setWallet: (walletAddress: string, walletId: string) => void
@@ -537,15 +543,23 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       auth: null,
+      ownerIds: [],
       setAuth: (auth) => {
         // The session key and tokens live in memory only (see publicAuth). The signed-in cookie is HttpOnly.
         set((s) => {
           const prevAddr = s.auth?.walletAddress ?? s.auth?.circleWalletAddress ?? ''
           const nextAddr = auth?.walletAddress ?? auth?.circleWalletAddress ?? ''
           const accountChanged = !!auth && !!prevAddr && prevAddr !== nextAddr
-          // Signing out, or switching to another account, must not leave saved identity-check details behind.
-          if (!auth || accountChanged) { clearAllDrafts(); forgetWorkspaceData() }
-          return accountChanged ? { auth, ...USER_DEFAULTS } : { auth }
+          // Signing out ends the session but keeps the saved data tied to its owner (see ownerIds); the next sign-in decides what to do with it.
+          if (!auth) { clearAllDrafts(); return { auth } }
+          const ids = idsOf(auth)
+          const hasData = s.activity.length > 0 || s.contacts.length > 0 || s.invoices.length > 0 || s.notifications.length > 0 || s.paymentRequests.length > 0 ||
+            s.recurringTasks.length > 0 || s.agentMessages.length > 0 || s.favorites.length > 0 || !!s.nanHandle || !!s.profile.displayName
+          // Saved data with no known owner (kept by an older version) is safe only while the same session is still open; otherwise it is cleared.
+          const owned = s.ownerIds.length > 0 ? ids.some(i => s.ownerIds.includes(i)) : (!!s.auth || !hasData)
+          const reset = accountChanged || !owned
+          if (reset) { clearAllDrafts(); forgetWorkspaceData() }
+          return { auth, ownerIds: reset ? ids : [...new Set([...s.ownerIds, ...ids])], ...(reset ? USER_DEFAULTS : {}) }
         })
       },
       logout: () => {
@@ -556,10 +570,10 @@ export const useAppStore = create<AppState>()(
         try { sessionStorage.removeItem('circle_ek'); localStorage.removeItem('nan_last_view') } catch { /* ignore */ }
         clearAllDrafts()
         forgetWorkspaceData()
-        set({ auth: null, ...USER_DEFAULTS })
+        set({ auth: null, ownerIds: [], ...USER_DEFAULTS })
       },
       setWallet: (walletAddress, walletId) =>
-        set((s) => ({ auth: s.auth ? { ...s.auth, walletAddress, walletId } : null })),
+        set((s) => ({ auth: s.auth ? { ...s.auth, walletAddress, walletId } : null, ownerIds: s.auth && walletAddress ? [...new Set([...s.ownerIds, walletAddress.toLowerCase()])] : s.ownerIds })),
       onboarding: { completed: false, step: 0, useCases: [], agentConfigured: false },
       setOnboarding: (update) => set((s) => ({ onboarding: { ...s.onboarding, ...update } })),
 
@@ -1044,7 +1058,7 @@ export const useAppStore = create<AppState>()(
       name: 'paywell-state-v2',
       storage: createJSONStorage(() => safeStorage),
       partialize: (s) => ({
-        auth: publicAuth(s.auth), onboarding: s.onboarding, nanHandle: s.nanHandle,
+        auth: publicAuth(s.auth), ownerIds: s.ownerIds, onboarding: s.onboarding, nanHandle: s.nanHandle,
         notifications: s.notifications.slice(0, 50),
         agentPermissions: s.agentPermissions,
         agentDailyUsed: s.agentDailyUsed,
