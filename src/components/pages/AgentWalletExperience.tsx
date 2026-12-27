@@ -263,7 +263,7 @@ function ActionDrawer({ view, onClose, C }: {
                 <button
                   onClick={() => setPerms({ [key]: !enabled })}
                   style={{
-                    width: 44, height: 26, borderRadius: 13, border: 'none', cursor: 'pointer',
+                    width: 44, height: 26, minWidth: 0, minHeight: 0, padding: 0, borderRadius: 13, border: 'none', cursor: 'pointer',
                     background: enabled ? BLUE : C.surf2,
                     position: 'relative', flexShrink: 0, transition: 'background 0.2s',
                     WebkitTapHighlightColor: 'transparent',
@@ -422,10 +422,13 @@ export function AgentSettingsHost({ onClose, onDisconnect }: { onClose: () => vo
   const createdLabel = agentWallet.createDate ? new Date(agentWallet.createDate).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' }) : '-'
   return (
     <>
-      <AgentSettingsPage C={C} onClose={onClose} onLimits={() => setPolicyOpen(true)} onCapabilities={() => setDrawer('capabilities')}
-        onDisconnect={() => { if (onDisconnect) onDisconnect(); else if (disconnectAgentWallet()) onClose() }} chainLabel={chainLabel} createdLabel={createdLabel} />
-      {policyOpen && <ManagePolicyModal onClose={() => setPolicyOpen(false)} C={C} />}
-      {drawer && <ActionDrawer view={drawer} onClose={() => setDrawer(null)} C={C} />}
+      {/* The settings card steps aside while a sub-page is open, and comes back when it closes. */}
+      {!drawer && !policyOpen && (
+        <AgentSettingsPage C={C} onClose={onClose} onLimits={() => setPolicyOpen(true)} onCapabilities={() => setDrawer('capabilities')}
+          onDisconnect={() => { if (onDisconnect) onDisconnect(); else if (disconnectAgentWallet()) onClose() }} chainLabel={chainLabel} createdLabel={createdLabel} />
+      )}
+      {policyOpen && createPortal(<ManagePolicyModal onClose={() => setPolicyOpen(false)} C={C} />, document.body)}
+      {drawer && createPortal(<ActionDrawer view={drawer} onClose={() => setDrawer(null)} C={C} />, document.body)}
     </>
   )
 }
