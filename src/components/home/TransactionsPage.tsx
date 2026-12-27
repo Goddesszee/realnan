@@ -76,20 +76,22 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, money, va
         <OverlayHeader title="History" onBack={onClose} backRef={backRef} action={
           <button onClick={() => setDownloadOpen(true)} aria-label="Download activity" style={{ width: 40, height: 40, borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><Download size={18} /></button>
         } />
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
-          <HistorySummary C={C} side={side} onSide={setSide} sent={totals.sent} received={totals.received} sentCount={totals.sentCount} receivedCount={totals.receivedCount} money={money ?? dollars} />
-
-          <div style={{ margin: '22px 2px 6px', fontSize: 16, fontWeight: 600, color: C.text }}>{side === 'sent' ? 'Sent' : 'Received'} payments</div>
-          <label style={{ marginBottom: 8, height: 40, borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', color: C.t3 }}>
+        <div style={{ padding: '4px 16px 8px', background: C.isDark ? C.bg : '#FFFFFF' }}>
+          <label style={{ height: 46, borderRadius: 23, background: C.isDark ? C.surf2 : '#F5F6F8', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', color: C.t3, overflow: 'hidden' }}>
             <Search size={17} aria-hidden />
             <input
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder="Search"
+              placeholder={`Search ${side} payments`}
               aria-label="Search transactions"
-              style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', outline: 'none', fontFamily: F, fontSize: 13.5, color: C.text }}
+              style={{ flex: 1, minWidth: 0, width: 'auto', height: 46, padding: 0, background: 'transparent', border: 'none', borderRadius: 0, boxShadow: 'none', outline: 'none', fontFamily: F, fontSize: 14, color: C.text }}
             />
           </label>
+        </div>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
+          <HistorySummary C={C} side={side} onSide={setSide} sent={totals.sent} received={totals.received} sentCount={totals.sentCount} receivedCount={totals.receivedCount} money={money ?? dollars} />
+
+          <div style={{ margin: '22px 2px 10px', fontSize: 16, fontWeight: 600, color: C.text }}>{side === 'sent' ? 'Sent' : 'Received'} payments</div>
 
           {groups.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 14 }}>

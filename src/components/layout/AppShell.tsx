@@ -535,6 +535,9 @@ function WrongChainBanner() {
 }
 
 // ── Main shell ─────────────────────────────────────────────────────────────────
+/** The bottom bar is switched off for now: the screen stays blank down there. Set to true to bring it back. */
+const BOTTOM_NAV_ENABLED = false
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const C = useNanTheme()
   const { activeView, setActiveView } = useAppStore()
@@ -785,7 +788,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         paddingTop: activeView === 'agent' ? 0 : activeView === 'home' ? 6 : 12,
         paddingLeft: activeView === 'agent' ? 0 : 'max(16px, env(safe-area-inset-left), calc((100% - 720px) / 2))',
         paddingRight: activeView === 'agent' ? 0 : 'max(16px, env(safe-area-inset-right), calc((100% - 720px) / 2))',
-        paddingBottom: 'calc(var(--nan-nav-h, 66px) + 10px)',
+        paddingBottom: 'calc(var(--nan-nav-h, 0px) + 10px)',
         scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch',
         msOverflowStyle: 'none',
         display: activeView === 'agent' || activeView === 'home' ? 'flex' : 'block',
@@ -798,6 +801,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile bottom nav: it floats over the page with nothing under it, so the page runs to the bottom edge. A white floating pill with Home, Cards and Agent Wallet (icon and name; the one you are on has a soft blue bubble), and a round button beside it for Profile. */}
+      {BOTTOM_NAV_ENABLED && (
       <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 1001, padding: '0 14px', background: 'none', border: 'none', boxShadow: 'none', backdropFilter: 'none', pointerEvents: 'none' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, maxWidth: 440, margin: '0 auto' }}>
           <div style={{ flex: 1, minWidth: 0, pointerEvents: 'auto', display: 'flex', alignItems: 'center', height: 48, padding: '0 4px', borderRadius: 24, background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, boxShadow: '0 8px 24px rgba(16,24,40,0.12)' }}>
@@ -837,6 +841,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
       </nav>
+      )}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
     </div>
