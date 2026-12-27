@@ -1,11 +1,11 @@
-import React, { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
   Home, Activity, X, LayoutDashboard,
   ArrowLeftRight, Settings, ChevronRight,
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, ScanQrCode,
+  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft,
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
@@ -25,12 +25,7 @@ import { useNanName } from '../../hooks/useNanName'
 import { RewardsSheet } from '../pages/RewardsSheet'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
 import { useAgentSession } from '../../lib/agent-session'
-import { useBusinessMode } from '../../hooks/useBusinessMode'
-import { ScanReceiveCard } from '../home/ScanReceiveCard'
-import { payerAddress } from '../../lib/ramp-fund'
 
-// The camera scanner loads only when someone taps the Scan button.
-const QRScanModal = lazy(() => import('../pages/WalletPage').then(m => ({ default: m.QRScanModal })))
 
 const F = "'DM Sans',-apple-system,sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
@@ -542,13 +537,10 @@ function WrongChainBanner() {
 // ── Main shell ─────────────────────────────────────────────────────────────────
 export function AppShell({ children }: { children: React.ReactNode }) {
   const C = useNanTheme()
-  const { activeView, setActiveView, nanHandle } = useAppStore()
+  const { activeView, setActiveView } = useAppStore()
   const { address } = useAccount()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [rewardsOpen, setRewardsOpen] = useState(false)
-  // The big Scan button in the middle of the bottom bar. The business workspace pays through its own cards, so it has no scan button.
-  const [scanOpen, setScanOpen] = useState(false)
-  const { business } = useBusinessMode()
   // Full pages (Add money, History...) stop above the bottom bar so it stays reachable.
   const navRef = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -807,72 +799,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {activeView === 'agent' ? children : <div key={activeView} className="nan-view-in" style={{ display: 'contents' }}>{children}</div>}
       </main>
 
-      {/* Mobile bottom nav: a floating blue pill, each tab an icon with its name under it. The tab you are on is lit white, and the round Scan button rises from the middle. */}
+      {/* Mobile bottom nav: a white floating pill with Home, Cards and Agent Wallet (icon and name; the one you are on has a soft blue bubble), and a round button beside it for Profile. */}
       <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ flexShrink: 0, zIndex: 1001, padding: '4px 14px 0', ...(onBluePage ? { position: 'absolute', left: 0, right: 0, bottom: 0, background: 'transparent' } : { background: C.bg }) }}>
-        <div style={{ display: 'flex', alignItems: 'center', maxWidth: 440, margin: '0 auto', height: 54, padding: '0 6px', borderRadius: 27, background: onBluePage ? '#0A2C85' : '#1259F5', boxShadow: onBluePage ? '0 8px 22px rgba(4,16,64,0.35)' : '0 8px 22px rgba(18,89,245,0.30)' }}>
-          {[
-            { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
-            { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },
-            { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,     active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
-            { id: 'profile',      label: 'Profile',      Icon: User,       active: navActive('profile'),      onClick: () => go('profile') },
-          ].map(({ id, label, Icon, active: pageActive, onClick }) => {
-            // While the Rewards screen is open it sits on top of the page, so only its tab is lit.
-            const active = rewardsOpen ? id === 'rewards' : pageActive
-            return (
-            <React.Fragment key={id}>
-            {id === 'agent-wallet' && !business && (
-              <div style={{ flex: 1, minWidth: 0, position: 'relative', height: 54 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, maxWidth: 440, margin: '0 auto' }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', height: 54, padding: '0 6px', borderRadius: 27, background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, boxShadow: '0 8px 24px rgba(16,24,40,0.12)' }}>
+            {[
+              { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
+              { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },
+              { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,     active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
+            ].map(({ id, label, Icon, active: pageActive, onClick }) => {
+              // While the Rewards screen is open it sits on top of the page, so only its tab is lit.
+              const active = rewardsOpen ? id === 'rewards' : pageActive
+              return (
                 <button
-                  onClick={() => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); setScanOpen(true) }}
-                  aria-label="Scan to pay or receive"
+                  key={id}
+                  onClick={() => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); onClick() }}
+                  aria-label={label}
+                  aria-current={active ? 'page' : undefined}
                   className="nan-home-hit"
-                  style={{ position: 'absolute', left: '50%', top: -26, transform: 'translateX(-50%)', width: 54, height: 54, minHeight: 0, padding: 0, borderRadius: 27, border: '4px solid #FFFFFF', background: '#1259F5', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 16px rgba(18,89,245,0.35)' }}
+                  style={{ flex: 1, minWidth: 0, height: 54, minHeight: 0, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
                 >
-                  <ScanQrCode size={24} strokeWidth={1.8} aria-hidden="true" />
+                  <span style={{ minWidth: 0, maxWidth: '100%', boxSizing: 'border-box', padding: '6px 8px 5px', borderRadius: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, background: active ? C.blueDim : 'transparent', color: active ? C.blue : C.t3, transition: 'background .15s, color .15s' }}>
+                    <Icon size={20} strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
+                    <span style={{ fontSize: 11, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
+                  </span>
                 </button>
-                <span aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 7, textAlign: 'center', fontSize: 11, fontWeight: 500, lineHeight: 1, color: 'rgba(255,255,255,0.68)', fontFamily: F }}>Scan</span>
-              </div>
-            )}
-            <button
-              onClick={() => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); onClick() }}
-              aria-label={label}
-              aria-current={active ? 'page' : undefined}
-              className="nan-home-hit"
-              style={{ flex: 1, minWidth: 0, height: 54, minHeight: 0, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
-            >
-              <span style={{ minWidth: 0, maxWidth: '100%', boxSizing: 'border-box', padding: '6px 4px 5px', borderRadius: 18, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, background: active ? 'rgba(255,255,255,0.20)' : 'transparent', color: active ? '#FFFFFF' : 'rgba(255,255,255,0.68)', transition: 'background .15s, color .15s' }}>
-                <Icon size={20} strokeWidth={active ? 2 : 1.8} aria-hidden="true" />
-                <span style={{ fontSize: 11, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
-              </span>
-            </button>
-            </React.Fragment>
-          )})}
+              )
+            })}
+          </div>
+          <button
+            onClick={() => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); go('profile') }}
+            aria-label="Profile"
+            aria-current={navActive('profile') ? 'page' : undefined}
+            className="nan-home-hit"
+            style={{ width: 54, height: 54, minHeight: 0, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: 27, border: `1px solid ${C.bdr}`, background: navActive('profile') ? C.blueDim : (C.isDark ? C.surf : '#FFFFFF'), color: navActive('profile') ? C.blue : C.t3, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 24px rgba(16,24,40,0.12)', transition: 'background .15s, color .15s' }}
+          >
+            <User size={21} strokeWidth={navActive('profile') ? 2.1 : 1.8} aria-hidden="true" />
+          </button>
         </div>
       </nav>
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
-
-      {scanOpen && !business && (() => {
-        let mine = ''
-        try { mine = payerAddress({ address }) } catch { /* not signed in */ }
-        return (
-          <ScanReceiveCard C={C} address={mine} handle={nanHandle ?? ''} onClose={() => setScanOpen(false)}
-            scan={(
-              <Suspense fallback={<div style={{ height: 260 }} />}>
-                <QRScanModal
-                  embedded
-                  onClose={() => setScanOpen(false)}
-                  onScan={to => {
-                    setScanOpen(false)
-                    try { localStorage.setItem('nan_send_prefill', JSON.stringify({ to, amount: '', note: '', currency: 'USDC' })) } catch { /* ignore */ }
-                    // The Send page reads the recipient when it opens, so from the Send page itself it is opened afresh.
-                    if (activeView === 'send') { setActiveView('home'); setTimeout(() => setActiveView('send'), 0) } else setActiveView('send')
-                  }}
-                />
-              </Suspense>
-            )} />
-        )
-      })()}
     </div>
   )
 }
