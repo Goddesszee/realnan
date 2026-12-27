@@ -14,9 +14,9 @@ import { AuthHeading, F, TEXT2, TEXT3, btnPrimary, btnSecondary, textLink } from
 import { GoogleAccountLogin } from './GoogleAccountLogin'
 import type { AuthUser } from '../lib/auth-client'
 
-interface Props { onBack: () => void }
+interface Props { onBack: () => void; /** 'login': an account that exists. 'signup': a new account. */ intent?: 'login' | 'signup' }
 
-export function PasskeyAccountLogin({ onBack }: Props) {
+export function PasskeyAccountLogin({ onBack, intent = 'login' }: Props) {
   const { setAuth, setActiveView, setShowWelcome } = useAppStore()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -127,18 +127,34 @@ export function PasskeyAccountLogin({ onBack }: Props) {
         <ArrowLeft size={14} /> Back
       </button>
 
-      <AuthHeading accent="passkey" sub="Use Face ID or your fingerprint.">Continue with a </AuthHeading>
+      {intent === 'login'
+        ? <AuthHeading accent="passkey" sub="Use Face ID or your fingerprint.">Log in with a </AuthHeading>
+        : <AuthHeading accent="passkey" sub="Face ID or your fingerprint. No password to remember.">Create a </AuthHeading>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <button onClick={() => void signIn()} disabled={busy} style={btnPrimary(busy)}>
-          {busy && !canCreate ? <Loader size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={20} />}
-          <span>Continue with passkey</span>
-        </button>
-        <button onClick={() => void create()} disabled={busy} style={btnSecondary(busy)}>
-          {busy && canCreate ? <Loader size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={20} />}
-          <span>Create a new passkey account</span>
-        </button>
-        <button onClick={() => void signIn(true)} disabled={busy} style={textLink}>Use a different passkey</button>
+        {intent === 'login' ? (
+          <>
+            <button onClick={() => void signIn()} disabled={busy} style={btnPrimary(busy)}>
+              {busy && !canCreate ? <Loader size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={20} />}
+              <span>Log in with passkey</span>
+            </button>
+            {canCreate && (
+              <button onClick={() => void create()} disabled={busy} style={btnSecondary(busy)}>
+                <Fingerprint size={20} />
+                <span>Create a new account instead</span>
+              </button>
+            )}
+            <button onClick={() => void signIn(true)} disabled={busy} style={textLink}>Use a different passkey</button>
+          </>
+        ) : (
+          <>
+            <button onClick={() => void create()} disabled={busy} style={btnPrimary(busy)}>
+              {busy ? <Loader size={18} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <Fingerprint size={20} />}
+              <span>Create my passkey account</span>
+            </button>
+            <button onClick={() => void signIn()} disabled={busy} style={textLink}>I already have an account</button>
+          </>
+        )}
       </div>
 
       {error && <p role="alert" style={{ fontSize: 13, color: '#EF4444', marginTop: 12, lineHeight: 1.5 }}>{error}</p>}

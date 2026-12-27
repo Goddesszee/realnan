@@ -13,6 +13,9 @@ import { authFromUser, restoreSession } from '../../lib/session-restore'
 import { RETURNING_FROM_GOOGLE_WALLET } from '../../lib/google-return'
 import { clearAutoStart } from '../../lib/google-trip'
 
+const RETURNING_KEY = 'nan_returning'
+const isReturning = () => { try { return localStorage.getItem(RETURNING_KEY) === '1' } catch { return false } }
+
 type LoginMode = 'choose' | 'google' | 'google-wallet' | 'passkey' | 'email' | 'wallet'
 
 /** Coming back from Google's wallet step (a full-page redirect), the wallet screen has to be open to finish it. */
@@ -26,6 +29,8 @@ export function LoginPage() {
   const [mode, setMode] = useState<LoginMode>(() => (returningFromGoogleWallet() ? 'google-wallet' : 'choose'))
   const [emailInput, setEmailInput] = useState('')
   const [fromGoogle, setFromGoogle] = useState(false)
+  // Someone who has signed in on this phone before lands on Log in; a first visit lands on Create account.
+  const [intent, setIntent] = useState<'login' | 'signup'>(() => (isReturning() ? 'login' : 'signup'))
   const [walletBusy, setWalletBusy] = useState(false)
   const [walletError, setWalletError] = useState('')
   const signingFor = useRef('')
@@ -36,7 +41,7 @@ export function LoginPage() {
     if (needsWallet && mode === 'choose') { setFromGoogle(true); setMode('google-wallet') }
   }, [needsWallet, mode])
 
-  const enter = () => { setShowWelcome(true); setActiveView('home') }
+  const enter = () => { try { localStorage.setItem(RETURNING_KEY, '1') } catch { /* storage blocked */ } setShowWelcome(true); setActiveView('home') }
 
   // A connected browser wallet signs a one-time message from the server. Connecting alone proves nothing.
   useEffect(() => {
@@ -86,7 +91,7 @@ export function LoginPage() {
 
   if (mode === 'google') return wrap(<GoogleAccountLogin onBack={() => setMode('choose')} onSignedIn={onGoogleSignedIn} />)
   if (mode === 'google-wallet') return wrap(<CircleGoogleLogin onBack={() => { useAppStore.getState().logout(); setFromGoogle(false); setMode('choose') }} onSuccess={enter} autoStart={fromGoogle} />)
-  if (mode === 'passkey') return wrap(<PasskeyAccountLogin onBack={() => setMode('choose')} />)
+  if (mode === 'passkey') return wrap(<PasskeyAccountLogin intent={intent} onBack={() => setMode('choose')} />)
   if (mode === 'email') return wrap(<CircleEmailLogin initialEmail={emailInput.trim()} onBack={() => setMode('choose')} onSuccess={enter} />)
 
   if (mode === 'wallet') {
@@ -125,13 +130,27 @@ export function LoginPage() {
       <span>{label}</span>
     </button>
   )
-  const google = method('google', <GoogleIcon />, 'Continue with Google', () => setMode('google'))
-  const passkey = method('passkey', <Fingerprint size={19} color="#1259F5" />, 'Continue with passkey', () => setMode('passkey'))
+  const login = intent === 'login'
+  const google = method('google', <GoogleIcon />, login ? 'Log in with Google' : 'Sign up with Google', () => setMode('google'))
+  const passkey = method('passkey', <Fingerprint size={19} color="#1259F5" />, login ? 'Log in with passkey' : 'Create a passkey', () => setMode('passkey'))
 
-  // One card: Google or a passkey (these create the account), or an email code or a wallet you already had.
+  const seg = (id: 'login' | 'signup', label: string) => {
+    const on = intent === id
+    return (
+      <button key={id} role="tab" aria-selected={on} onClick={() => setIntent(id)}
+        style={{ flex: 1, height: 40, borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14.5, fontWeight: on ? 700 : 500, letterSpacing: '-0.01em', background: on ? '#fff' : 'transparent', color: on ? '#1A1A2E' : TEXT2, boxShadow: on ? '0 1px 6px rgba(9,11,16,0.10)' : 'none', transition: 'background .15s' }}>
+        {label}
+      </button>
+    )
+  }
+
+  // One card with two clear ways in: Log in (you have an account) and Create account (you are new).
   return (
     <AuthFrame onBack={() => setActiveView('landing')}>
-      <AuthHeading sub="Sign in or create your account in seconds.">Welcome</AuthHeading>
+      <div role="tablist" aria-label="Log in or create an account" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 16, background: '#F1F4FA', marginBottom: 18 }}>
+        {seg('login', 'Log in')}{seg('signup', 'Create account')}
+      </div>
+      <AuthHeading sub={login ? 'Log in to your Nαn account.' : 'Free, and it takes under a minute.'}>{login ? 'Welcome back' : 'Create your account'}</AuthHeading>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {passkeyFirst ? [passkey, google] : [google, passkey]}
@@ -150,13 +169,18 @@ export function LoginPage() {
       </div>
       <button onClick={() => setMode('email')} disabled={!validEmail}
         style={{ ...btnPrimary(!validEmail), marginTop: 10, opacity: validEmail ? 1 : 0.5, boxShadow: 'none' }}>
-        Continue with email
+        {login ? 'Log in with email code' : 'Sign up with email'}
       </button>
+      {login && <p style={{ fontSize: 12.5, color: TEXT3, textAlign: 'center', margin: '8px 0 0', lineHeight: 1.45 }}>We email you a code. There is no password to remember.</p>}
 
-      <div style={{ textAlign: 'center', marginTop: 10 }}>
+      <div style={{ textAlign: 'center', marginTop: 8 }}>
         <button onClick={() => setMode('wallet')} style={{ ...textLink, display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 14.5, padding: '6px 0' }}>
           <Wallet size={16} /> Connect a wallet
         </button>
+      </div>
+      <div style={{ textAlign: 'center', fontSize: 13.5, color: TEXT2 }}>
+        {login ? 'New to Nαn? ' : 'Already have an account? '}
+        <button onClick={() => setIntent(login ? 'signup' : 'login')} style={{ background: 'none', border: 'none', padding: 0, color: '#1259F5', fontWeight: 600, fontSize: 13.5, fontFamily: F, cursor: 'pointer' }}>{login ? 'Create an account' : 'Log in'}</button>
       </div>
     </AuthFrame>
   )
