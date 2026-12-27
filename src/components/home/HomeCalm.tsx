@@ -7,6 +7,7 @@ import { F, NUM } from './shared'
 import { HomeHeader } from './HomeHeader'
 import { InsightCards, type Bar, type Insight, type Period } from './InsightCards'
 import { TransactionsPreview } from './TransactionsPreview'
+import { ExchangeRates } from './ExchangeRates'
 import { AgentRobot } from '../pages/AgentRobot'
 
 interface Props {
@@ -162,6 +163,8 @@ export function HomeCalm(p: Props) {
         <div aria-hidden style={{ height: 1, background: C.bdr, margin: '12px -16px 10px' }} />
 
         <TransactionsPreview C={C} fmt={p.formatTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
+
+        <ExchangeRates C={C} onAll={() => p.go('converter')} />
 
         <div style={{ marginTop: 16 }}>
           <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} bars={p.bars} onDetails={p.onSeeAll} />
