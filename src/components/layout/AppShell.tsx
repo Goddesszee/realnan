@@ -819,9 +819,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-label={label}
                   aria-current={active ? 'page' : undefined}
                   className="nan-home-hit"
-                  style={{ flex: 1, minWidth: 0, height: 50, minHeight: 0, padding: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
+                  style={{ flex: id === 'agent-wallet' ? 1.5 : 1, minWidth: 0, height: 50, minHeight: 0, padding: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
                 >
-                  <span style={{ flex: 1, minWidth: 0, borderRadius: 25, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, background: active ? C.blueDim : 'transparent', color: active ? C.blue : C.t2, transition: 'background-color .18s ease, color .18s ease' }}>
+                  <span style={{ flex: 1, minWidth: 0, padding: '0 6px', borderRadius: 25, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, background: active ? C.blueDim : 'transparent', color: active ? C.blue : C.t2, transition: 'background-color .18s ease, color .18s ease' }}>
                     <Icon size={20} strokeWidth={active ? 2 : 1.7} fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.2 : 0} aria-hidden="true" />
                     <span style={{ fontSize: 10.5, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
                   </span>

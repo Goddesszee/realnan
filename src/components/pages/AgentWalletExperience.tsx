@@ -712,7 +712,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
               <AgentRobot size={32} mood={robotMood} label="Nαn AI robot" />
             </button>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <button onClick={() => setPolicyOpen(true)} style={{ height: 34, minHeight: 0, padding: '0 14px', borderRadius: 17, border: 'none', background: tint, color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>Spending limits</button>
+              <button onClick={() => setPolicyOpen(true)} style={{ height: 34, minHeight: 0, padding: '0 14px', borderRadius: 17, border: 'none', background: BLUE, color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', boxShadow: '0 6px 14px rgba(18,89,245,0.24)' }}>Spending limits</button>
               <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ width: 34, height: 34, minHeight: 0, minWidth: 0, borderRadius: 17, padding: 0, border: 'none', background: soft, color: C.t2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
                 <RefreshCw size={15} style={{ animation: refreshing ? 'aw-spin 1s linear infinite' : 'none' }} />
               </button>
