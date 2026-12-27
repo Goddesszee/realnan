@@ -3,9 +3,11 @@
  * Pick what you hold, enter the amount, see the rate, the fee and what you receive, then confirm with your PIN.
  */
 import { useRef, useState } from 'react'
-import { ArrowDown, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Btn, Err, F, T2, T3, TEXT, BDR, SURF, SURF2, BLUE } from '../cards/ui'
+import { Err, F, T2, T3, TEXT } from '../cards/ui'
+import { BalanceLine, TradeButton, TradeField, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
+import { openCurrencyPicker } from '../../lib/currency-picker'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { SuccessSplash } from '../ui/SuccessSplash'
 import { TokenLogo } from '../ui/TokenLogo'
@@ -72,48 +74,31 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
 
   if (!row) return <div style={{ fontFamily: F, fontSize: 14, color: T3, padding: '6px 0' }}>Nothing is held in your bank accounts yet.</div>
 
-  const box = { background: SURF2, border: `1px solid ${BDR}`, borderRadius: 18, padding: '12px 14px' } as const
-  const pill = { display: 'inline-flex', alignItems: 'center', gap: 8, height: 40, padding: '0 12px', borderRadius: 20, background: SURF, border: `1px solid ${BDR}`, fontFamily: F, fontSize: 15, fontWeight: 500, color: TEXT, flexShrink: 0 } as const
+  const pickCurrency = () => openCurrencyPicker(
+    held.map(h => ({ code: h.code, name: `${currencySymbol(h.code) || `${h.code} `}${fmt(h.amount)} held` })),
+    row.code, pick, 'Convert from')
 
   return (
     <div style={{ fontFamily: F }}>
-      {/* From */}
-      <div style={box}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, color: T3, marginBottom: 6 }}>
-          <span>From</span>
-          <button onClick={() => setAmount(String(maxIn))} disabled={maxIn <= 0} style={{ border: 'none', background: 'none', color: BLUE, fontFamily: F, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', padding: 0 }}>Max</button>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="0" aria-label={`Amount in ${row.code}`}
-            style={{ flex: 1, minWidth: 0, border: 'none', background: 'transparent', outline: 'none', fontFamily: F, fontSize: 28, fontWeight: 600, color: TEXT }} />
-          <span style={pill}><span aria-hidden style={{ fontSize: 20 }}>{currencyFlag(row.code)}</span>{row.code}</span>
-        </div>
-        <div style={{ fontSize: 12.5, color: T3, marginTop: 4 }}>Balance {sym}{fmt(row.amount)}</div>
-      </div>
-      {held.length > 1 && (
-        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '10px 0 0', scrollbarWidth: 'none' }}>
-          {held.map(h => (
-            <button key={h.code} onClick={() => pick(h.code)} aria-pressed={h.code === row.code}
-              style={{ flexShrink: 0, height: 34, padding: '0 12px', borderRadius: 17, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, border: `1px solid ${h.code === row.code ? BLUE : BDR}`, background: h.code === row.code ? 'rgba(18,89,245,0.10)' : 'transparent', color: h.code === row.code ? BLUE : T2 }}>
-              {currencyFlag(h.code)} {h.code}
-            </button>
-          ))}
-        </div>
-      )}
+      <TradeField
+        label="You convert"
+        picker={<TradePicker icon={<span aria-hidden style={{ fontSize: 26, lineHeight: 1 }}>{currencyFlag(row.code)}</span>} label={row.code}
+          onClick={pickCurrency} ariaLabel="Choose the money to convert" disabled={held.length < 2} />}
+        balance={<BalanceLine value={`${sym}${fmt(row.amount)}`} onMax={maxIn > 0 ? () => setAmount(String(maxIn)) : undefined} />}
+      >
+        <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} inputMode="decimal" placeholder="0.00" aria-label={`Amount in ${row.code}`}
+          style={tradeAmountStyle} />
+      </TradeField>
 
-      <div style={{ display: 'flex', justifyContent: 'center', margin: '-6px 0', position: 'relative', zIndex: 1 }}>
-        <span style={{ width: 36, height: 36, borderRadius: 18, background: SURF, border: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: BLUE }}><ArrowDown size={18} /></span>
-      </div>
+      <div style={{ height: 22 }} />
 
-      {/* To */}
-      <div style={{ ...box, marginTop: 4 }}>
-        <div style={{ fontSize: 12.5, color: T3, marginBottom: 6 }}>To</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ flex: 1, minWidth: 0, fontSize: 28, fontWeight: 600, color: usdc > 0 ? TEXT : T3, fontVariantNumeric: 'tabular-nums' }}>{usdc > 0 ? fmt(usdc) : '0'}</div>
-          <span style={pill}><TokenLogo symbol="USDC" size={22} radius={11} />USDC</span>
-        </div>
-        <div style={{ fontSize: 12.5, color: T3, marginTop: 4 }}>Your wallet on Arc</div>
-      </div>
+      <TradeField
+        label="You get"
+        picker={<TradePicker icon={<TokenLogo symbol="USDC" size={28} radius={14} />} label="USDC" onClick={() => undefined} ariaLabel="USDC in your wallet on Arc" disabled />}
+        balance={<span>Sent to your wallet on Arc</span>}
+      >
+        <TradeOutput muted={usdc <= 0} value={usdc > 0 ? fmt(usdc) : '0.00'} />
+      </TradeField>
 
       {/* Rate and fee */}
       <div style={{ margin: '14px 2px 6px', fontSize: 13.5, color: T2 }}>
@@ -127,7 +112,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
       <div style={{ marginTop: 12 }}><PinInput value={pin} onChange={setPin} label="Payments PIN" /></div>
       {error && <Err text={error} />}
       {waiting && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />Converting, then sending…</div>}
-      <Btn onClick={() => void go()} disabled={busy || !valid || pin.length < PIN_LENGTH}>{busy ? 'Converting…' : 'Convert'}</Btn>
+      <div style={{ marginTop: 16 }}><TradeButton onClick={() => void go()} ready={valid && pin.length >= PIN_LENGTH} busy={busy}>{busy ? 'Converting…' : 'Continue'}</TradeButton></div>
     </div>
   )
 }

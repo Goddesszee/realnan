@@ -26,7 +26,7 @@ export function FiatConvertTab() {
 
   if (!address) return <div style={{ padding: 18, fontSize: 14, color: C.t2 }}>Sign in to convert.</div>
   return (
-    <div style={{ padding: 18, fontFamily: 'var(--nan-font)' }}>
+    <div style={{ fontFamily: 'var(--nan-font)' }}>
       <FiatToWalletSheet address={address} held={rows} perUsd={perUsd} onDone={prox.reload} />
       {/* Convert only turns money held in a bank account into USDC. The payment partner has no way to turn USDC into a held currency, so USDC goes out to a bank instead. */}
       <div style={{ marginTop: 16, padding: '14px 16px', borderRadius: 18, background: C.isDark ? C.surf2 : '#F5F6F8', fontSize: 13.5, lineHeight: 1.5, color: C.t2 }}>

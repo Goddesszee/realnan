@@ -8,7 +8,7 @@ import { useAccount, useChainId, useSwitchChain, useReadContract, useBalance } f
 import { AppKit, type SwapEstimate } from '@circle-fin/app-kit'
 import { createViemAdapterFromProvider } from '@circle-fin/adapter-viem-v2'
 import { erc20Abi, type EIP1193Provider } from 'viem'
-import { ArrowUpDown, ChevronDown, Settings, CheckCircle, ExternalLink, RefreshCw, AlertCircle, X, Search } from 'lucide-react'
+import { ArrowUpDown, Settings, CheckCircle, ExternalLink, RefreshCw, AlertCircle, X, Search } from 'lucide-react'
 import { safeJson } from '../../lib/safe-json'
 import { confirmWithRetry } from '../../lib/poll-confirm'
 import { useAppStore } from '../../store/appStore'
@@ -19,6 +19,7 @@ import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { getClientKey } from '../../lib/circle-session'
 import { TokenLogo } from '../ui/TokenLogo'
+import { BalanceLine, TradeButton, TradeField, TradeFlip, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
 
 const CHAIN_ID  = 5042
 const CHAIN_KEY = 'Arc'
@@ -56,25 +57,6 @@ interface ReviewedSwap {
   amountIn: string
   slippageBps: number
   account: string | undefined
-}
-
-// ── Token pill button ─────────────────────────────────────────────────────────
-function TokenPill({ token, onClick, c }: { token: Token; onClick: () => void; c: ReturnType<typeof useNanTheme> }) {
-  return (
-    <button
-      onClick={onClick}
-      aria-label={`Select token, current: ${token}`}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '0 14px',
-        background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)', border: 'none',
-        borderRadius: 24, cursor: 'pointer', color: c.text,
-        fontFamily: "'DM Sans', -apple-system, sans-serif", flexShrink: 0, WebkitTapHighlightColor: 'transparent',
-      }}>
-      <TokenLogo symbol={token} size={22} />
-      <span style={{ fontSize: 15, fontWeight: 600, color: c.text }}>{token}</span>
-      <ChevronDown size={14} color={c.t3} />
-    </button>
-  )
 }
 
 // ── Token selector sheet (same look as the other bottom sheets in the app) ────
@@ -303,7 +285,6 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
   const appKit = React.useMemo(() => { appKitRef.current ??= new AppKit(); return appKitRef.current }, [])
 
   const balIn  = useTokenBalance(tokenIn,  address)
-  const balOut = useTokenBalance(tokenOut, address)
 
   const arcNoPair = (tokenIn === 'USDC' && tokenOut === 'NATIVE') || (tokenIn === 'NATIVE' && tokenOut === 'USDC')
   const sameToken = tokenIn === tokenOut
@@ -543,7 +524,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         </div>
       )}
       {inCard && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '8px 14px 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '0 0 12px' }}>
           <button
             onClick={() => setShowSlippage(true)}
             aria-label="Slippage settings"
@@ -554,16 +535,13 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         </div>
       )}
 
-      {/* ═══ Same simple look as the currency converter: "You have" and "They get", pills, one swap button ═══ */}
-      <div style={{ padding: inCard ? '16px 16px 4px' : '0 0 4px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-          <span style={{ fontSize: 13, fontWeight: 500, color: c.t2 }}>You have</span>
-          {(isConnected || isCircleUser || isPasskeyUser) && balIn !== '-' && (
-            <span style={{ fontSize: 12, color: c.t3 }}>Balance <span style={{ color: c.t2, fontWeight: 600 }}>{balIn} {tokenIn}</span></span>
-          )}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <TokenPill token={tokenIn} onClick={() => setShowSellModal(true)} c={c} />
+      {/* ═══ "You swap" and "You get": a picker on the left, the amount on the right ═══ */}
+      <div style={{ padding: inCard ? '0 0 4px' : '0 0 4px' }}>
+        <TradeField
+          label="You swap"
+          picker={<TradePicker icon={<TokenLogo symbol={tokenIn} size={28} />} label={tokenIn} onClick={() => setShowSellModal(true)} ariaLabel={`Select token, current: ${tokenIn}`} />}
+          balance={(isConnected || isCircleUser || isPasskeyUser) && balIn !== '-' ? <BalanceLine value={`${balIn} ${tokenIn}`} onMax={() => applyPct('max')} /> : undefined}
+        >
           <input
             type="text"
             inputMode="decimal"
@@ -572,53 +550,25 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             aria-label="Amount to swap"
             onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); if (v === '' || /^\d*\.?\d*$/.test(v)) { setAmountIn(v); setReviewed(null); setPhase('idle') } }}
             disabled={phase === 'swapping'}
-            style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 26, fontWeight: 600, color: c.text, border: 'none', outline: 'none', background: 'transparent', fontFamily: F, fontVariantNumeric: 'tabular-nums' }}
+            style={tradeAmountStyle}
           />
-        </div>
-        <div style={{ fontSize: 12, color: c.t3, marginTop: 6 }}>{TOKEN_META[tokenIn]?.label ?? tokenIn}</div>
+        </TradeField>
 
-        {/* quick amounts */}
-        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-          {(['25%', '50%', 'Max'] as const).map((label, i) => {
-            const pct = i === 0 ? 25 : i === 1 ? 50 : 'max' as const
-            return (
-              <button key={label} onClick={() => applyPct(pct)} aria-label={`Set amount to ${label}`}
-                style={{ flex: 1, height: 34, border: 'none', borderRadius: 17, background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)', color: label === 'Max' ? c.blue : c.t2, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
-                {label}
-              </button>
-            )
-          })}
-        </div>
+        <TradeFlip onClick={flipTokens} label="Flip tokens"><ArrowUpDown size={16} color={c.blue} /></TradeFlip>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '16px 0' }}>
-          <div style={{ flex: 1, height: 1, background: c.bdr }} />
-          <button onClick={flipTokens} aria-label="Flip tokens"
-            style={{ width: 40, height: 40, borderRadius: 20, border: 'none', background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-            <ArrowUpDown size={16} color={c.blue} />
-          </button>
-          <div style={{ flex: 1, height: 1, background: c.bdr }} />
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-          <span style={{ fontSize: 13, fontWeight: 500, color: c.t2 }}>You get</span>
-          {(isConnected || isCircleUser || isPasskeyUser) && balOut !== '-' && (
-            <span style={{ fontSize: 12, color: c.t3 }}>Balance <span style={{ color: c.t2, fontWeight: 600 }}>{balOut} {tokenOut}</span></span>
-          )}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <TokenPill token={tokenOut} onClick={() => setShowBuyModal(true)} c={c} />
-          <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 26, fontWeight: 600, color: estimatedOut ? c.text : c.t3, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }} aria-live="polite">
-            {phase === 'estimating'
-              ? <span style={{ display: 'inline-block', width: 90, height: 28, borderRadius: 7, background: c.surf3, animation: 'nan-pulse 1.2s ease-in-out infinite' }} />
-              : estimatedOut ? estimatedOut.amount : '0.00'}
-          </div>
-        </div>
-        <div style={{ fontSize: 12, color: c.t3, marginTop: 6 }}>{TOKEN_META[tokenOut]?.label ?? tokenOut}</div>
+        <TradeField
+          label="You get"
+          picker={<TradePicker icon={<TokenLogo symbol={tokenOut} size={28} />} label={tokenOut} onClick={() => setShowBuyModal(true)} ariaLabel={`Select token, current: ${tokenOut}`} />}
+        >
+          <TradeOutput muted={!estimatedOut} value={phase === 'estimating'
+            ? <span style={{ display: 'inline-block', width: 90, height: 24, borderRadius: 7, background: c.surf3, animation: 'nan-pulse 1.2s ease-in-out infinite' }} />
+            : estimatedOut ? estimatedOut.amount : '0.00'} />
+        </TradeField>
       </div>
 
       {/* ── Pair warnings ── */}
       {(sameToken || arcNoPair || arcUnsupportedPair) && (
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, padding: '9px 11px', background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.20)', borderRadius: 11, margin: inCard ? '8px 14px 0' : '0 0 8px', fontSize: 11, color: c.t2, lineHeight: 1.5 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, padding: '9px 11px', background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.20)', borderRadius: 11, margin: inCard ? '12px 0 0' : '12px 0 0', fontSize: 11, color: c.t2, lineHeight: 1.5 }}>
           <AlertCircle size={12} color="#F59E0B" style={{ flexShrink: 0, marginTop: 1 }} />
           <span>
             {arcNoPair ? 'USDC and NATIVE are the same asset on Arc.'
@@ -633,7 +583,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         <div style={{
           background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 12,
           padding: '10px 13px',
-          margin: inCard ? '8px 14px 0' : '0 0 10px',
+          margin: inCard ? '12px 0 0' : '12px 0 0',
         }}>
           {/* Rate row */}
           {estimatedOut && amountIn && parseFloat(amountIn) > 0 && parseFloat(estimatedOut.amount) > 0 && (
@@ -655,7 +605,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       {/* ── Error state ── */}
       {phase === 'error' && errMsg && (
         errMsg === 'SESSION_EXPIRED' ? (
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 12px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: inCard ? '8px 14px 0' : '0 0 8px' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 12px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: inCard ? '12px 0 0' : '12px 0 0' }}>
             <AlertCircle size={12} color={c.gold} style={{ flexShrink: 0, marginTop: 1 }} />
             <div>
               <div style={{ fontSize: 12, fontWeight: 600, color: c.text, marginBottom: 3 }}>PIN required</div>
@@ -667,59 +617,41 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
             </div>
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, padding: '9px 11px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: inCard ? '8px 14px 0' : '0 0 8px', fontSize: 11, color: c.t2, lineHeight: 1.5 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, padding: '9px 11px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: inCard ? '12px 0 0' : '12px 0 0', fontSize: 11, color: c.t2, lineHeight: 1.5 }}>
             <AlertCircle size={12} color={c.gold} style={{ flexShrink: 0, marginTop: 1 }} /><span>{errMsg}</span>
           </div>
         )
       )}
 
       {/* ── Primary action ── */}
-      <div style={{ margin: inCard ? '10px 14px 14px' : '10px 0 0' }}>
+      <div style={{ margin: inCard ? '28px 0 0' : '28px 0 0' }}>
         {phase === 'reviewed' ? (
-          <div style={{ display: 'flex', gap: 7 }}>
+          <div style={{ display: 'flex', gap: 10 }}>
             <button
               onClick={clearQuote}
               aria-label="Get new quote"
-              style={{ width: 46, height: 46, borderRadius: 13, border: `1px solid ${c.bdr}`, background: c.surf, color: c.t2, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, WebkitTapHighlightColor: 'transparent' }}>
-              <RefreshCw size={14} color={c.t2} />
+              style={{ width: 58, height: 58, borderRadius: 16, border: `1px solid ${c.bdr2}`, background: c.surf, color: c.t2, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, WebkitTapHighlightColor: 'transparent' }}>
+              <RefreshCw size={18} color={c.t2} />
             </button>
-            <button
-              onClick={() => void executeSwap()}
-              style={{ flex: 1, height: 52, borderRadius: 26, border: 'none', background: c.blue, color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 4px 20px rgba(18,89,245,0.25)', WebkitTapHighlightColor: 'transparent' }}>
-              Confirm swap
-            </button>
+            <div style={{ flex: 1 }}><TradeButton ready onClick={() => void executeSwap()}>Confirm swap</TradeButton></div>
           </div>
         ) : (
-          <button
-            onClick={() => void reviewSwap()}
-            disabled={!canReview || phase === 'estimating' || phase === 'swapping'}
-            aria-label="Review swap"
-            style={{
-              width: '100%', height: 52, borderRadius: 26, border: 'none',
-              background: canReview && phase !== 'estimating' && phase !== 'swapping' ? c.blue : c.surf2,
-              color: canReview && phase !== 'estimating' && phase !== 'swapping' ? '#fff' : c.t3,
-              fontSize: 14, fontWeight: 600,
-              cursor: canReview ? 'pointer' : 'not-allowed',
-              fontFamily: F, transition: 'all 0.15s',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-              boxShadow: canReview && phase === 'idle' ? '0 4px 20px rgba(18,89,245,0.26)' : 'none',
-              WebkitTapHighlightColor: 'transparent',
-            }}>
+          <TradeButton ready={canReview} busy={phase === 'estimating' || phase === 'swapping'} onClick={() => void reviewSwap()} ariaLabel="Review swap">
             {phase === 'estimating'
               ? <><span className="nan-spinner" />Getting quote…</>
               : phase === 'swapping'
               ? <><span className="nan-spinner" />Swapping…</>
               : !isConnected && !isCircleUser && !isPasskeyUser ? 'Connect wallet to swap'
-              : !amountIn || parseFloat(amountIn) === 0 ? 'Enter an amount'
+              : !amountIn || parseFloat(amountIn) === 0 ? 'Continue'
               : arcUnsupportedPair ? 'Token not on Arc'
               : invalid ? 'Select different tokens'
-              : 'Review swap'}
-          </button>
+              : 'Continue'}
+          </TradeButton>
         )}
       </div>
 
       {/* Poweredby footer */}
-      <div style={{ fontSize: 10, color: c.t3, textAlign: 'center' as const, padding: inCard ? '0 14px 10px' : '6px 0 0' }}>
+      <div style={{ fontSize: 10, color: c.t3, textAlign: 'center' as const, padding: inCard ? '14px 0 4px' : '14px 0 0' }}>
         Circle App Kit · LiFi
       </div>
 

@@ -38,6 +38,7 @@ import { getClientKey, ensureCircleCreds, SESSION_EXPIRED_MSG } from '../../lib/
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useMultiChainBalances } from '../../hooks/useMultiChainBalances'
 import { NetworkLogo } from '../ui/NetworkLogo'
+import { BalanceLine, TradeButton, TradeField, TradeFlip, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
 
 // ── Typed wrappers for App Kit bridge result ──────────────────────────────────
 interface BridgeStep { name: string; state: string; txHash?: string; explorerUrl?: string; error?: string; message?: string; reason?: string }
@@ -273,7 +274,7 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
 }
 
 // ── Chain selector: a button that opens a bottom sheet, like the token picker ─
-function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly = false }: {
+function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly = false, field = false }: {
   value: number
   onChange: (i: number) => void
   exclude?: number
@@ -281,6 +282,8 @@ function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly =
   c: ReturnType<typeof useNanTheme>
   /** When true, chains with ucwSupported=false are disabled and labelled "(browser wallet only)" */
   ucwOnly?: boolean
+  /** Render only the picker cell of a bordered trade field (no label above it). */
+  field?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const F = 'var(--nan-font)'
@@ -294,7 +297,10 @@ function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly =
 
   const selected = CHAINS[value]
   return (
-    <div style={{ flex: 1, minWidth: 0 }}>
+    <div style={{ flex: 1, minWidth: 0, display: field ? 'flex' : 'block' }}>
+      {field ? (
+        <TradePicker icon={<NetworkLogo name={selected.label} size={28} />} label={selected.label} onClick={() => setOpen(true)} ariaLabel={`Select ${fieldLabel} chain`} />
+      ) : (<>
       <div style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: 5 }}>
         {fieldLabel}
       </div>
@@ -315,6 +321,7 @@ function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly =
         <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{selected.label}</span>
         <ChevronDown size={14} color={c.t3} style={{ flexShrink: 0 }} />
       </button>
+      </>)}
       {open && (
         <div role="dialog" aria-modal="true" aria-label={`Select ${fieldLabel} chain`} onClick={() => setOpen(false)}
           style={{ position: 'fixed', inset: 0, zIndex: 1200, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
@@ -1344,127 +1351,65 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════
-          NETWORK + AMOUNT CARD
-          From / To selectors + amount input all in one surface
-          so they read as a single cohesive form.
-      ═══════════════════════════════════════════════════════ */}
-      <div style={{
-        background: 'transparent', border: 'none',
-        borderRadius: 0,
-        margin: inCard ? '6px 4px 0' : '0 0 10px',
-        overflow: 'hidden',
-      }}>
-        {/* From / Swap arrow / To — one compact row */}
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, padding: '12px 12px 10px' }}>
-          <ChainSelect
-            value={fromIdx}
-            onChange={v => { setFromIdx(v); if (v === toIdx) setToIdx(v === 0 ? 1 : 0) }}
-            label="From"
-            c={c}
-            ucwOnly={isCircleUser || isPasskeyUser}
+      {/* ═══ "You send" and "You receive": a network on the left, the amount on the right ═══ */}
+      <div style={{ margin: inCard ? '0 0 4px' : '0 0 10px' }}>
+        <TradeField
+          label="You send"
+          picker={
+            <ChainSelect
+              value={fromIdx}
+              onChange={v => { setFromIdx(v); if (v === toIdx) setToIdx(v === 0 ? 1 : 0) }}
+              label="From"
+              c={c}
+              ucwOnly={isCircleUser || isPasskeyUser}
+              field
+            />
+          }
+          balance={<BalanceLine value={balLoading ? '…' : `${fromChainBalance} USDC`} onMax={() => { if (parseFloat(fromChainBalance) > 0) setAmount(fromChainBalance) }} />}
+        >
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+            value={amount}
+            aria-label="USDC amount to bridge"
+            onChange={e => setAmount(e.target.value)}
+            disabled={status === 'bridging'}
+            style={tradeAmountStyle}
           />
+          <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 600, color: c.t3, flexShrink: 0 }}>USDC</span>
+        </TradeField>
 
-          {/* Swap chains button */}
-          <button
-            onClick={() => { const f = fromIdx, t = toIdx; setFromIdx(t); setToIdx(f) }}
-            aria-label="Swap source and destination chains"
-            style={{
-              width: 40, height: 40, borderRadius: 20, flexShrink: 0,
-              background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)', border: 'none',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
-              boxShadow: 'none',
-              marginBottom: 0, alignSelf: 'flex-end',
-              transition: 'border-color 0.15s',
-            }}>
-            <ArrowDownUp size={14} color={c.blue} strokeWidth={2.5} />
-          </button>
-
-          <ChainSelect
-            value={toIdx}
-            onChange={v => { setToIdx(v); if (v === fromIdx) setFromIdx(v === 0 ? 1 : 0) }}
-            label="To"
-            c={c}
-            ucwOnly={isCircleUser || isPasskeyUser}
-          />
-        </div>
-
-        {/* UCW hint — shown when email user picks non-Arc source */}
+        {/* UCW hint: shown when an email user picks a non-Arc source */}
         {isCircleUser && fromChain.chainId !== 5042 && (
-          <div style={{ margin: '0 12px 8px', padding: '8px 10px', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, fontSize: 11, color: '#F59E0B', lineHeight: 1.5 }}>
+          <div style={{ margin: '10px 0 0', padding: '8px 10px', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, fontSize: 11, color: '#F59E0B', lineHeight: 1.5 }}>
             {UCW_CHAIN_ENUM[fromChain.chainId]
               ? `Nαn makes a ${fromChain.label} wallet for you (one PIN). Send USDC to it, then bridge. You need gas on ${fromChain.label}.`
               : `Email wallets can't bridge from ${fromChain.label} yet. Connect MetaMask or a browser wallet instead.`}
           </div>
         )}
 
-        {/* Divider */}
-        <div style={{ height: 1, background: c.bdr, margin: '0 12px' }} />
+        <TradeFlip onClick={() => { const f = fromIdx, t = toIdx; setFromIdx(t); setToIdx(f) }} label="Swap source and destination chains">
+          <ArrowDownUp size={16} color={c.blue} strokeWidth={2.4} />
+        </TradeFlip>
 
-        {/* Amount input */}
-        <div style={{ padding: '10px 12px 12px' }}>
-          {/* Label row with live balance */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 7 }}>
-            <div style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.08em' }}>
-              Amount (USDC)
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 11, color: c.t3 }}>
-                Balance: <span style={{ color: c.t2, fontWeight: 600 }}>
-                  {balLoading ? '…' : `${fromChainBalance} USDC`}
-                </span>
-              </span>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="0.00"
-              value={amount}
-              aria-label="USDC amount to bridge"
-              onChange={e => setAmount(e.target.value)}
-              disabled={status === 'bridging'}
-              style={{
-                flex: 1, border: 'none', background: 'transparent',
-                color: c.text, fontSize: 26, fontWeight: 600,
-                fontFamily: F, outline: 'none', textAlign: 'right' as const,
-                letterSpacing: '-0.01em', minWidth: 0,
-                fontVariantNumeric: 'tabular-nums',
-              }}
+        <TradeField
+          label="You receive"
+          picker={
+            <ChainSelect
+              value={toIdx}
+              onChange={v => { setToIdx(v); if (v === fromIdx) setFromIdx(v === 0 ? 1 : 0) }}
+              label="To"
+              c={c}
+              ucwOnly={isCircleUser || isPasskeyUser}
+              field
             />
-            <span style={{ fontSize: 13, fontWeight: 600, color: c.t2, flexShrink: 0 }}>USDC</span>
-          </div>
-
-          {/* Quick-fill chips: 25% 50% Max */}
-          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-            {[
-              { label: '25%', value: () => (Math.floor(parseFloat(fromChainBalance) * 0.25 * 100) / 100).toFixed(2) },
-              { label: '50%', value: () => (Math.floor(parseFloat(fromChainBalance) * 0.50 * 100) / 100).toFixed(2) },
-              { label: 'Max', value: () => fromChainBalance },
-            ].map(({ label, value }) => (
-              <button
-                key={label}
-                onClick={() => { const v = value(); if (parseFloat(v) > 0) setAmount(v) }}
-                aria-label={`Set amount to ${label}`}
-                style={{
-                  flex: 1, height: 34, padding: 0,
-                  border: 'none',
-                  borderRadius: 17,
-                  background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)',
-                  color: label === 'Max' ? c.blue : c.t2,
-                  fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                  fontFamily: F, transition: 'all 0.12s',
-                  WebkitTapHighlightColor: 'transparent',
-                }}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+          }
+        >
+          <TradeOutput muted={netReceived <= 0} value={netReceived > 0 ? netReceived.toFixed(2) : '0.00'} />
+          <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 600, color: c.t3, flexShrink: 0 }}>USDC</span>
+        </TradeField>
       </div>
 
       {/* ═══════════════════════════════════════════════════════
@@ -1472,7 +1417,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       ═══════════════════════════════════════════════════════ */}
       <div style={{
         background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 12,
-        margin: inCard ? '8px 14px 0' : '0 0 8px',
+        margin: '12px 0 0',
         padding: '10px 13px',
       }}>
         {/* Main fee rows */}
@@ -1533,7 +1478,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           display: 'flex', gap: 8, alignItems: 'flex-start',
           background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 11,
           padding: '9px 11px',
-          margin: inCard ? '8px 14px 0' : '0 0 7px',
+          margin: '12px 0 0',
           fontSize: 11, color: c.t2, lineHeight: 1.55,
         }}>
           <Info size={12} color={c.t2} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -1558,7 +1503,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           display: 'flex', gap: 8, alignItems: 'flex-start',
           background: c.blueDim, border: `1px solid ${c.blueBd}`, borderRadius: 11,
           padding: '9px 11px',
-          margin: inCard ? '6px 14px 0' : '0 0 7px',
+          margin: '12px 0 0',
           fontSize: 11, color: c.t2, lineHeight: 1.55,
         }}>
           <Info size={12} color={c.blue} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -1571,7 +1516,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
 
       {/* ── Step progress strip (active / post-submit only) ── */}
       {status === 'bridging' && (
-        <div style={{ margin: inCard ? '8px 14px 0' : '0 0 8px' }}>
+        <div style={{ margin: '12px 0 0' }}>
           <StepStrip steps={steps} fromExplorer={fromChain.explorer} toExplorer={toChain.explorer} c={c} />
         </div>
       )}
@@ -1579,7 +1524,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       {/* ── Error ── */}
       {status === 'error' && errMsg && (
         errMsg === 'SESSION_EXPIRED' ? (
-          <div style={{ padding: '10px 12px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: inCard ? '8px 14px 0' : '0 0 8px' }}>
+          <div style={{ padding: '10px 12px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: '12px 0 0' }}>
             <div style={{ fontSize: 12, fontWeight: 600, color: c.text, marginBottom: 3 }}>PIN required</div>
             <div style={{ fontSize: 11, color: c.t2, marginBottom: 8, lineHeight: 1.5 }}>Enter your amount again and confirm with your Circle PIN.</div>
             <button
@@ -1592,7 +1537,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           <div style={{
             display: 'flex', gap: 7, alignItems: 'flex-start',
             padding: '9px 11px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11,
-            margin: inCard ? '8px 14px 0' : '0 0 8px',
+            margin: '12px 0 0',
             fontSize: 11, color: c.t2, lineHeight: 1.5,
           }}>
             <AlertCircle size={12} color={c.gold} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -1602,41 +1547,28 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       )}
 
       {/* ── Primary CTA ── */}
-      <div style={{ margin: inCard ? '10px 14px 14px' : '10px 0 0' }}>
-        <button
+      <div style={{ margin: '28px 0 0' }}>
+        <TradeButton
           onClick={() => void handleBridge()}
-          disabled={!canBridge}
-          aria-label={`Bridge ${amount || '0'} USDC from ${fromChain.label} to ${toChain.label}`}
-          style={{
-            width: '100%', height: 52,
-            background: canBridge ? c.blue : c.surf2,
-            border: `1px solid ${canBridge ? c.blue : c.bdr}`,
-            borderRadius: 26,
-            fontSize: 15, fontWeight: 600,
-            color: canBridge ? '#fff' : c.t3,
-            cursor: canBridge ? 'pointer' : 'not-allowed',
-            fontFamily: F,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            transition: 'all 0.15s',
-            boxShadow: canBridge ? '0 4px 20px rgba(18,89,245,0.25)' : 'none',
-            WebkitTapHighlightColor: 'transparent',
-          }}>
+          ready={canBridge}
+          busy={status === 'bridging'}
+          ariaLabel={`Bridge ${amount || '0'} USDC from ${fromChain.label} to ${toChain.label}`}>
           {status === 'bridging'
             ? <><span className="nan-spinner" />Bridging…</>
             : isSameChain ? 'Select a different destination chain'
-            : !amount || parseFloat(amount) === 0 ? 'Enter an amount'
+            : !amount || parseFloat(amount) === 0 ? 'Continue'
             : feeExceedsAmount ? `Amount too small. Fees are about ${(fwdFee + cctpProtocolFee).toFixed(2)} USDC`
-            : 'Review bridge'}
-        </button>
+            : 'Continue'}
+        </TradeButton>
       </div>
 
       {/* Recovery tool */}
-      <div style={{ margin: inCard ? '10px 14px 0' : '10px 0 0' }}>
+      <div style={{ margin: '14px 0 0' }}>
         <RecoverBridge c={c} />
       </div>
 
       {/* Footer */}
-      <div style={{ fontSize: 10, color: c.t3, textAlign: 'center' as const, padding: inCard ? '0 14px 10px' : '6px 0 0' }}>
+      <div style={{ fontSize: 10, color: c.t3, textAlign: 'center' as const, padding: '14px 0 4px' }}>
         Circle CCTP V2
       </div>
     </div>

@@ -14,6 +14,8 @@ import { useAccount } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
 import { ErrorBoundary } from '../ErrorBoundary'
+import { useGoBack } from '../../hooks/useGoBack'
+import { TradeHeading } from '../ui/TradeField'
 
 // Lazy-load the heavy sub-pages so the card mounts instantly.
 const SwapContent = lazy(() =>
@@ -27,6 +29,12 @@ const ConvertContent = lazy(() =>
 )
 
 type Tab = 'swap' | 'bridge' | 'convert'
+
+const HEADINGS: Record<Tab, { title: string; sub: string }> = {
+  swap: { title: 'Swap', sub: 'Enter the amount you want to swap' },
+  bridge: { title: 'Bridge', sub: 'Enter the amount you want to bridge to another network' },
+  convert: { title: 'Convert', sub: 'Choose the money in your bank accounts to turn into USDC' },
+}
 
 function PageLoading() {
   return (
@@ -51,13 +59,13 @@ function TradeTabs({ tab, setTab, c, bridgeAvailable, swapOnly }: {
   const tabs = (['swap', 'bridge', 'convert'] as Tab[]).filter(t => swapOnly ? t !== 'bridge' : (t !== 'bridge' || bridgeAvailable))
   if (tabs.length < 2) return null
   return (
-    <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 26, marginBottom: 14, background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)' }}>
+    <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 16, marginBottom: 22, background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)' }}>
       {tabs.map(t => (
         <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
           style={{
-            flex: 1, minHeight: 44, borderRadius: 22, border: 'none', cursor: 'pointer',
+            flex: 1, minHeight: 42, borderRadius: 12, border: 'none', cursor: 'pointer',
             background: tab === t ? c.surf : 'transparent', color: tab === t ? c.text : c.t2,
-            fontSize: 15, fontWeight: tab === t ? 700 : 500, fontFamily: 'var(--nan-font)',
+            fontSize: 14.5, fontWeight: tab === t ? 700 : 500, fontFamily: 'var(--nan-font)',
             boxShadow: tab === t ? '0 1px 6px rgba(0,0,0,0.10)' : 'none', transition: 'all 0.15s',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, WebkitTapHighlightColor: 'transparent',
           }}>
@@ -82,7 +90,7 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
     s === 'confirmed' ? c.green : s === 'failed' ? c.red : c.gold
 
   return (
-    <div style={{ marginTop: 18 }}>
+    <div style={{ marginTop: 34 }}>
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         marginBottom: 10,
@@ -174,6 +182,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   // Business exchanges only through the business wallet: it can swap and convert held money into the wallet. Bridging stays personal.
   const { business, wallet: bizWallet, bw } = useBusinessMode()
   const setActiveView = useAppStore(s => s.setActiveView)
+  const goBack = useGoBack('trade')
   const [tab, setTab] = useState<Tab>(business ? 'swap' : initialTab === 'bridge' && !bridgeAvailable ? 'swap' : initialTab)
 
   if (business && !bizWallet) {
@@ -192,16 +201,15 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
 
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 40px', fontFamily: 'var(--nan-font)' }}>
+      <TradeHeading title={HEADINGS[tab].title} sub={HEADINGS[tab].sub} onBack={goBack} />
       <TradeTabs tab={tab} setTab={setTab} c={c} bridgeAvailable={bridgeAvailable} swapOnly={business} />
 
-      {/* One simple card, like the currency converter */}
-      <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 22, overflow: 'hidden' }}>
-        <ErrorBoundary key={tab}>
-          <Suspense fallback={<PageLoading />}>
-            {tab === 'swap' ? <SwapInCard /> : tab === 'bridge' ? <BridgeInCard /> : <ConvertContent />}
-          </Suspense>
-        </ErrorBoundary>
-      </div>
+      {/* No card: the fields sit straight on the page */}
+      <ErrorBoundary key={tab}>
+        <Suspense fallback={<PageLoading />}>
+          {tab === 'swap' ? <SwapInCard /> : tab === 'bridge' ? <BridgeInCard /> : <ConvertContent />}
+        </Suspense>
+      </ErrorBoundary>
 
       {/* Recent activity: the personal wallet's, so not shown in business */}
       {!business && <RecentActivity c={c} />}
