@@ -16,13 +16,13 @@ import { AddMoneyPage } from './AddMoneyPage'
 import { useNearby } from '../../hooks/useNearby'
 
 /** A card in the middle of the screen over a dimmed page, with no header: a small close button and the content. Tap outside, the close button or Escape to dismiss. */
-export function CenterCard({ C, title, subtitle, onClose, children, zIndex = 1100, sky, full }: { C: NanTheme; title: string; subtitle?: string; Icon?: ElementType; onClose: () => void; children: ReactNode; zIndex?: number; /** A soft sky-blue face that fades to white, for cards with a big title. */ sky?: boolean; /** Opens as a full page with a back button instead of a card. */ full?: boolean }) {
+export function CenterCard({ C, title, subtitle, onClose, children, zIndex = 1100, sky, full, bare }: { C: NanTheme; title: string; subtitle?: string; Icon?: ElementType; onClose: () => void; children: ReactNode; zIndex?: number; /** A soft sky-blue face that fades to white, for cards with a big title. */ sky?: boolean; /** Opens as a full page with a back button instead of a card. */ full?: boolean; /** With `full`: no header, so no close button. */ bare?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
-  if (full) return <AddMoneyPage C={C} onClose={onClose} title={title} subtitle={subtitle}>{children}</AddMoneyPage>
+  if (full) return <AddMoneyPage C={C} onClose={onClose} title={title} subtitle={subtitle} bare={bare}>{children}</AddMoneyPage>
   return (
     <div role="dialog" aria-modal="true" aria-label={title} onClick={onClose}
       style={{ position: 'fixed', inset: 0, zIndex, background: 'rgba(4,10,40,0.5)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px 18px' }}>

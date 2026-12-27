@@ -6,7 +6,7 @@ import { F } from './shared'
 import { OverlayHeader } from '../ui/PageShell'
 
 /** Full-screen page, laid out like the Send screen: close button, title with a step line, then the content. */
-export function AddMoneyPage({ C, onClose, children, title = 'Add money', subtitle = 'Choose how to add funds' }: { C: NanTheme; onClose: () => void; children: ReactNode; title?: string; subtitle?: string }) {
+export function AddMoneyPage({ C, onClose, children, title = 'Add money', subtitle = 'Choose how to add funds', bare }: { C: NanTheme; onClose: () => void; children: ReactNode; title?: string; subtitle?: string; /** No header at all: no close button and no title, only the content. Escape and the bottom bar still leave. */ bare?: boolean }) {
   useCloseOnNav(onClose)
   const closeRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
@@ -22,9 +22,9 @@ export function AddMoneyPage({ C, onClose, children, title = 'Add money', subtit
 
   return (
     <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, fontFamily: F, overflowY: 'auto' }}>
-      <OverlayHeader title={title} subtitle={subtitle} onBack={onClose} backRef={closeRef} icon={<X size={18} />} />
-      <div style={{ position: 'relative', background: C.bg, minHeight: 'calc(100% - 70px)' }}>
-      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '14px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
+      {!bare && <OverlayHeader title={title} subtitle={subtitle} onBack={onClose} backRef={closeRef} icon={<X size={18} />} />}
+      <div style={{ position: 'relative', background: C.bg, minHeight: bare ? '100%' : 'calc(100% - 70px)' }}>
+      <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: bare ? '10px 16px 12px' : '14px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
         {children}
       </div>
       </div>

@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useRef, useContext } from 'react'
 import {
-  ArrowLeft, ArrowRight, Shield, Zap, BarChart3,
+  ArrowLeft, ArrowRight, Shield, Zap, BarChart3, HandCoins, Repeat, Gauge, ReceiptText,
   Check,
   AlertTriangle, Clock,
   Mail, Loader,
@@ -295,22 +295,29 @@ export function VerifyingScreen({ msg, C }: { msg: string; C: ReturnType<typeof 
 
 export function WelcomeScreen({ onStart, C }: { onStart: () => void; C: ReturnType<typeof useNanTheme> }) {
   const tiles = [
-    { Icon: Zap, title: 'Pays for things', body: 'Services and APIs, in USDC' },
-    { Icon: Clock, title: 'Runs on autopilot', body: 'Recurring payments and swaps' },
-    { Icon: Shield, title: 'Stays in your limits', body: 'You set the spending cap' },
-    { Icon: BarChart3, title: 'Shows everything', body: 'Every payment, tracked' },
+    { Icon: HandCoins, title: 'Pays for things', body: 'Services and APIs, in USDC' },
+    { Icon: Repeat, title: 'Runs on autopilot', body: 'Recurring payments and swaps' },
+    { Icon: Gauge, title: 'Stays in your limits', body: 'You set the spending cap' },
+    { Icon: ReceiptText, title: 'Shows everything', body: 'Every payment, tracked' },
   ]
   return (
     <div style={{ fontFamily: F }}>
-      <AgentGreeting size={96} title="Meet your Agent Wallet" body="A separate wallet your AI can pay from, up to your limit." />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0 16px' }}>
+      {/* The agent in a Nαn blue badge, then the promise */}
+      <section aria-label="Welcome to your Agent Wallet" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '4px 0 6px' }}>
+        <span style={{ width: 92, height: 92, borderRadius: 30, background: 'linear-gradient(145deg, #3B7BFF 0%, #1259F5 55%, #0B3FC4 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 26px rgba(18,89,245,0.30)' }}>
+          <AgentRobot size={72} mood="wave" label="Nαn AI robot waving hello" />
+        </span>
+        <h2 style={{ margin: '14px 0 0', fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15, color: C.text }}>Meet your Agent Wallet</h2>
+        <p style={{ margin: '6px auto 0', maxWidth: 300, fontSize: 14.5, lineHeight: 1.45, color: C.t2 }}>A separate wallet your AI can pay from, up to your limit.</p>
+      </section>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0 14px' }}>
         {tiles.map(({ Icon, title, body }) => (
           <div key={title} style={{ padding: '12px', borderRadius: 18, background: C.isDark ? C.surf2 : '#F5F6F8' }}>
-            <span aria-hidden style={{ width: 32, height: 32, borderRadius: 16, background: 'rgba(18,89,245,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
-              <Icon size={16} color={BLUE} strokeWidth={1.9} />
+            <span aria-hidden style={{ width: 36, height: 36, borderRadius: 12, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8, boxShadow: '0 6px 14px rgba(18,89,245,0.25)' }}>
+              <Icon size={19} color="#fff" strokeWidth={1.9} />
             </span>
-            <div style={{ fontSize: 13, fontWeight: 600, color: C.text, lineHeight: 1.25 }}>{title}</div>
-            <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.4, marginTop: 2 }}>{body}</div>
+            <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, lineHeight: 1.25 }}>{title}</div>
+            <div style={{ fontSize: 12.5, color: C.t3, lineHeight: 1.4, marginTop: 2 }}>{body}</div>
           </div>
         ))}
       </div>
