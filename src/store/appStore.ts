@@ -107,6 +107,8 @@ export interface ActivityItem {
   chain?: string
   /** A bank account payment: the amount in that account's own currency (amount is its dollar value). */
   fiat?: { code: string; amount: number }
+  /** A payout that paid out in another currency from the wallet: what the other side received and the rate (the amount stays in USDC). */
+  converted?: { code: string; amount: number; rate?: number }
 }
 
 export interface AgentPermissions {

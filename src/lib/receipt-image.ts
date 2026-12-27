@@ -33,6 +33,17 @@ function loadPicture(src: string): Promise<HTMLImageElement | null> {
 
 export interface ReceiptRowData { label: string; value: string; mono?: boolean }
 
+/** The extra rows for a payout in another currency: what the other side received, and the rate. Empty for anything else. */
+export function convertedRows(c?: { code: string; amount: number; rate?: number }): ReceiptRowData[] {
+  if (!c || !(c.amount > 0)) return []
+  const sym = c.code === 'NGN' ? '₦' : `${c.code} `
+  const n = (v: number, d: number) => v.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
+  return [
+    { label: `${c.code === 'NGN' ? 'Naira' : c.code} received`, value: `${sym}${n(c.amount, 2)}` },
+    ...(c.rate && c.rate > 0 ? [{ label: 'Rate', value: `$1 ≈ ${sym}${n(c.rate, c.rate >= 100 ? 0 : 2)}` }] : []),
+  ]
+}
+
 /** What a receipt shows: the detail rows (the caller's own, or the usual wallet ones), the status pill and the narrative. */
 export function receiptFields(r: ReceiptData) {
   const isIn = r.sign === '+'
@@ -50,6 +61,7 @@ export function receiptFields(r: ReceiptData) {
   const receiver = !isIn ? r.counterparty : (r.receiver ?? (r.sender && r.sender !== r.counterparty ? r.sender : undefined))
   if (sender) rows.push({ label: 'Sender', value: middle(sender), mono: true })
   if (receiver) rows.push({ label: 'Receiver', value: middle(receiver), mono: true })
+  rows.push(...convertedRows(r.converted))
   if (r.txHash) rows.push({ label: 'Transaction', value: middle(r.txHash, 8, 4), mono: true })
   return {
     rows: r.rows ?? rows, token,

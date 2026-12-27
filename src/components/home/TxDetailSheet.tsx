@@ -3,6 +3,7 @@ import { Copy, Download, ExternalLink, Printer, Share2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { downloadReceipt, printReceipt, shareReceipt } from '../../lib/receipt'
+import { convertedRows } from '../../lib/receipt-image'
 import { AccountsSheet } from './AccountsSheet'
 import { F, MONO, NUM, R, explorerTxUrl, shortName } from './shared'
 import { formatAmount, txStatus } from './TransactionRow'
@@ -32,7 +33,7 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
     timestamp: item.timestamp, chain: item.chain, counterparty: item.counterparty,
     sender: item.sign === '-' ? ownAddress : item.counterparty,
     // On a payment received, the person holding the receipt is the receiver.
-    receiver: item.sign === '-' ? undefined : ownAddress, txHash: item.txHash, id: item.id,
+    receiver: item.sign === '-' ? undefined : ownAddress, txHash: item.txHash, id: item.id, converted: item.converted,
   }
   const copy = (v: string, what: string) => {
     navigator.clipboard.writeText(v).then(() => toast.success(`${what} copied`)).catch(() => toast.error('Could not copy'))
@@ -54,6 +55,7 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
         <Line C={C} k="Date">{when.toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, {when.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}</Line>
         {cp && <Line C={C} k={incoming ? 'From' : 'To'}>{shortName(cp)}</Line>}
         {item.description && item.description !== label(item) && <Line C={C} k="Note">{item.description}</Line>}
+        {convertedRows(item.converted).map(r => <Line key={r.label} C={C} k={r.label}>{r.value}</Line>)}
         <Line C={C} k="Network">{chain}</Line>
         <Line C={C} k="Transaction hash">
           {item.txHash ? (

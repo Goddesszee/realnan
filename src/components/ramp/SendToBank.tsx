@@ -368,6 +368,8 @@ function SendFlow({ address }: { address: string }) {
       useAppStore.getState().addActivity({
         type: 'sent', description: `Naira payout to ${created.accountName}`, amount: parseFloat(created.amountUsdc) || toSend, sign: '-',
         status: 'confirmed', counterparty: `${created.bankName} ••${created.accountLast4}`, txHash: tx || undefined,
+        // What the person got in naira, so the receipt shows the conversion.
+        ...(parseFloat(created.naira) > 0 ? { converted: { code: 'NGN', amount: parseFloat(created.naira), rate: parseFloat(created.rate) || (parseFloat(created.amountUsdc) > 0 ? parseFloat(created.naira) / parseFloat(created.amountUsdc) : undefined) } } : {}),
       })
       void refetchWallet()
       setOrder(created); setStage('tracking')

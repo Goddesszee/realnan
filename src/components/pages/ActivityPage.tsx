@@ -47,7 +47,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
     // If we received: counterparty is the sender, ownAddress is the receiver.
     sender: item.sign === '-' ? ownAddress : item.counterparty,
     receiver: item.sign === '-' ? undefined : ownAddress,
-    txHash: item.txHash, id: item.id,
+    txHash: item.txHash, id: item.id, converted: item.converted,
   }
   function handleDownload() { void downloadReceipt(receiptData) }
   async function handleShare() { await shareReceipt(receiptData) }

@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { nanLogoSvg } from './brand-logo'
-import { buildReceiptImage as drawReceiptImage, receiptReference, TAGLINE } from './receipt-image'
+import { buildReceiptImage as drawReceiptImage, convertedRows, receiptReference, TAGLINE } from './receipt-image'
 import { withMyLogo } from './receipt-logo'
 import { saveFile, shareFile } from './files'
 import { fetchPayDetails, type PayAccount } from './pay-details'
@@ -44,6 +44,8 @@ export interface ReceiptData {
   logoUrl?: string
   /** Replaces the default detail rows (for example a bank payout, which has no wallet addresses). */
   rows?: { label: string; value: string; mono?: boolean }[]
+  /** A payout in another currency from the wallet: what was received and the rate. Shown as extra rows on the usual receipt. */
+  converted?: { code: string; amount: number; rate?: number }
   /** A bank transfer drawn the same way as on screen: title, status line, progress steps. */
   transfer?: { title: string; pill: string; step: 0 | 1 | 2 | 3; bad: boolean; recipient: string }
 }
@@ -78,6 +80,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
     ['Nαn reference', refCode],
     ...(senderAddr   ? [['Sender',   senderAddr,   true] as [string, string, boolean]] : []),
     ...(receiverAddr ? [['Receiver', receiverAddr, true] as [string, string, boolean]] : []),
+    ...convertedRows(r.converted).map(x => [x.label, x.value, false] as [string, string, boolean]),
     ...(shortTx ? [['Transaction', shortTx, true] as [string, string, boolean]] : []),
     ...(txUrl ? [['Explorer', txUrl, false] as [string, string, boolean]] : []),
   ]
