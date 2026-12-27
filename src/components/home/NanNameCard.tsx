@@ -29,9 +29,9 @@ export function NanNameCard({ C, nanHandle, onClose, onClaim }: { C: NanTheme; n
   const pill = { flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: 'none', fontFamily: F, fontSize: 13.5, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 } as const
 
   return (
-    <CenterCard sky C={C} title="Nαn name" onClose={onClose}>
+    <CenterCard sky C={C} title="Pay link" onClose={onClose}>
       <div style={{ fontFamily: F }}>
-        <div style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15, color: C.text, margin: '2px 2px 4px' }}>Nαn name</div>
+        <div style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15, color: C.text, margin: '2px 2px 4px' }}>Pay link</div>
         <div style={{ fontSize: 14.5, color: C.t2, margin: '0 2px 16px' }}>{handle ? 'Share this link so anyone can pay you.' : 'Get a pay link like nanarc.xyz/@you.'}</div>
         <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, padding: '20px 18px 18px', color: '#fff', background: '#1259F5' }}>
           <span aria-hidden style={{ position: 'absolute', top: -70, right: -60, width: 200, height: 200, background: 'rgba(255,255,255,0.06)', transform: 'rotate(45deg)', borderRadius: 20 }} />

@@ -23,6 +23,7 @@ import { useBusinessWalletActivity } from '../../hooks/useBusinessWalletActivity
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { AddNameSheet } from '../home/AddNameSheet'
+import { NanNameCard } from '../home/NanNameCard'
 import { QRScanModal } from './WalletPage'
 import { TopCard } from '../home/TopCard'
 import { Globe, Landmark, Plus } from 'lucide-react'
@@ -213,6 +214,7 @@ export function HomePage() {
   const [convertOpen, setConvertOpen] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
+  const [payLinkOpen, setPayLinkOpen] = useState(false)
   // Opens on arrival when another screen asked for the Send card (the old "Transfer to" page now hands over to it).
   const [sendOpen, setSendOpen] = useState(() => takeSendCardRequest())
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -388,6 +390,7 @@ export function HomePage() {
         onAddMoney={addMoney}
         onSend={() => setSendOpen(true)}
         onAddName={() => setNameOpen(true)}
+        onNanName={() => setPayLinkOpen(true)}
         onSeeAll={() => setHistoryOpen(true)}
         onSelectTx={setSelectedTx}
       />
@@ -411,6 +414,8 @@ export function HomePage() {
       {sendOpen && !isBiz && <SendMoneyCard C={C} address={proxAddress || address} onClose={() => setSendOpen(false)} onGo={view => { setSendOpen(false); if (view === 'send-abroad') setAbroadOpen(true); else setActiveView(view) }} onScan={() => { setSendOpen(false); setScanOpen(true) }} />}
 
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
+
+      {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />}
 
       {historyOpen && (
         <TransactionsPage C={C} fmt={fmtTx} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
