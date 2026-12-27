@@ -10,7 +10,8 @@
 import { useEffect } from 'react'
 import { useAccount } from 'wagmi'
 import { useAppStore, ActivityItem } from '../store/appStore'
-import { fetchOnchainActivity, recoverCounterparties, ACTIVITY_POLL_INTERVAL } from './useOnchainActivity'
+import { fetchOnchainActivity, recoverCounterparties, watchArcTransfers, ACTIVITY_POLL_INTERVAL } from './useOnchainActivity'
+import { refreshBalancesNow } from '../lib/balance-refresh'
 
 // Module-level: lets ActivityPage call forceRefresh() without prop-drilling
 let _forceRefresh: (() => void) | null = null
@@ -37,9 +38,14 @@ export function usePaymentWatcher() {
     )
     let isFirst = true
     let cancelled = false
+    let running = false
+    let again = false
 
     async function poll() {
       if (cancelled) return
+      // One read at a time: a request that arrives meanwhile is run right after, so nothing is missed or added twice.
+      if (running) { again = true; return }
+      running = true
       try {
         const wasFirst = isFirst
         const { items, newReceived } = await fetchOnchainActivity(address!, seen, isFirst, !isFirst || existingActivity.length > 0)
@@ -109,6 +115,9 @@ export function usePaymentWatcher() {
         }
       } catch {
         // Silently ignore RPC errors — retry on next interval
+      } finally {
+        running = false
+        if (again && !cancelled) { again = false; void poll() }
       }
     }
 
@@ -116,11 +125,14 @@ export function usePaymentWatcher() {
 
     void poll()
     const timer = setInterval(() => { void poll() }, ACTIVITY_POLL_INTERVAL)
+    // Money moved: show it in Activity and read the balances again straight away.
+    const stopWatching = watchArcTransfers(address, () => { void poll(); refreshBalancesNow() })
 
     return () => {
       cancelled = true
       _forceRefresh = null
       clearInterval(timer)
+      stopWatching()
     }
   }, [address])
 }

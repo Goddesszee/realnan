@@ -586,6 +586,14 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
     return () => clearTimeout(t)
   }, [refresh])
 
+  // Keep the agent balance fresh while the page is open: every 8 seconds, and as soon as the app is shown again.
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === 'visible') void refresh() }
+    const id = setInterval(tick, 8_000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick) }
+  }, [refresh])
+
   // ── Agent progress: limits chosen, first deposit, spend today ──────────────
   const limitsKey = `nan_agent_limits_${welcomeId.toLowerCase()}`
   const [limitsSet, setLimitsSet] = useState(() => {

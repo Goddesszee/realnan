@@ -5,7 +5,8 @@ import { ActivityItem } from '../store/appStore'
 const ARC_ID = 5042
 /** EURC on Arc mainnet. Same address the wallet and portfolio use. */
 const EURC_ARC = '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1' as `0x${string}`
-export const ACTIVITY_POLL_INTERVAL = 30_000
+/** Safety net only: new transfers are normally noticed within a few seconds by the watcher below. */
+export const ACTIVITY_POLL_INTERVAL = 12_000
 
 // ── Public client (module-level singleton, recreated only when needed) ────────
 let _client: ReturnType<typeof createPublicClient> | null = null
@@ -194,4 +195,37 @@ export async function recoverCounterparties(items: Array<{ id: string; txHash?: 
     } catch { /* the next scan tries again */ }
   }
   return out
+}
+
+
+/**
+ * Tells you within a few seconds when USDC or EURC moves in or out of this address on Arc.
+ * Reads only new transfers (one small request every 3 seconds) and stops while the app is hidden.
+ * Returns a function that stops the watcher.
+ */
+export function watchArcTransfers(address: string, onChange: () => void): () => void {
+  const usdc = getUsdc(ARC_ID)
+  if (!usdc) return () => undefined
+  const client = getClient()
+  const addr = address.toLowerCase() as `0x${string}`
+  const event = parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 value)')
+  const tokens = [usdc.address as `0x${string}`, EURC_ARC]
+  let stops: (() => void)[] = []
+
+  const start = () => {
+    if (stops.length) return
+    const base = { address: tokens, event, pollingInterval: 3_000, onLogs: () => onChange() } as const
+    stops = [
+      client.watchEvent({ ...base, args: { to: addr } }),
+      client.watchEvent({ ...base, args: { from: addr } }),
+    ]
+  }
+  const stop = () => { stops.forEach(s => s()); stops = [] }
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible') { start(); onChange() } else stop()
+  }
+
+  if (document.visibilityState === 'visible') start()
+  document.addEventListener('visibilitychange', onVisibility)
+  return () => { document.removeEventListener('visibilitychange', onVisibility); stop() }
 }

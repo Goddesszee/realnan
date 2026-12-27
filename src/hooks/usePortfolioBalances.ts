@@ -13,6 +13,7 @@
  *     the portfolio total.
  */
 
+import { BALANCES_REFRESH_EVENT } from '../lib/balance-refresh'
 import { useMemo, useEffect, useState, useCallback } from 'react'
 import { useReadContracts } from 'wagmi'
 import { erc20Abi } from 'viem'
@@ -278,7 +279,7 @@ export function usePortfolioBalances(address: string | undefined): PortfolioSumm
     contracts,
     query: {
       enabled: !!address && contracts.length > 0,
-      refetchInterval: 15_000,
+      refetchInterval: 8_000,
     },
   })
 
@@ -318,11 +319,20 @@ export function usePortfolioBalances(address: string | undefined): PortfolioSumm
   useEffect(() => {
     void fetchDirect()
     // Nobody is looking at a hidden tab, so it does not keep reading every chain in the background.
-    const id = setInterval(() => { if (document.visibilityState === 'visible') void fetchDirect() }, 30_000)
+    const id = setInterval(() => { if (document.visibilityState === 'visible') void fetchDirect() }, 12_000)
     return () => clearInterval(id)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchDirect])
   /* oxlint-enable react(set-state-in-effect) */
+
+  // Read the balances again the moment money moves (or the app comes back into view), not on the next timer.
+  useEffect(() => {
+    const now = () => { void refetchContracts(); void fetchDirect() }
+    const onVisible = () => { if (document.visibilityState === 'visible') now() }
+    window.addEventListener(BALANCES_REFRESH_EVENT, now)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { window.removeEventListener(BALANCES_REFRESH_EVENT, now); document.removeEventListener('visibilitychange', onVisible) }
+  }, [refetchContracts, fetchDirect])
 
   // ── Gateway balance ───────────────────────────────────────────────────────
   const [gatewayAvailable, setGatewayAvailable] = useState('0')
