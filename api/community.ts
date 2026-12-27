@@ -29,6 +29,7 @@ import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { listKyc, decideKyc } from './_kyc.js'
 import { cleanLogo } from './_logo.js'
 import { buildAdminUsers, countUsers, listContacts } from './_contacts.js'
+import { syncVerification } from './_verify-sync.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
 import { getCaller, limit, owns, sameSiteOnly } from './_caller.js'
 import { ADMIN_TTL_MS, adminSecret, cleanSecret, signAdminToken, verifyAdminToken } from './_admin-token.js'
@@ -1094,6 +1095,19 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     const list = buildAdminUsers(registry, contacts, kycRows).sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime())
     res.setHeader('Cache-Control', 'no-store')
     return res.status(200).json({ success: true, total: list.length, counts: countUsers(list), users: list.slice(0, 2000) })
+  }
+
+  // route=admin/users/sync: asks the payment partner where each not-yet-verified person's identity check stands, a batch at a time, and saves it.
+  if (route === 'admin/users/sync' && req.method === 'POST') {
+    const [usersHash, contacts, kycRows] = await Promise.all([kv.hgetall<Record<string, UserProfile>>('users'), listContacts(kv).catch(() => []), listKyc().catch(() => [])])
+    const registry = Object.values(usersHash ?? {}).map(u => ({ ...u, txCount: 0, volume: 0, lastSeen: u.lastSeen }))
+    const people = buildAdminUsers(registry, contacts, kycRows).filter(u => u.verification !== 'verified')
+    // One address per person (their main wallet, else the Circle wallet): the partner customer is saved against the wallet they signed in with.
+    const addrs = people.flatMap(u => [u.mainWallet, u.circleWallet].filter(Boolean))
+    const BATCH = 30
+    const result = await syncVerification(addrs, BATCH)
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(200).json({ success: true, ...result, remaining: Math.max(0, addrs.length - BATCH) })
   }
 
   // route=admin/business: every business account and where its company check and wallet stand. Read from NAN's own records (no Proxim call per row).

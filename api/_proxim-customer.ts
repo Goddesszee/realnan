@@ -61,6 +61,14 @@ const checkPin = (pin: string, stored: string): boolean => {
 }
 // A wallet made with a sandbox key does not exist for the live key (Proxim isolates them), so each mode keeps its own records.
 // The personal record keeps the key it always had, so nobody is migrated. The business record sits beside it.
+/** Keeps the admin Users list right: remembers where a personal identity check stands, whenever the person's screens learn it. Never throws. */
+function noteStatus(address: string, kind: Kind, state: unknown): void {
+  if (kind !== 'personal') return
+  const o = state && typeof state === 'object' ? state as Record<string, unknown> : {}
+  const v = o.verified === true ? 'verified' : normStatus(o.kycStatus ?? o.status)
+  if (v !== 'none') void saveContact(address, { status: v }).catch(() => undefined)
+}
+
 const ckey = (address: string, kind: Kind = 'personal') => `proxim:cust:${proximEnvironment()}:${address.toLowerCase()}${kind === 'business' ? ':business' : ''}`
 const legacyKey = (address: string) => `proxim:cust:${address.toLowerCase()}`
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
@@ -961,11 +969,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if ((st.hasVirtualAccount === true || va) && !(va && typeof va.accountNumber === 'string')) {
           const full = await get<Record<string, unknown>>(`/naira/virtual-account/${uid}`).catch(() => null)
           const found = full && (isObj(full.virtualAccount) ? full.virtualAccount : isObj(full.account) ? full.account : full)
-          if (found && typeof (found as Record<string, unknown>).accountNumber === 'string') return res.status(200).json({ ...st, virtualAccount: { ...(va ?? {}), ...found } })
+          if (found && typeof (found as Record<string, unknown>).accountNumber === 'string') { noteStatus(address, kind, { ...st, verified: true }); return res.status(200).json({ ...st, virtualAccount: { ...(va ?? {}), ...found } }) }
         }
         // Someone already verified on Proxim and linked by email code: show their account number, read-only.
         const lk = await loadLinkedFor(address, kind)
-        if (lk?.naira && !(va && typeof va.accountNumber === 'string')) return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: lk.naira })
+        if (lk?.naira && !(va && typeof va.accountNumber === 'string')) { noteStatus(address, kind, { verified: true }); return res.status(200).json({ ...st, verified: true, kycStatus: 'verified', hasVirtualAccount: true, virtualAccount: lk.naira }) }
+        noteStatus(address, kind, st)
         return res.status(200).json(st)
       }
       case 'naira-kyc-start': {
@@ -973,13 +982,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!['BVN', 'NIN'].includes(idType) || !/^\d{11}$/.test(idNumber)) return fail(res, 400, 'bad_request', 'Enter your 11-digit BVN or NIN.')
         // A fresh bucket name (nk2): attempts that failed because of a wallet problem on our side no longer count against the person.
         if (!(await allow(`nk2:${uid}`, 30, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again in a few minutes.')
-        try { return res.status(200).json(await post('/naira/kyc/start', { userId: uid, idType, idNumber })) } catch (e) { await refund(`nk2:${uid}`, e); throw e }
+        try { const started = await post('/naira/kyc/start', { userId: uid, idType, idNumber }); noteStatus(address, kind, { status: 'pending' }); return res.status(200).json(started) } catch (e) { await refund(`nk2:${uid}`, e); throw e }
       }
       case 'naira-kyc-otp': {
         const otp = str(b.otp, 8), sessionId = str(b.sessionId, 128)
         if (!/^\d{4,8}$/.test(otp)) return fail(res, 400, 'bad_request', 'Enter the code you received.')
         if (!(await allow(`no:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
-        return res.status(200).json(await post('/naira/kyc/verify-otp', { userId: uid, otp, ...(ID.test(sessionId) ? { sessionId } : {}) }))
+        const checked = await post<Record<string, unknown>>('/naira/kyc/verify-otp', { userId: uid, otp, ...(ID.test(sessionId) ? { sessionId } : {}) }); noteStatus(address, kind, checked.verified === true || checked.success === true ? { verified: true } : { status: 'pending' }); return res.status(200).json(checked)
       }
       case 'naira-kyc-resend': return res.status(200).json(await post('/naira/kyc/resend-otp', { userId: uid }))
       case 'naira-account': {
@@ -1120,6 +1129,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(await allow(`lv:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
         const r = await post<Record<string, unknown>>('/kyc/link/verify', { linkSessionId, otp })
         const stored = await storeLinkedAccounts(kv, address, r)
+        if (stored) noteStatus(address, kind, { verified: true })
         return res.status(200).json({ success: true, linked: !!stored, naira: stored?.naira ? true : false, currencies: (stored?.global ?? []).map(a => a.currency) })
       }
       case 'link-remove': {

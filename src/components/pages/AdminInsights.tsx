@@ -271,6 +271,7 @@ export function AdminUsersPanel() {
   const [selLoading, setSelLoading] = useState(false)
   const [counts, setCounts] = useState<UserCounts | null>(null)
   const [filter, setFilter] = useState<UserFilter>('all')
+  const [syncing, setSyncing] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true); setErr('')
@@ -282,6 +283,23 @@ export function AdminUsersPanel() {
   }, [])
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { void load() }, [load])
+
+  /** Asks the payment partner about everyone not yet shown as verified, 30 at a time, then reloads the list. */
+  const sync = async () => {
+    setSyncing('Checking with the partner…'); setErr('')
+    try {
+      let checked = 0, found = 0
+      for (let round = 0; round < 12; round++) {
+        const r = await adminJson<{ checked: number; updated: number; remaining: number; unreachable: number }>('/api/admin/users/sync', { method: 'POST' })
+        if (!r.success) { setErr(r.error ?? 'Could not check with the partner'); break }
+        checked += r.checked; found += r.updated
+        setSyncing(`Checked ${checked}, found ${found} with a check${r.remaining > 0 ? '…' : ''}`)
+        if (r.remaining <= 0 || r.checked === 0) break
+      }
+      await load()
+      setSyncing(`Done. Checked ${checked} people, ${found} have a verification status.`)
+    } catch { setErr('Could not check with the partner.'); setSyncing('') }
+  }
 
   const open = async (key: string) => {
     setSelLoading(true)
@@ -365,9 +383,11 @@ export function AdminUsersPanel() {
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button style={btn} onClick={exportCsv} disabled={!rows.length}>Export CSV</button>
+          <button style={btn} onClick={() => void sync()} disabled={!!syncing && syncing.endsWith('…')}>Sync verification</button>
           <button style={btn} onClick={() => void load()}>Refresh</button>
         </div>
       </div>
+      {syncing && <div role="status" style={{ ...card, marginBottom: 12, padding: '10px 14px', fontSize: 12, color: 'var(--nan-text2)' }}>{syncing}</div>}
       {counts && (
         <div style={{ marginBottom: 12 }}>
           <Grid cols={120}>
