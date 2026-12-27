@@ -615,6 +615,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const navActive = (id: string) => activeView === id
+  // The Agent Wallet page is a blue card down to the bottom edge: the bar floats over it instead of sitting on a white strip.
+  const onBluePage = activeView === 'agent-wallet'
 
   // Colour the phone's status bar to match the page: blue behind the Home header only, plain elsewhere
   useEffect(() => {
@@ -806,8 +808,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile bottom nav: a floating blue pill, each tab an icon with its name under it. The tab you are on is lit white, and the round Scan button rises from the middle. */}
-      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ flexShrink: 0, zIndex: 1001, background: C.bg, padding: '4px 14px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', maxWidth: 440, margin: '0 auto', height: 54, padding: '0 6px', borderRadius: 27, background: '#1259F5', boxShadow: '0 8px 22px rgba(18,89,245,0.30)' }}>
+      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ flexShrink: 0, zIndex: 1001, padding: '4px 14px 0', ...(onBluePage ? { position: 'absolute', left: 0, right: 0, bottom: 0, background: 'transparent' } : { background: C.bg }) }}>
+        <div style={{ display: 'flex', alignItems: 'center', maxWidth: 440, margin: '0 auto', height: 54, padding: '0 6px', borderRadius: 27, background: onBluePage ? '#0A2C85' : '#1259F5', boxShadow: onBluePage ? '0 8px 22px rgba(4,16,64,0.35)' : '0 8px 22px rgba(18,89,245,0.30)' }}>
           {[
             { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
             { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },

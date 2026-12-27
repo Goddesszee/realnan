@@ -653,7 +653,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
     : 'Arc'
 
   return (
-    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflow: 'hidden', display: 'flex', flexDirection: 'column', height: 'calc(100dvh - var(--nan-nav-h, 58px))', background: baseC.isDark ? baseC.bg : '#FFFFFF' }}>
+    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '100dvh', background: baseC.isDark ? baseC.bg : '#FFFFFF' }}>
 
       {/* ── Migration notice: agent address = main address (pre-fix users) ─── */}
       {sameAddressAsMain && !migDismissed && (
@@ -753,7 +753,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
       })()}
 
       {/* ── Blue body: the tabs and everything under them sit on the Nαn blue ── */}
-      <div style={{ background: '#1259F5', flex: '1 1 0', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', margin: '6px -16px 0', padding: '10px 16px 34px', borderRadius: '28px 28px 0 0' }}>
+      <div style={{ background: '#1259F5', flex: '1 1 0', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', margin: '6px -16px 0', padding: '10px 16px calc(var(--nan-nav-h, 66px) + 8px)', borderRadius: '28px 28px 0 0' }}>
 
       {/* ── Tabs ──────────────────────────────────────────────────────────── */}
       <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 8 }}>
