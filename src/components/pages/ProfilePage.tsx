@@ -133,7 +133,7 @@ export function ProfilePage() {
   const row = (o: RowOpts) => (
     <div key={o.key} role="button" tabIndex={0} onClick={o.onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onClick() } }}
-      style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: '7px 14px 7px 8px', minHeight: 58, boxSizing: 'border-box', cursor: 'pointer', borderRadius: 18, WebkitTapHighlightColor: 'transparent' }}>
+      style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: '7px 14px 7px 8px', flex: '1 1 58px', minHeight: 58, maxHeight: 92, boxSizing: 'border-box', cursor: 'pointer', borderRadius: 18, WebkitTapHighlightColor: 'transparent' }}>
       <span aria-hidden style={{ width: 42, height: 42, borderRadius: 14, flexShrink: 0, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {React.cloneElement(o.icon, { size: 20, color: C.blue })}
       </span>
@@ -200,7 +200,7 @@ export function ProfilePage() {
   const avatarBox = { width: 72, height: 72, borderRadius: 23 } as const
 
   return (
-    <div style={{ width: '100%', fontFamily: F, background: page, borderRadius: 28, padding: 10, boxSizing: 'border-box', marginBottom: 12 }}>
+    <div style={{ width: '100%', fontFamily: F, background: page, borderRadius: 28, padding: 10, boxSizing: 'border-box', marginBottom: 12, display: 'flex', flexDirection: 'column', minHeight: 'calc(100dvh - var(--nan-nav-h, 0px) - 40px)' }}>
       {/* Who you are: "Profile", the photo in the middle, the name, and the details behind a tap */}
       <div style={{ ...card, position: 'relative', textAlign: 'center', padding: '8px 14px 2px', borderRadius: 24 }}>
         <button onClick={() => setActiveView('settings')} aria-label="Settings"
@@ -302,11 +302,11 @@ export function ProfilePage() {
       {/* The logo is the business's: only the business workspace offers it. */}
       {biz && tab === 'account' && <LogoSetting />}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{items.map(row)}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>{items.map(row)}</div>
 
       {logoutRow && (
         <button onClick={logoutRow.onClick}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 4px 0', padding: '4px 6px', minHeight: 36, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 500, color: '#EF4444', WebkitTapHighlightColor: 'transparent' }}>
+          style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 'auto 4px 0', padding: '4px 6px', minHeight: 36, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 500, color: '#EF4444', WebkitTapHighlightColor: 'transparent' }}>
           <LogOut size={18} /> Log out
         </button>
       )}
