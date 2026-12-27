@@ -368,13 +368,14 @@ export function HomePage() {
         isLoading={homeLoading}
         business={isBiz ? { name: ws.label, canExchange: !!bizWallet } : undefined}
         onWorkspace={() => setWorkspaceOpen(true)}
+        formatUsd={money}
         onMoveMoney={() => setMoveOpen(true)}
         headline={onBank ? bankText : (totalLocalNumber ?? displayTotal)}
         symbol={onBank ? bankSymbol : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
         currencyCode={onBank ? bank : shownCode}
-        subline={onBank ? null : totalLocalNumber ? `$${displayTotal} USD · Spend globally` : ngnPerUsd ? `≈ ₦${(totalUsdNum * ngnPerUsd).toLocaleString('en', { maximumFractionDigits: 0 })} · Spend globally` : 'Spend globally'}
+        subline={onBank ? null : isBiz ? (totalLocalNumber ? `$${displayTotal} USD equivalent` : null) : totalLocalNumber ? `$${displayTotal} USD · Spend globally` : ngnPerUsd ? `≈ ₦${(totalUsdNum * ngnPerUsd).toLocaleString('en', { maximumFractionDigits: 0 })} · Spend globally` : 'Spend globally'}
         currencyChip={{ flag: currencyFlag(onBank ? bank : shownCode), code: onBank ? bank : shownCode }}
-        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} balance` : isBiz ? 'Business balance' : undefined}
+        balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} balance` : isBiz ? 'Available balance' : undefined}
         hasWallet={hasWallet}
         hydrated={hydrated}
         strip={strip}

@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, CalendarSync, ChevronDown, FileText, Plus, Users } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, Plus } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
@@ -9,6 +9,7 @@ import { InsightCards, type Bar, type Insight, type Period } from './InsightCard
 import { TransactionsPreview } from './TransactionsPreview'
 import { ExchangeRates } from './ExchangeRates'
 import { AgentRobot } from '../pages/AgentRobot'
+import { BusinessHome } from './BusinessHome'
 
 interface Props {
   C: NanTheme
@@ -65,16 +66,18 @@ interface Props {
   onWorkspace?: () => void
   /** Opens the same sheet with the move-money step showing. */
   onMoveMoney?: () => void
+  /** Formats a dollar amount in the currency the balance is shown in (business overview). */
+  formatUsd?: (usd: number) => string
   /** Label of the first round action ("Add money", or "Fund" on a bank account). */
   addLabel?: string
 }
 
 
 /** A black pill on the white sheet: icon and label side by side. */
-function Pill({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
+function Pill({ C, Icon, label, onClick, stacked }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; /** Icon over label, taller (business). */ stacked?: boolean }) {
   // Black on the white sheet; on the dark sheet black would vanish, so it flips to a light pill.
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: 'none', background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '0 6px', fontFamily: F, fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap' }}>
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: stacked ? 64 : 44, borderRadius: stacked ? 20 : 22, border: 'none', background: C.blue, color: '#fff', display: 'flex', flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: stacked ? 6 : 7, padding: '0 6px', fontFamily: F, fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap' }}>
       <Icon size={17} strokeWidth={1.8} /> {label}
     </button>
   )
@@ -107,7 +110,7 @@ export function HomeCalm(p: Props) {
           <section aria-label="Balance" style={{ marginTop: 'clamp(18px, 3dvh, 26px)' }}>
             <div style={{ fontSize: 13, fontWeight: 400, color: 'rgba(255,255,255,0.88)' }}>{p.balanceLabel ?? 'Unified balance'}</div>
             <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ minWidth: 0, fontSize: p.compactHeadline ? 'clamp(18px, 5vw, 20px)' : 'clamp(24px, 6.5vw, 26px)', fontWeight: 600, letterSpacing: p.compactHeadline ? '0.02em' : '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
+              <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ minWidth: 0, fontSize: p.compactHeadline ? 'clamp(18px, 5vw, 20px)' : p.business ? 'clamp(32px, 9vw, 40px)' : 'clamp(24px, 6.5vw, 26px)', fontWeight: 600, letterSpacing: p.compactHeadline ? '0.02em' : '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
                 {p.isLoading ? <span style={{ display: 'inline-block', width: 100, height: 28, borderRadius: 8, background: 'rgba(255,255,255,0.2)', verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
               </div>
               {p.currencyChip ? (
@@ -135,40 +138,35 @@ export function HomeCalm(p: Props) {
       <div style={{ position: 'relative', flex: 1, marginTop: -26, background: sheet, borderRadius: '30px 30px 0 0', padding: '14px 16px 16px' }}>
         {!p.hideActions && (
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
-            <Pill C={C} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
-            <Pill C={C} Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
-            {(!p.business || p.business.canExchange) && <Pill C={C} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />}
+            <Pill C={C} stacked={!!p.business} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
+            <Pill C={C} stacked={!!p.business} Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
+            {(!p.business || p.business.canExchange) && <Pill C={C} stacked={!!p.business} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />}
           </div>
         )}
         {p.hideActions && p.bankAction && (
           <button onClick={p.bankAction.onClick} className="nan-home-hit" style={{ width: '100%', height: 44, borderRadius: 22, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500 }}>{p.bankAction.label}</button>
         )}
 
-        <div role="group" aria-label="Shortcuts" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
-          {p.business ? (
-            <>
-              <Tile C={C} Icon={FileText} label="Invoices" onClick={() => p.go('invoices')} />
-              <Tile C={C} Icon={Users} label="Payroll" onClick={() => p.go('payroll')} />
-              <Tile C={C} Icon={CalendarSync} label="Recurring" onClick={() => p.go('recurring')} />
-              <Tile C={C} Icon={ArrowLeftRight} label="Move money" onClick={() => (p.onMoveMoney ? p.onMoveMoney() : p.go('accounts'))} />
-            </>
-          ) : (
-            <>
+        {p.business ? (
+          <BusinessHome C={C} hidden={p.hidden} insights={p.insights} period={p.period} onPeriod={p.onPeriod} formatUsd={p.formatUsd ?? (usd => `$${usd.toFixed(2)}`)} recent={p.recent} formatTx={p.formatTx} go={p.go} onSeeAll={p.onSeeAll} onSelectTx={p.onSelectTx} />
+        ) : (
+          <>
+            <div role="group" aria-label="Shortcuts" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
               <Tile C={C} Icon={AtSign} label="Pay link" onClick={p.onNanName} />
               <Tile C={C} art={<AgentRobot size={46} mood="idle" label="Nαn AI robot" />} label="Nαn AI" onClick={() => p.go('agent')} />
-            </>
-          )}
-        </div>
+            </div>
 
-        <div aria-hidden style={{ height: 1, background: C.bdr, margin: '12px -16px 10px' }} />
+            <div aria-hidden style={{ height: 1, background: C.bdr, margin: '12px -16px 10px' }} />
 
-        <TransactionsPreview C={C} fmt={p.formatTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
+            <TransactionsPreview C={C} fmt={p.formatTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
 
-        <div style={{ marginTop: 16 }}>
-          <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} bars={p.bars} onDetails={p.onSeeAll} />
-        </div>
+            <div style={{ marginTop: 16 }}>
+              <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} bars={p.bars} onDetails={p.onSeeAll} />
+            </div>
 
-        <ExchangeRates C={C} base={p.currencyCode} onAll={() => p.go('rates')} />
+            <ExchangeRates C={C} base={p.currencyCode} onAll={() => p.go('rates')} />
+          </>
+        )}
       </div>
     </div>
   )
