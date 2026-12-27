@@ -1,13 +1,12 @@
 import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, CalendarSync, ChevronDown, FileText, Plus, Users } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, CalendarSync, ChevronDown, FileText, Plus, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
 import { HomeHeader } from './HomeHeader'
 import { InsightCards, type Bar, type Insight, type Period } from './InsightCards'
 import { TransactionsPreview } from './TransactionsPreview'
-import { AgentRobot } from '../pages/AgentRobot'
 
 interface Props {
   C: NanTheme
@@ -39,8 +38,6 @@ interface Props {
   /** Opens the card with the ways to send money. */
   onSend: () => void
   onAddName: () => void
-  /** Opens the small Nαn name card: the pay link when claimed, a claim button when not. */
-  onNanName: () => void
   onSeeAll: () => void
   onSelectTx: (i: ActivityItem) => void
   /** Currency strip above the balance: the wallet first, then every bank account currency. */
@@ -110,8 +107,8 @@ export function HomeCalm(p: Props) {
                 {p.isLoading ? <span style={{ display: 'inline-block', width: 100, height: 28, borderRadius: 8, background: 'rgba(255,255,255,0.2)', verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
               </div>
               {p.currencyChip ? (
-                <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open supported currencies" style={{ flexShrink: 0, minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: 'none', background: 'rgba(255,255,255,0.22)', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 13, fontWeight: 600 }}>
-                  <span aria-hidden>{p.currencyChip.flag}</span>{p.currencyChip.code}<ChevronDown size={13} strokeWidth={2.4} />
+                <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open supported currencies" style={{ flexShrink: 0, minHeight: 0, height: 22, padding: '0 8px', borderRadius: 11, border: 'none', background: 'rgba(255,255,255,0.22)', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: F, fontSize: 11.5, fontWeight: 600, lineHeight: 1 }}>
+                  <span aria-hidden style={{ fontSize: 11 }}>{p.currencyChip.flag}</span>{p.currencyChip.code}<ChevronDown size={11} strokeWidth={2.4} />
                 </button>
               ) : (
               <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open all accounts" style={{ flexShrink: 0, minHeight: 0, width: 22, height: 22, padding: 0, borderRadius: 11, border: 'none', background: 'rgba(255,255,255,0.28)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -143,21 +140,14 @@ export function HomeCalm(p: Props) {
           <button onClick={p.bankAction.onClick} className="nan-home-hit" style={{ width: '100%', height: 44, borderRadius: 22, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 13.5, fontWeight: 500 }}>{p.bankAction.label}</button>
         )}
 
-        <div role="group" aria-label="Shortcuts" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
-          {p.business ? (
-            <>
-              <Tile C={C} Icon={FileText} label="Invoices" onClick={() => p.go('invoices')} />
-              <Tile C={C} Icon={Users} label="Payroll" onClick={() => p.go('payroll')} />
-              <Tile C={C} Icon={CalendarSync} label="Recurring" onClick={() => p.go('recurring')} />
-              <Tile C={C} Icon={ArrowLeftRight} label="Move money" onClick={() => (p.onMoveMoney ? p.onMoveMoney() : p.go('accounts'))} />
-            </>
-          ) : (
-            <>
-              <Tile C={C} Icon={AtSign} label="Nαn name" onClick={p.onNanName} />
-              <Tile C={C} art={<AgentRobot size={46} mood="idle" label="Nαn AI robot" />} label="Nαn AI" onClick={() => p.go('agent')} />
-            </>
-          )}
-        </div>
+        {p.business && (
+          <div role="group" aria-label="Shortcuts" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
+            <Tile C={C} Icon={FileText} label="Invoices" onClick={() => p.go('invoices')} />
+            <Tile C={C} Icon={Users} label="Payroll" onClick={() => p.go('payroll')} />
+            <Tile C={C} Icon={CalendarSync} label="Recurring" onClick={() => p.go('recurring')} />
+            <Tile C={C} Icon={ArrowLeftRight} label="Move money" onClick={() => (p.onMoveMoney ? p.onMoveMoney() : p.go('accounts'))} />
+          </div>
+        )}
 
         <div aria-hidden style={{ height: 1, background: C.bdr, margin: '18px -16px 14px' }} />
 

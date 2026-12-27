@@ -23,6 +23,8 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const [st, setSt] = useState<GlobalStatus | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  /** The partner refused to open a foreign-currency account: the full identity check (a photo ID) is still needed, whatever the naira (BVN) check says. */
+  const [needsGlobal, setNeedsGlobal] = useState(false)
   const [extra, setExtra] = useState<Record<string, File | undefined>>({})
   // A business is checked as a company (documents and a director), so its screens differ from a person's.
   const [kind] = useAccountKind(address)
@@ -36,7 +38,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const status = String(st?.kyc?.status ?? 'none').toLowerCase()
   // Having any account already means the identity check passed, even when the status text is not one of the approved words.
   // This matches the Home list, which shows "Open this account" for the same person.
-  const approved = /approved|verified|active/.test(status) || (st?.accounts ?? []).length > 0
+  const approved = !needsGlobal && (/approved|verified|active/.test(status) || (st?.accounts ?? []).length > 0)
   const rejected = /reject|declin|fail/.test(status)
   // Same rule as the Verify page: any status other than "none", approved or rejected means Proxim already has the person's check.
   const waiting = !/^(none|not_started|)$/.test(status) && !approved && !rejected
@@ -68,7 +70,14 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       const made = (fresh?.accounts ?? []).find(a => String(a.currency).toUpperCase() === cur)
       if (made) notifyAccountReady(made)
       await load(); onChanged?.()
-    } catch (e) { setError(errText(e)) }
+    } catch (e) {
+      const text = errText(e)
+      if (/identity verification is needed/i.test(text)) {
+        // The BVN check opens the naira account only. Other currencies need the full identity check, so say so and offer it.
+        setNeedsGlobal(true)
+        setError(`A ${cur} account needs the full identity check with a photo ID. Your BVN check covers the naira account only.`)
+      } else setError(text)
+    }
     setBusy(false)
   }
   const wantCur = (currency ?? '').toUpperCase()
