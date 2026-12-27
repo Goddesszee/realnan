@@ -1,10 +1,11 @@
 import { BrandLockup } from '../BrandLockup'
+import { useGoBack } from '../../hooks/useGoBack'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Copy, ArrowUpRight, ArrowDownLeft, Check, ExternalLink,
   AlertCircle, X, ChevronRight, Wallet, Share2,
-  AtSign, CheckCircle2, ScanLine,
+  AtSign, CheckCircle2, ScanLine, ArrowLeft,
 } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { QRCodeSVG } from 'qrcode.react'
@@ -14,10 +15,7 @@ import { RecipientModeTabs, type RecipientMode } from '../ui/RecipientModeTabs'
 import { SendAbroadPage } from './SendAbroadPage'
 import { setBackOverride } from '../../lib/back-override'
 import { toast } from 'sonner'
-import { Card } from '../ui/Card'
-import { BackButton } from '../ui/BackButton'
 import { Textarea } from '../ui/Input'
-import { Badge } from '../ui/Badge'
 import { useAppStore, ActivityItem } from '../../store/appStore'
 import { formatAddress, formatBalance, formatUSDC, parseOnchainError } from '../../utils/format'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
@@ -252,6 +250,7 @@ type WalletSubView = 'main' | 'send' | 'send_confirm' | 'send_success' | 'receiv
 
 export function WalletPage({ initialSubView = 'main' }: { initialSubView?: WalletSubView }) {
   const [subView, setSubView] = useState<WalletSubView>(initialSubView)
+  const goBackPage = useGoBack('wallet')
   const { agentPermissions, addActivity, activity, auth, setMainWalletBalance, setActiveView, touchContact } = useAppStore()
   // When opened directly as 'send' or 'receive' from another page (e.g. Home),
   // pressing Back should return to the previous page instead of the wallet main view.
@@ -350,145 +349,113 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
 
   const agentReserved = agentPermissions.dailyLimit
   const available = Math.max(0, rawNum - agentReserved)
+  const glass = 'rgba(255,255,255,0.18)'
+  const mine = activity.filter(i => !i.agentInitiated && i.type !== 'agent_purchase')
+  const round = (Icon: React.ElementType, label: string, onClick: () => void) => (
+    <button key={label} onClick={onClick} aria-label={label}
+      style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: SANS, color: '#fff', WebkitTapHighlightColor: 'transparent' }}>
+      <span aria-hidden style={{ width: 52, height: 52, borderRadius: 26, background: glass, border: '1px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={22} strokeWidth={1.9} /></span>
+      <span style={{ fontSize: 13, fontWeight: 600 }}>{label}</span>
+    </button>
+  )
+  const card = { background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 20 } as const
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-6 space-y-4 pb-28 lg:pb-8">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <BackButton from="wallet" />
-          <h1 className="text-xl font-bold text-nan" style={{ fontFamily: SANS }}>Wallet</h1>
-        </div>
-        <Badge variant="default" size="sm">{chain.name}</Badge>
-      </div>
-
-      {/* Balance card */}
-      <div style={{
-        background: 'linear-gradient(145deg,var(--nan-surface) 0%,var(--nan-surface2) 50%,var(--nan-surface) 100%)',
-        borderRadius: 16, padding: '20px 20px 16px',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
-      }}>
-        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', letterSpacing: '0.18em', textTransform: 'uppercase', marginBottom: 6, fontFamily: 'var(--nan-mono)' }}>
-          Total Balance
-        </div>
-        {isLoading ? (
-          <div style={{ height: 48, width: 160, background: 'rgba(255,255,255,0.08)', borderRadius: 10, marginBottom: 16 }} />
-        ) : (
-          <div style={{ fontSize: 40, fontWeight: 600, color: '#FFFFFF', letterSpacing: '-1.5px', fontFamily: 'var(--nan-mono)', marginBottom: 16 }}>
-            <AnimatedNumber value={parseFloat(balance ?? '0')} decimals={2} duration={800} />{' '}
-            <span style={{ fontSize: 18, color: 'rgba(255,255,255,0.5)' }}>USDC</span>
+    <div style={{ fontFamily: SANS, margin: '-12px -16px -20px', boxSizing: 'border-box', background: 'var(--nan-bg)' }}>
+      {/* Nαn blue header: back, title, balance and the two main actions */}
+      <div style={{ position: 'relative', overflow: 'hidden', padding: '12px 16px 52px', color: '#fff', background: '#1259F5' }}>
+        <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
+        <div style={{ position: 'relative', maxWidth: 520, margin: '0 auto' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button onClick={goBackPage} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: glass, border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+              <ArrowLeft size={18} />
+            </button>
+            <h1 style={{ flex: 1, margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em' }}>Wallet</h1>
+            <span style={{ fontSize: 12.5, fontWeight: 600, padding: '5px 12px', borderRadius: 14, background: glass }}>{chain.name}</span>
           </div>
-        )}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
-          {[
-            { label: 'Available', val: `${formatUSDC(available)} USDC` },
-            { label: 'Agent reserved', val: `${formatUSDC(agentReserved)} USDC` },
-          ].map(({ label, val }) => (
-            <div key={label} style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 10, padding: '10px 12px' }}>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', marginBottom: 4 }}>{label}</div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: '#fff', fontFamily: 'var(--nan-mono)' }}>{val}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button
-            onClick={() => setSubView('send')}
-            style={{
-              flex: 1, padding: '12px', borderRadius: 10, background: 'var(--nan-blue)', color: '#ffffff',
-              fontWeight: 600, fontSize: 14, border: 'none', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              fontFamily: SANS,
-            }}
-          >
-            <ArrowUpRight size={16} /> Send
-          </button>
-          <button
-            onClick={() => setSubView('receive')}
-            style={{
-              flex: 1, padding: '12px', borderRadius: 10, background: 'var(--nan-surface2)',
-              color: '#fff', fontWeight: 600, fontSize: 14,
-              border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              fontFamily: SANS,
-            }}
-          >
-            <ArrowDownLeft size={16} /> Receive
-          </button>
-        </div>
-      </div>
 
-      {/* Wallet address */}
-      <Card padding="md">
-        <div className="text-xs font-bold text-nan3 uppercase tracking-wider mb-3">Wallet address</div>
-        <div className="flex items-center gap-2">
-          <div className="flex-1 nan-surface-fix rounded-xl px-3 py-2.5 min-w-0">
-            <div className="text-sm font-mono text-nan truncate">
-              {address.slice(0,10)}...{address.slice(-8)}
-            </div>
-          </div>
-          <button onClick={handleCopy} className="w-10 h-10 flex items-center justify-center rounded-xl nan-surface-fix hover:nan-surface2-fix text-nan transition-colors flex-shrink-0">
-            {copied ? <Check size={16} className="text-nan" /> : <Copy size={16} />}
-          </button>
-          <button onClick={() => setSubView('receive')} className="w-10 h-10 flex items-center justify-center rounded-xl nan-surface-fix hover:nan-surface2-fix text-nan transition-colors flex-shrink-0">
-            <Share2 size={16} />
-          </button>
-        </div>
-        <div className="mt-3 flex items-center gap-2 text-xs text-nan2">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#1259F5]" />
-          Connected to {chain.name}
-          <a
-            href={`${chain.explorerBase}/address/${address}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto flex items-center gap-1 font-semibold hover:opacity-70 transition-opacity"
-          >
-            Explorer <ExternalLink size={11} />
-          </a>
-        </div>
-      </Card>
-
-      {/* Token list */}
-      <TokenList address={address} usdcBalance={balance ?? '0.00'} />
-
-      {/* Recent transactions */}
-      <div style={{ background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 16, overflow: 'hidden' }}>
-        <div style={{ padding: '12px 16px 8px', fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          Recent Transactions
-        </div>
-        {activity.length === 0 ? (
-          <div style={{ padding: '24px 16px', textAlign: 'center' }}>
-            <div style={{ marginBottom: 14 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={32} /></div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 3 }}>No transactions yet</div>
-            <div style={{ fontSize: 11, color: 'var(--nan-text3)' }}>Send or receive USDC to get started</div>
-          </div>
-        ) : (
-          activity.slice(0, 5).map((item, i) => {
-            const isIn = item.sign === '+'
-            return (
-              <div key={item.id} style={{
-                display: 'flex', alignItems: 'center', gap: 12,
-                padding: '12px 16px',
-                borderTop: i === 0 ? 'none' : '1px solid var(--nan-bdr)',
-              }}>
-                <div style={{
-                  width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-                  background: isIn ? 'rgba(16,185,129,0.10)' : 'rgba(239,68,68,0.10)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
-                  {isIn
-                    ? <ArrowDownLeft size={15} color="#10B981" />
-                    : <ArrowUpRight size={15} color="#EF4444" />}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description}</div>
-                  <div style={{ fontSize: 11, color: 'var(--nan-text3)', marginTop: 1 }}>{item.counterparty || new Date(item.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</div>
-                </div>
-                <span style={{ fontFamily: 'var(--nan-mono)', fontSize: 13, fontWeight: 600, color: isIn ? '#10B981' : '#EF4444', flexShrink: 0 }}>
-                  {item.sign}{item.amount}
-                </span>
+          <div style={{ marginTop: 18, textAlign: 'center' }}>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>Total balance</div>
+            {isLoading ? (
+              <div style={{ height: 44, width: 170, margin: '8px auto 0', background: 'rgba(255,255,255,0.2)', borderRadius: 12 }} />
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 'clamp(36px, 11vw, 44px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1 }}><AnimatedNumber value={parseFloat(balance ?? '0')} decimals={2} duration={800} /></span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>USDC</span>
               </div>
-            )
-          })
-        )}
+            )}
+            <div style={{ marginTop: 6, fontSize: 13, color: 'rgba(255,255,255,0.8)' }}>
+              {formatUSDC(available)} available{agentReserved > 0 ? ` · ${formatUSDC(agentReserved)} kept for your agent` : ''}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, margin: '20px auto 0', maxWidth: 260 }}>
+            {round(ArrowUpRight, 'Send', () => setSubView('send'))}
+            {round(ArrowDownLeft, 'Receive', () => setSubView('receive'))}
+          </div>
+        </div>
+      </div>
+
+      {/* White sheet */}
+      <div style={{ position: 'relative', marginTop: -28, padding: '18px 16px 28px', background: 'var(--nan-bg)', borderRadius: '30px 30px 0 0' }}>
+        <div style={{ maxWidth: 520, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {/* Wallet address */}
+          <div style={{ ...card, padding: '14px 16px' }}>
+            <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--nan-text)', marginBottom: 10 }}>Wallet address</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ flex: 1, minWidth: 0, background: 'var(--nan-surface2)', borderRadius: 14, padding: '12px 14px', fontFamily: 'var(--nan-mono)', fontSize: 13.5, color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {address.slice(0, 10)}…{address.slice(-8)}
+              </div>
+              <button onClick={handleCopy} aria-label="Copy address" style={{ width: 44, height: 44, borderRadius: 14, border: 'none', background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+                {copied ? <Check size={18} /> : <Copy size={18} />}
+              </button>
+              <button onClick={() => setSubView('receive')} aria-label="Share address" style={{ width: 44, height: 44, borderRadius: 14, border: 'none', background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+                <Share2 size={18} />
+              </button>
+            </div>
+            <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--nan-text2)' }}>
+              <span style={{ width: 6, height: 6, borderRadius: 3, background: '#10B981' }} />
+              Connected to {chain.name}
+              <a href={`${chain.explorerBase}/address/${address}`} target="_blank" rel="noopener noreferrer"
+                style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 600, color: 'var(--nan-blue)', textDecoration: 'none' }}>
+                Explorer <ExternalLink size={12} />
+              </a>
+            </div>
+          </div>
+
+          {/* Token list */}
+          <TokenList address={address} usdcBalance={balance ?? '0.00'} />
+
+          {/* Recent transactions */}
+          <div style={{ ...card, overflow: 'hidden' }}>
+            <div style={{ padding: '14px 16px 6px', fontSize: 16, fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--nan-text)' }}>Recent transactions</div>
+            {mine.length === 0 ? (
+              <div style={{ padding: '22px 16px 26px', textAlign: 'center' }}>
+                <div style={{ marginBottom: 12 }}><BrandLockup color="var(--nan-blue, #1259F5)" size={32} /></div>
+                <div style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 3 }}>No transactions yet</div>
+                <div style={{ fontSize: 13, color: 'var(--nan-text3)' }}>Send or receive USDC to get started</div>
+              </div>
+            ) : (
+              mine.slice(0, 5).map((item, i) => {
+                const isIn = item.sign === '+'
+                return (
+                  <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', minHeight: 62, borderTop: i === 0 ? 'none' : '1px solid var(--nan-bdr)' }}>
+                    <div style={{ width: 42, height: 42, borderRadius: 14, flexShrink: 0, background: isIn ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {isIn ? <ArrowDownLeft size={18} color="#10B981" /> : <ArrowUpRight size={18} color="#EF4444" />}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description}</div>
+                      <div style={{ fontSize: 12.5, color: 'var(--nan-text3)', marginTop: 1 }}>{item.counterparty || new Date(item.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</div>
+                    </div>
+                    <span style={{ fontSize: 15, fontWeight: 700, color: isIn ? '#10B981' : 'var(--nan-text)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                      {item.sign}{item.amount}
+                    </span>
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
       </div>
     </div>
   )

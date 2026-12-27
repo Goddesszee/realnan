@@ -196,6 +196,28 @@ export function useDisplayCurrency() {
   return { code, setCode, approx, localNumber, list, ready: Boolean(perUsd), updatedAt: cache ? new Date(cache.at) : null }
 }
 
+// ── Live rates: a screen that shows rates can ask for a fresh answer every few seconds ──────────────────────────────
+let liveBackoffUntil = 0
+let liveFails = 0
+
+/** Fetches right now (skipping the one-minute cache) and tells every screen. After a failure it waits longer each time, so a busy or blocked source is left alone. */
+async function refreshRatesNow(): Promise<void> {
+  if (inflight || Date.now() < liveBackoffUntil) return
+  inflight = fetchRates().then(got => {
+    if (got) {
+      liveFails = 0
+      const c: RateCache = { at: Date.now(), rates: got.rates, src: got.src }
+      try { localStorage.setItem(KEY_RATES, JSON.stringify(c)) } catch { /* ignore */ }
+      return c
+    }
+    liveFails++
+    liveBackoffUntil = Date.now() + Math.min(5 * 60_000, 5_000 * 2 ** liveFails)
+    return readCache()
+  }).finally(() => { inflight = null })
+  await inflight
+  notify()
+}
+
 /** Live units of `code` per 1 USD (e.g. NGN), or undefined while loading. Display/estimate only. */
 export function useFxRate(code: string): number | undefined {
   const [cache, setCache] = useState<RateCache | null>(readCache)
@@ -222,4 +244,19 @@ export function useFxRates() {
     return () => { live = false; listeners.delete(sync); stopPolling() }
   }, [])
   return { rates: cache?.rates, updatedAt: cache ? new Date(cache.at) : null, sourceAt: cache?.src ? new Date(cache.src) : null }
+}
+
+/**
+ * Every rate (units per 1 USD), checked again every `everyMs` while the screen is open and visible. `checkedAt` moves each time the source
+ * answers, even when the figures did not change, so a screen can show that they are live. The source itself only publishes new figures now and then.
+ */
+export function useLiveFxRates(everyMs = 5000) {
+  const base = useFxRates()
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === 'visible') void refreshRatesNow() }
+    const id = setInterval(tick, everyMs)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick) }
+  }, [everyMs])
+  return base
 }

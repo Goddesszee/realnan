@@ -93,6 +93,7 @@ const ExportsPage = lazyWithReload('exportsPage', () => import('./components/pag
 const ContactsPage = lazyWithReload('contactsPage', () => import('./components/pages/ContactsPage').then(m => ({ default: m.ContactsPage })))
 const NanNamePage = lazyWithReload('nanNamePage', () => import('./components/pages/NanNamePage').then(m => ({ default: m.NanNamePage })))
 const ReferralPage = lazyWithReload('referralPage', () => import('./components/pages/ReferralPage').then(m => ({ default: m.ReferralPage })))
+const RatesPage = lazyWithReload('ratesPage', () => import('./components/pages/RatesPage').then(m => ({ default: m.RatesPage })))
 const CurrencyConverterPage = lazyWithReload('currencyConverterPage', () => import('./components/pages/CurrencyConverterPage').then(m => ({ default: m.CurrencyConverterPage })))
 
 function PageLoading() {
@@ -385,6 +386,7 @@ export default function App() {
         {activeView === 'cards' && <CardsPage />}
         {activeView === 'accounts' && <AccountsPage />}
         {activeView === 'converter' && <CurrencyConverterPage />}
+        {activeView === 'rates' && <RatesPage />}
         {activeView === 'cashout' && nairaRampVisible() && <NairaRampPage mode="out" />}
         {activeView === 'faucet' && <FaucetPage />}
         {activeView === 'activity' && <ActivityPage />}

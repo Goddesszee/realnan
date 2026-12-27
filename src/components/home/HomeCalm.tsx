@@ -168,7 +168,7 @@ export function HomeCalm(p: Props) {
           <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} bars={p.bars} onDetails={p.onSeeAll} />
         </div>
 
-        <ExchangeRates C={C} onAll={() => p.go('converter')} />
+        <ExchangeRates C={C} base={p.currencyCode} onAll={() => p.go('rates')} />
       </div>
     </div>
   )

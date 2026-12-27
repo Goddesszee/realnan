@@ -308,74 +308,74 @@ export function GatewayPage() {
   const handleBack = () => { refetchAll(); setTab('balance') }
 
   const pageBg = themeC.isDark ? themeC.bg : '#FFFFFF'
+  const glass = 'rgba(255,255,255,0.18)'
+  const actionBtn = (id: Tab, label: string, Icon: React.ElementType) => (
+    <button key={id}
+      onClick={() => setTab(tab === id ? 'balance' : id)}
+      style={{ flex: 1, height: 54, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, border: tab === id ? 'none' : `1px solid ${BDR}`, background: tab === id ? BLUE : SURF, color: tab === id ? '#fff' : TEXT, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', cursor: 'pointer', fontFamily: F, boxShadow: tab === id ? '0 8px 20px rgba(18,89,245,0.28)' : 'none', WebkitTapHighlightColor: 'transparent' }}>
+      <Icon size={18} />
+      {label}
+    </button>
+  )
   return (
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg }}>
 
-      {/* ── Blue header with the unified balance ── */}
-      <div style={{ padding: '10px 16px 6px', color: 'var(--nan-text)', background: 'transparent' }}>
-        <div style={{ maxWidth: 520, margin: '0 auto' }}>
+      {/* ── Nαn blue header with the unified balance ── */}
+      <div style={{ position: 'relative', overflow: 'hidden', padding: '12px 16px 52px', color: '#fff', background: '#1259F5' }}>
+        <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
+        <div style={{ position: 'relative', maxWidth: 520, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: 'var(--nan-surface)', border: 'none', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
+            <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: glass, border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
               <ArrowLeft size={18} />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.03em' }}>Gateway</h1>
-              <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 2 }}>One dollar balance across every network</div>
+              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#fff', letterSpacing: '-0.03em' }}>Gateway</h1>
             </div>
-            <button onClick={refetchAll} aria-label="Refresh balance" style={{ width: 40, height: 40, borderRadius: 20, background: 'var(--nan-surface)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-              <RefreshCw size={16} color="var(--nan-text)" />
+            <button onClick={refetchAll} aria-label="Refresh balance" style={{ width: 40, height: 40, borderRadius: 20, background: glass, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+              <RefreshCw size={16} color="#fff" />
             </button>
           </div>
 
-          <div style={{ marginTop: 20, textAlign: 'center' }}>
-            <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Gateway balance</div>
+          <div style={{ marginTop: 18 }}>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>Gateway balance</div>
             {!address ? (
               <>
-                <div style={{ marginTop: 4, fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, lineHeight: 1.1 }}>-</div>
-                <div style={{ marginTop: 6, fontSize: 13, color: 'var(--nan-text2)' }}>Connect your wallet to view your unified balance</div>
+                <div style={{ marginTop: 4, fontSize: 'clamp(30px, 9vw, 38px)', fontWeight: 700, lineHeight: 1.1 }}>-</div>
+                <div style={{ marginTop: 6, fontSize: 13, color: 'rgba(255,255,255,0.8)' }}>Connect your wallet to view your unified balance</div>
               </>
             ) : isLoading ? (
-              <div aria-hidden="true" style={{ margin: '10px auto 0', height: 40, width: 150, borderRadius: 10, background: 'var(--nan-surface)', animation: 'nan-shimmer 1.4s ease infinite' }} />
+              <div aria-hidden="true" style={{ margin: '8px 0 0', height: 38, width: 150, borderRadius: 10, background: 'rgba(255,255,255,0.2)', animation: 'nan-shimmer 1.4s ease infinite' }} />
             ) : (
               <>
-                <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{display}</span>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>USDC</span>
+                <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 'clamp(30px, 9vw, 38px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{display}</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>USDC</span>
                 </div>
                 {hasPending ? (
-                  <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#F59E0B' }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#F59E0B' }} />
+                  <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#FFD08A' }}>
+                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#FFD08A' }} />
                     {pending} USDC pending finalization
                   </div>
                 ) : (
-                  <div style={{ marginTop: 6, fontSize: 13, color: 'var(--nan-text2)' }}>
+                  <div style={{ marginTop: 4, fontSize: 13, color: 'rgba(255,255,255,0.8)' }}>
                     {parseFloat(display) > 0 ? 'Available across all supported chains' : 'Deposit USDC to build your unified balance'}
                   </div>
                 )}
-                <div style={{ marginTop: 10, fontSize: 12, color: 'var(--nan-text2)', fontFamily: MONO }}>{address.slice(0, 8)}…{address.slice(-6)} · Arc</div>
+                <div style={{ marginTop: 8, fontSize: 12, color: 'rgba(255,255,255,0.7)', fontFamily: MONO }}>{address.slice(0, 8)}…{address.slice(-6)} · Arc</div>
               </>
             )}
           </div>
         </div>
       </div>
 
-      <div style={{ position: 'relative', padding: 'clamp(12px, 2dvh, 18px) 16px 24px', background: pageBg }}>
+      {/* ── White sheet ── */}
+      <div style={{ position: 'relative', marginTop: -28, padding: '18px 16px 24px', background: pageBg, borderRadius: '30px 30px 0 0' }}>
       <div style={{ maxWidth: 520, margin: '0 auto' }}>
 
       {/* ── Action buttons ── */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-        <button
-          onClick={() => setTab(tab === 'deposit' ? 'balance' : 'deposit')}
-          style={{ flex: 1, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, border: 'none', background: tab === 'deposit' ? BLUE : SURF, color: tab === 'deposit' ? '#fff' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: tab === 'deposit' ? '0 8px 20px rgba(18,89,245,0.28)' : '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)' }}>
-          <ArrowDownToLine size={17} />
-          Deposit
-        </button>
-        <button
-          onClick={() => setTab(tab === 'transfer' ? 'balance' : 'transfer')}
-          style={{ flex: 1, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, border: 'none', background: tab === 'transfer' ? BLUE : SURF, color: tab === 'transfer' ? '#fff' : TEXT, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: tab === 'transfer' ? '0 8px 20px rgba(18,89,245,0.28)' : '0 1px 2px rgba(16,24,40,0.06), 0 6px 20px rgba(16,24,40,0.04)' }}>
-          <ArrowLeftRight size={17} />
-          Transfer
-        </button>
+        {actionBtn('deposit', 'Deposit', ArrowDownToLine)}
+        {actionBtn('transfer', 'Transfer', ArrowLeftRight)}
       </div>
 
       {/* ── Action panels ── */}
@@ -388,20 +388,20 @@ export function GatewayPage() {
 
       {/* ── Idle state: wallet balance + info panel ── */}
       {tab === 'balance' && address && (
-        <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:'14px 16px', display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
-          <span style={{ fontSize:13, color:T2 }}>Wallet USDC</span>
-          <span style={{ fontSize:14, fontWeight: 600, color:TEXT, fontVariantNumeric:'tabular-nums' }}>
+        <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:20, padding:'14px 16px', display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
+          <span style={{ fontSize:14.5, fontWeight:500, color:T2 }}>Wallet USDC</span>
+          <span style={{ fontSize:16, fontWeight: 700, letterSpacing:'-0.01em', color:TEXT, fontVariantNumeric:'tabular-nums' }}>
             {isLoading ? '…' : `${walletBalance ? parseFloat(walletBalance).toFixed(2) : '0.00'} USDC`}
           </span>
         </div>
       )}
 
       {tab === 'balance' && (
-        <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, overflow:'hidden' }}>
+        <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:20, overflow:'hidden' }}>
           <button
             onClick={() => setInfoOpen(o => !o)}
-            style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'space-between', padding:'13px 16px', background:'transparent', border:'none', cursor:'pointer', fontFamily:F }}>
-            <span style={{ fontSize:13, fontWeight:600, color:TEXT }}>What is Gateway?</span>
+            style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'space-between', padding:'15px 16px', background:'transparent', border:'none', cursor:'pointer', fontFamily:F }}>
+            <span style={{ fontSize:15, fontWeight:600, letterSpacing:'-0.01em', color:TEXT }}>What is Gateway?</span>
             <ChevronDown size={15} color={T2} style={{ transform: infoOpen ? 'rotate(180deg)' : 'none', transition:'transform 0.2s' }} />
           </button>
           {infoOpen && (

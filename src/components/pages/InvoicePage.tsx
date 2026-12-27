@@ -646,41 +646,42 @@ export function InvoicePage() {
   const startQuick = () => { openNew(); setNewMode('quick') }
   const startFull = () => { openNew(); setNewMode('full') }
   const action = (Icon: React.ElementType, label: string, sub: string, onClick: () => void) => (
-    <button key={label} onClick={onClick} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: 14, background: SURF, ...look, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
-      <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 12, background: C.blueDim, color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} /></span>
+    <button key={label} onClick={onClick} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, padding: 14, background: SURF, ...look, borderRadius: 20, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
+      <span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: 14, background: BLUE, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} /></span>
       <span style={{ minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: TEXT }}>{label}</span>
+        <span style={{ display: 'block', fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT }}>{label}</span>
         <span style={{ display: 'block', fontSize: 12, color: T2, marginTop: 2, lineHeight: 1.35 }}>{sub}</span>
       </span>
     </button>
   )
   return (
     <div style={{ background: pageBg, margin: '-12px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
-      <div style={{ padding: '10px 16px 6px', color: 'var(--nan-text)', background: 'transparent' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <RoundBack onClick={goBackFromInvoices} bg="var(--nan-surface)" border="none" color="var(--nan-text)" />
-          <div style={{ minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--nan-text)' }}>Invoices &amp; Requests</h1>
-            <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 2 }}>Get paid with a link</div>
+      {/* Nαn blue header: back, title and what is waiting to be paid */}
+      <div style={{ position: 'relative', overflow: 'hidden', padding: '12px 16px 52px', color: '#fff', background: '#1259F5' }}>
+        <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
+        <div style={{ position: 'relative' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <RoundBack onClick={goBackFromInvoices} bg="rgba(255,255,255,0.18)" border="none" color="#fff" />
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', color: '#fff' }}>Invoices &amp; Requests</h1>
           </div>
-        </div>
-        <div style={{ marginTop: 20, textAlign: 'center' }}>
-          <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Waiting to be paid</div>
-          <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
-            <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{fmt0(outstanding)}</span>
-            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>USDC</span>
-          </div>
-          {scoped.length > 0 && (
-            <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap', fontSize: 13, color: 'var(--nan-text2)' }}>
-              <span><b style={{ color: 'var(--nan-text)' }}>{stats.unpaid}</b> unpaid</span>
-              <span><b style={{ color: 'var(--nan-text)' }}>{stats.overdue}</b> overdue</span>
-              <span><b style={{ color: 'var(--nan-text)' }}>{fmt0(stats.revenue)}</b> collected</span>
+          <div style={{ marginTop: 18 }}>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>Waiting to be paid</div>
+            <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+              <span style={{ fontSize: 'clamp(30px, 9vw, 38px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{fmt0(outstanding)}</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>USDC</span>
             </div>
-          )}
+            {scoped.length > 0 && (
+              <div style={{ marginTop: 10, display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>
+                <span><b style={{ color: '#fff' }}>{stats.unpaid}</b> unpaid</span>
+                <span><b style={{ color: '#fff' }}>{stats.overdue}</b> overdue</span>
+                <span><b style={{ color: '#fff' }}>{fmt0(stats.revenue)}</b> collected</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <div style={{ position: 'relative', padding: 'clamp(16px, 2.4dvh, 22px) 16px 24px', background: pageBg }}>
+      <div style={{ position: 'relative', marginTop: -28, padding: '18px 16px 24px', background: pageBg, borderRadius: '30px 30px 0 0' }}>
       <div style={{ display: 'flex', gap: 10, marginBottom: 'clamp(14px, 2dvh, 20px)' }}>
         {action(Zap, 'Quick request', 'Amount and a note', startQuick)}
         {action(FileText, 'Full invoice', 'Items, tax, PDF', startFull)}
