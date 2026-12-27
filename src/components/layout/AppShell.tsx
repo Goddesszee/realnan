@@ -26,7 +26,8 @@ import { RewardsSheet } from '../pages/RewardsSheet'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
 import { useAgentSession } from '../../lib/agent-session'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
-import { TopCard } from '../home/TopCard'
+import { ScanReceiveCard } from '../home/ScanReceiveCard'
+import { payerAddress } from '../../lib/ramp-fund'
 
 // The camera scanner loads only when someone taps the Scan button.
 const QRScanModal = lazy(() => import('../pages/WalletPage').then(m => ({ default: m.QRScanModal })))
@@ -541,7 +542,7 @@ function WrongChainBanner() {
 // ── Main shell ─────────────────────────────────────────────────────────────────
 export function AppShell({ children }: { children: React.ReactNode }) {
   const C = useNanTheme()
-  const { activeView, setActiveView } = useAppStore()
+  const { activeView, setActiveView, nanHandle } = useAppStore()
   const { address } = useAccount()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [rewardsOpen, setRewardsOpen] = useState(false)
@@ -853,22 +854,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
 
-      {scanOpen && !business && (
-        <TopCard C={C} title="Scan to pay" onClose={() => setScanOpen(false)}>
-          <Suspense fallback={<div style={{ height: 260 }} />}>
-            <QRScanModal
-              embedded
-              onClose={() => setScanOpen(false)}
-              onScan={to => {
-                setScanOpen(false)
-                try { localStorage.setItem('nan_send_prefill', JSON.stringify({ to, amount: '', note: '', currency: 'USDC' })) } catch { /* ignore */ }
-                // The Send page reads the recipient when it opens, so from the Send page itself it is opened afresh.
-                if (activeView === 'send') { setActiveView('home'); setTimeout(() => setActiveView('send'), 0) } else setActiveView('send')
-              }}
-            />
-          </Suspense>
-        </TopCard>
-      )}
+      {scanOpen && !business && (() => {
+        let mine = ''
+        try { mine = payerAddress({ address }) } catch { /* not signed in */ }
+        return (
+          <ScanReceiveCard C={C} address={mine} handle={nanHandle ?? ''} onClose={() => setScanOpen(false)}
+            scan={(
+              <Suspense fallback={<div style={{ height: 260 }} />}>
+                <QRScanModal
+                  embedded
+                  onClose={() => setScanOpen(false)}
+                  onScan={to => {
+                    setScanOpen(false)
+                    try { localStorage.setItem('nan_send_prefill', JSON.stringify({ to, amount: '', note: '', currency: 'USDC' })) } catch { /* ignore */ }
+                    // The Send page reads the recipient when it opens, so from the Send page itself it is opened afresh.
+                    if (activeView === 'send') { setActiveView('home'); setTimeout(() => setActiveView('send'), 0) } else setActiveView('send')
+                  }}
+                />
+              </Suspense>
+            )} />
+        )
+      })()}
     </div>
   )
 }
