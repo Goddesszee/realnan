@@ -1,12 +1,13 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useIsBusiness } from '../../hooks/useIsBusiness'
+import { BUSINESS_TOOL_VIEWS } from '../home/BusinessTools'
 import {
   Home, Activity, X, LayoutDashboard,
   ArrowLeftRight, Settings, ChevronRight,
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift,
+  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift, LayoutGrid,
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
@@ -819,10 +820,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               business
                 ? { id: 'safe-sale',    label: 'Sell safely',  Icon: ShieldCheck, active: navActive('safe-sale'),    onClick: () => go('safe-sale') }
                 : { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,     active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
-              { id: 'rewards',      label: 'Rewards',      Icon: Gift,       active: rewardsOpen,               onClick: () => setRewardsOpen(true) },
+              business
+                ? { id: 'more',      label: 'More',         Icon: LayoutGrid, active: BUSINESS_TOOL_VIEWS.includes(activeView), onClick: () => go('more') }
+                : { id: 'rewards',   label: 'Rewards',      Icon: Gift,       active: rewardsOpen,               onClick: () => setRewardsOpen(true) },
             ].map(({ id, label, Icon, active: pageActive, onClick }) => {
               // While the Rewards screen is open it sits on top of the page, so only its tab is lit.
-              const active = rewardsOpen ? id === 'rewards' : pageActive
+              const active = rewardsOpen && !business ? id === 'rewards' : pageActive
               return (
                 <button
                   key={id}

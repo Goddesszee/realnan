@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ElementType } from 'react'
-import { BellRing, CalendarSync, Check, ChartColumn, ChevronDown, FileText, UserRound, Users } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BellRing, Check, ChevronDown } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useAppStore, type ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
 import { TransactionRow } from './TransactionRow'
 import type { Insight, Period } from './InsightCards'
 import { RemindersSheet, invoicesNeedingReminder } from './RemindersSheet'
+import { tint } from './BusinessTools'
 
 interface Props {
   C: NanTheme
@@ -27,9 +28,6 @@ const UNPAID = new Set(['sent', 'viewed', 'partially_paid', 'overdue'])
 const DAY = 86_400_000
 const RECENT_ROWS = 5
 
-/** The soft Nαn-blue wash used on the overview cards and shortcuts. */
-const tint = (C: NanTheme) => ({ background: C.isDark ? 'rgba(18,89,245,0.10)' : '#F5F8FF', border: `1px solid ${C.isDark ? 'rgba(18,89,245,0.28)' : '#DCE6FB'}` })
-
 /** One figure card: a small label over a large value. */
 function Stat({ C, label, value, hidden, onClick }: { C: NanTheme; label: string; value: string; hidden: boolean; onClick?: () => void }) {
   return (
@@ -45,19 +43,6 @@ function Stat({ C, label, value, hidden, onClick }: { C: NanTheme; label: string
     </button>
   )
 }
-
-/** A soft square shortcut with a line icon and its name underneath. */
-function Tile({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: 48, height: 48, borderRadius: 16, ...tint(C), boxSizing: 'border-box', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={21} strokeWidth={1.5} />
-      </span>
-      <span style={{ fontSize: 12, fontWeight: 500, lineHeight: 1.2, color: C.text, textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</span>
-    </button>
-  )
-}
-
 
 const PERIODS: { key: Period; label: string }[] = [{ key: 'week', label: 'This week' }, { key: 'month', label: 'This month' }]
 
@@ -139,17 +124,6 @@ export function BusinessHome({ C, hidden, insights, period, onPeriod, formatUsd,
         </button>
       )}
       {remindersOpen && <RemindersSheet C={C} invoices={invoices} onClose={() => setRemindersOpen(false)} />}
-
-      <section aria-label="Manage business" style={{ marginTop: 16, fontFamily: F }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', color: C.text }}>Manage business</h2>
-        <div role="group" aria-label="Business shortcuts" style={{ marginTop: 10, display: 'flex', gap: 4 }}>
-          <Tile C={C} Icon={FileText} label="Invoices" onClick={() => go('invoices')} />
-          <Tile C={C} Icon={Users} label="Payroll" onClick={() => go('payroll')} />
-          <Tile C={C} Icon={CalendarSync} label="Recurring" onClick={() => go('recurring')} />
-          <Tile C={C} Icon={UserRound} label="Customers" onClick={() => go('business-customers')} />
-          <Tile C={C} Icon={ChartColumn} label="Reports" onClick={() => go('business-report')} />
-        </div>
-      </section>
 
       <div aria-hidden style={{ height: 1, background: C.bdr, margin: '14px -16px 12px' }} />
 

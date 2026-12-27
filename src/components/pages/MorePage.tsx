@@ -5,6 +5,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useAppStore } from '../../store/appStore'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { BusinessTools } from '../home/BusinessTools'
 
 interface Item { view: string; label: string; sub?: string; Icon: ElementType }
 
@@ -31,7 +32,8 @@ export function MorePage() {
   const { business } = useBusinessMode()
   const personalOnly = new Set(['gateway'])
   const tools = business ? TOOLS.filter(t => !personalOnly.has(t.view)) : TOOLS
-  const list = business ? LIST.filter(t => !personalOnly.has(t.view)) : LIST
+  // In business the tools are Manage business, and what is left of the list is the account itself (recurring payments moved into the tools).
+  const list = business ? LIST.filter(t => !personalOnly.has(t.view) && t.view !== 'recurring') : LIST
   const panel = { background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, boxSizing: 'border-box' as const }
   const open = (view: string) => setActiveView(view)
 
@@ -45,6 +47,17 @@ export function MorePage() {
       <ChevronRight size={16} color={C.t3} />
     </button>
   )
+
+  if (business) {
+    return (
+      <PageShell title="More" onBack={goBack} noBack>
+        <BusinessTools C={C} go={open} />
+        <div style={{ ...panel, overflow: 'hidden', margin: '22px 0 12px' }}>
+          {list.map((it, i) => row(it, i === list.length - 1))}
+        </div>
+      </PageShell>
+    )
+  }
 
   return (
     <PageShell title="Business" subtitle="Tools for selling and getting paid" onBack={goBack} noBack>
