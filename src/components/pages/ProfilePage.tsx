@@ -2,8 +2,8 @@
  * Me - the last tab in the bottom bar. Who you are, your preferences, tools that are not on Home,
  * and help. Anything already on Home or in the bottom bar is left out on purpose.
  */
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, Bot, ChevronDown, ChevronRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, Trash2, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { ArrowLeftRight, ChevronDown, ChevronRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, Trash2, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -20,8 +20,6 @@ import { RewardsSheet } from './RewardsSheet'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { LogoSetting } from '../LogoSetting'
-
-const AgentSettingsHost = lazy(() => import('./AgentWalletExperience').then(m => ({ default: m.AgentSettingsHost })))
 
 const F = "'DM Sans', -apple-system, sans-serif"
 const ADMIN_ADDRESS = (import.meta.env.VITE_ADMIN_ADDRESS as string ?? '').toLowerCase()
@@ -117,8 +115,6 @@ export function ProfilePage() {
   }
 
   const [rewardsOpen, setRewardsOpen] = useState(false)
-  const [agentOpen, setAgentOpen] = useState(false)
-  const hasAgent = useAppStore(st => st.agentWallet.provisioned && !!st.agentWallet.address)
   const [pinOpen, setPinOpen] = useState(false)
   const [pinInfo, setPinInfo] = useState<{ hasPin: boolean; owner: boolean } | null>(null)
   const [pinErr, setPinErr] = useState('')
@@ -171,7 +167,6 @@ export function ProfilePage() {
     { key: 'name', icon: <AtSign />, label: biz ? 'Business Nαn name' : 'Nαn name', sub: biz ? (bizHandle ? bizHandle.replace(/^@/, '') : 'Get a pay link for your business') : nanHandle ? nanHandle.replace(/^@/, '') : 'Get your own pay link', onClick: () => setActiveView('nan-name') },
     ...(biz ? [{ key: 'businessacct', icon: <Briefcase />, label: 'Business account', sub: 'Company details and bank accounts', onClick: () => setActiveView('business-account') } as RowOpts] : []),
     ...(identity !== 'loading' && !biz ? [{ key: 'verify', icon: identity === 'verified' ? <BadgeCheck /> : <ShieldAlert />, label: 'Identity verification', sub: identityLine, onClick: () => setActiveView('verify') } as RowOpts] : []),
-    ...(hasAgent && !biz ? [{ key: 'agent', icon: <Bot />, label: 'Agent Wallet', sub: 'Limits, what it can do, details', onClick: () => setAgentOpen(true) } as RowOpts] : []),
     { key: 'statements', icon: <FileDown />, label: 'Statements', onClick: () => setActiveView('exports') },
     { key: 'pin', icon: <Shield />, label: biz ? 'Business PIN' : pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN', onClick: openPin },
     { key: 'converter', icon: <ArrowLeftRight />, label: 'Currency converter', onClick: () => setActiveView('converter') },
@@ -189,7 +184,7 @@ export function ProfilePage() {
 
   type Tab = 'account' | 'preferences' | 'support'
   const tabs: { id: Tab; label: string; keys: string[] }[] = [
-    { id: 'account', label: 'Account', keys: ['workspace', 'businessacct', 'name', 'verify', 'pin', 'agent', 'statements'] },
+    { id: 'account', label: 'Account', keys: ['workspace', 'businessacct', 'name', 'verify', 'pin', 'statements'] },
     { id: 'preferences', label: 'Preferences', keys: ['dark', 'currency', 'language', 'converter', 'rewards', 'tools'] },
     { id: 'support', label: 'Support', keys: ['help', 'faq', 'feedback', 'suggestions', 'about', 'legal', 'admin'] },
   ]
@@ -315,8 +310,6 @@ export function ProfilePage() {
           <LogOut size={20} /> Log out
         </button>
       )}
-
-      {agentOpen && <Suspense fallback={null}><AgentSettingsHost onClose={() => setAgentOpen(false)} /></Suspense>}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
 

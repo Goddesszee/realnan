@@ -412,7 +412,7 @@ export function disconnectAgentWallet(): boolean {
 }
 
 /** The Agent Wallet settings, opened from Profile: spending limits, what the agent can do, wallet details and disconnect. */
-export function AgentSettingsHost({ onClose }: { onClose: () => void }) {
+export function AgentSettingsHost({ onClose, onDisconnect }: { onClose: () => void; /** Runs instead of the built-in log out, for a screen that has to move on afterwards. */ onDisconnect?: () => void }) {
   const C = useNanTheme()
   const agentWallet = useAppStore(s => s.agentWallet)
   const [policyOpen, setPolicyOpen] = useState(false)
@@ -422,7 +422,7 @@ export function AgentSettingsHost({ onClose }: { onClose: () => void }) {
   return (
     <>
       <AgentSettingsPage C={C} onClose={onClose} onLimits={() => setPolicyOpen(true)} onCapabilities={() => setDrawer('capabilities')}
-        onDisconnect={() => { if (disconnectAgentWallet()) onClose() }} chainLabel={chainLabel} createdLabel={createdLabel} />
+        onDisconnect={() => { if (onDisconnect) onDisconnect(); else if (disconnectAgentWallet()) onClose() }} chainLabel={chainLabel} createdLabel={createdLabel} />
       {policyOpen && <ManagePolicyModal onClose={() => setPolicyOpen(false)} C={C} />}
       {drawer && <ActionDrawer view={drawer} onClose={() => setDrawer(null)} C={C} />}
     </>
@@ -536,6 +536,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
   const [refreshing, setRefreshing]   = useState(false)
   const [policyOpen, setPolicyOpen]   = useState(false)
   const [fundOpen, setFundOpen]       = useState(false)
+  const [agentOpen, setAgentOpen]     = useState(false)
   const [servicesOpen, setServicesOpen] = useState(false)
 
   const totalSpent = agentSpendLog.reduce((s, e) => s + e.amount_usdc, 0)
@@ -705,7 +706,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
             <span aria-hidden style={{ position: 'absolute', left: '50%', top: -90, width: 360, height: 360, marginLeft: -180, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.20), rgba(255,255,255,0) 66%)', pointerEvents: 'none' }} />
             {/* Top row: close, the "ask your agent" bar, settings */}
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button onClick={() => ask('')} aria-label="Your Agent" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, padding: 0, overflow: 'hidden', background: '#fff', border: '2px solid rgba(255,255,255,0.55)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+              <button onClick={() => setAgentOpen(true)} aria-label="About your agent" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, padding: 0, overflow: 'hidden', background: '#fff', border: '2px solid rgba(255,255,255,0.55)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
                 <AgentRobot size={34} mood={robotMood} label="Nαn AI robot" />
               </button>
               <button onClick={() => ask('')} aria-label="Ask your agent" style={{ flex: 1, minWidth: 0, height: 40, padding: '0 14px', borderRadius: 20, background: glass, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(255,255,255,0.85)', fontFamily: F, fontSize: 14, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
@@ -735,7 +736,8 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
             <div style={{ position: 'relative', display: 'flex', gap: 8, marginTop: 12 }}>
               {round(Plus, 'Add money', () => setFundOpen(true))}
               {round(Sparkles, 'Ask', () => ask(''))}
-              {round(Clock, 'Activity', () => setDashTab('activity'))}
+              {round(Zap, 'Pay service', () => setServicesOpen(true))}
+              {round(Send, 'Send', () => ask('Send USDC to '))}
             </div>
 
             <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, margin: '6px auto 0', minHeight: 20, padding: '0 8px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>
@@ -908,7 +910,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
                   <BudgetRing C={C} spentToday={spentToday} dailyLimit={dailyLimit} onChangeLimit={() => setPolicyOpen(true)} />
                 )}
 
-                <AskChips C={C} onAsk={ask} onServices={() => setServicesOpen(true)} />
+                <AskChips C={C} onAsk={ask} />
 
                 {/* ── Recent activity ─────────────────────────────────────────── */}
                 <section aria-label="Recent agent activity" style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, overflow: 'hidden' }}>
@@ -988,6 +990,8 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
           onLimits={() => { closeWelcome(); setPolicyOpen(true) }}
         />
       )}
+
+      {agentOpen && <AgentSettingsHost onClose={() => setAgentOpen(false)} onDisconnect={() => { setAgentOpen(false); onDisconnect() }} />}
 
       {fundOpen && agentWallet.address && (
         <AgentFundPage C={baseC} agentAddress={agentWallet.address} onClose={() => setFundOpen(false)} />
