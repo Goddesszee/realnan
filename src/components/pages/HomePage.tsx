@@ -311,6 +311,8 @@ export function HomePage() {
       ? `${currencySymbol(localCcy.code)}${local}`
       : `$${usd.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   }
+  /** An entry's worth in dollars, the same way the totals above count it. */
+  const historyValue = (i: ActivityItem) => { const raw = Math.abs(Number(i.amount)) || 0; return onBank && i.fiat ? i.fiat.amount : activityToken(i) === 'EURC' ? raw * eurUsd : raw }
   const current = totals[period]
   // Change against the period before, in percent. Without anything before it there is nothing to compare, so nothing is shown.
   const pct = (cur: number, prev: number) => (prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null)
@@ -420,7 +422,7 @@ export function HomePage() {
       {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />}
 
       {historyOpen && (
-        <TransactionsPage C={C} fmt={fmtTx} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
+        <TransactionsPage C={C} fmt={fmtTx} money={money} valueOf={historyValue} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
       )}
 
       {selectedTx && (

@@ -5,7 +5,8 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { OverlayHeader } from '../ui/PageShell'
 import { F } from './shared'
-import { FILTERS, matches, label, type Filter } from './RecentActivity'
+import { label } from './RecentActivity'
+import { HistorySummary, type Side } from './HistorySummary'
 import { TransactionRow } from './TransactionRow'
 import { TxDetailSheet } from './TxDetailSheet'
 import { ActivityDownload } from './ActivityDownload'
@@ -18,9 +19,9 @@ function dayLabel(d: Date): string {
 }
 
 /** Full-screen transactions list, opened from "See all" in the balance card. */
-export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: NanTheme; items: ActivityItem[]; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string }) {
+export function TransactionsPage({ C, items, ownAddress, onClose, fmt, money, valueOf }: { C: NanTheme; items: ActivityItem[]; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string; /** Dollars shown in the currency used on Home. */ money?: (usd: number) => string; /** An entry's worth in dollars. */ valueOf?: (i: ActivityItem) => number }) {
   useCloseOnNav(onClose)
-  const [filter, setFilter] = useState<Filter>('all')
+  const [side, setSide] = useState<Side>('sent')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ActivityItem | null>(null)
   const [downloadOpen, setDownloadOpen] = useState(false)
@@ -38,11 +39,25 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
     return () => { document.removeEventListener('keydown', onKey); prev?.focus?.() }
   }, [])
 
+  // Totals for the ring. Swaps and bridges only move money between forms, and a payment request is not spending, so they are not counted.
+  const totals = useMemo(() => {
+    let sent = 0, received = 0, sentCount = 0, receivedCount = 0
+    for (const i of items) {
+      if (i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge') continue
+      const v = valueOf ? valueOf(i) : Math.abs(Number(i.amount)) || 0
+      if (!v) continue
+      if (i.sign === '+') { received += v; receivedCount++ }
+      else if (i.type !== 'request') { sent += v; sentCount++ }
+    }
+    return { sent, received, sentCount, receivedCount }
+  }, [items, valueOf])
+  const dollars = (n: number) => `$${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase()
     const list = [...items]
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-      .filter(i => matches(i, filter))
+      .filter(i => (side === 'received' ? i.sign === '+' : i.sign !== '+'))
       .filter(i => !q || [i.counterparty, i.description, label(i), String(i.amount)].some(v => v?.toLowerCase().includes(q)))
     const out: { key: string; label: string; rows: ActivityItem[] }[] = []
     for (const i of list) {
@@ -53,17 +68,19 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
       else out.push({ key, label: dayLabel(d), rows: [i] })
     }
     return out
-  }, [items, filter, query])
+  }, [items, side, query])
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.isDark ? C.bg : '#FFFFFF', display: 'flex', flexDirection: 'column', fontFamily: F }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' }}>
-        <OverlayHeader title="Transactions" onBack={onClose} backRef={backRef} action={
+        <OverlayHeader title="History" onBack={onClose} backRef={backRef} action={
           <button onClick={() => setDownloadOpen(true)} aria-label="Download activity" style={{ width: 40, height: 40, borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><Download size={18} /></button>
         } />
-        <header style={{ padding: '14px 16px 8px', position: 'relative', background: C.isDark ? C.bg : '#FFFFFF' }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
+          <HistorySummary C={C} side={side} onSide={setSide} sent={totals.sent} received={totals.received} sentCount={totals.sentCount} receivedCount={totals.receivedCount} money={money ?? dollars} />
 
-          <label style={{ marginTop: 10, height: 40, borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', color: C.t3 }}>
+          <div style={{ margin: '22px 2px 6px', fontSize: 16, fontWeight: 600, color: C.text }}>{side === 'sent' ? 'Sent' : 'Received'} payments</div>
+          <label style={{ marginBottom: 8, height: 40, borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', color: C.t3 }}>
             <Search size={17} aria-hidden />
             <input
               value={query}
@@ -74,24 +91,10 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt }: { C: Na
             />
           </label>
 
-          <div role="tablist" aria-label="Filter transactions" style={{ display: 'flex', gap: 8, overflowX: 'auto', marginTop: 12, scrollbarWidth: 'none', paddingBottom: 2 }}>
-            {FILTERS.map(f => {
-              const active = filter === f.key
-              return (
-                <button key={f.key} role="tab" aria-selected={active} onClick={() => setFilter(f.key)} className="nan-home-hit"
-                  style={{ flexShrink: 0, height: 30, minHeight: 30, padding: '0 14px', borderRadius: 15, border: 'none', fontFamily: F, fontSize: 12.5, fontWeight: 500, background: active ? C.blue : (C.isDark ? C.surf2 : '#F5F6F8'), color: active ? '#fff' : C.t2 }}>
-                  {f.label}
-                </button>
-              )
-            })}
-          </div>
-        </header>
-
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
           {groups.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '56px 24px', color: C.t2, fontSize: 14 }}>
-              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{items.length === 0 ? 'You have no recent activities' : 'Nothing matches'}</div>
-              {items.length === 0 ? 'When you send, receive or swap, it shows up here.' : 'Try a different filter or search.'}
+              <div style={{ fontSize: 15, fontWeight: 500, color: C.text, marginBottom: 6 }}>{items.length === 0 || !query ? `No ${side} payments yet` : 'Nothing matches'}</div>
+              {items.length === 0 || !query ? 'When you send or receive money, it shows up here.' : 'Try a different search.'}
             </div>
           ) : groups.map(g => (
             <section key={g.key} aria-label={g.label} style={{ marginBottom: 14 }}>
