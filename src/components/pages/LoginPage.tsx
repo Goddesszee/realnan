@@ -131,9 +131,9 @@ export function LoginPage() {
   // One card: Google or a passkey (these create the account), or an email code or a wallet you already had.
   return (
     <AuthFrame onBack={() => setActiveView('landing')}>
-      <AuthHeading sub="Borderless payment">Welcome</AuthHeading>
+      <AuthHeading sub="Sign in or create your account in seconds.">Welcome</AuthHeading>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {passkeyFirst ? [passkey, google] : [google, passkey]}
       </div>
 
@@ -144,7 +144,7 @@ export function LoginPage() {
       </div>
 
       <div style={{ position: 'relative' }}>
-        <Mail size={18} color={TEXT3} aria-hidden style={{ position: 'absolute', left: 16, top: 15, pointerEvents: 'none' }} />
+        <Mail size={18} color={TEXT3} aria-hidden style={{ position: 'absolute', left: 16, top: 17, pointerEvents: 'none' }} />
         <input type="email" inputMode="email" autoComplete="email" value={emailInput} onChange={e => setEmailInput(e.target.value)}
           placeholder="Email address" aria-label="Email address" style={{ ...inputStyle, paddingLeft: 44 }} />
       </div>
