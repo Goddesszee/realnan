@@ -39,13 +39,13 @@ const BAD = (dark: boolean) => (dark ? '#FF7A85' : '#EF4444')
 
 /** "+12%" or "-8%" with an arrow. Green when it is good news for the person, red when not. */
 function Change({ C, pct, upIsGood }: { C: NanTheme; pct: number | null | undefined; upIsGood: boolean }) {
-  if (pct == null) return <div style={{ height: 16, marginTop: 6 }} />
+  if (pct == null) return <div style={{ height: 16, marginTop: 4 }} />
   const up = pct >= 0
   const good = up === upIsGood
   const color = pct === 0 ? C.t3 : good ? GOOD(C.isDark) : BAD(C.isDark)
   const Arrow = up ? ArrowUp : ArrowDown
   return (
-    <div style={{ marginTop: 6, height: 16, display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 500, color, ...NUM }}>
+    <div style={{ marginTop: 4, height: 16, display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 500, color, ...NUM }}>
       <Arrow size={13} strokeWidth={2.2} aria-hidden />{up ? '+' : ''}{pct}%
     </div>
   )
@@ -60,15 +60,15 @@ function InsightCard({ C, insight, hidden, pct }: { C: NanTheme; insight: Insigh
   return (
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}`}
-      style={{ minWidth: 0, boxSizing: 'border-box', padding: '16px 14px', minHeight: 112, borderRadius: 22, background: tint, fontFamily: F }}
+      style={{ minWidth: 0, boxSizing: 'border-box', padding: '12px 14px', borderRadius: 22, background: tint, fontFamily: F }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ width: 38, height: 38, borderRadius: 19, flexShrink: 0, background: circle, color: arrow, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, background: circle, color: arrow, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Icon size={18} strokeWidth={2.2} />
         </span>
         <div style={{ fontSize: 12, fontWeight: 400, color: C.t2, lineHeight: '16px' }}>{insight.label}</div>
       </div>
-      <div style={{ marginTop: 12, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
+      <div style={{ marginTop: 8, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
       <Change C={C} pct={hidden ? null : pct} upIsGood={income} />
     </article>
   )

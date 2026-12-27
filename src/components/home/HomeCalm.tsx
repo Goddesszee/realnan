@@ -128,7 +128,7 @@ export function HomeCalm(p: Props) {
       </div>
 
       {/* White sheet */}
-      <div style={{ position: 'relative', flex: 1, marginTop: -26, background: sheet, borderRadius: '30px 30px 0 0', padding: '18px 16px 16px' }}>
+      <div style={{ position: 'relative', flex: 1, marginTop: -26, background: sheet, borderRadius: '30px 30px 0 0', padding: '14px 16px 16px' }}>
         {!p.hideActions && (
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
             <Pill C={C} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
@@ -149,11 +149,11 @@ export function HomeCalm(p: Props) {
           </div>
         )}
 
-        <div aria-hidden style={{ height: 1, background: C.bdr, margin: '18px -16px 14px' }} />
+        <div aria-hidden style={{ height: 1, background: C.bdr, margin: '12px -16px 10px' }} />
 
         <TransactionsPreview C={C} fmt={p.formatTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
 
-        <div style={{ marginTop: 22 }}>
+        <div style={{ marginTop: 16 }}>
           <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} bars={p.bars} onDetails={p.onSeeAll} />
         </div>
       </div>
