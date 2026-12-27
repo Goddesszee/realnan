@@ -3,8 +3,7 @@
  * centred on a soft blue page. On wide screens a deep-blue panel sits beside it with what the app offers.
  */
 import React from 'react'
-import { ArrowLeft, Globe, Globe2, Lock, Zap } from 'lucide-react'
-import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
+import { ArrowLeft, Globe2, Lock, Zap } from 'lucide-react'
 
 export const F = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
 export const BLUE = 'var(--nan-blue)'
@@ -118,20 +117,16 @@ export function AuthFrame({ children, onBack }: { children: React.ReactNode; onB
       <Panel />
       <main className="af-side">
         <div className="af-card" style={{
-          width: '100%', maxWidth: 420, margin: 'auto 0', boxSizing: 'border-box', background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 28, padding: '16px 24px 24px',
+          width: '100%', maxWidth: 420, margin: 'auto 0', boxSizing: 'border-box', background: SURFACE, border: '1px solid #E6EAF1', borderRadius: 28, padding: onBack ? '16px 24px 24px' : '28px 24px 24px',
           boxShadow: '0 24px 60px rgba(18,89,245,0.10), 0 2px 8px rgba(9,11,16,0.05)',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: onBack ? 'space-between' : 'flex-end', minHeight: 40, marginBottom: 14 }}>
-            {onBack && (
+          {onBack && (
+            <div style={{ marginBottom: 14 }}>
               <button onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: '#F3F5FA', border: 'none', color: TEXT2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
                 <ArrowLeft size={18} />
               </button>
-            )}
-            <button onClick={openLanguagePicker} aria-label="Language" className="notranslate" translate="no"
-              style={{ height: 36, padding: '0 14px', borderRadius: 18, background: SURFACE, border: `1px solid ${BORDER}`, color: TEXT, fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: F, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Globe size={14} /> {currentLanguageLabel()}
-            </button>
-          </div>
+            </div>
+          )}
           {children}
         </div>
         <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: TEXT3, margin: '16px 0 4px', textAlign: 'center' }}>

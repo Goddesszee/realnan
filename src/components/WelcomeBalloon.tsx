@@ -58,17 +58,17 @@ export function WelcomeBalloon() {
       {/* Soft light behind the name */}
       <span aria-hidden className="nan-wl-glow" style={{ position: 'absolute', top: '24%', left: '50%', width: 520, height: 520, marginLeft: -260, borderRadius: '50%', background: 'radial-gradient(circle, rgba(18,89,245,0.08) 0%, rgba(18,89,245,0) 66%)' }} />
 
-      <div className="nan-wl-rise" style={{ position: 'relative' }}>
-        <BrandLockup color={BRAND_BLUE} size={56} />
+      <div style={{ position: 'relative' }}>
+        <BrandLockup color={BRAND_BLUE} size={56} assemble />
       </div>
 
-      <div className="nan-wl-rise" style={{ marginTop: 28, animationDelay: '160ms', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 999, color: BRAND_BLUE, background: 'rgba(18,89,245,0.08)', border: '1px solid rgba(18,89,245,0.22)', fontSize: 15, fontWeight: 600, maxWidth: '80%' }}>
+      <div className="nan-wl-rise" style={{ marginTop: 28, animationDelay: '1500ms', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 18px', borderRadius: 999, color: BRAND_BLUE, background: 'rgba(18,89,245,0.08)', border: '1px solid rgba(18,89,245,0.22)', fontSize: 15, fontWeight: 600, maxWidth: '80%' }}>
         <span aria-hidden>👋</span>
         <span style={{ overflowWrap: 'anywhere' }}>Hey, {name}!</span>
       </div>
 
       {/* How long is left: a bar that fills, the seconds, and a pulsing dot, so it never looks stuck */}
-      <div className="nan-wl-rise" style={{ position: 'absolute', bottom: 'max(44px, env(safe-area-inset-bottom))', left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, animationDelay: '240ms' }}>
+      <div className="nan-wl-rise" style={{ position: 'absolute', bottom: 'max(44px, env(safe-area-inset-bottom))', left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, animationDelay: '300ms' }}>
         <div style={{ width: 168, height: 4, borderRadius: 2, background: 'rgba(18,89,245,0.16)', overflow: 'hidden' }}>
           <div className="nan-wl-bar" style={{ height: '100%', background: BRAND_BLUE, borderRadius: 2 }} />
         </div>
@@ -85,12 +85,25 @@ export function WelcomeBalloon() {
         @keyframes nan-wl-dot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: .35; } }
         @keyframes nan-wl-glow { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.1); opacity: 1; } }
         @keyframes nan-wl-bar { from { width: 0; } to { width: 100%; } }
+        @keyframes nan-asm-n  { 0% { opacity: 0; transform: translate(-620px, -90px) rotate(-14deg); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+        @keyframes nan-asm-a  { 0% { opacity: 0; transform: translate(0, -520px) scale(.6); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+        @keyframes nan-asm-nn { 0% { opacity: 0; transform: translate(620px, -90px) rotate(14deg); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+        @keyframes nan-asm-b1 { 0% { opacity: 0; transform: translate(-520px, 380px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+        @keyframes nan-asm-b2 { 0% { opacity: 0; transform: translate(520px, 380px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+        @keyframes nan-asm-pop { 0%, 100% { transform: none; } 50% { transform: scale(1.025); } }
+        .nan-asm { transform-box: fill-box; transform-origin: center; animation-duration: 1.35s; animation-timing-function: cubic-bezier(.16,.9,.26,1); animation-fill-mode: both; }
+        .nan-asm-n  { animation-name: nan-asm-n; }
+        .nan-asm-a  { animation-name: nan-asm-a;  animation-delay: .12s; }
+        .nan-asm-nn { animation-name: nan-asm-nn; animation-delay: .24s; }
+        .nan-asm-b1 { animation-name: nan-asm-b1; animation-delay: .5s; }
+        .nan-asm-b2 { animation-name: nan-asm-b2; animation-delay: .6s; }
+        .nan-asm-tag { animation: nan-wl-rise .6s cubic-bezier(.2,.8,.2,1) 1.35s both; }
         .nan-wl-rise { animation: nan-wl-rise .6s cubic-bezier(.2,.8,.2,1) both; }
         .nan-wl-blink { animation: nan-wl-blink 1.2s ease-in-out infinite; }
         .nan-wl-dot { animation: nan-wl-dot 1.2s ease-in-out infinite; }
         .nan-wl-glow { animation: nan-wl-glow 3s ease-in-out infinite; }
         .nan-wl-bar { animation: nan-wl-bar ${SHOW_MS - FADE_MS}ms linear both; }
-        @media (prefers-reduced-motion: reduce) { .nan-wl-rise, .nan-wl-glow { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .nan-wl-rise, .nan-wl-glow, .nan-asm, .nan-asm-tag { animation: none; } }
       `}</style>
     </div>
   )
