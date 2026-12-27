@@ -27,7 +27,10 @@ const UNPAID = new Set(['sent', 'viewed', 'partially_paid', 'overdue'])
 const DAY = 86_400_000
 const RECENT_ROWS = 5
 
-/** One outlined figure card: a small label over a large value. */
+/** The soft Nαn-blue wash used on the overview cards and shortcuts. */
+const tint = (C: NanTheme) => ({ background: C.isDark ? 'rgba(18,89,245,0.10)' : '#F5F8FF', border: `1px solid ${C.isDark ? 'rgba(18,89,245,0.28)' : '#DCE6FB'}` })
+
+/** One figure card: a small label over a large value. */
 function Stat({ C, label, value, hidden, onClick }: { C: NanTheme; label: string; value: string; hidden: boolean; onClick?: () => void }) {
   return (
     <button
@@ -35,7 +38,7 @@ function Stat({ C, label, value, hidden, onClick }: { C: NanTheme; label: string
       disabled={!onClick}
       className="nan-home-hit"
       aria-label={`${label}: ${hidden ? 'hidden' : value}`}
-      style={{ minWidth: 0, textAlign: 'left', padding: '10px 14px 12px', borderRadius: 18, border: `1px solid ${C.bdr2}`, background: 'transparent', fontFamily: F, cursor: onClick ? 'pointer' : 'default' }}
+      style={{ minWidth: 0, textAlign: 'left', padding: '10px 14px 12px', borderRadius: 18, ...tint(C), fontFamily: F, cursor: onClick ? 'pointer' : 'default' }}
     >
       <span style={{ display: 'block', fontSize: 13, color: C.t2, lineHeight: '17px' }}>{label}</span>
       <span style={{ display: 'block', marginTop: 4, fontSize: 'clamp(18px, 5vw, 21px)', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: C.text, overflowWrap: 'anywhere', ...NUM }}>{hidden ? '••••' : value}</span>
@@ -47,7 +50,7 @@ function Stat({ C, label, value, hidden, onClick }: { C: NanTheme; label: string
 function Tile({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', fontFamily: F }}>
-      <span style={{ width: 48, height: 48, borderRadius: 16, background: C.isDark ? C.surf2 : '#F5F6F8', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={{ width: 48, height: 48, borderRadius: 16, ...tint(C), boxSizing: 'border-box', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Icon size={21} strokeWidth={1.5} />
       </span>
       <span style={{ fontSize: 12, fontWeight: 500, lineHeight: 1.2, color: C.text, textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</span>
