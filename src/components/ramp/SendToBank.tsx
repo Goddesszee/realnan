@@ -30,6 +30,7 @@ import { ReceiptPanel } from '../ui/ReceiptPanel'
 import { NanLogo } from '../NanLogo'
 import { useBankLogos } from '../../lib/bank-logos'
 import type { ReceiptData } from '../../lib/receipt'
+import { shortPersonName } from '../../lib/receipt-image'
 import { Btn, Card, Err, field, label } from '../cards/ui'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { CustomerError, payBankFromNairaAccount } from '../../lib/proxim-customer'
@@ -70,13 +71,13 @@ function receiptOf(o: RampOrder): ReceiptData {
   const when = o.updatedAt || o.createdAt
   const d = describeTransfer(o)
   return {
-    transfer: { title: d.title, pill: d.pill, step: d.step, bad: d.tone === 'bad', recipient: o.accountName },
+    transfer: { title: d.title, pill: d.pill, step: d.step, bad: d.tone === 'bad', recipient: shortPersonName(o.accountName) },
     amount: `₦${fmt(ngn, 2)}`, sign: '', token: 'NGN', status: 'completed', timestamp: when, id: o.id,
-    description: `Sent to ${o.accountName} · ${o.bankName || 'Bank'}`,
+    description: `Sent to ${shortPersonName(o.accountName)} · ${o.bankName || 'Bank'}`,
     rows: [
       { label: 'Date', value: new Date(when).toLocaleString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) },
       ...(o.kind === 'business' ? [{ label: 'Account', value: 'Business' }] : []),
-      { label: 'To', value: o.accountName },
+      { label: 'To', value: shortPersonName(o.accountName) },
       { label: 'Bank', value: `${o.bankName || 'Bank'} ••${o.accountLast4}` },
       ...(usdc > 0 ? [{ label: 'You paid', value: `$${fmt(usdc, 2)}` }] : [{ label: 'Paid from', value: 'Naira account' }]),
       ...(rate ? [{ label: 'Rate', value: `$1 ≈ ₦${fmt(rate, 0)}` }] : []),

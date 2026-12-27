@@ -33,6 +33,18 @@ function loadPicture(src: string): Promise<HTMLImageElement | null> {
 
 export interface ReceiptRowData { label: string; value: string; mono?: boolean }
 
+/** A long name shortened to its first and last word ("Zara Patience Fatolu" becomes "Zara Fatolu"). Two words or fewer are left as they are. */
+export function shortPersonName(name: string): string {
+  const w = name.trim().split(/\s+/).filter(Boolean)
+  return w.length > 2 ? `${w[0]} ${w[w.length - 1]}` : w.join(' ')
+}
+
+/** A naira payout line with the recipient's name shortened; any other text is returned as it was. */
+export function shortenPayoutText(text: string): string {
+  const m = /^(Naira payout to )(.+)$/i.exec(text)
+  return m ? `${m[1]}${shortPersonName(m[2])}` : text
+}
+
 /** The extra rows for a payout in another currency: what the other side received, and the rate. Empty for anything else. */
 export function convertedRows(c?: { code: string; amount: number; rate?: number }): ReceiptRowData[] {
   if (!c || !(c.amount > 0)) return []
@@ -67,7 +79,7 @@ export function receiptFields(r: ReceiptData) {
     rows: r.rows ?? rows, token,
     sign: r.sign === '+' ? '+' : r.sign === '-' ? '-' : '',
     amount: String(r.amount),
-    narrative: r.description || (isIn ? `Received ${r.amount} ${token}` : `Sent ${r.amount} ${token}`),
+    narrative: shortenPayoutText(r.description || (isIn ? `Received ${r.amount} ${token}` : `Sent ${r.amount} ${token}`)),
     status: ok ? { text: 'Completed', bg: '#E8F8EF', fg: '#1A7A42' }
       : pending ? { text: 'Pending', bg: '#FFF8E1', fg: '#B45309' }
       : { text: r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : 'Unknown', bg: '#FEE8E8', fg: '#EF4444' },

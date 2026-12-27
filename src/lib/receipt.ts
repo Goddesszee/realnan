@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { nanLogoSvg } from './brand-logo'
-import { buildReceiptImage as drawReceiptImage, convertedRows, receiptReference, TAGLINE } from './receipt-image'
+import { buildReceiptImage as drawReceiptImage, convertedRows, receiptReference, shortenPayoutText, TAGLINE } from './receipt-image'
 import { withMyLogo } from './receipt-logo'
 import { saveFile, shareFile } from './files'
 import { fetchPayDetails, type PayAccount } from './pay-details'
@@ -66,7 +66,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
   const token   = r.token ?? 'USDC'
   const shortTx = r.txHash ? `${r.txHash.slice(0, 8)}…${r.txHash.slice(-4)}` : null
   const refCode = receiptReference(r)
-  const narrative = r.description || (isIn ? `Received ${r.amount} ${token}` : `Sent ${r.amount} ${token}`)
+  const narrative = shortenPayoutText(r.description || (isIn ? `Received ${r.amount} ${token}` : `Sent ${r.amount} ${token}`))
 
   const txUrl = r.txHash
     ? `${EXPLORER[(network).toLowerCase()] ?? EXPLORER['arc']}/tx/${r.txHash}`
