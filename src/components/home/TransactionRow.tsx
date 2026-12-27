@@ -38,6 +38,9 @@ export function useCounterpartyLabel(i: ActivityItem): string {
   return contacts.find(c => c.address.toLowerCase() === cp.toLowerCase())?.name ?? (nanName || shortName(cp))
 }
 
+/** Descriptions that say nothing about who or what (so they are not worth showing as a title). */
+const GENERIC = /^(payment (sent|received)|received [\d.,]+\s*\w*|sent [\d.,]+\s*\w*|agent send|bank transfer|transfer|credit|debit)$/i
+
 export type TxStatus = 'done' | 'pending' | 'failed'
 export function txStatus(i: ActivityItem): TxStatus {
   if (['confirmed', 'completed'].includes(i.status)) return 'done'
@@ -63,7 +66,7 @@ export function whenLabel(ts: Date | string | number): string {
 }
 
 /** One transaction line. Used in the balance card and on the full Transactions page. */
-export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean; /** Formats the amount in the currency the balance is shown in. */ fmt?: (i: ActivityItem) => string; /** Tighter row for the Home preview: status pill only, no local-currency line. */ compact?: boolean }) {
+export function TransactionRow({ C, item, onClick, divider, compact, fmt, equiv }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean; /** Formats the amount in the currency the transaction was made in. */ fmt?: (i: ActivityItem) => string; /** The same amount in the currency of the balance, when that differs. */ equiv?: (i: ActivityItem) => string | null; /** Tighter row for the Home preview: status pill only, no local-currency line. */ compact?: boolean }) {
   const swapLike = item.type === 'swap' || item.type === 'bridge'
   const st = txStatus(item)
   // The receiver's name for a bank payout; otherwise a saved contact's name, then their NAN name, and only then the shortened address
@@ -71,7 +74,11 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
   // In business the row says what the payment was for (its category) and shows money in as green, so it reads at a glance.
   const business = useIsBusiness()
   const tag = useBizBooks().meta[item.id]?.category
-  const title = person && !swapLike ? `${item.sign === '+' ? 'From' : 'To'} ${person}` : person || label(item)
+  // Who it was with. With no name, the note says what it was (so two payments are not both just "Payment sent"); only then the generic label.
+  const note = item.description?.trim() ?? ''
+  const specific = note && !GENERIC.test(note) && note !== label(item) ? note.charAt(0).toUpperCase() + note.slice(1) : ''
+  const title = person && !swapLike ? `${item.sign === '+' ? 'From' : 'To'} ${person}` : person || specific || label(item)
+  const equivText = equiv?.(item) ?? null
   const when = whenLabel(item.timestamp)
   // Under the name: what it was (Payment sent, Payment received, Token swap). The date and time sit on the right so nothing is cut off.
   const sub = label(item)
@@ -98,7 +105,13 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0, textAlign: 'right' }}>
           <span style={{ fontSize: 14, fontWeight: 500, lineHeight: '19px', whiteSpace: 'nowrap', color: business && inc && st !== 'failed' ? good : C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>
-          <span style={{ marginTop: 1, fontSize: 12, fontWeight: 500, lineHeight: '16px', color: st === 'pending' ? C.gold : st === 'failed' ? bad : good }}>{statusText}</span>
+          {st !== 'done' ? (
+            <span style={{ marginTop: 1, fontSize: 12, fontWeight: 500, lineHeight: '16px', whiteSpace: 'nowrap', color: st === 'pending' ? C.gold : bad }}>{statusText}{equivText ? ` · ${equivText}` : ''}</span>
+          ) : equivText ? (
+            <span style={{ marginTop: 1, fontSize: 12, lineHeight: '16px', whiteSpace: 'nowrap', color: C.t2, ...NUM }}>{equivText}</span>
+          ) : (
+            <span style={{ marginTop: 1, fontSize: 12, fontWeight: 500, lineHeight: '16px', color: good }}>{statusText}</span>
+          )}
         </span>
       </button>
     )
@@ -119,14 +132,14 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, lineHeight: '19px', ...ellipsis }}>{title}</span>
-        <span style={{ display: 'block', fontSize: 12.5, color: C.t2, lineHeight: '17px', ...NUM, ...ellipsis }}>{sub}</span>
+        <span style={{ display: 'block', fontSize: 12.5, color: C.t2, lineHeight: '17px', ...NUM, ...ellipsis }}>{equivText ? `${sub} · ${when}` : sub}</span>
       </span>
       {/* Amount in green or red, with the date and time under it (and the status when it is not done) */}
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0 }}>
         <span style={{ fontSize: 14.5, fontWeight: 600, lineHeight: '19px', whiteSpace: 'nowrap', color: swapLike ? C.text : inc ? good : bad, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>
           {amountText}
         </span>
-        <span style={{ fontSize: 12, lineHeight: '17px', color: C.t2, whiteSpace: 'nowrap', ...NUM }}>{st === 'done' ? when : `${statusText} · ${when}`}</span>
+        <span style={{ fontSize: 12, lineHeight: '17px', color: C.t2, whiteSpace: 'nowrap', ...NUM }}>{equivText ?? (st === 'done' ? when : `${statusText} · ${when}`)}</span>
       </span>
     </button>
   )

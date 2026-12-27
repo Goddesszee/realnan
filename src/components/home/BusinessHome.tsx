@@ -19,6 +19,7 @@ interface Props {
   formatUsd: (usd: number) => string
   recent: ActivityItem[]
   formatTx?: (i: ActivityItem) => string
+  equivTx?: (i: ActivityItem) => string | null
   go: (view: string) => void
   onSeeAll: () => void
   onSelectTx: (i: ActivityItem) => void
@@ -76,7 +77,7 @@ function PeriodMenu({ C, period, onPeriod }: { C: NanTheme; period: Period; onPe
 }
 
 /** The business Home below the blue header: overview figures, management shortcuts and recent transactions. */
-export function BusinessHome({ C, hidden, insights, period, onPeriod, formatUsd, recent, formatTx, go, onSeeAll, onSelectTx }: Props) {
+export function BusinessHome({ C, hidden, insights, period, onPeriod, formatUsd, recent, formatTx, equivTx, go, onSeeAll, onSelectTx }: Props) {
   const invoices = useAppStore(s => s.invoices)
   const tasks = useAppStore(s => s.recurringTasks)
   const [remindersOpen, setRemindersOpen] = useState(false)
@@ -136,7 +137,7 @@ export function BusinessHome({ C, hidden, insights, period, onPeriod, formatUsd,
           <div style={{ marginTop: 12, padding: '18px 14px', borderRadius: 20, border: `1px dashed ${C.bdr2}`, fontSize: 13.5, color: C.t2, textAlign: 'center' }}>No transactions yet. Money in and out of the business shows up here.</div>
         ) : (
           <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {recent.slice(0, RECENT_ROWS).map(i => <TransactionRow key={i.id} C={C} compact fmt={formatTx} item={i} onClick={() => onSelectTx(i)} />)}
+            {recent.slice(0, RECENT_ROWS).map(i => <TransactionRow key={i.id} C={C} compact fmt={formatTx} equiv={equivTx} item={i} onClick={() => onSelectTx(i)} />)}
           </div>
         )}
       </section>

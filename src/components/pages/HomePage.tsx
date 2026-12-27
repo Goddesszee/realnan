@@ -322,16 +322,25 @@ export function HomePage() {
     { id: 'income', tone: 'income', label: 'You received', value: money(current.income) },
     { id: 'spend', tone: 'spend', label: 'You spent', value: money(current.expenditure) },
   ]
-  // History uses the same currency as the balance above it, so nothing has to be converted in your head.
+  // A transaction is shown in the currency it really happened in (a dollar account in dollars, USDC in dollars, EURC in euros),
+  // and the line under it gives the same amount in the currency of the balance, so the two are never confused.
+  const sgn = (i: ActivityItem) => (i.sign === '+' ? '+' : '−')
   const fmtTx = (i: ActivityItem) => {
-    // A bank payment is shown in its own currency.
-    if (i.fiat) return `${i.sign === '+' ? '+' : '−'}${currencySymbol(i.fiat.code) || `${i.fiat.code} `}${i.fiat.amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-    // A payout to a bank shows the naira that was sent, not the dollars converted back at today's rate.
-    if (i.converted?.code && i.converted.amount > 0) return `${i.sign === '+' ? '+' : '−'}${currencySymbol(i.converted.code) || `${i.converted.code} `}${i.converted.amount.toLocaleString('en', { maximumFractionDigits: 2 })}`
-    const raw = Math.abs(Number(i.amount))
-    if (!totalLocalNumber || !Number.isFinite(raw)) return formatAmount(i)
-    const local = localCcy.localNumber(activityToken(i) === 'EURC' ? raw * eurUsd : raw)
-    return local ? `${i.sign === '+' ? '+' : '−'}${currencySymbol(localCcy.code)}${local}` : formatAmount(i)
+    if (i.fiat) return `${sgn(i)}${currencySymbol(i.fiat.code) || `${i.fiat.code} `}${i.fiat.amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    return formatAmount(i)
+  }
+  /** The currency a transaction was made in, as an ISO code. */
+  const originCode = (i: ActivityItem) => i.fiat?.code ?? (activityToken(i) === 'EURC' ? 'EUR' : 'USD')
+  const equivTx = (i: ActivityItem): string | null => {
+    if (originCode(i) === localCcy.code) return null
+    // A payout that went out in the balance's own currency shows what was really sent, not a rate guess.
+    if (i.converted?.code === localCcy.code && i.converted.amount > 0) return `${currencySymbol(localCcy.code) || `${localCcy.code} `}${i.converted.amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    const usd = Math.abs(Number(i.amount))
+    if (!Number.isFinite(usd) || usd <= 0) return null
+    const inUsd = activityToken(i) === 'EURC' && !i.fiat ? usd * eurUsd : usd
+    if (localCcy.code === 'USD') return `≈ $${inUsd.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    const local = localCcy.localNumber(inUsd)
+    return local ? `≈ ${currencySymbol(localCcy.code)}${local}` : null
   }
   const recent = useMemo(
     () => [...source].sort((x, y) => new Date(y.timestamp).getTime() - new Date(x.timestamp).getTime()),
@@ -383,6 +392,7 @@ export function HomePage() {
         stripSel={bank}
         onStrip={setBank}
         formatTx={fmtTx}
+        equivTx={equivTx}
         incomeChange={pct(current.income, current.prevIncome)}
         spendChange={pct(current.expenditure, current.prevExpenditure)}
         bars={current.bars}
@@ -424,11 +434,11 @@ export function HomePage() {
       {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />}
 
       {historyOpen && (
-        <TransactionsPage C={C} fmt={fmtTx} money={money} valueOf={historyValue} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
+        <TransactionsPage C={C} fmt={fmtTx} equiv={equivTx} money={money} valueOf={historyValue} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />
       )}
 
       {selectedTx && (
-        <TxDetailSheet C={C} item={selectedTx} fmt={fmtTx} ownAddress={address} onClose={() => setSelectedTx(null)} />
+        <TxDetailSheet C={C} item={selectedTx} fmt={fmtTx} equiv={equivTx} ownAddress={address} onClose={() => setSelectedTx(null)} />
       )}
 
       {addMoneyOpen && !addBank && (

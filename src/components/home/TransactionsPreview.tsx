@@ -15,7 +15,7 @@ function useRows() {
 }
 
 /** Latest transactions inside the balance card, with "See all" opening the full page. */
-export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone, fmt }: { C: NanTheme; items: ActivityItem[]; onSeeAll: () => void; onSelect: (i: ActivityItem) => void; standalone?: boolean; fmt?: (i: ActivityItem) => string }) {
+export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone, fmt, equiv }: { C: NanTheme; items: ActivityItem[]; onSeeAll: () => void; onSelect: (i: ActivityItem) => void; standalone?: boolean; fmt?: (i: ActivityItem) => string; equiv?: (i: ActivityItem) => string | null }) {
   const rows = useRows()
   const latest = items.slice(0, standalone ? rows : PREVIEW)
   return (
@@ -28,7 +28,7 @@ export function TransactionsPreview({ C, items, onSeeAll, onSelect, standalone, 
       </div>
       {latest.length === 0 ? null : (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {latest.map(i => <TransactionRow key={i.id} C={C} compact fmt={fmt} item={i} onClick={() => onSelect(i)} />)}
+          {latest.map(i => <TransactionRow key={i.id} C={C} compact fmt={fmt} equiv={equiv} item={i} onClick={() => onSelect(i)} />)}
         </div>
       )}
     </section>

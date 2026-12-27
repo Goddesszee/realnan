@@ -58,6 +58,8 @@ interface Props {
   bars?: Bar[]
   /** Formats a transaction amount in the same currency as the balance. */
   formatTx?: (i: ActivityItem) => string
+  /** The same amount in the currency of the balance, when the transaction was in another one. */
+  equivTx?: (i: ActivityItem) => string | null
   /** One button on a bank tab that has no account yet: how to create it. */
   bankAction?: { label: string; onClick: () => void }
   /** Set while the business account is open: Home names it, and the shortcuts become business ones. */
@@ -148,7 +150,7 @@ export function HomeCalm(p: Props) {
         )}
 
         {p.business ? (
-          <BusinessHome C={C} hidden={p.hidden} insights={p.insights} period={p.period} onPeriod={p.onPeriod} formatUsd={p.formatUsd ?? (usd => `$${usd.toFixed(2)}`)} recent={p.recent} formatTx={p.formatTx} go={p.go} onSeeAll={p.onSeeAll} onSelectTx={p.onSelectTx} />
+          <BusinessHome C={C} hidden={p.hidden} insights={p.insights} period={p.period} onPeriod={p.onPeriod} formatUsd={p.formatUsd ?? (usd => `$${usd.toFixed(2)}`)} recent={p.recent} formatTx={p.formatTx} equivTx={p.equivTx} go={p.go} onSeeAll={p.onSeeAll} onSelectTx={p.onSelectTx} />
         ) : (
           <>
             <div role="group" aria-label="Shortcuts" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
@@ -158,7 +160,7 @@ export function HomeCalm(p: Props) {
 
             <div aria-hidden style={{ height: 1, background: C.bdr, margin: '12px -16px 10px' }} />
 
-            <TransactionsPreview C={C} fmt={p.formatTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
+            <TransactionsPreview C={C} fmt={p.formatTx} equiv={p.equivTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
 
             <div style={{ marginTop: 16 }}>
               <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} bars={p.bars} onDetails={p.onSeeAll} />

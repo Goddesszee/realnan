@@ -19,7 +19,7 @@ function dayLabel(d: Date): string {
 }
 
 /** Full-screen transactions list, opened from "See all" in the balance card. */
-export function TransactionsPage({ C, items, ownAddress, onClose, fmt, money, valueOf }: { C: NanTheme; items: ActivityItem[]; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string; /** Dollars shown in the currency used on Home. */ money?: (usd: number) => string; /** An entry's worth in dollars. */ valueOf?: (i: ActivityItem) => number }) {
+export function TransactionsPage({ C, items, ownAddress, onClose, fmt, equiv, money, valueOf }: { C: NanTheme; items: ActivityItem[]; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string; equiv?: (i: ActivityItem) => string | null; /** Dollars shown in the currency used on Home. */ money?: (usd: number) => string; /** An entry's worth in dollars. */ valueOf?: (i: ActivityItem) => number }) {
   useCloseOnNav(onClose)
   const [side, setSide] = useState<Side>('sent')
   const [query, setQuery] = useState('')
@@ -102,14 +102,14 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, money, va
             <section key={g.key} aria-label={g.label} style={{ marginBottom: 14 }}>
               <h2 style={{ margin: '8px 2px 10px', fontSize: 13, fontWeight: 500, color: C.t2 }}>{g.label}</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {g.rows.map(i => <TransactionRow key={i.id} C={C} compact fmt={fmt} item={i} onClick={() => setSelected(i)} />)}
+                {g.rows.map(i => <TransactionRow key={i.id} C={C} compact fmt={fmt} equiv={equiv} item={i} onClick={() => setSelected(i)} />)}
               </div>
             </section>
           ))}
         </div>
       </div>
       {downloadOpen && <ActivityDownload C={C} items={items} onClose={() => setDownloadOpen(false)} />}
-      {selected && <TxDetailSheet C={C} item={selected} fmt={fmt} ownAddress={ownAddress} onClose={() => setSelected(null)} />}
+      {selected && <TxDetailSheet C={C} item={selected} fmt={fmt} equiv={equiv} ownAddress={ownAddress} onClose={() => setSelected(null)} />}
     </div>
   )
 }

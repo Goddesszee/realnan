@@ -22,7 +22,7 @@ function Line({ C, k, children }: { C: NanTheme; k: string; children: React.Reac
 }
 
 /** Details for one transaction, with the explorer link and receipt actions the activity page already offers. */
-export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanTheme; item: ActivityItem; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string }) {
+export function TxDetailSheet({ C, item, ownAddress, onClose, fmt, equiv }: { C: NanTheme; item: ActivityItem; ownAddress?: string; onClose: () => void; fmt?: (i: ActivityItem) => string; equiv?: (i: ActivityItem) => string | null }) {
   const st = txStatus(item)
   const statusText = st === 'done' ? 'Completed' : st === 'pending' ? 'Pending' : 'Failed'
   const statusColor = st === 'done' ? C.green : st === 'pending' ? C.gold : C.red
@@ -32,6 +32,7 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
   const who = useCounterpartyLabel(item)
   const paidTo = payoutReceiver(item)
   const isBusiness = useIsBusiness()
+  const equivText = equiv?.(item) ?? null
   const chain = item.chain ? item.chain.charAt(0).toUpperCase() + item.chain.slice(1) : 'Arc'
 
   const receipt = {
@@ -56,6 +57,7 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
       <div style={{ fontFamily: F, paddingBottom: 8 }}>
         <div style={{ textAlign: 'center', padding: '4px 0 16px' }}>
           <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.03em', color: incoming ? C.green : C.text, ...NUM }}>{(fmt ?? formatAmount)(item)}</div>
+          {equivText && <div style={{ marginTop: 2, fontSize: 14, color: C.t2, ...NUM }}>{equivText}</div>}
           <div style={{ marginTop: 4, fontSize: 14, color: C.t2 }}>{label(item)}</div>
           <div style={{ marginTop: 10, display: 'inline-block', padding: '4px 12px', borderRadius: 999, fontSize: 12, fontWeight: 600, color: statusColor, background: C.surf2 }}>{statusText}</div>
         </div>
