@@ -164,7 +164,7 @@ function ListView({
   ]
 
   return (
-    <div style={{ width: '100%', paddingBottom: 100 }}>
+    <div style={{ width: '100%', paddingBottom: 16 }}>
 
       {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 0 16px' }}>
@@ -509,7 +509,7 @@ function CreateForm({
     : inputStyle
 
   return (
-    <div style={{ width: '100%', paddingBottom: 100 }}>
+    <div style={{ width: '100%', paddingBottom: 16 }}>
 
       {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '20px 0 20px' }}>
@@ -693,7 +693,7 @@ function DetailView({
   const rowProps = { bdr: C.bdr, t3: C.t3, text: C.text }
 
   return (
-    <div style={{ width: '100%', paddingBottom: 100 }}>
+    <div style={{ width: '100%', paddingBottom: 16 }}>
 
       {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '20px 0 20px' }}>
@@ -928,7 +928,7 @@ export function SplitCreateForm({ onBack, onCreated }: { onBack: () => void; onC
   const errInp = (key: string): React.CSSProperties => errors[key] ? { ...inp, borderColor: RED } : inp
 
   return (
-    <div style={{ width: '100%', paddingBottom: 100 }}>
+    <div style={{ width: '100%', paddingBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '20px 0 20px' }}>
         <button onClick={onBack} style={{ width: 36, height: 36, borderRadius: 10, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
           <X size={16} color={C.t2} />
@@ -1042,7 +1042,7 @@ export function SplitDetailView({ group, onBack }: { group: GroupPaymentRequest;
   const paidCount = g.splits.filter(s => s.status === 'paid').length
 
   return (
-    <div style={{ width: '100%', paddingBottom: 100 }}>
+    <div style={{ width: '100%', paddingBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '20px 0 16px' }}>
         <button onClick={onBack} style={{ width: 36, height: 36, borderRadius: 10, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
           <X size={16} color={C.t2} />

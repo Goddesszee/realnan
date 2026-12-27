@@ -264,7 +264,7 @@ export function ActivityPage() {
   }
 
   return (
-    <div style={{ width: '100%', minHeight: '100%', fontFamily: F, paddingBottom: 80 }}>
+    <div style={{ width: '100%', minHeight: '100%', fontFamily: F, paddingBottom: 16 }}>
       {receiptItem && <ReceiptModal item={receiptItem} onClose={() => setReceiptItem(null)} ownAddress={address} />}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>

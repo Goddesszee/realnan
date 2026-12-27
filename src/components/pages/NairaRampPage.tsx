@@ -41,7 +41,7 @@ export function NairaRampPage({ mode }: { mode: 'in' | 'out' }) {
   let address = ''
   try { address = payerAddress({ address: wagmiAddress }) } catch { /* not signed in */ }
 
-  if (mode === 'out') return <div style={{ ...themeVars(C), width: '100%', fontFamily: F, paddingBottom: 96, color: C.text }}><SendToBank /></div>
+  if (mode === 'out') return <div style={{ ...themeVars(C), width: '100%', fontFamily: F, paddingBottom: 16, color: C.text }}><SendToBank /></div>
 
   return (
     <div style={{ ...themeVars(C), width: '100%', fontFamily: F, color: C.text }}>

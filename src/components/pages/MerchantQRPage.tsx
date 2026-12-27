@@ -90,7 +90,7 @@ export function MerchantQRPage() {
 
   if (!address) {
     return (
-      <div style={{ fontFamily: F, paddingBottom: 80 }}>
+      <div style={{ fontFamily: F, paddingBottom: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
           <button onClick={() => setActiveView('home')} style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <ArrowLeft size={15} color={C.t2} />
@@ -107,7 +107,7 @@ export function MerchantQRPage() {
   }
 
   return (
-    <div style={{ fontFamily: F, paddingBottom: 80 }}>
+    <div style={{ fontFamily: F, paddingBottom: 16 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
         <button onClick={() => setActiveView('home')} style={{ width: 32, height: 32, borderRadius: 8, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>

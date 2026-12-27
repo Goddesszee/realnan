@@ -561,7 +561,7 @@ export function NanNamePage() {
 
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <div style={{ width: '100%', fontFamily: F, paddingBottom: 80 }}>
+    <div style={{ width: '100%', fontFamily: F, paddingBottom: 16 }}>
 
       {/* Balloon celebration overlay */}
       {showCelebration && (

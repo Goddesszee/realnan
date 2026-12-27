@@ -287,7 +287,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
   )
 
   if (created) return (
-    <div style={{ fontFamily: F, paddingBottom: 96 }}>
+    <div style={{ fontFamily: F, paddingBottom: 16 }}>
       {header('Split created')}
       <div role="status" style={{ background: C.SURF, ...look, padding: 20, marginBottom: 14, textAlign: 'center' }}>
         <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', background: C.DARK ? 'rgba(16,185,129,0.14)' : 'rgba(18,161,80,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -318,7 +318,7 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
   )
 
   return (
-    <div style={{ fontFamily: F, paddingBottom: 96 }}>
+    <div style={{ fontFamily: F, paddingBottom: 16 }}>
       {header('Split bill')}
 
       <div style={{ background: C.SURF, ...look, padding: 18, marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -680,7 +680,7 @@ export function InvoicePage() {
         </div>
       </div>
 
-      <div style={{ position: 'relative', padding: 'clamp(16px, 2.4dvh, 22px) 16px 96px', background: pageBg }}>
+      <div style={{ position: 'relative', padding: 'clamp(16px, 2.4dvh, 22px) 16px 24px', background: pageBg }}>
       <div style={{ display: 'flex', gap: 10, marginBottom: 'clamp(14px, 2dvh, 20px)' }}>
         {action(Zap, 'Quick request', 'Amount and a note', startQuick)}
         {action(FileText, 'Full invoice', 'Items, tax, PDF', startFull)}
@@ -812,7 +812,7 @@ export function InvoicePage() {
     const payLink = invoicePaymentLink(selected)
     const isQuick = (selected as Invoice & { mode?: string }).mode === 'quick'
     return (
-      <div style={{ fontFamily: F, width: '100%', paddingBottom: 96 }}>
+      <div style={{ fontFamily: F, width: '100%', paddingBottom: 16 }}>
         {renderHeader(isQuick ? `Request ${selected.number}` : selected.number, () => setView('list'))}
 
         {(() => {
@@ -989,7 +989,7 @@ export function InvoicePage() {
 
     // ── Quick form ────────────────────────────────────────────────────────────
     if (newMode === 'quick') return (
-      <div style={{ fontFamily: F, width: '100%', paddingBottom: 96 }}>
+      <div style={{ fontFamily: F, width: '100%', paddingBottom: 16 }}>
         {renderHeader('Quick Request', () => setView('list'))}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <style>{`.nan-amt::placeholder{color:var(--nan-text3, rgba(255,255,255,0.4))} input.nan-amt{font-size:clamp(40px,13vw,56px) !important}`}</style>
@@ -1051,7 +1051,7 @@ export function InvoicePage() {
   // ═══════════════════════════════════════════════════════════════════════════
   const isEdit = view === 'edit'
   return (
-    <div style={{ fontFamily: F, width: '100%', paddingBottom: 96 }}>
+    <div style={{ fontFamily: F, width: '100%', paddingBottom: 16 }}>
       {renderHeader(isEdit ? 'Edit Invoice' : 'New Invoice', () => isEdit ? setView('detail') : setView('list'))}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

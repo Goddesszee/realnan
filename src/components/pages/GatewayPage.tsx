@@ -359,7 +359,7 @@ export function GatewayPage() {
         </div>
       </div>
 
-      <div style={{ position: 'relative', padding: 'clamp(12px, 2dvh, 18px) 16px 96px', background: pageBg }}>
+      <div style={{ position: 'relative', padding: 'clamp(12px, 2dvh, 18px) 16px 24px', background: pageBg }}>
       <div style={{ maxWidth: 520, margin: '0 auto' }}>
 
       {/* ── Action buttons ── */}

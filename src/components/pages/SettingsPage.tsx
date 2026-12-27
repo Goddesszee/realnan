@@ -136,7 +136,7 @@ function BusinessSettings() {
   const copy = () => { if (bizArc) navigator.clipboard.writeText(bizArc).then(() => toast.success('Address copied'), () => toast.error('Could not copy')) }
 
   return (
-    <div style={{ width: '100%', minHeight: '100%', fontFamily: F, paddingBottom: 80 }}>
+    <div style={{ width: '100%', minHeight: '100%', fontFamily: F, paddingBottom: 16 }}>
       <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', color: TEXT, marginBottom: 2 }}>Business settings</h1>
       <p style={{ fontSize: 13, color: T3, marginBottom: 16 }}>{ws.info.businessName || 'Your business account'}</p>
 
@@ -215,7 +215,7 @@ function PersonalSettings() {
   }
 
   return (
-    <div style={{ width: '100%', minHeight: '100%', fontFamily:F, paddingBottom:80 }}>
+    <div style={{ width: '100%', minHeight: '100%', fontFamily:F, paddingBottom: 16 }}>
       <h1 style={{ fontSize:22, fontWeight: 600, letterSpacing:'-0.025em', color:TEXT, marginBottom:2 }}>Settings</h1>
       <p style={{ fontSize:13, color:T3, marginBottom:16 }}>Nαn · Arc · Circle USDC</p>
 

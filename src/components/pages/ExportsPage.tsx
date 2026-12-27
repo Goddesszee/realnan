@@ -529,7 +529,7 @@ export function ExportsPage() {
   ]
 
   return (
-    <div style={{ maxWidth: 600, margin: '0 auto', padding: '0 0 100px', fontFamily: F }}>
+    <div style={{ maxWidth: 600, margin: '0 auto', padding: '0 0 16px', fontFamily: F }}>
 
       {/* Header */}
       <div style={{ marginBottom: 20 }}>

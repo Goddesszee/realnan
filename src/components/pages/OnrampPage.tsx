@@ -242,7 +242,7 @@ export function OnrampPage() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div style={{ fontFamily: F, maxWidth: 480, margin: '0 auto', paddingBottom: 96 }}>
+    <div style={{ fontFamily: F, maxWidth: 480, margin: '0 auto', paddingBottom: 16 }}>
 
       {/* ── Header ── */}
       <div style={{ padding: '20px 0 18px' }}>

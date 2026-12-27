@@ -76,7 +76,7 @@ export function BusinessAccountPage() {
   }, [address])
 
   return (
-    <div style={{ ...themeVars(C), width: '100%', fontFamily: F, color: C.text, paddingBottom: 96 }}>
+    <div style={{ ...themeVars(C), width: '100%', fontFamily: F, color: C.text, paddingBottom: 16 }}>
       <PageShell title="Business account" onBack={goBack} hideInnerTitle>
         {!address
           ? <Card><div style={{ fontSize: 14, color: T2 }}>Sign in to open a business account.</div></Card>

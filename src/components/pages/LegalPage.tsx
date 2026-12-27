@@ -17,7 +17,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function TermsPage() {
   const C = useNanTheme()
   return (
-    <div style={{ fontFamily: F, maxWidth: 680, margin: '0 auto', padding: '0 0 80px' }}>
+    <div style={{ fontFamily: F, maxWidth: 680, margin: '0 auto', padding: '0 0 16px' }}>
       <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', marginBottom: 6 }}>Terms of Service</h1>
       <p style={{ fontSize: 13, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
 
@@ -75,7 +75,7 @@ export function TermsPage() {
 export function PrivacyPage() {
   const C = useNanTheme()
   return (
-    <div style={{ fontFamily: F, maxWidth: 680, margin: '0 auto', padding: '0 0 80px' }}>
+    <div style={{ fontFamily: F, maxWidth: 680, margin: '0 auto', padding: '0 0 16px' }}>
       <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: '-0.03em', marginBottom: 6 }}>Privacy Policy</h1>
       <p style={{ fontSize: 13, color: C.t3, marginBottom: 32 }}>Last updated: October 2026</p>
 

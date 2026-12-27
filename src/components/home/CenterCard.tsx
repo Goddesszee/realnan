@@ -43,12 +43,12 @@ export function CenterCard({ C, title, subtitle, onClose, children, zIndex = 110
 
 export function Option({ C, Icon, label, onClick, flag, sub, subColor, extra }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; /** A small badge on the icon (a country flag), a short line under the label, and a picture under that (a row of flags). */ flag?: ReactNode; sub?: string; subColor?: string; extra?: ReactNode }) {
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ minWidth: 0, minHeight: 148, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '20px 8px 18px', border: 'none', borderRadius: 24, background: C.isDark ? C.surf2 : '#F5F6F8', fontFamily: F, color: C.text }}>
-      <span aria-hidden style={{ width: 56, height: 56, borderRadius: 28, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-        <Icon size={26} strokeWidth={1.8} />
+    <button onClick={onClick} className="nan-home-hit" style={{ minWidth: 0, minHeight: 104, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '12px 8px 10px', border: 'none', borderRadius: 22, background: C.isDark ? C.surf2 : '#F5F6F8', fontFamily: F, color: C.text }}>
+      <span aria-hidden style={{ width: 46, height: 46, borderRadius: 23, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#E3ECFD', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+        <Icon size={22} strokeWidth={1.8} />
         {flag && <span style={{ position: 'absolute', right: -6, bottom: -6, width: 24, height: 24, borderRadius: 12, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px ' + (C.isDark ? '#1B1D22' : '#F3F4F7') }}>{flag}</span>}
       </span>
-      <span style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.25, textAlign: 'center' }}>{label}{sub && <span style={{ display: 'block', marginTop: 2, fontSize: 12.5, fontWeight: 600, color: subColor ?? '#00693F', letterSpacing: '0.03em' }}>{sub}</span>}</span>
+      <span style={{ fontSize: 14.5, fontWeight: 500, lineHeight: 1.2, textAlign: 'center' }}>{label}{sub && <span style={{ display: 'block', marginTop: 1, fontSize: 12, fontWeight: 600, color: subColor ?? '#00693F', letterSpacing: '0.03em' }}>{sub}</span>}</span>
       {extra}
     </button>
   )
@@ -101,10 +101,10 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
         {busy ? <Loader2 size={17} style={{ animation: 'nan-spin 1s linear infinite' }} /> : <>Continue <ArrowRight size={17} /></>}
       </button>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '20px 0 14px', color: C.t3, fontSize: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 10px', color: C.t3, fontSize: 12 }}>
         <span style={{ flex: 1, height: 1, background: C.bdr }} />or choose<span style={{ flex: 1, height: 1, background: C.bdr }} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         <Option C={C} Icon={PhoneScanIcon} label="Scan to pay" sub="Use your camera" subColor={C.blue} onClick={onScan} />
         {address && <Option C={C} Icon={MapPin} label="Nearby" sub="People close by" subColor={C.blue} onClick={() => setNearbyOpen(true)} />}
         <Option C={C} Icon={Globe} label="Send abroad" sub={`${INTL_FEE_PERCENT}% fee`} subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
@@ -181,7 +181,7 @@ export function ReceiveCryptoCard({ C, address, onClose, business }: { C: NanThe
         <>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
             <div style={{ background: '#fff', padding: 12, borderRadius: 20, lineHeight: 0, border: `1px solid ${C.bdr}` }}>
-              <QRCodeSVG value={address} size={176} level="M" role="img" aria-label="Wallet address QR code" />
+              <QRCodeSVG value={address} size={150} level="M" role="img" aria-label="Wallet address QR code" />
             </div>
           </div>
           <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Wallet address</div>

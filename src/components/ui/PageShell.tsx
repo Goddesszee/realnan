@@ -47,7 +47,7 @@ export function PageShell({ title, onBack, action, hero, noBack, hideInnerTitle,
           {hero}
         </div>
       </div>
-      <div style={{ position: 'relative', padding: 'clamp(10px, 1.6dvh, 14px) 16px 96px', background: pageBg, transition: 'background-color .25s ease', minHeight: 'calc(100dvh - 120px)' }}>
+      <div style={{ position: 'relative', padding: 'clamp(10px, 1.6dvh, 14px) 16px 28px', background: pageBg, transition: 'background-color .25s ease' }}>
         <InHeaderFrame.Provider value><div className={hideInnerTitle ? 'nan-hide-h1' : undefined} style={{ maxWidth: 640, margin: '0 auto' }}>{children}</div></InHeaderFrame.Provider>
       </div>
     </div>

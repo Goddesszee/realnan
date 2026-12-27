@@ -65,7 +65,7 @@ export function ContactsPage() {
   }
 
   return (
-    <div style={{ fontFamily: F, paddingBottom: 80 }}>
+    <div style={{ fontFamily: F, paddingBottom: 16 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
         <HideInFrame>
