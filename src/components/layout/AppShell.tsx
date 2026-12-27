@@ -535,9 +535,6 @@ function WrongChainBanner() {
 }
 
 // ── Main shell ─────────────────────────────────────────────────────────────────
-/** The bottom bar is switched off for now: the screen stays blank down there. Set to true to bring it back. */
-const BOTTOM_NAV_ENABLED = false
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const C = useNanTheme()
   const { activeView, setActiveView } = useAppStore()
@@ -801,10 +798,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile bottom nav: it floats over the page with nothing under it, so the page runs to the bottom edge. A white floating pill with Home, Cards and Agent Wallet (icon and name; the one you are on has a soft blue bubble), and a round button beside it for Profile. */}
-      {BOTTOM_NAV_ENABLED && (
-      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 1001, padding: '0 14px', background: 'none', border: 'none', boxShadow: 'none', backdropFilter: 'none', pointerEvents: 'none' }}>
+      {/* Mobile bottom nav, as in the reference: a white floating pill (icon over name, the page you are on has a soft blue bubble)
+          and a round Profile button beside it. Nothing is drawn behind them, so the page shows through the gaps. */}
+      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 1001, padding: '0 18px', background: 'none', border: 'none', boxShadow: 'none', backdropFilter: 'none', pointerEvents: 'none' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, maxWidth: 440, margin: '0 auto' }}>
-          <div style={{ flex: 1, minWidth: 0, pointerEvents: 'auto', display: 'flex', alignItems: 'center', height: 48, padding: '0 4px', borderRadius: 24, background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, boxShadow: '0 8px 24px rgba(16,24,40,0.12)' }}>
+          <div style={{ flex: 1, minWidth: 0, pointerEvents: 'auto', display: 'flex', alignItems: 'center', height: 62, padding: 4, boxSizing: 'border-box', borderRadius: 31, background: C.isDark ? C.surf : '#FFFFFF', boxShadow: '0 6px 22px rgba(16,24,40,0.12), 0 1px 3px rgba(16,24,40,0.06)' }}>
             {[
               { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
               { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },
@@ -820,10 +818,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-label={label}
                   aria-current={active ? 'page' : undefined}
                   className="nan-home-hit"
-                  style={{ flex: id === 'agent-wallet' ? 1.35 : 1, minWidth: 0, height: 48, minHeight: 0, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
+                  style={{ flex: 1, minWidth: 0, height: 54, minHeight: 0, padding: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
                 >
-                  <span style={{ minWidth: 0, maxWidth: '100%', boxSizing: 'border-box', padding: '4px 4px 4px', borderRadius: 18, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, background: active ? C.blueDim : 'transparent', color: active ? C.blue : C.t3, transition: 'background .15s, color .15s' }}>
-                    <Icon size={19} strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
+                  <span style={{ flex: 1, minWidth: 0, borderRadius: 27, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, background: active ? C.blueDim : 'transparent', color: active ? C.blue : C.t2, transition: 'background-color .18s ease, color .18s ease' }}>
+                    <Icon size={20} strokeWidth={active ? 2 : 1.7} fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.2 : 0} aria-hidden="true" />
                     <span style={{ fontSize: 10.5, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
                   </span>
                 </button>
@@ -835,13 +833,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Profile"
             aria-current={navActive('profile') ? 'page' : undefined}
             className="nan-home-hit"
-            style={{ pointerEvents: 'auto', width: 48, height: 48, minHeight: 0, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: 24, border: `1px solid ${C.bdr}`, background: navActive('profile') ? C.blueDim : (C.isDark ? C.surf : '#FFFFFF'), color: navActive('profile') ? C.blue : C.t3, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 24px rgba(16,24,40,0.12)', transition: 'background .15s, color .15s' }}
+            style={{ pointerEvents: 'auto', width: 62, height: 62, minHeight: 0, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: 31, border: 'none', background: navActive('profile') ? C.blueDim : (C.isDark ? C.surf : '#FFFFFF'), color: navActive('profile') ? C.blue : (C.isDark ? C.text : '#2B2F38'), display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 22px rgba(16,24,40,0.12), 0 1px 3px rgba(16,24,40,0.06)' }}
           >
-            <User size={19} strokeWidth={navActive('profile') ? 2.1 : 1.8} aria-hidden="true" />
+            <User size={22} strokeWidth={1.8} fill="currentColor" aria-hidden="true" />
           </button>
         </div>
       </nav>
-      )}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
     </div>

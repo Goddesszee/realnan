@@ -71,7 +71,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, money, va
   }, [items, side, query])
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 1000, background: C.isDark ? C.bg : '#FFFFFF', display: 'flex', flexDirection: 'column', fontFamily: F }}>
+    <div role="dialog" aria-modal="true" aria-label="Transactions" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, background: C.isDark ? C.bg : '#FFFFFF', display: 'flex', flexDirection: 'column', fontFamily: F }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' }}>
         <OverlayHeader title="History" onBack={onClose} backRef={backRef} action={
           <button onClick={() => setDownloadOpen(true)} aria-label="Download activity" style={{ width: 40, height: 40, borderRadius: 20, background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><Download size={18} /></button>
@@ -88,7 +88,7 @@ export function TransactionsPage({ C, items, ownAddress, onClose, fmt, money, va
             />
           </label>
         </div>
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px max(24px, env(safe-area-inset-bottom, 0px))' }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px calc(var(--nan-nav-h, 0px) + 24px)' }}>
           <HistorySummary C={C} side={side} onSide={setSide} sent={totals.sent} received={totals.received} sentCount={totals.sentCount} receivedCount={totals.receivedCount} money={money ?? dollars} />
 
           <div style={{ margin: '22px 2px 10px', fontSize: 16, fontWeight: 600, color: C.text }}>{side === 'sent' ? 'Sent' : 'Received'} payments</div>

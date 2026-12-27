@@ -291,11 +291,11 @@ function ActionDrawer({ view, onClose, C }: {
       role="dialog"
       aria-modal="true"
       aria-label={DRAWER_TITLES[view]}
-      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 1100, background: C.bg ?? 'var(--nan-bg)', display: 'flex', justifyContent: 'center' }}
+      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1100, background: C.bg ?? 'var(--nan-bg)', display: 'flex', justifyContent: 'center' }}
     >
       <div style={{
         width: '100%', maxWidth: 560, height: '100%',
-        padding: '0 0 max(24px, env(safe-area-inset-bottom))',
+        padding: '0 0 calc(var(--nan-nav-h, 0px) + 24px)',
         display: 'flex', flexDirection: 'column',
       }}>
         {/* Header with back arrow */}
