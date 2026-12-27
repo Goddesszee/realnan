@@ -167,7 +167,7 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
   )
 }
 
-type FilterId = 'all' | 'sent' | 'received' | 'agent' | 'purchase' | 'bridge'
+type FilterId = 'all' | 'sent' | 'received' | 'purchase' | 'bridge'
 
 const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'all',      label: 'All' },
@@ -175,7 +175,6 @@ const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'received', label: 'Received' },
   { id: 'bridge',   label: 'Bridge' },
   { id: 'purchase', label: 'Purchases' },
-  { id: 'agent',    label: 'Agent' },
 ]
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`
@@ -233,9 +232,9 @@ export function ActivityPage() {
     setTimeout(() => setRefreshing(false), 2000)
   }
 
-  // Main wallet only: agent purchases without the agent flag belong to the Agent Wallet.
+  // Each account keeps its own history. The personal wallet's list never holds what the Agent Wallet did, and the business list is its own.
   const mainActivity = [...activity]
-    .filter(item => item.type !== 'agent_purchase' || item.agentInitiated)
+    .filter(item => businessItems !== null || (!item.agentInitiated && item.type !== 'agent_purchase'))
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
 
   const filtered = mainActivity.filter(item => {
@@ -243,7 +242,6 @@ export function ActivityPage() {
     if (activeFilter === 'received') return item.type === 'received'
     if (activeFilter === 'bridge')   return item.type === 'bridge'
     if (activeFilter === 'purchase') return item.type === 'purchase'
-    if (activeFilter === 'agent')    return item.agentInitiated === true
     return true
   }).filter(item => {
     if (!search) return true

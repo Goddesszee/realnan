@@ -466,7 +466,7 @@ function buildAgentRows(agentSpendLog: AgentStore['agentSpendLog'], activity: Ag
       key:         a.id,
       time:        new Date(a.timestamp).getTime(),
       label:       a.description || a.type,
-      sublabel:    a.type === 'sent' ? 'Agent Send' : 'Agent Payment',
+      sublabel:    a.type === 'sent' ? 'Agent Send' : a.type === 'swap' ? 'Agent Swap' : a.type === 'bridge' ? 'Agent Bridge' : 'Agent Payment',
       amount:      String(a.amount),
       amountColor: a.sign === '+' ? GREEN : RED,
       sign:        a.sign,

@@ -246,7 +246,7 @@ export function HomePage() {
   // The business account shows only its own activity, never the personal wallet's.
   // The business wallet's own USDC and EURC payments (on Arc) join the bank side in the business workspace.
   const bizChainItems = useBusinessWalletActivity(isBiz ? (bizWallet?.address ?? '') : '')
-  const source = useMemo(() => onBank ? bankItems.filter(i => i.fiat?.code === bank) : isBiz ? [...bizChainItems, ...bankItems] : [...activity, ...bankItems], [onBank, bank, bankItems, activity, isBiz, bizChainItems])
+  const source = useMemo(() => onBank ? bankItems.filter(i => i.fiat?.code === bank) : isBiz ? [...bizChainItems, ...bankItems] : [...activity.filter(i => !i.agentInitiated && i.type !== 'agent_purchase'), ...bankItems], [onBank, bank, bankItems, activity, isBiz, bizChainItems])
 
   // Income and expenditure from this wallet's confirmed activity: the last 7 days, or the current calendar month.
   // Swaps and bridges only convert money, and a '-' payment request is not spending, so they are left out.

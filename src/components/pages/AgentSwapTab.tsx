@@ -165,6 +165,7 @@ export function AgentSwapTab({ C }: Props) {
         status: 'confirmed',
         counterparty: toToken.symbol,
         txHash: d.txHash ?? undefined,
+        agentInitiated: true,
       })
     } catch (e) {
       setStatus('error')

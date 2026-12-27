@@ -227,7 +227,7 @@ export function AgentBridgeTab({ C }: Props) {
 
       setMintTx(lastTxHash)
       setStatus('done')
-      addActivity({ type: 'bridge', description: `Agent Bridge → ${toChain.label}`, amount: gross, sign: '-', status: 'confirmed', counterparty: toChain.label, txHash: lastTxHash || undefined })
+      addActivity({ type: 'bridge', description: `Agent Bridge → ${toChain.label}`, amount: gross, sign: '-', status: 'confirmed', counterparty: toChain.label, txHash: lastTxHash || undefined, agentInitiated: true })
     } catch (e) {
       setStatus('error')
       setErrMsg(e instanceof Error ? e.message : 'Bridge failed.')

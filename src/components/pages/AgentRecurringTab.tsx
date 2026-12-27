@@ -101,7 +101,7 @@ export function AgentRecurringTab({ C }: Props) {
       const txRef = await executeAgentSend(task)
       recordRecurringRun(task.id, txRef ?? `agent-${Date.now().toString(36)}`)
       addAgentSpend({ id: `spend-${Date.now()}`, service_id: 'recurring-pay', service_name: `Recurring: ${task.name.replace(/^agent:/, '')}`, amount_usdc: amt, txId: txRef ?? undefined, paid: true, timestamp: new Date().toISOString() })
-      addActivity({ type: 'sent', description: task.name.replace(/^agent:/, ''), amount: amt, sign: '-', status: 'confirmed', counterparty: task.recipient.slice(0, 10) + '…', txHash: txRef ?? undefined })
+      addActivity({ type: 'sent', description: task.name.replace(/^agent:/, ''), amount: amt, sign: '-', status: 'confirmed', counterparty: task.recipient.slice(0, 10) + '…', txHash: txRef ?? undefined, agentInitiated: true })
       toast.success(`Sent ${task.amount} USDC`)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Payment failed')
