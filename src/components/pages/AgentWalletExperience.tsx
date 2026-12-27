@@ -29,7 +29,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { AgentRobot } from './AgentRobot'
 import { syncAgentWallet } from '../../hooks/useBackendSync'
 import { AuthError, bindAgentCircle, dropAgentSession } from '../../lib/auth-client'
-import { clearAgentSession, markAgentSessionFresh } from '../../lib/agent-session'
+import { clearAgentSession, ensureAgentSession, markAgentSessionFresh } from '../../lib/agent-session'
 import { LocalWorth } from '../ui/LocalWorth'
 import { BudgetRing } from '../agent-wallet/BudgetRing'
 import { StartChecklist } from '../agent-wallet/StartChecklist'
@@ -544,9 +544,11 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
   const isActive   = agentWallet.walletState === 'LIVE' || !agentWallet.walletState
 
   const refresh = useCallback(async () => {
-    const userToken = agentWallet.userToken
-    if (!userToken) { setRefreshing(false); return }
     setRefreshing(true)
+    // After a reload or an unlock the session is not in memory yet: get it from the server first, so nobody has to sign in again just to see a balance.
+    let userToken = useAppStore.getState().agentWallet.userToken
+    if (!userToken) { await ensureAgentSession(); userToken = useAppStore.getState().agentWallet.userToken }
+    if (!userToken) { setRefreshing(false); return }
     try {
       const r = await fetch('/api/agent-wallet', {
         method: 'POST',
@@ -572,7 +574,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
       if (d.address) void syncAgentWallet(d.address, patch)
     } catch { /* keep stale state */ }
     setRefreshing(false)
-  }, [agentWallet.userToken, setAgentWallet])
+  }, [setAgentWallet])
 
   // Load balance on mount — deferred so it runs outside the render cycle
   const mountedRef = useRef(false)

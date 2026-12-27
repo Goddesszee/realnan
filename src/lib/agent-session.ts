@@ -5,6 +5,7 @@
  */
 import { useEffect } from 'react'
 import { useAppStore } from '../store/appStore'
+import { useAppLocked } from './app-lock'
 import { AuthError, fetchAgentSession, fetchBizSession, getSession } from './auth-client'
 
 /** A Circle session lasts about an hour; it is renewed well before that. */
@@ -56,13 +57,15 @@ async function keepBusinessAlive(): Promise<void> {
 export function useAgentSession(): void {
   const provisioned = useAppStore(s => s.agentWallet.provisioned)
   const signedIn = useAppStore(s => !!s.auth?.uid)
+  // While the app is locked the server refuses every call, so nothing can be renewed. The moment it is unlocked, renew at once.
+  const locked = useAppLocked()
   useEffect(() => {
-    if (!signedIn) return
+    if (!signedIn || locked) return
     const run = (force: boolean) => { if (provisioned) void ensureAgentSession(force); void keepBusinessAlive() }
-    run(false)
+    run(true)
     const id = setInterval(() => { if (document.visibilityState === 'visible') run(true) }, 30 * 60_000)
     const back = () => { if (document.visibilityState === 'visible') run(false) }
     document.addEventListener('visibilitychange', back)
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', back) }
-  }, [provisioned, signedIn])
+  }, [provisioned, signedIn, locked])
 }
