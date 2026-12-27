@@ -1,7 +1,5 @@
 import React, { useState } from 'react'
-import { Wallet, Bot, Shield, HelpCircle, ExternalLink, ChevronRight, LogOut, Save, Mail, Briefcase, Copy, KeyRound, UserRound } from 'lucide-react'
-import { useNanTheme } from '../../hooks/useNanTheme'
-import { AddNameSheet } from '../home/AddNameSheet'
+import { Wallet, Bot, Shield, HelpCircle, ExternalLink, ChevronRight, LogOut, Save, Mail, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAccount } from 'wagmi'
 import { ConnectKitButton } from 'connectkit'
@@ -9,16 +7,10 @@ import { useAppStore } from '../../store/appStore'
 import { formatAddress } from '../../utils/format'
 import { requireChain } from '@/onchain-facts'
 import { Badge } from '../ui/Badge'
-import { useDisplayCurrency, currencyFlag } from '../../lib/display-currency'
-import { openCurrencyPicker } from '../../lib/currency-picker'
-import { openLanguagePicker, currentLanguageLabel } from '../../lib/language-picker'
 import { AccountSecurityCard } from '../AccountSecurityCard'
 import { AppLockSetting } from '../AppLockSetting'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useWorkspace } from '../../hooks/useWorkspace'
-import { pinStatus } from '../../lib/proxim-customer'
-import { ChangePinSheet } from '../cards/ChangePin'
-import { Sheet } from '../cards/Sheet'
 import { CONTACT_EMAIL, CONTACT_MAILTO, X_HANDLE, X_URL } from '../../lib/contact'
 
 const ARC  = 5042
@@ -80,37 +72,14 @@ function RowItem({
   )
 }
 
-/** One closed row. Account security and App lock stay hidden until the person taps it. */
-function AccountAndSecurity() {
-  const [open, setOpen] = useState(false)
+/** The security centre: the lock card first, then the account card (email, recovery, sign out). */
+function SecurityCentre() {
   return (
     <>
       <SectionLabel>Security</SectionLabel>
-      <CardBlock>
-        <div
-          role="button" tabIndex={0} aria-expanded={open}
-          onClick={() => setOpen(o => !o)}
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(o => !o) } }}
-          style={{ display:'flex', alignItems:'center', gap:12, padding:'13px 16px', cursor:'pointer' }}
-        >
-          <div style={{ width:32, height:32, borderRadius:8, background:SURF2, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-            <Shield size={16} color={T2} />
-          </div>
-          <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:14, fontWeight:600, color:TEXT }}>Account and security</div>
-            <div style={{ fontSize:12, color:T3, marginTop:1 }}>Sign-in, recovery and app lock</div>
-          </div>
-          <ChevronRight size={14} color={T3} style={{ transform: open ? 'rotate(90deg)' : 'none', transition:'transform 0.15s' }} />
-        </div>
-      </CardBlock>
-      {open && (
-        <>
-          <SectionLabel>Account security</SectionLabel>
-          <AccountSecurityCard />
-          <SectionLabel>App lock</SectionLabel>
-          <AppLockSetting />
-        </>
-      )}
+      <AppLockSetting />
+      <SectionLabel>Account</SectionLabel>
+      <AccountSecurityCard />
     </>
   )
 }
@@ -120,19 +89,9 @@ function AccountAndSecurity() {
  * Nothing here comes from the personal wallet, the sign-in methods or the agent wallet.
  */
 function BusinessSettings() {
-  const { setActiveView } = useAppStore()
   const { proxAddr, bizArc } = useBusinessMode()
   const ws = useWorkspace(proxAddr)
-  const ccy = useDisplayCurrency()
   const chain = requireChain(ARC)
-  const [pinOpen, setPinOpen] = useState(false)
-  const [hasPin, setHasPin] = useState<boolean | null>(null)
-  const [pinErr, setPinErr] = useState('')
-
-  const openPin = () => {
-    setPinOpen(true); setPinErr(''); setHasPin(null)
-    pinStatus(proxAddr).then(r => setHasPin(r.hasPin)).catch(() => setPinErr('Open the business account once to finish setting it up, then try again.'))
-  }
   const copy = () => { if (bizArc) navigator.clipboard.writeText(bizArc).then(() => toast.success('Address copied'), () => toast.error('Could not copy')) }
 
   return (
@@ -140,42 +99,16 @@ function BusinessSettings() {
       <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', color: TEXT, marginBottom: 2 }}>Business settings</h1>
       <p style={{ fontSize: 13, color: T3, marginBottom: 16 }}>{ws.info.businessName || 'Your business account'}</p>
 
-      <SectionLabel>Business account</SectionLabel>
+      <SectionLabel>Business wallet</SectionLabel>
       <CardBlock>
-        <RowItem icon={<Briefcase />} label="Company" sub={ws.info.businessName || 'Name not set yet'} />
-        <RowItem icon={<Wallet />} label="Business wallet address (Arc)" sub={bizArc ? formatAddress(bizArc) : 'Not created yet. Create it from Accounts on Home.'} right={bizArc ? <Copy size={15} color={T2} /> : null} onClick={bizArc ? copy : undefined} />
-        <RowItem icon={<Shield />} label="Network" sub={chain.name} right={<Badge variant={chain.isTestnet ? 'default' : 'success'} size="sm">{chain.isTestnet ? 'Testnet' : 'Mainnet'}</Badge>} />
-        <RowItem icon={<Briefcase />} label="Company details and verification" sub="Company check, documents, bank accounts" onClick={() => setActiveView('business-account')} noBorder />
-      </CardBlock>
-
-      <SectionLabel>Security</SectionLabel>
-      <CardBlock>
-        <RowItem icon={<KeyRound />} label="Business PIN" sub="Approves every business payment" onClick={openPin} noBorder />
-      </CardBlock>
-
-      <SectionLabel>Display</SectionLabel>
-      <CardBlock>
-        <RowItem icon={<Wallet />} label="Show balance in" sub={ccy.code === 'USD' ? 'US dollars only' : `${currencyFlag(ccy.code)} ${ccy.code}`} onClick={() => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode)} />
-        <RowItem icon={<HelpCircle />} label="Language" sub={currentLanguageLabel()} onClick={openLanguagePicker} noBorder />
-      </CardBlock>
-
-      <SectionLabel>Workspace</SectionLabel>
-      <CardBlock>
-        <RowItem icon={<Wallet />} label="Switch to Personal" sub="Your own money, cards and settings" onClick={() => { ws.switchTo('personal'); setActiveView('home') }} noBorder />
+        <RowItem icon={<Wallet />} label="Address (Arc)" sub={bizArc ? formatAddress(bizArc) : 'Not created yet. Create it from Accounts on Home.'} right={bizArc ? <Copy size={15} color={T2} /> : null} onClick={bizArc ? copy : undefined} />
+        <RowItem icon={<Shield />} label="Network" sub={chain.name} right={<Badge variant={chain.isTestnet ? 'default' : 'success'} size="sm">{chain.isTestnet ? 'Testnet' : 'Mainnet'}</Badge>} noBorder />
       </CardBlock>
 
       <SectionLabel>Resources</SectionLabel>
       <CardBlock>
         <RowItem icon={<Mail />} label="Email Nαn" sub={CONTACT_EMAIL} onClick={() => { window.location.href = CONTACT_MAILTO }} noBorder />
       </CardBlock>
-
-      {pinOpen && (
-        <Sheet title={hasPin === false ? 'Set business PIN' : 'Change business PIN'} onClose={() => setPinOpen(false)} zIndex={1300}>
-          {pinErr ? <div style={{ fontSize: 14, color: T2 }}>{pinErr}</div>
-            : hasPin === null ? <div style={{ fontSize: 14, color: T2 }}>Loading…</div>
-            : <ChangePinSheet address={proxAddr} hasPin={hasPin} onDone={() => { setHasPin(true); setPinOpen(false) }} />}
-        </Sheet>
-      )}
     </div>
   )
 }
@@ -187,9 +120,7 @@ export function SettingsPage() {
 
 function PersonalSettings() {
   const { address: wagmiAddress, isConnected: wagmiConnected } = useAccount()
-  const { agentPermissions, setAgentPermissions, setOnboarding, setActiveView, auth, mainWalletAddress, profile } = useAppStore()
-  const C = useNanTheme()
-  const [nameOpen, setNameOpen] = useState(false)
+  const { agentPermissions, setAgentPermissions, setOnboarding, setActiveView, auth, mainWalletAddress } = useAppStore()
   // Email / Google / passkey users have a Circle wallet instead of a browser-wallet connection
   const nanWallet = auth?.circleWalletAddress || auth?.walletAddress || mainWalletAddress || ''
   const signedIn = Boolean(nanWallet || auth?.userToken || auth?.isPasskeyUser)
@@ -200,7 +131,6 @@ function PersonalSettings() {
   const [daily, setDaily] = useState(String(agentPermissions.dailyLimit))
   const [perTx, setPerTx] = useState(String(agentPermissions.perTxLimit))
   const [saved, setSaved] = useState(false)
-  const ccy = useDisplayCurrency()
 
   const saveLimits = () => {
     setAgentPermissions({ dailyLimit:parseFloat(daily)||agentPermissions.dailyLimit, perTxLimit:parseFloat(perTx)||agentPermissions.perTxLimit })
@@ -217,7 +147,7 @@ function PersonalSettings() {
   return (
     <div style={{ width: '100%', minHeight: '100%', fontFamily:F, paddingBottom: 16 }}>
       <h1 style={{ fontSize:22, fontWeight: 600, letterSpacing:'-0.025em', color:TEXT, marginBottom:2 }}>Settings</h1>
-      <p style={{ fontSize:13, color:T3, marginBottom:16 }}>Nαn · Arc · Circle USDC</p>
+      <div style={{ height:6 }} />
 
       {!isConnected && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:'16px', marginTop:16 }}>
@@ -225,13 +155,6 @@ function PersonalSettings() {
           <ConnectKitButton />
         </div>
       )}
-
-      <SectionLabel>Profile</SectionLabel>
-      <CardBlock>
-        <RowItem icon={<UserRound />} label="Your name" sub={profile.displayName?.trim() || 'Not set yet'} onClick={() => setNameOpen(true)}
-          right={<span style={{ fontSize:13, fontWeight: 600, color:'var(--nan-blue)' }}>{profile.displayName?.trim() ? 'Edit' : 'Add'}</span>} noBorder />
-      </CardBlock>
-      {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
       <SectionLabel>Wallet</SectionLabel>
       <CardBlock>
@@ -250,22 +173,7 @@ function PersonalSettings() {
         />
       </CardBlock>
 
-      {auth?.uid && <AccountAndSecurity />}
-
-      <SectionLabel>Display</SectionLabel>
-      <CardBlock>
-        <RowItem
-          icon={<Wallet />}
-          label="Show balance in"
-          sub={ccy.code === 'USD' ? 'US dollars only' : (ccy.ready ? `Live rate${ccy.updatedAt ? ' · ' + ccy.updatedAt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' }) : ''}` : 'Loading rate…')}
-          onClick={() => openCurrencyPicker(ccy.list, ccy.code, ccy.setCode)}
-          right={<span style={{ fontSize:13, fontWeight: 600, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{ccy.code === 'USD' ? 'None' : `${currencyFlag(ccy.code)} ${ccy.code}`} ▾</span>}
-        />
-        <RowItem icon={<HelpCircle />} label="Language" sub="Translate Nαn into your language" onClick={openLanguagePicker}
-          right={<span className="notranslate" translate="no" style={{ fontSize:13, fontWeight: 600, color:TEXT, padding:'6px 10px', border:`1px solid ${BDR}`, borderRadius:8, background:SURF2 }}>{currentLanguageLabel()} ▾</span>}
-          noBorder
-        />
-      </CardBlock>
+      {auth?.uid && <SecurityCentre />}
 
       <SectionLabel>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
@@ -316,7 +224,7 @@ function PersonalSettings() {
         <RowItem icon={<ExternalLink />} label="Follow Nαn on X" sub={X_HANDLE} onClick={() => window.open(X_URL,'_blank','noopener')} noBorder />
       </CardBlock>
 
-      <SectionLabel>Account</SectionLabel>
+      <SectionLabel>Other</SectionLabel>
       <CardBlock>
         <RowItem icon={<LogOut />} label="Reset onboarding" onClick={handleReset} noBorder />
       </CardBlock>

@@ -79,14 +79,14 @@ export function AccountSecurityCard() {
     setBusy(false)
   }
 
-  const row: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 16px', borderBottom: `1px solid ${BDR}`, fontFamily: F }
-  const link: React.CSSProperties = { background: 'none', border: 'none', color: BLUE, fontWeight: 600, fontSize: 13, cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F, padding: 0 }
+  const row: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 18px', borderBottom: `1px solid ${BDR}`, fontFamily: F }
+  const link: React.CSSProperties = { background: 'none', border: 'none', color: BLUE, fontWeight: 600, fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F, padding: 0 }
 
   return (
-    <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 14, overflow: 'hidden' }}>
+    <div style={{ background: SURF, border: `1px solid ${BDR}`, borderRadius: 20, overflow: 'hidden' }}>
       <div style={row}>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: TEXT }}>{auth.email || 'No verified email yet'}</div>
+          <div style={{ fontSize: 15.5, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT }}>{auth.email || 'No verified email yet'}</div>
           <div style={{ fontSize: 12, color: T2, marginTop: 2 }}>
             {auth.legacy ? 'Add Google so your email is verified and tied to this account.' : 'Verified email tied to your account.'}
           </div>
