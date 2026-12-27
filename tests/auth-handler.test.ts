@@ -208,6 +208,37 @@ test('a brand-new email user signs in, gets one account, and lands signed in wit
   expect((c.body.user as { uid: string }).uid).toBe(u.uid)
 })
 
+// A token the way Circle issues them: a signed JWT carrying the time it was issued.
+const timedToken = (tag: string, iatMs: number) => `${b64({ alg: 'RS256' })}.${b64({ iat: Math.floor(iatMs / 1000), tag })}.sig`
+const noteEmail = (email: string, t: number, deviceId = 'd') => store.set(`auth:otpdev:${crypto.createHash('sha256').update(deviceId).digest('hex')}`, { email, t })
+
+const seedAccount = (uid: string, email: string) => {
+  store.set(`auth:email:${email}`, uid)
+  store.set(`auth:user:${uid}`, { uid, email, legacy: false, methods: ['passkey'], wallets: [], createdAt: Date.now() })
+}
+
+test('someone with a passkey or Google account who gets the Circle code signs in to that account, not a new one', async () => {
+  seedAccount('u-ada', 'ada@example.com')
+  const t = Date.now()
+  const tok = timedToken('ada', t + 1000)
+  useCircleClientForTests(fakeCircle({ [tok]: circleWallet(0xd1) }))
+  noteEmail('ada@example.com', t)
+  const r = await emailLogin(tok)
+  expect(r.code).toBe(200)
+  expect((r.body.user as { uid: string }).uid).toBe('u-ada')
+  expect((r.body.user as { wallets: string[] }).wallets).toContain(circleWallet(0xd1).address)
+})
+
+test('a Circle token issued before the email was requested is never paired with that email', async () => {
+  seedAccount('u-bob', 'bob@example.com')
+  const t = Date.now()
+  const old = timedToken('attacker', t - 600_000)
+  useCircleClientForTests(fakeCircle({ [old]: circleWallet(0xd2) }))
+  noteEmail('bob@example.com', t)
+  const r = await emailLogin(old)
+  expect((r.body.user as { uid: string }).uid).not.toBe('u-bob')
+})
+
 test('a Circle token that Circle does not accept never creates an account or a cookie', async () => {
   useCircleClientForTests(fakeCircle({}))
   const r = await emailLogin('forged-token-0123456789abcdef')

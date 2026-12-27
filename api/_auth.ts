@@ -98,6 +98,37 @@ async function agentWalletOf(userToken: string): Promise<{ id: string; address: 
   return w?.address && w.id ? { id: w.id, address: w.address } : null
 }
 
+/** When Circle issued a user token (seconds), read from the token itself. Circle has already accepted the token, so this only reads the time. */
+function tokenIssuedAt(userToken: string): number | null {
+  try {
+    const part = userToken.split('.')[1]
+    if (!part) return null
+    const iat = (JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as { iat?: unknown }).iat
+    return typeof iat === 'number' && Number.isFinite(iat) ? iat : null
+  } catch { return null }
+}
+
+/**
+ * The account whose email a person just proved with a Circle email code, for an account that has no Circle wallet yet (a passkey account, or
+ * a Google one that never finished its wallet). The email was recorded against this browser's device when the code was requested; it counts
+ * only once, only for a short while, and only if Circle issued the token AFTER that request, so an older token cannot be paired with a
+ * newer request for someone else's email.
+ */
+async function emailHolderForLogin(kv: Kv, body: Record<string, unknown>, userToken: string): Promise<UserRec | null> {
+  const deviceId = typeof body.deviceId === 'string' ? body.deviceId : ''
+  if (!deviceId || deviceId.length > 200) return null
+  const key = `auth:otpdev:${sha256(deviceId)}`
+  const rec = await kv.get<{ email?: string; t?: number }>(key)
+  if (!rec?.email || typeof rec.t !== 'number') return null
+  await kv.del(key)
+  if (Date.now() - rec.t > 15 * 60_000) return null
+  const iat = tokenIssuedAt(userToken)
+  if (iat === null || iat * 1000 < rec.t - 5_000) return null
+  const uid = await uidByEmail(kv, rec.email)
+  const holder = uid ? await getUser(kv, uid) : null
+  return holder && !holder.methods.includes('circle') ? holder : null
+}
+
 /** A wallet signature that the nonce record says we asked for, for this site, this wallet and this purpose. */
 async function checkSigned(kv: Kv, req: VercelRequest, body: Record<string, unknown>, purpose: string): Promise<string | null> {
   const address = typeof body.address === 'string' ? body.address : ''
@@ -299,6 +330,14 @@ export async function handleAuth(req: VercelRequest, res: VercelResponse) {
         }
       } else {
         user = mappedUid ? await getUser(kv, mappedUid) : null
+        // Someone with an account (Google or passkey) who proves their email with the Circle code signs in to THAT account: the wallet joins it.
+        if (!user) {
+          const holder = await emailHolderForLogin(kv, body, userToken)
+          if (holder) {
+            if (await linkWallet(kv, holder.uid, addr, 'circle') === 'taken') return fail(res, 409, 'This wallet belongs to another account.')
+            user = await getUser(kv, holder.uid)
+          }
+        }
         if (!user) {
           // Circle has just proved the person owns the inbox (the code it emailed) and the check above confirmed the wallet session with Circle.
           // The account is tied to that wallet and starts with no email attached, like a passkey account; an email can be added later with a code.

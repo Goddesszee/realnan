@@ -203,12 +203,17 @@ async function handleWallet(req: VercelRequest, res: VercelResponse) {
     } catch { return res.status(503).json({ error: 'Sign-in is not available right now. Please try again later.' }) }
     if (!/^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/.test(String(email)) || String(email).length > 254) return err(res, 400, 'A valid email is required')
 
-    // An email already tied to a Nαn account that signs in another way (Google or a passkey) cannot start a second account here.
-    // The account's own owner (signed in) and an account that already uses a Circle wallet are let through.
+    // Signing in (purpose 'login'): anyone who can read the code Circle emails to them may sign in, whatever their account uses. The email is
+    // noted against this device so the sign-in can land in their own account. Opening a business or Agent wallet is different: an email that
+    // belongs to another account cannot be used for it, because each wallet belongs to one account. (No purpose means the stricter rule.)
+    const login = body.purpose === 'login'
     try {
       const { getRedis } = await import('./_redis.js')
       const kv = getRedis()
-      if (kv) {
+      if (kv && login) {
+        const { normEmail, sha256 } = await import('./_auth-core.js')
+        await kv.set(`auth:otpdev:${sha256(String(deviceId))}`, { email: normEmail(String(email)), t: Date.now() }, { ex: 900 })
+      } else if (kv) {
         const { uidByEmail, getUser, getSession } = await import('./_auth-core.js')
         const holder = await uidByEmail(kv as never, String(email))
         if (holder) {

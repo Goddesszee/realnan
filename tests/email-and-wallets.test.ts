@@ -16,10 +16,10 @@ const { claimWallet, claimMessage } = await import('../api/_auth-core')
 
 beforeEach(() => store.clear())
 
-function otp(email: string, cookie?: string) {
+function otp(email: string, cookie?: string, purpose?: string) {
   const out = { status: 0, body: undefined as unknown }
   const res = { setHeader() { /* none */ }, status(n: number) { out.status = n; return this }, json(b: unknown) { out.body = b; return this }, end() { return this } } as never
-  const req = { method: 'POST', query: {}, body: { action: 'request-otp', deviceId: 'dev-1', email }, headers: { host: 'nanarc.xyz', 'x-forwarded-for': '9.9.9.9', ...(cookie ? { cookie } : {}) } }
+  const req = { method: 'POST', query: {}, body: { action: 'request-otp', deviceId: 'dev-1', email, ...(purpose ? { purpose } : {}) }, headers: { host: 'nanarc.xyz', 'x-forwarded-for': '9.9.9.9', ...(cookie ? { cookie } : {}) } }
   return wallet(req as never, res).then(() => out)
 }
 const account = (uid: string, email: string, methods: string[]) => {
@@ -34,6 +34,13 @@ test('an email tied to a Google or passkey account cannot start a Circle email s
   expect((r.body as { code?: string }).code).toBe('email_taken')
   // The case of the letters does not matter.
   expect((await otp('Owner@Example.com')).status).toBe(409)
+})
+
+test('signing in: an email tied to a Google or passkey account is not turned away, the code proves who owns it', async () => {
+  account('u-google', 'owner@example.com', ['google'])
+  expect((await otp('owner@example.com', undefined, 'login')).status).not.toBe(409)
+  // it is noted against this device so the sign-in lands in the right account
+  expect([...store.keys()].some(k => k.startsWith('auth:otpdev:'))).toBe(true)
 })
 
 test('the owner of the account, signed in, may use their own email for a second Circle wallet', async () => {

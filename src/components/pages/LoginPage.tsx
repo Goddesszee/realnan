@@ -93,7 +93,7 @@ export function LoginPage() {
   if (mode === 'google') return wrap(<GoogleAccountLogin onBack={() => setMode('choose')} onSignedIn={onGoogleSignedIn} />)
   if (mode === 'google-wallet') return wrap(<CircleGoogleLogin onBack={() => { useAppStore.getState().logout(); setFromGoogle(false); setMode('choose') }} onSuccess={enter} autoStart={fromGoogle} />)
   if (mode === 'passkey') return wrap(<PasskeyAccountLogin intent={intent} onBack={() => setMode('choose')} />)
-  if (mode === 'email') return wrap(<CircleEmailLogin initialEmail={emailInput.trim()} onBack={() => setMode('choose')} onSuccess={enter} />)
+  if (mode === 'email') return wrap(<CircleEmailLogin initialEmail={emailInput.trim()} onBack={() => setMode('choose')} onSuccess={enter} onUseGoogle={() => setMode('google')} onUsePasskey={() => { setIntent('login'); setMode('passkey') }} />)
 
   if (mode === 'wallet') {
     return wrap(

@@ -48,10 +48,13 @@ interface Props {
   initialEmail?: string
   /** 'business': this is the business wallet's own Circle account (passkey and browser-wallet sign-ins). It is saved beside the account and never replaces the person's sign-in. */
   mode?: 'login' | 'business'
+  /** When the email already belongs to an account that signs in another way, these let the person go straight to that way. */
+  onUseGoogle?: () => void
+  onUsePasskey?: () => void
   onSuccess: (walletAddress: string, userToken: string, email: string, encryptionKey?: string) => void
 }
 
-export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'login' }: Props) {
+export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'login', onUseGoogle, onUsePasskey }: Props) {
   const { setAuth, profile } = useAppStore()
 
   // Refs — never cause re-renders, safe to use inside SDK callbacks
@@ -75,6 +78,8 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
   const [step,      setStep]      = useState<Step>('email')
   const [error,     setError]     = useState('')
   const [loading,   setLoading]   = useState(false)
+  // The server said this email already belongs to an account that signs in with Google or a passkey.
+  const [taken,     setTaken]     = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
   const [trace,     setTrace]     = useState('')
   // Business setup only: the server ended the sign-in, so the wallet could not be saved to the account.
@@ -261,7 +266,7 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
   // ── Step 1: send OTP ──────────────────────────────────────────────────────
   const sendOtp = async () => {
     if (!email.trim()) return
-    setLoading(true); setError('')
+    setLoading(true); setError(''); setTaken(false)
 
     const sdk = sdkRef.current
     if (!sdk) { setError('SDK not ready. Please refresh the page.'); setLoading(false); return }
@@ -279,9 +284,10 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
       const res  = await fetch('/api/wallet', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'request-otp', deviceId, email: email.trim() }),
+        body: JSON.stringify({ action: 'request-otp', deviceId, email: email.trim(), ...(mode === 'login' ? { purpose: 'login' } : {}) }),
       })
-      const data = await res.json() as OtpTokens & { error?: string }
+      const data = await res.json() as OtpTokens & { error?: string; code?: string }
+      if (data.code === 'email_taken') setTaken(true)
       if (data.error) throw new Error(data.error)
 
       otpTokensRef.current = data
@@ -420,6 +426,17 @@ export function CircleEmailLogin({ onBack, onSuccess, initialEmail, mode = 'logi
           </div>
 
           {error && <p style={errS}>{error}</p>}
+
+          {taken && (onUseGoogle || onUsePasskey) && (
+            <div style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
+              {onUseGoogle && (
+                <button onClick={onUseGoogle} style={{ ...btnS(SURF, TEXT, BDR), flex: 1 }}>Use Google</button>
+              )}
+              {onUsePasskey && (
+                <button onClick={onUsePasskey} style={{ ...btnS(SURF, TEXT, BDR), flex: 1 }}>Use passkey</button>
+              )}
+            </div>
+          )}
 
           <button
             onClick={() => void sendOtp()}
