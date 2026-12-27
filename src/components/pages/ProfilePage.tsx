@@ -133,15 +133,15 @@ export function ProfilePage() {
   const row = (o: RowOpts) => (
     <div key={o.key} role="button" tabIndex={0} onClick={o.onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onClick() } }}
-      style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px 6px 8px', minHeight: 52, boxSizing: 'border-box', cursor: 'pointer', borderRadius: 18, WebkitTapHighlightColor: 'transparent' }}>
-      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {React.cloneElement(o.icon, { size: 18, color: C.blue })}
+      style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '9px 14px 9px 10px', minHeight: 68, boxSizing: 'border-box', cursor: 'pointer', borderRadius: 18, WebkitTapHighlightColor: 'transparent' }}>
+      <span aria-hidden style={{ width: 50, height: 50, borderRadius: 16, flexShrink: 0, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {React.cloneElement(o.icon, { size: 23, color: C.blue })}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>{o.label}</span>
-        {o.sub && <span style={{ display: 'block', fontSize: 12.5, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.sub}</span>}
+        <span style={{ display: 'block', fontSize: 16.5, fontWeight: 600, letterSpacing: '-0.015em', color: C.text }}>{o.label}</span>
+        {o.sub && <span style={{ display: 'block', fontSize: 13.5, color: C.t3, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.sub}</span>}
       </span>
-      {o.right ?? (o.chevron === false ? null : <ChevronRight size={20} strokeWidth={1.8} color={arrow} style={{ flexShrink: 0 }} />)}
+      {o.right ?? (o.chevron === false ? null : <ChevronRight size={22} strokeWidth={1.8} color={arrow} style={{ flexShrink: 0 }} />)}
     </div>
   )
 
@@ -197,7 +197,7 @@ export function ProfilePage() {
     ? [['Company', ws.info.businessName || 'Not added yet'], ['Business @name', bizHandle ? `@${bizHandle.replace(/^@/, '')}` : 'Not set'], ...(bizAddr ? [['Wallet', `${bizAddr.slice(0, 6)}…${bizAddr.slice(-4)}`] as [string, string]] : [])]
     : [...(auth?.email ? [['Email', auth.email] as [string, string]] : []), ['Nαn name', nanHandle ? `@${nanHandle.replace(/^@/, '')}` : 'Not set'], ['Verification', identityLine], ...(payAddr ? [['Wallet', `${payAddr.slice(0, 6)}…${payAddr.slice(-4)}`] as [string, string]] : [])]
 
-  const avatarBox = { width: 78, height: 78, borderRadius: 24 } as const
+  const avatarBox = { width: 84, height: 84, borderRadius: 26 } as const
 
   return (
     <div style={{ width: '100%', fontFamily: F, background: page, borderRadius: 28, padding: 10, boxSizing: 'border-box', marginBottom: 12 }}>
@@ -207,9 +207,9 @@ export function ProfilePage() {
           style={{ position: 'absolute', top: 8, right: 10, width: 36, height: 36, minHeight: 0, minWidth: 0, borderRadius: 12, padding: 0, background: C.isDark ? C.surf2 : '#F1F5FD', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
           <Settings size={18} color={C.blue} />
         </button>
-        <div style={{ fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: '-0.01em', lineHeight: '36px', marginBottom: 6 }}>Profile</div>
+        <div style={{ fontSize: 17, fontWeight: 700, color: C.text, letterSpacing: '-0.01em', lineHeight: '36px', marginBottom: 6 }}>Profile</div>
 
-        <div style={{ position: 'relative', width: 78, margin: '0 auto' }}>
+        <div style={{ position: 'relative', width: 84, margin: '0 auto' }}>
           {biz ? (
             <div aria-hidden style={{ ...avatarBox, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.blue }}><Briefcase size={32} /></div>
           ) : profile.avatarUrl ? (
@@ -256,7 +256,7 @@ export function ProfilePage() {
             </button>
           ) : (
             <>
-              <div style={{ fontSize: 21, fontWeight: 700, letterSpacing: '-0.025em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{shownName || 'Your name'}</div>
+              <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{shownName || 'Your name'}</div>
               {identity === 'verified' && <BadgeCheck size={20} color={C.blue} aria-label="Verified" style={{ flexShrink: 0 }} />}
             </>
           )}
@@ -270,7 +270,7 @@ export function ProfilePage() {
         {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
 
         <button onClick={() => setDetails(d => !d)} aria-expanded={details}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 3, margin: '0 auto', padding: '6px 10px', minHeight: 0, minWidth: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.t2, WebkitTapHighlightColor: 'transparent' }}>
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 3, margin: '0 auto', padding: '6px 10px', minHeight: 0, minWidth: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14.5, fontWeight: 600, color: C.t2, WebkitTapHighlightColor: 'transparent' }}>
           {details ? 'Hide details' : 'Show details'}
           <ChevronDown size={14} style={{ transform: details ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
         </button>
@@ -292,7 +292,7 @@ export function ProfilePage() {
           const on = t.id === tab
           return (
             <button key={t.id} role="tab" aria-selected={on} onClick={() => setTab(t.id)}
-              style={{ flex: 1, minHeight: 40, minWidth: 0, borderRadius: 15, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: on ? 600 : 500, letterSpacing: '-0.01em', background: on ? C.blue : 'transparent', color: on ? '#fff' : C.t3, boxShadow: on ? '0 6px 16px rgba(18,89,245,0.28)' : 'none', transition: 'background .15s, color .15s', WebkitTapHighlightColor: 'transparent' }}>
+              style={{ flex: 1, minHeight: 46, minWidth: 0, borderRadius: 16, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 15.5, fontWeight: on ? 600 : 500, letterSpacing: '-0.01em', background: on ? C.blue : 'transparent', color: on ? '#fff' : C.t3, boxShadow: on ? '0 6px 16px rgba(18,89,245,0.28)' : 'none', transition: 'background .15s, color .15s', WebkitTapHighlightColor: 'transparent' }}>
               {t.label}
             </button>
           )
@@ -302,12 +302,12 @@ export function ProfilePage() {
       {/* The logo is the business's: only the business workspace offers it. */}
       {biz && tab === 'account' && <LogoSetting />}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{items.map(row)}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{items.map(row)}</div>
 
       {logoutRow && (
         <button onClick={logoutRow.onClick}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 4px 0', padding: '6px 6px', minHeight: 40, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 15, fontWeight: 600, color: '#EF4444', WebkitTapHighlightColor: 'transparent' }}>
-          <LogOut size={18} /> Log out
+          style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 4px 0', padding: '6px 6px', minHeight: 40, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 16.5, fontWeight: 600, color: '#EF4444', WebkitTapHighlightColor: 'transparent' }}>
+          <LogOut size={20} /> Log out
         </button>
       )}
 
