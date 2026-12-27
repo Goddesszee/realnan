@@ -9,6 +9,7 @@ import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 import { useNanName } from '../../hooks/useNanName'
 import { clearPending, localAvatar, pendingProfile, pullProfile, pushProfile, type SavedProfile } from '../../lib/profile-sync'
 import { useDisplayCurrency, useFxRate, currencyFlag } from '../../lib/display-currency'
+import { openCurrencyPicker } from '../../lib/currency-picker'
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeCalm } from '../home/HomeCalm'
@@ -368,7 +369,8 @@ export function HomePage() {
         headline={onBank ? bankText : (totalLocalNumber ?? displayTotal)}
         symbol={onBank ? bankSymbol : totalLocalNumber ? currencySymbol(localCcy.code) : '$'}
         currencyCode={onBank ? bank : shownCode}
-        subline={onBank ? null : totalLocalNumber ? `$${displayTotal} USD` : null}
+        subline={onBank ? null : totalLocalNumber ? `$${displayTotal} USD` : ngnPerUsd ? `≈ ₦${(totalUsdNum * ngnPerUsd).toLocaleString('en', { maximumFractionDigits: 0 })} · Spend in any currency` : null}
+        currencyChip={onBank ? undefined : { flag: currencyFlag(shownCode), code: shownCode, onClick: () => openCurrencyPicker(localCcy.list, localCcy.code, localCcy.setCode) }}
         balanceLabel={onBank ? `${bank === 'NGN' ? 'Naira' : bank} balance` : isBiz ? 'Business balance' : undefined}
         hasWallet={hasWallet}
         hydrated={hydrated}

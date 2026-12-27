@@ -24,6 +24,8 @@ interface Props {
   currencyCode: string
   /** Small line under the amount, e.g. the USD equivalent. */
   subline: string | null
+  /** A small currency pill next to the balance label: tap to see the balance in any currency. */
+  currencyChip?: { flag: string; code: string; onClick: () => void }
   /** Replaces "Total balance" while a bank account is selected. */
   balanceLabel?: string
   nanHandle: string
@@ -102,7 +104,14 @@ export function HomeCalm(p: Props) {
         <div style={{ position: 'relative' }}>
           <HomeHeader C={C} hello business={p.business} name={p.name} onProfile={() => (p.onWorkspace ? p.onWorkspace() : p.go('profile'))} onAddName={p.onAddName} />
           <section aria-label="Balance" style={{ marginTop: 'clamp(18px, 3dvh, 26px)' }}>
-            <div style={{ fontSize: 13, fontWeight: 400, color: 'rgba(255,255,255,0.88)' }}>{p.balanceLabel ?? 'Unified balance'}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 13, fontWeight: 400, color: 'rgba(255,255,255,0.88)' }}>{p.balanceLabel ?? 'Unified balance'}</span>
+              {p.currencyChip && (
+                <button onClick={p.currencyChip.onClick} className="nan-home-hit" aria-haspopup="dialog" aria-label="Show balance in another currency" style={{ minHeight: 0, height: 24, padding: '0 9px', borderRadius: 12, border: 'none', background: 'rgba(255,255,255,0.22)', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: F, fontSize: 12, fontWeight: 600 }}>
+                  <span aria-hidden>{p.currencyChip.flag}</span>{p.currencyChip.code}<ChevronDown size={12} strokeWidth={2.4} />
+                </button>
+              )}
+            </div>
             <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
               <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ minWidth: 0, fontSize: p.compactHeadline ? 'clamp(18px, 5vw, 20px)' : 'clamp(24px, 6.5vw, 26px)', fontWeight: 700, letterSpacing: p.compactHeadline ? '0.02em' : '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
                 {p.isLoading ? <span style={{ display: 'inline-block', width: 100, height: 28, borderRadius: 8, background: 'rgba(255,255,255,0.2)', verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
