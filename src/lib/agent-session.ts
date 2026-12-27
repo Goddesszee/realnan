@@ -41,6 +41,26 @@ export function ensureAgentSession(force = false): Promise<boolean> {
   return inflight
 }
 
+/** Accounts whose Agent Wallet was already looked for on the server since they signed in. Cleared when the person signs out. */
+const lookedFor = new Set<string>()
+
+/**
+ * Logging out of Nαn clears this phone's copy of the Agent Wallet, but the server still holds it for the account. After the next sign-in
+ * this asks the server for it, so the wallet comes straight back and nobody has to set it up or sign in to it again.
+ * Only "Disconnect Agent Wallet" removes it from the server.
+ */
+async function recoverAgentWallet(uid: string): Promise<void> {
+  if (lookedFor.has(uid)) return
+  lookedFor.add(uid)
+  try {
+    const s = await fetchAgentSession()
+    const st = useAppStore.getState()
+    if (st.auth?.uid !== uid || st.agentWallet.provisioned) return
+    st.setAgentWallet({ provisioned: true, address: s.address, walletId: s.walletId, userToken: s.userToken, encryptionKey: s.encryptionKey, balance_usdc: '0' })
+    freshAt = Date.now()
+  } catch { /* none saved (404), or the server could not be reached: the Agent Wallet tab then starts set-up as usual */ }
+}
+
 /** Asks the server for a fresh business wallet session when this account has one. The server refreshes and re-saves it, so it never runs out while the app is used. */
 let bizAt = 0
 async function keepBusinessAlive(): Promise<void> {
@@ -59,13 +79,16 @@ export function useAgentSession(): void {
   const signedIn = useAppStore(s => !!s.auth?.uid)
   // While the app is locked the server refuses every call, so nothing can be renewed. The moment it is unlocked, renew at once.
   const locked = useAppLocked()
+  const uid = useAppStore(s => s.auth?.uid)
+  useEffect(() => { if (!signedIn) lookedFor.clear() }, [signedIn])
   useEffect(() => {
     if (!signedIn || locked) return
+    if (!provisioned && uid) void recoverAgentWallet(uid)
     const run = (force: boolean) => { if (provisioned) void ensureAgentSession(force); void keepBusinessAlive() }
     run(true)
     const id = setInterval(() => { if (document.visibilityState === 'visible') run(true) }, 30 * 60_000)
     const back = () => { if (document.visibilityState === 'visible') run(false) }
     document.addEventListener('visibilitychange', back)
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', back) }
-  }, [provisioned, signedIn, locked])
+  }, [provisioned, signedIn, locked, uid])
 }

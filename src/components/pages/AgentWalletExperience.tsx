@@ -1244,6 +1244,12 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
   // In a card, hand over to the full page once the dashboard is next
   useEffect(() => { if (asCard && screen === 'dashboard') onReady?.() }, [asCard, screen, onReady])
 
+  // The wallet can arrive from the server a moment after this screen opened (right after signing back in): go to it instead of set-up.
+  const recovered = agentWallet.provisioned && !!agentWallet.address
+  useEffect(() => {
+    if (recovered && (screen === 'welcome' || screen === 'email' || screen === 'detect')) setScreen('dashboard')
+  }, [recovered, screen])
+
   // ── on mount: route to the right starting screen ─────────────────────────
   useEffect(() => {
     // Already provisioned in store — go straight to dashboard
