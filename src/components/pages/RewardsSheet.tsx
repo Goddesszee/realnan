@@ -4,14 +4,13 @@
  */
 import { useState, useEffect } from 'react'
 import { useCloseOnNav } from '../../hooks/useCloseOnNav'
-import { ArrowLeft, CheckCircle2, Share2, Copy, Check as CheckIcon, AtSign } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Share2, Copy, Check as CheckIcon, AtSign, Users, History as HistoryIcon } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAccount } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useReferral } from '../../hooks/useReferral'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 // ── Balloon confetti ───────────────────────────────────────────────────────────
 const BALLOON_COLORS = ['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#C77DFF','#FF9F1C','#2EC4B6']
@@ -121,6 +120,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('')
   const [showBalloons, _setShowBalloons] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
 
   const shareLink = async () => {
     if (!referralLink) return
@@ -181,200 +181,147 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
   const claimable = parseFloat(data?.claimable ?? '0')
   const hasReward  = claimable > 0
   const pageBg = C.isDark ? C.bg : '#FFFFFF'
-  const cardLook = { border: C.isDark ? `1px solid ${C.bdr}` : 'none', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.05), 0 6px 20px rgba(16,24,40,0.04)', borderRadius: 20 } as const
+  const soft = C.isDark ? C.surf2 : '#F5F6F8'
+  const tint = C.isDark ? 'rgba(18,89,245,0.14)' : 'rgba(18,89,245,0.06)'
+  const side = 'max(16px, calc((100vw - 560px) / 2))'
+  const copyLink = () => {
+    if (!referralLink) return
+    navigator.clipboard.writeText(referralLink).then(() => {
+      setLinkCopied(true)
+      setTimeout(() => setLinkCopied(false), 2500)
+    }).catch(() => {})
+  }
+  const rewardUsd = data?.rewardUsd ?? 1
+  const minTxUsd = data?.minTxUsd ?? 100
+  const pill = { height: 52, minHeight: 0, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer', border: 'none' } as const
 
   return (
     <>
       <BalloonCanvas visible={showBalloons} />
 
-      {/* Full page, with a back arrow like every other page */}
       <div role="dialog" aria-modal="true" aria-label="Rewards" style={{
         position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000,
-        background: pageBg,
-        padding: 0,
-        fontFamily: F,
-        overflowY: 'auto',
-        boxSizing: 'border-box',
+        background: pageBg, padding: 0, fontFamily: F, overflowY: 'auto', boxSizing: 'border-box',
       }}>
-        {/* Blue header, the same family as Home */}
-        <div style={{ padding: '10px max(16px, calc((100vw - 560px) / 2)) 6px', color: 'var(--nan-text)', background: 'transparent' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: 'var(--nan-surface)', border: 'none', color: 'var(--nan-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-              <ArrowLeft size={18} />
+        {/* Blue header: back arrow, title, and what you can claim */}
+        <div style={{ background: 'linear-gradient(160deg, #1259F5 0%, #0B3FB8 100%)', color: '#fff', borderRadius: '0 0 32px 32px', padding: `14px ${side} 56px` }}>
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 40 }}>
+            <button onClick={onClose} aria-label="Back" style={{ position: 'absolute', left: 0, width: 40, height: 40, minHeight: 0, borderRadius: 20, background: 'rgba(255,255,255,0.16)', border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+              <ArrowLeft size={19} />
             </button>
-            <div style={{ minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.03em' }}>Rewards</h1>
-              <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginTop: 2 }}>Earn USDC by referring friends</div>
-            </div>
+            <h1 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: '#fff' }}>Rewards</h1>
           </div>
-          {!loading && !claimed && (
-            <div style={{ marginTop: 20, textAlign: 'center' }}>
-              <div style={{ fontSize: 14, color: 'var(--nan-text2)' }}>Available to claim</div>
-              <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
-                <span style={{ fontSize: 'clamp(32px, 10vw, 42px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>${data?.claimable ?? '0.00'}</span>
-                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>USDC</span>
+          {!claimed && (
+            <div style={{ marginTop: 26, textAlign: 'center' }}>
+              <div style={{ fontSize: 14, fontWeight: 500, color: 'rgba(255,255,255,0.78)' }}>Available to claim</div>
+              <div style={{ marginTop: 6, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
+                <span style={{ fontSize: 'clamp(34px, 10vw, 44px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>${loading ? '0.00' : (data?.claimable ?? '0.00')}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.78)' }}>USDC</span>
               </div>
             </div>
           )}
         </div>
 
-        <div style={{ position: 'relative', padding: 'clamp(16px, 2.4dvh, 22px) max(16px, calc((100vw - 560px) / 2)) calc(var(--nan-nav-h, 0px) + 40px)', background: pageBg, minHeight: 'calc(100% - 140px)', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', padding: `0 ${side} calc(var(--nan-nav-h, 0px) + 40px)`, boxSizing: 'border-box' }}>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '40px 0', color: C.t3, fontSize: 14 }}>Loading…</div>
+          <div style={{ textAlign: 'center', padding: '56px 0', color: C.t3, fontSize: 14 }}>Loading…</div>
         ) : claimed ? (
           /* ── SUCCESS STATE ── */
-          <div style={{ textAlign: 'center', padding: '20px 0 10px' }}>
-            <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+          <div style={{ textAlign: 'center', padding: '28px 0 10px' }}>
+            <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <CheckCircle2 size={36} color="#10B981" />
             </div>
-            <div style={{ fontSize: 22, fontWeight: 600, color: C.text, marginBottom: 6, letterSpacing: '-0.03em' }}>
-              ${claimed.amount} USDC requested
+            <div style={{ fontSize: 20, fontWeight: 600, color: C.text, marginBottom: 6 }}>${claimed.amount} USDC requested</div>
+            <div style={{ fontSize: 14, color: C.t2, lineHeight: 1.5 }}>
+              Paid after approval{data?.nextPayout ? `, next on ${new Date(data.nextPayout).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.
             </div>
-            <div style={{ fontSize: 14, color: C.t2, marginBottom: 8, lineHeight: 1.5 }}>
-              Your payout is waiting for admin approval.<br />Approved payouts are paid monthly{data?.nextPayout ? `. Next on ${new Date(data.nextPayout).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.
-            </div>
-            <div style={{ marginTop: 28 }}>
-              <button onClick={onClose} style={{ width: '100%', padding: '13px', borderRadius: 12, background: C.blue, border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
-                Done
-              </button>
-            </div>
+            <button onClick={onClose} style={{ ...pill, width: '100%', marginTop: 28, background: C.blue, color: '#fff' }}>Done</button>
           </div>
         ) : (
-          /* ── CLAIM STATE ── */
           <>
-            {/* Stats row */}
-            {data && (
-              <>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 14 }}>
-                  {[
-                    { label: 'Friends joined', val: String(data.referralCount) },
-                    { label: 'Qualified',      val: String(data.qualifiedCount ?? 0) },
-                    { label: 'Total earned',   val: `$${data.totalEarned}` },
-                    { label: 'Paid out',       val: `$${data.claimed}` },
-                  ].map(({ label, val }) => (
-                    <div key={label} style={{ background: C.surf, ...cardLook, padding: '14px 16px' }}>
-                      <div style={{ fontSize: 13, color: C.t2 }}>{label}</div>
-                      <div style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{val}</div>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ fontSize: 13, color: C.t2, lineHeight: 1.55, marginBottom: 14, textAlign: 'center' }}>
-                  {(data.pendingFriends ?? 0) > 0 && <>{data.pendingFriends} friend{data.pendingFriends === 1 ? '' : 's'} joined. You earn ${data.rewardUsd ?? 1} when they make a ${data.minTxUsd ?? 100} transfer.<br /></>}
-                  Payouts are approved by an admin and paid monthly{data.nextPayout ? ` (next: ${new Date(data.nextPayout).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })})` : ''}.
-                </div>
-                {(data.claims ?? []).length > 0 && (
-                  <div style={{ background: C.surf, ...cardLook, padding: '6px 16px', marginBottom: 14 }}>
-                    {(data.claims ?? []).slice(0, 3).map(c => (
-                      <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', fontSize: 12, color: C.t2 }}>
-                        <span style={{ fontFamily: MONO, color: C.text, fontWeight: 600 }}>${c.amount}</span>
-                        <span style={{ fontWeight: 600, color: c.status === 'paid' ? '#10B981' : c.status === 'rejected' ? '#EF4444' : c.status === 'approved' ? C.blue : C.t3, textTransform: 'capitalize' }}>{c.status === 'pending' ? 'Awaiting approval' : c.status}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
+            {/* Claim and history sit across the bottom edge of the header */}
+            <div style={{ display: 'flex', gap: 10, marginTop: -26 }}>
+              <button
+                onClick={() => { void claim() }}
+                disabled={!hasReward || claiming}
+                style={{ ...pill, flex: 1, background: hasReward ? C.blue : (C.isDark ? C.surf2 : '#E3E8F5'), color: hasReward ? '#fff' : C.t3, cursor: hasReward && !claiming ? 'pointer' : 'default', boxShadow: hasReward ? '0 8px 20px rgba(18,89,245,0.28)' : 'none' }}
+              >
+                {claiming ? 'Requesting…' : <>Claim reward <ArrowRight size={17} /></>}
+              </button>
+              <button
+                onClick={() => setShowHistory(v => !v)}
+                aria-pressed={showHistory}
+                style={{ ...pill, flex: 1, background: C.isDark ? C.surf : '#FFFFFF', color: C.text, boxShadow: '0 4px 16px rgba(16,24,40,0.10)' }}
+              >
+                Reward history <HistoryIcon size={16} />
+              </button>
+            </div>
 
             {error && (
-              <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.20)', borderRadius: 10, padding: '9px 12px', fontSize: 13, color: '#EF4444', marginBottom: 12 }}>
-                {error}
+              <div style={{ background: 'rgba(239,68,68,0.08)', borderRadius: 12, padding: '10px 14px', fontSize: 13, color: '#EF4444', marginTop: 14 }}>{error}</div>
+            )}
+
+            {showHistory && (
+              <div style={{ background: soft, borderRadius: 20, padding: '8px 16px', marginTop: 14 }}>
+                {(data?.claims ?? []).length === 0 ? (
+                  <div style={{ padding: '10px 0', fontSize: 14, color: C.t3 }}>No payouts yet</div>
+                ) : (data?.claims ?? []).map(c => (
+                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', fontSize: 14 }}>
+                    <span style={{ color: C.text, fontWeight: 600 }}>${c.amount}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: c.status === 'paid' ? '#10B981' : c.status === 'rejected' ? '#EF4444' : c.status === 'approved' ? C.blue : C.t3, textTransform: 'capitalize' }}>{c.status === 'pending' ? 'Awaiting approval' : c.status}</span>
+                  </div>
+                ))}
               </div>
             )}
 
-            {hasReward ? (
-              <button
-                onClick={() => { void claim() }}
-                disabled={claiming}
-                style={{
-                  width: '100%', height: 52, borderRadius: 26,
-                  background: claiming ? C.surf2 : C.blue,
-                  border: 'none', color: claiming ? C.t2 : '#fff',
-                  fontSize: 15, fontWeight: 600, cursor: claiming ? 'not-allowed' : 'pointer',
-                  fontFamily: F, letterSpacing: '-0.01em',
-                  boxShadow: claiming ? 'none' : '0 8px 20px rgba(18,89,245,0.28)',
-                  transition: 'all 0.15s',
-                }}
-              >
-                {claiming ? 'Requesting…' : `Request payout · $${data?.claimable}`}
-              </button>
+            {/* The idea in one line */}
+            <div style={{ background: tint, borderRadius: 22, padding: '16px 16px', marginTop: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Users size={19} /></span>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 16, fontWeight: 600, color: C.blue }}>Invite friends, earn ${rewardUsd}</div>
+                <div style={{ fontSize: 13, color: C.t2, marginTop: 2 }}>When a friend joins and sends ${minTxUsd}.</div>
+              </div>
+            </div>
+
+            {/* Referral link: only once you have a Nαn name */}
+            {!nanCode ? (
+              <div style={{ background: soft, borderRadius: 22, padding: 18, marginTop: 16, textAlign: 'center' }}>
+                <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: tint, color: C.blue, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={21} /></span>
+                <div style={{ fontSize: 16, fontWeight: 600, color: C.text, margin: '10px 0 14px' }}>Claim your Nαn name first</div>
+                <button onClick={() => { onClose(); setActiveView('nan-name') }} style={{ ...pill, width: '100%', background: C.blue, color: '#fff' }}>
+                  Get my Nαn name <ArrowRight size={17} />
+                </button>
+              </div>
             ) : (
-              <div style={{ textAlign: 'center', padding: '0 0 2px' }}>
-                <div style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 4 }}>No rewards yet</div>
-                <div style={{ fontSize: 13, color: C.t3, lineHeight: 1.5, marginBottom: 14 }}>
-                  Share your referral link with friends.<br />
-                  You earn <strong style={{ color: C.blue }}>$1 USDC</strong> when a friend joins through your link and makes a $100 transfer.
+              <div style={{ marginTop: 20 }}>
+                <div style={{ fontSize: 14, fontWeight: 500, color: C.t2, margin: '0 2px 8px' }}>Referral link</div>
+                <div style={{ background: soft, borderRadius: 16, padding: '15px 16px', fontSize: 14, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{referralLink}</div>
+                <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+                  <button onClick={() => { void shareLink() }} style={{ ...pill, flex: 1, height: 48, background: tint, color: C.blue }}>
+                    <Share2 size={16} /> Share
+                  </button>
+                  <button onClick={copyLink} style={{ ...pill, flex: 1, height: 48, background: soft, color: C.text }}>
+                    {linkCopied ? <CheckIcon size={16} color="#10B981" /> : <Copy size={16} />} {linkCopied ? 'Copied' : 'Copy'}
+                  </button>
                 </div>
+              </div>
+            )}
 
-                {/* Gate: must have a NAN name to get a referral link */}
-                {!nanCode ? (
-                  /* ── No NAN name → CTA to claim one ── */
-                  <div style={{
-                    background: 'rgba(18,89,245,0.06)', border: '1px solid rgba(18,89,245,0.15)',
-                    borderRadius: 16, padding: '16px 16px', marginBottom: 4,
-                  }}>
-                    <div style={{
-                      width: 48, height: 48, borderRadius: 14,
-                      background: 'rgba(18,89,245,0.10)', border: '1px solid rgba(18,89,245,0.22)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      margin: '0 auto 10px',
-                    }}>
-                      <AtSign size={22} color={C.blue} />
-                    </div>
-                    <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 6 }}>
-                      Claim your Nαn name first
-                    </div>
-                    <button
-                      onClick={() => { onClose(); setActiveView('nan-name') }}
-                      style={{
-                        width: '100%', padding: '13px', borderRadius: 12,
-                        background: C.blue, border: 'none', color: '#fff',
-                        fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F,
-                        letterSpacing: '-0.01em',
-                      }}
-                    >
-                      Get my Nαn name →
-                    </button>
+            {/* Your invites */}
+            {data && (
+              <div style={{ background: soft, borderRadius: 22, padding: '6px 16px', marginTop: 20 }}>
+                <div style={{ fontSize: 16, fontWeight: 600, color: C.text, padding: '12px 0 4px' }}>Your invites</div>
+                {[
+                  { label: 'Friends joined', val: String(data.referralCount) },
+                  { label: 'Qualified',      val: String(data.qualifiedCount ?? 0) },
+                  { label: 'Total earned',   val: `$${data.totalEarned}` },
+                  { label: 'Paid out',       val: `$${data.claimed}` },
+                ].map(({ label, val }, i, all) => (
+                  <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', fontSize: 14, borderTop: i === 0 ? 'none' : `1px solid ${C.bdr}`, ...(i === all.length - 1 ? { paddingBottom: 14 } : {}) }}>
+                    <span style={{ color: C.t2 }}>{label}</span>
+                    <span style={{ color: C.text, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{val}</span>
                   </div>
-                ) : (
-                  /* ── Has NAN name → show link + share ── */
-                  <>
-                    <div style={{
-                      background: C.surf, border: `1px dashed rgba(18,89,245,0.35)`,
-                      borderRadius: 16, padding: '12px 16px', marginBottom: 14,
-                      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-                    }}>
-                      <div style={{ textAlign: 'left', minWidth: 0 }}>
-                        <div style={{ fontSize: 10, color: C.t3, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Your code</div>
-                        <div style={{ fontSize: 20, fontWeight: 600, color: C.blue, letterSpacing: '0.04em' }}>{nanCode}</div>
-                      </div>
-                      <button
-                        onClick={() => {
-                          if (!referralLink) return
-                          navigator.clipboard.writeText(referralLink).then(() => {
-                            setLinkCopied(true)
-                            setTimeout(() => setLinkCopied(false), 2500)
-                          }).catch(() => {})
-                        }}
-                        style={{ width: 36, height: 36, borderRadius: 9, background: C.surf, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
-                      >
-                        {linkCopied ? <CheckIcon size={14} color="#10B981" /> : <Copy size={14} color={C.t3} />}
-                      </button>
-                    </div>
-
-                    <button
-                      onClick={() => { void shareLink() }}
-                      style={{
-                        width: '100%', height: 52, borderRadius: 26,
-                        background: C.blue, border: 'none', color: '#fff',
-                        fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                        boxShadow: '0 8px 20px rgba(18,89,245,0.28)',
-                      }}
-                    >
-                      <Share2 size={16} /> Share my referral link
-                    </button>
-                  </>
-                )}
+                ))}
               </div>
             )}
           </>
