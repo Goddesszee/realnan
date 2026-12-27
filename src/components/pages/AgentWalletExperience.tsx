@@ -18,7 +18,7 @@ import { createPortal } from 'react-dom'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import {
-  ArrowLeft, Repeat, X,
+  ArrowLeft, Repeat,
   Shield, Zap, Check, ChevronDown, ChevronRight,
   RefreshCw, AlertTriangle, Coins, Clock,
   Info, ExternalLink, Send, Settings, Wallet, Plus, MoreHorizontal, Sparkles, Search,
@@ -487,10 +487,10 @@ const PRIMARY_TABS: { id: DashTab; label: string }[] = [
   { id: 'activity', label: 'Activity' },
 ]
 
-function DashboardScreen({ C: baseC, onDisconnect, onBack }: { C: ReturnType<typeof useNanTheme>; onDisconnect: () => void; onBack: () => void }) {
-  // The dashboard lives on a blue-to-navy page, so its cards use a dark palette whatever the app theme is.
-  const C: ReturnType<typeof useNanTheme> = { ...baseC, isDark: true, bg: '#030A26', surf: 'rgba(7,18,70,0.78)', surf2: 'rgba(255,255,255,0.10)', surf3: 'rgba(255,255,255,0.16)', bdr: 'rgba(255,255,255,0.10)', bdr2: 'rgba(255,255,255,0.18)', text: '#FFFFFF', t2: 'rgba(255,255,255,0.74)', t3: 'rgba(255,255,255,0.52)' }
-  const { agentWallet, setAgentWallet, agentSpendLog, activity, recurringTasks, setActiveView, agentPermissions, setAgentPermissions, auth } = useAppStore()
+function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useNanTheme>; onDisconnect: () => void; onBack: () => void }) {
+  // The dashboard lives on the Nαn blue page, so its cards use a white-on-blue palette whatever the app theme is.
+  const C: ReturnType<typeof useNanTheme> = { ...baseC, isDark: true, bg: '#0B3BA8', surf: 'rgba(5,30,115,0.55)', surf2: 'rgba(255,255,255,0.12)', surf3: 'rgba(255,255,255,0.18)', bdr: 'rgba(255,255,255,0.14)', bdr2: 'rgba(255,255,255,0.22)', text: '#FFFFFF', t2: 'rgba(255,255,255,0.74)', t3: 'rgba(255,255,255,0.52)' }
+  const { agentWallet, setAgentWallet, agentSpendLog, activity, recurringTasks, setActiveView, agentPermissions, setAgentPermissions, auth, profile } = useAppStore()
   // Detect if agent wallet shares the same address as the main NAN wallet
   // (affects users who set up the agent wallet before the refId='agent' fix)
   const mainAddr = (auth?.circleWalletAddress ?? auth?.walletAddress ?? '').toLowerCase()
@@ -629,7 +629,7 @@ function DashboardScreen({ C: baseC, onDisconnect, onBack }: { C: ReturnType<typ
     : null
 
   return (
-    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', minHeight: '100dvh', background: 'linear-gradient(180deg, #1259F5 0%, #0C3CC0 20%, #07206E 42%, #040F3A 66%, #030A26 100%)' }}>
+    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', minHeight: '100dvh', background: '#1259F5' }}>
 
       {/* ── Migration notice: agent address = main address (pre-fix users) ─── */}
       {sameAddressAsMain && !migDismissed && (
@@ -683,8 +683,10 @@ function DashboardScreen({ C: baseC, onDisconnect, onBack }: { C: ReturnType<typ
             <span aria-hidden style={{ position: 'absolute', left: '50%', top: -90, width: 360, height: 360, marginLeft: -180, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.20), rgba(255,255,255,0) 66%)', pointerEvents: 'none' }} />
             {/* Top row: close, the "ask your agent" bar, settings */}
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button onClick={onBack} aria-label="Close" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: glass, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-                <X size={18} color="#fff" />
+              <button onClick={() => setActiveView('profile')} aria-label="Your profile" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, padding: 0, overflow: 'hidden', background: glass, border: '2px solid rgba(255,255,255,0.55)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontFamily: F, fontSize: 16, fontWeight: 700, WebkitTapHighlightColor: 'transparent' }}>
+                {profile.avatarUrl
+                  ? <img src={profile.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  : (profile.displayName?.trim() || auth?.email || 'N').charAt(0).toUpperCase()}
               </button>
               <button onClick={() => ask('')} aria-label="Ask your agent" style={{ flex: 1, minWidth: 0, height: 40, padding: '0 14px', borderRadius: 20, background: glass, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(255,255,255,0.85)', fontFamily: F, fontSize: 14, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
                 <Search size={16} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Ask your agent</span>
