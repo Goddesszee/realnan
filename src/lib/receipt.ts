@@ -240,8 +240,37 @@ export async function printReceipt(data: ReceiptData) {
   }
 }
 
+// ── Ready-made receipts ──────────────────────────────────────────────────────
+// A phone only opens its share sheet while the tap that asked for it is still fresh. Drawing the receipt first (bank lookups, picture, PDF)
+// takes longer than that, so the browser refused and the person got a save sheet instead of a share. The screens that show a receipt
+// call `warmReceipt` as they open, so by the time Share is tapped the picture exists and the share starts at once.
+type Warm = { data: ReceiptData; picture?: Blob; pdf?: Blob | null }
+const warm = new Map<string, Warm>()
+const warmKey = (d: ReceiptData) => JSON.stringify(d)
+
+export function warmReceipt(data: ReceiptData): void {
+  const key = warmKey(data)
+  if (warm.has(key)) return
+  const entry: Warm = { data }
+  warm.set(key, entry)
+  while (warm.size > 6) warm.delete(warm.keys().next().value as string)
+  void (async () => {
+    try {
+      entry.data = await withConversion(data)
+      entry.picture = await buildReceiptImage(entry.data)
+      entry.pdf = await receiptPdf(entry.picture).catch(() => null)
+    } catch { warm.delete(key) }
+  })()
+}
+
 /** Opens the phone share sheet with the receipt picture (or the A4 PDF where pictures cannot be shared). Saves it instead if sharing is not available. */
 export async function shareReceipt(data: ReceiptData) {
+  const ready = warm.get(warmKey(data))
+  if (ready?.picture) {
+    // Nothing is awaited before the share starts, so it still counts as coming from the tap.
+    await shareFile(ready.picture, fileName(ready.data), 'Nαn receipt', ready.pdf ? { blob: ready.pdf, filename: pdfFileName(ready.data) } : undefined)
+    return
+  }
   let picture: Blob
   try {
     data = await withConversion(data)

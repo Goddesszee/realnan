@@ -1,8 +1,9 @@
+import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { Copy, Download, ExternalLink, Printer, Share2 } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
-import { downloadReceipt, printReceipt, shareReceipt } from '../../lib/receipt'
+import { downloadReceipt, printReceipt, shareReceipt, warmReceipt } from '../../lib/receipt'
 import { convertedRows } from '../../lib/receipt-image'
 import { AccountsSheet } from './AccountsSheet'
 import { F, MONO, NUM, R, explorerTxUrl, shortName } from './shared'
@@ -35,6 +36,8 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
     // On a payment received, the person holding the receipt is the receiver.
     receiver: item.sign === '-' ? undefined : ownAddress, txHash: item.txHash, id: item.id, converted: item.converted,
   }
+  const receiptKey = JSON.stringify(receipt)
+  useEffect(() => { warmReceipt(JSON.parse(receiptKey) as typeof receipt) }, [receiptKey])
   const copy = (v: string, what: string) => {
     navigator.clipboard.writeText(v).then(() => toast.success(`${what} copied`)).catch(() => toast.error('Could not copy'))
   }

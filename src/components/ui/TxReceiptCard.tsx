@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Copy, Download, ExternalLink, Printer, Share2 } from 'lucide-react'
-import { downloadReceipt, printReceipt, shareReceipt, type ReceiptData } from '../../lib/receipt'
+import { downloadReceipt, printReceipt, shareReceipt, warmReceipt, type ReceiptData } from '../../lib/receipt'
 import { copyText, shortHash } from '../../lib/tx-confirmation'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 import { ReceiptBrand } from './ReceiptBrand'
@@ -29,12 +29,15 @@ const shortAddr = (a: string) => (a.startsWith('0x') && a.length > 20 ? `${a.sli
 export function TxReceiptCard(p: TxReceiptProps) {
   const [copied, setCopied] = useState(false)
   const token = p.token ?? 'USDC'
-  const when = p.timestamp ? new Date(p.timestamp) : new Date()
+  // Fixed once, so the receipt is the same picture each time it is drawn and can be made ahead of the Share tap.
+  const [when] = useState(() => (p.timestamp ? new Date(p.timestamp) : new Date()))
   const data: ReceiptData = {
     amount: p.amount, sign: '-', token, description: p.note || `Sent ${p.amount} ${token}`,
     status: (p.status ?? 'confirmed').toLowerCase(), timestamp: when.toISOString(), chain: p.network ?? 'Arc',
     counterparty: p.to, sender: p.from, txHash: p.txHash,
   }
+  const dataKey = JSON.stringify(data)
+  useEffect(() => { warmReceipt(JSON.parse(dataKey) as ReceiptData) }, [dataKey])
   const copy = async () => {
     if (await copyText(p.txHash, 'Transaction hash copied')) { setCopied(true); setTimeout(() => setCopied(false), 2000) }
   }

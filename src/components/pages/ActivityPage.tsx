@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   ArrowUpRight, ArrowDownLeft, Bot, Search,
   ExternalLink, ArrowLeftRight, ShoppingBag, RefreshCw,
@@ -9,7 +9,7 @@ import { useBusinessActivity } from '../../hooks/useBusinessActivity'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { forceActivityRefresh } from '../../hooks/usePaymentWatcher'
 import { useAccount } from 'wagmi'
-import { downloadReceipt, printReceipt, shareReceipt } from '../../lib/receipt'
+import { downloadReceipt, printReceipt, shareReceipt, warmReceipt } from '../../lib/receipt'
 import { copyText, shortHash } from '../../lib/tx-confirmation'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
@@ -49,6 +49,8 @@ function ReceiptModal({ item, onClose, ownAddress }: { item: ActivityItem; onClo
     receiver: item.sign === '-' ? undefined : ownAddress,
     txHash: item.txHash, id: item.id, converted: item.converted,
   }
+  const receiptKey = JSON.stringify(receiptData)
+  useEffect(() => { warmReceipt(JSON.parse(receiptKey) as typeof receiptData) }, [receiptKey])
   function handleDownload() { void downloadReceipt(receiptData) }
   async function handleShare() { await shareReceipt(receiptData) }
 
