@@ -22,13 +22,13 @@ import type { CardPinMode } from './PinInput'
 type Open = null | 'details' | 'topup' | 'unload' | 'history' | 'close' | 'new' | 'pin' | 'link' | 'move' | 'settings'
 const TITLES: Record<Exclude<Open, null>, string> = { details: 'Card details', topup: 'Top up', unload: 'Withdraw from card', history: 'Transactions', close: 'Close card', new: 'New card', pin: 'Change PIN', link: 'Add a card', move: 'Move money', settings: 'Card settings' }
 
-/** One of the three main card actions: a big soft button with a blue icon circle. */
+/** One of the three main card actions: a round Nαn blue button with the name under it. */
 function Action({ Icon, label, onClick, disabled, active }: { Icon: ElementType; label: string; onClick: () => void; disabled?: boolean; active?: boolean }) {
   return (
-    <button onClick={onClick} disabled={disabled} className="nan-home-hit"
-      style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '14px 4px 12px', border: 'none', borderRadius: 20, background: 'var(--nan-surface)', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1, fontFamily: F, color: TEXT }}>
-      <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: active ? 'var(--nan-blue)' : 'rgba(18,89,245,0.10)', color: active ? '#fff' : 'var(--nan-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.9} /></span>
-      <span style={{ fontSize: 13, fontWeight: 500 }}>{label}</span>
+    <button onClick={onClick} disabled={disabled} aria-label={label}
+      style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 0, border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.45 : 1, fontFamily: F, color: TEXT, WebkitTapHighlightColor: 'transparent' }}>
+      <span aria-hidden style={{ width: 58, height: 58, borderRadius: 29, background: active ? '#0B1E5C' : 'var(--nan-blue)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: disabled ? 'none' : '0 8px 18px rgba(18,89,245,0.28)' }}><Icon size={24} strokeWidth={1.9} /></span>
+      <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.005em' }}>{label}</span>
     </button>
   )
 }
@@ -147,17 +147,22 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
   return (
     <div style={{ fontFamily: F }}>
-      {/* Header: the page title on the left, the one clear way to add a card on the right */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '2px 2px 16px' }}>
-        <div style={{ minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: TEXT }}>{business ? 'Business cards' : 'Cards'}</h1>
-          <div style={{ fontSize: 14, color: T2, marginTop: 3 }}>{business ? 'Company spending · Mastercard' : 'Mastercard · Spend globally'}</div>
-        </div>
+      {/* Header: the page title on the left, a round plus to add a card on the right */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '2px 2px 14px' }}>
+        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, color: TEXT }}>{business ? 'Business cards' : 'Cards'}</h1>
         <button onClick={newCard} disabled={loading} aria-label="Add card" className="nan-home-hit"
-          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0, height: 36, minHeight: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-solid-bg, #1259F5)', color: 'var(--nan-solid-fg, #fff)', fontFamily: F, fontSize: 13.5, fontWeight: 500, cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, WebkitTapHighlightColor: 'transparent' }}>
-          <Plus size={15} strokeWidth={2.2} /> Add card
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 40, height: 40, minHeight: 40, minWidth: 40, padding: 0, borderRadius: 20, border: 'none', background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, WebkitTapHighlightColor: 'transparent' }}>
+          <Plus size={20} strokeWidth={2.2} />
         </button>
       </div>
+
+      {/* The balance you can spend, big and in the middle, above the card */}
+      {card && (
+        <div style={{ textAlign: 'center', margin: '4px 0 16px' }}>
+          <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{card.availableUsd !== undefined ? money(card.availableUsd) : 'Not available'}</div>
+          <div style={{ fontSize: 13.5, color: T2, marginTop: 4 }}>Available to spend</div>
+        </div>
+      )}
 
       {error && (
         <div>
@@ -200,17 +205,11 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
               <button key={label} onClick={fn} className="nan-home-hit" style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-surface)', color: TEXT, fontFamily: F, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}><Icon size={14} />{label}</button>
             ))}
           </div>
-        ) : card.cardName ? (
-          <div style={{ textAlign: 'center', fontSize: 13, color: T3, margin: '4px 0 0' }}>{card.cardName}</div>
-        ) : null
-      )}
-
-      {/* What is on the card and can be spent right now */}
-      {card && (
-        <div style={{ margin: '14px 0 0', padding: '14px 16px', borderRadius: 18, background: 'var(--nan-surface)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <span style={{ fontSize: 13.5, color: T2 }}>Available to spend</span>
-          <span style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums' }}>{card.availableUsd !== undefined ? money(card.availableUsd) : 'Not available'}</span>
-        </div>
+        ) : (
+          <div style={{ textAlign: 'center', fontSize: 13.5, fontWeight: 600, color: T2, margin: '6px 0 0' }}>
+            {card.cardName || 'Card'}{card.last4 ? <span style={{ fontWeight: 500, color: T3, fontVariantNumeric: 'tabular-nums' }}>{'  ••••  '}{card.last4}</span> : null}
+          </div>
+        )
       )}
 
       {/* A frozen card says so plainly and offers the way back */}
@@ -223,13 +222,14 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       )}
 
       {/* Main actions */}
-      <div style={{ display: 'flex', gap: 10, margin: '16px 0 12px' }}>
-        <Action Icon={CreditCard} label="Details" onClick={() => setOpen('details')} disabled={!card} />
-        <Action Icon={Plus} label="Top up" onClick={() => setOpen('topup')} disabled={!card} />
-        <Action Icon={Snowflake} label={isFrozen ? 'Unfreeze' : 'Freeze'} onClick={() => void toggleFreeze()} disabled={!card || busy} active={isFrozen} />
+      <div style={{ display: 'flex', gap: 10, margin: '22px 0 24px' }}>
+        <Action Icon={Plus} label="Add money" onClick={() => setOpen('topup')} disabled={!card} />
+        <Action Icon={CreditCard} label="Card details" onClick={() => setOpen('details')} disabled={!card} />
+        <Action Icon={Snowflake} label={isFrozen ? 'Unfreeze card' : 'Freeze card'} onClick={() => void toggleFreeze()} disabled={!card || busy} active={isFrozen} />
       </div>
 
       {/* More */}
+      <div style={{ fontSize: 13.5, fontWeight: 600, color: T2, margin: '0 4px 8px' }}>Manage card</div>
       <Group>
         <ListRow Icon={ReceiptText} title="Transactions" sub="Top-ups, withdrawals and spending" onClick={() => setOpen('history')} disabled={!card} />
         <ListRow Icon={ArrowLeftRight} title="Move money" sub={card?.availableUsd !== undefined ? `On the card ${money(card.availableUsd)} · withdraw up to ${money(card.availableUsd)}` : 'Top up or withdraw'} onClick={() => setOpen('move')} disabled={!card} />
