@@ -90,7 +90,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
           style={tradeAmountStyle} />
       </TradeField>
 
-      <div style={{ height: 22 }} />
+      <div style={{ height: 12 }} />
 
       <TradeField
         label="You get"
@@ -101,7 +101,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
       </TradeField>
 
       {/* Rate and fee */}
-      <div style={{ margin: '14px 2px 6px', fontSize: 13.5, color: T2 }}>
+      <div style={{ margin: '10px 2px 2px', fontSize: 13, color: T2 }}>
         <Line k="Rate" v={rate ? `$1 = ${sym}${fmt(rate, rate > 100 ? 0 : 2)}` : 'Not available'} />
         <Line k="Fee" v="Shown before you confirm" />
         <Line k="You receive" v={usdc > 0 ? `about $${fmt(usdc)} USDC` : '-'} strong />
@@ -109,14 +109,14 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
       {n > 0 && tooMuch && <div style={{ fontSize: 13, color: '#EF4444', margin: '4px 2px' }}>More than you can convert. The most is {sym}{fmt(maxIn)}.</div>}
       {n > 0 && !tooMuch && usdc < 0.5 && !!rate && <div style={{ fontSize: 13, color: '#EF4444', margin: '4px 2px' }}>The smallest conversion is 0.50 USDC.</div>}
 
-      <div style={{ marginTop: 12 }}><PinInput value={pin} onChange={setPin} label="Payments PIN" /></div>
+      <div style={{ marginTop: 6 }}><PinInput value={pin} onChange={setPin} label="Payments PIN" /></div>
       {error && <Err text={error} />}
       {waiting && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />Converting, then sending…</div>}
-      <div style={{ marginTop: 16 }}><TradeButton onClick={() => void go()} ready={valid && pin.length >= PIN_LENGTH} busy={busy}>{busy ? 'Converting…' : 'Continue'}</TradeButton></div>
+      <div style={{ marginTop: 10 }}><TradeButton onClick={() => void go()} ready={valid && pin.length >= PIN_LENGTH} busy={busy}>{busy ? 'Converting…' : 'Continue'}</TradeButton></div>
     </div>
   )
 }
 
 function Line({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
-  return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '5px 0' }}><span>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
+  return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '2px 0' }}><span>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
 }

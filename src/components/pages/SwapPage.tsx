@@ -624,13 +624,13 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       )}
 
       {/* ── Primary action ── */}
-      <div style={{ margin: inCard ? '28px 0 0' : '28px 0 0' }}>
+      <div style={{ margin: '16px 0 0' }}>
         {phase === 'reviewed' ? (
           <div style={{ display: 'flex', gap: 10 }}>
             <button
               onClick={clearQuote}
               aria-label="Get new quote"
-              style={{ width: 58, height: 58, borderRadius: 16, border: `1px solid ${c.bdr2}`, background: c.surf, color: c.t2, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, WebkitTapHighlightColor: 'transparent' }}>
+              style={{ width: 54, height: 54, borderRadius: 16, border: `1px solid ${c.bdr2}`, background: c.surf, color: c.t2, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, WebkitTapHighlightColor: 'transparent' }}>
               <RefreshCw size={18} color={c.t2} />
             </button>
             <div style={{ flex: 1 }}><TradeButton ready onClick={() => void executeSwap()}>Confirm swap</TradeButton></div>
@@ -651,7 +651,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       </div>
 
       {/* Poweredby footer */}
-      <div style={{ fontSize: 10, color: c.t3, textAlign: 'center' as const, padding: inCard ? '14px 0 4px' : '14px 0 0' }}>
+      <div style={{ fontSize: 10, color: c.t3, textAlign: 'center' as const, padding: '10px 0 0' }}>
         Circle App Kit · LiFi
       </div>
 

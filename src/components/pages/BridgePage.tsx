@@ -1547,7 +1547,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       )}
 
       {/* ── Primary CTA ── */}
-      <div style={{ margin: '28px 0 0' }}>
+      <div style={{ margin: '16px 0 0' }}>
         <TradeButton
           onClick={() => void handleBridge()}
           ready={canBridge}
