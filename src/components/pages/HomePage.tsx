@@ -22,7 +22,6 @@ import { cachedBusinessWallet } from '../../lib/business-wallet'
 import { useBusinessWalletActivity } from '../../hooks/useBusinessWalletActivity'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useWorkspace } from '../../hooks/useWorkspace'
-import { MyCodeSheet } from '../home/MyCodeSheet'
 import { AddNameSheet } from '../home/AddNameSheet'
 import { QRScanModal } from './WalletPage'
 import { NanNameCard } from '../home/NanNameCard'
@@ -215,7 +214,6 @@ export function HomePage() {
   const [convertOpen, setConvertOpen] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
-  const [myCodeOpen, setMyCodeOpen] = useState(false)
   const [payLinkOpen, setPayLinkOpen] = useState(false)
   // Opens on arrival when another screen asked for the Send card (the old "Transfer to" page now hands over to it).
   const [sendOpen, setSendOpen] = useState(() => takeSendCardRequest())
@@ -391,8 +389,6 @@ export function HomePage() {
         onAddMoney={addMoney}
         onSend={() => setSendOpen(true)}
         onAddName={() => setNameOpen(true)}
-        onScan={() => setScanOpen(true)}
-        onMyCode={() => setMyCodeOpen(true)}
         onNanName={() => setPayLinkOpen(true)}
         onSeeAll={() => setHistoryOpen(true)}
         onSelectTx={setSelectedTx}
@@ -419,7 +415,6 @@ export function HomePage() {
       {nameOpen && <AddNameSheet C={C} onClose={() => setNameOpen(false)} />}
 
       {payLinkOpen && <NanNameCard C={C} nanHandle={nanHandle} onClose={() => setPayLinkOpen(false)} onClaim={() => { setPayLinkOpen(false); setActiveView('nan-name') }} />}
-      {myCodeOpen && !isBiz && <MyCodeSheet C={C} address={address} nanHandle={nanHandle} onClose={() => setMyCodeOpen(false)} />}
 
       {historyOpen && (
         <TransactionsPage C={C} fmt={fmtTx} items={recent} ownAddress={address} onClose={() => setHistoryOpen(false)} />

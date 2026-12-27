@@ -12,10 +12,10 @@ interface Props {
   onProfile: () => void
   /** Shown as a small prompt when the person has no name yet. */
   onAddName: () => void
-  /** Opens the camera to scan a code and pay. */
-  onScan: () => void
-  /** Shows the user's own code for others to scan. */
-  onMyCode: () => void
+  /** Opens the camera to scan a code and pay. Scanning now lives in Transfer, so the header no longer shows it unless given. */
+  onScan?: () => void
+  /** Shows the user's own code for others to scan. The code is under Top up, Receive crypto, so the header no longer shows it unless given. */
+  onMyCode?: () => void
   /** Sits on the blue hero: white text and icons. */
   onBlue?: boolean
   /** Replaces the greeting (avatar and name) with other content, such as the currency strip. */
@@ -85,8 +85,8 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
       )}
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginRight: -6, marginLeft: 'auto' }}>
         {/* Scan and My code belong to the personal wallet, so a business does not show them. */}
-        {!business && <button onClick={onScan} className="nan-home-hit" aria-label="Scan to pay" style={icon}><ScanLine size={20} /></button>}
-        {!business && <button onClick={onMyCode} className="nan-home-hit" aria-label="My code" style={icon}><QrCode size={20} /></button>}
+        {!business && onScan && <button onClick={onScan} className="nan-home-hit" aria-label="Scan to pay" style={icon}><ScanLine size={20} /></button>}
+        {!business && onMyCode && <button onClick={onMyCode} className="nan-home-hit" aria-label="My code" style={icon}><QrCode size={20} /></button>}
         <SupportButton color={onBlue ? '#fff' : C.t2} size={20} plain />
         <NotificationBell color={onBlue ? '#fff' : C.t2} size={20} plain badgeColor={onBlue ? C.red : undefined} />
       </div>

@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, CalendarSync, ChevronDown, FileText, Plus, QrCode, ScanLine, Users } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, CalendarSync, ChevronDown, FileText, Plus, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
@@ -37,8 +37,6 @@ interface Props {
   /** Opens the card with the ways to send money. */
   onSend: () => void
   onAddName: () => void
-  onScan: () => void
-  onMyCode: () => void
   /** Opens the small Nαn name card: the pay link when claimed, a claim button when not. */
   onNanName: () => void
   onSeeAll: () => void
@@ -102,7 +100,7 @@ export function HomeCalm(p: Props) {
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <span aria-hidden style={{ position: 'absolute', top: 60, left: -150, width: 300, height: 300, background: 'rgba(255,255,255,0.04)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative' }}>
-          <HomeHeader C={C} hello business={p.business} name={p.name} onProfile={() => (p.onWorkspace ? p.onWorkspace() : p.go('profile'))} onAddName={p.onAddName} onScan={p.onScan} onMyCode={p.onMyCode} />
+          <HomeHeader C={C} hello business={p.business} name={p.name} onProfile={() => (p.onWorkspace ? p.onWorkspace() : p.go('profile'))} onAddName={p.onAddName} />
           <section aria-label="Balance" style={{ marginTop: 'clamp(18px, 3dvh, 26px)' }}>
             <div style={{ fontSize: 13, fontWeight: 400, color: 'rgba(255,255,255,0.88)' }}>{p.balanceLabel ?? 'Unified balance'}</div>
             <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -147,8 +145,6 @@ export function HomeCalm(p: Props) {
             </>
           ) : (
             <>
-              <Tile C={C} Icon={ScanLine} label="Scan to pay" onClick={p.onScan} />
-              <Tile C={C} Icon={QrCode} label="My code" onClick={p.onMyCode} />
               <Tile C={C} Icon={AtSign} label="Nαn name" onClick={p.onNanName} />
               <Tile C={C} art={<AgentRobot size={46} mood="idle" label="Nαn AI robot" />} label="Nαn AI" onClick={() => p.go('agent')} />
             </>
