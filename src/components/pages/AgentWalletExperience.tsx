@@ -32,6 +32,8 @@ import { AuthError, bindAgentCircle, dropAgentSession } from '../../lib/auth-cli
 import { clearAgentSession, ensureAgentSession, markAgentSessionFresh } from '../../lib/agent-session'
 import { LocalWorth } from '../ui/LocalWorth'
 import { TokenLogo } from '../ui/TokenLogo'
+import { cardBox as homeCard } from '../home/shared'
+import { InsightCard } from '../home/InsightCards'
 import { StartChecklist } from '../agent-wallet/StartChecklist'
 import { AskChips } from '../agent-wallet/AskChips'
 import { askAgent } from '../agent-wallet/agent-ask'
@@ -652,7 +654,10 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
   const tint = C.isDark ? 'rgba(18,89,245,0.18)' : 'rgba(18,89,245,0.08)'
   const S: ReturnType<typeof useNanTheme> = { ...C, surf: soft, bdr: 'transparent' }
   const [whole, cents] = balance.toFixed(2).split('.')
-  const cardBox: React.CSSProperties = { scrollSnapAlign: 'start', minHeight: 152, boxSizing: 'border-box', padding: 16, borderRadius: 22, background: soft, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-start' }
+  const money = (n: number) => `$${n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const received = agentRows.filter(r => r.sign === '+' && r.status !== 'failed')
+  const receivedTotal = received.reduce((n, r) => n + (parseFloat(r.amount) || 0), 0)
+  const spentTotal = agentRows.filter(r => r.sign === '-' && r.status !== 'failed').reduce((n, r) => n + (parseFloat(r.amount) || 0), 0)
   const round = (Icon: React.ElementType, label: string, onClick: () => void) => (
     <button key={label} onClick={onClick} aria-label={label}
       style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, color: C.text, WebkitTapHighlightColor: 'transparent' }}>
@@ -714,43 +719,41 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
             </div>
           </div>
 
-          <h1 style={{ margin: '16px 0 14px', fontSize: 28, fontWeight: 600, color: C.text, letterSpacing: '-0.03em' }}>Agent Wallet</h1>
-
-          {/* Balance cards, side by side */}
-          <div style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -16px', padding: '0 16px 2px', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}>
-            <div style={{ ...cardBox, flex: '0 0 64%', maxWidth: 270 }}>
-              <TokenLogo symbol="USDC" size={38} />
-              <div style={{ marginTop: 22 }}>
-                {refreshing ? (
-                  <div style={{ height: 30, width: 120, borderRadius: 10, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
-                ) : (
-                  <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', color: C.text }}>
-                    ${Number(whole).toLocaleString('en')}<span style={{ opacity: 0.6 }}>.{cents}</span>
-                  </div>
-                )}
-                <div style={{ fontSize: 13, color: C.t2, marginTop: 2 }}>USDC · {chainLabel}</div>
-                <LocalWorth amount={balance} style={{ color: C.t3 }} />
-                {!isActive && <div style={{ marginTop: 4, fontSize: 12.5, color: AMBER, fontWeight: 600 }}>This wallet is inactive</div>}
-              </div>
+          {/* Total balance, the same card as Home */}
+          <section aria-label="Total balance" style={{ ...homeCard(C), marginTop: 16, marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 14, fontWeight: 500, color: C.t2 }}>Total balance</span>
+              <TokenLogo symbol="USDC" size={26} />
             </div>
+            <div style={{ marginTop: 6 }}>
+              {refreshing ? (
+                <div style={{ height: 36, width: 160, borderRadius: 10, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
+              ) : (
+                <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text, fontVariantNumeric: 'tabular-nums' }}>
+                  ${Number(whole).toLocaleString('en')}<span style={{ fontSize: '0.72em' }}>.{cents}</span>
+                </span>
+              )}
+            </div>
+            <div style={{ marginTop: 4, fontSize: 13, color: C.t2 }}><span style={{ fontWeight: 600 }}>Agent Wallet</span> · USDC · {chainLabel}</div>
+            <LocalWorth amount={balance} style={{ color: C.t3 }} />
+            {!isActive && <div style={{ marginTop: 6, fontSize: 12.5, color: AMBER, fontWeight: 600 }}>This wallet is inactive</div>}
+            {dailyLimit > 0 && (
+              <button onClick={() => setPolicyOpen(true)} style={{ display: 'block', width: '100%', marginTop: 12, padding: 0, minHeight: 0, background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: F }}>
+                <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: C.t2 }}>
+                  <span>Spent today</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>${spentToday.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} of ${dailyLimit.toLocaleString('en')}</span>
+                </span>
+                <span aria-hidden style={{ display: 'block', height: 5, borderRadius: 3, background: C.surf2, marginTop: 6, overflow: 'hidden' }}>
+                  <span style={{ display: 'block', height: '100%', width: `${Math.min(100, budgetPct)}%`, borderRadius: 3, background: budgetPct >= 100 ? RED : budgetPct >= 80 ? AMBER : BLUE }} />
+                </span>
+              </button>
+            )}
+          </section>
 
-            <button onClick={() => setPolicyOpen(true)} style={{ ...cardBox, flex: '0 0 64%', maxWidth: 270, border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: F }}>
-              <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, background: tint, color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Zap size={18} /></span>
-              <span style={{ display: 'block', marginTop: 22, width: '100%' }}>
-                <span style={{ display: 'block', fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', color: C.text }}>${spentToday.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                <span style={{ display: 'block', fontSize: 13, color: C.t2, marginTop: 2 }}>Spent today{dailyLimit > 0 ? ` of $${dailyLimit.toLocaleString('en')}` : ''}</span>
-                {dailyLimit > 0 && (
-                  <span aria-hidden style={{ display: 'block', height: 5, borderRadius: 3, background: C.surf2, marginTop: 8, overflow: 'hidden' }}>
-                    <span style={{ display: 'block', height: '100%', width: `${Math.min(100, budgetPct)}%`, borderRadius: 3, background: budgetPct >= 100 ? RED : budgetPct >= 80 ? AMBER : BLUE }} />
-                  </span>
-                )}
-              </span>
-            </button>
-
-            <button onClick={() => setFundOpen(true)} style={{ ...cardBox, flex: '0 0 44%', maxWidth: 190, border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: F, background: BLUE, color: '#fff' }}>
-              <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Plus size={20} /></span>
-              <span style={{ display: 'block', marginTop: 22, fontSize: 16, fontWeight: 600 }}>Add money</span>
-            </button>
+          {/* How much came in and went out */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+            <InsightCard C={C} hidden={false} insight={{ id: 'in', tone: 'income', label: 'You received', value: money(receivedTotal) }} />
+            <InsightCard C={C} hidden={false} insight={{ id: 'out', tone: 'spend', label: 'You spent', value: money(spentTotal) }} />
           </div>
 
           {/* Four actions */}

@@ -51,7 +51,7 @@ function Change({ C, pct, upIsGood }: { C: NanTheme; pct: number | null | undefi
   )
 }
 
-function InsightCard({ C, insight, hidden, pct }: { C: NanTheme; insight: Insight; hidden: boolean; pct?: number | null }) {
+export function InsightCard({ C, insight, hidden, pct }: { C: NanTheme; insight: Insight; hidden: boolean; pct?: number | null }) {
   const income = insight.tone === 'income'
   const Icon = income ? ArrowDownLeft : ArrowUpRight
   const tint = income ? (C.isDark ? 'rgba(18,89,245,0.16)' : '#E8EFFD') : (C.isDark ? C.surf2 : '#F5F6F8')
