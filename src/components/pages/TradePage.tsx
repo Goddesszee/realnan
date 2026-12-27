@@ -7,6 +7,7 @@
  * - RecentActivity rows tighter with a real empty state
  * - Tab icons replaced with cleaner ArrowUpDown / ArrowRightLeft
  */
+import { onlyActivity } from '../../lib/scope'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { Suspense, lazy, useState } from 'react'
 import { ArrowRightLeft, ArrowUpDown, Landmark } from 'lucide-react'
@@ -72,7 +73,7 @@ function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
   const activity = useAppStore(s => s.activity)
   const setActiveView = useAppStore(s => s.setActiveView)
 
-  const recent = activity
+  const recent = onlyActivity(activity, 'personal')
     .filter(a => a.type === 'swap' || a.type === 'bridge')
     .slice(0, 4)
 

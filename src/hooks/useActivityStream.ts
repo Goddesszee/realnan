@@ -42,6 +42,7 @@ export function useActivityStream() {
             status: record.status as 'confirmed' | 'pending' | 'failed',
             counterparty: record.counterparty,
             txHash: record.txHash,
+            scope: 'personal',
           })
           // Show toast for incoming payments
           if (record.sign === '+' && record.type === 'received') {

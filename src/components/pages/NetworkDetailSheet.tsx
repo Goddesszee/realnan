@@ -4,6 +4,7 @@
  * A slide-up sheet showing per-chain token balances, native asset info,
  * recent activity, and available actions for a given network.
  */
+import { onlyActivity } from '../../lib/scope'
 import React from 'react'
 import {
   ArrowLeft, ExternalLink, ArrowUpRight, ArrowDownLeft,
@@ -52,7 +53,7 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
   const { setActiveView, activity } = useAppStore()
 
   // Recent txs touching this chain
-  const recentTxs = [...activity]
+  const recentTxs = onlyActivity(activity, 'personal')
     .filter(tx => !tx.chain || tx.chain === network.chainName || network.chainName === 'Arc')
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
     .slice(0, 5)

@@ -170,7 +170,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     type TxRecord = {
       id: string; type: string; description: string; amount: number
       sign?: string; status?: string; counterparty?: unknown
-      txHash?: unknown; timestamp: string; agentInitiated?: boolean; chain?: string
+      txHash?: unknown; timestamp: string; agentInitiated?: boolean; chain?: string; scope?: string
     }
     const raw = (await kv.lrange<TxRecord>(`activity:${walletAddr}`, 0, 199)) ?? []
     const activities = raw.map(r => ({
@@ -185,6 +185,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       timestamp:     r.timestamp,
       agentInitiated: r.agentInitiated ?? false,
       chain:         r.chain ?? 'Arc',
+      scope:         r.scope === 'business' || r.scope === 'agent' ? r.scope : 'personal',
     }))
     return res.status(200).json({ success: true, activities })
   }

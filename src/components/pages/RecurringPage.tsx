@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { onlyTasks } from '../../lib/scope'
 import {
   Repeat, Plus, Play, Pause, Trash2, Clock, Check,
   AlertCircle, X, ChevronRight,
@@ -141,7 +142,7 @@ export function RecurringPage() {
   // The open workspace decides which schedules show. Business schedules are paid from the business account and approved with its PIN
   // each time: the PIN is never stored, so they stay on this device and nothing runs them unattended.
   const { proxAddr, business, wallet: bizWallet } = useBusinessMode()
-  const recurringTasks = useMemo(() => allTasks.filter(t => business ? t.workspace === 'business' : t.workspace !== 'business'), [allTasks, business])
+  const recurringTasks = useMemo(() => onlyTasks(allTasks, business ? 'business' : 'personal'), [allTasks, business])
   const [payTask, setPayTask] = useState<typeof allTasks[0] | null>(null)
   const [bizPin, setBizPin] = useState('')
   const [bizBusy, setBizBusy] = useState(false)

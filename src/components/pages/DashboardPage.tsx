@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { onlyActivity } from '../../lib/scope'
 import { useAccount } from 'wagmi'
 import { Eye, EyeOff, ArrowUpRight, ArrowDownLeft, X, Copy, Check, Share2, FileText, Clock, CheckCircle2 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -123,7 +124,7 @@ export function DashboardPage() {
     if (activity.length === 0) { setSparkPoints([]); return }
     let running = numVal
     const pts = [running]
-    const sorted = [...activity].sort((a, b) => Number(b.timestamp) - Number(a.timestamp)).slice(0, 20)
+    const sorted = onlyActivity(activity, 'personal').sort((a, b) => Number(b.timestamp) - Number(a.timestamp)).slice(0, 20)
     sorted.forEach(tx => {
       const amt = typeof tx.amount === 'number' ? tx.amount : parseFloat(String(tx.amount))
       running = running - (tx.sign === '+' ? amt : -amt)

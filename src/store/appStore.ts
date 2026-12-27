@@ -101,6 +101,8 @@ export interface ActivityItem {
   counterparty?: string
   txHash?: string
   agentInitiated?: boolean
+  /** Which space it belongs to: personal, business or agent. Set when it is saved; missing on older entries (judged by agentInitiated). */
+  scope?: 'personal' | 'business' | 'agent'
   /** Token the amount is in. Missing means USDC. */
   token?: 'USDC' | 'EURC'
   /** Chain name for explorer URL routing (e.g. "Arc", "Base Sepolia") */
@@ -584,10 +586,15 @@ export const useAppStore = create<AppState>()(
       activity: [],
       patchActivity: (id, patch) => set((s) => ({ activity: s.activity.map(a => (a.id === id ? { ...a, ...patch } : a)) })),
       addActivity: (item) => {
+        // Every entry belongs to one space. An agent's stays in the agent space, otherwise it is the workspace that is open (a caller can say otherwise).
+        const agentItem = !!item.agentInitiated || item.type === 'agent_purchase'
+        const scope: 'personal' | 'business' | 'agent' = item.scope ?? (agentItem ? 'agent' : workspaceNow())
         set((s) => ({
           activity: [
             {
               ...item,
+              scope,
+              ...(scope === 'agent' ? { agentInitiated: true } : {}),
               id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
               timestamp: (item as Partial<ActivityItem>).timestamp ?? new Date(),
             },
@@ -599,12 +606,13 @@ export const useAppStore = create<AppState>()(
         try {
           const verb: Partial<Record<ActivityType, string>> = { sent: 'sent', swap: 'swapped', bridge: 'bridged', purchase: 'spent' }
           const v = verb[item.type]
-          if (v && item.status !== 'pending') {
+          // Agent activity has its own log in the agent space, so it never raises a notification in personal or business.
+          if (v && item.status !== 'pending' && scope !== 'agent') {
             const amt = Number(item.amount) || 0
             const ok = item.status !== 'failed'
             get().addLocalNotification({
               type: 'payment',
-              workspace: 'personal', // the wallet's own activity: never shown in business
+              workspace: scope, // follows the space the payment belongs to
               title: ok ? (item.type === 'sent' ? 'Payment sent' : `USDC ${v}`) : 'Transaction failed',
               body: ok
                 ? `Amount: ${amt.toFixed(2)} USDC${item.counterparty ? `\n${item.type === 'sent' ? 'To' : 'With'}: ${item.counterparty}` : ''}${item.description ? `\nDetails: ${item.description}` : ''}`
@@ -628,6 +636,7 @@ export const useAppStore = create<AppState>()(
             counterparty: item.counterparty,
             txHash: (item as Partial<ActivityItem>).txHash,
             chain: (item as Partial<ActivityItem>).chain ?? 'Arc',
+            scope,
           }),
         }).catch(() => {})
       },

@@ -893,6 +893,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
 
     const type = String(b.type).slice(0, 40)
     const walletType = b.walletType === 'agent' ? 'agent' : 'main'
+    // Which space the entry belongs to (personal, business or agent), so a restored history keeps them apart.
+    const scope = b.scope === 'business' || b.scope === 'agent' ? b.scope : 'personal'
     const claimedWallet = addr(b.walletAddress ?? sess?.walletAddress)
     const description = String(b.description ?? type).slice(0, 300)
     const txHash = String(b.txHash ?? '').trim()
@@ -911,7 +913,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
           const entry = {
             id: genId('tx'), walletType, walletAddress: claimedWallet, userEmail: sess.email, type,
             amount: Math.abs(num(b.amount)), description, counterparty: b.counterparty,
-            txHash: txHash || undefined, chain: 'Arc', verified: false, timestamp,
+            txHash: txHash || undefined, chain: 'Arc', verified: false, timestamp, scope,
           }
           const seen = await kv.set(`txw:${claimedWallet.toLowerCase()}:${(txHash || `${type}:${timestamp.slice(0, 16)}:${description}`).toLowerCase()}`, 1, { nx: true, ex: 60 * 60 * 24 * 180 })
           if (seen !== null) {
@@ -941,7 +943,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       description,
       counterparty: b.counterparty, txHash,
       chain: 'Arc', verified: true,
-      timestamp,
+      timestamp, scope,
     }
     const hashKey = txHash.toLowerCase()
     const YEAR = 60 * 60 * 24 * 400

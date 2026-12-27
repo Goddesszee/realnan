@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
+import { useIsBusiness } from '../../hooks/useIsBusiness'
 import {
   Home, Activity, X, LayoutDashboard,
   ArrowLeftRight, Settings, ChevronRight,
@@ -143,6 +144,9 @@ function NanNameBadge({ onClaim, C }: { onClaim: () => void; C: ReturnType<typeo
 function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action: string) => void }) {
   const C = useNanTheme()
   const { recentSearches, addSearch, clearSearches } = useAppStore()
+  // The agent space is not part of the business account, so the business never offers it.
+  const business = useIsBusiness()
+  const pool = business ? ALL_RESULTS.filter(r => r.id !== 'agent' && r.id !== 'agent-wallet') : ALL_RESULTS
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -151,12 +155,12 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
   useEffect(() => { setTimeout(() => inputRef.current?.focus(), 40) }, [])
 
   const results: SearchResult[] = query.trim()
-    ? ALL_RESULTS.filter(r =>
+    ? pool.filter(r =>
         r.title.toLowerCase().includes(query.toLowerCase()) ||
         r.subtitle.toLowerCase().includes(query.toLowerCase()) ||
         r.category.toLowerCase().includes(query.toLowerCase())
       )
-    : ALL_RESULTS.slice(0, 10)
+    : pool.slice(0, 10)
 
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { setCursor(0) }, [query])
@@ -610,6 +614,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navActive = (id: string) => activeView === id
   // The business workspace has no Agent Wallet: Sell safely takes its place.
   const { business } = useEscrowIdentity()
+  // The three spaces are separate: the business never opens the agent screens, even from an old link or a switch made while on one.
+  useEffect(() => { if (business && (activeView === 'agent' || activeView === 'agent-wallet')) setActiveView('home') }, [business, activeView, setActiveView])
 
   // The phone paints both its status bar and its bottom system bar with this one colour, so it always matches the page.
   // Blue here left a blue band under the bottom nav.
@@ -716,7 +722,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             position: 'fixed', top: TOPBAR_H, left: 0, bottom: 0,
           }}>
             <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 12 }}>
-              {SIDEBAR_SECTIONS.map(section => ({ ...section, items: business ? section.items.filter(i => i.id !== 'agent-wallet') : section.items })).map(section => (
+              {SIDEBAR_SECTIONS.map(section => ({ ...section, items: business ? section.items.filter(i => i.id !== 'agent-wallet' && i.id !== 'agent') : section.items })).filter(section => section.items.length > 0).map(section => (
                 <div key={section.title} style={{ marginBottom: 4 }}>
                   <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
                   {section.items.map(({ id, label, Icon, desc }) => (

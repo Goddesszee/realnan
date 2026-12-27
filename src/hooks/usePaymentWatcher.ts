@@ -80,6 +80,7 @@ export function usePaymentWatcher() {
                 token: item.token,
                 chain: item.chain,
                 timestamp: item.timestamp,
+                scope: 'personal',
               } as Omit<ActivityItem, 'id'>)
             }
           })
@@ -104,6 +105,7 @@ export function usePaymentWatcher() {
               txHash: item.txHash,
               chain: item.chain,
               timestamp: item.timestamp,
+              scope: 'personal',
             } as Omit<ActivityItem, 'id'>)
           }
           addLocalNotification({

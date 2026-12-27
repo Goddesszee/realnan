@@ -1,4 +1,5 @@
 import { BrandLockup } from '../BrandLockup'
+import { onlyActivity } from '../../lib/scope'
 import { useGoBack } from '../../hooks/useGoBack'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -259,7 +260,7 @@ type WalletSubView = 'main' | 'send' | 'send_confirm' | 'send_success' | 'receiv
 export function WalletPage({ initialSubView = 'main' }: { initialSubView?: WalletSubView }) {
   const [subView, setSubView] = useState<WalletSubView>(initialSubView)
   const goBackPage = useGoBack('wallet')
-  const { agentPermissions, addActivity, activity, auth, setMainWalletBalance, setActiveView, touchContact } = useAppStore()
+  const { addActivity, activity, auth, setMainWalletBalance, setActiveView, touchContact } = useAppStore()
   // When opened directly as 'send' or 'receive' from another page (e.g. Home),
   // pressing Back should return to the previous page instead of the wallet main view.
   const launchedAsSendOrReceive = initialSubView === 'send' || initialSubView === 'receive'
@@ -355,10 +356,10 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
     return <ReceiveView address={address} onBack={handleBack} />
   }
 
-  const agentReserved = agentPermissions.dailyLimit
-  const available = Math.max(0, rawNum - agentReserved)
+  // The wallet's own balance. The Agent Wallet is a separate space and keeps nothing back from it.
+  const available = Math.max(0, rawNum)
   const glass = 'rgba(255,255,255,0.18)'
-  const mine = activity.filter(i => !i.agentInitiated && i.type !== 'agent_purchase')
+  const mine = onlyActivity(activity, 'personal')
   const round = (Icon: React.ElementType, label: string, onClick: () => void) => (
     <button key={label} onClick={onClick} aria-label={label}
       style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: SANS, color: '#fff', WebkitTapHighlightColor: 'transparent' }}>
@@ -393,7 +394,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
               </div>
             )}
             <div style={{ marginTop: 6, fontSize: 13, color: 'rgba(255,255,255,0.8)' }}>
-              {formatUSDC(available)} available{agentReserved > 0 ? ` · ${formatUSDC(agentReserved)} kept for your agent` : ''}
+              {formatUSDC(available)} available
             </div>
           </div>
 

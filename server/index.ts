@@ -180,7 +180,7 @@ const sessionStore = new Map(
 const activityStore = new Map<string, Array<{
   id: string; type: string; description: string
   amount: string; sign: string; timestamp: string
-  status: string; counterparty?: string; txHash?: string; agentInitiated?: boolean
+  status: string; counterparty?: string; txHash?: string; agentInitiated?: boolean; scope?: string
 }>>()
 
 // ── Global transaction ledger ─────────────────────────────────────────────────
@@ -196,6 +196,8 @@ interface TxRecord {
   txHash?: string
   chain?: string
   timestamp: string
+  /** Which space it belongs to, so a restored history keeps personal, business and agent apart. */
+  scope?: 'personal' | 'business' | 'agent'
 }
 const txLedger: TxRecord[] = loadStore<TxRecord[]>('tx-ledger', [])
 
@@ -214,6 +216,7 @@ for (const tx of [...txLedger].reverse()) {
     counterparty: tx.counterparty,
     txHash: tx.txHash,
     timestamp: tx.timestamp,
+    scope: tx.scope ?? 'personal',
   })
   activityStore.set(tx.walletAddress, list)
 }
@@ -1698,6 +1701,7 @@ app.post('/api/tx-track', async (req, res) => {
     txHash,
     chain: 'Arc',
     timestamp: new Date().toISOString(),
+    scope: body.scope === 'business' || body.scope === 'agent' ? body.scope : 'personal',
   }
   txLedger.unshift(record)
   if (txLedger.length > 2000) txLedger.splice(2000)
@@ -1730,6 +1734,7 @@ app.post('/api/tx-track', async (req, res) => {
     counterparty: record.counterparty,
     txHash: record.txHash,
     timestamp: record.timestamp,
+    scope: record.scope ?? 'personal',
   })
   activityStore.set(record.walletAddress, actList.slice(0, 200))
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { onlyActivity } from '../../lib/scope'
 import {
   ArrowUpRight, ArrowDownLeft, Bot, Search,
   ExternalLink, ArrowLeftRight, ShoppingBag, RefreshCw,
@@ -218,7 +219,8 @@ export function ActivityPage() {
   const { activity: walletActivity, auth } = useAppStore()
   // In the business workspace this page lists the business account's own activity, never the personal wallet's.
   const businessItems = useBusinessActivity()
-  const activity = businessItems ?? walletActivity
+  // Only the person's own entries: what the Agent Wallet did and what the business did live in their own spaces.
+  const activity = businessItems ?? onlyActivity(walletActivity, 'personal')
   const { address: wagmiAddress } = useAccount()
   const address = wagmiAddress ?? (auth?.circleWalletAddress as `0x${string}` | undefined)
   const [activeFilter, setActiveFilter] = useState<FilterId>('all')
@@ -236,7 +238,6 @@ export function ActivityPage() {
 
   // Each account keeps its own history. The personal wallet's list never holds what the Agent Wallet did, and the business list is its own.
   const mainActivity = [...activity]
-    .filter(item => businessItems !== null || (!item.agentInitiated && item.type !== 'agent_purchase'))
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
 
   const filtered = mainActivity.filter(item => {

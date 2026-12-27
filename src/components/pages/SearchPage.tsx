@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useIsBusiness } from '../../hooks/useIsBusiness'
 import { Search, X, Clock, ArrowRight, ShoppingBag, Repeat, ArrowLeftRight, Bot, HelpCircle, Info, MessageSquare, Lightbulb, Star, Bookmark } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -34,13 +35,14 @@ const STATIC_RESULTS: SearchResult[] = [
 export function SearchPage() {
   const C = useNanTheme()
   const { setActiveView, recentSearches, addSearch, clearSearches } = useAppStore()
+  const business = useIsBusiness()
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => { setTimeout(() => inputRef.current?.focus(), 80) }, [])
 
   const results = query.trim().length > 0
-    ? STATIC_RESULTS.filter(r =>
+    ? STATIC_RESULTS.filter(r => !(business && (r.id === 'agent' || r.id === 'agent-wallet'))).filter(r =>
         r.title.toLowerCase().includes(query.toLowerCase()) ||
         r.subtitle.toLowerCase().includes(query.toLowerCase()) ||
         r.category.toLowerCase().includes(query.toLowerCase())

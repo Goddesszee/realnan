@@ -8,6 +8,7 @@
  * Auto-scheduler: a useEffect checks every 60s for overdue tasks and fires
  * them via the Circle SDK path. No wagmi required.
  */
+import { onlyTasks } from '../../lib/scope'
 import React, { useState, useEffect, useRef } from 'react'
 import { isAddress } from 'viem'
 import { toast } from 'sonner'
@@ -67,7 +68,7 @@ export function AgentRecurringTab({ C }: Props) {
   const runRef = useRef<RecurringTask | null>(null)
 
   // Filter to agent-wallet tasks (prefixed 'agent:')
-  const agentTasks = recurringTasks.filter(t => t.name.startsWith('agent:') || t.recipient.startsWith('0x'))
+  const agentTasks = onlyTasks(recurringTasks, 'agent')
 
   // ── execute via Circle agent wallet backend ────────────────────────────────
   const executeAgentSend = async (task: RecurringTask): Promise<string | null> => {

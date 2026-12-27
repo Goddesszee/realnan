@@ -1,4 +1,5 @@
 /* eslint-disable react/purity */
+import { notBusiness } from '../../lib/scope'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
   Send, Trash2, Coins, Loader2, Mic, Paperclip, Image as ImageIcon, } from 'lucide-react'
@@ -733,7 +734,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           .toFixed(2)
 
         // Build rich context — NAN Agent now sees the full platform state
-        const recentActivity = storeSnap.activity.slice(0, 10).map(a => ({
+        const recentActivity = notBusiness.activity(storeSnap.activity).slice(0, 10).map(a => ({
           type: a.type,
           amount: a.amount,
           sign: a.sign,
@@ -743,7 +744,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           status: a.status,
           txHash: a.txHash,
         }))
-        const recurringTasks = storeSnap.recurringTasks.map(t => ({
+        const recurringTasks = notBusiness.tasks(storeSnap.recurringTasks).map(t => ({
           name: t.name,
           recipient: t.recipient,
           amount: t.amount,
@@ -756,7 +757,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           .filter(p => p.status === 'pending' || p.status === 'viewed')
           .slice(0, 10)
           .map(p => ({ refNumber: p.refNumber, title: p.title, amount: p.amount, status: p.status, dueDate: p.dueDate }))
-        const recentInvoices = storeSnap.invoices.slice(0, 5).map(inv => ({
+        const recentInvoices = notBusiness.invoices(storeSnap.invoices).slice(0, 5).map(inv => ({
           number: inv.number,
           customerName: inv.customerName,
           total: inv.total,
@@ -1007,7 +1008,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
       if (/balance|how much|my usdc/.test(lower)) {
         addAgentMessage({ role: 'agent', content: `Your main wallet has **${mainBal} USDC** on Arc. Your Agent Wallet has **${agentBal2} USDC**.`, action: 'info' })
       } else if (/recent|activity|transaction|history/.test(lower)) {
-        const acts = storeSnap2.activity.slice(0, 5)
+        const acts = notBusiness.activity(storeSnap2.activity).slice(0, 5)
         if (acts.length > 0) {
           const lines = acts.map((a, i) => `${i + 1}. ${a.sign}${a.amount.toFixed ? a.amount.toFixed(2) : a.amount} USDC. ${a.description} (${a.status})`).join('\n')
           addAgentMessage({ role: 'agent', content: `Here are your last ${acts.length} transactions:\n\n${lines}`, action: 'info' })
@@ -1015,7 +1016,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
           addAgentMessage({ role: 'agent', content: "You don't have any transactions yet.", action: 'info' })
         }
       } else if (/recurring|scheduled/.test(lower)) {
-        const tasks = storeSnap2.recurringTasks
+        const tasks = notBusiness.tasks(storeSnap2.recurringTasks)
         if (tasks.length > 0) {
           const lines = tasks.map((t, i) => `${i + 1}. "${t.name}". ${t.amount} USDC ${t.frequency} (${t.active ? 'active' : 'paused'})`).join('\n')
           addAgentMessage({ role: 'agent', content: `You have ${tasks.length} recurring payment${tasks.length > 1 ? 's' : ''}:\n\n${lines}`, action: 'info' })
@@ -1256,7 +1257,7 @@ function AgentChat({ onNavigate }: { onNavigate?: (page: string, query?: string)
                 addAgentMessage({ role:'agent', content: msg, action:'info' })
                 const store = useAppStore.getState()
                 store.addAgentSpend({ id:`spend-${Date.now()}`, service_id:'agent-swap', service_name:`Swap ${inlineSwap.amount} ${inlineSwap.fromToken} → ${inlineSwap.toToken}`, amount_usdc: parseFloat(inlineSwap.amount)||0, paid:true, timestamp:new Date().toISOString() })
-                store.addActivity({ type:'swap', description:`Agent Swap: ${inlineSwap.amount} ${inlineSwap.fromToken} → ${inlineSwap.toToken}`, amount:parseFloat(inlineSwap.amount)||0, sign:'-', status:'confirmed', counterparty:inlineSwap.toToken })
+                store.addActivity({ type:'swap', description:`Agent Swap: ${inlineSwap.amount} ${inlineSwap.fromToken} → ${inlineSwap.toToken}`, amount:parseFloat(inlineSwap.amount)||0, sign:'-', status:'confirmed', counterparty:inlineSwap.toToken , agentInitiated: true })
               }}
               onCancel={() => {
                 setInlineSwap(null)

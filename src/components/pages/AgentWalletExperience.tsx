@@ -14,6 +14,7 @@
  * api/otp.ts, api/_redis.ts, and all main-app files are untouched.
  */
 
+import { onlyTasks } from '../../lib/scope'
 import { createPortal } from 'react-dom'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
@@ -937,7 +938,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
 
           {/* ── Pending recurring payments ──────────────────────────────────────── */}
           {(() => {
-            const pending = recurringTasks.filter(t => t.active && t.frequency !== 'manual' && t.nextRunAt)
+            const pending = onlyTasks(recurringTasks, 'agent').filter(t => t.active && t.frequency !== 'manual' && t.nextRunAt)
             if (!pending.length) return null
             return (
               <div style={{ background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, overflow: 'hidden' }}>

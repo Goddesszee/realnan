@@ -27,7 +27,7 @@ import { getUsdc } from '../onchain-facts'
 import { buildReceiptHtml } from './receipt'
 import { nairaRampVisible } from './naira-ramp'
 import { syncRtCreate } from '../hooks/useBackendSync'
-import { workspaceNow } from './workspace-now'
+import { notBusiness } from './scope'
 import { readRegistry, NAME_REGISTRY } from '../hooks/useNanName'
 import { disconnect as wagmiDisconnect } from 'wagmi/actions'
 import { config as wagmiConfig } from '../config'
@@ -1079,7 +1079,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       if (frequency === 'daily')   nextRunAt = new Date(now.getTime() + 86400000).toISOString()
       if (frequency === 'weekly')  nextRunAt = new Date(now.getTime() + 7 * 86400000).toISOString()
       if (frequency === 'monthly') nextRunAt = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate()).toISOString()
-      const rid = store.addRecurringTask({ name, recipient, amount, active: true, frequency, nextRunAt, ...(workspaceNow() === 'business' ? { workspace: 'business' as const } : {}) })
+      const rid = store.addRecurringTask({ name, recipient, amount, active: true, frequency, nextRunAt })
       const created = useAppStore.getState().recurringTasks.find(t => t.id === rid)
       const owner = ctx.connectedAddress ?? store.auth?.walletAddress ?? store.auth?.circleWalletAddress ?? ''
       if (created && owner) void syncRtCreate(owner, created)
@@ -1095,7 +1095,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       if (frequency === 'daily')   nextRunAt = new Date(now.getTime() + 86400000).toISOString()
       if (frequency === 'weekly')  nextRunAt = new Date(now.getTime() + 7 * 86400000).toISOString()
       if (frequency === 'monthly') nextRunAt = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate()).toISOString()
-      const rid = store.addRecurringTask({ name: `agent:${name}`, recipient, amount, active: true, frequency, nextRunAt, ...(workspaceNow() === 'business' ? { workspace: 'business' as const } : {}) })
+      const rid = store.addRecurringTask({ name: `agent:${name}`, recipient, amount, active: true, frequency, nextRunAt })
       const created = useAppStore.getState().recurringTasks.find(t => t.id === rid)
       const owner = ctx.connectedAddress ?? store.auth?.walletAddress ?? store.auth?.circleWalletAddress ?? ''
       if (created && owner) void syncRtCreate(owner, created)
@@ -1105,7 +1105,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
 
     case 'cancel_recurring': {
       const { name } = action.params
-      const tasks = store.recurringTasks
+      const tasks = notBusiness.tasks(store.recurringTasks)
       // Match by exact name or agent: prefixed name
       const found = tasks.find(t => t.name === name || t.name === `agent:${name}` || t.name.replace(/^agent:/, '') === name)
       if (!found) throw new Error(`No recurring payment named "${name}" found.`)
@@ -1373,7 +1373,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
 
     case 'generate_receipt': {
       const { txHash, index } = action.params
-      const activities = store.activity
+      const activities = notBusiness.activity(store.activity)
       let tx = txHash
         ? activities.find(a => a.txHash === txHash)
         : activities[index ?? 0]
@@ -1484,7 +1484,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
 
     case 'set_recurring_active': {
       const { name, active } = action.params
-      const found = store.recurringTasks.find(t => t.name === name || t.name === `agent:${name}` || t.name.replace(/^agent:/, '') === name)
+      const found = notBusiness.tasks(store.recurringTasks).find(t => t.name === name || t.name === `agent:${name}` || t.name.replace(/^agent:/, '') === name)
       if (!found) throw new Error(`No recurring payment named "${name}" found.`)
       store.updateRecurringTask(found.id, { active })
       return `Recurring payment "${found.name.replace(/^agent:/, '')}" ${active ? 'resumed' : 'paused'}.`
@@ -1540,7 +1540,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
     }
 
     case 'export_activity': {
-      const rows = store.activity
+      const rows = notBusiness.activity(store.activity)
       if (rows.length === 0) return 'No activity to export yet.'
       const esc = (v: unknown) => { const s = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : `${v as string | number | boolean}`; return `"${s.replace(/"/g, '""')}"` }
       const csv = ['Date,Type,Description,Amount,Status,Counterparty,TxHash',
@@ -1635,7 +1635,7 @@ export async function executeAction(action: NanAction, ctx: ExecutorContext): Pr
       const { limit = 5, period = 'all', type } = action.params
       const now = Date.now()
       const since = period === 'today' ? now - 86_400_000 : period === 'week' ? now - 7 * 86_400_000 : period === 'month' ? now - 30 * 86_400_000 : 0
-      let rows = store.activity.filter(a => new Date(a.timestamp).getTime() >= since)
+      let rows = notBusiness.activity(store.activity).filter(a => new Date(a.timestamp).getTime() >= since)
       if (type) rows = rows.filter(a => `${a.type} ${a.description}`.toLowerCase().includes(type))
       if (rows.length === 0) return `No transactions found${period !== 'all' ? ` for the ${period === 'today' ? 'last 24 hours' : `last ${period}`}` : ''}.`
       const done = rows.filter(a => a.status === 'confirmed')

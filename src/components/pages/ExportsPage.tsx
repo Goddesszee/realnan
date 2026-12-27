@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react'
+import { onlyActivity, onlyTasks } from '../../lib/scope'
 import {
   Download, FileText, FileJson, Calendar, ChevronDown,
   ArrowUpRight, ArrowDownLeft, Bot, ArrowLeftRight,
@@ -20,7 +21,7 @@ const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 // ── helpers ────────────────────────────────────────────────────────────────────
 
 type Period = 'today' | 'week' | 'month' | '3months' | 'year' | 'all' | 'custom'
-type Source = 'all' | 'wallet' | 'agent' | 'bridge' | 'swap' | 'recurring' | 'gateway'
+type Source = 'all' | 'wallet' | 'bridge' | 'swap' | 'recurring' | 'gateway'
 
 function periodLabel(p: Period) {
   return {
@@ -219,7 +220,7 @@ function Dropdown<T extends string>({
 export function ExportsPage() {
   const C = useNanTheme()
   const {
-    activity, agentSpendLog, recurringTasks, agentWallet,
+    activity, recurringTasks,
     auth, profile, mainWalletBalance, mainWalletAddress, crossChainBalances,
   } = useAppStore()
 
@@ -292,10 +293,11 @@ export function ExportsPage() {
     if (business || isBank) return out
 
     // 1b. Main wallet activity
-    for (const a of activity) {
+    // Only the person's own wallet: what the Agent Wallet did has its own space and is not part of this statement.
+    for (const a of onlyActivity(activity, 'personal')) {
       out.push({
         date:           new Date(a.timestamp).toISOString(),
-        source:         a.agentInitiated ? 'Agent (Main Wallet)' : 'Main Wallet',
+        source:         'Main Wallet',
         type:           a.type,
         description:    a.description,
         amount:         String(a.fiat ? a.fiat.amount : a.amount),
@@ -304,34 +306,15 @@ export function ExportsPage() {
         counterparty:   a.counterparty ?? '',
         txHash:         a.txHash ?? '',
         chain:          a.chain ?? 'Arc',
-        agentInitiated: a.agentInitiated ? 'yes' : 'no',
+        agentInitiated: 'no',
         serviceName:    '',
         currency:       'USDC',
         native:         { code: 'USDC', amount: a.amount },
       })
     }
 
-    // 2. Agent wallet spend log
-    for (const e of agentSpendLog) {
-      out.push({
-        date:           e.timestamp,
-        source:         'Agent Wallet',
-        type:           'agent_purchase',
-        description:    e.service_name,
-        amount:         String(e.amount_usdc),
-        sign:           '-',
-        status:         e.paid ? 'confirmed' : 'pending',
-        counterparty:   e.service_id,
-        txHash:         e.txId ?? '',
-        chain:          'Arc',
-        agentInitiated: 'yes',
-        serviceName:    e.service_name,
-        currency:       'USDC',
-      })
-    }
-
     // 3. Recurring payment runs (completed runs with tx hashes)
-    for (const t of recurringTasks) {
+    for (const t of onlyTasks(recurringTasks, 'personal')) {
       if (t.lastTxHash && t.lastRun) {
         out.push({
           date:           new Date(t.lastRun).toISOString(),
@@ -352,27 +335,8 @@ export function ExportsPage() {
       }
     }
 
-    // 4. Agent wallet top-level balance record (metadata only — no movement record)
-    if (agentWallet.provisioned && agentWallet.address) {
-      out.push({
-        date:           agentWallet.lastRefreshed ?? new Date().toISOString(),
-        source:         'Agent Wallet',
-        type:           'balance_snapshot',
-        description:    `Agent wallet balance snapshot (${agentWallet.address.slice(0,8)}…)`,
-        amount:         agentWallet.balance_usdc,
-        sign:           '',
-        status:         agentWallet.walletState ?? 'LIVE',
-        counterparty:   agentWallet.address,
-        txHash:         '',
-        chain:          agentWallet.blockchain ?? 'Arc',
-        agentInitiated: 'yes',
-        serviceName:    '',
-        currency:       'USDC',
-      })
-    }
-
     return out
-  }, [activity, agentSpendLog, recurringTasks, agentWallet, bankItems, walletItems, account, isBank, business])
+  }, [activity, recurringTasks, bankItems, walletItems, account, isBank, business])
 
   // ── Filter ──────────────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -380,8 +344,7 @@ export function ExportsPage() {
       const d = new Date(r.date)
       if (d < from || d > to) return false
       if (effectiveSource === 'all') return true
-      if (effectiveSource === 'wallet')    return r.source === 'Main Wallet' || r.source === 'Agent (Main Wallet)'
-      if (effectiveSource === 'agent')     return r.source === 'Agent Wallet'
+      if (effectiveSource === 'wallet')    return r.source === 'Main Wallet'
       if (effectiveSource === 'bridge')    return r.type === 'bridge'
       if (effectiveSource === 'swap')      return r.type === 'swap'
       if (effectiveSource === 'recurring') return r.source === 'Recurring'
@@ -442,7 +405,7 @@ export function ExportsPage() {
   if (!business && (account === 'all' || account === 'wallet')) current.USDC = mainWalletBalance ? parseFloat(mainWalletBalance) : undefined
   if (business && bizWallet && (account === 'all' || account === 'wallet')) { current.USDC = walletBalances.USDC; current.EURC = walletBalances.EURC }
   for (const c of codes) if (account === 'all' || account === c) current[c] = balanceOf(c)
-  const statementRecords: StatementRecord[] = allRecords.filter(r => r.source !== 'Agent Wallet').map(r => ({
+  const statementRecords: StatementRecord[] = allRecords.map(r => ({
     date: r.date, currency: r.native?.code ?? r.currency, sign: r.sign, amount: r.native ? r.native.amount : parseFloat(r.amount) || 0,
     description: r.description || r.type.replace(/_/g, ' '), ref: r.txHash ? short(r.txHash) : '', counterparty: r.counterparty ? short(r.counterparty) : '', status: r.status,
   }))
@@ -459,13 +422,11 @@ export function ExportsPage() {
 
     let balances: { label: string; detail: string; value: string }[] | undefined
     if (!business && (account === 'wallet' || account === 'all')) {
-      const agentBal    = parseFloat(agentWallet.balance_usdc || '0')
       const gatewayBal  = parseFloat(crossChainBalances['Gateway'] ?? crossChainBalances['gateway'] ?? '0')
       const otherChains = Object.entries(crossChainBalances)
         .filter(([name]) => !name.toLowerCase().includes('arc') && !name.toLowerCase().includes('gateway'))
         .filter(([, v]) => parseFloat(v) > 0)
       balances = [
-        { label: 'Agent Wallet', detail: agentWallet.provisioned ? (agentWallet.address ? short(agentWallet.address) : 'Live') : 'Not provisioned', value: `${agentBal.toFixed(2)} USDC` },
         { label: 'Gateway (Unified)', detail: 'Circle Gateway', value: `${gatewayBal.toFixed(2)} USDC` },
         ...otherChains.map(([name, bal]) => ({ label: name, detail: 'Cross-chain USDC', value: `${parseFloat(bal).toFixed(2)} USDC` })),
       ]
@@ -521,7 +482,6 @@ export function ExportsPage() {
   const SOURCE_OPTIONS: { value: Source; label: string }[] = [
     { value: 'all',       label: 'All sources' },
     { value: 'wallet',    label: 'Main Wallet' },
-    { value: 'agent',     label: 'Agent Wallet' },
     { value: 'bridge',    label: 'Bridge' },
     { value: 'swap',      label: 'Swap' },
     { value: 'recurring', label: 'Recurring Payments' },

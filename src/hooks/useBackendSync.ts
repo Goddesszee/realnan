@@ -233,7 +233,7 @@ export function useBackendSync() {
       .then((data: { success: boolean; activities?: Array<{
         id: string; type: string; description: string; amount: string
         sign: string; status: string; counterparty?: string; txHash?: string
-        timestamp: string; agentInitiated?: boolean; chain?: string
+        timestamp: string; agentInitiated?: boolean; chain?: string; scope?: string
       }> } | null) => {
         if (!data?.success || !data.activities?.length) return
         const store = useAppStore.getState()
@@ -256,7 +256,8 @@ export function useBackendSync() {
               counterparty: a.counterparty,
               txHash: a.txHash,
               timestamp: new Date(a.timestamp),
-              agentInitiated: a.agentInitiated,
+              agentInitiated: a.agentInitiated || a.scope === 'agent' || undefined,
+              scope: a.scope === 'business' || a.scope === 'agent' ? a.scope : a.agentInitiated ? 'agent' : 'personal',
               chain: a.chain,
             }, ...s.activity],
           }))
