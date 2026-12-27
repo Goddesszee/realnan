@@ -711,7 +711,7 @@ export function PaymentRequestPayPage({
               <MethodTab icon={<CreditCard size={18} />} label="Card"       active={method === 'card'}      onClick={() => setMethod('card')} />
               <MethodTab icon={<Wallet size={18} />}     label="Wallet"     active={method === 'wallet'}   onClick={() => setMethod('wallet')} />
               <MethodTab icon={<Globe size={18} />}      label="Any chain"  active={method === 'universal'} onClick={() => setMethod('universal')} />
-              <MethodTab icon={<span style={{ fontSize: 16, fontWeight: 700, lineHeight: '18px' }}>₦</span>} label="Naira" active={method === 'naira'} onClick={() => setMethod('naira')} />
+              <MethodTab icon={<span style={{ fontSize: 16, fontWeight: 600, lineHeight: '18px' }}>₦</span>} label="Naira" active={method === 'naira'} onClick={() => setMethod('naira')} />
               <MethodTab icon={<span style={{ fontSize: 14, fontWeight: 600, lineHeight: '18px' }}>N</span>} label="Nαn" active={method === 'nan'} onClick={() => setMethod('nan')} />
             </div>
 

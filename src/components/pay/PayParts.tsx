@@ -20,7 +20,7 @@ export function PayBrand() {
   return (
     <div style={{ padding: '22px 24px 0', fontFamily: F }}>
       <NanMark height={34} />
-      <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.22em', color: PAY.blue, marginTop: 6, textTransform: 'uppercase' }}>Borderless payment</div>
+      <div style={{ fontSize: 9.5, fontWeight: 600, letterSpacing: '0.22em', color: PAY.blue, marginTop: 6, textTransform: 'uppercase' }}>Borderless payment</div>
     </div>
   )
 }
@@ -75,12 +75,12 @@ export function PayIssuer({ label, name, logoUrl: rawLogo, handle, initial }: { 
   const letter = (initial ?? name.trim()[0] ?? 'N').toUpperCase()
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '24px 24px 0' }}>
-      <div style={{ width: 56, height: 56, borderRadius: 16, flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: logoUrl ? '#fff' : PAY.tint, border: `1px solid ${logoUrl ? PAY.line : PAY.tintStrong}`, color: PAY.blue, fontSize: 22, fontWeight: 700 }}>
+      <div style={{ width: 56, height: 56, borderRadius: 16, flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: logoUrl ? '#fff' : PAY.tint, border: `1px solid ${logoUrl ? PAY.line : PAY.tintStrong}`, color: PAY.blue, fontSize: 22, fontWeight: 600 }}>
         {logoUrl ? <img src={logoUrl} alt={`${name} logo`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : letter}
       </div>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAY.muted, marginBottom: 3 }}>{label}</div>
-        <div style={{ fontSize: 18, fontWeight: 700, color: PAY.ink, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
+        <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAY.muted, marginBottom: 3 }}>{label}</div>
+        <div style={{ fontSize: 18, fontWeight: 600, color: PAY.ink, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
         {handle && <div style={{ fontSize: 13, fontWeight: 600, color: PAY.blue, marginTop: 1 }}>@{handle.replace(/^@/, '')}</div>}
       </div>
     </div>
@@ -91,10 +91,10 @@ export function PayIssuer({ label, name, logoUrl: rawLogo, handle, initial }: { 
 export function PayAmount({ label = 'Amount due', amount, currency, chip, sub }: { label?: string; amount: string; currency: string; chip?: ReactNode; sub?: ReactNode }) {
   return (
     <div style={{ padding: '22px 24px 22px' }}>
-      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAY.blue, marginBottom: 8 }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAY.blue, marginBottom: 8 }}>{label}</div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 'clamp(38px, 12vw, 52px)', fontWeight: 800, color: PAY.ink, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{amount}</span>
-        <span style={{ fontSize: 17, fontWeight: 700, color: PAY.muted }}>{currency}</span>
+        <span style={{ fontSize: 'clamp(38px, 12vw, 52px)', fontWeight: 600, color: PAY.ink, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{amount}</span>
+        <span style={{ fontSize: 17, fontWeight: 600, color: PAY.muted }}>{currency}</span>
       </div>
       {sub && <div style={{ marginTop: 8 }}>{sub}</div>}
       {chip && <div style={{ marginTop: 14 }}>{chip}</div>}
@@ -105,7 +105,7 @@ export function PayAmount({ label = 'Amount due', amount, currency, chip, sub }:
 /** A soft blue chip such as "Due Feb 23, 2027". */
 export function PayChip({ children, tone = 'blue' }: { children: ReactNode; tone?: 'blue' | 'amber' | 'green' | 'red' }) {
   const t = { blue: [PAY.tint, PAY.blue], amber: ['rgba(245,158,11,0.12)', '#B45309'], green: ['rgba(16,185,129,0.12)', '#047857'], red: ['rgba(239,68,68,0.10)', '#B91C1C'] }[tone]
-  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, background: t[0], color: t[1], fontSize: 12.5, fontWeight: 700 }}>{children}</span>
+  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, background: t[0], color: t[1], fontSize: 12.5, fontWeight: 600 }}>{children}</span>
 }
 
 /** A dashed tear line with a notch cut into each side, like a ticket. */
@@ -124,7 +124,7 @@ export function TearLine() {
 export function PayFooter() {
   return (
     <div className="pay-noprint" style={{ marginTop: 22, textAlign: 'center', fontFamily: F }}>
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 999, background: 'rgba(16,185,129,0.10)', color: '#047857', fontSize: 11.5, fontWeight: 700 }}>
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 999, background: 'rgba(16,185,129,0.10)', color: '#047857', fontSize: 11.5, fontWeight: 600 }}>
         <Lock size={12} aria-hidden /> Secure payment
       </div>
       <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: PAY.muted, fontSize: 11.5 }}>

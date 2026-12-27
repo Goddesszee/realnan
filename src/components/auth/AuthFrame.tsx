@@ -46,7 +46,7 @@ export const inputStyle: React.CSSProperties = {
 export function AuthHeading({ accent, children, sub }: { accent?: React.ReactNode; children: React.ReactNode; sub?: string }) {
   return (
     <div style={{ marginBottom: 20, textAlign: 'center' }}>
-      <h1 style={{ fontSize: 'clamp(26px,7vw,30px)', fontWeight: 700, lineHeight: 1.12, letterSpacing: '-0.035em', color: TEXT, margin: 0, textWrap: 'balance' }}>
+      <h1 style={{ fontSize: 'clamp(26px,7vw,30px)', fontWeight: 600, lineHeight: 1.12, letterSpacing: '-0.035em', color: TEXT, margin: 0, textWrap: 'balance' }}>
         {children}{accent && <span style={{ color: BLUE }}>{accent}</span>}
       </h1>
       {sub && <p style={{ fontSize: 14.5, color: TEXT2, lineHeight: 1.5, margin: '8px auto 0', maxWidth: 300, textWrap: 'pretty' }}>{sub}</p>}
@@ -87,7 +87,7 @@ function Panel() {
     <aside className="af-panel" aria-hidden="true">
       <div style={{ position: 'relative', maxWidth: 440 }}>
         <div style={{ fontSize: 12.5, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.75, marginBottom: 18 }}>Borderless payment</div>
-        <h2 style={{ fontSize: 'clamp(34px,3.6vw,46px)', fontWeight: 700, lineHeight: 1.06, letterSpacing: '-0.04em', margin: 0, textWrap: 'balance' }}>
+        <h2 style={{ fontSize: 'clamp(34px,3.6vw,46px)', fontWeight: 600, lineHeight: 1.06, letterSpacing: '-0.04em', margin: 0, textWrap: 'balance' }}>
           Move money anywhere, as easily as sending a message.
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 22, marginTop: 44 }}>

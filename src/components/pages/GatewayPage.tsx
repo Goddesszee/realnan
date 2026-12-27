@@ -329,7 +329,7 @@ export function GatewayPage() {
               <ArrowLeft size={18} />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#fff', letterSpacing: '-0.03em' }}>Gateway</h1>
+              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, color: '#fff', letterSpacing: '-0.03em' }}>Gateway</h1>
             </div>
             <button onClick={refetchAll} aria-label="Refresh balance" style={{ width: 40, height: 40, borderRadius: 20, background: glass, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
               <RefreshCw size={16} color="#fff" />
@@ -340,7 +340,7 @@ export function GatewayPage() {
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>Gateway balance</div>
             {!address ? (
               <>
-                <div style={{ marginTop: 4, fontSize: 'clamp(30px, 9vw, 38px)', fontWeight: 700, lineHeight: 1.1 }}>-</div>
+                <div style={{ marginTop: 4, fontSize: 'clamp(30px, 9vw, 38px)', fontWeight: 600, lineHeight: 1.1 }}>-</div>
                 <div style={{ marginTop: 6, fontSize: 13, color: 'rgba(255,255,255,0.8)' }}>Connect your wallet to view your unified balance</div>
               </>
             ) : isLoading ? (
@@ -348,7 +348,7 @@ export function GatewayPage() {
             ) : (
               <>
                 <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                  <span style={{ fontSize: 'clamp(30px, 9vw, 38px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{display}</span>
+                  <span style={{ fontSize: 'clamp(30px, 9vw, 38px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{display}</span>
                   <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>USDC</span>
                 </div>
                 {hasPending ? (
@@ -390,7 +390,7 @@ export function GatewayPage() {
       {tab === 'balance' && address && (
         <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:20, padding:'14px 16px', display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
           <span style={{ fontSize:14.5, fontWeight:500, color:T2 }}>Wallet USDC</span>
-          <span style={{ fontSize:16, fontWeight: 700, letterSpacing:'-0.01em', color:TEXT, fontVariantNumeric:'tabular-nums' }}>
+          <span style={{ fontSize:16, fontWeight: 600, letterSpacing:'-0.01em', color:TEXT, fontVariantNumeric:'tabular-nums' }}>
             {isLoading ? '…' : `${walletBalance ? parseFloat(walletBalance).toFixed(2) : '0.00'} USDC`}
           </span>
         </div>

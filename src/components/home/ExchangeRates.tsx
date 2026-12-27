@@ -52,7 +52,7 @@ export function ExchangeRates({ C, base: shown, onAll }: { C: NanTheme; /** The 
               <ArrowRight size={15} color={C.t3} aria-hidden />
               <Flag code={to} C={C} />
             </span>
-            <span style={{ display: 'block', marginTop: 12, fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', ...NUM }}>
+            <span style={{ display: 'block', marginTop: 12, fontSize: 17, fontWeight: 600, letterSpacing: '-0.02em', ...NUM }}>
               {currencySymbol(base) || `${base} `}1 = {money(v, to)}
             </span>
           </button>

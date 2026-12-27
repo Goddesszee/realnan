@@ -43,7 +43,7 @@ export function BalanceLine({ text = 'Your balance is', value, onMax }: { text?:
     <>
       <span>{text}</span>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-        {onMax && <button onClick={onMax} aria-label="Use the full balance" style={{ background: 'none', border: 'none', padding: 0, color: BLUE, fontFamily: TF_FONT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Max</button>}
+        {onMax && <button onClick={onMax} aria-label="Use the full balance" style={{ background: 'none', border: 'none', padding: 0, color: BLUE, fontFamily: TF_FONT, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Max</button>}
         <span style={{ color: TEXT, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
       </span>
     </>
@@ -56,7 +56,7 @@ export function TradePicker({ icon, label, onClick, ariaLabel, disabled }: { ico
     <button type="button" onClick={onClick} disabled={disabled} aria-label={ariaLabel} aria-haspopup="dialog"
       style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', background: 'none', border: 'none', color: TEXT, fontFamily: TF_FONT, cursor: disabled ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent', textAlign: 'left' }}>
       <span style={{ display: 'inline-flex', flexShrink: 0 }}>{icon}</span>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       <ChevronDown size={18} color={T2} style={{ flexShrink: 0 }} />
     </button>
   )

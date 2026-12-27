@@ -101,7 +101,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
 
   const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   const payHtml = (r.payDetails ?? []).length
-    ? `<div style="margin-top:18px;"><div style="font-size:11px;font-weight:700;letter-spacing:0.18em;color:#1259F5;text-transform:uppercase;margin-bottom:8px;">Other ways to pay</div>${(r.payDetails ?? []).map(a => `<div style="background:rgba(18,89,245,0.06);border-radius:14px;padding:10px 14px;margin-bottom:8px;"><div style="font-size:13px;font-weight:700;color:#1259F5;margin-bottom:4px;">${esc(a.title)} (${esc(a.code)})</div>${a.rows.map(([k, v]) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:12px;"><span style="color:#888;">${esc(k)}</span><span style="font-weight:600;color:#111;text-align:right;word-break:break-all;font-family:Menlo,Courier New,monospace;">${esc(v)}</span></div>`).join('')}</div>`).join('')}</div>`
+    ? `<div style="margin-top:18px;"><div style="font-size:11px;font-weight:600;letter-spacing:0.18em;color:#1259F5;text-transform:uppercase;margin-bottom:8px;">Other ways to pay</div>${(r.payDetails ?? []).map(a => `<div style="background:rgba(18,89,245,0.06);border-radius:14px;padding:10px 14px;margin-bottom:8px;"><div style="font-size:13px;font-weight:600;color:#1259F5;margin-bottom:4px;">${esc(a.title)} (${esc(a.code)})</div>${a.rows.map(([k, v]) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:12px;"><span style="color:#888;">${esc(k)}</span><span style="font-weight:600;color:#111;text-align:right;word-break:break-all;font-family:Menlo,Courier New,monospace;">${esc(v)}</span></div>`).join('')}</div>`).join('')}</div>`
     : ''
 
   return `<!DOCTYPE html>
@@ -128,7 +128,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
     <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;">
       <div>
         ${nanLogoSvg('#1259F5', 44)}
-        <div style="font-size:10px;font-weight:700;letter-spacing:0.22em;color:#1259F5;margin-top:8px;text-transform:uppercase;">${TAGLINE}</div>
+        <div style="font-size:10px;font-weight:600;letter-spacing:0.22em;color:#1259F5;margin-top:8px;text-transform:uppercase;">${TAGLINE}</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         ${/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(r.logoUrl ?? '') ? `<img src="${r.logoUrl}" alt="" style="width:40px;height:40px;object-fit:contain;border-radius:10px;border:1px solid #E6EAF2;background:#fff;"/>` : ''}
@@ -139,7 +139,7 @@ export function buildReceiptHtml(r: ReceiptData): string {
     <!-- ② Receipt label + amount -->
     <div style="margin-bottom:6px;">
       <div style="font-size:13px;color:#888;margin-bottom:8px;">Nαn receipt</div>
-      <div style="font-size:clamp(34px,12vw,52px);font-weight:800;color:#111;letter-spacing:-0.04em;line-height:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;word-break:break-all;">
+      <div style="font-size:clamp(34px,12vw,52px);font-weight:600;color:#111;letter-spacing:-0.04em;line-height:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;word-break:break-all;">
         <span>${r.amount}</span>
         <span style="font-size:22px;font-weight:600;color:#888;">${token}</span>
       </div>

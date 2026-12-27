@@ -107,7 +107,7 @@ export function HomeCalm(p: Props) {
           <section aria-label="Balance" style={{ marginTop: 'clamp(18px, 3dvh, 26px)' }}>
             <div style={{ fontSize: 13, fontWeight: 400, color: 'rgba(255,255,255,0.88)' }}>{p.balanceLabel ?? 'Unified balance'}</div>
             <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ minWidth: 0, fontSize: p.compactHeadline ? 'clamp(18px, 5vw, 20px)' : 'clamp(24px, 6.5vw, 26px)', fontWeight: 700, letterSpacing: p.compactHeadline ? '0.02em' : '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
+              <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ minWidth: 0, fontSize: p.compactHeadline ? 'clamp(18px, 5vw, 20px)' : 'clamp(24px, 6.5vw, 26px)', fontWeight: 600, letterSpacing: p.compactHeadline ? '0.02em' : '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
                 {p.isLoading ? <span style={{ display: 'inline-block', width: 100, height: 28, borderRadius: 8, background: 'rgba(255,255,255,0.2)', verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
               </div>
               {p.currencyChip ? (

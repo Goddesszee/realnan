@@ -41,7 +41,7 @@ export function SplashScreen({ onDone }: Props) {
           <div className="nan-splash-bar" style={{ height: '100%', background: '#fff', borderRadius: 2 }} />
         </div>
         <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.85)', fontVariantNumeric: 'tabular-nums' }}>
-          Opening in <strong style={{ fontWeight: 700, color: '#fff' }}>{left}</strong> {left === 1 ? 'second' : 'seconds'}
+          Opening in <strong style={{ fontWeight: 600, color: '#fff' }}>{left}</strong> {left === 1 ? 'second' : 'seconds'}
         </div>
       </div>
 

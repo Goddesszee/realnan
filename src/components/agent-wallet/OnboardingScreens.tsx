@@ -307,7 +307,7 @@ export function WelcomeScreen({ onStart, C }: { onStart: () => void; C: ReturnTy
         <span style={{ width: 92, height: 92, borderRadius: 30, background: 'linear-gradient(145deg, #3B7BFF 0%, #1259F5 55%, #0B3FC4 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 26px rgba(18,89,245,0.30)' }}>
           <AgentRobot size={72} mood="wave" label="Nαn AI robot waving hello" />
         </span>
-        <h2 style={{ margin: '14px 0 0', fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15, color: C.text }}>Meet your Agent Wallet</h2>
+        <h2 style={{ margin: '14px 0 0', fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.15, color: C.text }}>Meet your Agent Wallet</h2>
         <p style={{ margin: '6px auto 0', maxWidth: 300, fontSize: 14.5, lineHeight: 1.45, color: C.t2 }}>A separate wallet your AI can pay from, up to your limit.</p>
       </section>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0 14px' }}>

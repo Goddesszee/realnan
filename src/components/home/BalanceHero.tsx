@@ -37,7 +37,7 @@ function Figure({ C, text, symbol }: { C: NanTheme; text: string; symbol: string
   const whole = dot === -1 ? text : text.slice(0, dot)
   const cents = dot === -1 ? '' : text.slice(dot)
   return (
-    <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text, overflowWrap: 'anywhere', ...NUM }}>
+    <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text, overflowWrap: 'anywhere', ...NUM }}>
       {symbol && <span style={{ marginRight: 1 }}>{symbol}</span>}
       {whole}
       {cents && <span style={{ fontSize: '0.72em', fontWeight: 600, marginLeft: 1 }}>{cents}</span>}
@@ -98,7 +98,7 @@ export function BalanceHero({
           {isLoading ? (
             <span style={{ display: 'block', width: 170, height: 36, borderRadius: 10, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
           ) : hidden ? (
-            <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 700, letterSpacing: '0.08em', color: C.text, lineHeight: 1.1 }}>••••••</span>
+            <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 600, letterSpacing: '0.08em', color: C.text, lineHeight: 1.1 }}>••••••</span>
           ) : (
             <Figure C={C} text={headline} symbol={symbol} />
           )}

@@ -50,12 +50,12 @@ export function SeasonGreeting() {
       ))}
       <div className="nan-rise" style={{ position: 'relative', maxWidth: 340, animation: 'nan-rise .7s ease both' }}>
         <BrandLockup color="#fff" size={44} />
-        <h1 style={{ margin: '40px 0 0', fontSize: 38, lineHeight: 1.1, fontWeight: 700, letterSpacing: '-0.02em' }}>Merry Christmas{name ? `, ${name}` : ''}</h1>
+        <h1 style={{ margin: '40px 0 0', fontSize: 38, lineHeight: 1.1, fontWeight: 600, letterSpacing: '-0.02em' }}>Merry Christmas{name ? `, ${name}` : ''}</h1>
         <p style={{ margin: '16px 0 0', fontSize: 16, lineHeight: 1.55, opacity: 0.92 }}>
           Thank you for being part of Nαn this year. Wishing you and your family joy, peace and good things in 2027.
         </p>
         <button type="button" onClick={close} autoFocus
-          style={{ marginTop: 36, width: '100%', height: 52, borderRadius: 14, border: 'none', background: '#fff', color: BRAND_BLUE, fontFamily: F, fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>
+          style={{ marginTop: 36, width: '100%', height: 52, borderRadius: 14, border: 'none', background: '#fff', color: BRAND_BLUE, fontFamily: F, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>
           Thank you
         </button>
       </div>

@@ -662,12 +662,12 @@ export function InvoicePage() {
         <div style={{ position: 'relative' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <RoundBack onClick={goBackFromInvoices} bg="rgba(255,255,255,0.18)" border="none" color="#fff" />
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em', color: '#fff' }}>Invoices &amp; Requests</h1>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em', color: '#fff' }}>Invoices &amp; Requests</h1>
           </div>
           <div style={{ marginTop: 18 }}>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>Waiting to be paid</div>
             <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-              <span style={{ fontSize: 'clamp(30px, 9vw, 38px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{fmt0(outstanding)}</span>
+              <span style={{ fontSize: 'clamp(30px, 9vw, 38px)', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{fmt0(outstanding)}</span>
               <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>USDC</span>
             </div>
             {scoped.length > 0 && (

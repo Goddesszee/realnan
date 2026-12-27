@@ -95,7 +95,7 @@ export function warmReceiptFonts(): Promise<void> {
     Promise.all([
       document.fonts?.load(`800 32px ${BRAND_FONT}`, 'Nαn'),
       document.fonts?.load(`600 24px ${SANS}`, 'Aa'),
-      document.fonts?.load(`800 72px ${SANS}`, '0123456789'),
+      document.fonts?.load(`600 72px ${SANS}`, '0123456789'),
     ]).then(() => undefined),
     wait,
   ]).catch(() => undefined) // the system font is used instead
@@ -204,7 +204,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   let y = cardY + 44
   const logoW = drawNanLogo(ctx, left, y, 58, BLUE, true)
   ctx.fillStyle = BLUE
-  ctx.font = `700 17px ${SANS}`
+  ctx.font = `600 17px ${SANS}`
   ctx.textBaseline = 'alphabetic'
   spaced(ctx, TAGLINE.toUpperCase(), left + 2, y + 58 + 36, 3.2)
   void logoW
@@ -237,9 +237,9 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
     spaced(ctx, 'PAYMENT RECEIPT', left, y + 36, 3.2)
     const amountText = `${f.sign}${f.amount}`
     let size = 84
-    ctx.font = `800 ${size}px ${SANS}`
+    ctx.font = `600 ${size}px ${SANS}`
     const maxW = right - left - 150
-    while (ctx.measureText(amountText).width > maxW && size > 38) { size -= 4; ctx.font = `800 ${size}px ${SANS}` }
+    while (ctx.measureText(amountText).width > maxW && size > 38) { size -= 4; ctx.font = `600 ${size}px ${SANS}` }
     ctx.textAlign = 'left'; ctx.fillStyle = INK
     ctx.fillText(amountText, left, y + 126)
     const aw = ctx.measureText(amountText).width
@@ -260,17 +260,17 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
     else { ctx.moveTo(mid - 12, y + 46); ctx.lineTo(mid - 3, y + 55); ctx.lineTo(mid + 14, y + 37) }
     ctx.stroke()
     ctx.textAlign = 'center'; ctx.fillStyle = INK
-    ctx.font = `700 26px ${SANS}`
+    ctx.font = `600 26px ${SANS}`
     ctx.fillText(t.title, mid, y + 118)
     let size = 62
-    ctx.font = `800 ${size}px ${SANS}`
-    while (ctx.measureText(String(data.amount)).width > right - left && size > 38) { size -= 4; ctx.font = `800 ${size}px ${SANS}` }
+    ctx.font = `600 ${size}px ${SANS}`
+    while (ctx.measureText(String(data.amount)).width > right - left && size > 38) { size -= 4; ctx.font = `600 ${size}px ${SANS}` }
     ctx.fillText(String(data.amount), mid, y + 118 + 12 + size * 0.86)
     ctx.fillStyle = MUTED; ctx.font = `500 24px ${SANS}`
     ctx.fillText(`${bad ? 'To' : 'Sent to'} ${t.recipient}`.slice(0, 46), mid, y + 118 + 12 + size + 26)
     // live status pill
     const pillY = y + 118 + 12 + size + 26 + 16
-    ctx.font = `700 18px ${MONO}`
+    ctx.font = `600 18px ${MONO}`
     const text = t.pill.toUpperCase()
     const pw = ctx.measureText(text).width + 52
     ctx.fillStyle = soft; roundRect(ctx, mid - pw / 2, pillY, pw, 36, 18); ctx.fill()
@@ -319,7 +319,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
 
   // other ways to pay: the naira account and the international accounts
   if (pd.length) {
-    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = BLUE; ctx.font = `700 18px ${SANS}`
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = BLUE; ctx.font = `600 18px ${SANS}`
     spaced(ctx, 'OTHER WAYS TO PAY', left, y + 40, 3.2)
     ctx.fillStyle = MUTED; ctx.font = `500 21px ${SANS}`
     ctx.fillText('Pay by bank transfer to any of these accounts', left, y + 72)
@@ -327,7 +327,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
     for (const a of pd) {
       const h = 62 + a.rows.length * 42 + 8
       ctx.fillStyle = 'rgba(18,89,245,0.06)'; roundRect(ctx, left - 14, y, right - left + 28, h, 22); ctx.fill()
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = BLUE; ctx.font = `700 23px ${SANS}`
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = BLUE; ctx.font = `600 23px ${SANS}`
       ctx.fillText(`${a.title} (${a.code})`, left + 4, y + 32)
       a.rows.forEach(([k, v], i) => {
         const cy = y + 62 + i * 42 + 16

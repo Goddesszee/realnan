@@ -44,7 +44,7 @@ export function RatesPage() {
           <button onClick={() => rates && openCurrencyPicker(list, base, setPicked, 'Compare from')} aria-label="Choose the currency to compare from"
             style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 12px', borderRadius: 22, border: 'none', background: tile, color: C.text, cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
             <span aria-hidden style={{ fontSize: 20, lineHeight: 1 }}>{currencyFlag(base)}</span>
-            <span style={{ fontSize: 16, fontWeight: 700 }}>{base}</span>
+            <span style={{ fontSize: 16, fontWeight: 600 }}>{base}</span>
             <ChevronDown size={15} color={C.t3} />
           </button>
           <span style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 13, color: C.t3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(base)}</span>
@@ -72,7 +72,7 @@ export function RatesPage() {
                 <span style={{ display: 'block', fontSize: 12.5, color: C.t3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
               </span>
               <span style={{ textAlign: 'right', flexShrink: 0 }}>
-                <span style={{ display: 'block', fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>{rateText(r.v)}</span>
+                <span style={{ display: 'block', fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>{rateText(r.v)}</span>
                 <span style={{ display: 'block', fontSize: 12, color: C.t3 }}>per 1 {base}</span>
               </span>
             </div>

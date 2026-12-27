@@ -57,7 +57,7 @@ export function buildInvoiceHtml(invoice: Invoice): string {
         <td style="padding:10px 16px;font-size:13px;color:#374151;text-align:right;white-space:nowrap;">${fmt(item.unitPrice, inv.currency)}</td>
         ${item.discount ? `<td style="padding:10px 16px;font-size:13px;color:#B45309;text-align:right;white-space:nowrap;">−${item.discount}%</td>` : `<td style="padding:10px 16px;font-size:13px;color:#9CA3AF;text-align:right;">-</td>`}
         ${item.tax ? `<td style="padding:10px 16px;font-size:13px;color:#374151;text-align:right;white-space:nowrap;">${item.tax}%</td>` : `<td style="padding:10px 16px;font-size:13px;color:#9CA3AF;text-align:right;">-</td>`}
-        <td style="padding:10px 16px;font-size:13px;font-weight:700;color:#111827;text-align:right;white-space:nowrap;">${fmt(lineTotal, inv.currency)}</td>
+        <td style="padding:10px 16px;font-size:13px;font-weight:600;color:#111827;text-align:right;white-space:nowrap;">${fmt(lineTotal, inv.currency)}</td>
       </tr>`
   }).join('')
 
@@ -65,7 +65,7 @@ export function buildInvoiceHtml(invoice: Invoice): string {
     <tr>
       <td style="padding:8px 16px;font-size:12px;color:#374151;">${fmtDate(p.date)}</td>
       <td style="padding:8px 16px;font-size:12px;color:#374151;">${p.note ?? 'Payment received'}</td>
-      <td style="padding:8px 16px;font-size:12px;font-weight:700;color:#15803D;text-align:right;">${fmt(p.amount, inv.currency)}</td>
+      <td style="padding:8px 16px;font-size:12px;font-weight:600;color:#15803D;text-align:right;">${fmt(p.amount, inv.currency)}</td>
       <td style="padding:8px 16px;font-size:11px;color:#9CA3AF;font-family:monospace;">${p.txHash ? `${p.txHash.slice(0,10)}…${p.txHash.slice(-4)}` : '-'}</td>
     </tr>`).join('') : ''
 
@@ -82,7 +82,7 @@ export function buildInvoiceHtml(invoice: Invoice): string {
     body{background:#F3F5F9;font-family:'DM Sans',-apple-system,sans-serif;padding:32px 16px;color:#111827;}
     .page{background:#fff;border-radius:12px;box-shadow:0 1px 12px rgba(0,0,0,0.08);max-width:860px;margin:0 auto;overflow:hidden;}
     table{border-collapse:collapse;width:100%;}
-    th{background:#F9FAFB;padding:10px 16px;font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:0.06em;text-align:left;border-bottom:1px solid #E5E7EB;}
+    th{background:#F9FAFB;padding:10px 16px;font-size:11px;font-weight:600;color:#6B7280;text-transform:uppercase;letter-spacing:0.06em;text-align:left;border-bottom:1px solid #E5E7EB;}
     th.right{text-align:right;}
     td{border-bottom:1px solid #F3F4F6;}
     @media(max-width:600px){
@@ -113,18 +113,18 @@ export function buildInvoiceHtml(invoice: Invoice): string {
               <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
             </svg>
           </div>
-          <span style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.01em;">Nαn</span>
+          <span style="font-size:18px;font-weight:600;color:#fff;letter-spacing:-0.01em;">Nαn</span>
         </div>
-        <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;">${inv.businessName}</div>
+        <div style="font-size:18px;font-weight:600;color:#fff;margin-bottom:4px;">${inv.businessName}</div>
         ${inv.businessAddress ? `<div style="font-size:12px;color:rgba(255,255,255,0.7);line-height:1.5;">${inv.businessAddress.replace(/\n/g,'<br>')}</div>` : ''}
         ${inv.businessEmail ? `<div style="font-size:12px;color:rgba(255,255,255,0.65);margin-top:2px;">${inv.businessEmail}</div>` : ''}
         ${inv.businessPhone ? `<div style="font-size:12px;color:rgba(255,255,255,0.65);">${inv.businessPhone}</div>` : ''}
       </div>
       <!-- Invoice title + status -->
       <div style="text-align:right;">
-        <div style="font-size:28px;font-weight:800;color:#fff;letter-spacing:-0.03em;margin-bottom:6px;">${docTitle}</div>
+        <div style="font-size:28px;font-weight:600;color:#fff;letter-spacing:-0.03em;margin-bottom:6px;">${docTitle}</div>
         <div style="font-size:14px;font-weight:600;color:rgba(255,255,255,0.7);margin-bottom:10px;">${inv.number}</div>
-        <span style="display:inline-block;background:${ss.bg};color:${ss.color};border-radius:20px;padding:4px 14px;font-size:12px;font-weight:700;">${statusLabel}</span>
+        <span style="display:inline-block;background:${ss.bg};color:${ss.color};border-radius:20px;padding:4px 14px;font-size:12px;font-weight:600;">${statusLabel}</span>
       </div>
     </div>
   </div>
@@ -132,23 +132,23 @@ export function buildInvoiceHtml(invoice: Invoice): string {
   <!-- ② Bill-to + dates -->
   <div style="display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid #E5E7EB;">
     <div style="flex:1;min-width:180px;padding:20px 32px;border-right:1px solid #E5E7EB;">
-      <div style="font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">${isQuick ? 'Request To' : 'Bill To'}</div>
-      <div style="font-size:15px;font-weight:700;color:#111827;margin-bottom:3px;">${inv.customerName}</div>
+      <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">${isQuick ? 'Request To' : 'Bill To'}</div>
+      <div style="font-size:15px;font-weight:600;color:#111827;margin-bottom:3px;">${inv.customerName}</div>
       ${inv.customerEmail ? `<div style="font-size:12px;color:#6B7280;">${inv.customerEmail}</div>` : ''}
       ${inv.customerPhone ? `<div style="font-size:12px;color:#6B7280;">${inv.customerPhone}</div>` : ''}
       ${inv.customerAddress ? `<div style="font-size:12px;color:#6B7280;margin-top:2px;line-height:1.5;">${inv.customerAddress.replace(/\n/g,'<br>')}</div>` : ''}
     </div>
     <div style="flex:1;min-width:140px;padding:20px 24px;border-right:1px solid #E5E7EB;">
-      <div style="font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Issue Date</div>
+      <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Issue Date</div>
       <div style="font-size:14px;font-weight:600;color:#111827;">${fmtDate(inv.issueDate)}</div>
     </div>
     <div style="flex:1;min-width:140px;padding:20px 24px;border-right:1px solid #E5E7EB;">
-      <div style="font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Due Date</div>
+      <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Due Date</div>
       <div style="font-size:14px;font-weight:600;color:${inv.status === 'overdue' ? '#EF4444' : '#111827'};">${fmtDate(inv.dueDate)}</div>
     </div>
     <div style="flex:1;min-width:140px;padding:20px 24px;">
-      <div style="font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Amount Due</div>
-      <div style="font-size:20px;font-weight:800;color:${inv.amountDue > 0 ? 'var(--nan-blue)' : '#15803D'};letter-spacing:-0.03em;">${fmt(inv.amountDue, inv.currency)}</div>
+      <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Amount Due</div>
+      <div style="font-size:20px;font-weight:600;color:${inv.amountDue > 0 ? 'var(--nan-blue)' : '#15803D'};letter-spacing:-0.03em;">${fmt(inv.amountDue, inv.currency)}</div>
     </div>
   </div>
 
@@ -190,8 +190,8 @@ export function buildInvoiceHtml(invoice: Invoice): string {
         <span style="font-size:13px;font-weight:600;color:#374151;">${fmt(inv.taxTotal, inv.currency)}</span>
       </div>` : ''}
       <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:2px solid #111827;">
-        <span style="font-size:15px;font-weight:700;color:#111827;">Total</span>
-        <span style="font-size:15px;font-weight:800;color:#111827;">${fmt(inv.total, inv.currency)}</span>
+        <span style="font-size:15px;font-weight:600;color:#111827;">Total</span>
+        <span style="font-size:15px;font-weight:600;color:#111827;">${fmt(inv.total, inv.currency)}</span>
       </div>
       ${inv.amountPaid > 0 ? `
       <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F3F4F6;">
@@ -199,8 +199,8 @@ export function buildInvoiceHtml(invoice: Invoice): string {
         <span style="font-size:13px;font-weight:600;color:#15803D;">−${fmt(inv.amountPaid, inv.currency)}</span>
       </div>
       <div style="display:flex;justify-content:space-between;padding:10px 0;background:#EFF6FF;margin-top:2px;border-radius:6px;padding:10px 12px;">
-        <span style="font-size:14px;font-weight:700;color:#1259F5;">Balance Due</span>
-        <span style="font-size:14px;font-weight:800;color:#1259F5;">${fmt(inv.amountDue, inv.currency)}</span>
+        <span style="font-size:14px;font-weight:600;color:#1259F5;">Balance Due</span>
+        <span style="font-size:14px;font-weight:600;color:#1259F5;">${fmt(inv.amountDue, inv.currency)}</span>
       </div>` : ''}
     </div>
   </div>
@@ -208,7 +208,7 @@ export function buildInvoiceHtml(invoice: Invoice): string {
   <!-- ⑤ Payment history -->
   ${inv.payments.length > 0 ? `
   <div style="padding:20px 32px;border-bottom:1px solid #E5E7EB;">
-    <div style="font-size:11px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Payment History</div>
+    <div style="font-size:11px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Payment History</div>
     <table>
       <thead>
         <tr>
@@ -224,19 +224,19 @@ export function buildInvoiceHtml(invoice: Invoice): string {
   <div style="display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid #E5E7EB;">
     ${inv.notes ? `
     <div style="flex:1;min-width:200px;padding:20px 32px;border-right:1px solid #E5E7EB;">
-      <div style="font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Notes</div>
+      <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Notes</div>
       <div style="font-size:13px;color:#374151;line-height:1.6;white-space:pre-wrap;">${inv.notes}</div>
     </div>` : ''}
     ${(inv.paymentInstructions || inv.payToAddress) ? `
     <div style="flex:1;min-width:200px;padding:20px 32px;">
-      <div style="font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Payment Instructions</div>
+      <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Payment Instructions</div>
       ${inv.paymentInstructions ? `<div style="font-size:13px;color:#374151;line-height:1.6;white-space:pre-wrap;margin-bottom:8px;">${inv.paymentInstructions}</div>` : ''}
       ${inv.payToAddress ? `
       <div style="font-size:11px;color:#6B7280;margin-bottom:4px;">Pay to (USDC · Arc):</div>
       <div style="font-size:11px;font-family:monospace;color:#1259F5;word-break:break-all;">${inv.payToAddress}</div>` : ''}
       ${inv.amountDue > 0 ? `
       <div class="no-print" style="margin-top:12px;">
-        <a href="${payLink}" style="display:inline-block;background:#1259F5;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;">Pay ${fmt(inv.amountDue, inv.currency)} →</a>
+        <a href="${payLink}" style="display:inline-block;background:#1259F5;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;">Pay ${fmt(inv.amountDue, inv.currency)} →</a>
       </div>` : ''}
     </div>` : ''}
   </div>` : ''}

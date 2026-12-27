@@ -150,7 +150,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
     <div style={{ fontFamily: F }}>
       {/* Header: the page title on the left, a round plus to add a card on the right */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '0 2px 8px' }}>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, color: TEXT }}>{business ? 'Business cards' : 'Cards'}</h1>
+        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.15, color: TEXT }}>{business ? 'Business cards' : 'Cards'}</h1>
         <button onClick={newCard} disabled={loading} aria-label="Add card" className="nan-home-hit"
           style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 38, height: 38, minHeight: 38, minWidth: 38, padding: 0, borderRadius: 19, border: 'none', background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, WebkitTapHighlightColor: 'transparent' }}>
           <Plus size={19} strokeWidth={2.2} />
@@ -160,7 +160,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       {/* What you can spend, centred above the card */}
       {card && (
         <div style={{ textAlign: 'center', margin: '0 0 10px' }}>
-          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', color: TEXT, fontVariantNumeric: 'tabular-nums', lineHeight: 1.15 }}>{card.availableUsd !== undefined ? money(card.availableUsd) : 'Not available'}</div>
+          <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.025em', color: TEXT, fontVariantNumeric: 'tabular-nums', lineHeight: 1.15 }}>{card.availableUsd !== undefined ? money(card.availableUsd) : 'Not available'}</div>
           <div style={{ fontSize: 12.5, color: T2, marginTop: 2 }}>Available to spend</div>
         </div>
       )}

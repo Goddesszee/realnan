@@ -74,7 +74,7 @@ export function WelcomeBalloon() {
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: BRAND_BLUE, fontVariantNumeric: 'tabular-nums' }}>
           <span aria-hidden className="nan-wl-dot" style={{ width: 8, height: 8, borderRadius: 4, background: BRAND_BLUE }} />
-          <span className="nan-wl-blink">Opening in <strong style={{ fontWeight: 700 }}>{left}</strong> {left === 1 ? 'second' : 'seconds'}</span>
+          <span className="nan-wl-blink">Opening in <strong style={{ fontWeight: 600 }}>{left}</strong> {left === 1 ? 'second' : 'seconds'}</span>
         </div>
         <div style={{ fontSize: 12, color: 'rgba(18,89,245,0.6)' }}>Tap anywhere to continue</div>
       </div>

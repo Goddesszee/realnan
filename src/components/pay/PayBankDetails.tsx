@@ -26,7 +26,7 @@ function CopyValue({ value }: { value: string }) {
 export function AccountCard({ a }: { a: PayAccount }) {
   return (
     <div style={{ background: 'rgba(18,89,245,0.05)', border: `1px solid ${PAY.tintStrong}`, borderRadius: 14, padding: '12px 14px', marginBottom: 10, breakInside: 'avoid' }}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: PAY.blue, marginBottom: 6 }}>{a.title} ({a.code})</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: PAY.blue, marginBottom: 6 }}>{a.title} ({a.code})</div>
       {a.rows.map(([k, v]) => (
         <div key={k} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '5px 0' }}>
           <span style={{ fontSize: 12, color: PAY.muted, flexShrink: 0 }}>{k}</span>
@@ -47,13 +47,13 @@ export function PayBankDetails({ address }: { address?: string | null }) {
   const world = list.filter(a => !isNaira(a))
   const group = (label: string, items: PayAccount[]) => items.length > 0 && (
     <div style={{ marginTop: 10 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: PAY.muted, marginBottom: 8 }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: PAY.muted, marginBottom: 8 }}>{label}</div>
       {items.map(a => <AccountCard key={a.code} a={a} />)}
     </div>
   )
   return (
     <div style={{ padding: '4px 24px 22px', fontFamily: F }}>
-      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAY.blue }}>Other ways to pay: bank transfer</div>
+      <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAY.blue }}>Other ways to pay: bank transfer</div>
       <div style={{ fontSize: 12.5, color: PAY.muted, lineHeight: 1.5, marginTop: 4 }}>
         Pay by bank transfer to any account below. The money arrives in their Nαn account.
       </div>

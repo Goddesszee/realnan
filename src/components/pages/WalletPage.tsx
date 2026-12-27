@@ -370,7 +370,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
             <button onClick={goBackPage} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, background: glass, border: 'none', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}>
               <ArrowLeft size={18} />
             </button>
-            <h1 style={{ flex: 1, margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.03em' }}>Wallet</h1>
+            <h1 style={{ flex: 1, margin: 0, fontSize: 22, fontWeight: 600, letterSpacing: '-0.03em' }}>Wallet</h1>
             <span style={{ fontSize: 12.5, fontWeight: 600, padding: '5px 12px', borderRadius: 14, background: glass }}>{chain.name}</span>
           </div>
 
@@ -380,7 +380,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
               <div style={{ height: 44, width: 170, margin: '8px auto 0', background: 'rgba(255,255,255,0.2)', borderRadius: 12 }} />
             ) : (
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
-                <span style={{ fontSize: 'clamp(36px, 11vw, 44px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1 }}><AnimatedNumber value={parseFloat(balance ?? '0')} decimals={2} duration={800} /></span>
+                <span style={{ fontSize: 'clamp(36px, 11vw, 44px)', fontWeight: 600, letterSpacing: '-0.035em', lineHeight: 1.1 }}><AnimatedNumber value={parseFloat(balance ?? '0')} decimals={2} duration={800} /></span>
                 <span style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.85)' }}>USDC</span>
               </div>
             )}
@@ -447,7 +447,7 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
                       <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--nan-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description}</div>
                       <div style={{ fontSize: 12.5, color: 'var(--nan-text3)', marginTop: 1 }}>{item.counterparty || new Date(item.timestamp).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</div>
                     </div>
-                    <span style={{ fontSize: 15, fontWeight: 700, color: isIn ? '#10B981' : 'var(--nan-text)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: isIn ? '#10B981' : 'var(--nan-text)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
                       {item.sign}{item.amount}
                     </span>
                   </div>

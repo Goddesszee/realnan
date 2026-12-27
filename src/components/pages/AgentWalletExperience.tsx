@@ -337,7 +337,7 @@ function AgentSettingsPage({ C, onClose, onLimits, onCapabilities, onDisconnect,
       style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(4,10,40,0.5)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px 18px', fontFamily: F }}>
       <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 400, maxHeight: '86dvh', overflowY: 'auto', boxSizing: 'border-box', padding: '16px 16px 14px', background: C.bg, color: C.text, borderRadius: 28, boxShadow: '0 24px 60px rgba(3,10,48,0.4)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text, letterSpacing: '-0.025em' }}>Your agent</h1>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: C.text, letterSpacing: '-0.025em' }}>Your agent</h1>
           <button onClick={onClose} aria-label="Close" style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: C.surf2, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
             <X size={17} color={C.text} />
           </button>
@@ -727,8 +727,8 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
                 <div style={{ height: 40, width: 150, margin: '4px auto 0', borderRadius: 14, background: glass, animation: 'nan-shimmer 1.4s ease infinite' }} />
               ) : (
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', margin: '2px 0 0', fontVariantNumeric: 'tabular-nums' }}>
-                  <span style={{ fontSize: 'clamp(34px, 10vw, 40px)', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.1 }}>${Number(whole).toLocaleString('en')}</span>
-                  <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', opacity: 0.85 }}>.{cents}</span>
+                  <span style={{ fontSize: 'clamp(34px, 10vw, 40px)', fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1.1 }}>${Number(whole).toLocaleString('en')}</span>
+                  <span style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', opacity: 0.85 }}>.{cents}</span>
                 </div>
               )}
               <div style={{ minHeight: 16, marginTop: 0 }}><LocalWorth amount={balance} style={{ color: soft }} /></div>

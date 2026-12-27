@@ -30,7 +30,7 @@ export function HistoryPage({ orders, onOpen }: { orders: RampOrder[]; onOpen: (
                 <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.bankName || 'Bank'} ••{o.accountLast4} · {new Date(o.createdAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}</span>
               </span>
               <span style={{ textAlign: 'right', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5 }}>
-                <span style={{ fontSize: 15, fontWeight: 700, color: o.phase === 'paid' ? tone('paid') : o.phase === 'failed' ? tone('failed') : TEXT, fontVariantNumeric: 'tabular-nums' }}>-₦{fmt0(parseFloat(o.naira))}</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: o.phase === 'paid' ? tone('paid') : o.phase === 'failed' ? tone('failed') : TEXT, fontVariantNumeric: 'tabular-nums' }}>-₦{fmt0(parseFloat(o.naira))}</span>
                 <span style={{ fontSize: 11.5, fontWeight: 600, padding: '2px 9px', borderRadius: 999, color: tone(o.phase), background: `color-mix(in srgb, ${tone(o.phase)} 14%, transparent)` }}>{BADGE[o.phase]}</span>
               </span>
             </button>

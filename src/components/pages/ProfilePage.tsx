@@ -207,7 +207,7 @@ export function ProfilePage() {
           style={{ position: 'absolute', top: 8, right: 10, width: 36, height: 36, minHeight: 0, minWidth: 0, borderRadius: 12, padding: 0, background: C.isDark ? C.surf2 : '#F1F5FD', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
           <Settings size={18} color={C.blue} />
         </button>
-        <div style={{ fontSize: 17, fontWeight: 700, color: C.text, letterSpacing: '-0.01em', lineHeight: '36px', marginBottom: 6 }}>Profile</div>
+        <div style={{ fontSize: 17, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', lineHeight: '36px', marginBottom: 6 }}>Profile</div>
 
         <div style={{ position: 'relative', width: 84, margin: '0 auto' }}>
           {biz ? (
@@ -216,7 +216,7 @@ export function ProfilePage() {
             <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
               style={{ ...avatarBox, objectFit: 'cover', display: 'block' }} />
           ) : (
-            <div style={{ ...avatarBox, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, fontWeight: 700, color: C.blue }}>
+            <div style={{ ...avatarBox, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, fontWeight: 600, color: C.blue }}>
               {avatarLetter}
             </div>
           )}
@@ -251,12 +251,12 @@ export function ProfilePage() {
         <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 0 }}>
           {biz ? (
             <button onClick={() => setActiveView('business-account')} aria-label="Open business account"
-              style={{ maxWidth: '100%', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: F, fontSize: 21, fontWeight: 700, letterSpacing: '-0.025em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>
+              style={{ maxWidth: '100%', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: F, fontSize: 21, fontWeight: 600, letterSpacing: '-0.025em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>
               {ws.info.businessName || 'Add your company name'}
             </button>
           ) : (
             <>
-              <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{shownName || 'Your name'}</div>
+              <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{shownName || 'Your name'}</div>
               {identity === 'verified' && <BadgeCheck size={20} color={C.blue} aria-label="Verified" style={{ flexShrink: 0 }} />}
             </>
           )}

@@ -29,7 +29,7 @@ export function PayNairaPanel({ address, amount, currency = 'USDC' }: { address?
       {naira !== null && (
         <div style={{ background: 'rgba(18,89,245,0.08)', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }}>
           <div style={{ fontSize: 12, color: MUTED }}>{amount.toLocaleString('en', { maximumFractionDigits: 2 })} {currency} is about</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#1259F5', letterSpacing: '-0.02em' }}>₦{naira.toLocaleString('en')}</div>
+          <div style={{ fontSize: 24, fontWeight: 600, color: '#1259F5', letterSpacing: '-0.02em' }}>₦{naira.toLocaleString('en')}</div>
           <div style={{ fontSize: 11.5, color: MUTED, marginTop: 2 }}>The exact naira amount follows the rate when your transfer arrives.</div>
         </div>
       )}

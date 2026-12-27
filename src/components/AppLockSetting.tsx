@@ -70,7 +70,7 @@ export function AppLockSetting() {
   return (
     <div style={{ background: 'var(--nan-surface)', border: `1px solid ${BDR}`, borderRadius: 20, padding: '12px 16px 14px', fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.02em', color: TEXT }}>Security lock</div>
+        <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.02em', color: TEXT }}>Security lock</div>
         <span aria-label={lockOn ? 'Security lock is on' : 'Security lock is off'}
           style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 50, height: 28, padding: '0 12px', borderRadius: 15, boxSizing: 'border-box', fontSize: 13.5, fontWeight: 600, color: lockOn ? BLUE : T3, border: `1.5px solid ${lockOn ? BLUE : 'var(--nan-bdr2, #C9D1E0)'}` }}>
           {lockOn ? 'On' : 'Off'}

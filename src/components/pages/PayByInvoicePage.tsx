@@ -322,7 +322,7 @@ export function PayByInvoicePage({ invoiceId, isRequest = false }: Props) {
                 ['card',      <CreditCard key="c" size={14} />, 'Card'],
                 ['address',   <QrCode     key="q" size={14} />, 'Crypto'],
                 ['universal', <Globe      key="u" size={14} />, 'Any chain'],
-                ['naira',     <span key="ng" style={{ fontSize: 15, fontWeight: 700, lineHeight: '14px' }}>₦</span>, 'Naira'],
+                ['naira',     <span key="ng" style={{ fontSize: 15, fontWeight: 600, lineHeight: '14px' }}>₦</span>, 'Naira'],
                 ['nan',       <Wallet     key="n" size={14} />, 'Nαn'],
               ] as const).map(([id, icon, label]) => (
                 <button key={id} onClick={() => setTab(id)} style={{
