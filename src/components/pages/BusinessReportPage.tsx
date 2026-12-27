@@ -3,7 +3,7 @@
  * invoices, who paid the most and who was paid the most. Every figure comes from the business account's own records.
  */
 import { useMemo, useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, Download, FileDown } from 'lucide-react'
+import { ArrowUpRight, Download, FileDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageShell, cardStyle } from '../ui/PageShell'
 import { useNanTheme, type NanTheme } from '../../hooks/useNanTheme'
@@ -21,6 +21,8 @@ import { saveFile } from '../../lib/files'
 import { activityToken } from '../../lib/activity-token'
 import { collectPayments } from '../../lib/income-statement'
 import { F, NUM, ellipsis, shortName } from '../home/shared'
+import { CashflowChart } from '../report/CashflowChart'
+import { Breakdown } from '../report/Breakdown'
 
 type P = 'week' | 'month' | 'last' | 'year'
 const TABS: { key: P; label: string }[] = [
@@ -29,7 +31,6 @@ const TABS: { key: P; label: string }[] = [
 const DAY = 86_400_000
 const UNPAID = new Set(['sent', 'viewed', 'partially_paid', 'overdue'])
 const GOOD = (dark: boolean) => (dark ? '#3DD68C' : '#159B59')
-const BAD = (dark: boolean) => (dark ? '#FF7A85' : '#EF4444')
 
 interface Bucket { label: string; from: number; to: number }
 interface Range { from: number; to: number; label: string; buckets: Bucket[] }
@@ -51,17 +52,13 @@ function rangeFor(p: P, now = new Date()): Range {
   return { from: base.getTime(), to: end, label: base.toLocaleDateString('en', { month: 'long', year: 'numeric' }), buckets }
 }
 
-function Figure({ C, label, value, tone, Icon }: { C: NanTheme; label: string; value: string; tone: 'in' | 'out'; Icon: typeof ArrowDownLeft }) {
-  const color = tone === 'in' ? GOOD(C.isDark) : BAD(C.isDark)
-  return (
-    <div style={{ ...cardStyle(C), padding: '12px 14px', minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: C.t2 }}>
-        <span aria-hidden style={{ width: 24, height: 24, borderRadius: 12, background: tone === 'in' ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)', color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={14} strokeWidth={2.2} /></span>
-        {label}
-      </div>
-      <div style={{ marginTop: 8, fontSize: 'clamp(18px, 5vw, 22px)', fontWeight: 600, letterSpacing: '-0.02em', color: C.text, overflowWrap: 'anywhere', ...NUM }}>{value}</div>
-    </div>
-  )
+/** The period just before this one, to say how things changed. */
+function prevRange(p: P, r: Range): { from: number; to: number; label: string } {
+  if (p === 'week') return { from: r.from - 7 * DAY, to: r.from, label: 'the 7 days before' }
+  const d = new Date(r.from)
+  if (p === 'year') { const y = d.getFullYear() - 1; return { from: new Date(y, 0, 1).getTime(), to: r.from, label: String(y) } }
+  const f = new Date(d.getFullYear(), d.getMonth() - 1, 1)
+  return { from: f.getTime(), to: r.from, label: p === 'month' ? 'last month' : f.toLocaleDateString('en', { month: 'long' }) }
 }
 
 function Row({ C, label, value, last }: { C: NanTheme; label: string; value: string; last?: boolean }) {
@@ -104,8 +101,10 @@ export function BusinessReportPage() {
   const report = useMemo(() => {
     const valueOf = (i: ActivityItem) => { const raw = Math.abs(Number(i.amount)) || 0; return activityToken(i) === 'EURC' ? eurToUsd(raw) : raw }
     let inn = 0, out = 0, count = 0
+    let biggest: { v: number; who: string; at: number } | null = null
     const bars = r.buckets.map(b => ({ label: b.label, in: 0, out: 0 }))
-    const from = new Map<string, number>(), to = new Map<string, number>(), cats = new Map<string, number>()
+    const from = new Map<string, number>(), to = new Map<string, number>(), cats = new Map<string, number>(), inCats = new Map<string, number>()
+    const bump = (m: Map<string, number>, key: string, v: number) => m.set(key, (m.get(key) ?? 0) + v)
     for (const i of items ?? []) {
       const t = new Date(i.timestamp).getTime()
       if (t < r.from || t >= r.to || i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge') continue
@@ -115,11 +114,11 @@ export function BusinessReportPage() {
       count += 1
       const k = r.buckets.findIndex(b => t >= b.from && t < b.to)
       const who = typeof i.counterparty === 'string' ? i.counterparty.trim() : ''
-      if (i.sign === '+') { inn += v; if (k >= 0) bars[k].in += v; if (who) from.set(who, (from.get(who) ?? 0) + v) }
-      else { out += v; if (k >= 0) bars[k].out += v; if (who) to.set(who, (to.get(who) ?? 0) + v); const cat = books.meta[i.id]?.category ?? 'Uncategorised'; cats.set(cat, (cats.get(cat) ?? 0) + v) }
+      if (i.sign === '+') { inn += v; if (k >= 0) bars[k].in += v; bump(from, who ? shortName(who) : 'Unknown', v); bump(inCats, books.meta[i.id]?.category ?? 'Uncategorised', v) }
+      else { out += v; if (k >= 0) bars[k].out += v; bump(to, who ? shortName(who) : 'Unknown', v); bump(cats, books.meta[i.id]?.category ?? 'Uncategorised', v); if (!biggest || v > biggest.v) biggest = { v, who: who ? shortName(who) : 'an unknown recipient', at: t } }
     }
     const top = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
-    return { inn, out, count, bars, topFrom: top(from), topTo: top(to), cats: [...cats.entries()].sort((a, b) => b[1] - a[1]) }
+    return { inn, out, count, bars, topFrom: top(from), topTo: top(to), cats: [...cats.entries()].sort((a, b) => b[1] - a[1]), fromAll: [...from.entries()], toAll: [...to.entries()], inCats: [...inCats.entries()], biggest }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, r, eurPerUsd, books.meta])
 
@@ -165,8 +164,35 @@ export function BusinessReportPage() {
   const reserve = Math.max(0, report.inn) * taxPct / 100
 
   const net = report.inn - report.out
-  const max = Math.max(...report.bars.flatMap(b => [b.in, b.out]), 0)
-  const MAXH = 90
+
+  // The period before this one, so the page can say what changed.
+  const prev = useMemo(() => {
+    const pr = prevRange(period, r)
+    let inn = 0, out = 0
+    for (const i of items ?? []) {
+      const t = new Date(i.timestamp).getTime()
+      if (t < pr.from || t >= pr.to || i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge' || i.type === 'request') continue
+      const raw = Math.abs(Number(i.amount)) || 0
+      const v = activityToken(i) === 'EURC' && eurPerUsd ? raw / eurPerUsd : raw
+      if (i.sign === '+') inn += v; else out += v
+    }
+    return { inn, out, label: pr.label }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, period, r, eurPerUsd])
+
+  // A few plain sentences about what stands out.
+  const insights = useMemo(() => {
+    const list: { key: string; text: string }[] = []
+    const change = (cur: number, before: number) => (before > 0 ? Math.round(((cur - before) / before) * 100) : null)
+    const inChg = change(report.inn, prev.inn), outChg = change(report.out, prev.out)
+    if (inChg !== null && inChg !== 0) list.push({ key: 'in', text: `Money in is ${inChg > 0 ? 'up' : 'down'} ${Math.abs(inChg)}% compared with ${prev.label}.` })
+    else if (report.inn > 0 && prev.inn === 0) list.push({ key: 'in', text: `Money in this period is ${fmt(report.inn)}, with nothing in ${prev.label}.` })
+    if (outChg !== null && Math.abs(outChg) >= 10) list.push({ key: 'out', text: `Spending is ${outChg > 0 ? 'up' : 'down'} ${Math.abs(outChg)}% compared with ${prev.label}.` })
+    const topCat = report.cats[0]
+    if (topCat && report.out > 0) list.push({ key: 'cat', text: `${topCat[0]} is the biggest cost: ${Math.round((topCat[1] / report.out) * 100)}% of money out (${fmt(topCat[1])}).` })
+    if (report.biggest) list.push({ key: 'big', text: `Biggest payment out: ${fmt(report.biggest.v)} to ${report.biggest.who} on ${new Date(report.biggest.at).toLocaleDateString('en', { month: 'short', day: 'numeric' })}.` })
+    return list.slice(0, 3)
+  }, [report, prev, fmt])
 
   const downloadPdf = () => {
     try {
@@ -194,38 +220,47 @@ export function BusinessReportPage() {
           })}
         </div>
 
-        {/* Net result */}
-        <div style={{ marginTop: 14, padding: '18px 16px', borderRadius: 24, background: '#1259F5', color: '#fff' }}>
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>Net result · {r.label}</div>
-          <div style={{ marginTop: 6, fontSize: 'clamp(28px, 8vw, 34px)', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.1, overflowWrap: 'anywhere', ...NUM }}>{net < 0 ? '−' : ''}{fmt(Math.abs(net))}</div>
-          <div style={{ marginTop: 4, fontSize: 12.5, color: 'rgba(255,255,255,0.8)' }}>{report.count} confirmed {report.count === 1 ? 'payment' : 'payments'}</div>
-        </div>
-
-        <div style={{ marginTop: 10, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-          <Figure C={C} label="Money in" value={fmt(report.inn)} tone="in" Icon={ArrowDownLeft} />
-          <Figure C={C} label="Money out" value={fmt(report.out)} tone="out" Icon={ArrowUpRight} />
-        </div>
-
-        {/* Cash flow */}
-        <Section C={C} title="Cash flow">
-          <div style={{ padding: '14px 0 10px' }}>
-            <div role="img" aria-label="Money in and out for each part of the period" style={{ height: MAXH + 6, display: 'flex', alignItems: 'flex-end', gap: period === 'year' ? 4 : 8, borderBottom: `1px solid ${C.bdr}` }}>
-              {report.bars.map(b => (
-                <div key={b.label} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 2 }}>
-                  <div style={{ width: '42%', maxWidth: 16, height: max > 0 && b.in > 0 ? Math.max(4, Math.round((b.in / max) * MAXH)) : 3, borderRadius: '5px 5px 0 0', background: GOOD(C.isDark), opacity: b.in > 0 ? 1 : 0.3 }} />
-                  <div style={{ width: '42%', maxWidth: 16, height: max > 0 && b.out > 0 ? Math.max(4, Math.round((b.out / max) * MAXH)) : 3, borderRadius: '5px 5px 0 0', background: BAD(C.isDark), opacity: b.out > 0 ? 1 : 0.3 }} />
-                </div>
-              ))}
-            </div>
-            <div style={{ display: 'flex', gap: period === 'year' ? 4 : 8, marginTop: 6 }}>
-              {report.bars.map(b => <div key={b.label} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 11, color: C.t3 }}>{b.label}</div>)}
-            </div>
-            <div style={{ display: 'flex', gap: 14, marginTop: 10, fontSize: 12, color: C.t2 }}>
-              <span><span aria-hidden style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: GOOD(C.isDark), marginRight: 6 }} />Money in</span>
-              <span><span aria-hidden style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: BAD(C.isDark), marginRight: 6 }} />Money out</span>
-            </div>
+        {/* Net cashflow */}
+        <section aria-label="Net cashflow" style={{ ...cardStyle(C), marginTop: 14, padding: 16 }}>
+          <div style={{ fontSize: 12.5, color: C.t2 }}>Net cashflow · {r.label}</div>
+          <div style={{ marginTop: 4, fontSize: 'clamp(28px, 8vw, 34px)', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.1, color: C.text, overflowWrap: 'anywhere', ...NUM }}>{net < 0 ? '−' : ''}{fmt(Math.abs(net))}</div>
+          <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+            <div><div style={{ fontSize: 12, color: C.t3 }}>Money in</div><div style={{ marginTop: 2, fontSize: 17, fontWeight: 600, color: GOOD(C.isDark), overflowWrap: 'anywhere', ...NUM }}>{fmt(report.inn)}</div></div>
+            <div><div style={{ fontSize: 12, color: C.t3 }}>Money out</div><div style={{ marginTop: 2, fontSize: 17, fontWeight: 600, color: C.text, overflowWrap: 'anywhere', ...NUM }}>{report.out > 0 ? '−' : ''}{fmt(report.out)}</div></div>
           </div>
-        </Section>
+          {insights.length > 0 && (
+            <ul style={{ listStyle: 'none', margin: '14px 0 0', padding: '12px 0 0', borderTop: `1px solid ${C.bdr}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {insights.map(i => (
+                <li key={i.key} style={{ display: 'flex', gap: 10, fontSize: 13.5, lineHeight: 1.45, color: C.text }}>
+                  <span aria-hidden style={{ width: 22, height: 22, borderRadius: 11, flexShrink: 0, background: C.blueDim, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ArrowUpRight size={13} strokeWidth={2.2} /></span>
+                  <span style={{ minWidth: 0 }}>{i.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div style={{ marginTop: 10, fontSize: 12, color: C.t3 }}>{report.count} confirmed {report.count === 1 ? 'payment' : 'payments'}</div>
+        </section>
+
+        {/* Cashflow chart */}
+        <section aria-label="Cashflow" style={{ ...cardStyle(C), marginTop: 12, padding: '16px 14px 14px' }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 12 }}>Cashflow</div>
+          <CashflowChart C={C} bars={report.bars} fmt={fmt} />
+        </section>
+
+        <Breakdown
+          C={C} title="Money in" sub={r.label} total={fmt(report.inn)} fmt={fmt} bar="#6F9BFA" empty="No money in during this period."
+          tabs={[
+            { key: 'sources', label: 'Sources', rows: report.fromAll.map(([name, value]) => ({ name, value })) },
+            { key: 'categories', label: 'Category', rows: report.inCats.map(([name, value]) => ({ name, value })) },
+          ]}
+        />
+        <Breakdown
+          C={C} title="Money out" sub={r.label} total={`${report.out > 0 ? '−' : ''}${fmt(report.out)}`} fmt={fmt} bar={C.isDark ? '#5B6FD0' : '#2B3A7A'} empty="No money out during this period. Tag payments with a category from their details."
+          tabs={[
+            { key: 'categories', label: 'Category', rows: report.cats.map(([name, value]) => ({ name, value })) },
+            { key: 'recipients', label: 'Recipient', rows: report.toAll.map(([name, value]) => ({ name, value })) },
+          ]}
+        />
 
         {/* Invoices */}
         <Section C={C} title="Invoices">
@@ -233,21 +268,6 @@ export function BusinessReportPage() {
           <Row C={C} label="Collected" value={fmt(inv.collected)} />
           <Row C={C} label={`Waiting to be paid (${inv.openCount})`} value={fmt(inv.openTotal)} />
           <Row C={C} label="Overdue" value={String(inv.overdueCount)} last />
-        </Section>
-
-        {/* People */}
-        <Section C={C} title="Biggest payers">
-          {report.topFrom.length === 0 ? <div style={{ padding: '14px 0', fontSize: 13.5, color: C.t2 }}>No payments received in this period.</div>
-            : report.topFrom.map(([who, v], i) => <Row key={who} C={C} label={shortName(who)} value={fmt(v)} last={i === report.topFrom.length - 1} />)}
-        </Section>
-        <Section C={C} title="Biggest payees">
-          {report.topTo.length === 0 ? <div style={{ padding: '14px 0', fontSize: 13.5, color: C.t2 }}>No payments sent in this period.</div>
-            : report.topTo.map(([who, v], i) => <Row key={who} C={C} label={shortName(who)} value={fmt(v)} last={i === report.topTo.length - 1} />)}
-        </Section>
-
-        <Section C={C} title="Where the money went">
-          {report.cats.length === 0 ? <div style={{ padding: '14px 0', fontSize: 13.5, color: C.t2 }}>No spending in this period. Tag payments with a category from their details.</div>
-            : report.cats.map(([name, v], i) => <Row key={name} C={C} label={name} value={fmt(v)} last={i === report.cats.length - 1} />)}
         </Section>
 
         <Section C={C} title="Tax set-aside">

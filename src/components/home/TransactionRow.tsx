@@ -6,6 +6,8 @@ import { activityToken } from '../../lib/activity-token'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { useCounterpartyName } from '../../hooks/useCounterpartyName'
+import { useIsBusiness } from '../../hooks/useIsBusiness'
+import { useBizBooks } from '../../lib/biz-books'
 
 const TOKEN_RE = /\b(EURC|USDC|USDT|PYUSD|DAI|USDE|WBTC|WETH)\b/gi
 
@@ -66,6 +68,9 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
   const st = txStatus(item)
   // The receiver's name for a bank payout; otherwise a saved contact's name, then their NAN name, and only then the shortened address
   const person = useCounterpartyLabel(item)
+  // In business the row says what the payment was for (its category) and shows money in as green, so it reads at a glance.
+  const business = useIsBusiness()
+  const tag = useBizBooks().meta[item.id]?.category
   const title = person && !swapLike ? `${item.sign === '+' ? 'From' : 'To'} ${person}` : person || label(item)
   const when = whenLabel(item.timestamp)
   // Under the name: what it was (Payment sent, Payment received, Token swap). The date and time sit on the right so nothing is cut off.
@@ -89,10 +94,10 @@ export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C:
         </span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 14, fontWeight: 500, color: C.text, lineHeight: '19px', overflowWrap: 'anywhere' }}>{title}</span>
-          <span style={{ display: 'block', marginTop: 1, fontSize: 11.5, color: C.t3, lineHeight: '16px', ...NUM }}>{when}</span>
+          <span style={{ display: 'block', marginTop: 1, fontSize: 11.5, color: C.t3, lineHeight: '16px', ...NUM }}>{business && tag ? `${tag} · ${when}` : when}</span>
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', flexShrink: 0, textAlign: 'right' }}>
-          <span style={{ fontSize: 14, fontWeight: 500, lineHeight: '19px', whiteSpace: 'nowrap', color: C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>
+          <span style={{ fontSize: 14, fontWeight: 500, lineHeight: '19px', whiteSpace: 'nowrap', color: business && inc && st !== 'failed' ? good : C.text, textDecoration: st === 'failed' ? 'line-through' : 'none', ...NUM }}>{amountText}</span>
           <span style={{ marginTop: 1, fontSize: 12, fontWeight: 500, lineHeight: '16px', color: st === 'pending' ? C.gold : st === 'failed' ? bad : good }}>{statusText}</span>
         </span>
       </button>
