@@ -147,22 +147,19 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
 
   return (
     <div style={{ fontFamily: F }}>
-      {/* Header: the page title on the left, a round plus to add a card on the right */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '2px 2px 14px' }}>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, color: TEXT }}>{business ? 'Business cards' : 'Cards'}</h1>
+      {/* The balance you can spend, big and in the middle, above the card. The round plus adds a card. */}
+      <div style={{ position: 'relative', textAlign: 'center', margin: '0 0 12px', minHeight: 40, paddingTop: 2 }}>
+        {card && (
+          <>
+            <div style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{card.availableUsd !== undefined ? money(card.availableUsd) : 'Not available'}</div>
+            <div style={{ fontSize: 13, color: T2, marginTop: 3 }}>{business ? 'Business cards · Available to spend' : 'Available to spend'}</div>
+          </>
+        )}
         <button onClick={newCard} disabled={loading} aria-label="Add card" className="nan-home-hit"
-          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 40, height: 40, minHeight: 40, minWidth: 40, padding: 0, borderRadius: 20, border: 'none', background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, WebkitTapHighlightColor: 'transparent' }}>
+          style={{ position: 'absolute', top: 0, right: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, minHeight: 40, minWidth: 40, padding: 0, borderRadius: 20, border: 'none', background: 'rgba(18,89,245,0.10)', color: 'var(--nan-blue)', cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.5 : 1, WebkitTapHighlightColor: 'transparent' }}>
           <Plus size={20} strokeWidth={2.2} />
         </button>
       </div>
-
-      {/* The balance you can spend, big and in the middle, above the card */}
-      {card && (
-        <div style={{ textAlign: 'center', margin: '4px 0 16px' }}>
-          <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{card.availableUsd !== undefined ? money(card.availableUsd) : 'Not available'}</div>
-          <div style={{ fontSize: 13.5, color: T2, marginTop: 4 }}>Available to spend</div>
-        </div>
-      )}
 
       {error && (
         <div>
@@ -181,7 +178,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       {loading ? (
         <div style={{ maxWidth: 280, margin: '0 auto' }}><Skeleton h={176} r={22} /></div>
       ) : list.length > 0 ? (
-        <div ref={scroller} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', gap: 16, margin: '0 -8px', padding: '2px 8px 8px' }}>
+        <div ref={scroller} onScroll={onScroll} style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', gap: 16, margin: '0 -8px', padding: '0 8px 4px' }}>
           {list.map(c => (
             <div key={c.cardId} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}><div style={{ maxWidth: 280, margin: '0 auto' }}><CardVisual single={c.cardType === 'disposable'} frozen={frozen(c)} holder={holderOf(c)} last4={c.last4} reveal={faceOf(c)} /></div></div>
           ))}
@@ -205,11 +202,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
               <button key={label} onClick={fn} className="nan-home-hit" style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, border: 'none', background: 'var(--nan-surface)', color: TEXT, fontFamily: F, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}><Icon size={14} />{label}</button>
             ))}
           </div>
-        ) : (
-          <div style={{ textAlign: 'center', fontSize: 13.5, fontWeight: 600, color: T2, margin: '6px 0 0' }}>
-            {card.cardName || 'Card'}{card.last4 ? <span style={{ fontWeight: 500, color: T3, fontVariantNumeric: 'tabular-nums' }}>{'  ••••  '}{card.last4}</span> : null}
-          </div>
-        )
+        ) : null
       )}
 
       {/* A frozen card says so plainly and offers the way back */}
@@ -222,7 +215,7 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
       )}
 
       {/* Main actions */}
-      <div style={{ display: 'flex', gap: 10, margin: '22px 0 24px' }}>
+      <div style={{ display: 'flex', gap: 10, margin: '16px 0 18px' }}>
         <Action Icon={Plus} label="Add money" onClick={() => setOpen('topup')} disabled={!card} />
         <Action Icon={CreditCard} label="Card details" onClick={() => setOpen('details')} disabled={!card} />
         <Action Icon={Snowflake} label={isFrozen ? 'Unfreeze card' : 'Freeze card'} onClick={() => void toggleFreeze()} disabled={!card || busy} active={isFrozen} />

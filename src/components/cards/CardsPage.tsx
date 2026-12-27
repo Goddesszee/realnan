@@ -24,7 +24,7 @@ export function CardsPage() {
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.2, color: C.text }}>Cards</h1>
         </div>
       )}
-      <div style={{ position: 'relative', padding: '10px 16px 24px', background: C.isDark ? C.bg : '#FFFFFF' }}>
+      <div style={{ position: 'relative', padding: '6px 16px 20px', background: C.isDark ? C.bg : '#FFFFFF' }}>
       {state === 'loading' && <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}><Loader2 size={22} color={T3} style={{ animation: 'spin 1s linear infinite' }} /></div>}
       {state === 'ready' && <CardsTab key={kind} address={address} arc={arc} />}
       {state === 'business-setup' && (
