@@ -63,11 +63,11 @@ export function NetworkDetailSheet({ network, onClose }: Props) {
     <>
       {/* Full page with a back arrow, like every other page */}
       <div role="dialog" aria-modal="true" style={{
-        position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000,
+        position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000,
         background: C.bg,
         overflowY: 'auto',
         fontFamily: F,
-        padding: '0 max(0px, calc((100vw - 560px) / 2)) max(24px, env(safe-area-inset-bottom))',
+        padding: '0 max(0px, calc((100vw - 560px) / 2)) calc(var(--nan-nav-h, 0px) + 24px)',
         boxSizing: 'border-box',
       }}>
         {/* Header */}

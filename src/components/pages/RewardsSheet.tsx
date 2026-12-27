@@ -189,7 +189,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
 
       {/* Full page, with a back arrow like every other page */}
       <div role="dialog" aria-modal="true" aria-label="Rewards" style={{
-        position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000,
+        position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000,
         background: pageBg,
         padding: 0,
         fontFamily: F,
@@ -218,7 +218,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <div style={{ position: 'relative', padding: 'clamp(16px, 2.4dvh, 22px) max(16px, calc((100vw - 560px) / 2)) max(40px, env(safe-area-inset-bottom))', background: pageBg, minHeight: 'calc(100% - 140px)', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative', padding: 'clamp(16px, 2.4dvh, 22px) max(16px, calc((100vw - 560px) / 2)) calc(var(--nan-nav-h, 0px) + 40px)', background: pageBg, minHeight: 'calc(100% - 140px)', boxSizing: 'border-box' }}>
         {loading ? (
           <div style={{ textAlign: 'center', padding: '40px 0', color: C.t3, fontSize: 14 }}>Loading…</div>
         ) : claimed ? (

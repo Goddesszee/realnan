@@ -38,7 +38,7 @@ export function AccountsSheet({ C, title, onClose, children, flush }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 'var(--nan-nav-h, 0px)', zIndex: 1000, background: C.bg, color: C.text, fontFamily: F, overflowY: 'auto' }}
+      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 1000, background: C.bg, color: C.text, fontFamily: F, overflowY: 'auto' }}
     >
       <OverlayHeader title={title} onBack={onClose} backRef={backRef} />
       <div style={{ position: 'relative', background: C.bg, minHeight: 'calc(100% - 60px)' }}>
