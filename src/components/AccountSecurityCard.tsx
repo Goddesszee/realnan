@@ -79,7 +79,7 @@ export function AccountSecurityCard() {
     setBusy(false)
   }
 
-  const row: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 18px', borderBottom: `1px solid ${BDR}`, fontFamily: F }
+  const row: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 16px', borderBottom: `1px solid ${BDR}`, fontFamily: F }
   const link: React.CSSProperties = { background: 'none', border: 'none', color: BLUE, fontWeight: 600, fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer', fontFamily: F, padding: 0 }
 
   return (

@@ -18,7 +18,7 @@ const BDR = 'var(--nan-bdr)'
 function Tick({ on, disabled, busy, label, sub, error, onToggle }: { on: boolean; disabled?: boolean; busy?: boolean; label: string; sub?: string; error?: string; onToggle?: () => void }) {
   return (
     <button role="checkbox" aria-checked={on} aria-label={label} disabled={disabled || busy} onClick={onToggle}
-      style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '12px 0', minHeight: 52, border: 'none', background: 'transparent', textAlign: 'left', cursor: disabled ? 'default' : 'pointer', fontFamily: F, opacity: busy ? 0.6 : 1, WebkitTapHighlightColor: 'transparent' }}>
+      style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '8px 0', minHeight: 46, border: 'none', background: 'transparent', textAlign: 'left', cursor: disabled ? 'default' : 'pointer', fontFamily: F, opacity: busy ? 0.6 : 1, WebkitTapHighlightColor: 'transparent' }}>
       <span aria-hidden style={{ width: 24, height: 24, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? BLUE : 'transparent', border: `2px solid ${on ? BLUE : 'var(--nan-bdr2, #C9D1E0)'}`, opacity: disabled && on ? 0.55 : 1, transition: 'background .15s, border-color .15s' }}>
         {on && <Check size={15} color="#fff" strokeWidth={3} />}
       </span>
@@ -68,15 +68,15 @@ export function AppLockSetting() {
   const picked = LOCK_OPTIONS.find(o => o.value === choice)
 
   return (
-    <div style={{ background: 'var(--nan-surface)', border: `1px solid ${BDR}`, borderRadius: 20, padding: '16px 18px 18px', fontFamily: F }}>
+    <div style={{ background: 'var(--nan-surface)', border: `1px solid ${BDR}`, borderRadius: 20, padding: '12px 16px 14px', fontFamily: F }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: TEXT }}>Security lock</div>
+        <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.02em', color: TEXT }}>Security lock</div>
         <span aria-label={lockOn ? 'Security lock is on' : 'Security lock is off'}
-          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 54, height: 30, padding: '0 12px', borderRadius: 15, boxSizing: 'border-box', fontSize: 13.5, fontWeight: 600, color: lockOn ? BLUE : T3, border: `1.5px solid ${lockOn ? BLUE : 'var(--nan-bdr2, #C9D1E0)'}` }}>
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 50, height: 28, padding: '0 12px', borderRadius: 15, boxSizing: 'border-box', fontSize: 13.5, fontWeight: 600, color: lockOn ? BLUE : T3, border: `1.5px solid ${lockOn ? BLUE : 'var(--nan-bdr2, #C9D1E0)'}` }}>
           {lockOn ? 'On' : 'Off'}
         </span>
       </div>
-      <div style={{ fontSize: 13.5, color: T2, margin: '6px 0 4px', lineHeight: 1.45 }}>Ask for your phone lock or a PIN to open Nαn:</div>
+      <div style={{ fontSize: 13, color: T2, margin: '2px 0 0', lineHeight: 1.4 }}>Ask for your phone lock or a PIN to open Nαn:</div>
 
       <Tick on={isPasskey || phoneOn} disabled={isPasskey || (supported === false && !phoneOn)} busy={phoneBusy} onToggle={() => void togglePhone()}
         label="Unlock with phone lock"
@@ -90,20 +90,20 @@ export function AppLockSetting() {
       )}
       {pinSetting && <div style={{ margin: '4px 0 8px' }}><PinSetup uid={uid} onDone={() => { setPinSetting(false); setPinOn(true) }} onCancel={() => setPinSetting(false)} /></div>}
 
-      <div style={{ height: 1, background: BDR, margin: '4px 0 14px' }} />
-      <div style={{ fontSize: 13.5, color: T2, marginBottom: 10 }}>Lock again after</div>
-      <div role="radiogroup" aria-label="Lock again after" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <div style={{ height: 1, background: BDR, margin: '2px 0 10px' }} />
+      <div style={{ fontSize: 13, color: T2, marginBottom: 8 }}>Lock again after</div>
+      <div role="radiogroup" aria-label="Lock again after" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {LOCK_OPTIONS.map(o => {
           const on = o.value === choice
           return (
             <button key={o.value} role="radio" aria-checked={on} onClick={() => setLockChoice(o.value)}
-              style={{ minHeight: 40, padding: '0 14px', borderRadius: 20, cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: on ? 600 : 500, border: `1.5px solid ${on ? BLUE : BDR}`, background: on ? BLUE : 'transparent', color: on ? '#fff' : TEXT, WebkitTapHighlightColor: 'transparent' }}>
-              {o.label.replace(/^After /, '')}
+              style={{ minHeight: 36, padding: '0 12px', borderRadius: 18, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: on ? 600 : 500, border: `1.5px solid ${on ? BLUE : BDR}`, background: on ? BLUE : 'transparent', color: on ? '#fff' : TEXT, WebkitTapHighlightColor: 'transparent' }}>
+              {o.value === 1 ? 'Right away' : o.label.replace(/^After /, '')}
             </button>
           )
         })}
       </div>
-      {picked && <div style={{ fontSize: 12.5, color: T3, marginTop: 10 }}>{picked.sub}</div>}
+      {picked && <div style={{ fontSize: 12, color: T3, marginTop: 8 }}>{picked.sub}</div>}
     </div>
   )
 }

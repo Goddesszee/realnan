@@ -1,19 +1,14 @@
-import React, { useState } from 'react'
-import { Wallet, Bot, Shield, HelpCircle, ExternalLink, ChevronRight, LogOut, Save, Mail, Copy } from 'lucide-react'
+import React from 'react'
+import { Wallet, ExternalLink, ChevronRight, LogOut, Mail, Copy } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAccount } from 'wagmi'
-import { ConnectKitButton } from 'connectkit'
 import { useAppStore } from '../../store/appStore'
 import { formatAddress } from '../../utils/format'
-import { requireChain } from '@/onchain-facts'
-import { Badge } from '../ui/Badge'
 import { AccountSecurityCard } from '../AccountSecurityCard'
 import { AppLockSetting } from '../AppLockSetting'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { CONTACT_EMAIL, CONTACT_MAILTO, X_HANDLE, X_URL } from '../../lib/contact'
 
-const ARC  = 5042
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const F    = "'DM Sans', -apple-system, sans-serif"
 const SURF = 'var(--nan-surface)'
@@ -26,7 +21,7 @@ const RED  = 'var(--nan-red)'
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ fontSize:11, fontWeight:600, color:T3, textTransform:'uppercase', letterSpacing:'0.07em', padding:'20px 0 8px' }}>
+    <div style={{ fontSize:11, fontWeight:600, color:T3, textTransform:'uppercase', letterSpacing:'0.07em', padding:'14px 2px 6px' }}>
       {children}
     </div>
   )
@@ -51,7 +46,7 @@ function RowItem({
       onClick={onClick}
       style={{
         display:'flex', alignItems:'center', gap:12,
-        padding:'13px 16px',
+        padding:'10px 16px',
         borderBottom: noBorder ? 'none' : `1px solid ${BDR}`,
         cursor: onClick ? 'pointer' : 'default',
         transition: onClick ? 'background 0.12s' : 'none',
@@ -91,7 +86,6 @@ function SecurityCentre() {
 function BusinessSettings() {
   const { proxAddr, bizArc } = useBusinessMode()
   const ws = useWorkspace(proxAddr)
-  const chain = requireChain(ARC)
   const copy = () => { if (bizArc) navigator.clipboard.writeText(bizArc).then(() => toast.success('Address copied'), () => toast.error('Could not copy')) }
 
   return (
@@ -101,8 +95,7 @@ function BusinessSettings() {
 
       <SectionLabel>Business wallet</SectionLabel>
       <CardBlock>
-        <RowItem icon={<Wallet />} label="Address (Arc)" sub={bizArc ? formatAddress(bizArc) : 'Not created yet. Create it from Accounts on Home.'} right={bizArc ? <Copy size={15} color={T2} /> : null} onClick={bizArc ? copy : undefined} />
-        <RowItem icon={<Shield />} label="Network" sub={chain.name} right={<Badge variant={chain.isTestnet ? 'default' : 'success'} size="sm">{chain.isTestnet ? 'Testnet' : 'Mainnet'}</Badge>} noBorder />
+        <RowItem icon={<Wallet />} label="Address (Arc)" sub={bizArc ? formatAddress(bizArc) : 'Not created yet. Create it from Accounts on Home.'} right={bizArc ? <Copy size={15} color={T2} /> : null} onClick={bizArc ? copy : undefined} noBorder />
       </CardBlock>
 
       <SectionLabel>Resources</SectionLabel>
@@ -119,24 +112,7 @@ export function SettingsPage() {
 }
 
 function PersonalSettings() {
-  const { address: wagmiAddress, isConnected: wagmiConnected } = useAccount()
-  const { agentPermissions, setAgentPermissions, setOnboarding, setActiveView, auth, mainWalletAddress } = useAppStore()
-  // Email / Google / passkey users have a Circle wallet instead of a browser-wallet connection
-  const nanWallet = auth?.circleWalletAddress || auth?.walletAddress || mainWalletAddress || ''
-  const signedIn = Boolean(nanWallet || auth?.userToken || auth?.isPasskeyUser)
-  const address = wagmiAddress ?? (nanWallet as `0x${string}` | '')
-  const isConnected = wagmiConnected || signedIn
-  const chain = requireChain(ARC)
-  const [editingLimits, setEditingLimits] = useState(false)
-  const [daily, setDaily] = useState(String(agentPermissions.dailyLimit))
-  const [perTx, setPerTx] = useState(String(agentPermissions.perTxLimit))
-  const [saved, setSaved] = useState(false)
-
-  const saveLimits = () => {
-    setAgentPermissions({ dailyLimit:parseFloat(daily)||agentPermissions.dailyLimit, perTxLimit:parseFloat(perTx)||agentPermissions.perTxLimit })
-    setEditingLimits(false); setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
-  }
+  const { setOnboarding, setActiveView, auth } = useAppStore()
 
   const handleReset = () => {
     if (window.confirm('Reset onboarding? This will take you back to the welcome screen.')) {
@@ -145,87 +121,13 @@ function PersonalSettings() {
   }
 
   return (
-    <div style={{ width: '100%', minHeight: '100%', fontFamily:F, paddingBottom: 16 }}>
-      <h1 style={{ fontSize:22, fontWeight: 600, letterSpacing:'-0.025em', color:TEXT, marginBottom:2 }}>Settings</h1>
-      <div style={{ height:6 }} />
-
-      {!isConnected && (
-        <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:'16px', marginTop:16 }}>
-          <p style={{ fontSize:13, color:T2, marginBottom:12 }}>Connect a wallet to use Nαn.</p>
-          <ConnectKitButton />
-        </div>
-      )}
-
-      <SectionLabel>Wallet</SectionLabel>
-      <CardBlock>
-        <RowItem
-          icon={<Wallet />}
-          label={wagmiConnected ? 'Connected wallet' : 'Nαn wallet'}
-          sub={isConnected ? (address ? formatAddress(address) : (auth?.email ?? 'Signed in')) : 'Not connected'}
-          right={isConnected ? <Badge variant="success" size="sm">{wagmiConnected ? 'Connected' : 'Signed in'}</Badge> : null}
-        />
-        <RowItem
-          icon={<Shield />}
-          label="Network"
-          sub={chain.name}
-          right={<Badge variant={chain.isTestnet ? 'default' : 'success'} size="sm">{chain.isTestnet ? 'Testnet' : 'Mainnet'}</Badge>}
-          noBorder
-        />
-      </CardBlock>
-
+    <div style={{ width: '100%', minHeight: '100%', fontFamily:F, paddingBottom: 12 }}>
       {auth?.uid && <SecurityCentre />}
 
-      <SectionLabel>
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-          <span>Agent Limits</span>
-          {!editingLimits ? (
-            <button onClick={() => setEditingLimits(true)} style={{ fontSize:12, fontWeight:600, color:'var(--nan-blue)', background:'none', border:'none', cursor:'pointer', padding:'2px 6px', fontFamily:F }}>Edit</button>
-          ) : (
-            <button onClick={saveLimits} style={{ display:'flex', alignItems:'center', gap:4, fontSize:12, fontWeight:600, color:'var(--nan-blue)', background:'none', border:'none', cursor:'pointer', fontFamily:F }}>
-              <Save size={12} /> Save
-            </button>
-          )}
-        </div>
-      </SectionLabel>
+      <SectionLabel>Help</SectionLabel>
       <CardBlock>
-        <RowItem
-          icon={<Bot />}
-          label="Daily spending limit"
-          sub={editingLimits ? undefined : `${agentPermissions.dailyLimit} USDC/day`}
-          right={editingLimits ? (
-            <input type="number" value={daily} onChange={e => setDaily(e.target.value)}
-              style={{ width:90, padding:'6px 10px', border:`1px solid rgba(18,89,245,0.22)`, borderRadius:8, fontSize:13, fontFamily:MONO, color:TEXT, background:SURF2, outline:'none', textAlign:'right' }}
-              placeholder="USDC" />
-          ) : undefined}
-        />
-        <RowItem
-          icon={<Shield />}
-          label="Per-transaction limit"
-          sub={editingLimits ? undefined : `${agentPermissions.perTxLimit} USDC/tx`}
-          right={editingLimits ? (
-            <input type="number" value={perTx} onChange={e => setPerTx(e.target.value)}
-              style={{ width:90, padding:'6px 10px', border:`1px solid rgba(18,89,245,0.22)`, borderRadius:8, fontSize:13, fontFamily:MONO, color:TEXT, background:SURF2, outline:'none', textAlign:'right' }}
-              placeholder="USDC" />
-          ) : undefined}
-          noBorder
-        />
-        {saved && (
-          <div style={{ padding:'10px 16px', background:'rgba(16,185,129,0.08)', borderTop:`1px solid rgba(16,185,129,0.15)`, fontSize:12, fontWeight:600, color:'#10B981', textAlign:'center' }}>
-            ✓ Limits saved
-          </div>
-        )}
-      </CardBlock>
-
-      <SectionLabel>Resources</SectionLabel>
-      <CardBlock>
-        <RowItem icon={<HelpCircle />} label="Arc documentation" sub="docs.arc.io" onClick={() => window.open('https://docs.arc.io','_blank')} />
-        <RowItem icon={<ExternalLink />} label="Arc explorer" sub={chain.explorerBase} onClick={() => window.open(chain.explorerBase,'_blank')} />
         <RowItem icon={<Mail />} label="Email Nαn" sub={CONTACT_EMAIL} onClick={() => { window.location.href = CONTACT_MAILTO }} />
-        <RowItem icon={<ExternalLink />} label="Follow Nαn on X" sub={X_HANDLE} onClick={() => window.open(X_URL,'_blank','noopener')} noBorder />
-      </CardBlock>
-
-      <SectionLabel>Other</SectionLabel>
-      <CardBlock>
+        <RowItem icon={<ExternalLink />} label="Follow Nαn on X" sub={X_HANDLE} onClick={() => window.open(X_URL,'_blank','noopener')} />
         <RowItem icon={<LogOut />} label="Reset onboarding" onClick={handleReset} noBorder />
       </CardBlock>
     </div>
