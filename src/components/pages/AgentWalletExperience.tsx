@@ -487,7 +487,9 @@ const PRIMARY_TABS: { id: DashTab; label: string }[] = [
   { id: 'activity', label: 'Activity' },
 ]
 
-function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof useNanTheme>; onDisconnect: () => void; onBack: () => void }) {
+function DashboardScreen({ C: baseC, onDisconnect, onBack }: { C: ReturnType<typeof useNanTheme>; onDisconnect: () => void; onBack: () => void }) {
+  // The dashboard lives on a blue-to-navy page, so its cards use a dark palette whatever the app theme is.
+  const C: ReturnType<typeof useNanTheme> = { ...baseC, isDark: true, bg: '#030A26', surf: 'rgba(7,18,70,0.78)', surf2: 'rgba(255,255,255,0.10)', surf3: 'rgba(255,255,255,0.16)', bdr: 'rgba(255,255,255,0.10)', bdr2: 'rgba(255,255,255,0.18)', text: '#FFFFFF', t2: 'rgba(255,255,255,0.74)', t3: 'rgba(255,255,255,0.52)' }
   const { agentWallet, setAgentWallet, agentSpendLog, activity, recurringTasks, setActiveView, agentPermissions, setAgentPermissions, auth } = useAppStore()
   // Detect if agent wallet shares the same address as the main NAN wallet
   // (affects users who set up the agent wallet before the refId='agent' fix)
@@ -627,7 +629,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
     : null
 
   return (
-    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.isDark ? C.bg : '#FFFFFF' }}>
+    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', minHeight: '100dvh', background: 'linear-gradient(180deg, #1259F5 0%, #0C3CC0 20%, #07206E 42%, #040F3A 66%, #030A26 100%)' }}>
 
       {/* ── Migration notice: agent address = main address (pre-fix users) ─── */}
       {sameAddressAsMain && !migDismissed && (
@@ -658,7 +660,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {/* ── Scrollable content ──────────────────────────────────────────────── */}
       <div style={{
-        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', background: C.isDark ? C.bg : '#FFFFFF',
+        flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', background: 'transparent',
         padding: '6px 16px 0',
         paddingBottom: 'max(96px, calc(env(safe-area-inset-bottom) + 84px))',
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',
@@ -677,7 +679,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
           </button>
         )
         return (
-          <div style={{ position: 'relative', margin: '-6px -16px 12px', padding: '12px 16px 18px', color: '#fff', borderRadius: '0 0 30px 30px', background: 'linear-gradient(180deg, #1259F5 0%, #0C3FC6 48%, #071A5E 100%)', overflow: 'hidden' }}>
+          <div style={{ position: 'relative', margin: '-6px -16px 12px', padding: '12px 16px 18px', color: '#fff', overflow: 'hidden' }}>
             <span aria-hidden style={{ position: 'absolute', left: '50%', top: -90, width: 360, height: 360, marginLeft: -180, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.20), rgba(255,255,255,0) 66%)', pointerEvents: 'none' }} />
             {/* Top row: close, the "ask your agent" bar, settings */}
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -732,9 +734,9 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
           const active = dashTab === t.id
           return (
             <button key={t.id} role="tab" aria-selected={active} onClick={() => setDashTab(t.id)} style={{
-              flex: 1, minHeight: 38, border: 'none', borderBottom: `2px solid ${active ? BLUE : 'transparent'}`, marginBottom: -1,
+              flex: 1, minHeight: 38, border: 'none', borderBottom: `2px solid ${active ? '#fff' : 'transparent'}`, marginBottom: -1,
               background: 'transparent', cursor: 'pointer', fontFamily: F, fontSize: 14,
-              fontWeight: active ? 700 : 500, color: active ? BLUE : C.t3, WebkitTapHighlightColor: 'transparent',
+              fontWeight: active ? 700 : 500, color: active ? '#fff' : C.t3, WebkitTapHighlightColor: 'transparent',
             }}>
               {t.label}
             </button>
@@ -895,7 +897,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 14px 0' }}>
                     <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Recent activity</span>
                     {rows.length > 0 && (
-                      <button onClick={() => setDashTab('activity')} style={{ minHeight: 36, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: 600, color: BLUE }}>See all</button>
+                      <button onClick={() => setDashTab('activity')} style={{ minHeight: 36, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: 600, color: '#8FB4FF' }}>See all</button>
                     )}
                   </div>
                   {rows.length === 0 ? (
@@ -962,7 +964,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {welcomeOpen && (
         <AgentWelcome
-          C={C}
+          C={baseC}
           onClose={closeWelcome}
           onFund={() => { closeWelcome(); setFundOpen(true) }}
           onLimits={() => { closeWelcome(); setPolicyOpen(true) }}
@@ -971,7 +973,7 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
 
       {settingsOpen && (
         <AgentSettingsPage
-          C={C}
+          C={baseC}
           onClose={() => setSettingsOpen(false)}
           onLimits={() => setPolicyOpen(true)}
           onCapabilities={() => setDrawerView('capabilities')}
@@ -982,19 +984,19 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
       )}
 
       {fundOpen && agentWallet.address && (
-        <AgentFundPage C={C} agentAddress={agentWallet.address} onClose={() => setFundOpen(false)} />
+        <AgentFundPage C={baseC} agentAddress={agentWallet.address} onClose={() => setFundOpen(false)} />
       )}
-      {servicesOpen && <ServicesPage C={C} onClose={() => setServicesOpen(false)} />}
+      {servicesOpen && <ServicesPage C={baseC} onClose={() => setServicesOpen(false)} />}
 
       {/* Policy modal */}
-      {policyOpen && <ManagePolicyModal onClose={() => setPolicyOpen(false)} onSaved={markLimitsSet} C={C} />}
+      {policyOpen && <ManagePolicyModal onClose={() => setPolicyOpen(false)} onSaved={markLimitsSet} C={baseC} />}
 
       {/* Unified action drawer */}
       {drawerView && (
         <ActionDrawer
           view={drawerView}
           onClose={() => setDrawerView(null)}
-          C={C}
+          C={baseC}
         />
       )}
 

@@ -15,8 +15,6 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { InHeaderFrame } from '../ui/header-context'
 import { AgentGreeting } from './AgentGreeting'
 import { AgentRobot } from '../pages/AgentRobot'
-import { NanMark } from '../NanMark'
-import { TradeButton } from '../ui/TradeField'
 
 // ── design tokens ─────────────────────────────────────────────────────────────
 
@@ -296,7 +294,7 @@ export function VerifyingScreen({ msg, C }: { msg: string; C: ReturnType<typeof 
 // ── SCREEN: Welcome (what it does, one tap to start) ─────────────────────────
 
 export function WelcomeScreen({ onStart, C }: { onStart: () => void; C: ReturnType<typeof useNanTheme> }) {
-  const rows = [
+  const tiles = [
     { Icon: Zap, title: 'Pays for things', body: 'Services and APIs, in USDC' },
     { Icon: Clock, title: 'Runs on autopilot', body: 'Recurring payments and swaps' },
     { Icon: Shield, title: 'Stays in your limits', body: 'You set the spending cap' },
@@ -304,36 +302,20 @@ export function WelcomeScreen({ onStart, C }: { onStart: () => void; C: ReturnTy
   ]
   return (
     <div style={{ fontFamily: F }}>
-      {/* The same blue-to-navy hero as the Agent Wallet dashboard: the agent in the middle, the promise under it */}
-      <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 28, textAlign: 'center', color: '#fff', padding: '16px 18px 20px', background: 'linear-gradient(180deg, #1259F5 0%, #0C3FC6 52%, #071A5E 100%)', boxShadow: '0 14px 30px rgba(18,89,245,0.26)' }}>
-        <span aria-hidden style={{ position: 'absolute', left: '50%', top: -80, width: 340, height: 340, marginLeft: -170, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.22), rgba(255,255,255,0) 66%)' }} />
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <NanMark height={0} color="#fff" bars={false} style={{ width: 46, height: 'auto' }} />
-          <span style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', padding: '5px 10px', borderRadius: 12, background: 'rgba(255,255,255,0.16)' }}>Agent Wallet</span>
-        </div>
-        <div style={{ position: 'relative', margin: '6px 0 2px' }}><AgentRobot size={104} mood="wave" label="Nαn AI robot waving hello" /></div>
-        <div style={{ position: 'relative', fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 }}>Meet your Agent Wallet</div>
-        <div style={{ position: 'relative', fontSize: 14, lineHeight: 1.45, opacity: 0.82, margin: '6px auto 0', maxWidth: 270 }}>A separate wallet your AI can pay from, up to your limit.</div>
-      </div>
-
-      <div style={{ height: 12 }} />
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
-        {rows.map(({ Icon, title, body }) => (
-          <div key={title} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px 8px 8px', minHeight: 54, borderRadius: 18, background: C.surf, border: `1px solid ${C.bdr}` }}>
-            <span aria-hidden style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: C.isDark ? 'rgba(18,89,245,0.22)' : '#DCE6FB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon size={18} color={BLUE} strokeWidth={1.9} />
+      <AgentGreeting size={96} title="Meet your Agent Wallet" body="A separate wallet your AI can pay from, up to your limit." />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '14px 0 16px' }}>
+        {tiles.map(({ Icon, title, body }) => (
+          <div key={title} style={{ padding: '12px', borderRadius: 18, background: C.isDark ? C.surf2 : '#F5F6F8' }}>
+            <span aria-hidden style={{ width: 32, height: 32, borderRadius: 16, background: 'rgba(18,89,245,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+              <Icon size={16} color={BLUE} strokeWidth={1.9} />
             </span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>{title}</span>
-              <span style={{ display: 'block', fontSize: 12.5, color: C.t3, marginTop: 1 }}>{body}</span>
-            </span>
+            <div style={{ fontSize: 13, fontWeight: 600, color: C.text, lineHeight: 1.25 }}>{title}</div>
+            <div style={{ fontSize: 12, color: C.t3, lineHeight: 1.4, marginTop: 2 }}>{body}</div>
           </div>
         ))}
       </div>
-
-      <TradeButton ready onClick={onStart}>Create my Agent Wallet</TradeButton>
-      <div style={{ marginTop: 8, textAlign: 'center', fontSize: 12, color: C.t3 }}>Takes about a minute: your email, a code, then a PIN.</div>
+      <PrimaryBtn label="Create my Agent Wallet" onClick={onStart} C={C} />
+      <div style={{ marginTop: 10, textAlign: 'center', fontSize: 12, color: C.t3 }}>Takes about a minute: your email, a code, then a PIN.</div>
     </div>
   )
 }
