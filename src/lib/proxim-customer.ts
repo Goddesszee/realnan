@@ -58,7 +58,7 @@ export const setKind = (address: string, kind: AccountKind) => {
   kindListeners.forEach(l => l())
 }
 /** Everything one person leaves in this phone's storage outside the main saved state: queued sends, saved recipients, drafts, names, balances. */
-const PERSONAL_KEYS = /^(nan_workspace:|nan_prox_bal:|nan_biz_name:|nan_bank_recents|nan_card_fee_pending:|nan-offline-queue-v1$|nan-send-queue-v1$|nan_counterparty_names_v1$|nan-push-address-v2$|nan_avatar_v1$|nan_profile_pending$|nan_chat_synced_at$|nan_proxim_onramp$|nan_safe_contact$|nan_ramp_active$|nan_safe_pending$|nan-support-chat$|nan_agent_prefill$|nan_open_send_card$|nan_send_prefill$|nan_name_prompt_shown$|nan_highlight_invoice$|nan_pending_ref$)/
+const PERSONAL_KEYS = /^(nan_workspace:|nan_prox_bal:|nan_biz_name:|nan_bank_recents|nan_identity:|nan_card_fee_pending:|nan-offline-queue-v1$|nan-send-queue-v1$|nan_counterparty_names_v1$|nan-push-address-v2$|nan_avatar_v1$|nan_profile_pending$|nan_chat_synced_at$|nan_proxim_onramp$|nan_safe_contact$|nan_ramp_active$|nan_safe_pending$|nan-support-chat$|nan_agent_prefill$|nan_open_send_card$|nan_send_prefill$|nan_name_prompt_shown$|nan_highlight_invoice$|nan_pending_ref$)/
 
 /** Signing out or another account signing in: forget which workspace was open and everything saved for the last person on this phone, so the next one starts clean. */
 export const forgetWorkspaces = (): void => {

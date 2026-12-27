@@ -62,10 +62,11 @@ export function CardsTab({ address, arc }: { address: string; arc: string }) {
   const [recentError, setRecentError] = useState(false)
 
   const checkIdentity = useCallback(() => {
-    callCustomer<{ kyc?: { status?: string }; accounts?: unknown[] }>(address, 'global-status')
+    callCustomer<{ kyc?: { status?: string }; accounts?: unknown[]; kycUnavailable?: boolean }>(address, 'global-status', { accountKind: 'personal' })
       .then(r => {
+        if (r.kycUnavailable) { setIdentity('unknown'); return }
         const st = String(r.kyc?.status ?? 'none').toLowerCase()
-        setIdentity(/approved|verified|active/.test(st) || (r.accounts ?? []).length > 0 ? 'verified' : /pending|review|submitted|progress/.test(st) ? 'pending' : 'none')
+        setIdentity(/^(approved|verified|active|completed)$/.test(st) || (r.accounts ?? []).length > 0 ? 'verified' : /pending|review|submitted|progress/.test(st) ? 'pending' : 'none')
       })
       .catch(() => setIdentity('unknown'))
   }, [address])

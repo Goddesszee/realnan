@@ -151,7 +151,7 @@ export function ProfilePage() {
     : ws.info.hasBusiness
       ? { key: 'workspace', icon: <Briefcase />, label: `Switch to ${ws.info.businessName || 'Business'}`, sub: 'Company balance, cards and tools', onClick: () => ws.switchTo('business') }
       : { key: 'workspace', icon: <Briefcase />, label: 'Open a business account', sub: 'Get a separate account for your company', onClick: () => setActiveView('business-account') }
-  const identityLine = identity === 'verified' ? 'Verified' : identity === 'pending' ? 'Verification pending' : 'Not verified'
+  const identityLine = identity === 'verified' ? 'Verified' : identity === 'pending' ? 'Verification pending' : identity === 'unknown' ? 'Could not check. Tap to retry' : identity === 'loading' ? 'Checking…' : 'Not verified'
   const rows: RowOpts[] = [
     workspaceRow,
     {

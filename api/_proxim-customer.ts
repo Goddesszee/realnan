@@ -1025,9 +1025,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'global-status': {
         const [kyc, accounts] = await Promise.all([
           // A business is checked as a company (KYB), a person as an individual (KYC). Both are read into the same shape.
-          get(kind === 'business' ? `/global/kyb/${uid}` : `/global/kyc/${uid}`).catch((e: unknown) => ({ success: false, status: 'none', error: e instanceof ProximError ? e.code : 'error' })),
+          get(kind === 'business' ? `/global/kyb/${uid}` : `/global/kyc/${uid}`).catch((e: unknown) => ({ success: false, status: 'none', unavailable: true, error: e instanceof ProximError ? e.code : 'error' })),
           get<{ accounts?: unknown[] }>(`/global/accounts/${uid}`).catch(() => ({ accounts: [] })),
         ])
+        // A lookup that failed is not the same as "never verified": the screen is told so it does not say "Not verified" about someone who is.
+        const kycDown = isObj(kyc) && (kyc as { unavailable?: unknown }).unavailable === true
         let norm = normaliseKyc(kyc)
         if (c.owner && (await ownerCompliance()).business) norm = { ...norm, status: 'approved' }
         // Proxim's own list is read the same tolerant way, so deposit details under another name or nested are still shown.
@@ -1058,7 +1060,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }
         // Keep the admin's list of who is verified up to date whenever a person opens their identity status.
         if (kind === 'personal') { const st = normStatus(norm.status); if (st !== 'none') await saveContact(address, { status: st }).catch(() => undefined) }
-        return res.status(200).json({ success: true, kyc: norm, accounts: list })
+        return res.status(200).json({ success: true, kyc: norm, accounts: list, ...(kycDown && /^(none|)$/.test(String(norm.status)) && list.length === 0 ? { kycUnavailable: true } : {}) })
       }
       case 'global-kyc-submit': {
         const a = (b.address2 && typeof b.address2 === 'object' ? b.address2 : {}) as Record<string, unknown>
