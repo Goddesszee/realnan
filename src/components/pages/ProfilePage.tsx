@@ -133,12 +133,12 @@ export function ProfilePage() {
   const row = (o: RowOpts) => (
     <div key={o.key} role="button" tabIndex={0} onClick={o.onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onClick() } }}
-      style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '10px 14px 10px 10px', minHeight: 64, boxSizing: 'border-box', cursor: 'pointer', borderRadius: 20, WebkitTapHighlightColor: 'transparent' }}>
-      <span aria-hidden style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {React.cloneElement(o.icon, { size: 20, color: C.blue })}
+      style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: '7px 12px 7px 8px', minHeight: 54, boxSizing: 'border-box', cursor: 'pointer', borderRadius: 18, WebkitTapHighlightColor: 'transparent' }}>
+      <span aria-hidden style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {React.cloneElement(o.icon, { size: 18, color: C.blue })}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>{o.label}</span>
+        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: C.text }}>{o.label}</span>
         {o.sub && <span style={{ display: 'block', fontSize: 12.5, color: C.t3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.sub}</span>}
       </span>
       {o.right ?? (o.chevron === false ? null : <ChevronRight size={20} strokeWidth={1.8} color={arrow} style={{ flexShrink: 0 }} />)}
@@ -197,87 +197,89 @@ export function ProfilePage() {
     ? [['Company', ws.info.businessName || 'Not added yet'], ['Business @name', bizHandle ? `@${bizHandle.replace(/^@/, '')}` : 'Not set'], ...(bizAddr ? [['Wallet', `${bizAddr.slice(0, 6)}…${bizAddr.slice(-4)}`] as [string, string]] : [])]
     : [...(auth?.email ? [['Email', auth.email] as [string, string]] : []), ['Nαn name', nanHandle ? `@${nanHandle.replace(/^@/, '')}` : 'Not set'], ['Verification', identityLine], ...(payAddr ? [['Wallet', `${payAddr.slice(0, 6)}…${payAddr.slice(-4)}`] as [string, string]] : [])]
 
-  const avatarBox = { width: 92, height: 92, borderRadius: 28 } as const
+  const avatarBox = { width: 72, height: 72, borderRadius: 22 } as const
 
   return (
-    <div style={{ width: '100%', fontFamily: F, background: page, borderRadius: 30, padding: 14, boxSizing: 'border-box', marginBottom: 24 }}>
+    <div style={{ width: '100%', fontFamily: F, background: page, borderRadius: 26, padding: 10, boxSizing: 'border-box', marginBottom: 12 }}>
       {/* Who you are: photo, name, and the details behind a tap */}
-      <div style={{ ...card, position: 'relative', textAlign: 'center', padding: '18px 16px 14px', borderRadius: 24 }}>
-        <button onClick={() => setActiveView('settings')} aria-label="Settings"
-          style={{ position: 'absolute', top: 14, right: 14, width: 40, height: 40, minHeight: 0, minWidth: 0, borderRadius: 14, padding: 0, background: C.isDark ? C.surf2 : '#F3F6FD', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
-          <Settings size={19} color={C.blue} />
-        </button>
-        <div style={{ fontSize: 15, fontWeight: 600, color: C.text, letterSpacing: '-0.01em', marginBottom: 14 }}>Profile</div>
-
-        <div style={{ position: 'relative', width: 92, margin: '0 auto' }}>
-          {biz ? (
-            <div aria-hidden style={{ ...avatarBox, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.blue }}><Briefcase size={36} /></div>
-          ) : profile.avatarUrl ? (
-            <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
-              style={{ ...avatarBox, objectFit: 'cover', display: 'block' }} />
-          ) : (
-            <div style={{ ...avatarBox, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 38, fontWeight: 700, color: C.blue }}>
-              {avatarLetter}
-            </div>
-          )}
-          <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
-          {!biz && (
-            <>
-              <button onClick={() => setPhotoMenu(m => !m)} disabled={avatarUploading} aria-label="Edit photo" aria-expanded={photoMenu}
-                style={{ position: 'absolute', bottom: -6, right: -6, width: 30, height: 30, minWidth: 0, minHeight: 0, lineHeight: 0, borderRadius: 11, background: avatarUploading ? '#555' : C.blue, border: `3px solid ${C.surf}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-                <Camera size={13} color="#fff" />
-              </button>
-              {photoMenu && (
-                <>
-                  <div onClick={() => setPhotoMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-                  <div role="menu" style={{ position: 'absolute', top: 100, left: '50%', transform: 'translateX(-50%)', zIndex: 41, minWidth: 190, padding: 6, borderRadius: 16, background: C.surf, border: `1px solid ${C.bdr}`, boxShadow: '0 10px 30px rgba(0,0,0,0.18)', fontFamily: F, textAlign: 'left' }}>
-                    <button role="menuitem" onClick={() => { setPhotoMenu(false); fileInputRef.current?.click() }}
-                      style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, padding: '0 12px', border: 'none', background: 'transparent', borderRadius: 12, color: C.text, fontFamily: F, fontSize: 14.5, fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>
-                      <Camera size={16} color={C.blue} />{profile.avatarUrl ? 'Change photo' : 'Add a photo'}
-                    </button>
-                    {profile.avatarUrl && (
-                      <button role="menuitem" onClick={removePhoto}
-                        style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, padding: '0 12px', border: 'none', background: 'transparent', borderRadius: 12, color: '#EF4444', fontFamily: F, fontSize: 14.5, fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>
-                        <Trash2 size={16} />Remove photo
+      <div style={{ ...card, padding: '12px 12px 8px', borderRadius: 22 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ position: 'relative', width: 72, flexShrink: 0 }}>
+            {biz ? (
+              <div aria-hidden style={{ ...avatarBox, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.blue }}><Briefcase size={30} /></div>
+            ) : profile.avatarUrl ? (
+              <img src={profile.avatarUrl} alt="Your photo" onError={() => setProfile({ avatarUrl: '' })}
+                style={{ ...avatarBox, objectFit: 'cover', display: 'block' }} />
+            ) : (
+              <div style={{ ...avatarBox, background: tile, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, fontWeight: 700, color: C.blue }}>
+                {avatarLetter}
+              </div>
+            )}
+            <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
+            {!biz && (
+              <>
+                <button onClick={() => setPhotoMenu(m => !m)} disabled={avatarUploading} aria-label="Edit photo" aria-expanded={photoMenu}
+                  style={{ position: 'absolute', bottom: -5, right: -5, width: 28, height: 28, minWidth: 0, minHeight: 0, lineHeight: 0, borderRadius: 10, background: avatarUploading ? '#555' : C.blue, border: `3px solid ${C.surf}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+                  <Camera size={12} color="#fff" />
+                </button>
+                {photoMenu && (
+                  <>
+                    <div onClick={() => setPhotoMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
+                    <div role="menu" style={{ position: 'absolute', top: 80, left: 0, zIndex: 41, minWidth: 190, padding: 6, borderRadius: 16, background: C.surf, border: `1px solid ${C.bdr}`, boxShadow: '0 10px 30px rgba(0,0,0,0.18)', fontFamily: F, textAlign: 'left' }}>
+                      <button role="menuitem" onClick={() => { setPhotoMenu(false); fileInputRef.current?.click() }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, padding: '0 12px', border: 'none', background: 'transparent', borderRadius: 12, color: C.text, fontFamily: F, fontSize: 14.5, fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>
+                        <Camera size={16} color={C.blue} />{profile.avatarUrl ? 'Change photo' : 'Add a photo'}
                       </button>
-                    )}
-                  </div>
+                      {profile.avatarUrl && (
+                        <button role="menuitem" onClick={removePhoto}
+                          style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, padding: '0 12px', border: 'none', background: 'transparent', borderRadius: 12, color: '#EF4444', fontFamily: F, fontSize: 14.5, fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>
+                          <Trash2 size={16} />Remove photo
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+              {biz ? (
+                <button onClick={() => setActiveView('business-account')} aria-label="Open business account"
+                  style={{ maxWidth: '100%', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: F, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
+                  {ws.info.businessName || 'Add your company name'}
+                </button>
+              ) : (
+                <>
+                  <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{shownName || 'Your name'}</div>
+                  {identity === 'verified' && <BadgeCheck size={19} color={C.blue} aria-label="Verified" style={{ flexShrink: 0 }} />}
                 </>
               )}
-            </>
-          )}
-        </div>
-
-        <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 0 }}>
-          {biz ? (
-            <button onClick={() => setActiveView('business-account')} aria-label="Open business account"
-              style={{ maxWidth: '100%', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: F, fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', WebkitTapHighlightColor: 'transparent' }}>
-              {ws.info.businessName || 'Add your company name'}
+            </div>
+            {!biz && (identity === 'none' || identity === 'pending') && (
+              <button onClick={() => setActiveView('verify')} aria-label={identityLine}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4, padding: '2px 9px', minHeight: 0, minWidth: 0, borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12, fontWeight: 600, background: identity === 'pending' ? 'rgba(245,158,11,0.14)' : 'rgba(239,68,68,0.10)', color: identity === 'pending' ? '#B45309' : '#EF4444', WebkitTapHighlightColor: 'transparent' }}>
+                <ShieldAlert size={12} aria-hidden /> {identityLine}
+              </button>
+            )}
+            {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{photoError}</div>}
+            <button onClick={() => setDetails(d => !d)} aria-expanded={details}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 3, margin: '2px 0 0 -2px', padding: '6px 2px', minHeight: 0, minWidth: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, color: C.t2, WebkitTapHighlightColor: 'transparent' }}>
+              {details ? 'Hide details' : 'Show details'}
+              <ChevronDown size={14} style={{ transform: details ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
             </button>
-          ) : (
-            <>
-              <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{shownName || 'Your name'}</div>
-              {identity === 'verified' && <BadgeCheck size={20} color={C.blue} aria-label="Verified" style={{ flexShrink: 0 }} />}
-            </>
-          )}
-        </div>
-        {!biz && (identity === 'none' || identity === 'pending') && (
-          <button onClick={() => setActiveView('verify')} aria-label={identityLine}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 6, padding: '3px 10px', minHeight: 0, minWidth: 0, borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12, fontWeight: 600, background: identity === 'pending' ? 'rgba(245,158,11,0.14)' : 'rgba(239,68,68,0.10)', color: identity === 'pending' ? '#B45309' : '#EF4444', WebkitTapHighlightColor: 'transparent' }}>
-            <ShieldAlert size={12} aria-hidden /> {identityLine}
-          </button>
-        )}
-        {photoError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 6 }}>{photoError}</div>}
+          </div>
 
-        <button onClick={() => setDetails(d => !d)} aria-expanded={details}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 4, margin: '8px auto 0', padding: '6px 10px', minHeight: 0, minWidth: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 13.5, fontWeight: 600, color: C.t2, WebkitTapHighlightColor: 'transparent' }}>
-          {details ? 'Hide details' : 'Show details'}
-          <ChevronDown size={15} style={{ transform: details ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
-        </button>
+          <button onClick={() => setActiveView('settings')} aria-label="Settings"
+            style={{ alignSelf: 'flex-start', width: 38, height: 38, minHeight: 0, minWidth: 0, borderRadius: 13, flexShrink: 0, padding: 0, background: C.isDark ? C.surf2 : '#EEF3FD', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+            <Settings size={18} color={C.blue} />
+          </button>
+        </div>
         {details && (
-          <div style={{ marginTop: 6, textAlign: 'left', borderTop: `1px solid ${C.bdr}`, paddingTop: 8 }}>
+          <div style={{ marginTop: 6, textAlign: 'left', borderTop: `1px solid ${C.bdr}`, paddingTop: 6 }}>
             {detailLines.map(([k, v]) => (
-              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 14, padding: '6px 2px', fontSize: 13.5 }}>
+              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 14, padding: '5px 2px', fontSize: 13 }}>
                 <span style={{ color: C.t3, flexShrink: 0 }}>{k}</span>
                 <span style={{ color: C.text, fontWeight: 600, textAlign: 'right', overflowWrap: 'anywhere', minWidth: 0 }}>{v}</span>
               </div>
@@ -287,12 +289,12 @@ export function ProfilePage() {
       </div>
 
       {/* Three sections, one at a time */}
-      <div role="tablist" aria-label="Profile sections" style={{ ...card, display: 'flex', gap: 4, padding: 4, borderRadius: 20, margin: '12px 0' }}>
+      <div role="tablist" aria-label="Profile sections" style={{ ...card, display: 'flex', gap: 4, padding: 3, borderRadius: 18, margin: '8px 0' }}>
         {tabs.map(t => {
           const on = t.id === tab
           return (
             <button key={t.id} role="tab" aria-selected={on} onClick={() => setTab(t.id)}
-              style={{ flex: 1, minHeight: 44, minWidth: 0, borderRadius: 16, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: on ? 600 : 500, letterSpacing: '-0.01em', background: on ? C.blue : 'transparent', color: on ? '#fff' : C.t3, boxShadow: on ? '0 6px 16px rgba(18,89,245,0.28)' : 'none', transition: 'background .15s, color .15s', WebkitTapHighlightColor: 'transparent' }}>
+              style={{ flex: 1, minHeight: 40, minWidth: 0, borderRadius: 15, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: on ? 600 : 500, letterSpacing: '-0.01em', background: on ? C.blue : 'transparent', color: on ? '#fff' : C.t3, boxShadow: on ? '0 6px 16px rgba(18,89,245,0.28)' : 'none', transition: 'background .15s, color .15s', WebkitTapHighlightColor: 'transparent' }}>
               {t.label}
             </button>
           )
@@ -302,11 +304,11 @@ export function ProfilePage() {
       {/* The logo is the business's: only the business workspace offers it. */}
       {biz && tab === 'account' && <LogoSetting />}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{items.map(row)}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{items.map(row)}</div>
 
       {logoutRow && (
         <button onClick={logoutRow.onClick}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '18px 4px 4px', padding: '8px 6px', minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 15, fontWeight: 600, color: '#EF4444', WebkitTapHighlightColor: 'transparent' }}>
+          style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 4px 0', padding: '6px 6px', minHeight: 40, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 15, fontWeight: 600, color: '#EF4444', WebkitTapHighlightColor: 'transparent' }}>
           <LogOut size={18} /> Log out
         </button>
       )}
