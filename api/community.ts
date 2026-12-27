@@ -28,7 +28,7 @@ import crypto from 'crypto'
 import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { listKyc, decideKyc } from './_kyc.js'
 import { cleanLogo } from './_logo.js'
-import { buildAdminUsers, countUsers, listContacts } from './_contacts.js'
+import { buildAdminUsers, countUsers, listContacts, notifyVerified } from './_contacts.js'
 import { syncVerification } from './_verify-sync.js'
 import { handleSpendingGuardRoute } from './spending-guard.js'
 import { getCaller, limit, owns, sameSiteOnly } from './_caller.js'
@@ -643,6 +643,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     if (!approve && b.decision !== 'reject') return res.status(400).json({ success: false, error: 'decision must be approve or reject' })
     const next = await decideKyc(address, approve, String(b.note ?? '').trim())
     if (!next) return res.status(404).json({ success: false, error: 'No identity check found for that wallet' })
+    if (approve) await notifyVerified(address)
     await auditLog(kv, approve ? 'kyc_approved' : 'kyc_rejected', `${address.slice(0, 8)}…${address.slice(-4)}${approve ? '' : `: ${next.note ?? ''}`}`, address)
     return res.status(200).json({ success: true, item: next })
   }

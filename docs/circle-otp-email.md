@@ -37,3 +37,9 @@ The banner is `https://nanarc.xyz/email-banner.png` (the file in `public/`). It 
 
 Account email checks, invoice alerts and receipts use the same look (`api/_emails.ts`): the small wordmark at the top left, the full-width banner,
 "Hi <name>,", the message, and the support address at the bottom.
+
+## The "you are verified" email
+
+When a person's identity check goes from waiting to verified, Nαn emails them once ("You are verified on Nαn"), from "Nαn" through the same mail
+setup as the code emails (Resend, or SMTP). It uses the email they gave the identity check, or else the email on their Nαn account. A person
+first seen already verified is not emailed, and nobody is emailed twice. The wording and look live in `api/_emails.ts`, with the other emails.

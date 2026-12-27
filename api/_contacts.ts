@@ -7,6 +7,8 @@
  * naira identity checks in _kyc.ts. Nothing here moves money.
  */
 import { getRedis } from './_redis.js'
+import { sendNanMail } from './_mailer.js'
+import { verifiedEmail } from './_emails.js'
 
 export type Verification = 'verified' | 'pending' | 'rejected' | 'none'
 
@@ -67,6 +69,43 @@ export async function saveContact(address: string, patch: Partial<Omit<Contact, 
   }
   await kv.set(key(address), JSON.stringify(next))
   await kv.sadd(INDEX, address.toLowerCase())
+  // A check that was waiting (or turned down) and is now approved: tell the person. Someone first seen already verified is not emailed.
+  if (next.status === 'verified' && (now.status === 'pending' || now.status === 'rejected')) {
+    await Promise.race([notifyVerified(address), new Promise<boolean>(r => setTimeout(() => r(false), 5000))]).catch(() => false)
+  }
+}
+
+/** The email on the person's Nαn account, found from one of its wallets. Empty when there is none. */
+async function accountEmail(kv: Kv, address: string): Promise<string> {
+  try {
+    const uid = await kv.get<string>(`auth:wallet:${address.toLowerCase()}`)
+    const user = uid ? await kv.get<{ email?: string }>(`auth:user:${uid}`) : null
+    return user?.email ?? ''
+  } catch { return '' }
+}
+
+/**
+ * Emails "you are verified" from Nαn, once per wallet, ever. The address comes from what the person gave the identity check, or else
+ * from their Nαn account. Returns true only when an email went out. Never throws.
+ */
+export async function notifyVerified(address: string): Promise<boolean> {
+  try {
+    const kv = getRedis()
+    if (!kv || !/^0x[0-9a-fA-F]{40}$/.test(address)) return false
+    const a = address.toLowerCase()
+    const raw = await kv.get<unknown>(key(a)).catch(() => null)
+    const c = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) as Contact : null
+    const email = c?.email || await accountEmail(kv, a)
+    if (!email) return false
+    // Claimed first, so two screens learning the news at once send one email.
+    const first = await kv.set(`verifmail:${a}`, String(Date.now()), { nx: true })
+    if (!first) return false
+    const m = verifiedEmail({ email, name: c?.fullName })
+    const sent = await sendNanMail({ to: email, subject: m.subject, html: m.html, text: m.text })
+    // Not sent (no mail setup, or the mail service said no): let the next approval try again.
+    if (!sent) await kv.del(`verifmail:${a}`).catch(() => undefined)
+    return sent
+  } catch { return false }
 }
 
 export async function listContacts(kv: Kv): Promise<Contact[]> {

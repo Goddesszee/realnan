@@ -24,6 +24,7 @@ import {
 } from './_auth-core.js'
 import * as realDeviceKeys from './_device-key.js'
 import { codeEmail } from './_emails.js'
+import { fromAddress } from './_mailer.js'
 import { saveContact } from './_contacts.js'
 import { createTrust, forgetAllPhones, forgetThisPhone, phoneIsTrusted, quickOn, signInWithPin, startFreshSession, trustCookie } from './_quick-signin.js'
 
@@ -39,14 +40,14 @@ async function sendCode(to: string, code: string): Promise<boolean> {
   const { subject, html, text } = codeEmail({ email: to, code })
   if (process.env.SMTP_HOST) {
     const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: parseInt(process.env.SMTP_PORT ?? '465'), secure: true, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } })
-    await t.sendMail({ from: process.env.SMTP_USER, to, subject, html, text })
+    await t.sendMail({ from: fromAddress(process.env.SMTP_USER), to, subject, html, text })
     return true
   }
   if (process.env.RESEND_API_KEY && process.env.RESEND_FROM) {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: process.env.RESEND_FROM, to, subject, html, text }),
+      body: JSON.stringify({ from: fromAddress(process.env.RESEND_FROM), to, subject, html, text }),
     })
     return r.ok
   }
