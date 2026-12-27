@@ -24,7 +24,7 @@ import { createViemAdapterFromProvider } from '@circle-fin/adapter-viem-v2'
 import type { EIP1193Provider } from 'viem'
 import {
   ArrowDownUp, CheckCircle, ExternalLink, AlertCircle,
-  Info, X, ChevronDown, ChevronUp, Copy, Check, Loader2,
+  Info, X, ChevronDown, Copy, Check, Loader2,
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { ConnectKitButton } from 'connectkit'
@@ -38,7 +38,6 @@ import { getClientKey, ensureCircleCreds, SESSION_EXPIRED_MSG } from '../../lib/
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useMultiChainBalances } from '../../hooks/useMultiChainBalances'
 import { NetworkLogo } from '../ui/NetworkLogo'
-import { PathNotice } from '../bridge/PathNotice'
 import { RecipientCard } from '../bridge/RecipientCard'
 import { recipientOk } from '../../lib/bridge-recipient'
 import { BalanceLine, TradeButton, TradeField, TradeFlip, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
@@ -766,7 +765,6 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   const [errMsg,      setErrMsg]      = useState('')
   const [liveFee,     setLiveFee]     = useState<LiveFee>({ bps: 0, label: '-', fetched: false })
   const [feeLoading,  setFeeLoading]  = useState(false)
-  const [showDetails, setShowDetails] = useState(false)
   // Passkey wallets: where the money goes on the other chain, and the person's confirmation of it.
   const [recipient, setRecipient] = useState('')
   const [recipientConfirmed, setRecipientConfirmed] = useState(false)
@@ -839,9 +837,6 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   const platformFee    = gross > 0 && feeCollectionActive() ? bridgeFee(gross) : 0
   const cctpProtocolFee = gross > 0 && liveFee.bps > 0
     ? parseFloat((gross * liveFee.bps / 10000).toFixed(6))
-    : 0
-  const maxFeeUsdc = gross > 0 && liveFee.bps > 0
-    ? parseFloat((cctpProtocolFee * 1.2).toFixed(6))
     : 0
   // The platform fee is added ON TOP of the amount (wallet pays amount + fee); only the CCTP protocol
   // fee comes out of the amount being bridged.
@@ -1314,8 +1309,6 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         </div>
       )}
 
-      <PathNotice path={isPasskeyUser ? 'passkey' : isCircleUser ? 'email' : 'wallet'} from={fromChain.label} to={toChain.label} c={c} />
-
       {/* ═══ "You send" and "You receive": a network on the left, the amount on the right ═══ */}
       <div style={{ margin: inCard ? '0 0 4px' : '0 0 10px' }}>
         <TradeField
@@ -1349,7 +1342,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
 
         {/* UCW hint: shown when an email user picks a non-Arc source */}
         {isCircleUser && fromChain.chainId !== 5042 && (
-          <div style={{ margin: '10px 0 0', padding: '8px 10px', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, fontSize: 11, color: '#F59E0B', lineHeight: 1.5 }}>
+          <div style={{ margin: '10px 0 0', padding: '8px 10px', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, fontSize: 12.5, color: '#F59E0B', lineHeight: 1.5 }}>
             {UCW_CHAIN_ENUM[fromChain.chainId]
               ? `Nαn makes a ${fromChain.label} wallet for you (one PIN). Send USDC to it, then bridge. You need gas on ${fromChain.label}.`
               : `Email wallets can't bridge from ${fromChain.label} yet. Connect MetaMask or a browser wallet instead.`}
@@ -1408,41 +1401,14 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             padding: '5px 0',
             borderBottom: i < arr.length - 1 ? `1px solid ${c.bdr}` : 'none',
           }}>
-            <span style={{ fontSize: 11, color: c.t3 }}>{label}</span>
-            <span style={{ fontSize: 11, fontWeight: highlight ? 700 : 600, color: highlight ? c.text : c.t2 }}>{value}</span>
+            <span style={{ fontSize: 12.5, color: c.t3 }}>{label}</span>
+            <span style={{ fontSize: 12.5, fontWeight: highlight ? 700 : 600, color: highlight ? c.text : c.t2 }}>{value}</span>
           </div>
         ))}
 
         {platformFee > 0 && (
-          <div style={{ fontSize: 11, color: c.t2, marginTop: 7, paddingTop: 6, borderTop: `1px solid ${c.bdr}`, fontWeight: 600 }}>
+          <div style={{ fontSize: 12.5, color: c.t2, marginTop: 7, paddingTop: 6, borderTop: `1px solid ${c.bdr}`, fontWeight: 600 }}>
             Total from your wallet: {totalFromWallet.toFixed(4)} USDC
-          </div>
-        )}
-
-        {/* Collapsible Details */}
-        <button
-          onClick={() => setShowDetails(v => !v)}
-          style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: F, WebkitTapHighlightColor: 'transparent' }}>
-          <span style={{ fontSize: 11, color: c.t3, fontWeight: 600 }}>Details</span>
-          {showDetails ? <ChevronUp size={11} color={c.t3} /> : <ChevronDown size={11} color={c.t3} />}
-        </button>
-
-        {showDetails && (
-          <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${c.bdr}` }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-              <span style={{ fontSize: 10, color: c.t3 }}>Protocol</span>
-              <span style={{ fontSize: 10, color: c.t2, fontWeight: 600 }}>Circle CCTP V2 · ~8–20s</span>
-            </div>
-            {maxFeeUsdc > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-                <span style={{ fontSize: 10, color: c.t3 }}>Max protocol fee</span>
-                <span style={{ fontSize: 10, color: c.t2, fontWeight: 600 }}>{maxFeeUsdc.toFixed(4)} USDC</span>
-              </div>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 10, color: c.t3 }}>Transactions are irreversible</span>
-              <span style={{ fontSize: 10, color: c.t2, fontWeight: 600 }}>CCTP V2</span>
-            </div>
           </div>
         )}
       </div>
@@ -1454,7 +1420,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 11,
           padding: '9px 11px',
           margin: '12px 0 0',
-          fontSize: 11, color: c.t2, lineHeight: 1.55,
+          fontSize: 12.5, color: c.t2, lineHeight: 1.55,
         }}>
           <Info size={12} color={c.t2} style={{ flexShrink: 0, marginTop: 1 }} />
           {toChain.gasIsUsdc ? (
@@ -1479,7 +1445,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           background: c.blueDim, border: `1px solid ${c.blueBd}`, borderRadius: 11,
           padding: '9px 11px',
           margin: '12px 0 0',
-          fontSize: 11, color: c.t2, lineHeight: 1.55,
+          fontSize: 12.5, color: c.t2, lineHeight: 1.55,
         }}>
           <Info size={12} color={c.blue} style={{ flexShrink: 0, marginTop: 1 }} />
           <span>
@@ -1501,7 +1467,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         errMsg === 'SESSION_EXPIRED' ? (
           <div style={{ padding: '10px 12px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11, margin: '12px 0 0' }}>
             <div style={{ fontSize: 12, fontWeight: 600, color: c.text, marginBottom: 3 }}>PIN required</div>
-            <div style={{ fontSize: 11, color: c.t2, marginBottom: 8, lineHeight: 1.5 }}>Enter your amount again and confirm with your Circle PIN.</div>
+            <div style={{ fontSize: 12.5, color: c.t2, marginBottom: 8, lineHeight: 1.5 }}>Enter your amount again and confirm with your Circle PIN.</div>
             <button
               onClick={() => { setStatus('idle'); setErrMsg(''); setSteps(INITIAL_STEPS) }}
               style={{ padding: '6px 14px', background: c.blue, border: 'none', borderRadius: 8, color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
@@ -1513,7 +1479,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             display: 'flex', gap: 7, alignItems: 'flex-start',
             padding: '9px 11px', background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.22)', borderRadius: 11,
             margin: '12px 0 0',
-            fontSize: 11, color: c.t2, lineHeight: 1.5,
+            fontSize: 12.5, color: c.t2, lineHeight: 1.5,
           }}>
             <AlertCircle size={12} color={c.gold} style={{ flexShrink: 0, marginTop: 1 }} />
             <span><strong style={{ color: c.text }}>Something went wrong:</strong> {errMsg}</span>

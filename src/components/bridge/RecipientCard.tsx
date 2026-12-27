@@ -30,9 +30,9 @@ export function RecipientCard({ chain, value, onChange, own, confirmed, onConfir
           <AlertCircle size={13} style={{ flexShrink: 0, marginTop: 1 }} /> <span>{problem || note}</span>
         </div>
       )}
-      <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 12, fontSize: 12.5, color: c.t2, lineHeight: 1.5, cursor: 'pointer' }}>
+      <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 12, fontSize: 13, color: c.t2, lineHeight: 1.5, cursor: 'pointer' }}>
         <input type="checkbox" checked={confirmed} onChange={e => onConfirm(e.target.checked)} disabled={disabled} style={{ marginTop: 3, width: 16, height: 16, flexShrink: 0 }} />
-        <span>This is a wallet I control on <b style={{ color: c.text }}>{chain}</b>. I know a bridge cannot be undone and money sent to a wrong address is lost.</span>
+        <span>I control this address on {chain}. A bridge cannot be undone.</span>
       </label>
     </div>
   )
