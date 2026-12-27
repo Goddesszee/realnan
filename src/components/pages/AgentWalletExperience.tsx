@@ -900,8 +900,12 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
                   { id: 'task', label: 'Give it a first task', hint: 'Ask Nαn AI to pay or send', done: rows.length > 0, onClick: () => ask('Find a service I can pay for and run it for me. ') },
                 ]} />
 
+                {/* ── More actions ─────────────────────────────────────────────── */}
+                <div style={{ fontSize: 16, fontWeight: 600, color: C.text, margin: '8px 2px 2px' }}>More actions</div>
+                <AskChips C={S} onAsk={ask} />
+
                 {/* ── Transactions ─────────────────────────────────────────────── */}
-                <section aria-label="Recent agent activity" style={{ marginTop: 10 }}>
+                <section aria-label="Recent agent activity" style={{ marginTop: 14 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 2px 4px' }}>
                     <span style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Transactions</span>
                     {rows.length > 0 && (
@@ -927,10 +931,6 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
                     </div>
                   )}
                 </section>
-
-                {/* ── More actions ─────────────────────────────────────────────── */}
-                <div style={{ fontSize: 16, fontWeight: 600, color: C.text, margin: '14px 2px 2px' }}>More actions</div>
-                <AskChips C={S} onAsk={ask} />
               </>
             )
           })()}
