@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAppStore } from '../../store/appStore'
+import { CardVisual } from '../cards/CardVisual'
 
 const F    = "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
 const BLUE = 'var(--nan-blue)'
@@ -8,7 +9,9 @@ const TEXT = '#1A1A2E'
 const T2   = '#6B7280'
 const DOTS_INACTIVE = '#D0D0E0'
 
-const SLIDES = [
+interface Slide { img: string; accent: string; headline: string; sub: string; imgPosition?: string; imgSize?: string; /** Shows the Nαn card instead of a photo. */ card?: boolean }
+
+const SLIDES: Slide[] = [
   {
     img:      '/john.jpg',
     accent:   'Your money,',
@@ -33,6 +36,13 @@ const SLIDES = [
     imgPosition: 'center top',
     imgSize: 'cover',
   },
+  {
+    img:      '',
+    accent:   'Spend globally',
+    headline: ' with a secure Nαn card.',
+    sub:      'Top up in seconds and pay online anywhere Mastercard is accepted. Freeze it any time from the app.',
+    card:     true,
+  },
 ]
 
 /* ── Slide dot bar ─────────────────────────────────────────────────────────── */
@@ -56,6 +66,19 @@ function Dots({ total, active, go, inactiveBg }: {
           }}
         />
       ))}
+    </div>
+  )
+}
+
+/* ── The Nαn card, stacked on a soft panel (the Spend globally slide) ───────── */
+function CardArt({ radius }: { radius: number }) {
+  return (
+    <div style={{ position: 'absolute', inset: 0, background: '#F3F5FB', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: radius }}>
+      <div style={{ position: 'relative', width: 'min(78%, 330px)' }}>
+        <div aria-hidden style={{ position: 'absolute', left: '7%', right: '7%', top: -30, height: 70, borderRadius: 18, background: '#0B1B4D' }} />
+        <div aria-hidden style={{ position: 'absolute', left: '3.5%', right: '3.5%', top: -15, height: 70, borderRadius: 18, background: '#8FB0FA' }} />
+        <div style={{ position: 'relative' }}><CardVisual /></div>
+      </div>
     </div>
   )
 }
@@ -144,16 +167,20 @@ export function LandingPage() {
           opacity: fading ? 0 : 1, transition: 'opacity 0.25s',
           borderTopLeftRadius: 28, borderTopRightRadius: 28,
         }}>
-          <div style={{
-            position: 'absolute', inset: 0,
-            backgroundImage: `url(${cur.img})`,
-            backgroundSize: cur.imgSize ?? 'cover',
-            backgroundPosition: cur.imgPosition ?? 'center 10%',
-          }} />
-          <div style={{
-            position: 'absolute', bottom: 0, left: 0, right: 0, height: '30%',
-            background: gradBot,
-          }} />
+          {cur.card ? <CardArt radius={0} /> : (
+            <>
+              <div style={{
+                position: 'absolute', inset: 0,
+                backgroundImage: `url(${cur.img})`,
+                backgroundSize: cur.imgSize ?? 'cover',
+                backgroundPosition: cur.imgPosition ?? 'center 10%',
+              }} />
+              <div style={{
+                position: 'absolute', bottom: 0, left: 0, right: 0, height: '30%',
+                background: gradBot,
+              }} />
+            </>
+          )}
         </div>
 
         {/* Bottom: CTAs */}
@@ -272,16 +299,20 @@ export function LandingPage() {
         borderTopLeftRadius: 40, borderBottomLeftRadius: 40,
         opacity: fading ? 0 : 1, transition: 'opacity 0.25s',
       }}>
-        <div style={{
-          position: 'absolute', inset: 0,
-          backgroundImage: `url(${cur.img})`,
-          backgroundSize: cur.imgSize ?? 'cover',
-          backgroundPosition: cur.imgPosition ?? 'center 20%',
-        }} />
-        <div style={{
-          position: 'absolute', inset: 0,
-          background: 'linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.30) 100%)',
-        }} />
+        {cur.card ? <CardArt radius={0} /> : (
+          <>
+            <div style={{
+              position: 'absolute', inset: 0,
+              backgroundImage: `url(${cur.img})`,
+              backgroundSize: cur.imgSize ?? 'cover',
+              backgroundPosition: cur.imgPosition ?? 'center 20%',
+            }} />
+            <div style={{
+              position: 'absolute', inset: 0,
+              background: 'linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.30) 100%)',
+            }} />
+          </>
+        )}
       </div>
     </div>
   )
