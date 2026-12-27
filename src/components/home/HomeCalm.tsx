@@ -164,11 +164,11 @@ export function HomeCalm(p: Props) {
 
         <TransactionsPreview C={C} fmt={p.formatTx} items={p.recent} standalone onSeeAll={p.onSeeAll} onSelect={p.onSelectTx} />
 
-        <ExchangeRates C={C} onAll={() => p.go('converter')} />
-
         <div style={{ marginTop: 16 }}>
           <InsightCards C={C} period={p.period} onPeriod={p.onPeriod} rangeLabel={p.rangeLabel} hidden={p.hidden} insights={p.insights} incomeChange={p.incomeChange} spendChange={p.spendChange} bars={p.bars} onDetails={p.onSeeAll} />
         </div>
+
+        <ExchangeRates C={C} onAll={() => p.go('converter')} />
       </div>
     </div>
   )
