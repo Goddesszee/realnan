@@ -805,31 +805,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {activeView === 'agent' ? children : <div key={activeView} className="nan-view-in" style={{ display: 'contents' }}>{children}</div>}
       </main>
 
-      {/* Mobile bottom nav: five items, all the same icon size and line weight. The current one is brand blue, the rest grey. */}
-      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{
-        flexShrink: 0, zIndex: 100, background: C.surf, borderTop: `1px solid ${C.bdr}`,
-      }}>
-        <div style={{ display: 'flex', maxWidth: 480, margin: '0 auto' }}>
+      {/* Mobile bottom nav: a floating blue pill, each tab an icon with its name under it. The tab you are on is lit white, and the round Scan button rises from the middle. */}
+      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ flexShrink: 0, zIndex: 1001, background: C.bg, padding: '4px 14px 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', maxWidth: 440, margin: '0 auto', height: 54, padding: '0 6px', borderRadius: 27, background: '#1259F5', boxShadow: '0 8px 22px rgba(18,89,245,0.30)' }}>
           {[
-            { id: 'home',         label: 'Home',         Icon: Home,     active: navActive('home'),         onClick: () => go('home') },
-            { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'), onClick: () => go('cards') },
-            { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,   active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
-            { id: 'profile',      label: 'Profile',      Icon: User,     active: navActive('profile'),      onClick: () => go('profile') },
+            { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
+            { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },
+            { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,     active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
+            { id: 'profile',      label: 'Profile',      Icon: User,       active: navActive('profile'),      onClick: () => go('profile') },
           ].map(({ id, label, Icon, active: pageActive, onClick }) => {
             // While the Rewards screen is open it sits on top of the page, so only its tab is lit.
             const active = rewardsOpen ? id === 'rewards' : pageActive
             return (
             <React.Fragment key={id}>
             {id === 'agent-wallet' && !business && (
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' }}>
+              <div style={{ flex: 1, minWidth: 0, position: 'relative', height: 54 }}>
                 <button
                   onClick={() => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); setScanOpen(true) }}
-                  aria-label="Scan to pay"
+                  aria-label="Scan to pay or receive"
                   className="nan-home-hit"
-                  style={{ width: 54, height: 54, minHeight: 0, marginTop: -20, padding: 0, borderRadius: 27, border: `4px solid ${C.surf}`, background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 18px rgba(18,89,245,0.35)' }}
+                  style={{ position: 'absolute', left: '50%', top: -26, transform: 'translateX(-50%)', width: 54, height: 54, minHeight: 0, padding: 0, borderRadius: 27, border: '4px solid #FFFFFF', background: '#1259F5', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 16px rgba(18,89,245,0.35)' }}
                 >
                   <ScanQrCode size={24} strokeWidth={1.8} aria-hidden="true" />
                 </button>
+                <span aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 7, textAlign: 'center', fontSize: 11, fontWeight: 500, lineHeight: 1, color: 'rgba(255,255,255,0.68)', fontFamily: F }}>Scan</span>
               </div>
             )}
             <button
@@ -837,15 +836,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label={label}
               aria-current={active ? 'page' : undefined}
               className="nan-home-hit"
-              style={{
-                flex: 1, minWidth: 0, height: 48, minHeight: 0, padding: 0,
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
-                border: 'none', background: 'transparent', fontFamily: F,
-                color: active ? C.blue : C.t3,
-              }}
+              style={{ flex: 1, minWidth: 0, height: 54, minHeight: 0, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
             >
-              <Icon size={21} strokeWidth={1.8} aria-hidden="true" />
-              <span style={{ fontSize: 11, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
+              <span style={{ minWidth: 0, maxWidth: '100%', boxSizing: 'border-box', padding: '6px 4px 5px', borderRadius: 18, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, background: active ? 'rgba(255,255,255,0.20)' : 'transparent', color: active ? '#FFFFFF' : 'rgba(255,255,255,0.68)', transition: 'background .15s, color .15s' }}>
+                <Icon size={20} strokeWidth={active ? 2 : 1.8} aria-hidden="true" />
+                <span style={{ fontSize: 11, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
+              </span>
             </button>
             </React.Fragment>
           )})}
