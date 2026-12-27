@@ -3,7 +3,8 @@
  * and help. Anything already on Home or in the bottom bar is left out on purpose.
  */
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, ChevronDown, ChevronRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, Trash2, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
+import { CONTACT_EMAIL, CONTACT_MAILTO, X_HANDLE, X_URL } from '../../lib/contact'
+import { ArrowLeftRight, ExternalLink, Mail, RotateCcw, ChevronDown, ChevronRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, Trash2, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -30,7 +31,7 @@ export function ProfilePage() {
   const C = useNanTheme()
   const { address } = useAccount()
   const { disconnect } = useDisconnect()
-  const { auth, profile, setProfile, setActiveView, theme, setTheme, nanHandle, setNanHandle, logout } = useAppStore()
+  const { auth, profile, setProfile, setActiveView, setOnboarding, theme, setTheme, nanHandle, setNanHandle, logout } = useAppStore()
   const { resolveName, registrySet } = useNanName()
   const ccy = useDisplayCurrency()
   const [avatarUploading, setAvatarUploading] = useState(false)
@@ -168,6 +169,9 @@ export function ProfilePage() {
     ...(biz ? [{ key: 'businessacct', icon: <Briefcase />, label: 'Business account', sub: 'Company details and bank accounts', onClick: () => setActiveView('business-account') } as RowOpts] : []),
     ...(identity !== 'loading' && !biz ? [{ key: 'verify', icon: identity === 'verified' ? <BadgeCheck /> : <ShieldAlert />, label: 'Identity verification', sub: identityLine, onClick: () => setActiveView('verify') } as RowOpts] : []),
     { key: 'statements', icon: <FileDown />, label: 'Statements', onClick: () => setActiveView('exports') },
+    { key: 'email', icon: <Mail />, label: 'Email Nαn', sub: CONTACT_EMAIL, onClick: () => { window.location.href = CONTACT_MAILTO } },
+    { key: 'x', icon: <ExternalLink />, label: 'Follow Nαn on X', sub: X_HANDLE, onClick: () => window.open(X_URL, '_blank', 'noopener') },
+    ...(biz ? [] : [{ key: 'reset', icon: <RotateCcw />, label: 'Reset onboarding', onClick: () => { if (window.confirm('Reset onboarding? This will take you back to the welcome screen.')) { setOnboarding({ completed: false, step: 0 }); setActiveView('landing') } } } as RowOpts]),
     { key: 'pin', icon: <Shield />, label: biz ? 'Business PIN' : pinInfo?.hasPin === false ? 'Set PIN' : 'Change PIN', onClick: openPin },
     { key: 'converter', icon: <ArrowLeftRight />, label: 'Currency converter', onClick: () => setActiveView('converter') },
     ...(biz ? [] : [{ key: 'rewards', icon: <Gift />, label: 'Rewards', sub: 'Earn USDC for inviting friends', onClick: () => setRewardsOpen(true) } as RowOpts]),
@@ -184,7 +188,7 @@ export function ProfilePage() {
 
   type Tab = 'account' | 'preferences' | 'support'
   const tabs: { id: Tab; label: string; keys: string[] }[] = [
-    { id: 'account', label: 'Account', keys: ['workspace', 'businessacct', 'name', 'verify', 'pin', 'statements'] },
+    { id: 'account', label: 'Account', keys: ['workspace', 'businessacct', 'name', 'verify', 'pin', 'statements', 'email', 'x', 'reset'] },
     { id: 'preferences', label: 'Preferences', keys: ['dark', 'currency', 'language', 'converter', 'rewards', 'tools'] },
     { id: 'support', label: 'Support', keys: ['help', 'faq', 'feedback', 'suggestions', 'about', 'legal', 'admin'] },
   ]

@@ -1,5 +1,5 @@
 import React from 'react'
-import { Wallet, ExternalLink, ChevronRight, LogOut, Mail, Copy } from 'lucide-react'
+import { Wallet, ChevronRight, Mail, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import { formatAddress } from '../../utils/format'
@@ -7,7 +7,7 @@ import { AccountSecurityCard } from '../AccountSecurityCard'
 import { AppLockSetting } from '../AppLockSetting'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useWorkspace } from '../../hooks/useWorkspace'
-import { CONTACT_EMAIL, CONTACT_MAILTO, X_HANDLE, X_URL } from '../../lib/contact'
+import { CONTACT_EMAIL, CONTACT_MAILTO } from '../../lib/contact'
 
 const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 const F    = "'DM Sans', -apple-system, sans-serif"
@@ -112,24 +112,11 @@ export function SettingsPage() {
 }
 
 function PersonalSettings() {
-  const { setOnboarding, setActiveView, auth } = useAppStore()
-
-  const handleReset = () => {
-    if (window.confirm('Reset onboarding? This will take you back to the welcome screen.')) {
-      setOnboarding({ completed:false, step:0 }); setActiveView('landing')
-    }
-  }
+  const { auth } = useAppStore()
 
   return (
     <div style={{ width: '100%', minHeight: '100%', fontFamily:F, paddingBottom: 12 }}>
       {auth?.uid && <SecurityCentre />}
-
-      <SectionLabel>Help</SectionLabel>
-      <CardBlock>
-        <RowItem icon={<Mail />} label="Email Nαn" sub={CONTACT_EMAIL} onClick={() => { window.location.href = CONTACT_MAILTO }} />
-        <RowItem icon={<ExternalLink />} label="Follow Nαn on X" sub={X_HANDLE} onClick={() => window.open(X_URL,'_blank','noopener')} />
-        <RowItem icon={<LogOut />} label="Reset onboarding" onClick={handleReset} noBorder />
-      </CardBlock>
     </div>
   )
 }
