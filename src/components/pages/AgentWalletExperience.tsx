@@ -21,7 +21,7 @@ import {
   ArrowLeft, Repeat,
   Shield, Zap, Check, ChevronDown, ChevronRight,
   RefreshCw, AlertTriangle, Coins, Clock,
-  Info, ExternalLink, Send, Settings, Wallet, Plus, MoreHorizontal, Sparkles, Search,
+  Info, ExternalLink, Send, Wallet, Plus, Sparkles, Search,
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { executeWithGuard } from '../../lib/circle-execute'
@@ -401,6 +401,34 @@ function AgentSettingsPage({ C, onClose, onLimits, onCapabilities, onDisconnect,
   )
 }
 
+/** Logs out of the Agent Wallet after a confirmation. The funds stay safe and the wallet stays the person's. Returns true when it went ahead. */
+export function disconnectAgentWallet(): boolean {
+  if (!window.confirm('Log out of your Agent Wallet? Your funds stay safe, and the wallet stays yours.')) return false
+  // Logging out is the one thing that ends the Agent Wallet session. The wallet stays this account's.
+  void dropAgentSession(); clearAgentSession()
+  useAppStore.getState().setAgentWallet({ provisioned: false, address: undefined, walletId: undefined, balance_usdc: '0', userToken: undefined, encryptionKey: undefined, lastRefreshed: undefined })
+  awLoginRes = null
+  return true
+}
+
+/** The Agent Wallet settings, opened from Profile: spending limits, what the agent can do, wallet details and disconnect. */
+export function AgentSettingsHost({ onClose }: { onClose: () => void }) {
+  const C = useNanTheme()
+  const agentWallet = useAppStore(s => s.agentWallet)
+  const [policyOpen, setPolicyOpen] = useState(false)
+  const [drawer, setDrawer] = useState<DrawerView>(null)
+  const chainLabel = agentWallet.blockchain ? agentWallet.blockchain.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Arc'
+  const createdLabel = agentWallet.createDate ? new Date(agentWallet.createDate).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' }) : '-'
+  return (
+    <>
+      <AgentSettingsPage C={C} onClose={onClose} onLimits={() => setPolicyOpen(true)} onCapabilities={() => setDrawer('capabilities')}
+        onDisconnect={() => { if (disconnectAgentWallet()) onClose() }} chainLabel={chainLabel} createdLabel={createdLabel} />
+      {policyOpen && <ManagePolicyModal onClose={() => setPolicyOpen(false)} C={C} />}
+      {drawer && <ActionDrawer view={drawer} onClose={() => setDrawer(null)} C={C} />}
+    </>
+  )
+}
+
 type AgentStore = ReturnType<typeof useAppStore.getState>
 
 interface AgentRow {
@@ -507,8 +535,6 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
   }
   const [refreshing, setRefreshing]   = useState(false)
   const [policyOpen, setPolicyOpen]   = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [drawerView, setDrawerView]   = useState<DrawerView>(null)
   const [fundOpen, setFundOpen]       = useState(false)
   const [servicesOpen, setServicesOpen] = useState(false)
 
@@ -619,10 +645,6 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
     ? agentWallet.blockchain.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
     : 'Arc'
 
-  const createdLabel = agentWallet.createDate
-    ? new Date(agentWallet.createDate).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' })
-    : '-'
-
   // Derive a stable label from the ISO timestamp string — no Date.now() at render time
   const lastRefreshedLabel = agentWallet.lastRefreshed
     ? new Date(agentWallet.lastRefreshed).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })
@@ -691,9 +713,6 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
               <button onClick={() => ask('')} aria-label="Ask your agent" style={{ flex: 1, minWidth: 0, height: 40, padding: '0 14px', borderRadius: 20, background: glass, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(255,255,255,0.85)', fontFamily: F, fontSize: 14, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
                 <Search size={16} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Ask your agent</span>
               </button>
-              <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: glass, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-                <Settings size={18} color="#fff" />
-              </button>
             </div>
 
             {/* Balance */}
@@ -719,7 +738,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
               {round(Plus, 'Add money', () => setFundOpen(true))}
               {round(Sparkles, 'Ask', () => ask(''))}
               {round(Zap, 'Services', () => setServicesOpen(true))}
-              {round(MoreHorizontal, 'More', () => setSettingsOpen(true))}
+              {round(Repeat, 'Recurring', () => setActiveView('recurring'))}
             </div>
 
             <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, margin: '14px auto 0', minHeight: 24, padding: '0 8px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>
@@ -973,18 +992,6 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
         />
       )}
 
-      {settingsOpen && (
-        <AgentSettingsPage
-          C={baseC}
-          onClose={() => setSettingsOpen(false)}
-          onLimits={() => setPolicyOpen(true)}
-          onCapabilities={() => setDrawerView('capabilities')}
-          onDisconnect={() => { setSettingsOpen(false); onDisconnect() }}
-          chainLabel={chainLabel}
-          createdLabel={createdLabel}
-        />
-      )}
-
       {fundOpen && agentWallet.address && (
         <AgentFundPage C={baseC} agentAddress={agentWallet.address} onClose={() => setFundOpen(false)} />
       )}
@@ -992,15 +999,6 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
 
       {/* Policy modal */}
       {policyOpen && <ManagePolicyModal onClose={() => setPolicyOpen(false)} onSaved={markLimitsSet} C={baseC} />}
-
-      {/* Unified action drawer */}
-      {drawerView && (
-        <ActionDrawer
-          view={drawerView}
-          onClose={() => setDrawerView(null)}
-          C={baseC}
-        />
-      )}
 
     </div>
   )
@@ -1371,14 +1369,7 @@ export function AgentWalletExperience({ backView = 'home', asCard, onReady }: Ag
         {(screen === 'edu' || screen === 'setup') && <VerifyingScreen msg="Getting your wallet ready…" C={C} />}
         {screen === 'creating'     && <CreatingScreen    C={C} statusMsg={statusMsg} />}
         {screen === 'success'      && <SuccessScreen     address={newAddress} walletId={newWalletId} onDashboard={() => setScreen('dashboard')} C={C} />}
-        {screen === 'dashboard'    && <DashboardScreen   C={C} onBack={() => setActiveView(backView)} onDisconnect={() => {
-          if (!window.confirm('Log out of your Agent Wallet? Your funds stay safe, and the wallet stays yours.')) return
-          // Logging out is the one thing that ends the Agent Wallet session. The wallet stays this account's.
-          void dropAgentSession(); clearAgentSession()
-          setAgentWallet({ provisioned: false, address: undefined, walletId: undefined, balance_usdc: '0', userToken: undefined, encryptionKey: undefined, lastRefreshed: undefined })
-          awLoginRes = null
-          setScreen('email')
-        }} />}
+        {screen === 'dashboard'    && <DashboardScreen   C={C} onBack={() => setActiveView(backView)} onDisconnect={() => { if (disconnectAgentWallet()) setScreen('email') }} />}
         {screen === 'error'        && <ErrorScreen       message={errorMsg} onRetry={() => { setErrorMsg(''); loginResRef.current = null; awLoginRes = null; setScreen('email') }} C={C} />}
       </div>
   )
