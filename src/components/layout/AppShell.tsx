@@ -607,8 +607,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const navActive = (id: string) => activeView === id
-  // The Agent Wallet page is a blue card down to the bottom edge: the bar floats over it instead of sitting on a white strip.
-  const onBluePage = activeView === 'agent-wallet'
 
   // Colour the phone's status bar to match the page: blue behind the Home header only, plain elsewhere
   useEffect(() => {
@@ -787,7 +785,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         paddingTop: activeView === 'agent' ? 0 : activeView === 'home' ? 6 : 12,
         paddingLeft: activeView === 'agent' ? 0 : 'max(16px, env(safe-area-inset-left), calc((100% - 720px) / 2))',
         paddingRight: activeView === 'agent' ? 0 : 'max(16px, env(safe-area-inset-right), calc((100% - 720px) / 2))',
-        paddingBottom: activeView === 'agent' ? 0 : 'max(20px,env(safe-area-inset-bottom))',
+        paddingBottom: 'calc(var(--nan-nav-h, 66px) + 10px)',
         scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch',
         msOverflowStyle: 'none',
         display: activeView === 'agent' || activeView === 'home' ? 'flex' : 'block',
@@ -799,10 +797,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {activeView === 'agent' ? children : <div key={activeView} className="nan-view-in" style={{ display: 'contents' }}>{children}</div>}
       </main>
 
-      {/* Mobile bottom nav: a white floating pill with Home, Cards and Agent Wallet (icon and name; the one you are on has a soft blue bubble), and a round button beside it for Profile. */}
-      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ flexShrink: 0, zIndex: 1001, padding: '4px 14px 0', ...(onBluePage ? { position: 'absolute', left: 0, right: 0, bottom: 0, background: 'transparent' } : { background: C.bg }) }}>
+      {/* Mobile bottom nav: it floats over the page with nothing under it, so the page runs to the bottom edge. A white floating pill with Home, Cards and Agent Wallet (icon and name; the one you are on has a soft blue bubble), and a round button beside it for Profile. */}
+      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 1001, padding: '0 14px', background: 'transparent', pointerEvents: 'none' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, maxWidth: 440, margin: '0 auto' }}>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', height: 54, padding: '0 6px', borderRadius: 27, background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, boxShadow: '0 8px 24px rgba(16,24,40,0.12)' }}>
+          <div style={{ flex: 1, minWidth: 0, pointerEvents: 'auto', display: 'flex', alignItems: 'center', height: 54, padding: '0 6px', borderRadius: 27, background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, boxShadow: '0 8px 24px rgba(16,24,40,0.12)' }}>
             {[
               { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
               { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },
@@ -832,7 +830,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Profile"
             aria-current={navActive('profile') ? 'page' : undefined}
             className="nan-home-hit"
-            style={{ width: 54, height: 54, minHeight: 0, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: 27, border: `1px solid ${C.bdr}`, background: navActive('profile') ? C.blueDim : (C.isDark ? C.surf : '#FFFFFF'), color: navActive('profile') ? C.blue : C.t3, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 24px rgba(16,24,40,0.12)', transition: 'background .15s, color .15s' }}
+            style={{ pointerEvents: 'auto', width: 54, height: 54, minHeight: 0, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: 27, border: `1px solid ${C.bdr}`, background: navActive('profile') ? C.blueDim : (C.isDark ? C.surf : '#FFFFFF'), color: navActive('profile') ? C.blue : C.t3, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 24px rgba(16,24,40,0.12)', transition: 'background .15s, color .15s' }}
           >
             <User size={21} strokeWidth={navActive('profile') ? 2.1 : 1.8} aria-hidden="true" />
           </button>

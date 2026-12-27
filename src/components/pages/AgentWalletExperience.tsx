@@ -653,7 +653,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
     : 'Arc'
 
   return (
-    <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '100dvh', background: baseC.isDark ? baseC.bg : '#FFFFFF' }}>
+    <div style={{ fontFamily: F, margin: '-12px -16px calc(-1 * (var(--nan-nav-h, 66px) + 10px))', boxSizing: 'border-box', overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '100dvh', background: baseC.isDark ? baseC.bg : '#FFFFFF' }}>
 
       {/* ── Migration notice: agent address = main address (pre-fix users) ─── */}
       {sameAddressAsMain && !migDismissed && (
