@@ -304,20 +304,19 @@ export function WelcomeScreen({ onStart, C }: { onStart: () => void; C: ReturnTy
   ]
   return (
     <div style={{ fontFamily: F }}>
-      {/* The Nαn blue card, like the virtual card: the logo, "Agent Wallet", and the agent itself */}
-      <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, background: 'linear-gradient(145deg, #1259F5 0%, #0B3FC4 100%)', color: '#fff', padding: '18px 18px 16px', minHeight: 132, boxShadow: '0 12px 28px rgba(18,89,245,0.26)' }}>
-        <span aria-hidden style={{ position: 'absolute', right: -60, top: -70, width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.22), rgba(255,255,255,0) 68%)' }} />
-        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 98 }}>
-          <NanMark height={0} color="#fff" bars={false} style={{ width: 64, height: 'auto' }} />
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.8 }}>Agent Wallet</div>
-            <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginTop: 2 }}>Meet your agent</div>
-          </div>
+      {/* The same blue-to-navy hero as the Agent Wallet dashboard: the agent in the middle, the promise under it */}
+      <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 28, textAlign: 'center', color: '#fff', padding: '16px 18px 20px', background: 'linear-gradient(180deg, #1259F5 0%, #0C3FC6 52%, #071A5E 100%)', boxShadow: '0 14px 30px rgba(18,89,245,0.26)' }}>
+        <span aria-hidden style={{ position: 'absolute', left: '50%', top: -80, width: 340, height: 340, marginLeft: -170, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.22), rgba(255,255,255,0) 66%)' }} />
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <NanMark height={0} color="#fff" bars={false} style={{ width: 46, height: 'auto' }} />
+          <span style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', padding: '5px 10px', borderRadius: 12, background: 'rgba(255,255,255,0.16)' }}>Agent Wallet</span>
         </div>
-        <div style={{ position: 'absolute', right: 10, bottom: 6 }}><AgentRobot size={92} mood="wave" label="Nαn AI robot waving hello" /></div>
+        <div style={{ position: 'relative', margin: '6px 0 2px' }}><AgentRobot size={104} mood="wave" label="Nαn AI robot waving hello" /></div>
+        <div style={{ position: 'relative', fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 }}>Meet your Agent Wallet</div>
+        <div style={{ position: 'relative', fontSize: 14, lineHeight: 1.45, opacity: 0.82, margin: '6px auto 0', maxWidth: 270 }}>A separate wallet your AI can pay from, up to your limit.</div>
       </div>
 
-      <p style={{ margin: '14px 2px 12px', fontSize: 14.5, lineHeight: 1.45, color: C.t2 }}>A separate wallet your AI can pay from, up to your limit.</p>
+      <div style={{ height: 12 }} />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
         {rows.map(({ Icon, title, body }) => (

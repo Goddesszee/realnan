@@ -21,7 +21,7 @@ import {
   ArrowLeft, Repeat, X,
   Shield, Zap, Check, ChevronDown, ChevronRight,
   RefreshCw, AlertTriangle, Coins, Clock,
-  Info, ExternalLink, ArrowDownToLine, Send, Settings, Wallet,
+  Info, ExternalLink, Send, Settings, Wallet, Plus, MoreHorizontal, Sparkles, Search,
 } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { executeWithGuard } from '../../lib/circle-execute'
@@ -629,19 +629,6 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
   return (
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', boxSizing: 'border-box', overflowX: 'hidden', display: 'flex', flexDirection: 'column', background: C.isDark ? C.bg : '#FFFFFF' }}>
 
-      {/* ── Blue header: back, title, settings ───────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 8px', minHeight: 52, flexShrink: 0, color: 'var(--nan-text)', background: 'transparent' }}>
-        <button onClick={onBack} aria-label="Close" style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, background: 'var(--nan-surface)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-          <X size={18} color="var(--nan-text)" />
-        </button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, color: 'var(--nan-text)', letterSpacing: '-0.03em', lineHeight: 1.15 }}>Agent Wallet</h1>
-        </div>
-        <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, background: 'var(--nan-surface)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-          <Settings size={16} color="var(--nan-text)" />
-        </button>
-      </div>
-
       {/* ── Migration notice: agent address = main address (pre-fix users) ─── */}
       {sameAddressAsMain && !migDismissed && (
         <div style={{ margin: '10px 16px 0', padding: '12px 14px', borderRadius: 12, background: 'rgba(255,149,0,0.08)', border: '1px solid rgba(255,149,0,0.3)', display: 'flex', alignItems: 'flex-start', gap: 10 }}>
@@ -678,36 +665,66 @@ function DashboardScreen({ C, onDisconnect, onBack }: { C: ReturnType<typeof use
         boxSizing: 'border-box',
       }}>
 
-      {/* ── Balance ─────────────────────────────────────────────────────── */}
-      <div style={{ textAlign: 'center', padding: '2px 0 8px' }}>
-        <div style={{ fontSize: 13, fontWeight: 500, color: C.t2, marginBottom: 2 }}>Agent Wallet balance</div>
-        {refreshing ? (
-          <div style={{ height: 36, width: 150, margin: '0 auto', borderRadius: 12, background: C.surf2, animation: 'nan-shimmer 1.4s ease infinite' }} />
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
-            <span style={{ fontSize: 'clamp(26px, 8vw, 32px)', fontWeight: 600, color: C.text, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{balance.toFixed(2)}</span>
-            <span style={{ fontSize: 14, fontWeight: 600, color: C.t2 }}>USDC</span>
-          </div>
-        )}
-        <div style={{ marginTop: 2, minHeight: 16 }}><LocalWorth amount={balance} /></div>
-
-        {!isActive && <div style={{ marginTop: 10, fontSize: 13, color: AMBER, fontWeight: 600 }}>This wallet is inactive</div>}
-        <div style={{ marginTop: 0 }}>
-          <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ minHeight: 28, padding: '0 10px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12, color: C.t3, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <RefreshCw size={12} style={{ animation: refreshing ? 'aw-spin 1s linear infinite' : 'none' }} />
-            {refreshing ? 'Updating…' : lastRefreshedLabel ? `Updated ${lastRefreshedLabel}` : 'Refresh'}
+      {/* ── Hero: Nαn blue fading to deep navy. Ask bar, balance, limits pill and four round actions ── */}
+      {(() => {
+        const [whole, cents] = balance.toFixed(2).split('.')
+        const glass = 'rgba(255,255,255,0.16)'
+        const round = (Icon: React.ElementType, label: string, onClick: () => void) => (
+          <button key={label} onClick={onClick} aria-label={label}
+            style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, color: '#fff', WebkitTapHighlightColor: 'transparent' }}>
+            <span aria-hidden style={{ width: 54, height: 54, borderRadius: 27, background: glass, border: '1px solid rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(6px)' }}><Icon size={22} strokeWidth={1.9} /></span>
+            <span style={{ fontSize: 12.5, fontWeight: 600 }}>{label}</span>
           </button>
-        </div>
-      </div>
+        )
+        return (
+          <div style={{ position: 'relative', margin: '-6px -16px 12px', padding: '12px 16px 18px', color: '#fff', borderRadius: '0 0 30px 30px', background: 'linear-gradient(180deg, #1259F5 0%, #0C3FC6 48%, #071A5E 100%)', overflow: 'hidden' }}>
+            <span aria-hidden style={{ position: 'absolute', left: '50%', top: -90, width: 360, height: 360, marginLeft: -180, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.20), rgba(255,255,255,0) 66%)', pointerEvents: 'none' }} />
+            {/* Top row: close, the "ask your agent" bar, settings */}
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button onClick={onBack} aria-label="Close" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: glass, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+                <X size={18} color="#fff" />
+              </button>
+              <button onClick={() => ask('')} aria-label="Ask your agent" style={{ flex: 1, minWidth: 0, height: 40, padding: '0 14px', borderRadius: 20, background: glass, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(255,255,255,0.85)', fontFamily: F, fontSize: 14, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
+                <Search size={16} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Ask your agent</span>
+              </button>
+              <button onClick={() => setSettingsOpen(true)} aria-label="Agent wallet settings" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: glass, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+                <Settings size={18} color="#fff" />
+              </button>
+            </div>
 
-      <button onClick={() => setFundOpen(true)} style={{
-        width: '100%', minHeight: 42, marginBottom: 8, borderRadius: 21, cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 600,
-        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-        background: BLUE, color: '#fff', border: 'none', WebkitTapHighlightColor: 'transparent',
-      }}>
-        <ArrowDownToLine size={16} strokeWidth={2} />
-        <span>Fund</span>
-      </button>
+            {/* Balance */}
+            <div style={{ position: 'relative', textAlign: 'center', marginTop: 20 }}>
+              <div style={{ fontSize: 13, fontWeight: 500, color: 'rgba(255,255,255,0.78)' }}>Agent Wallet · {chainLabel}</div>
+              {refreshing ? (
+                <div style={{ height: 50, width: 170, margin: '6px auto 0', borderRadius: 14, background: 'rgba(255,255,255,0.18)', animation: 'nan-shimmer 1.4s ease infinite' }} />
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', margin: '2px 0 0', fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ fontSize: 'clamp(40px, 12vw, 48px)', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.1 }}>${Number(whole).toLocaleString('en')}</span>
+                  <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', opacity: 0.85 }}>.{cents}</span>
+                </div>
+              )}
+              <div style={{ minHeight: 18, marginTop: 2 }}><LocalWorth amount={balance} style={{ color: 'rgba(255,255,255,0.72)' }} /></div>
+              {!isActive && <div style={{ marginTop: 6, fontSize: 13, color: '#FFD08A', fontWeight: 600 }}>This wallet is inactive</div>}
+              <button onClick={() => setPolicyOpen(true)} style={{ marginTop: 10, height: 36, padding: '0 18px', borderRadius: 18, border: 'none', background: 'rgba(255,255,255,0.20)', color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+                Spending limits
+              </button>
+            </div>
+
+            {/* Four round actions */}
+            <div style={{ position: 'relative', display: 'flex', gap: 8, marginTop: 20 }}>
+              {round(Plus, 'Add money', () => setFundOpen(true))}
+              {round(Sparkles, 'Ask', () => ask(''))}
+              {round(Zap, 'Services', () => setServicesOpen(true))}
+              {round(MoreHorizontal, 'More', () => setSettingsOpen(true))}
+            </div>
+
+            <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, margin: '14px auto 0', minHeight: 24, padding: '0 8px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>
+              <RefreshCw size={12} style={{ animation: refreshing ? 'aw-spin 1s linear infinite' : 'none' }} />
+              {refreshing ? 'Updating…' : lastRefreshedLabel ? `Updated ${lastRefreshedLabel}` : 'Refresh'}
+            </button>
+          </div>
+        )
+      })()}
 
       {/* ── Tabs ──────────────────────────────────────────────────────────── */}
       <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 8 }}>
