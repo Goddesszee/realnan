@@ -6,6 +6,8 @@ import { saveFile, shareFile } from './files'
 import { fetchPayDetails, type PayAccount } from './pay-details'
 import { printReceiptImage } from './receipt-print'
 import { receiptPdf } from './receipt-pdf'
+import { fetchRampOrders, type RampOrder } from './naira-ramp'
+import { useAppStore } from '../store/appStore'
 
 /**
  * Shared NAN receipt builder (HTML for chat, PNG for download and share).
@@ -183,6 +185,30 @@ export async function withPayDetails(data: ReceiptData): Promise<ReceiptData> {
   return list.length ? { ...data, payDetails: list } : data
 }
 
+/**
+ * A naira payout made before the receipt kept its naira amount: the amount and rate are found on the payout order (same person, same
+ * name, same dollar amount, within a day of the receipt). Any other receipt, and any failed lookup, is returned as it was.
+ */
+export async function withConversion(data: ReceiptData): Promise<ReceiptData> {
+  const who = /^Naira payout to (.+)$/i.exec(data.description ?? '')?.[1]?.trim().toLowerCase()
+  if (data.converted || data.rows || data.transfer || data.sign !== '-' || !who) return data
+  try {
+    const auth = useAppStore.getState().auth
+    const mine = [...new Set([data.sender, auth?.circleWalletAddress, auth?.walletAddress].filter((a): a is string => !!a && /^0x[0-9a-fA-F]{40}$/.test(a)))]
+    const at = new Date(data.timestamp).getTime()
+    const usd = Number(data.amount)
+    for (const address of mine) {
+      const orders = await fetchRampOrders(address).catch(() => [] as RampOrder[])
+      const hit = orders.find(o => o.accountName.trim().toLowerCase() === who && Math.abs(parseFloat(o.amountUsdc) - usd) < 0.02 && Math.min(Math.abs(o.createdAt - at), Math.abs((o.updatedAt || o.createdAt) - at)) < 86_400_000 && parseFloat(o.naira) > 0)
+      if (hit) {
+        const naira = parseFloat(hit.naira), paid = parseFloat(hit.amountUsdc)
+        return { ...data, converted: { code: 'NGN', amount: naira, rate: parseFloat(hit.rate) || (paid > 0 ? naira / paid : undefined) } }
+      }
+    }
+  } catch { /* the receipt is made without it */ }
+  return data
+}
+
 export function fileName(data: ReceiptData): string {
   const ts = new Date(data.timestamp).toISOString().slice(0, 10)
   const id = data.id ? data.id.slice(-6) : ts
@@ -194,6 +220,7 @@ export const pdfFileName = (data: ReceiptData) => fileName(data).replace(/\.png$
 /** Saves the receipt as an A4 PDF (the picture is also on the phone's save sheet, so it can be kept as a picture too). */
 export async function downloadReceipt(data: ReceiptData) {
   try {
+    data = await withConversion(data)
     const picture = await buildReceiptImage(data)
     const pdf = await receiptPdf(picture).catch(() => null)
     if (pdf) saveFile(pdf, pdfFileName(data), 'Your receipt', picture)
@@ -207,7 +234,7 @@ export async function downloadReceipt(data: ReceiptData) {
 /** Prints the receipt (the same picture that is saved and shared). */
 export async function printReceipt(data: ReceiptData) {
   try {
-    printReceiptImage(await buildReceiptImage(data))
+    printReceiptImage(await buildReceiptImage(await withConversion(data)))
   } catch {
     toast.error('Could not print the receipt. Please try again.')
   }
@@ -217,6 +244,7 @@ export async function printReceipt(data: ReceiptData) {
 export async function shareReceipt(data: ReceiptData) {
   let picture: Blob
   try {
+    data = await withConversion(data)
     picture = await buildReceiptImage(data)
   } catch {
     toast.error('Could not create the receipt. Please try again.')
