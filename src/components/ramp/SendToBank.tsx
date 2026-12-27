@@ -70,17 +70,14 @@ function receiptOf(o: RampOrder): ReceiptData {
   const when = o.updatedAt || o.createdAt
   const d = describeTransfer(o)
   return {
-    transfer: { title: d.title, pill: d.pill, step: d.step, bad: d.tone === 'bad', recipient: `${d.tone === 'bad' ? 'To' : 'Sent to'} ${o.accountName}` },
+    transfer: { title: d.title, pill: d.pill, step: d.step, bad: d.tone === 'bad', recipient: o.accountName },
     amount: `₦${fmt(ngn, 2)}`, sign: '', token: 'NGN', status: 'completed', timestamp: when, id: o.id,
     description: `Sent to ${o.accountName} · ${o.bankName || 'Bank'}`,
     rows: [
       { label: 'Date', value: new Date(when).toLocaleString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) },
-      { label: 'Account', value: o.kind === 'business' ? 'Business' : 'Personal' },
+      ...(o.kind === 'business' ? [{ label: 'Account', value: 'Business' }] : []),
       { label: 'To', value: o.accountName },
       { label: 'Bank', value: `${o.bankName || 'Bank'} ••${o.accountLast4}` },
-      { label: 'They get', value: `₦${fmt(ngn, 2)}` },
-      { label: 'Currency', value: 'Nigerian naira (NGN)' },
-      { label: 'Nαn fee', value: `₦${fmt(nairaFeeNgn(ngn), 0)}` },
       ...(usdc > 0 ? [{ label: 'You paid', value: `$${fmt(usdc, 2)}` }] : [{ label: 'Paid from', value: 'Naira account' }]),
       ...(rate ? [{ label: 'Rate', value: `$1 ≈ ₦${fmt(rate, 0)}` }] : []),
       ...(o.paymentReference ? [{ label: 'Bank reference', value: o.paymentReference, mono: true }] : []),
@@ -462,6 +459,16 @@ function SendFlow({ address }: { address: string }) {
             canNext={canNext && limits.configured} onNext={() => setStage('amount')}
             recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); setStage('amount') }}
           />
+          {/* The latest transfers show right here, like the other pages; the History button opens the full list. */}
+          {history.length > 0 && (
+            <div style={{ marginTop: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 2px 6px' }}>
+                <span style={{ fontSize: 16, fontWeight: 600, color: TEXT, fontFamily: F }}>Recent transfers</span>
+                <button onClick={() => setStage('history')} style={{ border: 'none', background: 'none', padding: 0, color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>See all</button>
+              </div>
+              <HistoryPage orders={history.slice(0, 5)} onOpen={o => { setOrder(o); setStage('tracking'); void fetchRampOrder(o.id, address).then(setOrder).catch(() => undefined) }} />
+            </div>
+          )}
         </>
       ) : (
         <>

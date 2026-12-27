@@ -135,7 +135,7 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
 
   const W = 720, CX = 24, CW = W - 48, PAD = 48
   const left = CX + PAD, right = CX + CW - PAD, mid = W / 2
-  const rowH = 58
+  const rowH = t ? 48 : 58
   const scale = 2
 
   // measure with a throw-away canvas so long narratives get the right height
@@ -144,14 +144,14 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
   probe.font = `500 26px ${SANS}`
   const narrative = t ? [] : wrap(probe, f.narrative, right - left)
 
-  const headH = 136
-  const heroH = t ? 150 + 56 + 96 + 44 + 62 + (t.bad ? 0 : 112) + 10 : 126 + 62 + narrative.length * 38 + 4
-  const tearH = 52
+  const headH = t ? 118 : 136
+  const heroH = t ? (t.bad ? 290 : 380) : 126 + 62 + narrative.length * 38 + 4
+  const tearH = t ? 40 : 52
   const rowsH = f.rows.length * rowH + 18
   // bank details the person can also be paid on (naira and international accounts)
   const pd = (data.payDetails ?? []).slice(0, 6)
   const payH = pd.length ? 96 + pd.reduce((s, a) => s + 62 + a.rows.length * 42 + 16, 0) : 0
-  const footH = 160
+  const footH = t ? 128 : 160
   const H = 24 + headH + heroH + tearH + rowsH + payH + footH + 24
   const cardY = 24, cardH = H - 48
 
@@ -233,45 +233,45 @@ export async function buildReceiptImage(data: ReceiptData): Promise<Blob> {
     const bad = t.bad
     const tone = bad ? '#EF4444' : BLUE
     const soft = bad ? 'rgba(239,68,68,0.12)' : 'rgba(18,89,245,0.10)'
-    ctx.fillStyle = soft; ctx.beginPath(); ctx.arc(mid, y + 62, 56, 0, Math.PI * 2); ctx.fill()
-    ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(mid, y + 62, 38, 0, Math.PI * 2); ctx.fill()
-    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    ctx.fillStyle = soft; ctx.beginPath(); ctx.arc(mid, y + 46, 42, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(mid, y + 46, 29, 0, Math.PI * 2); ctx.fill()
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
     ctx.beginPath()
-    if (bad) { ctx.moveTo(mid, y + 46); ctx.lineTo(mid, y + 66); ctx.moveTo(mid, y + 78); ctx.lineTo(mid, y + 78.5) }
-    else { ctx.moveTo(mid - 16, y + 62); ctx.lineTo(mid - 4, y + 74); ctx.lineTo(mid + 18, y + 50) }
+    if (bad) { ctx.moveTo(mid, y + 33); ctx.lineTo(mid, y + 50); ctx.moveTo(mid, y + 60); ctx.lineTo(mid, y + 60.5) }
+    else { ctx.moveTo(mid - 12, y + 46); ctx.lineTo(mid - 3, y + 55); ctx.lineTo(mid + 14, y + 37) }
     ctx.stroke()
     ctx.textAlign = 'center'; ctx.fillStyle = INK
-    ctx.font = `700 30px ${SANS}`
-    ctx.fillText(t.title, mid, y + 150)
-    let size = 74
+    ctx.font = `700 26px ${SANS}`
+    ctx.fillText(t.title, mid, y + 118)
+    let size = 62
     ctx.font = `800 ${size}px ${SANS}`
     while (ctx.measureText(String(data.amount)).width > right - left && size > 38) { size -= 4; ctx.font = `800 ${size}px ${SANS}` }
-    ctx.fillText(String(data.amount), mid, y + 150 + 18 + size * 0.86)
-    ctx.fillStyle = MUTED; ctx.font = `500 26px ${SANS}`
-    ctx.fillText(`${bad ? 'To' : 'Sent to'} ${t.recipient}`.slice(0, 46), mid, y + 150 + 18 + size + 36)
+    ctx.fillText(String(data.amount), mid, y + 118 + 12 + size * 0.86)
+    ctx.fillStyle = MUTED; ctx.font = `500 24px ${SANS}`
+    ctx.fillText(`${bad ? 'To' : 'Sent to'} ${t.recipient}`.slice(0, 46), mid, y + 118 + 12 + size + 26)
     // live status pill
-    const pillY = y + 150 + 18 + size + 36 + 22
-    ctx.font = `700 19px ${MONO}`
+    const pillY = y + 118 + 12 + size + 26 + 16
+    ctx.font = `700 18px ${MONO}`
     const text = t.pill.toUpperCase()
-    const pw = ctx.measureText(text).width + 56
-    ctx.fillStyle = soft; roundRect(ctx, mid - pw / 2, pillY, pw, 40, 20); ctx.fill()
-    ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(mid - pw / 2 + 24, pillY + 20, 5, 0, Math.PI * 2); ctx.fill()
-    ctx.textBaseline = 'middle'; ctx.fillText(text, mid + 8, pillY + 21)
+    const pw = ctx.measureText(text).width + 52
+    ctx.fillStyle = soft; roundRect(ctx, mid - pw / 2, pillY, pw, 36, 18); ctx.fill()
+    ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(mid - pw / 2 + 22, pillY + 18, 5, 0, Math.PI * 2); ctx.fill()
+    ctx.textBaseline = 'middle'; ctx.fillText(text, mid + 8, pillY + 19)
     ctx.textBaseline = 'alphabetic'
     // three steps
     if (!bad) {
-      const sy = pillY + 40 + 34
+      const sy = pillY + 36 + 18
       const names = ['Initiated', 'Verified', t.step === 3 ? 'Paid' : 'Settling…']
       const xs = [left + 60, mid, right - 60]
       for (let i = 0; i < 3; i++) {
-        if (i > 0) { ctx.strokeStyle = t.step >= i ? BLUE : LINE; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xs[i - 1] + 30, sy + 22); ctx.lineTo(xs[i] - 30, sy + 22); ctx.stroke() }
+        if (i > 0) { ctx.strokeStyle = t.step >= i ? BLUE : LINE; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xs[i - 1] + 26, sy + 18); ctx.lineTo(xs[i] - 26, sy + 18); ctx.stroke() }
         const done = t.step > i, cur = t.step === i
-        ctx.beginPath(); ctx.arc(xs[i], sy + 22, 20, 0, Math.PI * 2)
+        ctx.beginPath(); ctx.arc(xs[i], sy + 18, 17, 0, Math.PI * 2)
         if (done) { ctx.fillStyle = BLUE; ctx.fill() } else { ctx.strokeStyle = cur ? BLUE : '#CBD2E0'; ctx.lineWidth = 4; ctx.stroke() }
-        if (done) { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(xs[i] - 8, sy + 22); ctx.lineTo(xs[i] - 2, sy + 28); ctx.lineTo(xs[i] + 9, sy + 15); ctx.stroke() }
-        else if (cur) { ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(xs[i], sy + 22, 7, 0, Math.PI * 2); ctx.fill() }
-        ctx.fillStyle = done || cur ? INK : '#9AA3B5'; ctx.font = `600 21px ${SANS}`; ctx.textAlign = 'center'
-        ctx.fillText(names[i], xs[i], sy + 78)
+        if (done) { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(xs[i] - 7, sy + 18); ctx.lineTo(xs[i] - 2, sy + 23); ctx.lineTo(xs[i] + 8, sy + 12); ctx.stroke() }
+        else if (cur) { ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(xs[i], sy + 18, 6, 0, Math.PI * 2); ctx.fill() }
+        ctx.fillStyle = done || cur ? INK : '#9AA3B5'; ctx.font = `600 20px ${SANS}`; ctx.textAlign = 'center'
+        ctx.fillText(names[i], xs[i], sy + 62)
       }
     }
   }
