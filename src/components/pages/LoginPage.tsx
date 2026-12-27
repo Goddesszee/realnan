@@ -12,6 +12,7 @@ import { AuthError, getSession, prefersPasskey, signWithNonce, walletSignIn, typ
 import { authFromUser, restoreSession } from '../../lib/session-restore'
 import { RETURNING_FROM_GOOGLE_WALLET } from '../../lib/google-return'
 import { clearAutoStart } from '../../lib/google-trip'
+import { takeLoginIntent } from '../../lib/login-intent'
 
 const RETURNING_KEY = 'nan_returning'
 const isReturning = () => { try { return localStorage.getItem(RETURNING_KEY) === '1' } catch { return false } }
@@ -29,8 +30,8 @@ export function LoginPage() {
   const [mode, setMode] = useState<LoginMode>(() => (returningFromGoogleWallet() ? 'google-wallet' : 'choose'))
   const [emailInput, setEmailInput] = useState('')
   const [fromGoogle, setFromGoogle] = useState(false)
-  // Someone who has signed in on this phone before lands on Log in; a first visit lands on Create account.
-  const [intent, setIntent] = useState<'login' | 'signup'>(() => (isReturning() ? 'login' : 'signup'))
+  // The button pressed on the landing page decides the side. With none (a lock, a reload), someone who has signed in on this phone before lands on Log in.
+  const [intent, setIntent] = useState<'login' | 'signup'>(() => takeLoginIntent() ?? (isReturning() ? 'login' : 'signup'))
   const [walletBusy, setWalletBusy] = useState(false)
   const [walletError, setWalletError] = useState('')
   const signingFor = useRef('')

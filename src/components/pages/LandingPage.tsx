@@ -1,3 +1,4 @@
+import { askForLoginIntent } from '../../lib/login-intent'
 import { useEffect, useRef, useState } from 'react'
 import { useAppStore } from '../../store/appStore'
 import { CardVisual } from '../cards/CardVisual'
@@ -190,7 +191,7 @@ export function LandingPage() {
           display: 'flex', flexDirection: 'column', gap: 4,
         }}>
           <button
-            onClick={() => setActiveView('login')}
+            onClick={() => { askForLoginIntent('signup'); setActiveView('login') }}
             style={{
               width: '100%', height: 52,
               background: BLUE, color: '#fff',
@@ -204,7 +205,7 @@ export function LandingPage() {
             Sign up
           </button>
           <button
-            onClick={() => setActiveView('login')}
+            onClick={() => { askForLoginIntent('login'); setActiveView('login') }}
             style={{
               width: '100%', height: 44,
               background: 'transparent', color: BLUE,
@@ -268,7 +269,7 @@ export function LandingPage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 340 }}>
           <button
-            onClick={() => setActiveView('login')}
+            onClick={() => { askForLoginIntent('signup'); setActiveView('login') }}
             style={{
               height: 54, background: BLUE, color: '#fff',
               border: 'none', borderRadius: 14,
@@ -280,7 +281,7 @@ export function LandingPage() {
             Sign up
           </button>
           <button
-            onClick={() => setActiveView('login')}
+            onClick={() => { askForLoginIntent('login'); setActiveView('login') }}
             style={{
               height: 50, background: 'transparent', color: BLUE,
               border: `1.5px solid ${BLUE}`, borderRadius: 14,
