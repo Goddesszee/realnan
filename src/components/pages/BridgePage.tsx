@@ -38,6 +38,9 @@ import { getClientKey, ensureCircleCreds, SESSION_EXPIRED_MSG } from '../../lib/
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useMultiChainBalances } from '../../hooks/useMultiChainBalances'
 import { NetworkLogo } from '../ui/NetworkLogo'
+import { PathNotice } from '../bridge/PathNotice'
+import { RecipientCard } from '../bridge/RecipientCard'
+import { recipientOk } from '../../lib/bridge-recipient'
 import { BalanceLine, TradeButton, TradeField, TradeFlip, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
 
 // ── Typed wrappers for App Kit bridge result ──────────────────────────────────
@@ -274,7 +277,7 @@ function FundWalletModal({ chainLabel, gasToken, address, amount, arcWalletId, u
 }
 
 // ── Chain selector: a button that opens a bottom sheet, like the token picker ─
-function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly = false, field = false }: {
+function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly = false, only, field = false }: {
   value: number
   onChange: (i: number) => void
   exclude?: number
@@ -282,6 +285,8 @@ function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly =
   c: ReturnType<typeof useNanTheme>
   /** When true, chains with ucwSupported=false are disabled and labelled "(browser wallet only)" */
   ucwOnly?: boolean
+  /** When set, only this chain can be picked (a passkey wallet sends from Arc only) */
+  only?: number
   /** Render only the picker cell of a bordered trade field (no label above it). */
   field?: boolean
 }) {
@@ -335,9 +340,10 @@ function ChainSelect({ value, onChange, exclude, label: fieldLabel, c, ucwOnly =
               <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 18, overflow: 'hidden' }}>
                 {CHAINS.map((ch, i) => {
                   const ucwBlocked = ucwOnly && !ch.ucwSupported
-                  const disabled = ch.cctpDomain < 0 || i === exclude || ucwBlocked
+                  const notOnly = only !== undefined && i !== only
+                  const disabled = ch.cctpDomain < 0 || i === exclude || ucwBlocked || notOnly
                   const isSelected = i === value
-                  const note = ch.cctpDomain < 0 ? 'No CCTP' : ucwBlocked ? 'Browser wallet only' : i === exclude ? 'Already selected on the other side' : ''
+                  const note = ch.cctpDomain < 0 ? 'No CCTP' : ucwBlocked ? 'Browser wallet only' : notOnly ? 'Passkey wallets send from Arc' : i === exclude ? 'Already selected on the other side' : ''
                   return (
                     <button
                       key={ch.kitName}
@@ -739,7 +745,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   const [amount,  setAmount]  = useState('')
 
   // ── Source-chain USDC balance ─────────────────────────────────────────────
-  const walletAddress = wagmiAddress ?? auth?.circleWalletAddress ?? auth?.walletAddress
+  const walletAddress = wagmiAddress ?? (isPasskeyUser ? auth?.walletAddress : (auth?.circleWalletAddress ?? auth?.walletAddress))
   const { byName: balByName, isLoading: balLoading } = useMultiChainBalances(walletAddress)
   const fromChainBalance = balByName[CHAINS[fromIdx]?.label] ?? '0.00'
 
@@ -761,6 +767,9 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   const [liveFee,     setLiveFee]     = useState<LiveFee>({ bps: 0, label: '-', fetched: false })
   const [feeLoading,  setFeeLoading]  = useState(false)
   const [showDetails, setShowDetails] = useState(false)
+  // Passkey wallets: where the money goes on the other chain, and the person's confirmation of it.
+  const [recipient, setRecipient] = useState('')
+  const [recipientConfirmed, setRecipientConfirmed] = useState(false)
 
   // ── Fund wallet modal state ───────────────────────────────────────────────
   interface FundModalState { address: string; walletId: string; arcWalletId: string; userToken: string; encryptionKey: string }
@@ -1069,43 +1078,23 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
       return
     }
 
-    // Passkey (MSCA) path — only supports FROM Arc; uses Forwarding Service for the destination
+    // Passkey (MSCA) path: sends from Arc only. Circle's Forwarding Service mints on the other chain for a USDC fee, to the address the
+    // person typed and confirmed (their own passkey address cannot sign there, so it is refused in the form).
     const clientKey = getClientKey()
     if (isPasskeyUser) {
       if (!clientKey) { setErrMsg('Modular Wallets not configured (VITE_CLIENT_KEY missing)'); setStatus('error'); return }
-      if (fromChain.chainId !== 5042) { setErrMsg('Passkey wallet bridge is only supported from Arc. Please select Arc as the source chain.'); setStatus('error'); return }
-      const passkeyAddress = useAppStore.getState().auth?.walletAddress
+      if (fromChain.chainId !== 5042 || toChain.chainId === 5042) { setErrMsg('A passkey wallet sends from Arc to another network.'); setStatus('error'); return }
+      const own = useAppStore.getState().auth?.walletAddress
+      if (!recipientOk(recipient, own, toChain.label) || !recipientConfirmed) { setErrMsg('Enter the receiving address and confirm it first.'); setStatus('error'); return }
       try {
         updateStep('approve', { status: 'active' })
         const adapter = await getPasskeyAdapter({ clientKey })
-
-        // The passkey MSCA adapter only supports Arc. For any non-Arc destination we use
-        // the Circle Forwarding Service (useForwarder: true + recipientAddress) so the
-        // SDK handles attestation fetching and mint without needing an adapter on the
-        // destination chain. Funds land at the user's Arc wallet address on the dest chain.
-        let result: BridgeResult
-        if (toChain.chainId === 5042) {
-          result = await appKit.bridge({
-            from: { adapter, chain: fromChain.kitName as AppKitChain },
-            to:   { adapter, chain: toChain.kitName as AppKitChain },
-            amount,
-            config: { ...bridgeCustomFee(parseFloat(amount)) },
-          }) as BridgeResult
-        } else if (passkeyAddress) {
-          result = await appKit.bridge({
-            from: { adapter, chain: fromChain.kitName as AppKitChain },
-            to:   { chain: toChain.kitName as AppKitChain, useForwarder: true, recipientAddress: passkeyAddress },
-            amount,
-            config: { ...bridgeCustomFee(parseFloat(amount)) },
-          }) as BridgeResult
-        } else {
-          result = await appKit.bridge({
-            from: { adapter, chain: fromChain.kitName as AppKitChain },
-            to:   { adapter, chain: toChain.kitName as AppKitChain, useForwarder: true },
-            amount,
-            config: { ...bridgeCustomFee(parseFloat(amount)) },
-          }) as BridgeResult
-        }
+        const result = await appKit.bridge({
+          from: { adapter, chain: fromChain.kitName as AppKitChain },
+          to:   { chain: toChain.kitName as AppKitChain, useForwarder: true, recipientAddress: recipient.trim() },
+          amount,
+          config: { ...bridgeCustomFee(parseFloat(amount)) },
+        } as never) as BridgeResult
 
         for (const step of result.steps ?? []) {
           updateStep(step.name as StepName, {
@@ -1118,13 +1107,14 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         const allStepsDone = (result.steps ?? []).filter(s => s.name !== 'mint').every(s => s.state === 'success')
         if (topState === 'success' || topState === 'pending' || allStepsDone) {
           setStatus('done')
-          addActivity({ type: 'bridge', description: `Bridge to ${toChain.label}`, amount: gross, sign: '-', status: 'confirmed', counterparty: toChain.label })
+          const to = recipient.trim()
+          addActivity({ type: 'bridge', description: `Bridge to ${toChain.label} (${to.slice(0, 6)}…${to.slice(-4)})`, amount: gross, sign: '-', status: 'confirmed', counterparty: toChain.label, txHash: result.steps?.find(s => s.name === 'burn')?.txHash })
         } else {
           setStatus('error')
           const failedStep = result.steps?.find(s => s.state === 'error')
           const detail = failedStep
             ? String(failedStep.error ?? failedStep.message ?? failedStep.reason ?? failedStep.name + ' step failed').slice(0, 300)
-            : `Bridge state: ${String(result.state ?? 'unknown')}. Check your passkey wallet has enough USDC and gas.`
+            : `Bridge state: ${String(result.state ?? 'unknown')}. Check your wallet has enough USDC.`
           setErrMsg(detail)
         }
       } catch (e: unknown) {
@@ -1226,10 +1216,12 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
     }
   }
 
-  const reset    = () => { setStatus('idle'); setSteps(INITIAL_STEPS); setAmount('') }
+  const reset    = () => { setStatus('idle'); setSteps(INITIAL_STEPS); setAmount(''); setRecipientConfirmed(false) }
   const feeExceedsAmount = gross > 0 && fwdFee > 0 && gross <= fwdFee + cctpProtocolFee
   const isSameChain = fromIdx === toIdx
-  const canBridge = !!amount && parseFloat(amount) > 0 && status !== 'bridging' && !feeExceedsAmount && !isSameChain
+  const ownPasskeyAddress = auth?.walletAddress
+  const passkeyReady = !isPasskeyUser || (recipientOk(recipient, ownPasskeyAddress, toChain.label) && recipientConfirmed)
+  const canBridge = !!amount && parseFloat(amount) > 0 && status !== 'bridging' && !feeExceedsAmount && !isSameChain && passkeyReady
 
   // ── Not connected ─────────────────────────────────────────────────────────
   if (!isConnected && !isCircleUser && !isPasskeyUser) return (
@@ -1259,7 +1251,7 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           </div>
           <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.03em', marginBottom: 4 }}>Bridge submitted</div>
           <div style={{ fontSize: 12, color: c.t2, marginBottom: 16, lineHeight: 1.6 }}>
-            USDC is being minted on <strong style={{ color: c.text }}>{toChain.label}</strong> via CCTP V2.
+            USDC is being minted on <strong style={{ color: c.text }}>{toChain.label}</strong> via CCTP V2{isPasskeyUser && recipient ? <>, to <span style={{ fontFamily: MONO }}>{recipient.slice(0, 8)}…{recipient.slice(-6)}</span></> : null}.
           </div>
 
           {/* Tx links */}
@@ -1291,35 +1283,6 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
   }
 
   // ── Main bridge UI ────────────────────────────────────────────────────────
-  // ── Passkey gate ──────────────────────────────────────────────────────────
-  // Browser wallets and email/Google wallets can bridge. A passkey wallet cannot yet: bridged USDC would arrive at an address
-  // this app cannot sign for on the destination chain, so passkey users are pointed to a browser wallet instead.
-  if (isPasskeyUser) {
-    return (
-      <div style={{ fontFamily: F, padding: inCard ? '0 0 2px' : '0 16px 80px' }}>
-        {!inCard && (
-          <div style={{ padding: '14px 0 12px' }}>
-            <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.03em' }}>Bridge</div>
-          </div>
-        )}
-        <div style={{
-          marginTop: 24, padding: '28px 20px', borderRadius: 18,
-          background: c.surf, border: `1px solid ${c.bdr}`,
-          display: 'flex', flexDirection: 'column' as const, alignItems: 'center', gap: 14, textAlign: 'center' as const,
-        }}>
-          <div style={{ fontSize: 32 }}>🌉</div>
-          <div style={{ fontSize: 15, fontWeight: 600, color: c.text, letterSpacing: '-0.02em' }}>
-            Bridging is not available for passkey wallets yet
-          </div>
-          <div style={{ fontSize: 13, color: c.t2, lineHeight: 1.6, maxWidth: 280 }}>
-            Passkey wallets cannot bridge out of Arc yet. Connect a browser wallet below to bridge.
-          </div>
-          <ConnectKitButton />
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div style={{ fontFamily: F, padding: inCard ? '0 0 2px' : '0 16px 80px' }}>
 
@@ -1351,6 +1314,8 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         </div>
       )}
 
+      <PathNotice path={isPasskeyUser ? 'passkey' : isCircleUser ? 'email' : 'wallet'} from={fromChain.label} to={toChain.label} c={c} />
+
       {/* ═══ "You send" and "You receive": a network on the left, the amount on the right ═══ */}
       <div style={{ margin: inCard ? '0 0 4px' : '0 0 10px' }}>
         <TradeField
@@ -1361,7 +1326,8 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
               onChange={v => { setFromIdx(v); if (v === toIdx) setToIdx(v === 0 ? 1 : 0) }}
               label="From"
               c={c}
-              ucwOnly={isCircleUser || isPasskeyUser}
+              ucwOnly={isCircleUser}
+              only={isPasskeyUser ? 0 : undefined}
               field
             />
           }
@@ -1390,19 +1356,22 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           </div>
         )}
 
-        <TradeFlip onClick={() => { const f = fromIdx, t = toIdx; setFromIdx(t); setToIdx(f) }} label="Swap source and destination chains">
-          <ArrowDownUp size={16} color={c.blue} strokeWidth={2.4} />
-        </TradeFlip>
+        {isPasskeyUser ? <div style={{ height: 8 }} /> : (
+          <TradeFlip onClick={() => { const f = fromIdx, t = toIdx; setFromIdx(t); setToIdx(f) }} label="Swap source and destination chains">
+            <ArrowDownUp size={16} color={c.blue} strokeWidth={2.4} />
+          </TradeFlip>
+        )}
 
         <TradeField
           label="You receive"
           picker={
             <ChainSelect
               value={toIdx}
-              onChange={v => { setToIdx(v); if (v === fromIdx) setFromIdx(v === 0 ? 1 : 0) }}
+              onChange={v => { setToIdx(v); setRecipientConfirmed(false); if (v === fromIdx) setFromIdx(v === 0 ? 1 : 0) }}
+              exclude={isPasskeyUser ? 0 : undefined}
               label="To"
               c={c}
-              ucwOnly={isCircleUser || isPasskeyUser}
+              ucwOnly={isCircleUser}
               field
             />
           }
@@ -1411,6 +1380,12 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
           <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 600, color: c.t3, flexShrink: 0 }}>USDC</span>
         </TradeField>
       </div>
+
+      {/* Passkey wallets name the receiving address on the other chain */}
+      {isPasskeyUser && (
+        <RecipientCard chain={toChain.label} value={recipient} onChange={v => { setRecipient(v); setRecipientConfirmed(false) }} own={ownPasskeyAddress}
+          confirmed={recipientConfirmed} onConfirm={setRecipientConfirmed} disabled={status === 'bridging'} c={c} />
+      )}
 
       {/* ═══════════════════════════════════════════════════════
           FEE SUMMARY
@@ -1557,6 +1532,8 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
             ? <><span className="nan-spinner" />Bridging…</>
             : isSameChain ? 'Select a different destination chain'
             : !amount || parseFloat(amount) === 0 ? 'Continue'
+            : isPasskeyUser && !recipient.trim() ? 'Enter the receiving address'
+            : isPasskeyUser && !passkeyReady ? (recipientOk(recipient, ownPasskeyAddress, toChain.label) ? 'Confirm the address' : 'Fix the receiving address')
             : feeExceedsAmount ? `Amount too small. Fees are about ${(fwdFee + cctpProtocolFee).toFixed(2)} USDC`
             : 'Continue'}
         </TradeButton>

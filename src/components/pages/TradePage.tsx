@@ -10,7 +10,6 @@
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { Suspense, lazy, useState } from 'react'
 import { ArrowRightLeft, ArrowUpDown, Landmark } from 'lucide-react'
-import { useAccount } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
 import { ErrorBoundary } from '../ErrorBoundary'
@@ -40,15 +39,14 @@ function PageLoading() {
 }
 
 /** Two big pills to switch between Swap and Bridge, like the rest of the app's simple pages. */
-function TradeTabs({ tab, setTab, c, bridgeAvailable, swapOnly }: {
+function TradeTabs({ tab, setTab, c, swapOnly }: {
   tab: Tab
   setTab: (t: Tab) => void
   c: ReturnType<typeof useNanTheme>
-  bridgeAvailable: boolean
   /** Business: swap and convert, both made into and from the business wallet (no bridge). */
   swapOnly?: boolean
 }) {
-  const tabs = (['swap', 'bridge', 'convert'] as Tab[]).filter(t => swapOnly ? t !== 'bridge' : (t !== 'bridge' || bridgeAvailable))
+  const tabs = (['swap', 'bridge', 'convert'] as Tab[]).filter(t => swapOnly ? t !== 'bridge' : true)
   if (tabs.length < 2) return null
   return (
     <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 6, padding: 3, borderRadius: 14, marginBottom: 14, background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)' }}>
@@ -165,16 +163,10 @@ interface TradePageProps {
 
 export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   const c = useNanTheme()
-  const { address: wagmiAddress } = useAccount()
-  const auth = useAppStore(s => s.auth)
-  const isPasskeyUser = !wagmiAddress && !!auth?.isPasskeyUser
-  // Browser-wallet and email/Google users can bridge. A passkey wallet cannot yet: USDC bridged out of Arc would land at an
-  // address the app has no way to sign for on the other chain.
-  const bridgeAvailable = !isPasskeyUser
   // Business exchanges only through the business wallet: it can swap and convert held money into the wallet. Bridging stays personal.
   const { business, wallet: bizWallet, bw } = useBusinessMode()
   const setActiveView = useAppStore(s => s.setActiveView)
-  const [tab, setTab] = useState<Tab>(business ? 'swap' : initialTab === 'bridge' && !bridgeAvailable ? 'swap' : initialTab)
+  const [tab, setTab] = useState<Tab>(business ? 'swap' : initialTab)
 
   if (business && !bizWallet) {
     return (
@@ -192,7 +184,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
 
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 40px', fontFamily: 'var(--nan-font)' }}>
-      <TradeTabs tab={tab} setTab={setTab} c={c} bridgeAvailable={bridgeAvailable} swapOnly={business} />
+      <TradeTabs tab={tab} setTab={setTab} c={c} swapOnly={business} />
 
       {/* No card: the fields sit straight on the page */}
       <ErrorBoundary key={tab}>

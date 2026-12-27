@@ -90,7 +90,7 @@ export const FAQS: FaqItem[] = [
 
   // ── Swap and Bridge ──
   { id: 'swa1', category: 'Swap and Bridge', order: 1, question: 'What can I swap?', answer: 'On Arc you can swap USDC, EURC and cirBTC. You see the quote and the 0.3% fee before you confirm. If you see no route, wait a moment and try again.' },
-  { id: 'swa2', category: 'Swap and Bridge', order: 2, question: 'How do I move USDC to another blockchain?', answer: 'Open Bridge, pick the destination and amount. It uses Circle CCTP and usually takes a few minutes. Bridging costs 0.5% plus the network fee. Passkey accounts cannot bridge out of Arc yet; connect a browser wallet instead.' },
+  { id: 'swa2', category: 'Swap and Bridge', order: 2, question: 'How do I move USDC to another blockchain?', answer: 'Open Bridge, pick the destination and amount. It uses Circle CCTP and usually takes a few minutes. Bridging costs 0.5% plus the network fee. With a passkey account you send from Arc to an address you enter on the other network, and a small USDC fee to Circle covers the last step there.' },
   { id: 'swa3', category: 'Swap and Bridge', order: 3, question: 'What is Gateway?', answer: 'Circle Gateway gives you one USDC balance across chains. Deposit once, then move it to another chain in seconds.' },
 
   // ── Security ──
