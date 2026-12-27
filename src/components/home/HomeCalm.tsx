@@ -107,7 +107,7 @@ export function HomeCalm(p: Props) {
                 {p.isLoading ? <span style={{ display: 'inline-block', width: 100, height: 28, borderRadius: 8, background: 'rgba(255,255,255,0.2)', verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
               </div>
               {p.currencyChip ? (
-                <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open supported currencies" style={{ flexShrink: 0, minHeight: 0, height: 22, padding: '0 8px', borderRadius: 11, border: 'none', background: 'rgba(255,255,255,0.22)', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: F, fontSize: 11.5, fontWeight: 600, lineHeight: 1 }}>
+                <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open supported currencies" style={{ flexShrink: 0, minHeight: 0, height: 22, padding: 0, borderRadius: 0, border: 'none', background: 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: F, fontSize: 11.5, fontWeight: 600, lineHeight: 1 }}>
                   <span aria-hidden style={{ fontSize: 11 }}>{p.currencyChip.flag}</span>{p.currencyChip.code}<ChevronDown size={11} strokeWidth={2.4} />
                 </button>
               ) : (
