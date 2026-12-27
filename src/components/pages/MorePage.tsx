@@ -27,9 +27,9 @@ export function MorePage() {
   const C = useNanTheme()
   const goBack = useGoBack('more')
   const setActiveView = useAppStore(s => s.setActiveView)
-  // Sell safely and Gateway use the personal wallet, so they are not offered while the business is open.
+  // Gateway uses the personal wallet, so it is not offered while the business is open. Sell safely works from the business wallet.
   const { business } = useBusinessMode()
-  const personalOnly = new Set(['safe-sale', 'gateway'])
+  const personalOnly = new Set(['gateway'])
   const tools = business ? TOOLS.filter(t => !personalOnly.has(t.view)) : TOOLS
   const list = business ? LIST.filter(t => !personalOnly.has(t.view)) : LIST
   const panel = { background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, boxSizing: 'border-box' as const }

@@ -6,6 +6,8 @@ import { useAppStore } from '../store/appStore'
 import { useCircleTransaction } from './useCircleTransaction'
 import { callFromPasskeyWallet } from '../components/CirclePasskeyLogin'
 import { getClientKey } from '../lib/circle-session'
+import { walletOpts } from '../lib/business-wallet'
+import { useEscrowIdentity } from './useEscrowIdentity'
 import { ESCROW_ABI, ESCROW_ADDRESS, addToBook, escrowClient, orderIdFromTx, toUnits } from '../lib/escrow'
 
 const ARC_ID = 5042
@@ -20,16 +22,25 @@ export function useEscrow() {
   const auth = useAppStore(s => s.auth)
   const { writeContractAsync } = useWriteContract()
   const circle = useCircleTransaction()
-  const address = wagmiAddress ?? (auth?.circleWalletAddress as `0x${string}` | undefined)
+  // In the business workspace every escrow step is made by the business wallet (approved with its PIN), never the personal one.
+  const { business, wallet: bizWallet } = useEscrowIdentity()
+  const personal = wagmiAddress ?? (auth?.circleWalletAddress as `0x${string}` | undefined)
+  const address = business ? (bizWallet?.address as `0x${string}` | undefined) : personal
   // A passkey wallet also has a wallet address on the account, but it signs with the passkey and not with a Circle PIN.
-  const usePasskey = !wagmiAddress && !!auth?.isPasskeyUser
-  const useCircle = !wagmiAddress && !!auth?.circleWalletAddress && !usePasskey
+  const usePasskey = !business && !wagmiAddress && !!auth?.isPasskeyUser
+  const useCircle = !business && !wagmiAddress && !!auth?.circleWalletAddress && !usePasskey
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const usdc = getUsdc(ARC_ID)
 
   const send = useCallback(async (target: `0x${string}`, fn: string, sig: string, args: (string | bigint)[], abi: typeof erc20Abi | typeof ESCROW_ABI): Promise<`0x${string}`> => {
+    if (business) {
+      if (!bizWallet) throw new Error('Create your business wallet first')
+      const hash = await circle.executeContract({ contractAddress: target, abiFunctionSignature: sig, abiParameters: args.map(String), ...walletOpts(bizWallet) })
+      if (!hash) throw new Error(circle.getLastError() || 'The transaction was not approved')
+      return hash as `0x${string}`
+    }
     if (usePasskey) {
       const clientKey = getClientKey()
       if (!clientKey) throw new Error('Passkey wallets are not set up on this site yet.')
@@ -44,7 +55,7 @@ export function useEscrow() {
     }
     const params = { address: target, abi, functionName: fn, args, chainId: ARC_ID } as unknown as Parameters<typeof writeContractAsync>[0]
     return writeContractAsync(params)
-  }, [usePasskey, useCircle, circle, writeContractAsync])
+  }, [business, bizWallet, usePasskey, useCircle, circle, writeContractAsync])
 
   const run = useCallback(async <T,>(job: () => Promise<T>): Promise<T | undefined> => {
     setBusy(true); setError('')

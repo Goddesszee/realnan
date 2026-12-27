@@ -12,6 +12,7 @@ import { FRAMED_VIEWS } from './FramedView'
 
 import { useAppStore } from '../../store/appStore'
 import { useEscrowAlerts } from '../../hooks/useEscrowAlerts'
+import { useEscrowIdentity } from '../../hooks/useEscrowIdentity'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -607,6 +608,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const navActive = (id: string) => activeView === id
+  // The business workspace has no Agent Wallet: Sell safely takes its place.
+  const { business } = useEscrowIdentity()
 
   // The phone paints both its status bar and its bottom system bar with this one colour, so it always matches the page.
   // Blue here left a blue band under the bottom nav.
@@ -713,7 +716,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             position: 'fixed', top: TOPBAR_H, left: 0, bottom: 0,
           }}>
             <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 12 }}>
-              {SIDEBAR_SECTIONS.map(section => (
+              {SIDEBAR_SECTIONS.map(section => ({ ...section, items: business ? section.items.filter(i => i.id !== 'agent-wallet') : section.items })).map(section => (
                 <div key={section.title} style={{ marginBottom: 4 }}>
                   <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
                   {section.items.map(({ id, label, Icon, desc }) => (
@@ -807,7 +810,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {[
               { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
               { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },
-              { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,     active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
+              business
+                ? { id: 'safe-sale',    label: 'Sell safely',  Icon: ShieldCheck, active: navActive('safe-sale'),    onClick: () => go('safe-sale') }
+                : { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,     active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
               { id: 'rewards',      label: 'Rewards',      Icon: Gift,       active: rewardsOpen,               onClick: () => setRewardsOpen(true) },
             ].map(({ id, label, Icon, active: pageActive, onClick }) => {
               // While the Rewards screen is open it sits on top of the page, so only its tab is lit.
@@ -819,7 +824,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-label={label}
                   aria-current={active ? 'page' : undefined}
                   className="nan-home-hit"
-                  style={{ flex: id === 'agent-wallet' ? 1.5 : 1, minWidth: 0, height: 50, minHeight: 0, padding: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
+                  style={{ flex: id === 'agent-wallet' || id === 'safe-sale' ? 1.5 : 1, minWidth: 0, height: 50, minHeight: 0, padding: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
                 >
                   <span style={{ flex: 1, minWidth: 0, padding: '0 6px', borderRadius: 25, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, background: active ? C.blueDim : 'transparent', color: active ? C.blue : C.t2, transition: 'background-color .18s ease, color .18s ease' }}>
                     <Icon size={20} strokeWidth={active ? 2 : 1.7} fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.2 : 0} aria-hidden="true" />

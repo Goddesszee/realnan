@@ -11,6 +11,7 @@ import { PayConfirm } from '../safe/PayConfirm'
 import { SellTab } from '../safe/SellTab'
 import { PurchasesTab } from '../safe/PurchasesTab'
 import { DisputesTab } from '../safe/DisputesTab'
+import { useEscrowIdentity } from '../../hooks/useEscrowIdentity'
 import { useEscrowOrders, useIsEscrowOwner } from '../../hooks/useEscrowOrders'
 import { needsAction } from '../../lib/escrow-ui'
 import '../home/home.css'
@@ -24,7 +25,9 @@ export function SafeSalePage() {
   const goBack = useGoBack('safe-sale')
   const { address: wagmiAddress } = useAccount()
   const auth = useAppStore(s => s.auth)
-  const address = wagmiAddress ?? auth?.circleWalletAddress
+  // In the business workspace the seller is the business wallet; a sale link made there pays into it, and it is the one that collects.
+  const { business, wallet: bizWallet } = useEscrowIdentity()
+  const address = business ? bizWallet?.address : (wagmiAddress ?? auth?.circleWalletAddress)
   const [version, setVersion] = useState(0)
   const [paid, setPaid] = useState('')
   const [sale, setSale] = useState<SaleLink | null>(() => {
@@ -84,6 +87,13 @@ export function SafeSalePage() {
       {sale && !paid && (
         <div style={{ marginBottom: 12 }}>
           <PayConfirm C={C} sale={sale} onDismiss={() => setSale(null)} onPaid={id => { setPaid(id); setSale(null); setTab('buy'); setVersion(v => v + 1); reload() }} />
+        </div>
+      )}
+
+      {business && bizWallet === null && (
+        <div role="status" style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 14, background: C.blueDim, color: C.text, fontSize: 13.5, lineHeight: 1.5 }}>
+          Create your business wallet first. Sell safely pays into it, so customers' money is protected and collected by your business.
+          <button onClick={() => useAppStore.getState().setActiveView('home')} style={{ display: 'block', marginTop: 8, padding: 0, border: 'none', background: 'none', color: C.blue, fontFamily: F, fontSize: 13.5, fontWeight: 600 }}>Go to Home to set it up</button>
         </div>
       )}
 

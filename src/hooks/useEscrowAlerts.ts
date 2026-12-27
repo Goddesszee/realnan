@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useAccount } from 'wagmi'
 import { toast } from 'sonner'
 import { useAppStore } from '../store/appStore'
+import { useEscrowIdentity } from './useEscrowIdentity'
 import { escrowEnabled, money, readNextOrderId, readOrders } from '../lib/escrow'
 
 const POLL_MS = 60_000
@@ -16,7 +17,9 @@ const seenKey = (a: string) => `nan_safe_seen_${a.toLowerCase()}`
 export function useEscrowAlerts(onOpen: () => void) {
   const { address: wagmiAddress } = useAccount()
   const auth = useAppStore(s => s.auth)
-  const address = wagmiAddress ?? auth?.circleWalletAddress
+  // The business workspace listens for the business wallet's orders; the personal one for the personal wallet's.
+  const { business, wallet: bizWallet } = useEscrowIdentity()
+  const address = business ? bizWallet?.address : (wagmiAddress ?? auth?.circleWalletAddress)
   const openRef = useRef(onOpen)
   useEffect(() => { openRef.current = onOpen }, [onOpen])
 
