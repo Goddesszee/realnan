@@ -14,7 +14,6 @@ import { useAccount } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useAppStore } from '../../store/appStore'
 import { ErrorBoundary } from '../ErrorBoundary'
-import { TradeHeading } from '../ui/TradeField'
 
 // Lazy-load the heavy sub-pages so the card mounts instantly.
 const SwapContent = lazy(() =>
@@ -28,12 +27,6 @@ const ConvertContent = lazy(() =>
 )
 
 type Tab = 'swap' | 'bridge' | 'convert'
-
-const HEADINGS: Record<Tab, { sub: string }> = {
-  swap: { sub: 'Enter the amount you want to swap' },
-  bridge: { sub: 'Enter the amount you want to bridge' },
-  convert: { sub: 'Turn money in your bank accounts into USDC' },
-}
 
 function PageLoading() {
   return (
@@ -199,7 +192,6 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
 
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 40px', fontFamily: 'var(--nan-font)' }}>
-      <TradeHeading sub={HEADINGS[tab].sub} />
       <TradeTabs tab={tab} setTab={setTab} c={c} bridgeAvailable={bridgeAvailable} swapOnly={business} />
 
       {/* No card: the fields sit straight on the page */}

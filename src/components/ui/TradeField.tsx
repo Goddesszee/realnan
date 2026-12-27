@@ -13,11 +13,6 @@ const T3 = 'var(--nan-text3, #8A92A3)'
 const BLUE = 'var(--nan-blue, #1259F5)'
 const SURF = 'var(--nan-surface, #FFFFFF)'
 
-/** One line of help at the top of a trade screen. The app header above already names the page and has the back arrow. */
-export function TradeHeading({ sub }: { sub: string }) {
-  return <p style={{ margin: '0 0 12px', fontFamily: TF_FONT, fontSize: 15, lineHeight: 1.4, color: T2, textWrap: 'pretty' }}>{sub}</p>
-}
-
 /** A label above a bordered row: the picker (flag, token or network) on the left, a divider, then the amount on the right. */
 export function TradeField({ label, picker, children, balance, hint }: {
   label: string
@@ -36,7 +31,7 @@ export function TradeField({ label, picker, children, balance, hint }: {
         <div style={{ flex: '0 0 42%', maxWidth: 190, minWidth: 0, borderRight: `1px solid ${BORDER}`, display: 'flex' }}>{picker}</div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', padding: '0 16px' }}>{children}</div>
       </div>
-      {balance !== undefined && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13.5, color: T2, margin: '6px 0 0' }}>{balance}</div>}
+      {balance !== undefined && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 13.5, color: T2, margin: '6px 0 0' }}>{balance}</div>}
       {hint}
     </div>
   )

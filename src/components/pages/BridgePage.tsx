@@ -1567,10 +1567,6 @@ export function BridgePage({ inCard = false }: { inCard?: boolean }) {
         <RecoverBridge c={c} />
       </div>
 
-      {/* Footer */}
-      <div style={{ fontSize: 10, color: c.t3, textAlign: 'center' as const, padding: '14px 0 4px' }}>
-        Circle CCTP V2
-      </div>
     </div>
   )
 }

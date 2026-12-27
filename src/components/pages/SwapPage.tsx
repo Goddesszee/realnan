@@ -8,7 +8,7 @@ import { useAccount, useChainId, useSwitchChain, useReadContract, useBalance } f
 import { AppKit, type SwapEstimate } from '@circle-fin/app-kit'
 import { createViemAdapterFromProvider } from '@circle-fin/adapter-viem-v2'
 import { erc20Abi, type EIP1193Provider } from 'viem'
-import { ArrowUpDown, Settings, CheckCircle, ExternalLink, RefreshCw, AlertCircle, X, Search } from 'lucide-react'
+import { ArrowUpDown, CheckCircle, ExternalLink, RefreshCw, AlertCircle, X, Search } from 'lucide-react'
 import { safeJson } from '../../lib/safe-json'
 import { confirmWithRetry } from '../../lib/poll-confirm'
 import { useAppStore } from '../../store/appStore'
@@ -118,62 +118,6 @@ function TokenModal({ current, exclude, onSelect, onClose, c }: {
   )
 }
 
-// ── Slippage panel ────────────────────────────────────────────────────────────
-function SlippagePanel({ slippageBps, onChange, onClose, c }: { slippageBps: number; onChange: (bps: number) => void; onClose: () => void; c: ReturnType<typeof useNanTheme> }) {
-  const presets = [50, 100, 300]
-  const [custom, setCustom] = useState(presets.includes(slippageBps) ? '' : (slippageBps / 100).toFixed(1))
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Slippage tolerance"
-      style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-      onClick={onClose}
-    >
-      <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, background: c.surf, border: `1px solid ${c.bdr2}`, borderRadius: '20px 20px 0 0', padding: '0 18px 36px' }}>
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 3px' }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: c.bdr2 }} />
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0 16px' }}>
-          <span style={{ fontSize: 15, fontWeight: 600, color: c.text }}>Slippage tolerance</span>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: c.t2 }}><X size={16} /></button>
-        </div>
-        <div style={{ display: 'flex', gap: 7, marginBottom: 14 }}>
-          {presets.map(bps => (
-            <button key={bps} onClick={() => { onChange(bps); setCustom('') }}
-              style={{ flex: 1, padding: '9px 0', borderRadius: 10, border: `1px solid ${slippageBps === bps && !custom ? c.blue : c.bdr2}`, background: slippageBps === bps && !custom ? c.blueDim : c.surf2, color: slippageBps === bps && !custom ? c.blue : c.t2, fontFamily: 'var(--nan-font)', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}>
-              {bps / 100}%
-            </button>
-          ))}
-        </div>
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: c.t3, marginBottom: 5, fontWeight: 600, textTransform: 'uppercase' as const, letterSpacing: '0.05em' }}>Custom</div>
-          <div style={{ display: 'flex', alignItems: 'center', background: c.surf2, border: `1px solid ${custom ? c.blue : c.bdr}`, borderRadius: 10, padding: '9px 12px', boxShadow: custom ? `0 0 0 3px ${c.blueDim}` : 'none', transition: 'all 0.15s' }}>
-            <input
-              type="text"
-              inputMode="decimal"
-              placeholder="0.5"
-              value={custom}
-              onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); setCustom(v); const bps = Math.round(parseFloat(v || '0') * 100); if (bps > 0 && bps <= 5000) onChange(bps) }}
-              aria-label="Custom slippage percentage"
-              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: c.text, fontSize: 14, fontWeight: 600, fontFamily: 'var(--nan-font)' }}
-            />
-            <span style={{ fontSize: 13, color: c.t2, fontWeight: 600 }}>%</span>
-          </div>
-        </div>
-        {slippageBps > 200 && (
-          <div className="nan-warn-box" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, marginBottom: 12 }}>
-            <AlertCircle size={13} /> High slippage. Your trade may result in a worse price.
-          </div>
-        )}
-        <div style={{ fontSize: 12, color: c.t3, lineHeight: 1.55 }}>
-          Current: <strong style={{ color: c.text }}>{(slippageBps / 100).toFixed(2)}%</strong>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ── Balance hook: ERC-20 for USDC/EURC, native for NATIVE ────────────────────
 function useTokenBalance(token: Token, address: `0x${string}` | undefined) {
   const meta   = TOKEN_META[token]
@@ -273,11 +217,10 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
   const [errMsg,      setErrMsg]      = useState('')
   const [txHash,      setTxHash]      = useState('')
   const [explorerUrl, setExplorerUrl] = useState('')
-  const [slippageBps, setSlippageBps] = useState(300) // 3% default per Circle App Kit docs
+  const slippageBps = 300 // 3% default per Circle App Kit docs, fixed
 
   const [showSellModal, setShowSellModal] = useState(false)
   const [showBuyModal,  setShowBuyModal]  = useState(false)
-  const [showSlippage,  setShowSlippage]  = useState(false)
 
   // Instantiate AppKit once — stable across renders
   const appKitRef = useRef<AppKit | null>(null)
@@ -423,7 +366,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
     if (msg.toLowerCase().includes('no route') || msg.toLowerCase().includes('route or resource not found') || msg.toLowerCase().includes('no swap route'))
       return `No swap route available for ${tokenIn} → ${tokenOut} on Arc right now. Please wait a few seconds and try again.`
     if (msg.toLowerCase().includes('insufficient')) return `Insufficient balance to swap ${amountIn} ${tokenIn}.`
-    if (msg.toLowerCase().includes('slippage')) return `Price moved too much. Try raising the slippage tolerance in settings.`
+    if (msg.toLowerCase().includes('slippage')) return `The price moved too much. Please get a new quote and try again.`
     if (msg.toLowerCase().includes('validation failed') && msg.toLowerCase().includes('apikey')) return `Swap configuration error. Please refresh the page and try again.`
     return msg
   }
@@ -510,31 +453,6 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
   return (
     <div style={{ fontFamily: F, padding: inCard ? '0 0 2px' : '0 16px 80px' }}>
 
-      {/* ── Header row with slippage ── */}
-      {!inCard && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0 12px' }}>
-          <div style={{ fontSize: 18, fontWeight: 600, color: c.text, letterSpacing: '-0.03em' }}>Swap</div>
-          <button
-            onClick={() => setShowSlippage(true)}
-            aria-label="Slippage settings"
-            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 10px', borderRadius: 8, border: `1px solid ${c.bdr}`, background: c.surf, cursor: 'pointer', transition: 'all 0.15s', WebkitTapHighlightColor: 'transparent' }}>
-            <Settings size={11} color={c.t2} strokeWidth={2} />
-            <span style={{ fontSize: 11, fontWeight: 600, color: c.t2 }}>{(slippageBps / 100).toFixed(2)}%</span>
-          </button>
-        </div>
-      )}
-      {inCard && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '0 0 12px' }}>
-          <button
-            onClick={() => setShowSlippage(true)}
-            aria-label="Slippage settings"
-            style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 9px', borderRadius: 7, border: `1px solid ${c.bdr}`, background: 'transparent', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
-            <Settings size={10} color={c.t3} strokeWidth={2} />
-            <span style={{ fontSize: 10, fontWeight: 600, color: c.t3 }}>{(slippageBps / 100).toFixed(2)}%</span>
-          </button>
-        </div>
-      )}
-
       {/* ═══ "You swap" and "You get": a picker on the left, the amount on the right ═══ */}
       <div style={{ padding: inCard ? '0 0 4px' : '0 0 4px' }}>
         <TradeField
@@ -596,9 +514,8 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
           )}
           <SummaryRow label={`Nαn fee (${bpsToPercent(SWAP_FEE_BPS)})`} value={`${swapFee(parseFloat(reviewed.amountIn) || 0).toFixed(4)} ${reviewed.tokenIn}`} c={c} />
           {(reviewed.estimate.fees ?? []).map((f, i, arr) => (
-            <SummaryRow key={f.type} label={`Network fee`} value={`${f.amount} ${f.token}`} c={c} last={i === arr.length - 1 && !(reviewed.slippageBps > 0)} />
+            <SummaryRow key={f.type} label={`Network fee`} value={`${f.amount} ${f.token}`} c={c} last={i === arr.length - 1} />
           ))}
-          <SummaryRow label="Slippage tolerance" value={`${(reviewed.slippageBps / 100).toFixed(2)}%`} c={c} last />
         </div>
       )}
 
@@ -650,11 +567,6 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         )}
       </div>
 
-      {/* Poweredby footer */}
-      <div style={{ fontSize: 10, color: c.t3, textAlign: 'center' as const, padding: '10px 0 0' }}>
-        Circle App Kit · LiFi
-      </div>
-
       {/* ── Modals ── */}
       {showSellModal && (
         <TokenModal
@@ -668,12 +580,6 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
           current={tokenOut} exclude={tokenIn}
           onSelect={t => { setTokenOut(t); setReviewed(null); setPhase('idle') }}
           onClose={() => setShowBuyModal(false)} c={c}
-        />
-      )}
-      {showSlippage && (
-        <SlippagePanel
-          slippageBps={slippageBps} onChange={setSlippageBps}
-          onClose={() => setShowSlippage(false)} c={c}
         />
       )}
     </div>
