@@ -71,7 +71,6 @@ export function RecipientStep(p: Props) {
   const [monitor, setMonitor] = useState(false)
   const [find, setFind] = useState('')
   const [searching, setSearching] = useState(false)
-  const [more, setMore] = useState(false)
   const bank = p.banks.find(b => b.code === p.bankCode)
   const logoOf = useBankLogos()
   // An account number copied from a chat or a bank app is filled in when this screen opens or is returned to. Each copied number is used once,
@@ -120,7 +119,7 @@ export function RecipientStep(p: Props) {
     document.addEventListener('visibilitychange', run)
     return () => { window.removeEventListener('focus', run); document.removeEventListener('visibilitychange', run) }
   }, [])
-  const shown = useMemo(() => { const s = find.trim().toLowerCase(); return s ? p.recents.filter(r => r.name.toLowerCase().includes(s) || r.bankName.toLowerCase().includes(s) || r.account.includes(s) || (r.last4 ?? '').includes(s)) : p.recents }, [find, p.recents])
+  const shown = useMemo(() => { const s = find.trim().toLowerCase(); return s ? p.recents.filter(r => r.name.toLowerCase().includes(s) || r.bankName.toLowerCase().includes(s) || r.account.includes(s)) : p.recents }, [find, p.recents])
 
   return (
     <div style={{ fontFamily: F }}>
@@ -191,31 +190,26 @@ export function RecipientStep(p: Props) {
         <ChevronRight size={18} color={T3} />
       </button>
 
-      {p.recents.length > 0 && (
-        <div style={{ marginBottom: 12, padding: '4px 14px', borderRadius: 18, border: `1px solid ${BDR}`, background: 'var(--nan-surface)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 36 }}>
-            {searching ? (
-              <input autoFocus value={find} onChange={e => setFind(e.target.value)} placeholder="Search recents" aria-label="Search recents" style={{ flex: 1, minWidth: 0, height: 34, padding: '0 10px', border: 'none', background: 'transparent', outline: 'none', color: TEXT, fontFamily: F, fontSize: 14.5 }} />
-            ) : (
-              <span style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT }}>Recents</span>
-            )}
-            <button onClick={() => { setSearching(s => !s); setFind('') }} aria-label={searching ? 'Close search' : 'Search recents'} style={{ border: 'none', background: 'none', color: BLUE, display: 'flex', padding: 6, cursor: 'pointer', flexShrink: 0 }}>{searching ? <X size={18} /> : <Search size={18} />}</button>
-          </div>
-          {shown.length === 0 && <div style={{ padding: '2px 0 10px', fontSize: 13.5, color: T3 }}>Nobody matches that search.</div>}
-          {(more || searching ? shown : shown.slice(0, 3)).map(r => (
-            <button key={`${r.bankCode}-${r.account || r.last4}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', padding: '7px 0', border: 'none', borderTop: `1px solid ${BDR}`, background: 'none', fontFamily: F, cursor: 'pointer' }}>
-              <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={30} />
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-                <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.account ? spaced(r.account) : `••${r.last4}`} | {r.bankName}</span>
-              </span>
-            </button>
-          ))}
-          {!searching && shown.length > 3 && (
-            <button onClick={() => setMore(m => !m)} style={{ width: '100%', minHeight: 36, border: 'none', borderTop: `1px solid ${BDR}`, background: 'none', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>{more ? 'See less' : `See more (${shown.length - 3})`}</button>
+      <Card>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+          {searching ? (
+            <input autoFocus value={find} onChange={e => setFind(e.target.value)} placeholder="Search recents" aria-label="Search recents" style={{ ...field, marginBottom: 0, flex: 1, minWidth: 0 }} />
+          ) : (
+            <span style={label}>Recents</span>
           )}
+          <button onClick={() => { setSearching(s => !s); setFind('') }} aria-label={searching ? 'Close search' : 'Search recents'} style={{ border: 'none', background: 'none', color: BLUE, display: 'flex', padding: 8, marginTop: searching ? 0 : -8, cursor: 'pointer', flexShrink: 0 }}>{searching ? <X size={20} /> : <Search size={20} />}</button>
         </div>
-      )}
+        {shown.length === 0 && <div style={{ padding: '6px 0 10px', fontSize: 14, color: T3 }}>{p.recents.length === 0 ? 'People you send money to will show up here.' : 'Nobody matches that search.'}</div>}
+        {shown.map((r, i) => (
+          <button key={`${r.bankCode}-${r.account}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, cursor: 'pointer' }}>
+            <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={38} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+              <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2 }}>{spaced(r.account)} | {r.bankName}</span>
+            </span>
+          </button>
+        ))}
+      </Card>
 
       {monitor && <BankRateMonitor banks={p.banks} onClose={() => setMonitor(false)} />}
       {picker && <BankPicker logoOf={logoOf} banks={p.banks} onClose={() => setPicker(false)} onPick={b => { p.setBankCode(b.code); setPicker(false) }} />}

@@ -14,7 +14,7 @@ import {
   detectAccount, fetchSuccessRate, verifyAccount, type BankTally, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
 import { banksByPopularity } from '../../lib/bank-detect'
-import { loadRecents, saveRecent, spaced, type BankRecent, type BankRecentView } from '../../lib/bank-recents'
+import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { nairaFeeNgn } from '../../lib/nan-fees'
 import { NairaChip } from './NgFlag'
@@ -153,16 +153,8 @@ function SendFlow({ address }: { address: string }) {
   // The last list seen on this phone shows at once; the fresh one replaces it as soon as it arrives.
   const [orders, setOrders] = useState<RampOrder[]>(() => cachedRampOrders(address))
   const history = useMemo(() => orders.filter(o => (o.kind ?? 'personal') === balance.kind), [orders, balance.kind])
-  // People saved when a transfer was started, then anyone paid before that only the last four digits were kept for. Up to 20, newest first.
-  const recents = useMemo<BankRecentView[]>(() => {
-    const out: BankRecentView[] = [...saved]
-    for (const o of [...history].sort((a, b) => b.createdAt - a.createdAt)) {
-      if (!o.accountLast4 || !o.institution) continue
-      if (out.some(r => r.bankCode === o.institution && (r.account ? r.account.endsWith(o.accountLast4) : r.last4 === o.accountLast4))) continue
-      out.push({ name: o.accountName, bankCode: o.institution, bankName: o.bankName, account: '', last4: o.accountLast4, at: o.createdAt })
-    }
-    return out.slice(0, 20)
-  }, [saved, history])
+  // The people you paid from this phone, newest first, each with the full account number.
+  const recents = saved
   const attemptRef = useRef('')
   const payingRef = useRef(false)
   /** The order made for this review, kept so a second tap or a retry after a cancel never makes a second order. */
@@ -473,7 +465,7 @@ function SendFlow({ address }: { address: string }) {
             matches={matches} detectState={detectState} isPhone={isPhone} rate={rate} onPickMatch={m => { autoBank.current = true; setBankCode(m.bank.code); setMatches([]) }}
             holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}
             canNext={canNext && limits.configured} onNext={() => setStage('amount')}
-            recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); if (r.account) setStage('amount'); else toast('Enter the full account number to continue') }}
+            recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); setStage('amount') }}
           />
           {/* The latest transfers show right here, like the other pages; the History button opens the full list. */}
           {history.length > 0 && (
