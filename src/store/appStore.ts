@@ -413,6 +413,8 @@ export interface AppState {
 
   activity: ActivityItem[]
   addActivity: (item: Omit<ActivityItem, 'id' | 'timestamp'>) => void
+  /** Fills in details of an entry already kept (for example the whole address behind a shortened one). */
+  patchActivity: (id: string, patch: Partial<Pick<ActivityItem, 'counterparty'>>) => void
 
   agentPermissions: AgentPermissions
   setAgentPermissions: (update: Partial<AgentPermissions>) => void
@@ -580,6 +582,7 @@ export const useAppStore = create<AppState>()(
       setOnboarding: (update) => set((s) => ({ onboarding: { ...s.onboarding, ...update } })),
 
       activity: [],
+      patchActivity: (id, patch) => set((s) => ({ activity: s.activity.map(a => (a.id === id ? { ...a, ...patch } : a)) })),
       addActivity: (item) => {
         set((s) => ({
           activity: [

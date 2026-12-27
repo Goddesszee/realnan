@@ -133,9 +133,8 @@ export async function fetchOnchainActivity(
       sign: isIn ? '+' : '-',
       timestamp: ts,
       status: 'confirmed',
-      counterparty: counterparty
-        ? `${counterparty.slice(0, 6)}…${counterparty.slice(-4)}`
-        : undefined,
+      // The whole address: the list shortens it for display, and a name can only be looked up from the whole address.
+      counterparty: counterparty ?? undefined,
       txHash: log.transactionHash ?? undefined,
       chain: chain.name,
     }
@@ -166,4 +165,33 @@ export async function fetchOnchainActivity(
   ].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
 
   return { items, newReceived }
+}
+
+/**
+ * Older entries kept only a shortened address ("0x3A68…2372"), which no name can be found from. This reads the whole address back from the
+ * transaction itself, so they show the person's name too. Returns the full address for each entry id it could recover.
+ */
+export async function recoverCounterparties(items: Array<{ id: string; txHash?: string; counterparty?: string; sign: '+' | '-'; token?: string }>, own: string): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}
+  const usdc = getUsdc(ARC_ID)
+  if (!usdc) return out
+  const client = getClient()
+  const me = own.toLowerCase()
+  const tokens = [usdc.address.toLowerCase(), EURC_ARC.toLowerCase()]
+  for (const it of items.slice(0, 15)) {
+    const cp = it.counterparty ?? ''
+    const m = /^(0x[0-9a-fA-F]{4})…([0-9a-fA-F]{4})$/.exec(cp)
+    if (!m || !it.txHash) continue
+    try {
+      const receipt = await client.getTransactionReceipt({ hash: it.txHash as `0x${string}` })
+      for (const log of receipt.logs) {
+        if (!tokens.includes(log.address.toLowerCase()) || log.topics.length < 3) continue
+        const from = `0x${String(log.topics[1]).slice(26)}`.toLowerCase()
+        const to = `0x${String(log.topics[2]).slice(26)}`.toLowerCase()
+        const other = it.sign === '+' ? (to === me ? from : '') : (from === me ? to : '')
+        if (other && other.startsWith(m[1].toLowerCase()) && other.endsWith(m[2].toLowerCase())) { out[it.id] = other; break }
+      }
+    } catch { /* the next scan tries again */ }
+  }
+  return out
 }

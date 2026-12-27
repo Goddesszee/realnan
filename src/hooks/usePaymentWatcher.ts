@@ -10,7 +10,7 @@
 import { useEffect } from 'react'
 import { useAccount } from 'wagmi'
 import { useAppStore, ActivityItem } from '../store/appStore'
-import { fetchOnchainActivity, ACTIVITY_POLL_INTERVAL } from './useOnchainActivity'
+import { fetchOnchainActivity, recoverCounterparties, ACTIVITY_POLL_INTERVAL } from './useOnchainActivity'
 
 // Module-level: lets ActivityPage call forceRefresh() without prop-drilling
 let _forceRefresh: (() => void) | null = null
@@ -46,7 +46,13 @@ export function usePaymentWatcher() {
         isFirst = false
         if (cancelled) return
 
-        const { addActivity, addLocalNotification, activity } = useAppStore.getState()
+        const { addActivity, addLocalNotification, activity, patchActivity } = useAppStore.getState()
+
+        // Entries saved with only a shortened address get the whole one back, so the person's name can show instead of 0x…
+        if (wasFirst) {
+          void recoverCounterparties(activity.filter(a => /…/.test(a.counterparty ?? '')).slice(0, 15), address!)
+            .then(found => { for (const [id, full] of Object.entries(found)) patchActivity(id, { counterparty: full }) }).catch(() => undefined)
+        }
 
         // On the first poll (isFirst was true before the call above set it to false):
         // merge the full history into the store without firing notifications.
@@ -98,7 +104,7 @@ export function usePaymentWatcher() {
             type: 'payment',
             workspace: 'personal', // the personal wallet received it
             title: `${item.token ?? 'USDC'} received`,
-            body: `You received ${item.amount.toFixed(2)} ${item.token ?? 'USDC'}${item.counterparty ? ` from ${item.counterparty}` : ''}`,
+            body: `You received ${item.amount.toFixed(2)} ${item.token ?? 'USDC'}${item.counterparty ? ` from ${item.counterparty.replace(/^(0x[0-9a-fA-F]{4})[0-9a-fA-F]{32}([0-9a-fA-F]{4})$/, '$1…$2')}` : ''}`,
           })
         }
       } catch {

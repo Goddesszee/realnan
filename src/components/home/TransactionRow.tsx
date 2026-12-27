@@ -19,6 +19,23 @@ export function tokenOf(i: ActivityItem): string {
   return i.token ?? find(i.description)[0] ?? find(i.counterparty)[0] ?? 'USDC'
 }
 
+/** The person a naira bank payout went to, read from its description ("Naira payout to ZARA P. F."). Empty when no name was given. */
+export function payoutReceiver(i: ActivityItem): string {
+  const name = /^Naira payout to (.+)$/i.exec(i.description ?? '')?.[1]?.trim() ?? ''
+  return name && name.toLowerCase() !== 'account holder' ? name : ''
+}
+
+/** Who the other side of a transaction is, as a name: a bank payout's receiver, a saved contact, their NAN name, and only then the shortened address. */
+export function useCounterpartyLabel(i: ActivityItem): string {
+  const contacts = useAppStore(s => s.contacts)
+  const cp = i.counterparty?.trim()
+  const nanName = useCounterpartyName(cp)
+  const paid = payoutReceiver(i)
+  if (paid) return paid
+  if (!cp) return ''
+  return contacts.find(c => c.address.toLowerCase() === cp.toLowerCase())?.name ?? (nanName || shortName(cp))
+}
+
 export type TxStatus = 'done' | 'pending' | 'failed'
 export function txStatus(i: ActivityItem): TxStatus {
   if (['confirmed', 'completed'].includes(i.status)) return 'done'
@@ -47,11 +64,8 @@ export function whenLabel(ts: Date | string | number): string {
 export function TransactionRow({ C, item, onClick, divider, compact, fmt }: { C: NanTheme; item: ActivityItem; onClick: () => void; divider?: boolean; /** Formats the amount in the currency the balance is shown in. */ fmt?: (i: ActivityItem) => string; /** Tighter row for the Home preview: status pill only, no local-currency line. */ compact?: boolean }) {
   const swapLike = item.type === 'swap' || item.type === 'bridge'
   const st = txStatus(item)
-  const contacts = useAppStore(s => s.contacts)
-  const cp = item.counterparty?.trim()
-  // A saved contact's name comes first, then their NAN name, and only then the shortened address
-  const nanName = useCounterpartyName(cp)
-  const person = cp ? (contacts.find(c => c.address.toLowerCase() === cp.toLowerCase())?.name ?? (nanName || shortName(cp))) : ''
+  // The receiver's name for a bank payout; otherwise a saved contact's name, then their NAN name, and only then the shortened address
+  const person = useCounterpartyLabel(item)
   const title = person && !swapLike ? `${item.sign === '+' ? 'From' : 'To'} ${person}` : person || label(item)
   const when = whenLabel(item.timestamp)
   // Under the name: what it was (Payment sent, Payment received, Token swap). The date and time sit on the right so nothing is cut off.

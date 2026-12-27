@@ -323,6 +323,8 @@ export function HomePage() {
   const fmtTx = (i: ActivityItem) => {
     // A bank payment is shown in its own currency.
     if (i.fiat) return `${i.sign === '+' ? '+' : '−'}${currencySymbol(i.fiat.code) || `${i.fiat.code} `}${i.fiat.amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    // A payout to a bank shows the naira that was sent, not the dollars converted back at today's rate.
+    if (i.converted?.code && i.converted.amount > 0) return `${i.sign === '+' ? '+' : '−'}${currencySymbol(i.converted.code) || `${i.converted.code} `}${i.converted.amount.toLocaleString('en', { maximumFractionDigits: 2 })}`
     const raw = Math.abs(Number(i.amount))
     if (!totalLocalNumber || !Number.isFinite(raw)) return formatAmount(i)
     const local = localCcy.localNumber(activityToken(i) === 'EURC' ? raw * eurUsd : raw)

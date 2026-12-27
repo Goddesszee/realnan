@@ -186,7 +186,18 @@ function SendFlow({ address }: { address: string }) {
   }, [])
 
   // Each account (personal or business) has its own transfer history.
-  const loadHistory = useCallback(() => { void fetchRampOrders(address).then(setOrders).catch(() => undefined) }, [address])
+  // A payment made a moment ago stays in the list even if the server has not listed it yet.
+  const loadHistory = useCallback(() => {
+    void fetchRampOrders(address).then(list => setOrders(prev => {
+      const known = new Set(list.map(o => o.id))
+      return [...prev.filter(o => !known.has(o.id) && Date.now() - o.createdAt < 180_000), ...list]
+    })).catch(() => undefined)
+  }, [address])
+  /** Puts a transfer into the history list the moment it starts, then confirms it with the server. */
+  const noteOrder = useCallback((o: RampOrder) => {
+    setOrders(prev => [o, ...prev.filter(x => x.id !== o.id)])
+    loadHistory()
+  }, [loadHistory])
   useEffect(() => { loadHistory() }, [loadHistory])
 
   // Keep the rate live while this screen is open and visible
@@ -279,7 +290,7 @@ function SendFlow({ address }: { address: string }) {
     // A payout from held naira is not re-read from Proxim: its state is updated by Proxim's webhook, so the screen only asks for what we saved, less often.
     if (stage !== 'tracking' || !order || isFinalPhase(order.phase)) return
     const t = setInterval(() => {
-      fetchRampOrder(order.id, order.address || address).then(o => { setOrder(o); if (isFinalPhase(o.phase)) { try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ } loadHistory(); balance.reload() } }).catch(() => undefined)
+      fetchRampOrder(order.id, order.address || address).then(o => { setOrder(o); setOrders(prev => prev.map(x => (x.id === o.id ? o : x))); if (isFinalPhase(o.phase)) { try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ } loadHistory(); balance.reload() } }).catch(() => undefined)
     }, order.network === 'ngn' ? 15_000 : 3000)
     return () => clearInterval(t)
   }, [stage, order, address, loadHistory, balance])
@@ -333,6 +344,7 @@ function SendFlow({ address }: { address: string }) {
         // The balance drops on screen right away; the reads that follow confirm it.
         balance.debit({ ngn: parseFloat(o.naira) || 0 })
         setPin(''); balance.reload()
+        noteOrder(o)
         setOrder(o); setStage('tracking')
       } catch (e) {
         setPin('')
@@ -377,6 +389,7 @@ function SendFlow({ address }: { address: string }) {
         ...(parseFloat(created.naira) > 0 ? { converted: { code: 'NGN', amount: parseFloat(created.naira), rate: parseFloat(created.rate) || (parseFloat(created.amountUsdc) > 0 ? parseFloat(created.naira) / parseFloat(created.amountUsdc) : undefined) } } : {}),
       })
       void refetchWallet()
+      noteOrder(created)
       setOrder(created); setStage('tracking')
     } catch (e) {
       // A throttled network check can fire after the USDC was already sent. Do not offer a second payment: follow the order instead.
@@ -386,6 +399,7 @@ function SendFlow({ address }: { address: string }) {
       const clearlyNotSent = /reject|denied|cancel/i.test(failedText)
       if (created && (isNetworkBusy(e) || (sendStarted && !clearlyNotSent))) {
         toast.message('Send not confirmed yet. We are checking. Do not pay again.')
+        noteOrder(created)
         setOrder(created); setStage('tracking')
       } else {
         try { sessionStorage.removeItem(ACTIVE_KEY) } catch { /* ignore */ }

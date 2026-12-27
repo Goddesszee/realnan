@@ -7,7 +7,7 @@ import { downloadReceipt, printReceipt, shareReceipt, warmReceipt } from '../../
 import { convertedRows } from '../../lib/receipt-image'
 import { AccountsSheet } from './AccountsSheet'
 import { F, MONO, NUM, R, explorerTxUrl, shortName } from './shared'
-import { formatAmount, txStatus } from './TransactionRow'
+import { formatAmount, payoutReceiver, txStatus, useCounterpartyLabel } from './TransactionRow'
 import { label } from './RecentActivity'
 
 function Line({ C, k, children }: { C: NanTheme; k: string; children: React.ReactNode }) {
@@ -27,6 +27,8 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
   const when = new Date(item.timestamp)
   const cp = item.counterparty?.trim()
   const incoming = item.sign === '+'
+  const who = useCounterpartyLabel(item)
+  const paidTo = payoutReceiver(item)
   const chain = item.chain ? item.chain.charAt(0).toUpperCase() + item.chain.slice(1) : 'Arc'
 
   const receipt = {
@@ -56,7 +58,8 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
         </div>
 
         <Line C={C} k="Date">{when.toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, {when.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}</Line>
-        {cp && <Line C={C} k={incoming ? 'From' : 'To'}>{shortName(cp)}</Line>}
+        {(who || cp) && <Line C={C} k={incoming ? 'From' : 'To'}>{who || shortName(cp ?? '')}</Line>}
+        {paidTo && cp && <Line C={C} k="Bank">{cp}</Line>}
         {item.description && item.description !== label(item) && <Line C={C} k="Note">{item.description}</Line>}
         {convertedRows(item.converted).map(r => <Line key={r.label} C={C} k={r.label}>{r.value}</Line>)}
         <Line C={C} k="Network">{chain}</Line>
