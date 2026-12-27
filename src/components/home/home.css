@@ -31,9 +31,9 @@
 /* Bottom nav. No safe-area padding in a normal browser tab: with viewport-fit=cover, Android Chrome reports an inset
    even when nothing overlaps the nav, which leaves an empty strip under the labels. In the installed app the home
    indicator can overlap, so the inset applies there only. */
-.nan-bottom-nav { padding-bottom: 10px; }
+.nan-bottom-nav { padding-bottom: 8px; background: transparent !important; border: 0 !important; backdrop-filter: none !important; }
 @media (display-mode: standalone) {
-  .nan-bottom-nav { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .nan-bottom-nav { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Smooth changes: pages fade in (opacity only, so fixed sheets inside pages keep working) and the balance
