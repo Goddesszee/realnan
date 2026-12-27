@@ -826,9 +826,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={() => { setRewardsOpen(false); window.dispatchEvent(new Event(NAV_TAP_EVENT)); setScanOpen(true) }}
                   aria-label="Scan to pay"
                   className="nan-home-hit"
-                  style={{ width: 62, height: 62, minHeight: 0, marginTop: -22, padding: 0, borderRadius: 31, border: `4px solid ${C.surf}`, background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 18px rgba(18,89,245,0.35)' }}
+                  style={{ width: 54, height: 54, minHeight: 0, marginTop: -20, padding: 0, borderRadius: 27, border: `4px solid ${C.surf}`, background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 18px rgba(18,89,245,0.35)' }}
                 >
-                  <ScanQrCode size={28} strokeWidth={1.8} aria-hidden="true" />
+                  <ScanQrCode size={24} strokeWidth={1.8} aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -838,14 +838,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-current={active ? 'page' : undefined}
               className="nan-home-hit"
               style={{
-                flex: 1, minWidth: 0, height: 58, minHeight: 0, padding: 0,
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
+                flex: 1, minWidth: 0, height: 48, minHeight: 0, padding: 0,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
                 border: 'none', background: 'transparent', fontFamily: F,
                 color: active ? C.blue : C.t3,
               }}
             >
-              <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
-              <span style={{ fontSize: 12, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
+              <Icon size={21} strokeWidth={1.8} aria-hidden="true" />
+              <span style={{ fontSize: 11, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
             </button>
             </React.Fragment>
           )})}
