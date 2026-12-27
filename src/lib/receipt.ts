@@ -181,7 +181,8 @@ function receiverOf(r: ReceiptData): string | undefined {
 /** Adds the receiver's bank details (naira and international) to a receipt, when they have shared any. A slow lookup never holds the receipt back. */
 export async function withPayDetails(data: ReceiptData): Promise<ReceiptData> {
   if (data.payDetails !== undefined || data.rows || data.transfer) return data
-  const list = await fetchPayDetails(receiverOf(data))
+  // The receipt is not held back for this: a lookup that has not answered within a moment is left out.
+  const list = await Promise.race([fetchPayDetails(receiverOf(data)), new Promise<PayAccount[]>(r => setTimeout(() => r([]), 700))])
   return list.length ? { ...data, payDetails: list } : data
 }
 

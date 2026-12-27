@@ -192,29 +192,29 @@ export function RecipientStep(p: Props) {
       </button>
 
       {p.recents.length > 0 && (
-        <Card>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+        <div style={{ marginBottom: 12, padding: '4px 14px', borderRadius: 18, border: `1px solid ${BDR}`, background: 'var(--nan-surface)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 36 }}>
             {searching ? (
-              <input autoFocus value={find} onChange={e => setFind(e.target.value)} placeholder="Search recents" aria-label="Search recents" style={{ ...field, marginBottom: 0, flex: 1, minWidth: 0 }} />
+              <input autoFocus value={find} onChange={e => setFind(e.target.value)} placeholder="Search recents" aria-label="Search recents" style={{ flex: 1, minWidth: 0, height: 34, padding: '0 10px', border: 'none', background: 'transparent', outline: 'none', color: TEXT, fontFamily: F, fontSize: 14.5 }} />
             ) : (
-              <span style={{ ...label, marginBottom: 0 }}>Recents</span>
+              <span style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: '-0.01em', color: TEXT }}>Recents</span>
             )}
-            <button onClick={() => { setSearching(s => !s); setFind('') }} aria-label={searching ? 'Close search' : 'Search recents'} style={{ border: 'none', background: 'none', color: BLUE, display: 'flex', padding: 8, cursor: 'pointer', flexShrink: 0 }}>{searching ? <X size={20} /> : <Search size={20} />}</button>
+            <button onClick={() => { setSearching(s => !s); setFind('') }} aria-label={searching ? 'Close search' : 'Search recents'} style={{ border: 'none', background: 'none', color: BLUE, display: 'flex', padding: 6, cursor: 'pointer', flexShrink: 0 }}>{searching ? <X size={18} /> : <Search size={18} />}</button>
           </div>
-          {shown.length === 0 && <div style={{ padding: '4px 0 8px', fontSize: 14, color: T3 }}>Nobody matches that search.</div>}
-          {(more || searching ? shown : shown.slice(0, 3)).map((r, i) => (
-            <button key={`${r.bankCode}-${r.account || r.last4}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, cursor: 'pointer' }}>
-              <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={38} />
+          {shown.length === 0 && <div style={{ padding: '2px 0 10px', fontSize: 13.5, color: T3 }}>Nobody matches that search.</div>}
+          {(more || searching ? shown : shown.slice(0, 3)).map(r => (
+            <button key={`${r.bankCode}-${r.account || r.last4}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', padding: '7px 0', border: 'none', borderTop: `1px solid ${BDR}`, background: 'none', fontFamily: F, cursor: 'pointer' }}>
+              <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={30} />
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-                <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2 }}>{r.account ? spaced(r.account) : `••${r.last4}`} | {r.bankName}</span>
+                <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+                <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.account ? spaced(r.account) : `••${r.last4}`} | {r.bankName}</span>
               </span>
             </button>
           ))}
           {!searching && shown.length > 3 && (
-            <button onClick={() => setMore(m => !m)} style={{ width: '100%', minHeight: 40, border: 'none', borderTop: `1px solid ${BDR}`, background: 'none', color: BLUE, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{more ? 'See less' : `See more (${shown.length - 3})`}</button>
+            <button onClick={() => setMore(m => !m)} style={{ width: '100%', minHeight: 36, border: 'none', borderTop: `1px solid ${BDR}`, background: 'none', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>{more ? 'See less' : `See more (${shown.length - 3})`}</button>
           )}
-        </Card>
+        </div>
       )}
 
       {monitor && <BankRateMonitor banks={p.banks} onClose={() => setMonitor(false)} />}

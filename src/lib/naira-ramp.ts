@@ -120,8 +120,21 @@ export const fetchQuote = (input: { amountUsdc?: number; amountNgn?: number }): 
 export const fetchRampOrder = async (id: string, address: string): Promise<RampOrder> =>
   (await call<{ order: RampOrder }>(`/api/naira-ramp?action=order&id=${encodeURIComponent(id)}&address=${encodeURIComponent(address)}`)).order
 
-export const fetchRampOrders = async (address: string): Promise<RampOrder[]> =>
-  (await call<{ orders: RampOrder[] }>(`/api/naira-ramp?action=orders&address=${encodeURIComponent(address)}`)).orders
+const ordersKey = (address: string) => `nan_ramp_orders:${address.toLowerCase()}`
+
+/** The transfers last seen on this phone, so a list can show at once while the fresh one is fetched. */
+export function cachedRampOrders(address: string): RampOrder[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ordersKey(address)) ?? '[]') as unknown
+    return Array.isArray(raw) ? (raw as RampOrder[]).filter(o => o && typeof o.id === 'string' && typeof o.createdAt === 'number') : []
+  } catch { return [] }
+}
+
+export const fetchRampOrders = async (address: string): Promise<RampOrder[]> => {
+  const orders = (await call<{ orders: RampOrder[] }>(`/api/naira-ramp?action=orders&address=${encodeURIComponent(address)}`)).orders
+  try { localStorage.setItem(ordersKey(address), JSON.stringify([...orders].sort((a, b) => b.createdAt - a.createdAt).slice(0, 30))) } catch { /* private mode: nothing is kept */ }
+  return orders
+}
 
 /** Starts a payout paid from the person's own wallet: returns the order with the Arc address and exact USDC amount to send. */
 export const createRampOrder = async (input: { address: string; institution: string; accountIdentifier: string; bankName: string; accountName?: string; memo?: string; amountUsdc?: number; amountNgn?: number; accountKind?: 'personal' | 'business' }): Promise<RampOrder> =>

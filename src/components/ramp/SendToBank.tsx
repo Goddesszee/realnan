@@ -10,7 +10,7 @@ import { History, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
 import {
-  createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
+  cachedRampOrders, createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
   detectAccount, fetchSuccessRate, verifyAccount, type BankTally, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
 import { banksByPopularity } from '../../lib/bank-detect'
@@ -27,6 +27,7 @@ import { NairaKycGate } from './NairaKycGate'
 import { useNanBalance } from './NanBalanceCard'
 import { describeTransfer } from './TransferReceipt'
 import { ReceiptPanel } from '../ui/ReceiptPanel'
+import { warmReceiptFonts } from '../../lib/receipt-image'
 import { NanLogo } from '../NanLogo'
 import { useBankLogos } from '../../lib/bank-logos'
 import type { ReceiptData } from '../../lib/receipt'
@@ -149,7 +150,9 @@ function SendFlow({ address }: { address: string }) {
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [order, setOrder] = useState<RampOrder | null>(null)
-  const [history, setHistory] = useState<RampOrder[]>([])
+  // The last list seen on this phone shows at once; the fresh one replaces it as soon as it arrives.
+  const [orders, setOrders] = useState<RampOrder[]>(() => cachedRampOrders(address))
+  const history = useMemo(() => orders.filter(o => (o.kind ?? 'personal') === balance.kind), [orders, balance.kind])
   // People saved when a transfer was started, then anyone paid before that only the last four digits were kept for. Up to 20, newest first.
   const recents = useMemo<BankRecentView[]>(() => {
     const out: BankRecentView[] = [...saved]
@@ -180,6 +183,9 @@ function SendFlow({ address }: { address: string }) {
     return () => clearTimeout(t)
   }, [accountOffered])
 
+  // The receipt's fonts are loaded now, so the receipt after a payment is drawn at once.
+  useEffect(() => { void warmReceiptFonts() }, [])
+
   useEffect(() => {
     let live = true
     void fetchRampStatus().then(s => { if (live) setLimits(s) })
@@ -188,8 +194,7 @@ function SendFlow({ address }: { address: string }) {
   }, [])
 
   // Each account (personal or business) has its own transfer history.
-  const kind = balance.kind
-  const loadHistory = useCallback(() => { void fetchRampOrders(address).then(list => setHistory(list.filter(o => (o.kind ?? 'personal') === kind))).catch(() => undefined) }, [address, kind])
+  const loadHistory = useCallback(() => { void fetchRampOrders(address).then(setOrders).catch(() => undefined) }, [address])
   useEffect(() => { loadHistory() }, [loadHistory])
 
   // Keep the rate live while this screen is open and visible

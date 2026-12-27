@@ -86,20 +86,22 @@ export function receiptFields(r: ReceiptData) {
   }
 }
 
-async function loadFonts() {
-  // On a slow connection the web fonts can take a long time. The receipt waits a moment for them, then draws with whatever is ready.
-  const wait = new Promise<void>(resolve => setTimeout(resolve, 1200))
-  try {
-    await Promise.race([
-      Promise.all([
-        document.fonts?.load(`800 32px ${BRAND_FONT}`, 'Nαn'),
-        document.fonts?.load(`600 24px ${SANS}`, 'Aa'),
-        document.fonts?.load(`800 72px ${SANS}`, '0123456789'),
-      ]),
-      wait,
-    ])
-  } catch { /* the system font is used instead */ }
+let fontsReady: Promise<void> | null = null
+/** The receipt's fonts, loaded once for the whole session. A slow connection waits a moment, then the receipt draws with whatever is ready. */
+export function warmReceiptFonts(): Promise<void> {
+  if (fontsReady) return fontsReady
+  const wait = new Promise<void>(resolve => setTimeout(resolve, 700))
+  fontsReady = Promise.race([
+    Promise.all([
+      document.fonts?.load(`800 32px ${BRAND_FONT}`, 'Nαn'),
+      document.fonts?.load(`600 24px ${SANS}`, 'Aa'),
+      document.fonts?.load(`800 72px ${SANS}`, '0123456789'),
+    ]).then(() => undefined),
+    wait,
+  ]).catch(() => undefined) // the system font is used instead
+  return fontsReady
 }
+const loadFonts = warmReceiptFonts
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath()
