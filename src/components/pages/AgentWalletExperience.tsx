@@ -668,15 +668,15 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
   const spentTotal = agentRows.filter(r => r.sign === '-' && r.status !== 'failed').reduce((n, r) => n + (parseFloat(r.amount) || 0), 0)
   const round = (Icon: React.ElementType, label: string, onClick: () => void) => (
     <button key={label} onClick={onClick} aria-label={label}
-      style={{ flex: 1, minWidth: 0, minHeight: 74, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '8px 4px', borderRadius: 24, background: BLUE, border: 'none', cursor: 'pointer', fontFamily: F, color: '#fff', boxShadow: '0 8px 18px rgba(18,89,245,0.24)', WebkitTapHighlightColor: 'transparent' }}>
-      <Icon size={22} strokeWidth={1.9} aria-hidden />
-      <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{label}</span>
+      style={{ flex: 1, minWidth: 0, minHeight: 58, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '6px 4px', borderRadius: 18, background: BLUE, border: 'none', cursor: 'pointer', fontFamily: F, color: '#fff', WebkitTapHighlightColor: 'transparent' }}>
+      <Icon size={18} strokeWidth={1.9} aria-hidden />
+      <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 
 
   return (
-    <div style={{ fontFamily: F, margin: '-12px -16px 0', padding: '12px 16px 8px', boxSizing: 'border-box', background: C.isDark ? C.bg : '#FFFFFF', color: C.text, minHeight: '100%' }}>
+    <div style={{ fontFamily: F, margin: '-12px -16px 0', padding: '12px 16px calc(var(--nan-nav-h, 0px) + 20px)', boxSizing: 'border-box', background: C.isDark ? C.bg : '#FFFFFF', color: C.text, minHeight: '100%' }}>
 
       {/* ── Migration notice: agent address = main address (pre-fix users) ─── */}
       {sameAddressAsMain && !migDismissed && (
@@ -728,7 +728,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
           </div>
 
           {/* Total balance, the same card as Home */}
-          <section aria-label="Total balance" style={{ ...homeCard(C), marginTop: 16, marginBottom: 10 }}>
+          <section aria-label="Total balance" style={{ ...homeCard(C), background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.isDark ? C.bdr : '#E6E9F0'}`, marginTop: 16, marginBottom: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: 14, fontWeight: 500, color: C.t2 }}>Total balance</span>
               <TokenLogo symbol="USDC" size={26} />
@@ -760,12 +760,12 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
 
           {/* How much came in and went out */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-            <InsightCard C={C} hidden={false} insight={{ id: 'in', tone: 'income', label: 'You received', value: money(receivedTotal) }} />
-            <InsightCard C={C} hidden={false} insight={{ id: 'out', tone: 'spend', label: 'You spent', value: money(spentTotal) }} />
+            <InsightCard C={C} compact hidden={false} insight={{ id: 'in', tone: 'income', label: 'You received', value: money(receivedTotal) }} />
+            <InsightCard C={C} compact hidden={false} insight={{ id: 'out', tone: 'spend', label: 'You spent', value: money(spentTotal) }} />
           </div>
 
           {/* Four actions */}
-          <div style={{ display: 'flex', gap: 8, margin: '14px 0 4px' }}>
+          <div style={{ display: 'flex', gap: 8, margin: '12px 0 4px' }}>
             {round(Plus, 'Add money', () => setFundOpen(true))}
             {round(Sparkles, 'Ask', () => ask(''))}
             {round(Zap, 'Pay service', () => setServicesOpen(true))}
@@ -894,8 +894,6 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
             const rows = agentRows
             return (
               <>
-                <AskChips C={S} onAsk={ask} />
-
                 <StartChecklist C={S} steps={[
                   { id: 'fund', label: 'Fund your wallet', hint: 'Add USDC so your agent can pay', done: balance > 0 || rows.length > 0, onClick: () => setFundOpen(true) },
                   { id: 'limits', label: 'Set spending limits', hint: 'Choose how much it may spend', done: limitsSet, onClick: () => setPolicyOpen(true) },
@@ -930,6 +928,9 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
                   )}
                 </section>
 
+                {/* ── More actions ─────────────────────────────────────────────── */}
+                <div style={{ fontSize: 16, fontWeight: 600, color: C.text, margin: '14px 2px 2px' }}>More actions</div>
+                <AskChips C={S} onAsk={ask} />
               </>
             )
           })()}

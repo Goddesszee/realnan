@@ -801,8 +801,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile bottom nav: it floats over the page with nothing under it, so the page runs to the bottom edge. A white floating pill with Home, Cards and Agent Wallet (icon and name; the one you are on has a soft blue bubble), and a round button beside it for Profile. */}
       {/* Mobile bottom nav, as in the reference: a white floating pill (icon over name, the page you are on has a soft blue bubble)
           and a round Profile button beside it. Nothing is drawn behind them, so the page shows through the gaps. */}
-      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 1001, padding: '0 18px', background: 'none', border: 'none', boxShadow: 'none', backdropFilter: 'none', pointerEvents: 'none' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, maxWidth: 440, margin: '0 auto' }}>
+      <nav ref={navRef} aria-label="Primary" className="nan-bottom-nav" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 1001, padding: '0 22px', background: 'none', border: 'none', boxShadow: 'none', backdropFilter: 'none', pointerEvents: 'none' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, maxWidth: 440, margin: '0 auto' }}>
           <div style={{ flex: 1, minWidth: 0, pointerEvents: 'auto', display: 'flex', alignItems: 'center', height: 58, padding: 4, boxSizing: 'border-box', borderRadius: 29, background: C.isDark ? C.surf : '#FFFFFF', boxShadow: '0 6px 22px rgba(16,24,40,0.12), 0 1px 3px rgba(16,24,40,0.06)' }}>
             {[
               { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },

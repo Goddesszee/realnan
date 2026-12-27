@@ -51,7 +51,7 @@ function Change({ C, pct, upIsGood }: { C: NanTheme; pct: number | null | undefi
   )
 }
 
-export function InsightCard({ C, insight, hidden, pct }: { C: NanTheme; insight: Insight; hidden: boolean; pct?: number | null }) {
+export function InsightCard({ C, insight, hidden, pct, compact }: { C: NanTheme; insight: Insight; hidden: boolean; pct?: number | null; /** Shorter card without the change line. */ compact?: boolean }) {
   const income = insight.tone === 'income'
   const Icon = income ? ArrowDownLeft : ArrowUpRight
   const tint = income ? (C.isDark ? 'rgba(18,89,245,0.16)' : '#E8EFFD') : (C.isDark ? C.surf2 : '#F5F6F8')
@@ -60,7 +60,7 @@ export function InsightCard({ C, insight, hidden, pct }: { C: NanTheme; insight:
   return (
     <article
       aria-label={`${insight.label}: ${hidden ? 'hidden' : insight.value}`}
-      style={{ minWidth: 0, boxSizing: 'border-box', padding: '12px 14px', borderRadius: 22, background: tint, fontFamily: F }}
+      style={{ minWidth: 0, boxSizing: 'border-box', padding: compact ? '10px 12px' : '12px 14px', borderRadius: 22, background: tint, fontFamily: F }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, background: circle, color: arrow, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -68,8 +68,8 @@ export function InsightCard({ C, insight, hidden, pct }: { C: NanTheme; insight:
         </span>
         <div style={{ fontSize: 12, fontWeight: 400, color: C.t2, lineHeight: '16px' }}>{insight.label}</div>
       </div>
-      <div style={{ marginTop: 8, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
-      <Change C={C} pct={hidden ? null : pct} upIsGood={income} />
+      <div style={{ marginTop: compact ? 6 : 8, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: C.text, ...NUM, ...ellipsis }}>{hidden ? '••••' : insight.value}</div>
+      {!compact && <Change C={C} pct={hidden ? null : pct} upIsGood={income} />}
     </article>
   )
 }
