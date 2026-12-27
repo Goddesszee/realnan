@@ -884,24 +884,9 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
           {/* ── Robot greeter ─────────────────────────────────────────────────── */}
           {(() => {
             const rows = agentRows
-            const msg = cheering
-              ? 'Your first deposit is in. Let us get to work!'
-              : robotMood === 'warn'
-                ? budgetPct >= 100 ? 'I have reached my daily limit. I will wait until tomorrow.' : 'Careful, I am close to my daily limit.'
-                : balance <= 0
-                  ? 'My wallet is empty. Add USDC to get started.'
-                  : rows.length === 0
-                    ? 'I am Nαn AI, ready to pay, send or swap for you.'
-                    : `I have handled ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'} so far. What next?`
             return (
               <>
-                <button onClick={() => ask('')} style={{ width: '100%', minHeight: 52, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 12, background: soft, border: 'none', borderRadius: 20, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
-                  <AgentRobot size={30} mood={robotMood} label={robotMood === 'cheer' ? 'Nαn AI robot celebrating' : robotMood === 'warn' ? 'Nαn AI robot warning about the daily limit' : undefined} />
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{msg}</span>
-                  </span>
-                  <ChevronRight size={18} color={C.t3} />
-                </button>
+                <AskChips C={S} onAsk={ask} />
 
                 <StartChecklist C={S} steps={[
                   { id: 'fund', label: 'Fund your wallet', hint: 'Add USDC so your agent can pay', done: balance > 0 || rows.length > 0, onClick: () => setFundOpen(true) },
@@ -937,8 +922,6 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
                   )}
                 </section>
 
-                <div style={{ fontSize: 16, fontWeight: 600, color: C.text, margin: '14px 2px 4px' }}>Do more</div>
-                <AskChips C={S} onAsk={ask} />
               </>
             )
           })()}
