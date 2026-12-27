@@ -98,7 +98,7 @@
 /* Light mode — force app shell chrome to use CSS vars */
 [data-theme="light"] #root > div,
 [data-theme="light"] header,
-[data-theme="light"] nav {
+[data-theme="light"] nav:not(.nan-bottom-nav) {
   background-color: var(--nan-bg) !important;
   color: var(--nan-text) !important;
   border-color: var(--nan-bdr) !important;
