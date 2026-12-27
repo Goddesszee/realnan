@@ -735,8 +735,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
             <div style={{ position: 'relative', display: 'flex', gap: 8, marginTop: 12 }}>
               {round(Plus, 'Add money', () => setFundOpen(true))}
               {round(Sparkles, 'Ask', () => ask(''))}
-              {round(Zap, 'Services', () => setServicesOpen(true))}
-              {round(Repeat, 'Recurring', () => setActiveView('recurring'))}
+              {round(Clock, 'Activity', () => setDashTab('activity'))}
             </div>
 
             <button onClick={() => void refresh()} aria-label="Refresh balance" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, margin: '6px auto 0', minHeight: 20, padding: '0 8px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>
