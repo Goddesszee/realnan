@@ -44,10 +44,18 @@ type SendToken = typeof SEND_TOKENS[number]
 
 // ── QR Scanner Modal ──────────────────────────────────────────────────────────
 /** Pull a recipient out of whatever the QR contains: 0x address, ethereum: URI, URL containing an address, or @handle. */
-function parseScanned(raw: string): string {
+export function parseScanned(raw: string): string {
   const text = raw.trim()
   const addr = text.match(/0x[0-9a-fA-F]{40}/)?.[0]
   if (addr) return addr
+  // A Nαn pay link: nanarc.xyz/@name, or nanarc.xyz/?nanpay=name
+  try {
+    const u = new URL(text)
+    if (/(^|\.)nanarc\.xyz$/i.test(u.hostname)) {
+      const name = u.pathname.match(/^\/@([a-z0-9-]{2,32})\/?$/i)?.[1] ?? u.searchParams.get('nanpay')?.replace(/^@/, '')
+      if (name && /^[a-z0-9-]{2,32}$/i.test(name)) return `@${name.toLowerCase()}`
+    }
+  } catch { /* not a link */ }
   const handle = text.match(/^@?([a-z0-9][a-z0-9-]{1,30})$/i)?.[1]
   return handle && /^@/.test(text) ? `@${handle.toLowerCase()}` : ''
 }
@@ -55,7 +63,7 @@ function parseScanned(raw: string): string {
 export function QRScanModal({ onScan, onClose, embedded }: { onScan: (addr: string) => void; onClose: () => void; /** Only the camera view, to sit inside a card that has its own title and close button. */ embedded?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [err, setErr] = useState('')
-  const [hint, setHint] = useState('Point camera at a wallet QR code')
+  const [hint, setHint] = useState('Point your camera at a Nαn or wallet QR code')
   const streamRef = useRef<MediaStream | null>(null)
   const rafRef = useRef<number>(0)
   const doneRef = useRef(false)
@@ -72,7 +80,7 @@ export function QRScanModal({ onScan, onClose, embedded }: { onScan: (addr: stri
   const finish = useCallback((raw: string) => {
     if (doneRef.current) return
     const addr = parseScanned(raw)
-    if (!addr) { setHint('That QR is not a wallet address. Try another'); return }
+    if (!addr) { setHint('That QR is not a Nαn or wallet code. Try another'); return }
     doneRef.current = true
     stopStream()
     onScanRef.current(addr)
