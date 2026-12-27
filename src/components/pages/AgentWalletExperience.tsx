@@ -690,6 +690,8 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
       {/* ── Scrollable content ──────────────────────────────────────────────── */}
       <div style={{
         flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', background: 'transparent',
+        // A column, so the blue body below can grow to the bottom of the page and no white strip is left above the nav.
+        display: 'flex', flexDirection: 'column',
         padding: '6px 16px 0',
         paddingBottom: 0,
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',
@@ -709,7 +711,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
           </button>
         )
         return (
-          <div style={{ position: 'relative', margin: '-6px -16px 6px', padding: '8px 16px 8px', color: ink, overflow: 'hidden' }}>
+          <div style={{ position: 'relative', flexShrink: 0, margin: '-6px -16px 6px', padding: '8px 16px 8px', color: ink, overflow: 'hidden' }}>
             {/* Top row: close, the "ask your agent" bar, settings */}
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
               <button onClick={() => setAgentOpen(true)} aria-label="About your agent" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, padding: 0, overflow: 'hidden', background: '#E3ECFD', border: '2px solid rgba(18,89,245,0.25)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
@@ -755,7 +757,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
       })()}
 
       {/* ── Blue body: the tabs and everything under them sit on the Nαn blue ── */}
-      <div style={{ background: '#1259F5', margin: '10px -16px 0', padding: '12px 16px max(96px, calc(env(safe-area-inset-bottom) + 84px))', borderRadius: '28px 28px 0 0', minHeight: 'calc(100dvh - 400px)' }}>
+      <div style={{ background: '#1259F5', flex: '1 0 auto', margin: '10px -16px 0', padding: '12px 16px max(96px, calc(env(safe-area-inset-bottom) + 84px))', borderRadius: '28px 28px 0 0', minHeight: 'calc(100dvh - 400px)' }}>
 
       {/* ── Tabs ──────────────────────────────────────────────────────────── */}
       <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 8 }}>
