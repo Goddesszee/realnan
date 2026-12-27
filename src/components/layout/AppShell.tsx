@@ -5,7 +5,7 @@ import {
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft,
+  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift,
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
@@ -805,6 +805,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
               { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },
               { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,     active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
+              { id: 'rewards',      label: 'Rewards',      Icon: Gift,       active: rewardsOpen,               onClick: () => setRewardsOpen(true) },
             ].map(({ id, label, Icon, active: pageActive, onClick }) => {
               // While the Rewards screen is open it sits on top of the page, so only its tab is lit.
               const active = rewardsOpen ? id === 'rewards' : pageActive
@@ -815,9 +816,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-label={label}
                   aria-current={active ? 'page' : undefined}
                   className="nan-home-hit"
-                  style={{ flex: 1, minWidth: 0, height: 54, minHeight: 0, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
+                  style={{ flex: id === 'agent-wallet' ? 1.35 : 1, minWidth: 0, height: 54, minHeight: 0, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
                 >
-                  <span style={{ minWidth: 0, maxWidth: '100%', boxSizing: 'border-box', padding: '6px 8px 5px', borderRadius: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, background: active ? C.blueDim : 'transparent', color: active ? C.blue : C.t3, transition: 'background .15s, color .15s' }}>
+                  <span style={{ minWidth: 0, maxWidth: '100%', boxSizing: 'border-box', padding: '6px 4px 5px', borderRadius: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, background: active ? C.blueDim : 'transparent', color: active ? C.blue : C.t3, transition: 'background .15s, color .15s' }}>
                     <Icon size={20} strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
                     <span style={{ fontSize: 11, fontWeight: active ? 600 : 500, lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
                   </span>

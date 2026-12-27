@@ -752,8 +752,8 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
         )
       })()}
 
-      {/* ── Blue body: the tabs and everything under them sit on the Nαn blue ── */}
-      <div style={{ background: '#1259F5', flex: '1 1 0', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', margin: '6px -16px 0', padding: '10px 16px calc(var(--nan-nav-h, 66px) + 8px)', borderRadius: '28px 28px 0 0' }}>
+      {/* ── Blue card: the tabs and everything under them sit on the Nαn blue, as a rounded card above the bottom bar ── */}
+      <div style={{ background: '#1259F5', flex: '1 1 0', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', margin: '6px 16px calc(var(--nan-nav-h, 66px) + 10px)', padding: '10px 14px 14px', borderRadius: 28, boxShadow: '0 12px 28px rgba(18,89,245,0.22)' }}>
 
       {/* ── Tabs ──────────────────────────────────────────────────────────── */}
       <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 6 }}>
