@@ -7,7 +7,7 @@ import {
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift, LayoutGrid,
+  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift, LayoutGrid, ChartColumn,
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
@@ -818,7 +818,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               { id: 'home',         label: 'Home',         Icon: Home,       active: navActive('home'),         onClick: () => go('home') },
               { id: 'cards',        label: 'Cards',        Icon: CreditCard, active: navActive('cards'),        onClick: () => go('cards') },
               business
-                ? { id: 'safe-sale',    label: 'Sell safely',  Icon: ShieldCheck, active: navActive('safe-sale'),    onClick: () => go('safe-sale') }
+                ? { id: 'business-report', label: 'Reports',   Icon: ChartColumn, active: navActive('business-report'), onClick: () => go('business-report') }
                 : { id: 'agent-wallet', label: 'Agent Wallet', Icon: Wallet,     active: navActive('agent-wallet'), onClick: () => go('agent-wallet') },
               business
                 ? { id: 'more',      label: 'More',         Icon: LayoutGrid, active: BUSINESS_TOOL_VIEWS.includes(activeView), onClick: () => go('more') }
@@ -833,7 +833,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-label={label}
                   aria-current={active ? 'page' : undefined}
                   className="nan-home-hit"
-                  style={{ flex: id === 'agent-wallet' || id === 'safe-sale' ? 1.5 : 1, minWidth: 0, height: 50, minHeight: 0, padding: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
+                  style={{ flex: id === 'agent-wallet' ? 1.5 : 1, minWidth: 0, height: 50, minHeight: 0, padding: 0, display: 'flex', alignItems: 'stretch', justifyContent: 'center', border: 'none', background: 'transparent', fontFamily: F }}
                 >
                   <span style={{ flex: 1, minWidth: 0, padding: '0 6px', borderRadius: 25, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, background: active ? C.blueDim : 'transparent', color: active ? C.blue : C.t2, transition: 'background-color .18s ease, color .18s ease' }}>
                     <Icon size={20} strokeWidth={active ? 2 : 1.7} fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.2 : 0} aria-hidden="true" />

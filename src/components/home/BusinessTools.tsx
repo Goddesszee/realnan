@@ -1,4 +1,4 @@
-import { CalendarSync, ChartColumn, FileText, UserRound, Users } from 'lucide-react'
+import { CalendarSync, FileText, ShieldCheck, UserRound, Users } from 'lucide-react'
 import type { ElementType } from 'react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F } from './shared'
@@ -7,7 +7,7 @@ import { F } from './shared'
 export const tint = (C: NanTheme) => ({ background: C.isDark ? 'rgba(18,89,245,0.10)' : '#F5F8FF', border: `1px solid ${C.isDark ? 'rgba(18,89,245,0.28)' : '#DCE6FB'}` })
 
 /** The views that belong to Manage business. The More tab stays lit while any of them is open. */
-export const BUSINESS_TOOL_VIEWS = ['more', 'invoices', 'payroll', 'recurring', 'business-customers', 'business-report', 'business-account']
+export const BUSINESS_TOOL_VIEWS = ['more', 'invoices', 'payroll', 'recurring', 'business-customers', 'safe-sale', 'business-account']
 
 function Tile({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
   return (
@@ -20,7 +20,7 @@ function Tile({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; lab
   )
 }
 
-/** Manage business: invoices, payroll, recurring payments, customers and reports. Lives on the More tab while the business is open. */
+/** Manage business: invoices, payroll, recurring payments, customers and Sell safely. Lives on the More tab while the business is open. */
 export function BusinessTools({ C, go }: { C: NanTheme; go: (view: string) => void }) {
   return (
     <section aria-label="Manage business" style={{ fontFamily: F }}>
@@ -30,7 +30,7 @@ export function BusinessTools({ C, go }: { C: NanTheme; go: (view: string) => vo
         <Tile C={C} Icon={Users} label="Payroll" onClick={() => go('payroll')} />
         <Tile C={C} Icon={CalendarSync} label="Recurring" onClick={() => go('recurring')} />
         <Tile C={C} Icon={UserRound} label="Customers" onClick={() => go('business-customers')} />
-        <Tile C={C} Icon={ChartColumn} label="Reports" onClick={() => go('business-report')} />
+        <Tile C={C} Icon={ShieldCheck} label="Sell safely" onClick={() => go('safe-sale')} />
       </div>
     </section>
   )
