@@ -608,11 +608,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const navActive = (id: string) => activeView === id
 
-  // Colour the phone's status bar to match the page: blue behind the Home header only, plain elsewhere
+  // The phone paints both its status bar and its bottom system bar with this one colour, so it always matches the page.
+  // Blue here left a blue band under the bottom nav.
   useEffect(() => {
-    const color = activeView === 'home' ? '#1259F5' : C.bg
+    const color = C.bg
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(m => { m.content = color })
-  }, [activeView, C.bg])
+  }, [C.bg])
 
   const go = (id: string) => {
     setActiveView(id)
