@@ -3,16 +3,24 @@
  * invoices, who paid the most and who was paid the most. Every figure comes from the business account's own records.
  */
 import { useMemo, useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, Download, FileText } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Download, FileDown } from 'lucide-react'
+import { toast } from 'sonner'
 import { PageShell, cardStyle } from '../ui/PageShell'
 import { useNanTheme, type NanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useAppStore, type ActivityItem } from '../../store/appStore'
 import { useBusinessActivity } from '../../hooks/useBusinessActivity'
-import { useDisplayCurrency, useFxRate } from '../../lib/display-currency'
+import { useFxRate } from '../../lib/display-currency'
+import { useMoneyFmt } from '../../hooks/useMoneyFmt'
+import { useBusinessBalanceUsd } from '../../hooks/useBusinessBalanceUsd'
+import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { useWorkspace } from '../../hooks/useWorkspace'
+import { setTaxPct, useBizBooks } from '../../lib/biz-books'
+import { buildBusinessReportPdf } from '../../lib/business-report-pdf'
+import { saveFile } from '../../lib/files'
 import { activityToken } from '../../lib/activity-token'
 import { collectPayments } from '../../lib/income-statement'
-import { F, NUM, currencySymbol, ellipsis, shortName } from '../home/shared'
+import { F, NUM, ellipsis, shortName } from '../home/shared'
 
 type P = 'week' | 'month' | 'last' | 'year'
 const TABS: { key: P; label: string }[] = [
@@ -81,14 +89,14 @@ export function BusinessReportPage() {
   const invoices = useAppStore(s => s.invoices)
   const tasks = useAppStore(s => s.recurringTasks)
   const items = useBusinessActivity()
-  const ccy = useDisplayCurrency()
+  const { fmt, fmtPdf } = useMoneyFmt()
   const eurPerUsd = useFxRate('EUR')
+  const books = useBizBooks()
+  const { proxAddr } = useBusinessMode()
+  const ws = useWorkspace(proxAddr)
+  const balanceUsd = useBusinessBalanceUsd()
   const [period, setPeriod] = useState<P>('month')
-
-  const fmt = (usd: number) => {
-    const local = ccy.code !== 'USD' ? ccy.localNumber(usd) : null
-    return local ? `${currencySymbol(ccy.code)}${local}` : `$${usd.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }
+  const [taxText, setTaxText] = useState<string | null>(null)
   const eurToUsd = (n: number) => (eurPerUsd ? n / eurPerUsd : n)
 
   const r = useMemo(() => rangeFor(period), [period])
@@ -97,7 +105,7 @@ export function BusinessReportPage() {
     const valueOf = (i: ActivityItem) => { const raw = Math.abs(Number(i.amount)) || 0; return activityToken(i) === 'EURC' ? eurToUsd(raw) : raw }
     let inn = 0, out = 0, count = 0
     const bars = r.buckets.map(b => ({ label: b.label, in: 0, out: 0 }))
-    const from = new Map<string, number>(), to = new Map<string, number>()
+    const from = new Map<string, number>(), to = new Map<string, number>(), cats = new Map<string, number>()
     for (const i of items ?? []) {
       const t = new Date(i.timestamp).getTime()
       if (t < r.from || t >= r.to || i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge') continue
@@ -108,12 +116,12 @@ export function BusinessReportPage() {
       const k = r.buckets.findIndex(b => t >= b.from && t < b.to)
       const who = typeof i.counterparty === 'string' ? i.counterparty.trim() : ''
       if (i.sign === '+') { inn += v; if (k >= 0) bars[k].in += v; if (who) from.set(who, (from.get(who) ?? 0) + v) }
-      else { out += v; if (k >= 0) bars[k].out += v; if (who) to.set(who, (to.get(who) ?? 0) + v) }
+      else { out += v; if (k >= 0) bars[k].out += v; if (who) to.set(who, (to.get(who) ?? 0) + v); const cat = books.meta[i.id]?.category ?? 'Uncategorised'; cats.set(cat, (cats.get(cat) ?? 0) + v) }
     }
     const top = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
-    return { inn, out, count, bars, topFrom: top(from), topTo: top(to) }
+    return { inn, out, count, bars, topFrom: top(from), topTo: top(to), cats: [...cats.entries()].sort((a, b) => b[1] - a[1]) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, r, eurPerUsd])
+  }, [items, r, eurPerUsd, books.meta])
 
   const inv = useMemo(() => {
     const mine = invoices.filter(i => i.workspace === 'business')
@@ -139,9 +147,40 @@ export function BusinessReportPage() {
     return { count: active.length, total: active.reduce((s, t) => s + (Number(t.amount) || 0), 0) }
   }, [tasks])
 
+  // Runway: what the business holds, against what it has been spending beyond what it earns over the last 90 days.
+  const runway = useMemo(() => {
+    const since = new Date().getTime() - 90 * DAY
+    let inn = 0, out = 0
+    for (const i of items ?? []) {
+      if (new Date(i.timestamp).getTime() < since || i.status !== 'confirmed' || i.type === 'swap' || i.type === 'bridge' || i.type === 'request') continue
+      const raw = Math.abs(Number(i.amount)) || 0
+      const v = activityToken(i) === 'EURC' && eurPerUsd ? raw / eurPerUsd : raw
+      if (i.sign === '+') inn += v; else out += v
+    }
+    return { burn: Math.max(0, (out - inn) / 3), any: inn + out > 0 }
+  }, [items, eurPerUsd])
+  const weeks = balanceUsd !== null && runway.burn > 0 ? (balanceUsd / runway.burn) * 4.33 : null
+  const runwayText = balanceUsd === null ? 'Loading...' : !runway.any ? 'Not enough activity yet' : runway.burn === 0 ? 'Money in is covering money out' : weeks !== null && weeks < 1 ? 'Less than a week' : `About ${Math.floor(weeks ?? 0)} weeks`
+  const taxPct = books.taxPct
+  const reserve = Math.max(0, report.inn) * taxPct / 100
+
   const net = report.inn - report.out
   const max = Math.max(...report.bars.flatMap(b => [b.in, b.out]), 0)
   const MAXH = 90
+
+  const downloadPdf = () => {
+    try {
+      const blob = buildBusinessReportPdf({
+        business: ws.info.businessName || 'Business account', period: r.label,
+        moneyIn: fmtPdf(report.inn), moneyOut: fmtPdf(report.out), net: fmtPdf(Math.abs(net)), netNegative: net < 0,
+        categories: report.cats.map(([name, v]) => ({ name, amount: fmtPdf(v) })),
+        invoices: [[`Invoiced (${inv.issuedCount})`, fmtPdf(inv.issuedTotal)], ['Collected', fmtPdf(inv.collected)], [`Waiting to be paid (${inv.openCount})`, fmtPdf(inv.openTotal)], ['Overdue', String(inv.overdueCount)]],
+        payers: report.topFrom.map(([w, v]) => [shortName(w), fmtPdf(v)]), payees: report.topTo.map(([w, v]) => [shortName(w), fmtPdf(v)]),
+        planning: [...(taxPct > 0 ? [[`Tax set-aside (${taxPct}%)`, fmtPdf(reserve)] as [string, string]] : []), ['Cash runway', runwayText]],
+      })
+      saveFile(blob, `nan-business-report-${period}.pdf`, 'Your report is ready')
+    } catch { toast.error('Could not create the report') }
+  }
 
   return (
     <PageShell title="Business report" onBack={goBack}>
@@ -206,14 +245,35 @@ export function BusinessReportPage() {
             : report.topTo.map(([who, v], i) => <Row key={who} C={C} label={shortName(who)} value={fmt(v)} last={i === report.topTo.length - 1} />)}
         </Section>
 
+        <Section C={C} title="Where the money went">
+          {report.cats.length === 0 ? <div style={{ padding: '14px 0', fontSize: 13.5, color: C.t2 }}>No spending in this period. Tag payments with a category from their details.</div>
+            : report.cats.map(([name, v], i) => <Row key={name} C={C} label={name} value={fmt(v)} last={i === report.cats.length - 1} />)}
+        </Section>
+
+        <Section C={C} title="Tax set-aside">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 0', borderBottom: `1px solid ${C.bdr}`, fontSize: 14 }}>
+            <label htmlFor="tax-rate" style={{ color: C.t2 }}>Share of money in to set aside (%)</label>
+            <input id="tax-rate" inputMode="decimal" value={taxText ?? String(taxPct)} onChange={e => setTaxText(e.target.value.replace(/[^0-9.]/g, ''))} onBlur={() => { if (taxText !== null) { setTaxPct(Number(taxText) || 0); setTaxText(null) } }} style={{ width: 70, height: 38, textAlign: 'right', padding: '0 10px', borderRadius: 10, border: `1px solid ${C.bdr2}`, background: C.surf2, color: C.text, fontFamily: F, fontSize: 14, ...NUM }} />
+          </div>
+          <Row C={C} label="Set aside from money in" value={fmt(reserve)} />
+          <Row C={C} label="Left after set-aside" value={fmt(net - reserve)} last />
+          <div style={{ paddingBottom: 12, fontSize: 12, color: C.t3 }}>A planning figure only. No money is moved.</div>
+        </Section>
+
+        <Section C={C} title="Cash runway">
+          <Row C={C} label="Held by the business" value={balanceUsd === null ? '...' : fmt(balanceUsd)} />
+          <Row C={C} label="Spending beyond income, per month" value={fmt(runway.burn)} />
+          <Row C={C} label="Your balance lasts" value={runwayText} last />
+        </Section>
+
         <Section C={C} title="Scheduled">
           <Row C={C} label="Active recurring payments" value={String(scheduled.count)} />
           <Row C={C} label="Paid each cycle" value={fmt(scheduled.total)} last />
         </Section>
 
         <div style={{ marginTop: 18, display: 'flex', gap: 8 }}>
-          <button onClick={() => setActiveView('exports')} className="nan-home-hit" style={{ flex: 1, height: 46, borderRadius: 23, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><Download size={17} />Statements</button>
-          <button onClick={() => setActiveView('invoices')} className="nan-home-hit" style={{ flex: 1, height: 46, borderRadius: 23, border: `1px solid ${C.bdr2}`, background: 'transparent', color: C.text, fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><FileText size={17} />Invoices</button>
+          <button onClick={downloadPdf} className="nan-home-hit" style={{ flex: 1, height: 46, borderRadius: 23, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><FileDown size={17} />Download PDF</button>
+          <button onClick={() => setActiveView('exports')} className="nan-home-hit" style={{ flex: 1, height: 46, borderRadius: 23, border: `1px solid ${C.bdr2}`, background: 'transparent', color: C.text, fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><Download size={17} />Statements</button>
         </div>
       </div>
     </PageShell>

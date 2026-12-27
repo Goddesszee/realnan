@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Briefcase, ChevronDown, QrCode, ScanLine, UserRound } from 'lucide-react'
+import { BadgeCheck, Briefcase, ChevronDown, QrCode, ScanLine, UserRound } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
 import { SupportButton } from '../ui/SupportButton'
@@ -23,7 +23,7 @@ interface Props {
   /** Avatar and "Hello, name" on the left, notifications on the right, nothing else. */
   hello?: boolean
   /** Set while the business account is open: the header names it so nobody mistakes it for the personal one. */
-  business?: { name: string }
+  business?: { name: string; /** The business has passed identity checks. */ verified?: boolean }
 }
 
 /** "Hi Name". An email falls back to the part before the @. */
@@ -50,7 +50,7 @@ export function HomeHeader({ C, name, onProfile, onAddName, onScan, onMyCode, on
             {business ? <Briefcase size={20} /> : avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (initial || <UserRound size={18} />)}
           </span>
           <span style={{ minWidth: 0 }}>
-            <span style={{ display: 'block', margin: 0, fontSize: 15, fontWeight: 500, color: '#fff', lineHeight: 1.25, ...ellipsis }}>{business ? business.name : first ? `Hello, ${first}` : 'Hello'}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5, margin: 0, fontSize: 15, fontWeight: 500, color: '#fff', lineHeight: 1.25 }}><span style={ellipsis}>{business ? business.name : first ? `Hello, ${first}` : 'Hello'}</span>{business?.verified && <BadgeCheck size={16} aria-label="Verified business" style={{ flexShrink: 0 }} />}</span>
             {business && <span style={{ display: 'block', fontSize: 12, color: 'rgba(255,255,255,0.8)', lineHeight: 1.2 }}>Business workspace</span>}
           </span>
           <ChevronDown size={16} aria-hidden style={{ flexShrink: 0, opacity: 0.85 }} />

@@ -22,6 +22,7 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, HeroButton, cardStyle, fieldStyle } from '../ui/PageShell'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
+import { addPayee, useBizBooks } from '../../lib/biz-books'
 import { walletOpts } from '../../lib/business-wallet'
 import { attemptIsOpen, callCustomer, newAttemptId } from '../../lib/proxim-customer'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
@@ -105,6 +106,7 @@ export function BatchPayrollPage() {
   const circleTx = useCircleTransaction()
   const { writeContract } = useWriteContract()
 
+  const { payees } = useBizBooks()
   const [rows,       setRows]       = useState<PayrollRow[]>([])
   const [running,    setRunning]    = useState(false)
   const [done,       setDone]       = useState(false)
@@ -302,6 +304,13 @@ export function BatchPayrollPage() {
       {/* Manual add row */}
       <div style={{ ...card, padding: 18, marginBottom: 16 }}>
         <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 12 }}>Add a recipient</div>
+        {business && payees.length > 0 && (
+          <div role="group" aria-label="Saved payees" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 10, marginBottom: 2 }}>
+            {payees.map(p => (
+              <button key={p.id} onClick={() => { setManualName(p.name); setManualAddress(p.address) }} style={{ flexShrink: 0, height: 34, padding: '0 14px', borderRadius: 17, border: `1px solid ${BDR}`, background: 'transparent', color: TEXT, fontSize: 13, fontWeight: 500, fontFamily: F, cursor: 'pointer' }}>{p.name}</button>
+            ))}
+          </div>
+        )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <input value={manualName} onChange={e => setManualName(e.target.value)} placeholder="Name" aria-label="Recipient name" style={inputBase} />
           <input value={manualAddress} onChange={e => setManualAddress(e.target.value)} placeholder="0x wallet address" aria-label="Wallet address" style={{ ...inputBase, fontFamily: 'var(--nan-mono)', fontSize: 13 }} />
@@ -311,6 +320,9 @@ export function BatchPayrollPage() {
               <Check size={16} /> Add
             </button>
           </div>
+          {business && isAddress(manualAddress) && manualName.trim() && !payees.some(p => p.address.toLowerCase() === manualAddress.toLowerCase()) && (
+            <button onClick={() => { try { addPayee(manualName, manualAddress); toast.success('Saved for next time') } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save') } }} style={{ alignSelf: 'flex-start', border: 'none', background: 'none', padding: 0, color: BLUE, fontSize: 13, fontWeight: 500, fontFamily: F, cursor: 'pointer' }}>Save {manualName.trim()} as a payee</button>
+          )}
         </div>
       </div>
 

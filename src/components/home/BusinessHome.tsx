@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ElementType } from 'react'
-import { CalendarSync, Check, ChartColumn, ChevronDown, FileText, Users } from 'lucide-react'
+import { BellRing, CalendarSync, Check, ChartColumn, ChevronDown, FileText, UserRound, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { useAppStore, type ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
 import { TransactionRow } from './TransactionRow'
 import type { Insight, Period } from './InsightCards'
+import { RemindersSheet, invoicesNeedingReminder } from './RemindersSheet'
 
 interface Props {
   C: NanTheme
@@ -90,6 +91,8 @@ function PeriodMenu({ C, period, onPeriod }: { C: NanTheme; period: Period; onPe
 export function BusinessHome({ C, hidden, insights, period, onPeriod, formatUsd, recent, formatTx, go, onSeeAll, onSelectTx }: Props) {
   const invoices = useAppStore(s => s.invoices)
   const tasks = useAppStore(s => s.recurringTasks)
+  const [remindersOpen, setRemindersOpen] = useState(false)
+  const needReminder = useMemo(() => invoicesNeedingReminder(invoices).length, [invoices])
 
   // Invoices sent to customers and not fully paid yet, in this business workspace only.
   const unpaid = useMemo(() => invoices.filter(i => i.workspace === 'business' && UNPAID.has(i.status)).length, [invoices])
@@ -125,12 +128,22 @@ export function BusinessHome({ C, hidden, insights, period, onPeriod, formatUsd,
         </div>
       </section>
 
+      {needReminder > 0 && (
+        <button onClick={() => setRemindersOpen(true)} className="nan-home-hit" style={{ marginTop: 12, width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 18, border: `1px solid ${C.bdr2}`, background: C.blueDim, color: C.text, fontFamily: F, fontSize: 13.5, textAlign: 'left', cursor: 'pointer' }}>
+          <BellRing size={18} color={C.blue} aria-hidden />
+          <span style={{ flex: 1 }}>{needReminder} {needReminder === 1 ? 'invoice needs' : 'invoices need'} a reminder</span>
+          <span style={{ color: C.blue, fontWeight: 500 }}>Send</span>
+        </button>
+      )}
+      {remindersOpen && <RemindersSheet C={C} invoices={invoices} onClose={() => setRemindersOpen(false)} />}
+
       <section aria-label="Manage business" style={{ marginTop: 16, fontFamily: F }}>
         <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', color: C.text }}>Manage business</h2>
-        <div role="group" aria-label="Business shortcuts" style={{ marginTop: 10, display: 'flex', gap: 8 }}>
+        <div role="group" aria-label="Business shortcuts" style={{ marginTop: 10, display: 'flex', gap: 4 }}>
           <Tile C={C} Icon={FileText} label="Invoices" onClick={() => go('invoices')} />
           <Tile C={C} Icon={Users} label="Payroll" onClick={() => go('payroll')} />
           <Tile C={C} Icon={CalendarSync} label="Recurring" onClick={() => go('recurring')} />
+          <Tile C={C} Icon={UserRound} label="Customers" onClick={() => go('business-customers')} />
           <Tile C={C} Icon={ChartColumn} label="Reports" onClick={() => go('business-report')} />
         </div>
       </section>

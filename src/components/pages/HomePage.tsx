@@ -366,7 +366,7 @@ export function HomePage() {
         onToggleHidden={() => setHidden(h => !h)}
         onOpenAccounts={() => setAccountsOpen(true)}
         isLoading={homeLoading}
-        business={isBiz ? { name: ws.label, canExchange: !!bizWallet } : undefined}
+        business={isBiz ? { name: ws.label, canExchange: !!bizWallet, verified: prox.verified === true } : undefined}
         onWorkspace={() => setWorkspaceOpen(true)}
         formatUsd={money}
         onMoveMoney={() => setMoveOpen(true)}

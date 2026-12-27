@@ -9,6 +9,8 @@ import { AccountsSheet } from './AccountsSheet'
 import { F, MONO, NUM, R, explorerTxUrl, shortName } from './shared'
 import { formatAmount, payoutReceiver, txStatus, useCounterpartyLabel } from './TransactionRow'
 import { label } from './RecentActivity'
+import { TxBooks } from './TxBooks'
+import { useIsBusiness } from '../../hooks/useIsBusiness'
 
 function Line({ C, k, children }: { C: NanTheme; k: string; children: React.ReactNode }) {
   return (
@@ -29,6 +31,7 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
   const incoming = item.sign === '+'
   const who = useCounterpartyLabel(item)
   const paidTo = payoutReceiver(item)
+  const isBusiness = useIsBusiness()
   const chain = item.chain ? item.chain.charAt(0).toUpperCase() + item.chain.slice(1) : 'Arc'
 
   const receipt = {
@@ -83,6 +86,7 @@ export function TxDetailSheet({ C, item, ownAddress, onClose, fmt }: { C: NanThe
           <button onClick={() => void shareReceipt(receipt)} style={action}><Share2 size={15} /> Share</button>
           <button onClick={() => void printReceipt(receipt)} style={action}><Printer size={15} /> Print</button>
         </div>
+        {isBusiness && <TxBooks C={C} id={item.id} />}
       </div>
     </AccountsSheet>
   )

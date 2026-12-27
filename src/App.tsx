@@ -68,6 +68,7 @@ const InvoicePage = lazyWithReload('invoicePage', () => import('./components/pag
 const BusinessAccountPage = lazyWithReload('businessAccountPage', () => import('./components/pages/BusinessAccountPage').then(m => ({ default: m.BusinessAccountPage })))
 const BatchPayrollPage = lazyWithReload('batchPayrollPage', () => import('./components/pages/BatchPayrollPage').then(m => ({ default: m.BatchPayrollPage })))
 const BusinessReportPage = lazyWithReload('businessReportPage', () => import('./components/pages/BusinessReportPage').then(m => ({ default: m.BusinessReportPage })))
+const BusinessCustomersPage = lazyWithReload('businessCustomersPage', () => import('./components/pages/BusinessCustomersPage').then(m => ({ default: m.BusinessCustomersPage })))
 const SafeSalePage = lazyWithReload('safeSalePage', () => import('./components/pages/SafeSalePage').then(m => ({ default: m.SafeSalePage })))
 const AgentPage = lazyWithReload('agentPage', () => import('./components/pages/AgentPage').then(m => ({ default: m.AgentPage })))
 const ActivityPage = lazyWithReload('activityPage', () => import('./components/pages/ActivityPage').then(m => ({ default: m.ActivityPage })))
@@ -412,6 +413,7 @@ export default function App() {
         {activeView === 'invoices' && <InvoicePage />}
         {activeView === 'payroll' && <BatchPayrollPage />}
         {activeView === 'business-report' && <Suspense fallback={<PageLoading />}><BusinessReportPage /></Suspense>}
+        {activeView === 'business-customers' && <BusinessCustomersPage />}
         {activeView === 'business-account' && <BusinessAccountPage />}
         {activeView === 'safe-sale' && <SafeSalePage />}
         {activeView === 'more' && <MorePage />}
