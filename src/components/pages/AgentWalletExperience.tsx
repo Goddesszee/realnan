@@ -660,9 +660,9 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
   const spentTotal = agentRows.filter(r => r.sign === '-' && r.status !== 'failed').reduce((n, r) => n + (parseFloat(r.amount) || 0), 0)
   const round = (Icon: React.ElementType, label: string, onClick: () => void) => (
     <button key={label} onClick={onClick} aria-label={label}
-      style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, color: C.text, WebkitTapHighlightColor: 'transparent' }}>
-      <span aria-hidden style={{ width: 46, height: 46, borderRadius: 23, background: tint, color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} strokeWidth={1.9} /></span>
-      <span style={{ fontSize: 12.5, fontWeight: 500 }}>{label}</span>
+      style={{ flex: 1, minWidth: 0, minHeight: 74, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '8px 4px', borderRadius: 24, background: BLUE, border: 'none', cursor: 'pointer', fontFamily: F, color: '#fff', boxShadow: '0 8px 18px rgba(18,89,245,0.24)', WebkitTapHighlightColor: 'transparent' }}>
+      <Icon size={22} strokeWidth={1.9} aria-hidden />
+      <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 
@@ -757,7 +757,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
           </div>
 
           {/* Four actions */}
-          <div style={{ display: 'flex', gap: 8, margin: '18px 0 4px' }}>
+          <div style={{ display: 'flex', gap: 8, margin: '14px 0 4px' }}>
             {round(Plus, 'Add money', () => setFundOpen(true))}
             {round(Sparkles, 'Ask', () => ask(''))}
             {round(Zap, 'Pay service', () => setServicesOpen(true))}
