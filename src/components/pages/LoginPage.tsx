@@ -7,7 +7,7 @@ import { CircleEmailLogin } from '../CircleEmailLogin'
 import { CircleGoogleLogin } from '../CircleGoogleLogin'
 import { GoogleAccountLogin } from '../GoogleAccountLogin'
 import { PasskeyAccountLogin } from '../PasskeyAccountLogin'
-import { AuthFrame, AuthHeading, btnPrimary, btnSecondary, textLink, inputStyle, F, TEXT2, TEXT3 } from '../auth/AuthFrame'
+import { AuthFrame, AuthHeading, btnPrimary, btnSecondary, inputStyle, F, TEXT2, TEXT3 } from '../auth/AuthFrame'
 import { AuthError, getSession, prefersPasskey, signWithNonce, walletSignIn, type AuthUser } from '../../lib/auth-client'
 import { authFromUser, restoreSession } from '../../lib/session-restore'
 import { RETURNING_FROM_GOOGLE_WALLET } from '../../lib/google-return'
@@ -124,43 +124,23 @@ export function LoginPage() {
 
   const passkeyFirst = prefersPasskey()
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailInput.trim())
-  const method = (key: string, icon: React.ReactNode, label: string, go: () => void) => (
-    <button key={key} onClick={go} style={btnSecondary()}>
-      {icon}
-      <span>{label}</span>
+  const login = intent === 'login'
+  const google = (
+    <button key="google" onClick={() => setMode('google')} aria-label={login ? 'Log in with Google' : 'Sign up with Google'} style={{ ...btnSecondary(), flex: 1, minWidth: 0 }}>
+      <GoogleIcon /><span>Google</span>
     </button>
   )
-  const login = intent === 'login'
-  const google = method('google', <GoogleIcon />, login ? 'Log in with Google' : 'Sign up with Google', () => setMode('google'))
-  const passkey = method('passkey', <Fingerprint size={19} color="#1259F5" />, login ? 'Log in with passkey' : 'Create a passkey', () => setMode('passkey'))
+  const passkey = (
+    <button key="passkey" onClick={() => setMode('passkey')} aria-label={login ? 'Log in with passkey' : 'Create a passkey'} style={{ ...btnSecondary(), flex: 1, minWidth: 0 }}>
+      <Fingerprint size={19} color="#1259F5" /><span>Passkey</span>
+    </button>
+  )
+  const link: React.CSSProperties = { background: 'none', border: 'none', padding: 0, color: '#1259F5', fontWeight: 600, fontSize: 13.5, fontFamily: F, cursor: 'pointer' }
 
-  const seg = (id: 'login' | 'signup', label: string) => {
-    const on = intent === id
-    return (
-      <button key={id} role="tab" aria-selected={on} onClick={() => setIntent(id)}
-        style={{ flex: 1, height: 40, borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14.5, fontWeight: on ? 700 : 500, letterSpacing: '-0.01em', background: on ? '#fff' : 'transparent', color: on ? '#1A1A2E' : TEXT2, boxShadow: on ? '0 1px 6px rgba(9,11,16,0.10)' : 'none', transition: 'background .15s' }}>
-        {label}
-      </button>
-    )
-  }
-
-  // One card with two clear ways in: Log in (you have an account) and Create account (you are new).
+  // Simple on purpose: your email first, Google or a passkey as the quick alternatives, and one line to switch.
   return (
     <AuthFrame onBack={() => setActiveView('landing')}>
-      <div role="tablist" aria-label="Log in or create an account" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 16, background: '#F1F4FA', marginBottom: 18 }}>
-        {seg('login', 'Log in')}{seg('signup', 'Create account')}
-      </div>
-      <AuthHeading sub={login ? 'Log in to your Nαn account.' : 'Free, and it takes under a minute.'}>{login ? 'Welcome back' : 'Create your account'}</AuthHeading>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {passkeyFirst ? [passkey, google] : [google, passkey]}
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '14px 0 12px' }}>
-        <div style={{ flex: 1, height: 1, background: '#E6EAF1' }} />
-        <span style={{ fontSize: 13, color: TEXT3 }}>or</span>
-        <div style={{ flex: 1, height: 1, background: '#E6EAF1' }} />
-      </div>
+      <AuthHeading sub={login ? undefined : 'Free, and it takes under a minute.'}>{login ? 'Welcome back' : 'Create your account'}</AuthHeading>
 
       <div style={{ position: 'relative' }}>
         <Mail size={18} color={TEXT3} aria-hidden style={{ position: 'absolute', left: 16, top: 17, pointerEvents: 'none' }} />
@@ -169,18 +149,24 @@ export function LoginPage() {
       </div>
       <button onClick={() => setMode('email')} disabled={!validEmail}
         style={{ ...btnPrimary(!validEmail), marginTop: 10, opacity: validEmail ? 1 : 0.5, boxShadow: 'none' }}>
-        {login ? 'Log in with email code' : 'Sign up with email'}
+        Continue
       </button>
-      {login && <p style={{ fontSize: 12.5, color: TEXT3, textAlign: 'center', margin: '8px 0 0', lineHeight: 1.45 }}>We email you a code. There is no password to remember.</p>}
 
-      <div style={{ textAlign: 'center', marginTop: 8 }}>
-        <button onClick={() => setMode('wallet')} style={{ ...textLink, display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 14.5, padding: '6px 0' }}>
-          <Wallet size={16} /> Connect a wallet
-        </button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0 14px' }}>
+        <div style={{ flex: 1, height: 1, background: '#E6EAF1' }} />
+        <span style={{ fontSize: 13, color: TEXT3 }}>or</span>
+        <div style={{ flex: 1, height: 1, background: '#E6EAF1' }} />
       </div>
-      <div style={{ textAlign: 'center', fontSize: 13.5, color: TEXT2 }}>
+
+      <div style={{ display: 'flex', gap: 10 }}>
+        {passkeyFirst ? [passkey, google] : [google, passkey]}
+      </div>
+
+      <div style={{ textAlign: 'center', fontSize: 13.5, color: TEXT2, marginTop: 18, lineHeight: 1.9 }}>
         {login ? 'New to Nαn? ' : 'Already have an account? '}
-        <button onClick={() => setIntent(login ? 'signup' : 'login')} style={{ background: 'none', border: 'none', padding: 0, color: '#1259F5', fontWeight: 600, fontSize: 13.5, fontFamily: F, cursor: 'pointer' }}>{login ? 'Create an account' : 'Log in'}</button>
+        <button onClick={() => setIntent(login ? 'signup' : 'login')} style={link}>{login ? 'Create an account' : 'Log in'}</button>
+        <br />
+        <button onClick={() => setMode('wallet')} style={{ ...link, color: TEXT2, fontWeight: 500 }}>Use a wallet instead</button>
       </div>
     </AuthFrame>
   )
