@@ -701,7 +701,7 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
         const round = (Icon: React.ElementType, label: string, onClick: () => void) => (
           <button key={label} onClick={onClick} aria-label={label}
             style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 0, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, color: ink, WebkitTapHighlightColor: 'transparent' }}>
-            <span aria-hidden style={{ width: 42, height: 42, borderRadius: 21, background: BLUE, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 14px rgba(18,89,245,0.24)' }}><Icon size={20} strokeWidth={1.9} /></span>
+            <span aria-hidden style={{ width: 38, height: 38, borderRadius: 19, background: BLUE, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 14px rgba(18,89,245,0.24)' }}><Icon size={20} strokeWidth={1.9} /></span>
             <span style={{ fontSize: 12, fontWeight: 600 }}>{label}</span>
           </button>
         )
@@ -709,10 +709,10 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
           <div style={{ position: 'relative', flexShrink: 0, margin: '-6px -16px 4px', padding: '6px 16px 4px', color: ink, overflow: 'hidden' }}>
             {/* Top row: close, the "ask your agent" bar, settings */}
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button onClick={() => setAgentOpen(true)} aria-label="About your agent" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, padding: 0, overflow: 'hidden', background: '#E3ECFD', border: '2px solid rgba(18,89,245,0.25)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
-                <AgentRobot size={34} mood={robotMood} label="Nαn AI robot" />
+              <button onClick={() => setAgentOpen(true)} aria-label="About your agent" style={{ width: 36, height: 36, borderRadius: 18, flexShrink: 0, padding: 0, overflow: 'hidden', background: '#E3ECFD', border: '2px solid rgba(18,89,245,0.25)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+                <AgentRobot size={30} mood={robotMood} label="Nαn AI robot" />
               </button>
-              <button onClick={() => ask('')} aria-label="Ask your agent" style={{ flex: 1, minWidth: 0, height: 40, padding: '0 14px', borderRadius: 20, background: glass, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: faint, fontFamily: F, fontSize: 14, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
+              <button onClick={() => ask('')} aria-label="Ask your agent" style={{ flex: 1, minWidth: 0, height: 36, padding: '0 14px', borderRadius: 18, background: glass, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: faint, fontFamily: F, fontSize: 14, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
                 <Search size={16} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Ask your agent</span>
               </button>
             </div>
@@ -729,19 +729,19 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
                 <div style={{ height: 40, width: 150, margin: '4px auto 0', borderRadius: 14, background: glass, animation: 'nan-shimmer 1.4s ease infinite' }} />
               ) : (
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', margin: '2px 0 0', fontVariantNumeric: 'tabular-nums' }}>
-                  <span style={{ fontSize: 'clamp(34px, 10vw, 40px)', fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1.1 }}>${Number(whole).toLocaleString('en')}</span>
+                  <span style={{ fontSize: 'clamp(32px, 9vw, 38px)', fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1.1 }}>${Number(whole).toLocaleString('en')}</span>
                   <span style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', opacity: 0.85 }}>.{cents}</span>
                 </div>
               )}
-              <div style={{ minHeight: 16, marginTop: 0 }}><LocalWorth amount={balance} style={{ color: soft }} /></div>
+              <div style={{ minHeight: 0, marginTop: 0 }}><LocalWorth amount={balance} style={{ color: soft }} /></div>
               {!isActive && <div style={{ marginTop: 6, fontSize: 13, color: AMBER, fontWeight: 600 }}>This wallet is inactive</div>}
-              <button onClick={() => setPolicyOpen(true)} style={{ marginTop: 6, height: 32, padding: '0 16px', borderRadius: 16, border: 'none', background: glass, color: BLUE, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+              <button onClick={() => setPolicyOpen(true)} style={{ marginTop: 4, height: 28, minHeight: 0, padding: '0 14px', borderRadius: 14, border: 'none', background: glass, color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
                 Spending limits
               </button>
             </div>
 
             {/* Four round actions */}
-            <div style={{ position: 'relative', display: 'flex', gap: 8, marginTop: 8 }}>
+            <div style={{ position: 'relative', display: 'flex', gap: 8, marginTop: 6 }}>
               {round(Plus, 'Add money', () => setFundOpen(true))}
               {round(Sparkles, 'Ask', () => ask(''))}
               {round(Zap, 'Pay service', () => setServicesOpen(true))}
@@ -756,14 +756,14 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
       <div style={{ background: '#1259F5', flex: '1 1 0', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', margin: '6px -16px 0', padding: '10px 16px calc(var(--nan-nav-h, 66px) + 8px)', borderRadius: '28px 28px 0 0' }}>
 
       {/* ── Tabs ──────────────────────────────────────────────────────────── */}
-      <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 8 }}>
+      <div role="tablist" aria-label="Agent wallet sections" style={{ display: 'flex', borderBottom: `1px solid ${C.bdr}`, marginBottom: 6 }}>
         {PRIMARY_TABS.map(t => {
           const active = dashTab === t.id
           return (
             <button key={t.id} role="tab" aria-selected={active} onClick={() => setDashTab(t.id)} style={{
-              flex: 1, minHeight: 38, border: 'none', borderBottom: `2px solid ${active ? '#fff' : 'transparent'}`, marginBottom: -1,
+              flex: 1, minHeight: 34, border: 'none', borderBottom: `2px solid ${active ? '#fff' : 'transparent'}`, marginBottom: -1,
               background: 'transparent', cursor: 'pointer', fontFamily: F, fontSize: 14,
-              fontWeight: active ? 700 : 500, color: active ? '#fff' : C.t3, WebkitTapHighlightColor: 'transparent',
+              fontWeight: active ? 600 : 500, color: active ? '#fff' : C.t3, WebkitTapHighlightColor: 'transparent',
             }}>
               {t.label}
             </button>
@@ -899,8 +899,8 @@ function DashboardScreen({ C: baseC, onDisconnect }: { C: ReturnType<typeof useN
                     : `I have handled ${rows.length} ${rows.length === 1 ? 'payment' : 'payments'} so far. What next?`
             return (
               <>
-                <button onClick={() => ask('')} style={{ width: '100%', minHeight: 52, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 10, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
-                  <AgentRobot size={38} mood={robotMood} label={robotMood === 'cheer' ? 'Nαn AI robot celebrating' : robotMood === 'warn' ? 'Nαn AI robot warning about the daily limit' : undefined} />
+                <button onClick={() => ask('')} style={{ width: '100%', minHeight: 44, padding: '4px 12px', display: 'flex', alignItems: 'center', gap: 10, background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 16, cursor: 'pointer', fontFamily: F, textAlign: 'left', WebkitTapHighlightColor: 'transparent' }}>
+                  <AgentRobot size={30} mood={robotMood} label={robotMood === 'cheer' ? 'Nαn AI robot celebrating' : robotMood === 'warn' ? 'Nαn AI robot warning about the daily limit' : undefined} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{msg}</span>
                   </span>
