@@ -74,10 +74,10 @@ interface Props {
 
 
 /** A black pill on the white sheet: icon and label side by side. */
-function Pill({ C, Icon, label, onClick, stacked }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void; /** Icon over label, taller (business). */ stacked?: boolean }) {
+function Pill({ C, Icon, label, onClick }: { C: NanTheme; Icon: ElementType; label: string; onClick: () => void }) {
   // Black on the white sheet; on the dark sheet black would vanish, so it flips to a light pill.
   return (
-    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: stacked ? 64 : 44, borderRadius: stacked ? 20 : 22, border: 'none', background: C.blue, color: '#fff', display: 'flex', flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: stacked ? 6 : 7, padding: '0 6px', fontFamily: F, fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap' }}>
+    <button onClick={onClick} className="nan-home-hit" style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 22, border: 'none', background: C.blue, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '0 6px', fontFamily: F, fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap' }}>
       <Icon size={17} strokeWidth={1.8} /> {label}
     </button>
   )
@@ -102,15 +102,15 @@ export function HomeCalm(p: Props) {
   return (
     <div style={{ background: sheet, margin: '-6px -16px -20px', display: 'flex', flexDirection: 'column', fontFamily: F, boxSizing: 'border-box' }}>
       {/* Blue header: hello, balance */}
-      <div style={{ position: 'relative', overflow: 'hidden', padding: '12px 16px clamp(48px, 7dvh, 60px)', background: '#1259F5', color: '#fff' }}>
+      <div style={{ position: 'relative', overflow: 'hidden', padding: p.business ? '10px 16px 44px' : '12px 16px clamp(48px, 7dvh, 60px)', background: '#1259F5', color: '#fff' }}>
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <span aria-hidden style={{ position: 'absolute', top: 60, left: -150, width: 300, height: 300, background: 'rgba(255,255,255,0.04)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative' }}>
           <HomeHeader C={C} hello business={p.business} name={p.name} onProfile={() => (p.onWorkspace ? p.onWorkspace() : p.go('profile'))} onAddName={p.onAddName} />
-          <section aria-label="Balance" style={{ marginTop: 'clamp(18px, 3dvh, 26px)' }}>
+          <section aria-label="Balance" style={{ marginTop: p.business ? 14 : 'clamp(18px, 3dvh, 26px)' }}>
             <div style={{ fontSize: 13, fontWeight: 400, color: 'rgba(255,255,255,0.88)' }}>{p.balanceLabel ?? 'Unified balance'}</div>
             <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ minWidth: 0, fontSize: p.compactHeadline ? 'clamp(18px, 5vw, 20px)' : p.business ? 'clamp(32px, 9vw, 40px)' : 'clamp(24px, 6.5vw, 26px)', fontWeight: 600, letterSpacing: p.compactHeadline ? '0.02em' : '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
+              <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ minWidth: 0, fontSize: p.compactHeadline ? 'clamp(18px, 5vw, 20px)' : p.business ? 'clamp(28px, 8vw, 34px)' : 'clamp(24px, 6.5vw, 26px)', fontWeight: 600, letterSpacing: p.compactHeadline ? '0.02em' : '-0.025em', lineHeight: 1.15, overflowWrap: 'anywhere', ...NUM }}>
                 {p.isLoading ? <span style={{ display: 'inline-block', width: 100, height: 28, borderRadius: 8, background: 'rgba(255,255,255,0.2)', verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
               </div>
               {p.currencyChip ? (
@@ -138,9 +138,9 @@ export function HomeCalm(p: Props) {
       <div style={{ position: 'relative', flex: 1, marginTop: -26, background: sheet, borderRadius: '30px 30px 0 0', padding: '14px 16px 16px' }}>
         {!p.hideActions && (
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
-            <Pill C={C} stacked={!!p.business} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
-            <Pill C={C} stacked={!!p.business} Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
-            {(!p.business || p.business.canExchange) && <Pill C={C} stacked={!!p.business} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />}
+            <Pill C={C} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
+            <Pill C={C} Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
+            {(!p.business || p.business.canExchange) && <Pill C={C} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />}
           </div>
         )}
         {p.hideActions && p.bankAction && (
