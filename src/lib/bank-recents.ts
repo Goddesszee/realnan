@@ -3,6 +3,9 @@ import { workspaceNow } from './workspace-now'
 /** People you have sent naira to, kept on this device only so the next transfer is two taps. */
 export interface BankRecent { name: string; bankCode: string; bankName: string; account: string; at: number }
 
+/** A recipient shown in the list. `account` is empty for one rebuilt from a past transfer, which only keeps its last four digits. */
+export interface BankRecentView extends Omit<BankRecent, 'account'> { account: string; last4?: string }
+
 /** Each workspace keeps its own list: the person's recipients never show up in the business, and the other way round. */
 const KEY_BASE = 'nan_bank_recents'
 const keyNow = () => (workspaceNow() === 'business' ? `${KEY_BASE}:business` : KEY_BASE)

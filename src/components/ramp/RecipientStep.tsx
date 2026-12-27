@@ -1,7 +1,7 @@
 /** Step 1 of a bank transfer: who gets the money. Account number, bank, then Next. Recent recipients sit underneath. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, Check, ChevronRight, Loader2, Search, X } from 'lucide-react'
-import { spaced, type BankRecent } from '../../lib/bank-recents'
+import { spaced, type BankRecentView } from '../../lib/bank-recents'
 import { successRate, type Bank, type BankTally } from '../../lib/naira-ramp'
 import { accountFromText } from '../../lib/bank-detect'
 import { Btn, Card, field, label } from '../cards/ui'
@@ -27,7 +27,7 @@ interface Props {
   holder: string | null; holderState: HolderState; holderError: string
   typedName: string; setTypedName: (v: string) => void
   canNext: boolean; onNext: () => void
-  recents: BankRecent[]; onPickRecent: (r: BankRecent) => void
+  recents: BankRecentView[]; onPickRecent: (r: BankRecentView) => void
   /** Banks that know the account number (found from the number alone), and where the search is. */
   matches: Array<{ bank: Bank; name: string }>; detectState: 'idle' | 'busy' | 'none' | 'many'; isPhone: boolean; rate: BankTally | null; onPickMatch: (m: { bank: Bank; name: string }) => void
 }
@@ -71,6 +71,7 @@ export function RecipientStep(p: Props) {
   const [monitor, setMonitor] = useState(false)
   const [find, setFind] = useState('')
   const [searching, setSearching] = useState(false)
+  const [more, setMore] = useState(false)
   const bank = p.banks.find(b => b.code === p.bankCode)
   const logoOf = useBankLogos()
   // An account number copied from a chat or a bank app is filled in when this screen opens or is returned to. Each copied number is used once,
@@ -79,7 +80,6 @@ export function RecipientStep(p: Props) {
   const setAcctRef = useRef(p.setAcct)
   useEffect(() => { acctRef.current = p.acct; setAcctRef.current = p.setAcct })
   const lastClip = useRef('')
-  const [fromClip, setFromClip] = useState(false)
   const [pasteNote, setPasteNote] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   // A phone number typed or pasted is shown as typed; the account number behind it is its last ten digits.
@@ -99,7 +99,7 @@ export function RecipientStep(p: Props) {
     try {
       const text = await navigator.clipboard.readText()
       const n = accountFromText(text, true)
-      if (n) { setFromClip(true); take(text, n) } else setPasteNote('No account number found in what you copied.')
+      if (n) { take(text, n) } else setPasteNote('No account number found in what you copied.')
     } catch {
       // This browser does not let a page read the clipboard. Opening the keyboard instead: it offers the copied number above the keys, and holding the field offers Paste.
       inputRef.current?.focus()
@@ -111,7 +111,7 @@ export function RecipientStep(p: Props) {
       if (acctRef.current || document.visibilityState !== 'visible' || !navigator.clipboard?.readText) return
       try {
         const n = accountFromText(await navigator.clipboard.readText())
-        if (n && n !== lastClip.current) { lastClip.current = n; setAcctRef.current(n); setFromClip(true) }
+        if (n && n !== lastClip.current) { lastClip.current = n; setAcctRef.current(n);  }
       } catch { /* not allowed, or nothing to read */ }
     }
     const run = () => { void read() }
@@ -120,7 +120,7 @@ export function RecipientStep(p: Props) {
     document.addEventListener('visibilitychange', run)
     return () => { window.removeEventListener('focus', run); document.removeEventListener('visibilitychange', run) }
   }, [])
-  const shown = useMemo(() => { const s = find.trim().toLowerCase(); return s ? p.recents.filter(r => r.name.toLowerCase().includes(s) || r.bankName.toLowerCase().includes(s) || r.account.includes(s)) : p.recents }, [find, p.recents])
+  const shown = useMemo(() => { const s = find.trim().toLowerCase(); return s ? p.recents.filter(r => r.name.toLowerCase().includes(s) || r.bankName.toLowerCase().includes(s) || r.account.includes(s) || (r.last4 ?? '').includes(s)) : p.recents }, [find, p.recents])
 
   return (
     <div style={{ fontFamily: F }}>
@@ -128,7 +128,7 @@ export function RecipientStep(p: Props) {
         <div style={label}>Recipient account</div>
         <div className="nan-bare-wrap" style={{ ...field, display: 'flex', alignItems: 'center', gap: 8, padding: '0 6px 0 14px' }}>
           <input ref={inputRef} className="nan-bare-input" value={shownPhone || p.acct} onChange={e => {
-            setFromClip(false)
+            
             // A paste the page did not catch (a keyboard's clipboard strip, say) arrives here whole: read the number out of it, not just its first ten digits.
             const raw = e.target.value
             const digits = raw.replace(/\D/g, '')
@@ -137,13 +137,12 @@ export function RecipientStep(p: Props) {
             setPhone('')
             p.setAcct(digits.length > 10 ? (accountFromText(raw, true) || digits.slice(0, 10)) : digits)
           }} inputMode="numeric" autoComplete="off" placeholder="Account number or phone number" aria-label="Account number or phone number"
-            onPaste={e => { const text = e.clipboardData.getData('text'); const n = accountFromText(text, true); if (n) { e.preventDefault(); setFromClip(false); take(text, n) } }}
+            onPaste={e => { const text = e.clipboardData.getData('text'); const n = accountFromText(text, true); if (n) { e.preventDefault(); take(text, n) } }}
             style={{ flex: 1, minWidth: 0, height: 44, padding: 0, border: 'none', background: 'transparent', outline: 'none', color: TEXT, fontFamily: F, fontSize: 18, letterSpacing: p.acct ? '0.04em' : 0 }} />
           <button type="button" onClick={() => void pasteNow()} aria-label="Paste account number"
             style={{ flexShrink: 0, height: 32, padding: '0 14px', borderRadius: 16, border: 'none', background: 'var(--nan-blue-dim, rgba(18,89,245,0.12))', color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>Paste</button>
         </div>
         {pasteNote && <div style={{ fontSize: 12.5, color: RED, margin: '-4px 0 10px' }}>{pasteNote}</div>}
-        {fromClip && p.acct && <div style={{ fontSize: 12.5, color: T3, margin: '-4px 0 10px' }}>Pasted from your clipboard</div>}
         <button onClick={() => setPicker(true)} aria-label="Select bank"
           style={{ ...field, display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: bank ? TEXT : T3, cursor: 'pointer', textAlign: 'left' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>{bank && <BankLogo name={bank.name} src={logoOf(bank)} size={28} />}<span>{bank ? bank.name : 'Select bank'}</span></span><ChevronRight size={18} color={T3} />
@@ -175,7 +174,7 @@ export function RecipientStep(p: Props) {
         )}
         {bank && p.rate && (() => {
           const r = successRate(p.rate)
-          if (!r) return <div style={{ marginBottom: 10, fontSize: 12.5, color: T3 }}>Success rate for {bank.name}: not enough data yet.</div>
+          if (!r) return null
           const color = r.pct >= 95 ? GREEN : r.pct >= 85 ? '#F59E0B' : RED
           return <div style={{ marginBottom: 10, fontSize: 12.5, color: T2, display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} /><span><b style={{ color }}>{r.pct}%</b> {r.basis === 'transfers' ? `of recent transfers to ${bank.name} went through` : `${bank.name} is answering`}</span></div>
         })()}
@@ -186,32 +185,37 @@ export function RecipientStep(p: Props) {
         <Btn onClick={p.onNext} disabled={!p.canNext}>Next</Btn>
       </Card>
 
-      <button onClick={() => setMonitor(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '14px 16px', marginBottom: 14, borderRadius: 18, border: `1px solid ${BDR}`, background: 'var(--nan-surface)', fontFamily: F, cursor: 'pointer' }}>
+      <button onClick={() => setMonitor(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 14px', marginBottom: 12, borderRadius: 18, border: `1px solid ${BDR}`, background: 'var(--nan-surface)', fontFamily: F, cursor: 'pointer' }}>
         <span style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--nan-blue-dim, rgba(18,89,245,0.12))', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Activity size={19} /></span>
         <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: TEXT }}>Bank transfer success rate</span>
         <ChevronRight size={18} color={T3} />
       </button>
 
-      <Card>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-          {searching ? (
-            <input autoFocus value={find} onChange={e => setFind(e.target.value)} placeholder="Search recents" aria-label="Search recents" style={{ ...field, marginBottom: 0, flex: 1, minWidth: 0 }} />
-          ) : (
-            <span style={label}>Recents</span>
+      {p.recents.length > 0 && (
+        <Card>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+            {searching ? (
+              <input autoFocus value={find} onChange={e => setFind(e.target.value)} placeholder="Search recents" aria-label="Search recents" style={{ ...field, marginBottom: 0, flex: 1, minWidth: 0 }} />
+            ) : (
+              <span style={{ ...label, marginBottom: 0 }}>Recents</span>
+            )}
+            <button onClick={() => { setSearching(s => !s); setFind('') }} aria-label={searching ? 'Close search' : 'Search recents'} style={{ border: 'none', background: 'none', color: BLUE, display: 'flex', padding: 8, cursor: 'pointer', flexShrink: 0 }}>{searching ? <X size={20} /> : <Search size={20} />}</button>
+          </div>
+          {shown.length === 0 && <div style={{ padding: '4px 0 8px', fontSize: 14, color: T3 }}>Nobody matches that search.</div>}
+          {(more || searching ? shown : shown.slice(0, 3)).map((r, i) => (
+            <button key={`${r.bankCode}-${r.account || r.last4}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, cursor: 'pointer' }}>
+              <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={38} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+                <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2 }}>{r.account ? spaced(r.account) : `••${r.last4}`} | {r.bankName}</span>
+              </span>
+            </button>
+          ))}
+          {!searching && shown.length > 3 && (
+            <button onClick={() => setMore(m => !m)} style={{ width: '100%', minHeight: 40, border: 'none', borderTop: `1px solid ${BDR}`, background: 'none', color: BLUE, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{more ? 'See less' : `See more (${shown.length - 3})`}</button>
           )}
-          <button onClick={() => { setSearching(s => !s); setFind('') }} aria-label={searching ? 'Close search' : 'Search recents'} style={{ border: 'none', background: 'none', color: BLUE, display: 'flex', padding: 8, marginTop: searching ? 0 : -8, cursor: 'pointer', flexShrink: 0 }}>{searching ? <X size={20} /> : <Search size={20} />}</button>
-        </div>
-        {shown.length === 0 && <div style={{ padding: '6px 0 10px', fontSize: 14, color: T3 }}>{p.recents.length === 0 ? 'People you send money to will show up here.' : 'Nobody matches that search.'}</div>}
-        {shown.map((r, i) => (
-          <button key={`${r.bankCode}-${r.account}`} onClick={() => p.onPickRecent(r)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 0', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', fontFamily: F, cursor: 'pointer' }}>
-            <BankLogo name={r.bankName} src={logoOf({ code: r.bankCode, name: r.bankName })} size={38} />
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-              <span style={{ display: 'block', fontSize: 13, color: T2, marginTop: 2 }}>{spaced(r.account)} | {r.bankName}</span>
-            </span>
-          </button>
-        ))}
-      </Card>
+        </Card>
+      )}
 
       {monitor && <BankRateMonitor banks={p.banks} onClose={() => setMonitor(false)} />}
       {picker && <BankPicker logoOf={logoOf} banks={p.banks} onClose={() => setPicker(false)} onPick={b => { p.setBankCode(b.code); setPicker(false) }} />}

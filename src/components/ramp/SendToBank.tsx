@@ -14,7 +14,7 @@ import {
   detectAccount, fetchSuccessRate, verifyAccount, type BankTally, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
 import { banksByPopularity } from '../../lib/bank-detect'
-import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
+import { loadRecents, saveRecent, spaced, type BankRecent, type BankRecentView } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { nairaFeeNgn } from '../../lib/nan-fees'
 import { NairaChip } from './NgFlag'
@@ -117,7 +117,7 @@ function SendFlow({ address }: { address: string }) {
   const logoOf = useBankLogos()
   const goBack = useGoBack('cashout')
   const setActiveView = useAppStore(s => s.setActiveView)
-  const [recents, setRecents] = useState<BankRecent[]>(loadRecents)
+  const [saved, setRecents] = useState<BankRecent[]>(loadRecents)
 
   const [limits, setLimits] = useState<RampStatus>({ configured: false, minNgn: 1000, maxUsdc: 50_000 })
   const [banks, setBanks] = useState<Bank[]>([])
@@ -150,6 +150,16 @@ function SendFlow({ address }: { address: string }) {
   const [busy, setBusy] = useState(false)
   const [order, setOrder] = useState<RampOrder | null>(null)
   const [history, setHistory] = useState<RampOrder[]>([])
+  // People saved when a transfer was started, then anyone paid before that only the last four digits were kept for. Up to 20, newest first.
+  const recents = useMemo<BankRecentView[]>(() => {
+    const out: BankRecentView[] = [...saved]
+    for (const o of [...history].sort((a, b) => b.createdAt - a.createdAt)) {
+      if (!o.accountLast4 || !o.institution) continue
+      if (out.some(r => r.bankCode === o.institution && (r.account ? r.account.endsWith(o.accountLast4) : r.last4 === o.accountLast4))) continue
+      out.push({ name: o.accountName, bankCode: o.institution, bankName: o.bankName, account: '', last4: o.accountLast4, at: o.createdAt })
+    }
+    return out.slice(0, 20)
+  }, [saved, history])
   const attemptRef = useRef('')
   const payingRef = useRef(false)
   /** The order made for this review, kept so a second tap or a retry after a cancel never makes a second order. */
@@ -458,16 +468,16 @@ function SendFlow({ address }: { address: string }) {
             matches={matches} detectState={detectState} isPhone={isPhone} rate={rate} onPickMatch={m => { autoBank.current = true; setBankCode(m.bank.code); setMatches([]) }}
             holder={holder} holderState={holderState} holderError={holderError} typedName={typedName} setTypedName={setTypedName}
             canNext={canNext && limits.configured} onNext={() => setStage('amount')}
-            recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); setStage('amount') }}
+            recents={recents} onPickRecent={r => { autoBank.current = false; setBankCode(r.bankCode); setAcct(r.account); setPickedName(r.name); if (r.account) setStage('amount'); else toast('Enter the full account number to continue') }}
           />
           {/* The latest transfers show right here, like the other pages; the History button opens the full list. */}
           {history.length > 0 && (
-            <div style={{ marginTop: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 2px 6px' }}>
+            <div style={{ marginTop: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 2px 2px' }}>
                 <span style={{ fontSize: 16, fontWeight: 600, color: TEXT, fontFamily: F }}>Recent transfers</span>
                 <button onClick={() => setStage('history')} style={{ border: 'none', background: 'none', padding: 0, color: BLUE, fontFamily: F, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>See all</button>
               </div>
-              <HistoryPage orders={history.slice(0, 5)} onOpen={o => { setOrder(o); setStage('tracking'); void fetchRampOrder(o.id, address).then(setOrder).catch(() => undefined) }} />
+              <HistoryPage orders={history.slice(0, 3)} onOpen={o => { setOrder(o); setStage('tracking'); void fetchRampOrder(o.id, address).then(setOrder).catch(() => undefined) }} />
             </div>
           )}
         </>
