@@ -87,11 +87,16 @@ export function receiptFields(r: ReceiptData) {
 }
 
 async function loadFonts() {
+  // On a slow connection the web fonts can take a long time. The receipt waits a moment for them, then draws with whatever is ready.
+  const wait = new Promise<void>(resolve => setTimeout(resolve, 1200))
   try {
-    await Promise.all([
-      document.fonts?.load(`800 32px ${BRAND_FONT}`, 'Nαn'),
-      document.fonts?.load(`600 24px ${SANS}`, 'Aa'),
-      document.fonts?.load(`800 72px ${SANS}`, '0123456789'),
+    await Promise.race([
+      Promise.all([
+        document.fonts?.load(`800 32px ${BRAND_FONT}`, 'Nαn'),
+        document.fonts?.load(`600 24px ${SANS}`, 'Aa'),
+        document.fonts?.load(`800 72px ${SANS}`, '0123456789'),
+      ]),
+      wait,
     ])
   } catch { /* the system font is used instead */ }
 }

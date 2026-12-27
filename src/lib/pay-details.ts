@@ -44,7 +44,7 @@ export function fetchPayDetails(address: string | undefined | null): Promise<Pay
   const hit = cache.get(key)
   if (hit) return hit
   const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), 4000)
+  const timer = setTimeout(() => ctl.abort(), 2000)
   const p = fetch(`/api/pay-details/${key}`, { signal: ctl.signal })
     .then(r => (r.ok ? r.json() : { accounts: [] }) as Promise<{ accounts?: PayAccount[] }>)
     .then(j => (Array.isArray(j.accounts) ? j.accounts : []))
