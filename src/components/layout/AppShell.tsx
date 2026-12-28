@@ -800,7 +800,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* Controls */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-              <WorkspaceSwitcher />
               <NetworkPill />
               {/* The pay link is the person's own: the business has its own under Profile, so it is not shown in the business workspace. */}
               {!business && <NanNameBadge onClaim={() => go('nan-name')} C={C} />}
@@ -839,7 +838,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             overflow: 'hidden',
             position: 'fixed', top: TOPBAR_H, left: 0, bottom: 0,
           }}>
-            <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 12 }}>
+            <div style={{ padding: '12px 12px 0', flexShrink: 0 }}><WorkspaceSwitcher /></div>
+            <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 4 }}>
               {(business ? BUSINESS_SIDEBAR : SIDEBAR_SECTIONS).map(section => ({ ...section, items: section.items.filter(i => !hiddenOnDesktop(i) && (business || !BUSINESS_ONLY_VIEWS.has(i.id))) })).filter(section => section.items.length > 0).map(section => (
                 <div key={section.title} style={{ marginBottom: 4 }}>
                   <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
