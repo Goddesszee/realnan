@@ -28,8 +28,8 @@ import { usePaymentWatcher } from '../../hooks/usePaymentWatcher'
 import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
+import { HomeHistoryPanel } from '../home/HomeHistoryPanel'
 import { RewardsSheet } from '../pages/RewardsSheet'
-import { nairaRampVisible } from '../../lib/naira-ramp'
 import { currencyFlag, useDisplayCurrency } from '../../lib/display-currency'
 import { requestAddMoney } from '../../lib/open-send-card'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
@@ -447,6 +447,10 @@ function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTh
 /** Entries added to the desktop sidebar so it has everything a phone has. The phone drawer leaves them out: it reaches them from the bottom bar, Home and Profile. */
 const DESKTOP_ONLY_ITEMS = new Set(['add-money', 'accounts', 'send-abroad', 'cards', 'onramp', 'naira-in', 'cashout', 'rates', 'recurring', 'profile', 'verify', 'nan-name', 'rewards', 'referral'])
 
+/** What Home already offers on desktop (Transfer, Top up, Exchange, Pay link, Nαn AI, My activity, currencies): not repeated in the desktop sidebar. The phone drawer is not affected. */
+const DESKTOP_SIDEBAR_HIDDEN = new Set(['send', 'add-money', 'onramp', 'naira-in', 'cashout', 'trade', 'nan-name', 'agent', 'accounts', 'rates'])
+const hiddenOnDesktop = (i: { id: string; label: string }) => DESKTOP_SIDEBAR_HIDDEN.has(i.id) || (i.id === 'activity' && i.label === 'Activity')
+
 export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== 'Help & Info').map(s => ({
   ...s,
   items: s.items.filter(i =>
@@ -810,7 +814,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             position: 'fixed', top: TOPBAR_H, left: 0, bottom: 0,
           }}>
             <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 12 }}>
-              {(business ? BUSINESS_SIDEBAR : SIDEBAR_SECTIONS).map(section => ({ ...section, items: section.items.filter(i => nairaRampVisible() || (i.id !== 'naira-in' && i.id !== 'cashout')) })).filter(section => section.items.length > 0).map(section => (
+              {(business ? BUSINESS_SIDEBAR : SIDEBAR_SECTIONS).map(section => ({ ...section, items: section.items.filter(i => !hiddenOnDesktop(i)) })).filter(section => section.items.length > 0).map(section => (
                 <div key={section.title} style={{ marginBottom: 4 }}>
                   <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
                   {section.items.map(({ id, label, Icon, desc }) => (
@@ -852,7 +856,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               return (
                 <div style={{
                   padding: activeView === 'dashboard' ? '24px 32px 32px' : activeView === 'agent' ? '0' : '20px 28px 28px',
-                  maxWidth: activeView === 'dashboard' ? 'none' : activeView === 'agent' ? 900 : activeView === 'home' ? 592 : 860,
+                  maxWidth: activeView === 'dashboard' ? 'none' : activeView === 'agent' ? 900 : activeView === 'home' ? 1140 : 860,
                   width: '100%',
                   margin: '0 auto',
                   boxSizing: 'border-box',
@@ -863,7 +867,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <ShellBackBar view={activeView} C={C} />
                   {activeView === 'home' ? (
                     // The phone's Home on desktop: the same blue header, balance, currency flags and shortcuts, in a rounded frame.
-                    <div style={{ padding: '6px 16px 20px', overflow: 'hidden', borderRadius: 24, boxSizing: 'border-box', background: C.isDark ? C.bg : '#FFFFFF', border: `1px solid ${C.bdr}` }}>{children}</div>
+                    <div className="nan-home-split">
+                      <style>{`
+                        .nan-home-split { display: grid; grid-template-columns: minmax(0, 560px) minmax(300px, 1fr); gap: 20px; align-items: start; }
+                        .nan-home-split > aside { position: sticky; top: 8px; }
+                        @media (max-width: 1160px) { .nan-home-split { grid-template-columns: minmax(0, 560px); justify-content: center; } .nan-home-split > aside { position: static; } }
+                      `}</style>
+                      <div style={{ padding: '6px 16px 20px', overflow: 'hidden', borderRadius: 24, boxSizing: 'border-box', background: C.isDark ? C.bg : '#FFFFFF', border: `1px solid ${C.bdr}` }}>{children}</div>
+                      <HomeHistoryPanel />
+                    </div>
                   ) : bare ? children : (
                     <section key={activeView} style={{ background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '28px 32px', boxSizing: 'border-box', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04), 0 8px 24px rgba(16,24,40,0.04)' }}>
                       {children}
