@@ -12,7 +12,6 @@ import { SuccessSplash } from '../ui/SuccessSplash'
 import { useWalletFunding } from './useWalletFunding'
 import { CardSourcePicker, pickSource, useCardSources, type CardSource } from './CardSource'
 import { CARD_MIN_USD } from '../../lib/card-limits'
-import { cardCreateMarkup } from '../../lib/fees'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { CARD_FUND_SUGGEST_USD } from './FundFirst'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
@@ -181,8 +180,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
             {creationCost > 0 && <Line k="Card creation cost" v={money(creationCost)} />}
             <Line k="Loaded on the card" v={money(Number(form.amount))} />
             {providerLoadFee(Number(form.amount)) > 0 && <Line k="Card load fee" v={money(providerLoadFee(Number(form.amount)))} />}
-            <Line k={form.type === 'disposable' ? 'Single-use card fee' : 'Processing fee'} v={money(cardCreateMarkup(form.type === 'disposable'))} />
-            <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(form.amount)))} />
+            <Line k={CARD_FEE_LABEL} v={money(nanFee(Number(form.amount)))} />
             <Line k="Total you pay" v={money(needNow)} />
           </div>
           {!fee && <div style={{ fontSize: 12, color: T2, margin: '-4px 0 12px' }}>{feeErr ? 'This is an estimate. The card provider confirms the exact cost when the card is made.' : 'Confirming the exact cost with the card provider…'}</div>}

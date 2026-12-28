@@ -15,8 +15,8 @@ import { walletOpts } from '../../lib/business-wallet'
 import { ensureCircleCreds } from '../../lib/circle-session'
 import { cardFee } from '../../lib/fees'
 
-/** The fee line shown in the sheets. It has no percentage because the fee has a $0.10 floor and a $50 ceiling. */
-export const CARD_FEE_LABEL = 'Nαn fee'
+/** The one fee line shown in the sheets: Nαn's percentage fee and its creation charge together. */
+export const CARD_FEE_LABEL = 'Processing fee'
 
 interface Quote { quoteId: string; to: string; payMicro: number; payUsd: number }
 interface Pending { quoteId: string; hash: string }
