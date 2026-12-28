@@ -395,8 +395,8 @@ test('a wallet id sent as "-2430174323.0" is the number -2430174323, for new and
 
 test('opening a global account asks Proxim for that currency, and refuses NGN or a made-up currency', async () => {
   const token = await activate()
-  expect((await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'usd' })).code).toBe(200)
-  expect(calls.filter(c => c.url.endsWith('/global/accounts')).at(-1)?.body).toMatchObject({ userId: -777, currency: 'USD' })
+  expect((await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'gbp' })).code).toBe(200)
+  expect(calls.filter(c => c.url.endsWith('/global/accounts')).at(-1)?.body).toMatchObject({ userId: -777, currency: 'GBP' })
   expect((await call({ action: 'global-account-open', address: ME, token, currency: 'NGN' })).code).toBe(400)
   expect((await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'XYZ' })).code).toBe(400)
 })
@@ -788,7 +788,7 @@ test('opening an account: a busy partner (503) is a calm retry message, a missin
     }
     return json({ success: true })
   }) as unknown as typeof fetch
-  const busy = await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'USD' })
+  const busy = await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'GBP' })
   expect(busy.code).toBe(503)
   expect(busy.body).toMatchObject({ code: 'partner_busy', error: 'Partner bank temporarily busy, try again shortly.', retryable: true })
   mode = 'missing'
@@ -820,7 +820,7 @@ test('opening an account: a partner that is busy once (503) is retried quietly w
     }
     return json({ success: true })
   }) as unknown as typeof fetch
-  const r = await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'USD' })
+  const r = await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'GBP' })
   expect(r.code).toBe(200)
   expect(n).toBe(3)
   expect(new Set(keys).size).toBe(3)
@@ -909,11 +909,11 @@ test('opening a non-naira account needs the person to agree to the fees, and the
   const token = await activate()
   const opens = () => calls.filter(c => c.url.endsWith('/global/accounts') && c.method === 'POST').length
   // no agreement: nothing is opened
-  const noAgree = await call({ action: 'global-account-open', address: ME, token, currency: 'USD' })
+  const noAgree = await call({ action: 'global-account-open', address: ME, token, currency: 'GBP' })
   expect(noAgree.code).toBe(400); expect(noAgree.body?.code).toBe('agreement_needed'); expect(opens()).toBe(0)
   // agreed but the opening fee is not paid: refused before Proxim is asked, and it says how much
   store.delete(`cardfee:credit:${ME.toLowerCase()}:acct`)
-  const unpaid = await call({ action: 'global-account-open', address: ME, token, currency: 'USD', agree: true })
+  const unpaid = await call({ action: 'global-account-open', address: ME, token, currency: 'GBP', agree: true })
   expect(unpaid.code).toBe(402); expect(unpaid.body?.code).toBe('fee_required'); expect(opens()).toBe(0)
   expect(unpaid.body?.payUsd).toBe(1)
   // the quote asks for exactly $2, less any credit
@@ -924,13 +924,13 @@ test('opening a non-naira account needs the person to agree to the fees, and the
   expect(qm.body?.requiredMicro).toBe(2_000_000)
   // with $1 of credit it opens, takes the $1, and starts the monthly fee on the next 1st
   store.set(`cardfee:credit:${ME.toLowerCase()}:acct`, 1_000_000)
-  const ok = await call({ action: 'global-account-open', address: ME, token, currency: 'USD', agree: true })
+  const ok = await call({ action: 'global-account-open', address: ME, token, currency: 'GBP', agree: true })
   expect(ok.code).toBe(200); expect(opens()).toBe(1)
   expect(Number(store.get(`cardfee:credit:${ME.toLowerCase()}:acct`))).toBe(0)
-  const sub = JSON.parse(String(store.get('acctsub:personal:-777:USD'))) as { status: string; nextChargeAt: number }
+  const sub = JSON.parse(String(store.get('acctsub:personal:-777:GBP'))) as { status: string; nextChargeAt: number }
   expect(sub.status).toBe('active'); expect(sub.nextChargeAt).toBeGreaterThan(Date.now())
-  // the monthly price agreed is Proxim's own $2 for a dollar account plus Nαn's $0.50
-  expect((sub as unknown as { monthlyMicro: number; proximMicro: number })).toMatchObject({ monthlyMicro: 2_500_000, proximMicro: 2_000_000 })
+  // the monthly price agreed is Proxim's own price for the currency (£2, about $2.55) plus Nαn's $0.50
+  expect((sub as unknown as { monthlyMicro: number; proximMicro: number })).toMatchObject({ monthlyMicro: 3_050_000, proximMicro: 2_550_000 })
   // the card fee pool is a different pool: card credit cannot pay for an account
   store.delete(`cardfee:credit:${ME.toLowerCase()}:acct`)
   store.set(`cardfee:credit:${ME.toLowerCase()}`, 50_000_000)
@@ -952,19 +952,19 @@ test('the opening fee goes back when the partner refuses to open the account', a
 
 test('an account is closed on request only when it holds no money, and a closed account stops being listed and charged', async () => {
   const token = await activate()
-  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'USD', agree: true })).code).toBe(200)
+  expect((await call({ action: 'global-account-open', address: ME, token, currency: 'GBP', agree: true })).code).toBe(200)
   const was = globalThis.fetch
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
-    if (/\/wallets\/-777\/balance/.test(url)) return new Response(JSON.stringify({ success: true, fiatBalances: [{ currency: 'USD', available: 12.5 }] }), { status: 200, headers: { 'content-type': 'application/json' } })
+    if (/\/wallets\/-777\/balance/.test(url)) return new Response(JSON.stringify({ success: true, fiatBalances: [{ currency: 'GBP', available: 12.5 }] }), { status: 200, headers: { 'content-type': 'application/json' } })
     return was(url as never, init)
   }) as unknown as typeof fetch
-  const held = await call({ action: 'acct-close', address: ME, token, currency: 'USD' })
+  const held = await call({ action: 'acct-close', address: ME, token, currency: 'GBP' })
   expect(held.code).toBe(409); expect(held.body?.code).toBe('account_not_empty')
-  expect((JSON.parse(String(store.get('acctsub:personal:-777:USD'))) as { status: string }).status).toBe('active')
+  expect((JSON.parse(String(store.get('acctsub:personal:-777:GBP'))) as { status: string }).status).toBe('active')
   globalThis.fetch = was
-  const closed = await call({ action: 'acct-close', address: ME, token, currency: 'USD' })
+  const closed = await call({ action: 'acct-close', address: ME, token, currency: 'GBP' })
   expect(closed.code).toBe(200)
-  expect((JSON.parse(String(store.get('acctsub:personal:-777:USD'))) as { status: string; closedReason: string })).toMatchObject({ status: 'closed', closedReason: 'user' })
+  expect((JSON.parse(String(store.get('acctsub:personal:-777:GBP'))) as { status: string; closedReason: string })).toMatchObject({ status: 'closed', closedReason: 'user' })
   expect((await call({ action: 'acct-close', address: ME, token, currency: '' })).code).toBe(400)
   const info = await call({ action: 'acct-fee-info', address: ME, token })
   expect(info.body).toMatchObject({ openFeeUsd: 1, monthlyFeeUsd: 2, noticeDays: 2 })
@@ -972,10 +972,10 @@ test('an account is closed on request only when it holds no money, and a closed 
 
 test('an account that was open before the fees only starts paying the monthly fee once the person agrees', async () => {
   const token = await activate()
-  expect((await call({ action: 'acct-fee-agree', address: ME, token, currency: 'USD' })).code).toBe(400)
-  expect(store.get('acctsub:personal:-777:USD')).toBeUndefined()
-  expect((await call({ action: 'acct-fee-agree', address: ME, token, currency: 'USD', agree: true })).code).toBe(200)
-  expect((JSON.parse(String(store.get('acctsub:personal:-777:USD'))) as { status: string }).status).toBe('active')
+  expect((await call({ action: 'acct-fee-agree', address: ME, token, currency: 'GBP' })).code).toBe(400)
+  expect(store.get('acctsub:personal:-777:GBP')).toBeUndefined()
+  expect((await call({ action: 'acct-fee-agree', address: ME, token, currency: 'GBP', agree: true })).code).toBe(200)
+  expect((JSON.parse(String(store.get('acctsub:personal:-777:GBP'))) as { status: string }).status).toBe('active')
 })
 
 test('money received in another currency pays 3% of its dollar value, once per deposit, and naira and the owner pay none here', async () => {

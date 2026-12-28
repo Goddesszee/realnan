@@ -139,7 +139,7 @@ export function proximWebhook(req: Request, res: Response) {
     return
   }
 
-  if (deliveryId && seen.has(deliveryId)) { res.json({ received: true, duplicate: true }); return }
+  if (deliveryId && seen.has(deliveryId)) { res.json({ success: true, received: true, duplicate: true }); return }
   if (deliveryId) {
     seen.set(deliveryId, Date.now())
     if (seen.size > 2000) { const first = seen.keys().next().value; if (first !== undefined) seen.delete(first) }
@@ -150,7 +150,7 @@ export function proximWebhook(req: Request, res: Response) {
   if (recent.length > 100) recent.pop()
 
   // Acknowledge inside Proxim's 10s window; do real work after replying.
-  res.json({ received: true })
+  res.json({ success: true, received: true })
   // Same as the Vercel receiver: re-read the matching order, then mark the account as changed so the person's screens refresh.
   void reconcile(event, payload).catch(err => console.warn('[proxim] reconcile failed:', err instanceof Error ? err.message : err))
   void touchUser(event, payload).catch(err => console.warn('[proxim] touchUser failed:', err instanceof Error ? err.message : err))

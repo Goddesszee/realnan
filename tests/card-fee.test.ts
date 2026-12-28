@@ -363,3 +363,35 @@ test('a new card pays the 3% plus its creation charge: $0.25 reusable, $1 single
   expect(single.code).toBe(200)
   expect(credit()).toBe(0)
 })
+
+test('opening an account that fails with an unclear error (server error) gives the $1 fee back when the account was not made, and keeps it when it was', async () => {
+  const token = await activate()
+  const acctKey = `cardfee:credit:${ME.toLowerCase()}:acct`
+  const base = globalThis.fetch
+  let made = false
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url)
+    if (u.endsWith('/global/accounts') && init?.method === 'POST') return json({ success: false, error: 'upstream exploded' }, 500)
+    if (/\/global\/accounts\/-?\d+$/.test(u)) return json({ success: true, accounts: made ? [{ currency: 'GBP' }] : [] })
+    return base(url as never, init)
+  }) as unknown as typeof fetch
+  store.set(acctKey, 1_000_000)
+  const failed = await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'GBP', attemptId: 'q'.repeat(20) })
+  expect(failed.code).toBe(502)
+  expect(Number(store.get(acctKey))).toBe(1_000_000)
+  // the account did get made before the error: the fee stays taken
+  made = true
+  const unclear = await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'GBP', attemptId: 'w'.repeat(20) })
+  expect(unclear.code).toBe(502)
+  expect(Number(store.get(acctKey))).toBe(0)
+})
+
+test('a USD account cannot be opened for now: it is refused before any fee is taken, and other currencies still work', async () => {
+  const token = await activate()
+  const acctKey = `cardfee:credit:${ME.toLowerCase()}:acct`
+  store.set(acctKey, 1_000_000)
+  const usd = await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'USD', attemptId: 'u'.repeat(20) })
+  expect(usd.code).toBe(400); expect(usd.body?.code).toBe('currency_unavailable')
+  expect(Number(store.get(acctKey))).toBe(1_000_000)
+  expect(calls.some(c => c.url.endsWith('/global/accounts') && c.method === 'POST')).toBe(false)
+})

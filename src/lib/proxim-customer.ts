@@ -85,7 +85,25 @@ const keyFor = (address: string) => `${TOKEN_KEY}:${address.toLowerCase()}`
 export const getToken = (address: string): string => { try { return localStorage.getItem(keyFor(address)) ?? '' } catch { return '' } }
 export const setToken = (address: string, token: string) => { try { if (token) localStorage.setItem(keyFor(address), token); else localStorage.removeItem(keyFor(address)) } catch { /* private mode */ } }
 
-export async function callCustomer<T = Record<string, unknown>>(address: string, action: string, params: Record<string, unknown> = {}): Promise<T> {
+/** How long to wait before asking again while Proxim converts held money (it says "about 20 seconds"). Kept between 5 and 30 seconds. */
+const settleWaitMs = (seconds?: number) => Math.min(30, Math.max(5, Number(seconds) || 20)) * 1000
+
+/**
+ * Calls the server. When Proxim answers 202 `bridge_settling` (held money is still turning into USDC, nothing was sent yet), the same request is made again
+ * after about 20 seconds, up to `settleRetries` times, with the same attempt id so it can never be done twice. `onSettling` lets a screen say so while it waits.
+ */
+export async function callCustomer<T = Record<string, unknown>>(address: string, action: string, params: Record<string, unknown> = {}, opts: { settleRetries?: number; onSettling?: (seconds: number) => void } = {}): Promise<T> {
+  for (let tried = 0; ; tried++) {
+    try { return await callCustomerOnce<T>(address, action, params) } catch (e) {
+      if (!(e instanceof CustomerError) || e.code !== 'bridge_settling' || tried >= (opts.settleRetries ?? 2)) throw e
+      const wait = settleWaitMs(e.retryAfterSeconds)
+      opts.onSettling?.(Math.round(wait / 1000))
+      await new Promise(res => setTimeout(res, wait))
+    }
+  }
+}
+
+async function callCustomerOnce<T = Record<string, unknown>>(address: string, action: string, params: Record<string, unknown> = {}): Promise<T> {
   const r = await fetchWithTimeout('/api/proxim-customer', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     // accountKind is the account that is open on this screen; a call can name the other one on purpose.
@@ -222,7 +240,7 @@ export async function settleToWallet(address: string, kind: AccountKind, everyMs
   if (settling.has(key) || Date.now() - (settleTimes.get(key) ?? 0) < everyMs) return { settled: 0, reason: 'recent' }
   settling.add(key); settleTimes.set(key, Date.now())
   try {
-    const r = await callCustomer<SettleResult & { success?: boolean }>(address, 'settle', { accountKind: kind })
+    const r = await callCustomer<SettleResult & { success?: boolean }>(address, 'settle', { accountKind: kind }, { settleRetries: 0 })
     return { settled: Number(r.settled) || 0, pending: r.pending === true, reason: r.reason, converted: r.converted }
   } catch (e) {
     // Converting is still under way (202): try again shortly. Anything else is quietly left for the next read.

@@ -134,7 +134,7 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   }
 
   const kv = getRedis()
-  if (kv && deliveryId && await kv.get(`proxim:seen:${deliveryId}`).catch(() => null)) return res.status(200).json({ received: true, duplicate: true })
+  if (kv && deliveryId && await kv.get(`proxim:seen:${deliveryId}`).catch(() => null)) return res.status(200).json({ success: true, received: true, duplicate: true })
   if (kv) {
     try {
       await kv.lpush('proxim:events', JSON.stringify({ deliveryId, event, attempt, receivedAt: Date.now(), payload }))
@@ -153,5 +153,5 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   ])
   // Marked as seen only after it was handled, so a delivery that failed halfway is handled again when Proxim retries it.
   if (kv && deliveryId) await kv.set(`proxim:seen:${deliveryId}`, '1', { ex: 60 * 60 * 24 * 7 }).catch(() => undefined)
-  return res.status(200).json({ received: true })
+  return res.status(200).json({ success: true, received: true })
 }

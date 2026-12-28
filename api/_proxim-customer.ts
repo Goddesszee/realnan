@@ -27,6 +27,7 @@ import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFin
 import { cardLoadFeeMicro, claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
+import { accountCurrencyOpen } from '../src/lib/account-currencies.js'
 import { ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
 import { normStatus, saveContact } from './_contacts.js'
 
@@ -1477,6 +1478,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       // Proxim opens each currency account only when asked, once the person's Global KYC is approved (POST /global/accounts).
       case 'global-account-open': {
         const currency = str(b.currency, 3).toUpperCase()
+        // A currency that cannot be opened for now is refused before anything is charged.
+        if (!accountCurrencyOpen(currency)) return fail(res, 400, 'currency_unavailable', `${currency} accounts are not available right now. Please check back soon.`)
         // NGN is left out on purpose: the naira account is its own flow, and Proxim warns against two NGN accounts for one person.
         // A company has no BVN, so its NGN account is opened here after its business check. A person's NGN comes from the naira flow.
         if (!(kind === 'business' ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']).includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
@@ -1522,10 +1525,15 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           }
         }
         // The fee is given back when the partner plainly refuses (or is busy and rolls the account back). It is never given back for an unclear failure.
-        const settle = async <T,>(open: () => Promise<T>): Promise<T> => {
+        // An unclear failure (a timeout or a server error) may or may not have opened the account, so Proxim is asked: if the account is not there, the fee goes back too.
+        const settle = async <T,>(target: number | string, open: () => Promise<T>): Promise<T> => {
           let out: T
           try { out = await open() } catch (e) {
             if (e instanceof ProximError && ((e.status >= 400 && e.status < 500) || e.code === 'partner_busy')) await undoFee().catch(() => undefined)
+            else if (!exempt) {
+              const have = await get<{ accounts?: Array<{ currency?: unknown }> }>(`/global/accounts/${target}`).catch(() => null)
+              if (have && Array.isArray(have.accounts) && !have.accounts.some(x => String(x?.currency ?? '').toUpperCase() === currency)) await undoFee().catch(() => undefined)
+            }
             throw e
           }
           if (!exempt) {
@@ -1534,14 +1542,14 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           }
           return out
         }
-        if (ownerBizOk) return res.status(200).json(await settle(() => openAccount({ userId: ownerBiz, currency, accountType: 'business' })))
+        if (ownerBizOk) return res.status(200).json(await settle(ownerBiz, () => openAccount({ userId: ownerBiz, currency, accountType: 'business' })))
         if (linked?.ownerUserId) {
           // The owner's account holds personal and company accounts. Say which one this is, or Proxim opens it as the company's.
-          const out = await settle(() => openAccount({ userId: linked.ownerUserId, currency, accountType: kind }))
+          const out = await settle(linked.ownerUserId, () => openAccount({ userId: linked.ownerUserId, currency, accountType: kind }))
           try { await storeLinkedAccounts(kv, address, (await proximRequest<Record<string, unknown>>('/accounts/me')).data, true) } catch { /* the list refreshes next time */ }
           return res.status(200).json(out)
         }
-        try { return res.status(200).json(await settle(() => openAccount({ userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) }))) } catch (e) {
+        try { return res.status(200).json(await settle(uid, () => openAccount({ userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) }))) } catch (e) {
           // Linking with an emailed code is read-only (Proxim): it shows the accounts that already exist but cannot open new ones. Say so, instead of a vague "verify first".
           if (linked && !linked.ownerUserId && !c.owner && e instanceof ProximError && e.status >= 400 && e.status < 500 && e.status !== 429) {
             return fail(res, 403, 'linked_read_only', `Your linked Proxim account only shows the accounts it already has here. To open a ${currency} account, an admin can connect your own Proxim account (Admin, Proxim), or you can finish the full identity check in Verify identity.`)

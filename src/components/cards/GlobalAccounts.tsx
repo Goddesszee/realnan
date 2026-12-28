@@ -1,5 +1,6 @@
 /** USD, GBP, EUR, CAD and AED receiving accounts. Needs a one-time identity check with a photo of an ID document. */
 import { useCallback, useEffect, useState } from 'react'
+import { accountCurrencyOpen } from '../../lib/account-currencies'
 import { CustomerError, callCustomer, type GlobalAccount } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
 import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
@@ -172,7 +173,10 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
           onConfirm={async how => { await openAccount(plan, true, how) }} />
       )}
 
-      {approved && wantCur && !hasCur && !plan && (
+      {approved && wantCur && !hasCur && !plan && !accountCurrencyOpen(wantCur) && (
+        <div style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.45 }}>{wantCur} accounts are not available right now. Please check back soon.</div>
+      )}
+      {approved && wantCur && !hasCur && !plan && accountCurrencyOpen(wantCur) && (
         <>
           <div style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.45 }}>You are verified. Open your {wantCur} account to get its bank details.</div>
           <Btn onClick={() => startOpen(wantCur)} disabled={busy}>{busy ? 'Opening…' : `Open ${wantCur} account`}</Btn>
@@ -181,7 +185,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       {approved && !wantCur && !plan && (
         <div style={{ marginBottom: 6 }}>
           <div style={{ fontSize: 13, color: T3, marginBottom: 8 }}>{(st?.accounts ?? []).length === 0 ? (business ? 'Your business is verified. Open an account:' : 'You are verified. Open an account:') : 'Open another account:'}</div>
-          {(business ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']).filter(c => !(st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === c)).map(c => (
+          {(business ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']).filter(c => accountCurrencyOpen(c) && !(st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === c)).map(c => (
             <div key={c} style={{ marginBottom: 8 }}><Btn ghost onClick={() => startOpen(c)} disabled={busy}>{busy ? 'Opening…' : `Open ${c} account`}</Btn></div>
           ))}
         </div>
