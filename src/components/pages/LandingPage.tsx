@@ -106,6 +106,8 @@ function FlagChip() {
 /* ── Main ──────────────────────────────────────────────────────────────────── */
 export function LandingPage() {
   const setActiveView = useAppStore(s => s.setActiveView)
+  // Someone who is already signed in and came here from Home gets one button back into the app instead of Sign up and Log in.
+  const signedIn = useAppStore(s => !!(s.auth?.walletAddress || s.auth?.circleWalletAddress || s.auth?.userToken || s.auth?.sessionToken))
   const [slide, setSlide]   = useState(0)
   const [fading, setFading] = useState(false)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -231,7 +233,7 @@ export function LandingPage() {
           display: 'flex', flexDirection: 'column', gap: 4,
         }}>
           <button
-            onClick={() => { askForLoginIntent('signup'); setActiveView('login') }}
+            onClick={() => { if (signedIn) { setActiveView('home'); return } askForLoginIntent('signup'); setActiveView('login') }}
             style={{
               width: '100%', height: 52,
               background: BLUE, color: '#fff',
@@ -242,9 +244,10 @@ export function LandingPage() {
               letterSpacing: '-0.01em',
             }}
           >
-            Sign up
+            {signedIn ? 'Open Nαn' : 'Sign up'}
           </button>
           <button
+            hidden={signedIn}
             onClick={() => { askForLoginIntent('login'); setActiveView('login') }}
             style={{
               width: '100%', height: 44,
@@ -309,7 +312,7 @@ export function LandingPage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 340 }}>
           <button
-            onClick={() => { askForLoginIntent('signup'); setActiveView('login') }}
+            onClick={() => { if (signedIn) { setActiveView('home'); return } askForLoginIntent('signup'); setActiveView('login') }}
             style={{
               height: 54, background: BLUE, color: '#fff',
               border: 'none', borderRadius: 14,
@@ -318,9 +321,10 @@ export function LandingPage() {
               boxShadow: '0 6px 24px rgba(18,89,245,0.30)',
             }}
           >
-            Sign up
+            {signedIn ? 'Open Nαn' : 'Sign up'}
           </button>
           <button
+            hidden={signedIn}
             onClick={() => { askForLoginIntent('login'); setActiveView('login') }}
             style={{
               height: 50, background: 'transparent', color: BLUE,

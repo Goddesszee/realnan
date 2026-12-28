@@ -8,7 +8,7 @@ import {
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
   FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift, LayoutGrid, ChartColumn, CalendarSync, UserRound,
-  Globe, BadgeCheck, TrendingUp, Plus, Banknote, Landmark,
+  Globe, BadgeCheck, TrendingUp, Plus, Banknote, Landmark, LogOut,
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
@@ -19,7 +19,7 @@ import { useAppStore } from '../../store/appStore'
 import { useEscrowAlerts } from '../../hooks/useEscrowAlerts'
 import { useEscrowIdentity } from '../../hooks/useEscrowIdentity'
 import { useGoBack } from '../../hooks/useGoBack'
-import { useAccount, useSwitchChain } from 'wagmi'
+import { useAccount, useDisconnect, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
 import { SupportButton } from '../ui/SupportButton'
@@ -661,6 +661,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [])
 
   const businessOpen = useIsBusiness()
+  const { disconnect } = useDisconnect()
+  const logout = useAppStore(s => s.logout)
+  // Desktop Log out: ends the session on this device and goes back to the landing page.
+  const handleLogout = () => {
+    if (!window.confirm('Log out and clear your session data?')) return
+    disconnect()
+    logout()
+    setActiveView('landing')
+  }
   useEffect(() => {
     if (isDesktop && activeView === 'home' && !businessOpen) setActiveView('dashboard')
   }, [isDesktop, activeView, businessOpen, setActiveView])
@@ -795,13 +804,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       key={`${id}-${label}`}
                       _id={id} label={label} Icon={Icon} desc={desc}
                       isActive={id === 'rewards' ? rewardsOpen : navActive(id)}
-                      onClick={() => { if (id === 'rewards') setRewardsOpen(true); else { setRewardsOpen(false); go(id) } }}
+                      onClick={() => {
+                        if (id === 'rewards') { setRewardsOpen(true); return }
+                        setRewardsOpen(false)
+                        // The personal Home entry opens the landing page (the business Home is its own overview and stays).
+                        go(id === 'home' && !business ? 'landing' : id)
+                      }}
                       C={C}
                       showDesc={false}
                     />
                   ))}
                 </div>
               ))}
+            </div>
+            <div style={{ padding: '8px 8px 12px', borderTop: `1px solid ${C.bdr}`, flexShrink: 0 }}>
+              <SideNavBtn _id="logout" label="Log out" Icon={LogOut} desc="End your session" isActive={false} onClick={handleLogout} C={C} showDesc={false} />
             </div>
           </nav>
 
