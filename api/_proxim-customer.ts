@@ -1177,7 +1177,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           try { await storeLinkedAccounts(kv, address, (await proximRequest<Record<string, unknown>>('/accounts/me')).data, true) } catch { /* the list refreshes next time */ }
           return res.status(200).json(out)
         }
-        return res.status(200).json(await openAccount({ userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) }))
+        try { return res.status(200).json(await openAccount({ userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) })) } catch (e) {
+          // Linking with an emailed code is read-only (Proxim): it shows the accounts that already exist but cannot open new ones. Say so, instead of a vague "verify first".
+          if (linked && !linked.ownerUserId && !c.owner && e instanceof ProximError && e.status >= 400 && e.status < 500 && e.status !== 429) {
+            return fail(res, 403, 'linked_read_only', `Your linked Proxim account only shows the accounts it already has here. To open a ${currency} account, an admin can connect your own Proxim account (Admin, Proxim), or you can finish the full identity check in Verify identity.`)
+          }
+          throw e
+        }
       }
       // Already verified on Proxim: prove it with an emailed code, then show the account numbers (read-only, no spending).
       case 'link-start': {
