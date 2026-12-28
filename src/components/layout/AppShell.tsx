@@ -630,7 +630,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { activeView, setActiveView, profile } = useAppStore()
   const { address } = useAccount()
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [rewardsOpen, setRewardsOpen] = useState(false)
+  // Rewards is a full page over the current screen. It remembers which screen it opened over and closes as soon as the person goes anywhere else
+  // (Support, Notifications, search...), so the page they asked for is not hidden behind it.
+  const [rewardsFrom, setRewardsFrom] = useState<string | null>(null)
+  const rewardsOpen = rewardsFrom !== null && rewardsFrom === activeView
+  const setRewardsOpen = (open: boolean) => setRewardsFrom(open ? activeView : null)
+  useEffect(() => { if (rewardsFrom !== null && rewardsFrom !== activeView) setRewardsFrom(null) }, [rewardsFrom, activeView])
   // Full pages (Add money, History...) stop above the bottom bar so it stays reachable.
   const navRef = useRef<HTMLElement>(null)
   useEffect(() => {
