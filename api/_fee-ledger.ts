@@ -80,3 +80,26 @@ export async function readFeeTotals(kv: LedgerKv): Promise<Record<FeeKind, FeeTo
   }
   return out
 }
+
+/** The fees that settle in the partner (Proxim) account. Card and buy-USDC fees are paid straight to the fee wallet on Arc, so they are not in it. */
+export const PARTNER_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'intl', 'acct', 'receive']
+const WITHDRAWN_KEY = 'nan:feeled:withdrawn:micro'
+
+/** Writes down fees taken out of the partner account (to the fee wallet), so that money is no longer counted as waiting there. */
+export async function addWithdrawn(kv: LedgerKv | null | undefined, usd: number): Promise<void> {
+  if (!kv || !Number.isFinite(usd) || usd <= 0) return
+  try { await kv.incrby(WITHDRAWN_KEY, Math.round(usd * 1e6)) } catch { /* reporting only */ }
+}
+
+/**
+ * The fees counted as sitting in the partner account: what was earned there over the last year, less what was already withdrawn.
+ * Everything else the partner account holds is not fees. An estimate: the tally starts when counting began, and naira fees are counted at Proxim's settled value.
+ */
+export async function partnerFeesUsd(kv: LedgerKv & { get?: <T = unknown>(k: string) => Promise<T | null> }): Promise<{ earned: number; withdrawn: number; remaining: number }> {
+  const totals = await readFeeTotals(kv)
+  const earned = PARTNER_KINDS.reduce((n, k) => n + (totals[k]?.d365 ?? 0), 0)
+  let withdrawn = 0
+  try { withdrawn = (Number(await kv.get?.(WITHDRAWN_KEY)) || 0) / 1e6 } catch { withdrawn = 0 }
+  const r = (n: number) => Math.round(n * 100) / 100
+  return { earned: r(earned), withdrawn: r(withdrawn), remaining: r(Math.max(0, earned - withdrawn)) }
+}

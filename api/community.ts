@@ -18,7 +18,6 @@ import { backfillNairaFees } from './_proxim-offramp.js'
 import { backfillDepositFees } from './_proxim-onramp.js'
 import { rpc as arcRpc, USDC_ARC } from './_txverify.js'
 import { feeWalletAddress } from './_card-fee.js'
-import { readFiatBalances } from './_proxim-balance.js'
 import { readFeeLog, readFeeTotals } from './_fee-ledger.js'
 import { INTL_FEE_BPS, NAIRA_FEE_BPS, NAIRA_FEE_CAP_NGN, ngnPerUsd } from './_nan-fees.js'
 import { cardFeeBps } from './_card-fee.js'
@@ -38,7 +37,8 @@ import { verifyArcTx, verifyPaymentTo, findRecentPaymentTo, TX_HASH_RE } from '.
 import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js'
 import { scanSoon } from './_pushscan.js'
 import { handleProximAdmin } from './_proxim-admin.js'
-import { convertPartnerHeld, partnerId, savePartnerId } from './_fees-wallet.js'
+import { convertPartnerHeld, partnerBalance, partnerId, savePartnerId } from './_fees-wallet.js'
+import { addWithdrawn, partnerFeesUsd } from './_fee-ledger.js'
 import { ACCT_MONTHLY_FEE_MICRO, allSubs, type SubKv } from './_acct-fees.js'
 import { monthlyFeeMicro } from './_acct-prices.js'
 import { getSession, getUser } from './_auth-core.js'
@@ -281,7 +281,7 @@ async function loadCase(kv: RedisClient, orderId: string): Promise<EscrowCase | 
 
 /** Where Nαn's earnings sit: the partner account that fiat fees settle into, and the fee wallet on Arc that card and buy-USDC fees are paid to. */
 const developerId = partnerId
-async function feeEarnings() {
+async function feeEarnings(kv: RedisClient) {
   const wallet = feeWalletAddress()
   let walletUsdc: number | null = null
   try {
@@ -290,16 +290,29 @@ async function feeEarnings() {
   } catch { /* shown as unavailable */ }
   let partnerUsdc: number | null = null
   let partnerHeld: Record<string, number> = {}
+  let nairaVa = 0
   const id = await developerId()
   if (id !== null) {
     try {
-      const b = (await proximRequest<Record<string, unknown>>(`/wallets/${id}/balance`)).data
-      const usdc = Number(b.arcUsdc ?? b.onchainUsdc ?? b.usdc)
-      partnerUsdc = Number.isFinite(usdc) ? usdc : null
-      partnerHeld = readFiatBalances(b.fiatBalances)
+      const b = await partnerBalance(id)
+      partnerUsdc = b.usdc; partnerHeld = b.held; nairaVa = b.nairaVa
     } catch { /* shown as unavailable */ }
   }
-  return { feeWallet: wallet, feeWalletUsdc: walletUsdc, partnerUsdc, partnerHeld, canWithdraw: id !== null, partnerId: id, autoSweep: /^\d{4,8}$/.test((process.env.FEES_SWEEP_PIN ?? '').trim()) }
+  // Fees are kept apart from everything else the partner account holds. The fees are what the tally says arrived there, less what was withdrawn;
+  // the rest (its own USDC, other currencies, anything else) is shown as "other money" and is never moved by Withdraw or the nightly run.
+  const fees = await partnerFeesUsd(kv as unknown as Parameters<typeof partnerFeesUsd>[0])
+  const rate = (await ngnPerUsd()) || 0
+  let totalUsd: number | null = null
+  if (partnerUsdc !== null) {
+    totalUsd = partnerUsdc + (partnerHeld.USD ?? 0) + (rate > 0 ? ((partnerHeld.NGN ?? 0) + nairaVa) / rate : 0)
+  }
+  const feesUsd = totalUsd === null ? fees.remaining : Math.min(fees.remaining, Math.max(0, totalUsd))
+  const withdrawable = partnerUsdc === null ? 0 : Math.floor(Math.min(feesUsd, partnerUsdc) * 100) / 100
+  return {
+    feeWallet: wallet, feeWalletUsdc: walletUsdc, partnerUsdc, partnerHeld, canWithdraw: id !== null, partnerId: id, autoSweep: /^\d{4,8}$/.test((process.env.FEES_SWEEP_PIN ?? '').trim()),
+    partnerFees: { earnedUsd: fees.earned, withdrawnUsd: fees.withdrawn, waitingUsd: Math.round(feesUsd * 100) / 100, withdrawableUsd: withdrawable },
+    otherUsd: totalUsd === null ? null : Math.round(Math.max(0, totalUsd - feesUsd) * 100) / 100,
+  }
 }
 
 /**
@@ -438,6 +451,9 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     const id = await developerId()
     if (id === null) return res.status(502).json({ success: false, error: 'The partner account could not be found. Check the Proxim key.' })
     const to = feeWalletAddress()
+    // Only fees can be withdrawn here. Anything else the partner account holds stays where it is.
+    const fees = await partnerFeesUsd(kv as unknown as Parameters<typeof partnerFeesUsd>[0])
+    if (amount > fees.remaining + 0.005) return res.status(400).json({ success: false, error: `Only fees can be withdrawn here. $${fees.remaining.toFixed(2)} of fees is waiting in the partner account. The rest of its money is not fees.` })
     try {
       await proximRequest('/transfers', {
         method: 'POST', idempotencyKey: `feewd_${id}_${Math.round(amount * 100)}_${Math.floor(Date.now() / 600_000)}`,
@@ -448,6 +464,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       const status = e instanceof ProximError && e.status >= 400 && e.status < 500 ? e.status : 502
       return res.status(status === 401 ? 400 : status).json({ success: false, error: e instanceof ProximError ? e.message : 'The withdrawal did not go through.' })
     }
+    await addWithdrawn(kv as unknown as Parameters<typeof addWithdrawn>[0], amount)
     await auditLog(kv, 'fees_withdraw', `${amount} USDC from the partner account to the fee wallet ${to}`)
     return res.status(200).json({ success: true, amountUsdc: amount, to })
   }
@@ -462,7 +479,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       totals: await readFeeTotals(kv as unknown as Parameters<typeof readFeeTotals>[0]),
       log: await readFeeLog(kv as unknown as Parameters<typeof readFeeLog>[0]),
       ngnPerUsd: await ngnPerUsd(),
-      earnings: await feeEarnings(),
+      earnings: await feeEarnings(kv),
       acctBilling: await acctBilling(kv),
       markupRefusedToday: refused,
       schedule: [

@@ -8,7 +8,7 @@ import { adminFetch } from '../../lib/admin-api'
 interface Totals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }
 interface FeeEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number }
 interface Row { id: string; group: string; label: string; rate: string; how: string }
-interface Earnings { feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; partnerHeld: Record<string, number>; canWithdraw: boolean; partnerId?: number | null; autoSweep?: boolean }
+interface Earnings { partnerFees?: { earnedUsd: number; withdrawnUsd: number; waitingUsd: number; withdrawableUsd: number }; otherUsd?: number | null; feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; partnerHeld: Record<string, number>; canWithdraw: boolean; partnerId?: number | null; autoSweep?: boolean }
 interface Billing { accounts: number; rows: Array<{ currency: string; accounts: number; proximUsd: number; nanUsd: number }>; proximUsd: number; nanUsd: number; recent: Array<{ at: string; text: string; amount: number }> }
 interface Data { acctBilling?: Billing; earnings?: Earnings; ngnPerUsd?: number | null; totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
 type Range = 'today' | 'd7' | 'd30' | 'd90' | 'd365'
@@ -104,12 +104,11 @@ export function AdminFiatFees() {
 
           {d.earnings && (
             <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px', marginBottom: 14 }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Where it is, and withdraw</div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Your fees · withdraw</div>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 6 }}>
-                <div><div style={{ fontWeight: 600 }}>Partner account</div><div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Naira and international fees settle here</div></div>
-                <div style={{ fontWeight: 600, textAlign: 'right' }}>{d.earnings.partnerUsdc === null ? 'Unavailable' : `${usd(d.earnings.partnerUsdc)} USDC`}{rate > 0 && d.earnings.partnerUsdc ? <div style={{ fontSize: 11, color: 'var(--nan-text2)', fontWeight: 500 }}>{ngnText(d.earnings.partnerUsdc * rate)}</div> : null}</div>
+                <div><div style={{ fontWeight: 600 }}>Fees waiting at the partner</div><div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Naira, international and account fees. Withdrawn so far {usd(d.earnings.partnerFees?.withdrawnUsd ?? 0)}. An estimate from the fee tally.</div></div>
+                <div style={{ fontWeight: 600, textAlign: 'right', flexShrink: 0 }}>{usd(d.earnings.partnerFees?.waitingUsd ?? 0)}{rate > 0 && (d.earnings.partnerFees?.waitingUsd ?? 0) > 0 ? <div style={{ fontSize: 11, color: 'var(--nan-text2)', fontWeight: 500 }}>{ngnText((d.earnings.partnerFees?.waitingUsd ?? 0) * rate)}</div> : null}</div>
               </div>
-              {Object.entries(d.earnings.partnerHeld ?? {}).filter(([, v]) => v > 0).length > 0 && <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginBottom: 6 }}>Also held there: {Object.entries(d.earnings.partnerHeld).filter(([, v]) => v > 0).map(([c, v]) => `${c} ${v.toLocaleString('en')}`).join(', ')}</div>}
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, padding: '8px 0', borderTop: `1px solid ${B}` }}>
                 <div style={{ minWidth: 0 }}><div style={{ fontWeight: 600 }}>Fee wallet (Arc)</div><div style={{ fontSize: 11, color: 'var(--nan-text2)', fontFamily: 'var(--nan-mono)', wordBreak: 'break-all' }}>{d.earnings.feeWallet}</div><div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Card and buy-USDC fees are paid here</div></div>
                 <div style={{ fontWeight: 600, textAlign: 'right', flexShrink: 0 }}>{d.earnings.feeWalletUsdc === null ? 'Unavailable' : `${usd(d.earnings.feeWalletUsdc)} USDC`}</div>
@@ -130,19 +129,33 @@ export function AdminFiatFees() {
                   <button disabled={busy || cpin.length < 4} onClick={() => { void convertHeld() }} style={{ width: '100%', minHeight: 44, borderRadius: 22, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{busy ? 'Working…' : 'Convert held money to USDC'}</button>
                 </div>
               )}
-              <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>{d.earnings.autoSweep ? 'Automatic: every night everything the partner account holds is converted to USDC and sent to the fee wallet (from $10).' : 'Automatic withdrawal is off. Set FEES_SWEEP_PIN (the partner account PIN) on the server to send everything to the fee wallet every night.'}</div>
+              <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>{d.earnings.autoSweep ? 'Automatic: every night the fees waiting at the partner are converted to USDC and sent to the fee wallet (from $10). Other money there is left alone.' : 'Automatic withdrawal is off. Set FEES_SWEEP_PIN (the partner account PIN) on the server to send everything to the fee wallet every night.'}</div>
               {d.earnings.canWithdraw && (
                 <div style={{ borderTop: `1px solid ${B}`, paddingTop: 12 }}>
-                  <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>Move USDC from the partner account to the fee wallet above. It always goes to that wallet. You confirm with the partner account PIN.</div>
+                  <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>Move your fees (USDC) from the partner account to the fee wallet above. Only fees can be withdrawn, never the other money in the partner account. It always goes to that wallet. You confirm with the partner account PIN.</div>
                   <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                     <input inputMode="decimal" placeholder="Amount (USDC)" value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, ''))} style={{ flex: 1, minWidth: 0, minHeight: 42, borderRadius: 12, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', padding: '0 12px', fontSize: 14 }} />
-                    {d.earnings.partnerUsdc ? <button onClick={() => setAmount(String(Math.floor(d.earnings!.partnerUsdc! * 100) / 100))} style={{ minHeight: 42, padding: '0 12px', borderRadius: 12, border: `1px solid ${B}`, background: S, color: 'var(--nan-blue)', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>Max</button> : null}
+                    {(d.earnings.partnerFees?.withdrawableUsd ?? 0) > 0 ? <button onClick={() => setAmount(String(d.earnings!.partnerFees!.withdrawableUsd))} style={{ minHeight: 42, padding: '0 12px', borderRadius: 12, border: `1px solid ${B}`, background: S, color: 'var(--nan-blue)', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>Max</button> : null}
                   </div>
                   <input type="password" inputMode="numeric" autoComplete="off" placeholder="Partner account PIN" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} style={{ width: '100%', boxSizing: 'border-box', minHeight: 42, borderRadius: 12, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', padding: '0 12px', fontSize: 14, marginBottom: 8 }} />
                   <button disabled={busy || !(Number(amount) >= 1) || pin.length < 4} onClick={() => { void withdraw() }} style={{ width: '100%', minHeight: 44, borderRadius: 22, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', opacity: busy || !(Number(amount) >= 1) || pin.length < 4 ? 0.5 : 1 }}>{busy ? 'Working…' : 'Withdraw to fee wallet'}</button>
                 </div>
               )}
               <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 10, lineHeight: 1.5 }}>From the fee wallet on Arc you can send the USDC to your own wallet or exchange with any wallet app.</div>
+            </div>
+          )}
+          {d.earnings && (
+            <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px', marginBottom: 14 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Other money in the partner account · not fees</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 6 }}>
+                <div><div style={{ fontWeight: 600 }}>Everything else held there</div><div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Withdraw and the nightly run never move this.</div></div>
+                <div style={{ fontWeight: 600, textAlign: 'right', flexShrink: 0 }}>{d.earnings.otherUsd == null ? 'Unavailable' : usd(d.earnings.otherUsd)}</div>
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--nan-text2)', lineHeight: 1.5 }}>
+                The whole partner account holds {d.earnings.partnerUsdc === null ? 'an unknown amount' : `${usd(d.earnings.partnerUsdc)} USDC`}
+                {Object.entries(d.earnings.partnerHeld ?? {}).filter(([, v]) => v > 0).length > 0 ? `, plus ${Object.entries(d.earnings.partnerHeld).filter(([, v]) => v > 0).map(([c, v]) => `${c} ${v.toLocaleString('en')}`).join(', ')}` : ''}.
+                {' '}Fees earned before counting began are not in the fee figure above, so they show here until you count them (Count earlier naira payments).
+              </div>
             </div>
           )}
           {d.acctBilling && (

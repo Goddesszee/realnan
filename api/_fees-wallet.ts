@@ -11,6 +11,7 @@ import { feeWalletAddress } from './_card-fee.js'
 import { ProximError, proximRequest } from './_proxim.js'
 import { getRedis } from './_redis.js'
 import { readFiatBalances } from './_proxim-balance.js'
+import { addWithdrawn, partnerFeesUsd } from './_fee-ledger.js'
 
 const OWNER_KEY = 'admin:partner:userid'
 const asId = (v: unknown): number | null => { const n = Number(String(v ?? '').trim().replace(/\.0+$/, '')); return Number.isSafeInteger(n) && n !== 0 ? n : null }
@@ -89,14 +90,21 @@ export async function sweepFeesToWallet(): Promise<{ ran: boolean; sentUsdc?: nu
     const id = await partnerId()
     if (id === null) return { ran: false, note: 'partner account not found' }
     const min = Number(process.env.FEES_SWEEP_MIN_USD) > 0 ? Number(process.env.FEES_SWEEP_MIN_USD) : 10
+    const kv = getRedis()
+    if (!kv) return { ran: false, note: 'no store to read the fees from' }
+    // Only the fees are moved. Anything else the partner account holds stays where it is.
+    const fees = await partnerFeesUsd(kv as unknown as Parameters<typeof partnerFeesUsd>[0])
+    if (fees.remaining < min) return { ran: true, sentUsdc: 0, note: `fees below $${min}` }
     const before = await partnerBalance(id)
+    // Held money is converted only when the fees are more than the USDC already there.
     const heldTotal = Object.values(before.held).reduce((n, v) => n + (v > 0 ? 1 : 0), 0) + (before.nairaVa >= 500 ? 1 : 0)
-    if (heldTotal > 0) await convertPartnerHeld(id, pin)
+    if (heldTotal > 0 && fees.remaining > (before.usdc ?? 0) + 0.01) await convertPartnerHeld(id, pin)
     const after = await partnerBalance(id)
-    const amount = Math.floor((after.usdc ?? 0) * 100) / 100
+    const amount = Math.floor(Math.min(after.usdc ?? 0, fees.remaining) * 100) / 100
     if (amount < min) return { ran: true, sentUsdc: 0, note: `below $${min}` }
     const day = new Date().toISOString().slice(0, 10)
     await proximRequest('/transfers', { method: 'POST', idempotencyKey: `feesweep_${id}_${day}_${Math.round(amount * 100)}`, body: { fromUserId: id, toAddress: feeWalletAddress(), amountUsdc: amount, pin, autoConvert: true, narration: 'NAN fees to wallet' } })
+    await addWithdrawn(kv as unknown as Parameters<typeof addWithdrawn>[0], amount)
     return { ran: true, sentUsdc: amount }
   } catch (e) { return { ran: false, note: e instanceof ProximError ? `${e.status} ${e.code}` : 'failed' } }
 }
