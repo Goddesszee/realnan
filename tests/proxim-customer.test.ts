@@ -33,7 +33,7 @@ let pinStatus = 200
 
 beforeEach(() => {
   store.clear(); calls = []; pinStatus = 200
-  // The $2 opening fee of a non-naira account is paid first; these tests are about opening, so they start with that credit in hand.
+  // The $1 opening fee of a non-naira account is paid first; these tests are about opening, so they start with that credit in hand.
   store.set(`cardfee:credit:${ME.toLowerCase()}:acct`, 10_000_000)
   process.env.PROXIM_API_KEY = 'prx_live_abc123'
   process.env.PROXIM_BUSY_RETRY_MS = '0'
@@ -905,7 +905,7 @@ test('a sweep that did not finish stays queued, and the scheduled run tries it a
 
 // ── non-naira account fees: $2 to open (paid first), $3 a month (agreed), close, and 3% on money received ──
 
-test('opening a non-naira account needs the person to agree to the fees, and the $2 opening fee paid first', async () => {
+test('opening a non-naira account needs the person to agree to the fees, and the $1 opening fee paid first', async () => {
   const token = await activate()
   const opens = () => calls.filter(c => c.url.endsWith('/global/accounts') && c.method === 'POST').length
   // no agreement: nothing is opened
@@ -915,12 +915,15 @@ test('opening a non-naira account needs the person to agree to the fees, and the
   store.delete(`cardfee:credit:${ME.toLowerCase()}:acct`)
   const unpaid = await call({ action: 'global-account-open', address: ME, token, currency: 'USD', agree: true })
   expect(unpaid.code).toBe(402); expect(unpaid.body?.code).toBe('fee_required'); expect(opens()).toBe(0)
-  expect(unpaid.body?.payUsd).toBe(2)
+  expect(unpaid.body?.payUsd).toBe(1)
   // the quote asks for exactly $2, less any credit
   const q = await call({ action: 'acct-fee-quote', address: ME, token })
-  expect(q.code).toBe(200); expect(q.body?.payMicro).toBe(2_000_000); expect(q.body?.requiredMicro).toBe(2_000_000)
-  // with $2 of credit it opens, takes the $2, and starts the monthly fee on the next 1st
-  store.set(`cardfee:credit:${ME.toLowerCase()}:acct`, 2_000_000)
+  expect(q.code).toBe(200); expect(q.body?.payMicro).toBe(1_000_000); expect(q.body?.requiredMicro).toBe(1_000_000)
+  // a payment made ahead toward the monthly fee is quoted at the monthly price
+  const qm = await call({ action: 'acct-fee-quote', address: ME, token, purpose: 'monthly' })
+  expect(qm.body?.requiredMicro).toBe(2_000_000)
+  // with $1 of credit it opens, takes the $1, and starts the monthly fee on the next 1st
+  store.set(`cardfee:credit:${ME.toLowerCase()}:acct`, 1_000_000)
   const ok = await call({ action: 'global-account-open', address: ME, token, currency: 'USD', agree: true })
   expect(ok.code).toBe(200); expect(opens()).toBe(1)
   expect(Number(store.get(`cardfee:credit:${ME.toLowerCase()}:acct`))).toBe(0)
@@ -962,7 +965,7 @@ test('an account is closed on request only when it holds no money, and a closed 
   expect((JSON.parse(String(store.get('acctsub:personal:-777:USD'))) as { status: string; closedReason: string })).toMatchObject({ status: 'closed', closedReason: 'user' })
   expect((await call({ action: 'acct-close', address: ME, token, currency: 'NGN' })).code).toBe(400)
   const info = await call({ action: 'acct-fee-info', address: ME, token })
-  expect(info.body).toMatchObject({ openFeeUsd: 2, monthlyFeeUsd: 3, noticeDays: 2 })
+  expect(info.body).toMatchObject({ openFeeUsd: 1, monthlyFeeUsd: 2, noticeDays: 2 })
 })
 
 test('an account that was open before the fees only starts paying the monthly fee once the person agrees', async () => {

@@ -114,9 +114,9 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       const held = source === 'held'
       if (!held) {
         // The card is paid from the card wallet. If it holds less than the card needs, the rest comes from the person's own wallet first.
-        await ensureFunded(totalPay(amt) ?? Math.ceil((amt * 1.05 + 0.5) * 100) / 100, setProgress)
-        // The 3% Nαn fee is paid and confirmed on the network first; the server refuses to make the card without it.
+        // The 3% Nαn fee is paid and confirmed on the network FIRST, before any money goes to the card partner; the server refuses to make the card without it.
         await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current })
+        await ensureFunded(totalPay(amt) ?? Math.ceil((amt * 1.05 + 0.5) * 100) / 100, setProgress)
       }
       setProgress('Creating your card…')
       const issue = () => callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })

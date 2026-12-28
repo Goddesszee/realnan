@@ -7,9 +7,11 @@ import crypto from 'crypto'
 import { ProximError, proximRequest } from './_proxim.js'
 import { getRedis } from './_redis.js'
 import { chargeFeeFirst, type FeeFirstKv } from './_nan-fee-first.js'
+import { spendFee, type FeeKv } from './_card-fee.js'
 import { readFiatBalances } from './_proxim-balance.js'
 import { pushToWallet } from './_pushscan.js'
 import { sendNanMail } from './_mailer.js'
+import { sweepFeesToWallet } from './_fees-wallet.js'
 import { ACCT_MONTHLY_FEE_MICRO, chargeDateText, runAcctFees, type AcctSub, type RunDeps, type SubKv } from './_acct-fees.js'
 
 interface Req { method?: string; headers: Record<string, string | string[] | undefined> }
@@ -25,9 +27,9 @@ const accountEmail = async (kv: { get: <T>(k: string) => Promise<T | null> }, ad
 
 export function messageFor(s: AcctSub, kind: 'notice' | 'charged' | 'failed' | 'closed'): { title: string; body: string } {
   const fee = `$${(ACCT_MONTHLY_FEE_MICRO / 1e6).toFixed(2)}`
-  if (kind === 'notice') return { title: `${s.currency} account fee on ${chargeDateText(s.nextChargeAt)}`, body: `Your ${s.currency} account costs ${fee} a month. We will charge it at 12:00am on ${chargeDateText(s.nextChargeAt)}. To stop the charge, close the account in Accounts before then.` }
+  if (kind === 'notice') return { title: `${s.currency} account fee on ${chargeDateText(s.nextChargeAt)}`, body: `Your ${s.currency} account costs ${fee} a month. We will charge it at 12:00am on ${chargeDateText(s.nextChargeAt)}. You can pay it from your wallet in Accounts, or keep enough in your account. To stop the charge, close the account in Accounts before then.` }
   if (kind === 'charged') return { title: `${s.currency} account fee charged`, body: `We charged ${fee} for your ${s.currency} account this month.` }
-  if (kind === 'failed') return { title: `${s.currency} account fee not paid`, body: `We could not charge ${fee} for your ${s.currency} account. Add money to your account, or close the account in Accounts.` }
+  if (kind === 'failed') return { title: `${s.currency} account fee not paid`, body: `We could not charge ${fee} for your ${s.currency} account. Add money to your account, pay it from your wallet in Accounts, or close the account.` }
   return { title: `${s.currency} account closed`, body: `We closed your ${s.currency} account because the ${fee} monthly fee could not be paid and the account had no money in it.` }
 }
 
@@ -37,6 +39,9 @@ export function buildDeps(kv: NonNullable<ReturnType<typeof getRedis>>, now: num
     now,
     charge: async (s, cycle) => {
       try {
+        // A payment the person made ahead from their wallet ("Pay from wallet" on the account) is used first.
+        const spent = await spendFee(kv as unknown as FeeKv, s.address, `acctm_${s.kind}_${s.currency}_${cycle}`, 0, s.kind === 'business' ? 'business:acct' : 'acct', ACCT_MONTHLY_FEE_MICRO)
+        if (spent.ok) return 'paid'
         await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => proximRequest('/transfers', { method: 'POST', body, idempotencyKey: key }), {
           gid: s.gid, attempt: `acctm_${s.kind}_${s.currency}_${cycle}`, feeMicro: ACCT_MONTHLY_FEE_MICRO, kind: 'acct',
         })
@@ -74,5 +79,8 @@ export async function handleAcctFeesCron(req: Req, res: Res): Promise<unknown> {
   if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return res.status(401).json({ success: false })
   const kv = getRedis()
   if (!kv) return res.status(200).json({ success: true, skipped: 'no storage' })
-  return res.status(200).json({ success: true, ...(await runAcctFees(buildDeps(kv, Date.now()))) })
+  const accounts = await runAcctFees(buildDeps(kv, Date.now()))
+  // Then everything the partner account has collected goes to the fee wallet in USDC (only when the server has the partner PIN).
+  const sweep = await sweepFeesToWallet()
+  return res.status(200).json({ success: true, ...accounts, feesSweep: sweep })
 }

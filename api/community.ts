@@ -38,6 +38,7 @@ import { verifyArcTx, verifyPaymentTo, findRecentPaymentTo, TX_HASH_RE } from '.
 import { ESCROW_ADDRESS, readChainOrder, readRecentDisputed } from './_escrow.js'
 import { scanSoon } from './_pushscan.js'
 import { handleProximAdmin } from './_proxim-admin.js'
+import { convertPartnerHeld, partnerId, savePartnerId } from './_fees-wallet.js'
 import { getSession, getUser } from './_auth-core.js'
 import { supportAi, type SupportTurn } from './_support-ai.js'
 
@@ -277,13 +278,7 @@ async function loadCase(kv: RedisClient, orderId: string): Promise<EscrowCase | 
 // ── handler ───────────────────────────────────────────────────────────────────
 
 /** Where Nαn's earnings sit: the partner account that fiat fees settle into, and the fee wallet on Arc that card and buy-USDC fees are paid to. */
-async function developerId(): Promise<number | null> {
-  try {
-    const me = (await proximRequest<Record<string, unknown>>('/auth/me')).data
-    const n = Number(String(me.developerUserId ?? me.userId ?? '').trim().replace(/\.0+$/, ''))
-    return Number.isSafeInteger(n) && n !== 0 ? n : null
-  } catch { return null }
-}
+const developerId = partnerId
 async function feeEarnings() {
   const wallet = feeWalletAddress()
   let walletUsdc: number | null = null
@@ -302,7 +297,7 @@ async function feeEarnings() {
       partnerHeld = readFiatBalances(b.fiatBalances)
     } catch { /* shown as unavailable */ }
   }
-  return { feeWallet: wallet, feeWalletUsdc: walletUsdc, partnerUsdc, partnerHeld, canWithdraw: id !== null }
+  return { feeWallet: wallet, feeWalletUsdc: walletUsdc, partnerUsdc, partnerHeld, canWithdraw: id !== null, partnerId: id, autoSweep: /^\d{4,8}$/.test((process.env.FEES_SWEEP_PIN ?? '').trim()) }
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -373,6 +368,31 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ success: true, counted: a.counted + b.counted, checked: a.seen + b.seen })
   }
 
+  // Turn what the partner account holds in naira and other currencies into USDC, so it can be withdrawn to the fee wallet. The partner account PIN is needed.
+  if (route === 'admin/fees/convert' && req.method === 'POST') {
+    const b = (req.body ?? {}) as Record<string, unknown>
+    const pin = String(b.pin ?? '')
+    if (!/^\d{4,8}$/.test(pin)) return res.status(400).json({ success: false, error: 'Enter the partner account PIN (4 to 8 digits).' })
+    const hour = new Date().toISOString().slice(0, 13)
+    const tries = await kv.incr(`admin:feecv:${hour}`)
+    if (tries === 1) await kv.expire(`admin:feecv:${hour}`, 7200)
+    if (tries > 10) return res.status(429).json({ success: false, error: 'Too many conversions this hour. Please try again later.' })
+    const id = await partnerId()
+    if (id === null) return res.status(502).json({ success: false, error: 'The partner account could not be found. Enter its Proxim user id below.' })
+    const r = await convertPartnerHeld(id, pin)
+    await auditLog(kv, 'fees_convert', `Converted partner holdings to USDC: ${r.converted.join(', ') || 'nothing'}${r.problems.length ? `; problems: ${r.problems.join(' | ').slice(0, 200)}` : ''}`)
+    if (!r.converted.length && r.problems.length) return res.status(400).json({ success: false, error: r.problems.join(' ') })
+    return res.status(200).json({ success: true, converted: r.converted, problems: r.problems })
+  }
+  // The partner account's own id, when Proxim does not say it for the key. Saved once it is confirmed readable.
+  if (route === 'admin/fees/owner-id' && req.method === 'POST') {
+    const b = (req.body ?? {}) as Record<string, unknown>
+    const r = await savePartnerId(b.userId)
+    if (!r.ok) return res.status(400).json({ success: false, error: r.error })
+    await auditLog(kv, 'fees_owner_id', `Partner account id saved: ${r.id}`)
+    return res.status(200).json({ success: true, id: r.id })
+  }
+
   // Move USDC from the partner account that fiat fees settle into, to the fee wallet. The destination is fixed here and never comes from the request,
   // the partner account's own PIN is needed every time, and the same amount tapped twice within ten minutes is one transfer.
   if (route === 'admin/fees/withdraw' && req.method === 'POST') {
@@ -420,6 +440,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
         { id: 'intl_payout', group: 'International', label: 'Payout in another currency', rate: `${pct(INTL_FEE_BPS)} of the payout in USD`, how: 'Taken first as a USDC transfer to the fee account, then the payout is sent.' },
         { id: 'intl_receive', group: 'International', label: 'Receiving another currency and converting to USDC', rate: 'Free', how: 'Proxim credits the account itself.' },
         { id: 'card', group: 'Cards', label: 'Card creation and top-ups', rate: `${pct(cardFeeBps())} of every load, no cap`, how: 'Paid in USDC to the fee wallet (checked on chain) when the card is funded from the wallet, or taken first into the partner account when it is funded from held money. Proxim\'s own card fees are separate.' },
+        { id: 'acct', group: 'Accounts', label: 'Non-naira accounts', rate: '$1 to open, $2 a month', how: 'The opening fee is paid before the account is made, from the wallet (checked on chain) or from held money. The monthly fee is charged at 12:00am (Nigerian time) on the 1st, from a payment the person made from their wallet or from their account at the partner. People are told 2 days before.' },
+        { id: 'receive', group: 'Accounts', label: 'Money received in another currency', rate: '3% of its dollar value', how: 'Taken from the person\'s account at the partner when the deposit completes, then the rest is moved on to their wallet.' },
         { id: 'buy', group: 'Fiat', label: 'Buying USDC with a card or bank', rate: pct(onrampFeeBps()), how: 'Owed after the deposit and paid in USDC to the fee wallet.' },
         { id: 'swap', group: 'Crypto', label: 'Swap', rate: pct(swapFeeConfig().customFee.percentageBps), how: 'Taken in the same transaction by Circle App Kit.' },
         { id: 'bridge', group: 'Crypto', label: 'Bridge', rate: pct(Math.round(Number(bridgeFeeConfig(10_000).customFee?.value ?? 0))), how: 'Added on top of the bridge amount by Circle App Kit.' },

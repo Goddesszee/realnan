@@ -8,7 +8,7 @@ import { adminFetch } from '../../lib/admin-api'
 interface Totals { today: number; d7: number; d30: number; d90: number; d365: number; count30: number; count365: number }
 interface FeeEvent { at: number; kind: string; micro: number; ref?: string; ngn?: number }
 interface Row { id: string; group: string; label: string; rate: string; how: string }
-interface Earnings { feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; partnerHeld: Record<string, number>; canWithdraw: boolean }
+interface Earnings { feeWallet: string; feeWalletUsdc: number | null; partnerUsdc: number | null; partnerHeld: Record<string, number>; canWithdraw: boolean; partnerId?: number | null; autoSweep?: boolean }
 interface Data { earnings?: Earnings; ngnPerUsd?: number | null; totals: Record<string, Totals>; log?: FeeEvent[]; schedule: Row[]; markupRefusedToday: number; proximOwn: string }
 type Range = 'today' | 'd7' | 'd30' | 'd90' | 'd365'
 const RANGES: Array<[Range, string]> = [['today', 'Today'], ['d7', '7 days'], ['d30', '30 days'], ['d90', '90 days'], ['d365', '1 year']]
@@ -39,6 +39,8 @@ export function AdminFiatFees() {
   const [showAll, setShowAll] = useState(false)
   const [amount, setAmount] = useState('')
   const [pin, setPin] = useState('')
+  const [ownerId, setOwnerId] = useState('')
+  const [cpin, setCpin] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
   const load = () => adminFetch('/api/admin/fees').then(r => r.json()).then((j: Data & { success?: boolean; error?: string }) => {
@@ -58,6 +60,15 @@ export function AdminFiatFees() {
     const j = await post('/api/admin/fees/withdraw', { amountUsdc: Number(amount), pin })
     setPin('')
     if (j.success) { setNote({ ok: true, text: `Sent ${usd(Number(j.amountUsdc ?? amount))} USDC to the fee wallet. It can take a minute to arrive.` }); setAmount(''); void load() } else setNote({ ok: false, text: j.error ?? 'The withdrawal did not go through.' })
+  }
+  const saveOwnerId = async () => {
+    const j = await post('/api/admin/fees/owner-id', { userId: ownerId })
+    if (j.success) { setNote({ ok: true, text: 'Saved. You can now withdraw.' }); setOwnerId(''); void load() } else setNote({ ok: false, text: j.error ?? 'Could not save that id.' })
+  }
+  const convertHeld = async () => {
+    const j = await post('/api/admin/fees/convert', { pin: cpin }) as Reply & { converted?: string[]; problems?: string[] }
+    setCpin('')
+    if (j.success) { setNote({ ok: true, text: `Converted to USDC: ${(j.converted ?? []).join(', ') || 'nothing'}.${(j.problems ?? []).length ? ` Not converted: ${(j.problems ?? []).join(' | ')}` : ''} It can take a minute to show.` }); void load() } else setNote({ ok: false, text: j.error ?? 'The conversion did not go through.' })
   }
   const backfill = async () => {
     const j = await post('/api/admin/fees/backfill', {})
@@ -102,6 +113,23 @@ export function AdminFiatFees() {
                 <div style={{ minWidth: 0 }}><div style={{ fontWeight: 600 }}>Fee wallet (Arc)</div><div style={{ fontSize: 11, color: 'var(--nan-text2)', fontFamily: 'var(--nan-mono)', wordBreak: 'break-all' }}>{d.earnings.feeWallet}</div><div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Card and buy-USDC fees are paid here</div></div>
                 <div style={{ fontWeight: 600, textAlign: 'right', flexShrink: 0 }}>{d.earnings.feeWalletUsdc === null ? 'Unavailable' : `${usd(d.earnings.feeWalletUsdc)} USDC`}</div>
               </div>
+              {!d.earnings.canWithdraw && (
+                <div style={{ borderTop: `1px solid ${B}`, paddingTop: 12, marginBottom: 8 }}>
+                  <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>Proxim did not say which account owns this key, so withdrawing is off. Type that account's Proxim user id (the Proxim tab, Test key, shows the ids Proxim names) and save it.</div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <input inputMode="numeric" placeholder="Partner account user id" value={ownerId} onChange={e => setOwnerId(e.target.value.replace(/[^\d.-]/g, ''))} style={{ flex: 1, minWidth: 0, minHeight: 42, borderRadius: 12, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', padding: '0 12px', fontSize: 14 }} />
+                    <button disabled={busy || !ownerId} onClick={() => { void saveOwnerId() }} style={{ minHeight: 42, padding: '0 14px', borderRadius: 12, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Save</button>
+                  </div>
+                </div>
+              )}
+              {d.earnings.canWithdraw && Object.entries(d.earnings.partnerHeld ?? {}).some(([, v]) => v > 0) && (
+                <div style={{ borderTop: `1px solid ${B}`, paddingTop: 12, marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>Naira (and other money) the partner holds for you is converted to USDC first, then withdrawn to the fee wallet below. Enter the partner account PIN to convert it all.</div>
+                  <input type="password" inputMode="numeric" autoComplete="off" placeholder="Partner account PIN" value={cpin} onChange={e => setCpin(e.target.value.replace(/\D/g, '').slice(0, 8))} style={{ width: '100%', boxSizing: 'border-box', minHeight: 42, borderRadius: 12, border: `1px solid ${B}`, background: 'var(--nan-surface2)', color: 'var(--nan-text)', padding: '0 12px', fontSize: 14, marginBottom: 8 }} />
+                  <button disabled={busy || cpin.length < 4} onClick={() => { void convertHeld() }} style={{ width: '100%', minHeight: 44, borderRadius: 22, border: `1px solid ${B}`, background: S, color: 'var(--nan-text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{busy ? 'Working…' : 'Convert held money to USDC'}</button>
+                </div>
+              )}
+              <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>{d.earnings.autoSweep ? 'Automatic: every night everything the partner account holds is converted to USDC and sent to the fee wallet (from $10).' : 'Automatic withdrawal is off. Set FEES_SWEEP_PIN (the partner account PIN) on the server to send everything to the fee wallet every night.'}</div>
               {d.earnings.canWithdraw && (
                 <div style={{ borderTop: `1px solid ${B}`, paddingTop: 12 }}>
                   <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 8, lineHeight: 1.5 }}>Move USDC from the partner account to the fee wallet above. It always goes to that wallet. You confirm with the partner account PIN.</div>

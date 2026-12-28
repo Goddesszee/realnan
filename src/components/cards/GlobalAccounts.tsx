@@ -86,10 +86,10 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   /** Naira (a business's NGN) costs nothing, and the owner's own accounts pay none: those open at once. Every other account shows its fees first. */
   const needsFees = (cur: string) => cur !== 'NGN' && !!st?.acctFees && !st.acctFees.exempt
   const startOpen = (cur: string) => { if (needsFees(cur)) { setPlan(cur); setError('') } else void openAccount(cur) }
-  const openAccount = async (cur: string, agreed = false) => {
+  const openAccount = async (cur: string, agreed = false, how: { fundFrom?: 'held'; pin?: string } = {}) => {
     setBusy(true); setError(''); setBusyCur(null)
     try {
-      await callCustomer(address, 'global-account-open', { currency: cur, ...(agreed ? { agree: true, attemptId: crypto.randomUUID().replace(/-/g, '') } : {}) })
+      await callCustomer(address, 'global-account-open', { currency: cur, ...(agreed ? { agree: true, attemptId: crypto.randomUUID().replace(/-/g, ''), ...how } : {}) })
       setPlan(null)
       // Tell the person, with the bank details, once the account is there.
       const fresh = await callCustomer<GlobalStatus>(address, 'global-status').catch(() => null)
@@ -167,7 +167,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
 
       {plan && st?.acctFees && (
         <AcctFeePlan address={address} currency={plan} fees={st.acctFees} busy={busy} onCancel={() => setPlan(null)}
-          onConfirm={async () => { await openAccount(plan, true) }} />
+          onConfirm={async how => { await openAccount(plan, true, how) }} />
       )}
 
       {approved && wantCur && !hasCur && !plan && (

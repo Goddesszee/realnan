@@ -1,12 +1,14 @@
 /**
  * The fees of a non-naira account, shown before it is opened and beside it afterwards.
- *  - AcctFeePlan: what opening costs ($2, paid in USDC from the wallet first) and the monthly fee ($3, 12:00am on the 1st) the person agrees to.
+ *  - AcctFeePlan: what opening costs ($1, paid first) and the monthly fee ($2, 12:00am on the 1st) the person agrees to.
  *  - AcctFeeRow: for an account that is open: its monthly fee, the next charge, and the way to close it (stopping the fee).
  */
 import { useState } from 'react'
 import { callCustomer } from '../../lib/proxim-customer'
 import { Btn, Err, F, T2, T3, TEXT, BDR, SURF2, BLUE, errText } from './ui'
 import { useCardFee } from './useCardFee'
+import { CardSourcePicker, pickSource, useCardSources, type CardSource } from './CardSource'
+import { PinInput } from './PinInput'
 
 export interface AcctFees {
   openFeeUsd: number; monthlyFeeUsd: number; noticeDays: number; exempt: boolean; creditUsd: number
@@ -23,16 +25,24 @@ const Row = ({ k, v }: { k: string; v: string }) => (
 )
 
 /** Before opening: the prices, the agreement, and the button that pays the opening fee and opens the account. */
-export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel }: { address: string; currency: string; fees: AcctFees; busy: boolean; onConfirm: () => Promise<void>; onCancel: () => void }) {
+export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel }: { address: string; currency: string; fees: AcctFees; busy: boolean; onConfirm: (how: { fundFrom?: 'held'; pin?: string }) => Promise<void>; onCancel: () => void }) {
   const { ensureOpenFeePaid } = useCardFee(address)
+  const sources = useCardSources(address)
+  const [chosen, setChosen] = useState<CardSource | null>(null)
+  const [pin, setPin] = useState('')
   const [agree, setAgree] = useState(false)
   const [working, setWorking] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const owed = Math.max(0, fees.openFeeUsd - fees.creditUsd)
+  const source = owed <= 0 ? 'wallet' : (chosen ?? pickSource(sources, owed))
   const go = async () => {
     setWorking(true); setError(''); setNote('')
-    try { await ensureOpenFeePaid(setNote); setNote('Opening your account…'); await onConfirm() } catch (e) { setError(errText(e)) }
+    try {
+      // From the wallet the fee is paid on the network first (EURC is converted if USDC is short). From held money it is taken first, with the PIN.
+      if (source === 'held') { setNote('Opening your account…'); await onConfirm({ fundFrom: 'held', pin }) }
+      else { await ensureOpenFeePaid(setNote); setNote('Opening your account…'); await onConfirm({}) }
+    } catch (e) { setError(errText(e)) }
     setWorking(false); setNote('')
   }
   return (
@@ -47,9 +57,11 @@ export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel
         <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ marginTop: 3, accentColor: BLUE, minHeight: 0, minWidth: 0 }} />
         <span>I agree to pay {usd(fees.monthlyFeeUsd)} every month for this account, charged by Nαn.</span>
       </label>
+      {owed > 0 && <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={owed} />}
+      {owed > 0 && source === 'held' && <PinInput value={pin} onChange={setPin} label="Enter your PIN" length={4} />}
       {error && <Err text={error} />}
       {note && <div role="status" style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{note}</div>}
-      <Btn onClick={() => void go()} disabled={!agree || working || busy}>{working || busy ? 'Please wait…' : owed > 0 ? `Pay ${usd(owed)} and open ${currency} account` : `Open ${currency} account`}</Btn>
+      <Btn onClick={() => void go()} disabled={!agree || working || busy || (owed > 0 && !source) || (source === 'held' && owed > 0 && pin.length < 4)}>{working || busy ? 'Please wait…' : owed > 0 ? `Pay ${usd(owed)} and open ${currency} account` : `Open ${currency} account`}</Btn>
       <button type="button" onClick={onCancel} disabled={working} style={{ width: '100%', border: 'none', background: 'none', color: T3, fontFamily: F, fontSize: 13, padding: '10px 0 0', cursor: 'pointer' }}>Cancel</button>
     </div>
   )
@@ -58,6 +70,8 @@ export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel
 /** Beside an open account: its monthly fee, the next charge, and closing it. An account from before the fees asks for the person's agreement. */
 export function AcctFeeRow({ address, currency, fees, onChanged }: { address: string; currency: string; fees: AcctFees; onChanged: () => void }) {
   const sub = fees.subs.find(s => s.currency === currency && s.status !== 'closed')
+  const { ensureOpenFeePaid } = useCardFee(address)
+  const [paying, setPaying] = useState('')
   const [agree, setAgree] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -67,6 +81,11 @@ export function AcctFeeRow({ address, currency, fees, onChanged }: { address: st
     try { await callCustomer(address, action, { currency, agree: true }); setConfirm(false); onChanged() } catch (e) { setError(errText(e)) }
     setBusy(false)
   }
+  /** The person approves the month's fee from their own wallet (USDC, or EURC converted). It is used first when the charge runs. */
+  const payFromWallet = async () => {
+    setPaying('Please wait…'); setError('')
+    try { await ensureOpenFeePaid(m => setPaying(m), 'monthly'); setPaying(''); onChanged() } catch (e) { setError(errText(e)); setPaying('') }
+  }
   if (fees.exempt) return null
   return (
     <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px dashed ${BDR}`, fontFamily: F }}>
@@ -75,6 +94,10 @@ export function AcctFeeRow({ address, currency, fees, onChanged }: { address: st
         <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>
           {usd(fees.monthlyFeeUsd)} a month · next charge 12:00am, {chargeDate(sub.nextChargeAt)} · money received costs 3%
           {sub.status === 'past_due' && <span style={{ color: '#EF4444', fontWeight: 600 }}> · last charge not paid. Add money or close the account.</span>}
+          <div style={{ marginTop: 8 }}>
+            <Btn small ghost onClick={() => void payFromWallet()} disabled={!!paying}>{paying || `Pay ${usd(fees.monthlyFeeUsd)} from my wallet`}</Btn>
+            <span style={{ fontSize: 12, color: T3, marginLeft: 8 }}>Used first on the 1st. Otherwise it is taken from your account.</span>
+          </div>
         </div>
       ) : (
         <div>

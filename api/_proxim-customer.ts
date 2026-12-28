@@ -1510,7 +1510,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       // The $2 opening fee, paid in USDC from the wallet (read from the chain, like the card fee) before the account is made.
       case 'acct-fee-quote': {
         if (!(await allow(`afq:${gid}`, 30, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
-        const q = await quoteFee(kv as unknown as FeeKv, address, 0, undefined, acctScope(kind), ACCT_OPEN_FEE_MICRO)
+        // `purpose: 'monthly'` is a payment made ahead from the wallet toward the monthly fee; otherwise it is the opening fee.
+        const q = await quoteFee(kv as unknown as FeeKv, address, 0, undefined, acctScope(kind), str(b.purpose, 8) === 'monthly' ? ACCT_MONTHLY_FEE_MICRO : ACCT_OPEN_FEE_MICRO)
         return res.status(200).json({ success: true, ...q, payUsd: q.payMicro / 1e6, requiredUsd: q.requiredMicro / 1e6, creditUsd: q.creditMicro / 1e6 })
       }
       case 'acct-fee-claim': {

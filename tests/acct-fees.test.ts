@@ -15,9 +15,9 @@ const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
 // Nigeria is UTC+1: 12:00am on the 1st there is 23:00 UTC on the last day of the month before.
 const at = (iso: string) => Date.parse(iso)
 
-test('the prices are $2 to open and $3 a month', () => {
-  expect(ACCT_OPEN_FEE_MICRO).toBe(2_000_000)
-  expect(ACCT_MONTHLY_FEE_MICRO).toBe(3_000_000)
+test('the prices are $1 to open and $2 a month', () => {
+  expect(ACCT_OPEN_FEE_MICRO).toBe(1_000_000)
+  expect(ACCT_MONTHLY_FEE_MICRO).toBe(2_000_000)
   expect(NOTICE_DAYS).toBe(2)
 })
 

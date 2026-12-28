@@ -1,16 +1,16 @@
 /**
  * api/_acct-fees.ts - what a non-naira account costs, and the monthly run that charges it.
  *
- *   - Opening one costs $2, paid in USDC BEFORE the account is made (api/_proxim-customer.ts, `global-account-open`).
- *   - Keeping one costs $3 a month, charged at 12:00am (Nigerian time) on the 1st. The person agrees to this when they open the account.
+ *   - Opening one costs $1, paid BEFORE the account is made (from the wallet in USDC or EURC, or from held money) (api/_proxim-customer.ts, `global-account-open`).
+ *   - Keeping one costs $2 a month, charged at 12:00am (Nigerian time) on the 1st. The person agrees to this when they open the account.
  *   - Two days before each charge the person is told, so they can close the account instead.
  *   - A person can close an account at any time. An account that cannot be charged and holds no money is closed by the monthly run.
  * The naira account is not part of this: it has no opening or monthly fee.
  * Amounts are whole micro-USDC (1e-6) integers. Time is in milliseconds; Nigeria is UTC+1 all year.
  */
 
-export const ACCT_OPEN_FEE_MICRO = 2_000_000
-export const ACCT_MONTHLY_FEE_MICRO = 3_000_000
+export const ACCT_OPEN_FEE_MICRO = 1_000_000
+export const ACCT_MONTHLY_FEE_MICRO = 2_000_000
 /** Days of warning before a monthly charge. */
 export const NOTICE_DAYS = 2
 /** The time zone the 1st of the month is counted in (Nigeria, UTC+1). */
@@ -28,7 +28,7 @@ export interface AcctSub {
   address: string
   kind: AcctKind
   currency: string
-  /** When the person agreed to the $3 a month. */
+  /** When the person agreed to the $2 a month. */
   agreedAt: number
   openedAt: number
   /** The first moment the next monthly charge may run (00:00 Nigerian time on a 1st). */

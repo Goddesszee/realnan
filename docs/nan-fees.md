@@ -8,14 +8,15 @@
 | Money received in another currency | 3% of its dollar value, taken from the person's account when the deposit completes (`takeReceiveFee`, once per deposit reference) |
 | Payout in another currency | 3% |
 | Card creation and top-up | 3% of every load, no cap |
-| Opening a non-naira account | $2, paid in USDC from the wallet before the account is made (`acct-fee-quote`, `acct-fee-claim`, then `global-account-open` with `agree: true`) |
-| Keeping a non-naira account | $3 a month, charged at 12:00am (Nigerian time) on the 1st from the person's account (held money is converted to cover it) |
+| Opening a non-naira account | $1, paid before the account is made: from the wallet (USDC, or EURC swapped to USDC), read from the chain (`acct-fee-quote`, `acct-fee-claim`), or from held money with the PIN (`fundFrom: 'held'`); then `global-account-open` with `agree: true` |
+| Keeping a non-naira account | $2 a month, charged at 12:00am (Nigerian time) on the 1st. A payment the person made from the wallet ("Pay from wallet" on the account) is used first; otherwise it is taken from their account at the partner (held money is converted to cover it) |
 
 - The person sees the opening fee, the monthly fee and the notice period before the account is made, and ticks that they agree to the monthly fee. An account that was open before these fees pays the monthly fee only once the person approves it on the account.
 - Two days before each monthly charge the person gets a phone alert and an email. They can close the account to stop it. An account can be closed only when it holds no money.
 - If a monthly charge cannot be taken and the account holds no money, the account is closed by the monthly run. An account that holds money stays past due and is tried again each day (the person is told on the first miss and then weekly).
 - The naira account, a business's NGN account and the owner's own accounts (owner-linked wallets) pay none of the account fees. The owner's own accounts also pay no receive fee.
-- Closing an account hides it in Nαn and stops its fee. Proxim has no way to delete a bank account, so the account itself stays at the partner.
+- Where USDC fees end up: card and opening fees paid from the wallet go straight to the fee wallet on Arc. Fees taken from a person's account at the partner (held-money fees, monthly fees, the 3% on received money, international payouts) land in the partner account, and naira fees settle there in naira. Admin, Fees, "Where it is, and withdraw" shows both. "Convert held money to USDC" turns the partner's naira and other holdings into USDC (partner PIN), and "Withdraw" sends USDC to the fee wallet. With `FEES_SWEEP_PIN` (the partner account PIN) set on the server, the nightly run (`sweepFeesToWallet` in `api/_fees-wallet.ts`) does both for everything from $10 (`FEES_SWEEP_MIN_USD`). The destination is always the fee wallet. If Proxim does not name the partner account, its user id is typed once on the same page (or set as `PROXIM_OWNER_USER_ID`).
+- Closing an account hides it in Nαn and stops its fee. Proxim's public API has no call to delete a bank account (only cards can be closed), so the account itself stays at the partner.
 - The daily run is `/api/misc?route=acct-fees` (Vercel Cron, 23:00 UTC = 00:00 Nigerian time). It needs `CRON_SECRET` and refuses to run without it. Code: `api/_acct-fees.ts` (rules and the run), `api/_acct-fees-cron.ts` (charging and telling people), `src/components/cards/AcctFeePanel.tsx` (what the person sees).
 
 
@@ -39,7 +40,7 @@
 - Code: `api/_nan-fees.ts` (rules and markup), `src/lib/nan-fees.ts` (what the screens show).
 - Payout in another currency, step by step: the server asks Proxim for its own quote, works out 3% (at least one cent, rounded up), transfers it to NAN's account with its own Idempotency-Key, and only then sends the payout. If the transfer fails the payout is never sent. If Proxim then refuses the payout outright, the fee is kept as credit (`nanfee:credit:<account>`) and the person's next payout uses it first. One attempt id is one fee, so a retry never pays twice. The owner's own account pays none. The payout screen shows the Nαn fee line and adds it to "You pay".
 - Swaps and bridges from a browser wallet (not Circle wallets) cannot be forced by a server: the person's own browser builds and signs the transaction. Only a router contract that takes the fee on chain (or a server-built swap) can enforce it.
-- Crypto is free: sending and receiving USDC, in the app or to another wallet, carries no NAN fee. Only fiat is charged: naira deposits and payouts (0.6%), money received in another currency (3%), payouts in another currency (3%), and non-naira accounts ($2 to open, $3 a month).
+- Crypto is free: sending and receiving USDC, in the app or to another wallet, carries no NAN fee. Only fiat is charged: naira deposits and payouts (0.6%), money received in another currency (3%), payouts in another currency (3%), and non-naira accounts ($1 to open, $2 a month).
 
 ## Where the fees end up, and how to withdraw (admin, Fees tab)
 

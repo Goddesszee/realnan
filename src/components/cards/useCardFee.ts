@@ -5,7 +5,8 @@
  */
 import { useCallback, useMemo } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
-import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
+import { ARC_USDC, formatUsdc, payerAddress, sendUsdcOnArc } from '../../lib/ramp-fund'
+import { ensureWalletUsdc } from '../../lib/stable-sources'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
@@ -63,6 +64,8 @@ export function useCardFee(address: string) {
       if (bizWallet.session === 'biz') await callCustomer(address, 'register-biz-wallet', {})
       else { const { userToken } = await ensureCircleCreds(); if (userToken) await callCustomer(address, 'register-biz-wallet', { userToken }) }
     }
+    // A wallet that holds EURC but too little USDC converts what the fee needs, so the fee is always paid first.
+    if (!business) { try { if (await ensureWalletUsdc(payerAddress(env), q.payUsd, env, notify)) await sleep(2000) } catch (e) { throw new Error(e instanceof Error ? e.message : 'We could not convert your EURC to USDC. Nothing was spent.') } }
     notify(`Paying the Nαn fee of $${q.payUsd.toFixed(2)}…`)
     const hash = await sendUsdcOnArc({
       to: q.to, amount: formatUsdc(q.payMicro / 1e6), env, notify, viaCircle: business && !!bizWallet,
@@ -81,18 +84,19 @@ export function useCardFee(address: string) {
    * Makes sure the $2 opening fee of a non-naira account has been paid, in USDC from the wallet, before the account is made. The same steps as the card fee:
    * the server quotes it, the payment is read from the chain, and the account is refused without it. Throws, and nothing is opened, if it could not be paid.
    */
-  const ensureOpenFeePaid = useCallback(async (notify: (m: string) => void): Promise<void> => {
+  const ensureOpenFeePaid = useCallback(async (notify: (m: string) => void, purpose: 'open' | 'monthly' = 'open'): Promise<void> => {
     if (business && !bizWallet) throw new Error('Set up your business wallet first, then try again.')
     const pk = `${kind}:acct`
     const earlier = readPending(address, pk)
     if (earlier) await claim(earlier, notify, 'acct-fee-claim', pk)
-    const q = await callCustomer<Quote>(address, 'acct-fee-quote', {})
+    const q = await callCustomer<Quote>(address, 'acct-fee-quote', { purpose })
     if (!(q.payMicro > 0)) return
     if (business && bizWallet) {
       if (bizWallet.session === 'biz') await callCustomer(address, 'register-biz-wallet', {})
       else { const { userToken } = await ensureCircleCreds(); if (userToken) await callCustomer(address, 'register-biz-wallet', { userToken }) }
     }
-    notify(`Paying the account opening fee of $${q.payUsd.toFixed(2)}…`)
+    if (!business) { try { if (await ensureWalletUsdc(payerAddress(env), q.payUsd, env, notify)) await sleep(2000) } catch (e) { throw new Error(e instanceof Error ? e.message : 'We could not convert your EURC to USDC. Nothing was spent.') } }
+    notify(purpose === 'monthly' ? `Paying the monthly account fee of $${q.payUsd.toFixed(2)}…` : `Paying the account opening fee of $${q.payUsd.toFixed(2)}…`)
     const hash = await sendUsdcOnArc({
       to: q.to, amount: formatUsdc(q.payMicro / 1e6), env, notify, viaCircle: business && !!bizWallet,
       sendFromPinWallet: async (to, amt) => {
