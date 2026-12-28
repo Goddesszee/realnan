@@ -21,6 +21,7 @@ import { useEscrowIdentity } from '../../hooks/useEscrowIdentity'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useAccount, useDisconnect, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { DesktopToggles } from './DesktopToggles'
 import { useWorkspace } from '../../hooks/useWorkspace'
 import { payerAddress } from '../../lib/ramp-fund'
 import { NotificationBell } from '../ui/NotificationBell'
@@ -909,6 +910,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })()}
           </main>
         </div>
+        <DesktopToggles left={SIDEBAR_W + 20} showAi={!business} />
         {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
       </div>
     )
