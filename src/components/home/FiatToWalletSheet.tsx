@@ -14,6 +14,7 @@ import { TokenLogo } from '../ui/TokenLogo'
 import { currencyFlag } from '../../lib/display-currency'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { CustomerError, attemptIsOpen, convertFiatToWallet, newAttemptId } from '../../lib/proxim-customer'
+import { useAppStore } from '../../store/appStore'
 import { currencySymbol } from './shared'
 
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -29,6 +30,8 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
   const [busy, setBusy] = useState(false)
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState('')
+  /** The partner will not convert the naira account right now: offer the way that still works, sending it to the person's own bank. */
+  const [nairaBlocked, setNairaBlocked] = useState(false)
   const [sent, setSent] = useState<{ usdc: number; paid: number; code: string; converting?: boolean; feeNgn?: number | null } | null>(null)
   const attempt = useRef(newAttemptId())
   const desktop = useIsDesktop()
@@ -43,10 +46,10 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
   const tooMuch = n > maxIn
   const valid = !!row && !!rate && n > 0 && !tooMuch && usdc >= 0.5
 
-  const pick = (c: string) => { setCode(c); setAmount(''); setError('') }
+  const pick = (c: string) => { setCode(c); setAmount(''); setError(''); setNairaBlocked(false) }
 
   const go = async () => {
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setNairaBlocked(false)
     try {
       // While Proxim converts, it answers "settling". Nothing was sent, so the same attempt is tried again after the wait it names.
       let result: Record<string, unknown> = {}
@@ -77,6 +80,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
       if (!attemptIsOpen(e)) attempt.current = newAttemptId()
       // The money was converted but not sent on: it is safe on the bank side, so refresh the balances and keep the message.
       if (e instanceof CustomerError && e.code === 'converted_not_sent') onDone()
+      setNairaBlocked(e instanceof CustomerError && e.code === 'naira_convert_unavailable')
       setError(e instanceof Error ? e.message : 'Could not convert. Please try again.')
     }
     setBusy(false)
@@ -128,6 +132,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
 
       <div style={{ marginTop: 6 }}><PinInput value={pin} onChange={setPin} label="Payments PIN" /></div>
       {error && <Err text={error} />}
+      {nairaBlocked && <button onClick={() => useAppStore.getState().setActiveView('cashout')} style={{ width: '100%', minHeight: 46, marginBottom: 10, borderRadius: 23, border: '1px solid var(--nan-bdr)', background: 'transparent', color: 'var(--nan-blue)', fontFamily: F, fontSize: 14.5, fontWeight: 600, cursor: 'pointer' }}>Send my naira to my bank</button>}
       {waiting && <div style={{ fontSize: 14, color: T2, textAlign: 'center', marginBottom: 12 }}><Loader2 size={14} style={{ verticalAlign: -2, marginRight: 6, animation: 'spin 1s linear infinite' }} />{row.code === 'NGN' ? 'Converting your naira…' : 'Converting, then sending…'}</div>}
       <div style={{ marginTop: 10 }}><TradeButton onClick={() => void go()} ready={valid && pin.length >= PIN_LENGTH} busy={busy}>{busy ? 'Converting…' : 'Continue'}</TradeButton></div>
     </div>
