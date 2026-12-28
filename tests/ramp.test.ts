@@ -152,23 +152,40 @@ describe('following a payout', () => {
 })
 
 describe('finding the bank from an account number', () => {
-  test('every bank that knows the number answers with the holder name; a bad batch or number is refused', async () => {
+  const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json' } })
+  test('one smart-resolve call answers with the verified match, its risk level and the holder name', async () => {
+    const seen: Array<{ url: string; body: Record<string, unknown> }> = []
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
-      const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json' } })
-      if (String(url).endsWith('/naira/banks/resolve')) {
-        const code = JSON.parse(String(init?.body)).bankCode
-        return code === '058' ? json({ success: true, accountName: 'ADA OKAFOR' }) : json({ success: false, error: 'not found' }, 404)
-      }
+      seen.push({ url: String(url), body: init?.body ? JSON.parse(String(init.body)) : {} })
+      if (String(url).endsWith('/naira/banks/smart-resolve')) return json({ success: true, matches: [{ bankCode: '058', bankName: 'GTBank', accountName: 'ADA OKAFOR', fraudCheck: { riskLevel: 'caution', reasons: ['new account'] } }], candidates: [{ bankCode: '044', bankName: 'Access' }, { bankCode: '058' }] })
       return json({ success: true })
     }) as unknown as typeof fetch
     const ok = await call({ action: 'detect' }, { accountIdentifier: '0123456789', institutions: ['044', '058', '057'] })
     expect(ok.code).toBe(200)
-    expect((ok.body as unknown as { matches: unknown[] }).matches).toEqual([{ institution: '058', accountName: 'ADA OKAFOR' }])
-    // Each answered check counts for its bank; a "not found" counts for nobody.
+    // One call, never a loop over banks, and the `institutions` the old screen sent are ignored.
+    expect(seen.filter(c => c.url.includes('/naira/banks/')).length).toBe(1)
+    expect(seen[0].body).toEqual({ accountNumber: '0123456789', maxProbe: 4 })
+    expect(ok.body).toMatchObject({ matches: [{ institution: '058', accountName: 'ADA OKAFOR', bankName: 'GTBank', fraudLevel: 'caution', fraudReasons: ['new account'] }] })
+    // A candidate that is already a match is not listed twice.
+    expect((ok.body as unknown as { candidates: unknown[] }).candidates).toEqual([{ institution: '044', bankName: 'Access' }])
+    // The verified match counts for its bank.
     expect((await call({ action: 'rates', institution: '058' })).body).toMatchObject({ lookOk: 1, lookBad: 0 })
-    expect((await call({ action: 'rates', institution: '044' })).body).toMatchObject({ lookOk: 0, lookBad: 0 })
-    expect((await call({ action: 'detect' }, { accountIdentifier: '123', institutions: ['058'] })).code).toBe(400)
-    expect((await call({ action: 'detect' }, { accountIdentifier: '0123456789', institutions: ['bad code!'] })).code).toBe(400)
+    expect((await call({ action: 'detect' }, { accountIdentifier: '123' })).code).toBe(400)
+  })
+  test('nothing verified gives the candidate banks; a failed call is an empty answer, never an error', async () => {
+    globalThis.fetch = (async (url: string) => String(url).endsWith('/smart-resolve') ? json({ success: true, matches: [], candidates: [{ code: '057', name: 'Zenith' }] }) : json({ success: true })) as unknown as typeof fetch
+    expect((await call({ action: 'detect' }, { accountIdentifier: '0123456789' })).body).toMatchObject({ matches: [], candidates: [{ institution: '057', bankName: 'Zenith' }] })
+    globalThis.fetch = (async () => json({ success: false, error: 'busy' }, 503)) as unknown as typeof fetch
+    const down = await call({ action: 'detect' }, { accountIdentifier: '0123456789' })
+    expect(down.code).toBe(200)
+    expect(down.body).toMatchObject({ matches: [], candidates: [] })
+  })
+  test('the manual bank pick still uses the single-bank lookup', async () => {
+    const urls: string[] = []
+    globalThis.fetch = (async (url: string) => { urls.push(String(url)); return json({ success: true, accountName: 'ADA OKAFOR' }) }) as unknown as typeof fetch
+    expect((await call({ action: 'verify' }, { institution: '058', accountIdentifier: '0123456789' })).body).toMatchObject({ accountName: 'ADA OKAFOR' })
+    expect(urls.some(u => u.endsWith('/naira/banks/resolve'))).toBe(true)
+    expect(urls.some(u => u.includes('smart-resolve'))).toBe(false)
   })
 })
 

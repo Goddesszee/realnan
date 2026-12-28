@@ -130,3 +130,16 @@ test('a 200 saying bridge_settling is a retry-later answer, not a generic failur
   mockFetch(200, { success: false, code: 'bridge_settling', error: 'Converting' })
   await expect(proximRequest('/payouts/naira', { method: 'POST', body: {} })).rejects.toMatchObject({ status: 202, code: 'bridge_settling', retryAfterSeconds: 20 })
 })
+
+test('a naira account conversion in progress is read as converting; a finished one is not', async () => {
+  const { readConvertReply } = await import('../api/_proxim')
+  expect(readConvertReply({ success: true, fundingRail: 'naira_va', status: 'converting', convertedNgn: 1500, feeNgn: 15, totalUsd: 0.98, orderId: 'o1', withdrawalId: 'w1' })).toEqual({ converting: true, fundingRail: 'naira_va', convertedNgn: 1500, feeNgn: 15, totalUsd: 0.98, orderId: 'o1', withdrawalId: 'w1' })
+  expect(readConvertReply({ success: true, status: 'completed', totalUsd: 5 }).converting).toBe(false)
+  expect(readConvertReply({ success: true, converted: true, totalUsd: 5, conversions: [] }).converting).toBe(false)
+})
+
+test('a 422 that names the field only in its message still gives the field', async () => {
+  mockFetch(422, { success: false, error: 'person.id_expiry_date is required' })
+  const e = await proximRequest('/global/accounts', { method: 'POST', body: {} }).catch(x => x) as ProximError
+  expect(e.fields).toEqual(['person.id_expiry_date'])
+})

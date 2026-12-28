@@ -82,9 +82,18 @@ export const fetchBanks = async (): Promise<Bank[]> => (await call<{ banks: Bank
 export const verifyAccount = async (institution: string, accountIdentifier: string): Promise<string | null> =>
   (await call<{ accountName: string | null }>('/api/naira-ramp?action=verify', { institution, accountIdentifier })).accountName
 
-/** Which of these banks hold this account number. Each match carries the holder's name. Nothing is sent or saved. */
-export const detectAccount = async (accountIdentifier: string, institutions: string[]): Promise<Array<{ institution: string; accountName: string }>> =>
-  (await call<{ matches: Array<{ institution: string; accountName: string }> }>('/api/naira-ramp?action=detect', { accountIdentifier, institutions })).matches
+export type FraudLevel = 'caution' | 'high_risk' | 'blocked'
+export interface DetectedBank { institution: string; accountName: string; bankName?: string; fraudLevel?: FraudLevel; fraudReasons?: string[] }
+export interface DetectCandidate { institution: string; bankName?: string }
+
+/**
+ * The bank behind an account number, in one call: the verified matches (each with the holder's name and a risk level when there is one) and, when nothing was
+ * verified, a few banks to choose from. Nothing is sent or saved. A failed guess is an empty answer, never an error.
+ */
+export const detectAccount = async (accountIdentifier: string): Promise<{ matches: DetectedBank[]; candidates: DetectCandidate[] }> => {
+  const r = await call<{ matches?: DetectedBank[]; candidates?: DetectCandidate[] }>('/api/naira-ramp?action=detect', { accountIdentifier })
+  return { matches: r.matches ?? [], candidates: r.candidates ?? [] }
+}
 
 export interface BankTally { ok: number; bad: number; lookOk: number; lookBad: number }
 

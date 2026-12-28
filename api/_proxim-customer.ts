@@ -17,7 +17,7 @@ import { alertError } from './_nan-bot.js'
 import { FIAT_CODES, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
-import { ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
+import { CONVERT_SETTLE_SECONDS, ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest, readConvertReply } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
@@ -114,6 +114,10 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
     if (pinAction) return fail(res, 401, 'wrong_pin', ownerLinked ? OWNER_PIN_MESSAGE : CUSTOMER_PIN_MESSAGE)
     console.warn(`[proxim-customer] 401 ${err.code}: ${err.message}`)
     return fail(res, 503, err.code, 'This feature is temporarily unavailable. Please try again later.')
+  }
+  // The partner bank is busy (HTTP 503 on opening an account). Proxim rolls a failed account back by itself, so trying again is safe.
+  if (err.status === 503 && err.code === 'partner_busy') {
+    return fail(res, 503, 'partner_busy', 'Partner bank temporarily busy, try again shortly.', { retryable: true })
   }
   if (err.status === 403 && err.code === 'account_frozen') {
     return fail(res, 403, 'account_frozen', 'This account is paused, so nothing can be sent from it right now. Please contact support.')
@@ -1099,8 +1103,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           ...(bvn ? { bvn } : {}),
           ...(nin ? { nin } : {}),
           address: { line1: str(a.line1, 120), city: str(a.city, 60), state: str(a.state, 60), ...(str(a.postalCode, 20) ? { postalCode: str(a.postalCode, 20) } : {}) },
-          idDocument: { type: docType, number: str(d.number, 40) },
+          // The ID's expiry date is always sent: some currencies (AED, for one) are refused without it.
+          idDocument: { type: docType, number: str(d.number, 40), expiryDate: ymd(d.expiryDate) },
         }
+        if (!body.idDocument.expiryDate) return fail(res, 400, 'bad_expiry', 'Enter your ID expiry date (YYYY-MM-DD).')
         if (!/^[A-Z]{2}$/.test(body.countryCode) || !body.firstName || !body.lastName || !/^\S+@\S+\.\S+$/.test(body.email) || !body.phoneNumber
           || !/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth) || !body.address.line1 || !body.address.city || !body.address.state || !body.idDocument.type || !body.idDocument.number) {
           return fail(res, 400, 'bad_request', 'Please fill in every field.')
@@ -1123,18 +1129,25 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // A company has no BVN, so its NGN account is opened here after its business check. A person's NGN comes from the naira flow.
         if (!(kind === 'business' ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']).includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
         if (!(await allow(`ga:${uid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        // Opening an account can answer 503 (the partner bank is busy). Proxim rolls a failed account back, so each try is a fresh, safe one.
+        const openAccount = async (body: Record<string, unknown>) => {
+          try { return await post('/global/accounts', body) } catch (e) {
+            if (e instanceof ProximError && e.status === 503) throw new ProximError(503, 'partner_busy', 'Partner bank temporarily busy, try again shortly.')
+            throw e
+          }
+        }
         // The business owner's wallet opens accounts on the owner's own approved Proxim account, so no second verification is asked.
         // The same goes for the verified owner's business workspace: its accounts are opened on the owner's own business account.
         const ownerBiz = kind === 'business' ? await ownerLedgerId(address) : null
-        if (ownerBiz !== null && (await ownerCompliance()).business) return res.status(200).json(await post('/global/accounts', { userId: ownerBiz, currency, accountType: 'business' }))
+        if (ownerBiz !== null && (await ownerCompliance()).business) return res.status(200).json(await openAccount({ userId: ownerBiz, currency, accountType: 'business' }))
         const linked = await loadLinkedFor(address, kind)
         if (linked?.ownerUserId) {
           // The owner's account holds personal and company accounts. Say which one this is, or Proxim opens it as the company's.
-          const out = await post('/global/accounts', { userId: linked.ownerUserId, currency, accountType: kind })
+          const out = await openAccount({ userId: linked.ownerUserId, currency, accountType: kind })
           try { await storeLinkedAccounts(kv, address, (await proximRequest<Record<string, unknown>>('/accounts/me')).data, true) } catch { /* the list refreshes next time */ }
           return res.status(200).json(out)
         }
-        return res.status(200).json(await post('/global/accounts', { userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) }))
+        return res.status(200).json(await openAccount({ userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) }))
       }
       // Already verified on Proxim: prove it with an emailed code, then show the account numbers (read-only, no spending).
       case 'link-start': {
@@ -1306,7 +1319,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (currency === 'NGN' && rawAmt) { const pick = await nairaConvertRail(gid, Number(rawAmt)); if ('error' in pick) return fail(res, 400, 'bad_request', pick.error); rail = pick }
         const converted = await post(`/wallets/${gid}/convert`, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), ...rail, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `conv_nan_${gid}_${attempt}`)
         await gate.done()
-        return res.status(200).json(converted)
+        // A naira account conversion is still settling (about 30 to 60 seconds): say so, never present it as done.
+        const info = readConvertReply(converted)
+        return res.status(200).json(info.converting ? { ...(converted as Record<string, unknown>), converting: true, retryAfterSeconds: CONVERT_SETTLE_SECONDS } : converted)
       }
 
       // Turn money held in the person's fiat accounts into USDC in their OWN wallet on Arc. One transfer with autoConvert: if the on-chain balance is short,
@@ -1336,6 +1351,13 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (cur === 'NGN') { const pick = await nairaConvertRail(gid, major); if ('error' in pick) return fail(res, 400, 'bad_request', pick.error); rail = pick }
           const conv = await post<Record<string, unknown>>(`/wallets/${gid}/convert`, { currency: cur, amountMajor: major, ...rail, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `f2wc_nan_${gid}_${attempt}`)
           converted = true
+          // From the naira account the conversion settles in about 30 to 60 seconds: the USDC is not there yet, so nothing is sent on now.
+          // It is moved to the person's wallet by itself (settle) once it lands. Say that, and show what was taken and the fee.
+          const progress = readConvertReply(conv)
+          if (progress.converting) {
+            await gate.done()
+            return res.status(200).json({ success: true, converting: true, fundingRail: progress.fundingRail ?? 'naira_va', convertedNgn: progress.convertedNgn ?? null, feeNgn: progress.feeNgn ?? null, expectedUsdc: progress.totalUsd ?? null, retryAfterSeconds: CONVERT_SETTLE_SECONDS })
+          }
           // What the conversion really produced (after the rate and the fee) caps what is sent on, so the send never asks for more than exists.
           const got = Number(conv?.totalUsd)
           if (Number.isFinite(got) && got > 0) sendUsdc = Math.min(sendUsdc, Math.floor(got * 100) / 100)
@@ -1394,7 +1416,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             const major = Math.floor(held * 100) / 100
             if (!FIAT_CODES.has(code) || !(major >= (MIN[code] ?? 1))) continue
             try {
-              await post(`/wallets/${uid}/convert`, { currency: code, amountMajor: major, accountType: kind }, `settle_cv_${uid}_${code}_${Math.round(major * 100)}_${bucket}`)
+              // Naira in the dedicated naira account is converted with its own rail; naira in a global pocket without one.
+              let rail: { accountRail?: 'naira_va' } = {}
+              if (code === 'NGN') { const pick = await nairaConvertRail(uid, major); if ('error' in pick) { left.push(code); continue }; rail = pick }
+              await post(`/wallets/${uid}/convert`, { currency: code, amountMajor: major, ...rail, accountType: kind }, `settle_cv_${uid}_${code}_${Math.round(major * 100)}_${bucket}`)
               converted.push(code)
             } catch (e) {
               if (e instanceof ProximError && e.status === 202) return res.status(202).json({ success: true, settled: 0, pending: true, retryAfterSeconds: e.retryAfterSeconds ?? 20 })

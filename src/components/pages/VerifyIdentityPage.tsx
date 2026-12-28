@@ -67,7 +67,7 @@ export function VerifyIdentityPage() {
   const [error, setError] = useState('')
   /** Proxim says this identity already exists: it can be linked with an email code instead of being submitted again. */
   const [canLink, setCanLink] = useState(false)
-  const [f, setF] = useState({ firstName: '', lastName: '', email: useAppStore.getState().auth?.email ?? '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', bvn: '', nin: '', gender: '' })
+  const [f, setF] = useState({ firstName: '', lastName: '', email: useAppStore.getState().auth?.email ?? '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', idExpiry: '', bvn: '', nin: '', gender: '' })
   const [idFile, setIdFile] = useState<File | null>(null)
   const [idBack, setIdBack] = useState<File | null>(null)
   const [proofFile, setProofFile] = useState<File | null>(null)
@@ -125,7 +125,8 @@ export function VerifyIdentityPage() {
   const valid = [
     !!f.firstName.trim() && !!f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email) && fullPhone(f.countryCode, f.phoneNumber).replace(/\D/g, '').length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(f.dateOfBirth) && !!f.gender,
     f.countryCode.length === 2 && !!f.line1.trim() && !!f.city.trim() && !!f.state.trim() && (!isNg || (f.bvn.length === 11 && f.nin.length === 11)),
-    !!f.idNumber.trim() && !!idFile && !!proofFile,
+    // The ID's expiry date is always asked for (some currencies, AED for one, are refused without it) and must not be in the past.
+    !!f.idNumber.trim() && /^\d{4}-\d{2}-\d{2}$/.test(f.idExpiry) && f.idExpiry >= new Date().toISOString().slice(0, 10) && !!idFile && !!proofFile,
   ][step]
 
   const submit = async () => {
@@ -143,7 +144,7 @@ export function VerifyIdentityPage() {
         try {
           await callCustomer(address, 'global-kyc-submit', {
             countryCode: f.countryCode, firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), phoneNumber: fullPhone(f.countryCode, f.phoneNumber), dateOfBirth: f.dateOfBirth,
-            address2: { line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim(), postalCode: f.postalCode.trim() }, idDocument: { type: f.idType, number: f.idNumber.trim() },
+            address2: { line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim(), postalCode: f.postalCode.trim() }, idDocument: { type: f.idType, number: f.idNumber.trim(), expiryDate: f.idExpiry },
             gender: f.gender, ...(isNg ? { bvn: f.bvn, nin: f.nin } : {}),
           })
         } catch (e) {
@@ -260,7 +261,8 @@ export function VerifyIdentityPage() {
         <Banner>Add a photo of your <Hi>ID</Hi> and a photo of a <Hi>BILL OR STATEMENT</Hi> with your home address.</Banner>
         <Block title="Your ID" required>
           <div style={{ marginBottom: 8 }}><PickerField title="Document type" placeholder="Document type" value={f.idType} onChange={v => setF(p => ({ ...p, idType: v }))} options={ID_TYPES.map(([v, n]) => ({ value: v, label: n }))} /></div>
-          <input className="nan-fld" value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 12 }} />
+          <input className="nan-fld" value={f.idNumber} onChange={set('idNumber')} placeholder="ID number" aria-label="ID number" autoComplete="off" style={{ ...fcStyle, marginBottom: 8 }} />
+          <Block title="ID expiry date" required><input className="nan-fld" type="date" value={f.idExpiry} min={new Date().toISOString().slice(0, 10)} onChange={set('idExpiry')} aria-label="ID expiry date" style={{ ...fcStyle, marginBottom: 12 }} /></Block>
           <Upload file={idFile} onFile={pickId} cta={f.idType === 'passport' ? 'Add photo of ID' : 'Add front of ID'} />
           {f.idType !== 'passport' && (
             <div style={{ marginTop: 10 }}><Upload file={idBack} onFile={pickBack} cta="Add back of ID (optional)" /></div>

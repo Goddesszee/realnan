@@ -1,6 +1,6 @@
 /** USD, GBP, EUR, CAD and AED receiving accounts. Needs a one-time identity check with a photo of an ID document. */
 import { useCallback, useEffect, useState } from 'react'
-import { callCustomer, type GlobalAccount } from '../../lib/proxim-customer'
+import { CustomerError, callCustomer, type GlobalAccount } from '../../lib/proxim-customer'
 import { useAppStore } from '../../store/appStore'
 import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
 import { notifyAccountReady } from '../../lib/notify'
@@ -9,6 +9,14 @@ import { BusinessKyb } from './BusinessKyb'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
 
 const MAX_BYTES = 3 * 1024 * 1024
+
+/** Details Proxim can ask for when opening an account (a 422 names them). Each is sent with PATCH /global/kyc, never by registering the person again. */
+const FIX_FIELDS: Array<{ test: RegExp; key: 'expiry' | 'phoneNumber' | 'bvn' | 'nin'; label: string; type: 'date' | 'text'; hint?: string }> = [
+  { test: /expiry/i, key: 'expiry', label: 'ID expiry date', type: 'date' },
+  { test: /phone/i, key: 'phoneNumber', label: 'Phone number', type: 'text', hint: 'With country code, for example +2348012345678' },
+  { test: /bvn/i, key: 'bvn', label: 'BVN (11 digits)', type: 'text' },
+  { test: /(^|[._])nin($|[._])/i, key: 'nin', label: 'NIN (11 digits)', type: 'text' },
+]
 
 interface GlobalStatus { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: GlobalAccount[] }
 
@@ -26,6 +34,10 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   /** The partner refused to open a foreign-currency account: the full identity check (a photo ID) is still needed, whatever the naira (BVN) check says. */
   const [needsGlobal, setNeedsGlobal] = useState(false)
   const [extra, setExtra] = useState<Record<string, File | undefined>>({})
+  /** The partner bank was busy opening this currency: shown as a calm message with a Retry button (a failed account is rolled back by the partner, so trying again is safe). */
+  const [busyCur, setBusyCur] = useState<string | null>(null)
+  /** A missing detail Proxim asked for while opening this currency: the person adds it, it is patched onto their check, and the account is opened again. */
+  const [fix, setFix] = useState<{ cur: string; fields: typeof FIX_FIELDS; values: Record<string, string> } | null>(null)
   // A business is checked as a company (documents and a director), so its screens differ from a person's.
   const [kind] = useAccountKind(address)
   const business = kind === 'business'
@@ -62,7 +74,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   }
 
   const openAccount = async (cur: string) => {
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setBusyCur(null)
     try {
       await callCustomer(address, 'global-account-open', { currency: cur })
       // Tell the person, with the bank details, once the account is there.
@@ -70,14 +82,43 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       const made = (fresh?.accounts ?? []).find(a => String(a.currency).toUpperCase() === cur)
       if (made) notifyAccountReady(made)
       await load(); onChanged?.()
+      setFix(null)
     } catch (e) {
       const text = errText(e)
-      if (/identity verification is needed/i.test(text)) {
+      if (e instanceof CustomerError && e.code === 'partner_busy') {
+        setBusyCur(cur)
+      } else if (e instanceof CustomerError && e.patchWith === 'kyc' && (e.validations ?? []).some(v => FIX_FIELDS.some(f => f.test.test(v)))) {
+        // Proxim named what is missing: ask for just that.
+        const fields = FIX_FIELDS.filter(f => (e.validations ?? []).some(v => f.test.test(v)))
+        setFix({ cur, fields, values: {} })
+      } else if (/identity verification is needed/i.test(text)) {
         // The BVN check opens the naira account only. Other currencies need the full identity check, so say so and offer it.
         setNeedsGlobal(true)
         setError(`A ${cur} account needs the full identity check with a photo ID. Your BVN check covers the naira account only.`)
       } else setError(text)
     }
+    setBusy(false)
+  }
+  // Adds the missing details to the existing identity check (PATCH, never a second registration), then opens the account again.
+  const saveFix = async () => {
+    if (!fix) return
+    const v = fix.values
+    const body: Record<string, unknown> = {}
+    for (const f of fix.fields) {
+      const val = (v[f.key] ?? '').trim()
+      if (!val) { setError(`Enter your ${f.label.toLowerCase()}.`); return }
+      if (f.key === 'expiry') { if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) { setError('Enter the expiry date as a date.'); return } body.idDocument = { expiryDate: val } }
+      else if (f.key === 'bvn' || f.key === 'nin') { if (!/^\d{11}$/.test(val)) { setError(`${f.key.toUpperCase()} must be 11 digits.`); return } body[f.key] = val }
+      else body[f.key] = val
+    }
+    setBusy(true); setError('')
+    try {
+      await callCustomer(address, 'global-kyc-patch', body)
+      const cur = fix.cur
+      setFix(null); setBusy(false)
+      await openAccount(cur)
+      return
+    } catch (e) { setError(errText(e)) }
     setBusy(false)
   }
   const wantCur = (currency ?? '').toUpperCase()
@@ -89,6 +130,25 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
     <Card>
       <div style={label}>{business ? 'Business accounts' : 'Global accounts'}</div>
       {error && <Err text={error} />}
+      {busyCur && (
+        <div role="status" style={{ background: 'var(--nan-surface2)', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }}>
+          <div style={{ fontSize: 14, color: TEXT, fontFamily: F, marginBottom: 8 }}>Partner bank temporarily busy, try again shortly.</div>
+          <Btn onClick={() => void openAccount(busyCur)} disabled={busy}>{busy ? 'Trying again…' : 'Retry'}</Btn>
+        </div>
+      )}
+      {fix && (
+        <div style={{ background: 'var(--nan-surface2)', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }}>
+          <div style={{ fontSize: 14, color: TEXT, fontFamily: F, marginBottom: 8 }}>To open your {fix.cur} account we need one more detail.</div>
+          {fix.fields.map(f => (
+            <label key={f.key} style={{ display: 'block', marginBottom: 8 }}>
+              <span style={{ display: 'block', fontSize: 12.5, color: T2, marginBottom: 4 }}>{f.label}</span>
+              <input type={f.type} value={fix.values[f.key] ?? ''} placeholder={f.hint ?? ''} onChange={e => setFix(p => (p ? { ...p, values: { ...p.values, [f.key]: e.target.value } } : p))}
+                {...(f.type === 'date' ? { min: new Date().toISOString().slice(0, 10) } : {})} aria-label={f.label} style={{ ...field, width: '100%' }} />
+            </label>
+          ))}
+          <Btn onClick={() => void saveFix()} disabled={busy}>{busy ? 'Saving…' : 'Save and continue'}</Btn>
+        </div>
+      )}
       {st === null && <div style={{ fontSize: 13, color: T3 }}>Loading…</div>}
 
       {approved && wantCur && !hasCur && (

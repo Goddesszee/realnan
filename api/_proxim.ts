@@ -103,6 +103,8 @@ function toError(status: number, body: unknown, retryAfter: number | undefined):
   }
   // A 422 lists what is missing in `validations[]` (strings, or objects naming the field): keep the field names so the screen can show them.
   const fields = fieldNames(extra.validations)
+  // Some 422s only name the field inside the message (for example "person.id_expiry_date is required"): read it from there too.
+  if (!fields.length && status === 422) for (const m of `${baseMsg}`.matchAll(/\b(?:person|business|company|entity|idDocument)\.[A-Za-z_]+/g)) if (!fields.includes(m[0])) fields.push(m[0])
   if (fields.length && !hint) hint = fields.join(', ')
   const upstreamMsg = baseMsg && hint ? `${baseMsg} (${hint})` : baseMsg
   const withExtras = (err: ProximError) => { if (fields.length) err.fields = fields; if (extra.canLinkWithOtp === true) err.canLinkWithOtp = true; return err }
@@ -249,4 +251,27 @@ export function verifyProximWebhook(rawBody: Buffer | string, signatureHeader: s
     const expected = crypto.createHmac('sha256', signingSecretOf(k)).update(rawBody).digest('hex')
     return actual.length === expected.length && crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(actual, 'hex'))
   })
+}
+
+/** What a Dedicated Naira account conversion answers while it settles: money leaves the naira account at once, the USDC lands in about a minute. */
+export interface ConvertReply {
+  /** True while the conversion is still settling (about 30 to 60 seconds). The USDC is NOT available yet, so nothing may be sent on from it. */
+  converting: boolean
+  fundingRail?: string
+  convertedNgn?: number
+  feeNgn?: number
+  totalUsd?: number
+  orderId?: string
+  withdrawalId?: string
+}
+/** How long a naira account conversion usually takes to settle, in seconds (Proxim: 30 to 60). */
+export const CONVERT_SETTLE_SECONDS = 45
+
+export function readConvertReply(data: unknown): ConvertReply {
+  const d = data && typeof data === 'object' ? data as Record<string, unknown> : {}
+  const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : undefined }
+  const t = (v: unknown) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() ? String(v).slice(0, 80) : undefined
+  const fundingRail = typeof d.fundingRail === 'string' ? d.fundingRail : undefined
+  const converting = /^converting$/i.test(String(d.status ?? '')) || (fundingRail === 'naira_va' && !/^(completed|settled|done)$/i.test(String(d.status ?? '')))
+  return { converting, fundingRail, convertedNgn: n(d.convertedNgn), feeNgn: n(d.feeNgn), totalUsd: n(d.totalUsd), orderId: t(d.orderId), withdrawalId: t(d.withdrawalId) }
 }

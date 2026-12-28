@@ -13,7 +13,6 @@ import {
   cachedRampOrders, createRampOrder, fetchBanks, fetchQuote, fetchRampOrder, fetchRampOrders, fetchRampStatus, isFinalPhase,
   detectAccount, fetchSuccessRate, verifyAccount, type BankTally, type Bank, type RampOrder, type RampQuote, type RampStatus,
 } from '../../lib/naira-ramp'
-import { banksByPopularity } from '../../lib/bank-detect'
 import { loadRecents, saveRecent, spaced, type BankRecent } from '../../lib/bank-recents'
 import { useGoBack } from '../../hooks/useGoBack'
 import { nairaFeeNgn } from '../../lib/nan-fees'
@@ -134,7 +133,7 @@ function SendFlow({ address }: { address: string }) {
   const [holderState, setHolderState] = useState<'idle' | 'checking' | 'ok' | 'manual' | 'bad'>('idle')
   const [holderError, setHolderError] = useState('')
   // The bank found for the number typed or pasted: one match is chosen for the person, several are offered to pick from.
-  const [matches, setMatches] = useState<Array<{ bank: Bank; name: string }>>([])
+  const [matches, setMatches] = useState<Array<{ bank: Bank; name: string; risk?: 'caution' | 'high_risk' | 'blocked' }>>([])
   const [detectState, setDetectState] = useState<'idle' | 'busy' | 'none' | 'many'>('idle')
   /** True while the chosen bank was found by the app (not picked by the person), so a different number starts the search again. */
   const autoBank = useRef(false)
@@ -225,7 +224,8 @@ function SendFlow({ address }: { address: string }) {
     return () => clearTimeout(t)
   }, [n, mode, tick])
 
-  // Find the bank from the account number alone: the most used banks are asked first, a few at a time, and every bank that knows the number answers with the holder's name.
+  // Find the bank from the account number alone, in ONE call: Proxim probes the likeliest banks itself and answers with the verified matches
+  // (holder name and risk level). When it cannot be sure it names a few banks to choose from; otherwise the person picks the bank above.
   useEffect(() => {
     let live = true
     const t = setTimeout(() => {
@@ -234,28 +234,16 @@ function SendFlow({ address }: { address: string }) {
       const known = isPhone ? undefined : recents.find(r => r.account === acct)
       if (known) { autoBank.current = true; setBankCode(known.bankCode); setDetectState('idle'); return }
       setDetectState('busy')
-      // Every batch of banks is asked at the same time, so the answer takes as long as the slowest one, not all of them added up.
-      const ordered = banksByPopularity(banks)
-      const batches: Bank[][] = []
-      for (let i = 0; i < ordered.length && i < 48; i += 12) batches.push(ordered.slice(i, i + 12))
-      const all: Array<{ bank: Bank; name: string }> = []
-      let waiting = batches.length, done = false
-      const finish = () => {
-        done = true
-        if (all.length) {
-          setMatches([...all])
-          if (all.length === 1) { autoBank.current = true; setBankCode(all[0].bank.code); setDetectState('idle') } else setDetectState('many')
-        } else { setMatches([]); setDetectState('none') }
-      }
-      for (const batch of batches) {
-        void detectAccount(acct, batch.map(b => b.code)).catch(() => []).then(found => {
-          if (!live || done) return
-          all.push(...found.map(f => ({ bank: batch.find(b => b.code === f.institution), name: f.accountName })).filter((h): h is { bank: Bank; name: string } => !!h.bank))
-          waiting--
-          // A bank account number belongs to one bank, so the first answer is enough. A phone number can have accounts at several wallet apps: wait for all of them.
-          if (waiting === 0 || (all.length > 0 && !isPhone)) finish()
-        })
-      }
+      void detectAccount(acct).catch(() => ({ matches: [], candidates: [] })).then(found => {
+        if (!live) return
+        const verified = found.matches.map(f => ({ bank: banks.find(b => b.code === f.institution), name: f.accountName, risk: f.fraudLevel })).filter((h): h is { bank: Bank; name: string; risk: typeof h.risk } => !!h.bank)
+        // Nothing verified: the banks Proxim suggests, to choose from (no holder name until the person picks one and the name is checked).
+        const suggested = verified.length ? [] : found.candidates.map(c => ({ bank: banks.find(b => b.code === c.institution), name: '', risk: undefined })).filter((h): h is { bank: Bank; name: string; risk: undefined } => !!h.bank)
+        const all = verified.length ? verified : suggested
+        if (!all.length) { setMatches([]); setDetectState('none'); return }
+        setMatches(all)
+        if (verified.length === 1 && !verified[0].risk) { autoBank.current = true; setBankCode(verified[0].bank.code); setDetectState('idle') } else setDetectState('many')
+      })
     }, 300)
     return () => { live = false; clearTimeout(t) }
   }, [acct, bankCode, banks, limits.configured, isPhone, recents])

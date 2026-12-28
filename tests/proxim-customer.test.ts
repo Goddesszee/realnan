@@ -339,8 +339,12 @@ test('a wallet with a text id is resolved to its numeric id by asking Proxim for
 
 test('Global KYC sends the BVN, NIN and gender, calls a Nigerian passport international_passport, and needs a BVN for Nigeria', async () => {
   const token = await activate()
-  const base = { action: 'global-kyc-submit', address: ME, token, countryCode: 'NG', firstName: 'Ada', lastName: 'Okafor', email: 'ada@example.com', phoneNumber: '+2348012345678', dateOfBirth: '1992-04-12', gender: 'f', address2: { line1: '12 Marina Rd', city: 'Lagos', state: 'Lagos' }, idDocument: { type: 'passport', number: 'A12345678' } }
+  const base = { action: 'global-kyc-submit', address: ME, token, countryCode: 'NG', firstName: 'Ada', lastName: 'Okafor', email: 'ada@example.com', phoneNumber: '+2348012345678', dateOfBirth: '1992-04-12', gender: 'f', address2: { line1: '12 Marina Rd', city: 'Lagos', state: 'Lagos' }, idDocument: { type: 'passport', expiryDate: '2032-01-10', number: 'A12345678' } }
   expect((await call({ ...base })).code).toBe(400)
+  // The ID's expiry date is always required.
+  const noExpiry = { ...base, idDocument: { type: 'passport', number: 'A12345678' }, bvn: '22212345678', nin: '12345678901' }
+  const gone = await call(noExpiry)
+  expect(gone.code).toBe(400); expect(gone.body?.code).toBe('bad_expiry')
   expect((await call({ ...base, bvn: '123' })).code).toBe(400)
   expect((await call({ ...base, bvn: '22212345678' })).code).toBe(400)
   expect((await call({ ...base, bvn: '22212345678', nin: '12' })).code).toBe(400)
@@ -763,4 +767,58 @@ test('a device token without the signed-in session opens nothing, and a session 
   expect(noSession.code).toBe(401); expect(noSession.body?.code).toBe('not_signed_in')
   const stranger = await bare({ action: 'net-withdraw', address: ME, token, chain: 'Arc', destinationAddress: OTHER, amountUsdc: 5, pin: '4829', attemptId: 'z'.repeat(20) }, signedInCookie(store, [OTHER], 'someone-else'))
   expect(stranger.code).toBe(401)
+})
+
+test('a naira account conversion is in progress, not final: nothing is sent on, and the rail, fee and amounts are reported', async () => {
+  const token = await activate()
+  const sent: Array<{ url: string; body?: Record<string, unknown> }> = []
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url), body = init?.body ? JSON.parse(String(init.body)) : undefined
+    sent.push({ url: u, body })
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (u.endsWith('/wallets/-777/balance')) return json({ success: true, nairaVaBalanceNgn: 5000, fiatBalances: [] })
+    if (u.endsWith('/wallets/-777/convert')) return json({ success: true, fundingRail: 'naira_va', status: 'converting', convertedNgn: 1500, feeNgn: 15, totalUsd: 0.98, orderId: 'ord_12345678', withdrawalId: 'wd_12345678' })
+    return json({ success: true })
+  }) as unknown as typeof fetch
+  const r = await call({ action: 'fiat-to-wallet', address: ME, token, pin: '4829', attemptId: 'a'.repeat(20), amountUsdc: 1, currency: 'NGN', amountMajor: 1500 })
+  expect(r.code).toBe(200)
+  expect(r.body).toMatchObject({ converting: true, fundingRail: 'naira_va', convertedNgn: 1500, feeNgn: 15, expectedUsdc: 0.98, retryAfterSeconds: 45 })
+  const convert = sent.find(c => c.url.endsWith('/convert'))
+  expect(convert?.body).toMatchObject({ currency: 'NGN', accountRail: 'naira_va', amountMajor: 1500 })
+  // The USDC is not there yet: no transfer is attempted.
+  expect(sent.some(c => c.url.endsWith('/transfers'))).toBe(false)
+
+  const held = await call({ action: 'convert-held', address: ME, token, pin: '4829', attemptId: 'c'.repeat(20), currency: 'NGN', amountMajor: 1500 })
+  expect(held.body).toMatchObject({ converting: true, status: 'converting', retryAfterSeconds: 45 })
+})
+
+test('opening an account: a busy partner (503) is a calm retry message, a missing KYC field names the PATCH, and each try is a fresh one', async () => {
+  const token = await activate()
+  let mode: 'busy' | 'missing' = 'busy'
+  const keys: string[] = []
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (String(url).endsWith('/global/accounts')) {
+      keys.push(String((init?.headers as Record<string, string>)?.['Idempotency-Key']))
+      return mode === 'busy' ? json({ success: false, error: 'bank unavailable' }, 503) : json({ success: false, error: 'person.id_expiry_date is required for AED' }, 422)
+    }
+    return json({ success: true })
+  }) as unknown as typeof fetch
+  const busy = await call({ action: 'global-account-open', address: ME, token, currency: 'USD' })
+  expect(busy.code).toBe(503)
+  expect(busy.body).toMatchObject({ code: 'partner_busy', error: 'Partner bank temporarily busy, try again shortly.', retryable: true })
+  mode = 'missing'
+  const miss = await call({ action: 'global-account-open', address: ME, token, currency: 'AED' })
+  expect(miss.code).toBe(422)
+  expect(miss.body).toMatchObject({ patchWith: 'kyc', retry: false })
+  expect(miss.body?.validations).toContain('person.id_expiry_date')
+  expect(new Set(keys).size).toBe(keys.length)
+  // The fix is a PATCH of just that field.
+  const patched: Array<{ method: string; body?: Record<string, unknown> }> = []
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (String(url).endsWith('/global/kyc')) patched.push({ method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : undefined })
+    return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }) as unknown as typeof fetch
+  expect((await call({ action: 'global-kyc-patch', address: ME, token, idDocument: { expiryDate: '2032-01-10' } })).code).toBe(200)
+  expect(patched).toEqual([{ method: 'PATCH', body: { userId: -777, idDocument: { expiryDate: '2032-01-10' } } }])
 })

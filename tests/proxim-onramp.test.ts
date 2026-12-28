@@ -19,15 +19,16 @@ const realFetch = globalThis.fetch
 const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
 let upstream: string[] = []
 let statusWord = 'pending'
+let expiredFlag = false
 
 beforeEach(() => {
-  store.clear(); upstream = []; statusWord = 'pending'
+  store.clear(); upstream = []; statusWord = 'pending'; expiredFlag = false
   process.env.PROXIM_API_KEY = 'prx_live_abc123'
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     upstream.push(`${init?.method ?? 'GET'} ${url}`)
     const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } })
     if (url.endsWith('/onramp/bank-transfer')) return json({ success: true, orderId: 'onramp_test_1', status: 'pending', estimatedUsdc: 3.29, rate: 1520, virtualAccount: { bankName: 'B', accountNumber: '9009876543', accountName: 'N', amountNgn: 5000, expiresAt: new Date(Date.now() + 3600_000).toISOString() } })
-    if (url.includes('/onramp/status/')) return json({ success: true, order: { id: 'onramp_test_1', status: statusWord, amountUsdc: 3.29 } })
+    if (url.includes('/onramp/status/')) return json({ success: true, ...(expiredFlag ? { expired: true } : {}), order: { id: 'onramp_test_1', status: statusWord, amountUsdc: 3.29 } })
     return json({ success: true, onRampRate: 1525 })
   }) as unknown as typeof fetch
 })
@@ -73,4 +74,25 @@ test('rate limit: the 11th order for one account in an hour is refused', async (
   for (let i = 0; i < 10; i++) expect((await createAccountOnramp({ address: ME, userId: -104281, amountNgn: 5000 })).ok).toBe(true)
   const last = await createAccountOnramp({ address: ME, userId: -104281, amountNgn: 5000 })
   expect(last.ok === false && last.status).toBe(429)
+})
+
+test('every terminal status word, and expired:true, stops the order for good: it is never asked about again', async () => {
+  for (const [word, phase] of [['completed', 'paid'], ['failed', 'failed'], ['error', 'failed'], ['expired', 'expired'], ['cancelled', 'expired']] as const) {
+    store.clear(); upstream = []; statusWord = 'pending'
+    await createAccountOnramp({ address: ME, userId: -104281, amountNgn: 5000 })
+    statusWord = word
+    expect((await readAccountOnramp('onramp_test_1', ME))?.phase).toBe(phase)
+    const asked = upstream.filter(u => u.includes('/onramp/status/')).length
+    // Done: reading it again does not call Proxim.
+    expect((await readAccountOnramp('onramp_test_1', ME))?.phase).toBe(phase)
+    expect(upstream.filter(u => u.includes('/onramp/status/')).length).toBe(asked)
+  }
+  // `expired: true` ends an order that is still waiting for the naira, even when the status word has not changed.
+  store.clear(); upstream = []; statusWord = 'pending'
+  await createAccountOnramp({ address: ME, userId: -104281, amountNgn: 5000 })
+  expiredFlag = true
+  expect((await readAccountOnramp('onramp_test_1', ME))?.phase).toBe('expired')
+  const asked = upstream.filter(u => u.includes('/onramp/status/')).length
+  await readAccountOnramp('onramp_test_1', ME)
+  expect(upstream.filter(u => u.includes('/onramp/status/')).length).toBe(asked)
 })

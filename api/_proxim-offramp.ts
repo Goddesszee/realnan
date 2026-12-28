@@ -45,6 +45,41 @@ function refused(e: ProximError, what: string): { ok: false; status: number; err
 /** Proxim's own minimum for a bank payout. */
 const PROXIM_MIN_USDC = 0.5
 
+/** How many likely banks Proxim may probe for one account number. */
+export const SMART_RESOLVE_PROBE = 4
+
+export type FraudLevel = 'clear' | 'caution' | 'high_risk' | 'blocked'
+export interface SmartMatch { institution: string; accountName: string; bankName?: string; fraudLevel?: FraudLevel; fraudReasons?: string[] }
+export interface SmartCandidate { institution: string; bankName?: string }
+
+const first = (o: Record<string, unknown>, ...keys: string[]): string => { for (const k of keys) { const v = o[k]; if (typeof v === 'string' && v.trim()) return v.trim() } return '' }
+const objs = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)) : [])
+const LEVELS: FraudLevel[] = ['clear', 'caution', 'high_risk', 'blocked']
+
+/**
+ * What POST /naira/banks/smart-resolve answers: `matches[]` (verified bank, holder name and `fraudCheck`) and `candidates[]` (banks to choose from when
+ * nothing was verified). Field names are read in their usual spellings; a row without a valid bank code is dropped, never guessed.
+ */
+export function readSmartResolve(data: unknown): { matches: SmartMatch[]; candidates: SmartCandidate[] } {
+  const d = data && typeof data === 'object' ? data as Record<string, unknown> : {}
+  const matches: SmartMatch[] = []
+  for (const m of objs(d.matches)) {
+    const institution = first(m, 'bankCode', 'code', 'institution'), accountName = first(m, 'accountName', 'account_name', 'name')
+    if (!BANK_CODE.test(institution) || !accountName || matches.some(x => x.institution === institution)) continue
+    const fc = (m.fraudCheck && typeof m.fraudCheck === 'object' ? m.fraudCheck : d.fraudCheck && typeof d.fraudCheck === 'object' ? d.fraudCheck : {}) as Record<string, unknown>
+    const level = LEVELS.find(l => l === fc.riskLevel)
+    const reasons = Array.isArray(fc.reasons) ? fc.reasons.filter((x): x is string => typeof x === 'string').slice(0, 3) : []
+    matches.push({ institution, accountName: accountName.slice(0, 120), ...(first(m, 'bankName', 'bank', 'bank_name') ? { bankName: first(m, 'bankName', 'bank', 'bank_name').slice(0, 80) } : {}), ...(level && level !== 'clear' ? { fraudLevel: level, ...(reasons.length ? { fraudReasons: reasons } : {}) } : {}) })
+  }
+  const candidates: SmartCandidate[] = []
+  for (const c of objs(d.candidates)) {
+    const institution = first(c, 'bankCode', 'code', 'institution')
+    if (!BANK_CODE.test(institution) || matches.some(x => x.institution === institution) || candidates.some(x => x.institution === institution)) continue
+    candidates.push({ institution, ...(first(c, 'bankName', 'name', 'bank', 'bank_name') ? { bankName: first(c, 'bankName', 'name', 'bank', 'bank_name').slice(0, 80) } : {}) })
+  }
+  return { matches, candidates: candidates.slice(0, 8) }
+}
+
 export type RampPhase = 'awaiting_deposit' | 'processing' | 'paid' | 'refunding' | 'refunded' | 'expired' | 'failed'
 
 export interface RampOrder {
@@ -202,13 +237,15 @@ async function refresh(o: RampOrder): Promise<RampOrder> {
   // Payouts from the naira account have no /offramp/status record: asking for one would only fail, so they keep the state they were made with.
   if (!OPEN.includes(o.phase) || o.id.startsWith(ACCOUNT_ORDER_PREFIX)) return o
   try {
-    const r = await proximRequest<{ order?: { status?: string; reference?: string; bankReference?: string } }>(`/offramp/status/${encodeURIComponent(o.id)}`)
+    const r = await proximRequest<{ expired?: boolean; order?: { status?: string; reference?: string; bankReference?: string } }>(`/offramp/status/${encodeURIComponent(o.id)}`)
     const p = r.data.order
     if (!p?.status) return o
-    const seen = phaseOf(p.status)
+    // Terminal for good: completed, failed, error, cancelled or expired (by status word), or `expired: true` on an order still waiting to be funded.
+    const word = phaseOf(p.status)
+    const seen: RampPhase = r.data.expired === true && word === 'awaiting_deposit' ? 'expired' : word
     // An order paid from the NAN balance has no funding address and nothing to wait for.
     const next: RampOrder = { ...o, status: p.status, phase: !o.receiveAddress && seen === 'awaiting_deposit' ? 'processing' : seen, paymentReference: p.bankReference ?? p.reference ?? o.paymentReference, updatedAt: Date.now() }
-    if (next.status !== o.status || next.paymentReference !== o.paymentReference) await saveOrder(next)
+    if (next.status !== o.status || next.phase !== o.phase || next.paymentReference !== o.paymentReference) await saveOrder(next)
     // A self-funded order that was never funded and has now died did not use any of the person's daily allowance.
     if (o.phase === 'awaiting_deposit' && o.receiveAddress && (next.phase === 'expired' || next.phase === 'failed')) {
       const kv = getRedis()
@@ -381,23 +418,23 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
     return res.status(200).json({ success: true, ...(await readRate(bank)) })
   }
 
-  // Which bank an account number belongs to: the number is checked against the banks the app names (a short batch at a time) and every bank that
-  // knows it answers with the holder's name. The person picks (or the app picks when only one answers). Nothing is sent or saved here.
+  // Which bank an account number belongs to: ONE smart-resolve call. Proxim probes the likeliest banks itself (up to `maxProbe`), and answers with the
+  // verified matches (holder name and a fraud check) and, when it cannot be sure, a short list of candidate banks to choose from. Nothing is sent or saved here.
   if (action === 'detect') {
     if (req.method !== 'POST') return fail(res, 405, 'POST only')
     const account = String(body.accountIdentifier ?? '')
-    const list = Array.isArray(body.institutions) ? [...new Set(body.institutions.map(x => String(x)))].filter(x => BANK_CODE.test(x)).slice(0, 12) : []
-    if (!/^\d{10}$/.test(account) || list.length === 0) return fail(res, 400, 'Enter a 10-digit account number.')
-    if (!(await allow(`detect:${clientIp(req)}`, 150, 3600))) return fail(res, 429, 'Too many checks. Please choose the bank yourself, or wait a bit and try again.')
-    const found = await Promise.all(list.map(async institution => {
-      try {
-        const r = await proximRequest<{ accountName?: string }>('/naira/banks/resolve', { method: 'POST', body: { accountNumber: account, bankCode: institution } })
-        const name = typeof r.data.accountName === 'string' ? r.data.accountName.trim() : ''
-        void countLookup(institution, name ? 'ok' : null)
-        return name ? { institution, accountName: name } : null
-      } catch (e) { void countLookup(institution, lookupFault(e)); return null }
-    }))
-    return res.status(200).json({ success: true, matches: found.filter((m): m is { institution: string; accountName: string } => m !== null) })
+    if (!/^\d{10}$/.test(account)) return fail(res, 400, 'Enter a 10-digit account number.')
+    if (!(await allow(`detect:${clientIp(req)}`, 60, 3600))) return fail(res, 429, 'Too many checks. Please choose the bank yourself, or wait a bit and try again.')
+    try {
+      const r = await proximRequest<Record<string, unknown>>('/naira/banks/smart-resolve', { method: 'POST', body: { accountNumber: account, maxProbe: SMART_RESOLVE_PROBE } })
+      const found = readSmartResolve(r.data)
+      for (const m of found.matches) void countLookup(m.institution, 'ok')
+      return res.status(200).json({ success: true, ...found })
+    } catch (e) {
+      // A failed guess is never an error for the person: they choose the bank themselves (the manual lookup below runs once they do).
+      if (e instanceof ProximError && e.status !== 429) console.warn(`[proxim-offramp] smart-resolve ${e.status} ${e.code}`)
+      return res.status(200).json({ success: true, matches: [], candidates: [] })
+    }
   }
 
   // Bank payouts are funded from the person's own wallet on Arc: this creates the order and returns the Arc address and exact USDC amount the wallet then

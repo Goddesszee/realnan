@@ -105,9 +105,10 @@ export async function backfillDepositFees(): Promise<{ counted: number; seen: nu
 
 async function refreshOnramp(o: StoredOrder): Promise<StoredOrder> {
   const kv = getRedis()
-  const r = await proximRequest<{ order?: { status?: string; amountUsdc?: number } }>(`/onramp/status/${encodeURIComponent(o.id)}`)
+  const r = await proximRequest<{ expired?: boolean; order?: { status?: string; amountUsdc?: number } }>(`/onramp/status/${encodeURIComponent(o.id)}`)
   const phase = phaseOf(r.data.order?.status)
-  const expired = o.expiresAt && Date.parse(o.expiresAt) < Date.now() && phase === 'awaiting_payment'
+  // Done for good when Proxim says `expired: true` (an order still waiting for the naira), or when our own clock says its window has passed. Both stop all polling.
+  const expired = (r.data.expired === true && phase === 'awaiting_payment') || (!!o.expiresAt && Date.parse(o.expiresAt) < Date.now() && phase === 'awaiting_payment')
   const word = typeof r.data.order?.status === 'string' ? r.data.order.status.slice(0, 40) : o.partnerStatus
   const next: StoredOrder = { ...o, phase: expired ? 'expired' : phase, amountUsdc: Number(r.data.order?.amountUsdc) || o.amountUsdc, partnerStatus: word, updatedAt: Date.now() }
   if (kv && (next.phase !== o.phase || next.amountUsdc !== o.amountUsdc || next.partnerStatus !== o.partnerStatus)) await kv.set(`proxim:onramp:${o.id}`, JSON.stringify(next), { ex: ORDER_TTL })

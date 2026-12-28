@@ -29,7 +29,7 @@ interface Props {
   canNext: boolean; onNext: () => void
   recents: BankRecentView[]; onPickRecent: (r: BankRecentView) => void
   /** Banks that know the account number (found from the number alone), and where the search is. */
-  matches: Array<{ bank: Bank; name: string }>; detectState: 'idle' | 'busy' | 'none' | 'many'; isPhone: boolean; rate: BankTally | null; onPickMatch: (m: { bank: Bank; name: string }) => void
+  matches: Array<{ bank: Bank; name: string; risk?: 'caution' | 'high_risk' | 'blocked' }>; detectState: 'idle' | 'busy' | 'none' | 'many'; isPhone: boolean; rate: BankTally | null; onPickMatch: (m: { bank: Bank; name: string; risk?: 'caution' | 'high_risk' | 'blocked' }) => void
 }
 
 function BankPicker({ banks, onPick, onClose, logoOf }: { banks: Bank[]; onPick: (b: Bank) => void; onClose: () => void; logoOf: (b: Bank) => string | undefined }) {
@@ -156,8 +156,9 @@ export function RecipientStep(p: Props) {
               <button key={m.bank.code} onClick={() => p.onPickMatch(m)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '10px 12px', marginBottom: 6, borderRadius: 14, border: `1px solid ${BDR}`, background: SURF2, fontFamily: F, cursor: 'pointer' }}>
                 <BankLogo name={m.bank.name} src={logoOf(m.bank)} size={34} />
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</span>
-                  <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 2 }}>{m.bank.name}</span>
+                  <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: TEXT, textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name || m.bank.name}</span>
+                  {m.name && <span style={{ display: 'block', fontSize: 12.5, color: T2, marginTop: 2 }}>{m.bank.name}</span>}
+                  {m.risk && <span style={{ display: 'block', fontSize: 12, fontWeight: 600, color: m.risk === 'caution' ? '#B7791F' : '#D92D20', marginTop: 2 }}>{m.risk === 'caution' ? 'Check this account carefully' : 'Reported as risky. Do not send unless you know them.'}</span>}
                 </span>
               </button>
             ))}
