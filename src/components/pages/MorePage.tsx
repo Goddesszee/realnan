@@ -32,8 +32,8 @@ export function MorePage() {
   const { business } = useBusinessMode()
   const personalOnly = new Set(['gateway'])
   const tools = business ? TOOLS.filter(t => !personalOnly.has(t.view)) : TOOLS
-  // In business the tools are Manage business, and what is left of the list is the account itself (recurring payments moved into the tools).
-  const list = business ? LIST.filter(t => !personalOnly.has(t.view) && t.view !== 'recurring') : LIST
+  // In business the tools are Manage business, and what is left of the list is the account itself (recurring payments moved into the tools; the Business account row was removed from this page).
+  const list = business ? LIST.filter(t => !personalOnly.has(t.view) && t.view !== 'recurring' && t.view !== 'business-account') : LIST
   const panel = { background: C.surf, border: `1px solid ${C.bdr}`, borderRadius: 22, boxSizing: 'border-box' as const }
   const open = (view: string) => setActiveView(view)
 
@@ -52,9 +52,11 @@ export function MorePage() {
     return (
       <PageShell title="More" onBack={goBack} noBack>
         <BusinessTools C={C} go={open} />
-        <div style={{ ...panel, overflow: 'hidden', margin: '22px 0 12px' }}>
-          {list.map((it, i) => row(it, i === list.length - 1))}
-        </div>
+        {list.length > 0 && (
+          <div style={{ ...panel, overflow: 'hidden', margin: '22px 0 12px' }}>
+            {list.map((it, i) => row(it, i === list.length - 1))}
+          </div>
+        )}
       </PageShell>
     )
   }
