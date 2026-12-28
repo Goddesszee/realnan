@@ -1846,8 +1846,20 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(await bindAttempt(`nw:${uid}:${attempt}`, requestFingerprint('withdraw', kind, chain.toLowerCase(), to.toLowerCase(), rawAmt)))) return fail(res, 409, 'attempt_reused', 'This payment changed. Please start it again.')
         // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never pay twice.
         if (/^arc$/i.test(chain)) {
+          // Money taken off a card goes back to the account the card is charged against: the person's own, or the owner account a card on it sits under.
+          // That is where it is sent from, so it is never left in an account the wallet does not send from.
+          let from: number | string = uid
+          const fromCard = str(b.cardId, 128)
+          if (fromCard && ID.test(fromCard)) {
+            from = gid
+            if (proximEnvironment() === 'live') {
+              const mine = (await findCards()).cards.find(x => x.cardId === fromCard)
+              if (!mine) return fail(res, 404, 'not_found', 'We could not find that card.')
+              if (mine.owner) from = mine.owner
+            }
+          }
           // Held fiat covers what the on-chain balance cannot, so moving the whole bank-side balance to a wallet works.
-          const out = await transferAutoConvert(uid, { fromUserId: uid, toAddress: to, amountUsdc, ...(gate.send ? { pin: gate.send } : {}) }, `xfer_nan_${uid}_${attempt}`, { amountUsdc, kind, pin: gate.send })
+          const out = await transferAutoConvert(from, { fromUserId: from, toAddress: to, amountUsdc, ...(gate.send ? { pin: gate.send } : {}) }, `xfer_nan_${from === uid ? uid : `${from}_${uid}`}_${attempt}`, { amountUsdc, kind, pin: gate.send })
           await gate.done()
           return res.status(200).json(out)
         }
