@@ -965,7 +965,7 @@ test('an account is closed on request only when it holds no money, and a closed 
   const closed = await call({ action: 'acct-close', address: ME, token, currency: 'USD' })
   expect(closed.code).toBe(200)
   expect((JSON.parse(String(store.get('acctsub:personal:-777:USD'))) as { status: string; closedReason: string })).toMatchObject({ status: 'closed', closedReason: 'user' })
-  expect((await call({ action: 'acct-close', address: ME, token, currency: 'NGN' })).code).toBe(400)
+  expect((await call({ action: 'acct-close', address: ME, token, currency: '' })).code).toBe(400)
   const info = await call({ action: 'acct-fee-info', address: ME, token })
   expect(info.body).toMatchObject({ openFeeUsd: 1, monthlyFeeUsd: 2, noticeDays: 2 })
 })

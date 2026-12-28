@@ -11,6 +11,8 @@ import { AcctFeePlan, AcctFeeRow, type AcctFees } from './AcctFeePanel'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
 
 const MAX_BYTES = 3 * 1024 * 1024
+/** Used when the fees could not be read: the account then shows only its Close option. */
+const NO_FEES: AcctFees = { openFeeUsd: 0, monthlyFeeUsd: 0, noticeDays: 2, exempt: true, creditUsd: 0, subs: [] }
 
 /** Details Proxim can ask for when opening an account (a 422 names them). Each is sent with PATCH /global/kyc, never by registering the person again. */
 const FIX_FIELDS: Array<{ test: RegExp; key: 'expiry' | 'phoneNumber' | 'bvn' | 'nin'; label: string; type: 'date' | 'text'; hint?: string }> = [
@@ -195,7 +197,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
           <Line k="IBAN" v={a.iban} mono copy />
           <Line k="SWIFT / BIC" v={a.swiftCode} mono copy />
           {(a.extra ?? []).map(([k, v]) => <Line key={k} k={k} v={v} copy />)}
-          {st?.acctFees && String(a.currency).toUpperCase() !== 'NGN' && <AcctFeeRow address={address} currency={String(a.currency).toUpperCase()} fees={st.acctFees} onChanged={() => { void load(); onChanged?.() }} />}
+          <AcctFeeRow address={address} currency={String(a.currency).toUpperCase()} fees={st?.acctFees ?? NO_FEES} onChanged={() => { void load(); onChanged?.() }} />
         </div>
       ))}
 

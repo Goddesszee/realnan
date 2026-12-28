@@ -1541,9 +1541,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       // Closing an account stops its monthly fee. It must hold no money: the person moves it out first.
       case 'acct-close': {
         const currency = str(b.currency, 3).toUpperCase()
-        if (!feeBearing(currency)) return fail(res, 400, 'bad_request', 'The naira account cannot be closed here.')
+        if (!/^[A-Z]{3}$/.test(currency)) return fail(res, 400, 'bad_request', 'Choose the account to close.')
         if (!(await allow(`acl:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
-        const held = await heldIn(uid, kind, currency)
+        // The balance is read where the money is: the person's own Proxim account, or the owner's account when this wallet is linked to it.
+        const held = await heldIn(gid, kind, currency)
         if (held === null) return fail(res, 503, 'balance_unavailable', 'We could not read the account balance. Please try again.')
         if (held > 0) return fail(res, 409, 'account_not_empty', `Your ${currency} account still holds money. Send or convert it first, then close the account.`)
         const have = await getSub(kv as unknown as SubKv, uid, currency, kind)

@@ -101,11 +101,12 @@ export function AcctFeeRow({ address, currency, fees, onChanged }: { address: st
     setPaying('Please wait…'); setError('')
     try { await ensureOpenFeePaid(m => setPaying(m), 'monthly', currency); setPaying(''); onChanged() } catch (e) { setError(errText(e)); setPaying('') }
   }
-  if (fees.exempt) return null
+  // Naira and owner-linked accounts carry no fees, but every account can be closed.
+  const showFees = !fees.exempt && currency !== 'NGN'
   return (
     <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px dashed ${BDR}`, fontFamily: F }}>
       {error && <Err text={error} />}
-      {sub ? (
+      {!showFees ? null : sub ? (
         <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>
           {usd(sub.monthlyUsd ?? fees.monthlyFeeUsd)} a month · next charge 12:00am, {chargeDate(sub.nextChargeAt)}
           {sub.status === 'past_due' && <span style={{ color: '#EF4444', fontWeight: 600 }}> · last charge not paid. Add money or close the account.</span>}
@@ -127,7 +128,7 @@ export function AcctFeeRow({ address, currency, fees, onChanged }: { address: st
       <div style={{ marginTop: 8 }}>
         {confirm ? (
           <div style={{ fontSize: 13, color: TEXT, lineHeight: 1.5 }}>
-            Close your {currency} account? This stops the monthly fee. The account must be empty.
+            Close your {currency} account?{showFees ? ' This stops the monthly fee.' : ''} It must be empty first, and it will no longer be listed here.
             <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
               <Btn small onClick={() => void run('acct-close')} disabled={busy}>{busy ? 'Closing…' : 'Yes, close it'}</Btn>
               <Btn small ghost onClick={() => setConfirm(false)} disabled={busy}>Keep it</Btn>
