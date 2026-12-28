@@ -253,19 +253,6 @@ test('an attempt id belongs to one amount: the same id with another amount is re
   expect(moves.every(m => m.body?.amountUsdc === 5)).toBe(true)
 })
 
-test('converting held money in the business account lands in the business wallet, never the personal one, and needs that wallet', async () => {
-  const token = await setup(); await openBusiness(token)
-  const BIZ_WALLET = '0x9999999999999999999999999999999999999999'
-  const convert = () => call({ action: 'fiat-to-wallet', address: ME, token, accountKind: 'business', amountUsdc: 5, currency: 'USD', amountMajor: 5, pin: '1357', attemptId: 'f'.repeat(20) })
-  const none = await convert()
-  expect(none.code).toBe(400); expect(none.body?.code).toBe('no_business_wallet')
-  store.set(`bizwallet:${ME.toLowerCase()}`, BIZ_WALLET)
-  expect((await convert()).code).toBe(200)
-  const sent = calls.filter(c => c.url.endsWith('/transfers')).at(-1)
-  expect(sent?.body).toMatchObject({ fromUserId: -888, toAddress: BIZ_WALLET })
-  expect(sent?.body?.toAddress).not.toBe(ME)
-})
-
 test('the business wallet cannot be the main wallet or the Agent Wallet, is claimed once, and is not changed afterwards', async () => {
   process.env.AUTH_SECRET = process.env.AUTH_SECRET || 'test-secret-business-wallet'
   const { saveBizCircleCreds, saveAgentCircleCreds } = await import('../api/_auth-core')

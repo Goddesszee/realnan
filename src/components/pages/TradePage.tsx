@@ -1,8 +1,8 @@
 /**
- * TradePage: one clean page for Swap, Bridge and Convert. The big title is a drop-down that switches between them.
+ * TradePage: one clean page for Swap and Bridge. The big title is a drop-down that switches between them.
  */
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRightLeft, ArrowUpDown, Check, ChevronDown, Landmark, X } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, ArrowUpDown, Check, ChevronDown, X } from 'lucide-react'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
@@ -17,16 +17,12 @@ const SwapContent = lazy(() =>
 const BridgeContent = lazy(() =>
   import('./BridgePage').then(m => ({ default: m.BridgePage }))
 )
-const ConvertContent = lazy(() =>
-  import('../home/FiatConvertTab').then(m => ({ default: m.FiatConvertTab }))
-)
 
-type Tab = 'swap' | 'bridge' | 'convert'
+type Tab = 'swap' | 'bridge'
 
 const OPTIONS: { key: Tab; title: string; line: string; hint: string; Icon: typeof ArrowUpDown }[] = [
   { key: 'swap', title: 'Swap', line: 'Enter the amount you want to swap', hint: 'One token for another', Icon: ArrowUpDown },
   { key: 'bridge', title: 'Bridge', line: 'Enter the amount you want to bridge', hint: 'Move USDC to another network', Icon: ArrowRightLeft },
-  { key: 'convert', title: 'Convert', line: 'Enter the amount you want to convert', hint: 'Bank money into USDC', Icon: Landmark },
 ]
 
 function PageLoading() {
@@ -40,7 +36,7 @@ function PageLoading() {
   )
 }
 
-/** The page heading: a back arrow, the big title as a drop-down (Swap, Bridge or Convert) and one line saying what to do. */
+/** The page heading: a back arrow, the big title as a drop-down (Swap or Bridge) and one line saying what to do. */
 function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) => void; c: ReturnType<typeof useNanTheme>; options: typeof OPTIONS }) {
   const goBack = useGoBack('trade')
   const desktop = useIsDesktop()
@@ -59,7 +55,7 @@ function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) =
         {!desktop && <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, margin: '0 2px 0 -8px', padding: 0, border: 'none', background: 'none', color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
           <ArrowLeft size={24} strokeWidth={2} />
         </button>}
-        <button onClick={() => canSwitch && setOpen(o => !o)} aria-haspopup={canSwitch ? 'listbox' : undefined} aria-expanded={canSwitch ? open : undefined} aria-label={canSwitch ? `${current.title}. Choose Swap, Bridge or Convert` : current.title}
+        <button onClick={() => canSwitch && setOpen(o => !o)} aria-haspopup={canSwitch ? 'listbox' : undefined} aria-expanded={canSwitch ? open : undefined} aria-label={canSwitch ? `${current.title}. Choose Swap or Bridge` : current.title}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 4px', border: 'none', background: 'none', color: c.text, fontFamily: 'var(--nan-font)', cursor: canSwitch ? 'pointer' : 'default' }}>
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 }}>{current.title}</h1>
           {canSwitch && <ChevronDown size={22} strokeWidth={2.4} color={c.blue} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }} />}
@@ -102,7 +98,7 @@ interface TradePageProps {
 
 export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   const c = useNanTheme()
-  // Business exchanges only through the business wallet: it can swap and convert held money into the wallet. Bridging stays personal.
+  // Business exchanges only through the business wallet: it can swap. Bridging stays personal.
   const { business, wallet: bizWallet, bw } = useBusinessMode()
   const setActiveView = useAppStore(s => s.setActiveView)
   const [tab, setTab] = useState<Tab>(business ? 'swap' : initialTab)
@@ -121,7 +117,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
     )
   }
 
-  // Business swaps and converts through its own wallet; bridging stays personal.
+  // Business swaps through its own wallet; bridging stays personal.
   const options = business ? OPTIONS.filter(o => o.key !== 'bridge') : OPTIONS
 
   return (
@@ -130,7 +126,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
 
       <ErrorBoundary key={tab}>
         <Suspense fallback={<PageLoading />}>
-          {tab === 'swap' ? <SwapInCard /> : tab === 'bridge' ? <BridgeInCard /> : <ConvertContent />}
+          {tab === 'swap' ? <SwapInCard /> : <BridgeInCard />}
         </Suspense>
       </ErrorBoundary>
     </div>

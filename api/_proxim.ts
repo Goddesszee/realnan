@@ -276,9 +276,6 @@ export interface ConvertReply {
   orderId?: string
   withdrawalId?: string
 }
-/** How long a naira account conversion usually takes to settle, in seconds (Proxim: 30 to 60). */
-export const CONVERT_SETTLE_SECONDS = 45
-
 export function readConvertReply(data: unknown): ConvertReply {
   const d = data && typeof data === 'object' ? data as Record<string, unknown> : {}
   const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : undefined }

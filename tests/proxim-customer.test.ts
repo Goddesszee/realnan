@@ -14,12 +14,15 @@ const fakeKv = {
   // Other test files in the same process share this module mock, so it also answers the list and counter calls payouts make.
   incrbyfloat: async (k: string, by: number) => { const n = Number(store.get(k) ?? 0) + by; store.set(k, n); return n },
   decr: async (k: string) => { const n = Number(store.get(k) ?? 0) - 1; store.set(k, n); return n },
+  sadd: async (k: string, ...m: string[]) => { const s = (store.get(k) as Set<string> | undefined) ?? new Set<string>(); m.forEach(x => s.add(x)); store.set(k, s); return m.length },
+  srem: async (k: string, ...m: string[]) => { const s = store.get(k) as Set<string> | undefined; m.forEach(x => s?.delete(x)); return m.length },
+  smembers: async (k: string) => [...((store.get(k) as Set<string> | undefined) ?? [])],
   lpush: async () => 1,
   ltrim: async () => 'OK',
   lrange: async () => [],
 }
 mock.module('../api/_redis', () => ({ getRedis: () => fakeKv, REDIS_NOT_CONFIGURED: {} }))
-const { handleProximCustomer, normaliseLinked, linkOwnerWallet } = await import('../api/_proxim-customer')
+const { handleProximCustomer, normaliseLinked, linkOwnerWallet, autoSweepForEvent, drainSweepQueue } = await import('../api/_proxim-customer')
 
 const realFetch = globalThis.fetch
 const ME = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e'
@@ -618,19 +621,20 @@ test('a device challenge needs a wallet that is already set up', async () => {
 test('spending: a customer wallet is checked by NAN and sends no PIN to Proxim; a wrong PIN stops before Proxim hears of it', async () => {
   const token = await activate()
   const before = calls.length
-  const bad = await call({ action: 'convert-held', address: ME, token, currency: 'USD', amountMajor: 5, pin: '0000', attemptId: 'z'.repeat(20) })
+  const send = { action: 'net-withdraw', address: ME, token, chain: 'Arc', destinationAddress: OTHER, amountUsdc: '5' }
+  const bad = await call({ ...send, pin: '0000', attemptId: 'z'.repeat(20) })
   expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
-  expect(calls.slice(before).some(c => c.url.endsWith('/convert'))).toBe(false)
-  const ok = await call({ action: 'convert-held', address: ME, token, currency: 'USD', amountMajor: 5, pin: '4829', attemptId: 'y'.repeat(20) })
+  expect(calls.slice(before).some(c => c.url.endsWith('/transfers'))).toBe(false)
+  const ok = await call({ ...send, pin: '4829', attemptId: 'y'.repeat(20) })
   expect(ok.code).toBe(200)
-  expect(calls.filter(c => c.url.endsWith('/convert')).at(-1)?.body).not.toHaveProperty('pin')
+  expect(calls.filter(c => c.url.endsWith('/transfers')).at(-1)?.body).not.toHaveProperty('pin')
 })
 
 test('spending: the business owner account sends its 4-digit Proxim PIN on payouts', async () => {
   const { token } = await linkOwnerWallet(fakeKv as never, ME, -2430174323)
-  const r = await call({ action: 'convert-held', address: ME, token, currency: 'USD', amountMajor: 5, pin: '1234', attemptId: 'x'.repeat(20) })
+  const r = await call({ action: 'net-withdraw', address: ME, token, chain: 'Arc', destinationAddress: OTHER, amountUsdc: '5', pin: '1234', attemptId: 'x'.repeat(20) })
   expect(r.code).toBe(200)
-  expect(calls.filter(c => c.url.endsWith('/convert')).at(-1)?.body).toMatchObject({ pin: '1234' })
+  expect(calls.filter(c => c.url.endsWith('/transfers')).at(-1)?.body).toMatchObject({ pin: '1234' })
 })
 
 test('change PIN: needs the current PIN when one is set, takes exactly four new digits, and the new PIN works at once', async () => {
@@ -770,29 +774,6 @@ test('a device token without the signed-in session opens nothing, and a session 
   expect(stranger.code).toBe(401)
 })
 
-test('a naira account conversion is in progress, not final: nothing is sent on, and the rail, fee and amounts are reported', async () => {
-  const token = await activate()
-  const sent: Array<{ url: string; body?: Record<string, unknown> }> = []
-  globalThis.fetch = (async (url: string, init?: RequestInit) => {
-    const u = String(url), body = init?.body ? JSON.parse(String(init.body)) : undefined
-    sent.push({ url: u, body })
-    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
-    if (u.endsWith('/wallets/-777/balance')) return json({ success: true, nairaVaBalanceNgn: 5000, fiatBalances: [] })
-    if (u.endsWith('/wallets/-777/convert')) return json({ success: true, fundingRail: 'naira_va', status: 'converting', convertedNgn: 1500, feeNgn: 15, totalUsd: 0.98, orderId: 'ord_12345678', withdrawalId: 'wd_12345678' })
-    return json({ success: true })
-  }) as unknown as typeof fetch
-  const r = await call({ action: 'fiat-to-wallet', address: ME, token, pin: '4829', attemptId: 'a'.repeat(20), amountUsdc: 1, currency: 'NGN', amountMajor: 1500 })
-  expect(r.code).toBe(200)
-  expect(r.body).toMatchObject({ converting: true, fundingRail: 'naira_va', convertedNgn: 1500, feeNgn: 15, expectedUsdc: 0.98, retryAfterSeconds: 45 })
-  const convert = sent.find(c => c.url.endsWith('/convert'))
-  expect(convert?.body).toMatchObject({ currency: 'NGN', accountRail: 'naira_va', amountMajor: 1500 })
-  // The USDC is not there yet: no transfer is attempted.
-  expect(sent.some(c => c.url.endsWith('/transfers'))).toBe(false)
-
-  const held = await call({ action: 'convert-held', address: ME, token, pin: '4829', attemptId: 'c'.repeat(20), currency: 'NGN', amountMajor: 1500 })
-  expect(held.body).toMatchObject({ converting: true, status: 'converting', retryAfterSeconds: 45 })
-})
-
 test('opening an account: a busy partner (503) is a calm retry message, a missing KYC field names the PATCH, and each try is a fresh one', async () => {
   const token = await activate()
   let mode: 'busy' | 'missing' = 'busy'
@@ -824,22 +805,6 @@ test('opening an account: a busy partner (503) is a calm retry message, a missin
   expect(patched).toEqual([{ method: 'PATCH', body: { userId: -777, idDocument: { expiryDate: '2032-01-10' } } }])
 })
 
-test('converting a naira account the partner refuses ("not in the account holder\'s name") says the naira is safe, in plain words, with no partner wording', async () => {
-  const token = await activate()
-  globalThis.fetch = (async (url: string) => {
-    const u = String(url)
-    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
-    if (u.endsWith('/wallets/-777/balance')) return json({ success: true, nairaVaBalanceNgn: 5000, fiatBalances: [] })
-    if (u.endsWith('/wallets/-777/convert')) return json({ success: false, error: "Proxim virtual account withdrawal failed (400): This bank account isn't in the account holder's name" }, 400)
-    return json({ success: true })
-  }) as unknown as typeof fetch
-  const r = await call({ action: 'fiat-to-wallet', address: ME, token, pin: '4829', attemptId: 'd'.repeat(20), amountUsdc: 1, currency: 'NGN', amountMajor: 1500 })
-  expect(r.code).toBe(400)
-  expect(r.body?.code).toBe('naira_convert_unavailable')
-  expect(String(r.body?.error)).toContain('safe')
-  expect(String(r.body?.error)).not.toMatch(/virtual account|holder|proxim/i)
-})
-
 test('opening an account: a partner that is busy once (503) is retried quietly with a fresh key and then succeeds', async () => {
   const token = await activate()
   const keys: string[] = []
@@ -859,21 +824,79 @@ test('opening an account: a partner that is busy once (503) is retried quietly w
   expect(new Set(keys).size).toBe(3)
 })
 
-test('a refused naira account conversion pauses that account: the partner is not asked again, the naira stays, and the message points at the bank', async () => {
-  const token = await activate()
-  let converts = 0
-  globalThis.fetch = (async (url: string) => {
-    const u = String(url)
+
+// ── Automatic move to the person's wallet (the deposit webhook, with the app closed) ─────────────────────────────────
+
+/** A Proxim that holds `usd` dollars (and `ngn` naira in the naira account) until a conversion is asked for, then holds that much USDC. */
+function heldProxim(o: { usd?: number; ngn?: number; ngnRefused?: boolean }) {
+  const sent: Array<{ url: string; body?: Record<string, unknown>; key?: string }> = []
+  let converted = 0
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url), body = init?.body ? JSON.parse(String(init.body)) : undefined
+    sent.push({ url: u, body, key: (init?.headers as Record<string, string> | undefined)?.['Idempotency-Key'] })
     const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
-    if (u.endsWith('/wallets/-777/balance')) return json({ success: true, nairaVaBalanceNgn: 5000, fiatBalances: [] })
-    if (u.endsWith('/wallets/-777/convert')) { converts += 1; return json({ success: false, error: "This bank account isn't in the account holder's name" }, 400) }
+    if (u.endsWith('/wallets/-777/balance')) {
+      return json({ success: true, arcUsdc: converted ? converted : 0, nairaVaBalanceNgn: o.ngn ?? 0, fiatBalances: [
+        ...(o.usd && !converted ? [{ currency: 'USD', available: o.usd, pending: 0, accountRail: 'global', accountType: 'personal' }] : []),
+        ...(o.ngn ? [{ currency: 'NGN', available: o.ngn, pending: 0, accountRail: 'naira_only', accountType: 'personal' }] : []),
+      ] })
+    }
+    if (u.endsWith('/wallets/-777/convert')) {
+      if (body?.accountRail === 'naira_va' && o.ngnRefused) return json({ success: false, error: "This bank account isn't in the account holder's name" }, 400)
+      if (body?.currency === 'USD') converted = o.usd ?? 0
+      return json({ success: true, converted: true })
+    }
     return json({ success: true })
   }) as unknown as typeof fetch
-  const first = await call({ action: 'convert-held', address: ME, token, pin: '4829', attemptId: 'e'.repeat(20), currency: 'NGN', amountMajor: 1500 })
-  expect(first.code).toBe(400)
-  expect(first.body?.code).toBe('naira_convert_unavailable')
-  const second = await call({ action: 'convert-held', address: ME, token, pin: '4829', attemptId: 'f'.repeat(20), currency: 'NGN', amountMajor: 1500 })
-  expect(second.body?.code).toBe('naira_convert_unavailable')
-  expect(String(second.body?.error)).toContain('your own bank account')
-  expect(converts).toBe(1)
+  return sent
+}
+const DEPOSIT = { event: 'deposit.completed', data: { userId: -777, currency: 'USD', amount: 25 } }
+
+test('a deposit webhook turns the held dollars into USDC and sends them to the person\'s own wallet, with the app closed', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token }) // any signed-in call saves which wallet this Proxim id belongs to
+  const sent = heldProxim({ usd: 25 })
+  await autoSweepForEvent(DEPOSIT.event, DEPOSIT)
+  const convert = sent.find(c => c.url.endsWith('/wallets/-777/convert'))
+  expect(convert?.body).toMatchObject({ currency: 'USD', amountMajor: 25 })
+  expect(convert?.key).toBeTruthy()
+  const transfer = sent.find(c => c.url.endsWith('/transfers'))
+  expect(transfer?.body).toMatchObject({ fromUserId: -777, toAddress: ME.toLowerCase(), amountUsdc: 25 })
+  // Nothing is left waiting.
+  expect([...((store.get('proxim:sweepq') as Set<string> | undefined) ?? [])]).toEqual([])
+})
+
+test('the webhook sweep ignores other events and ids it does not know, and never sends anywhere but the saved wallet', async () => {
+  await activate()
+  const sent = heldProxim({ usd: 25 })
+  await autoSweepForEvent('card.frozen', { data: { userId: -777 } })
+  await autoSweepForEvent('deposit.completed', { data: { userId: -999999 } })
+  expect(sent.length).toBe(0)
+})
+
+test('a refused naira account conversion is left alone, paused for a while, and the rest is still moved', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  const sent = heldProxim({ usd: 25, ngn: 5000, ngnRefused: true })
+  await autoSweepForEvent(DEPOSIT.event, DEPOSIT)
+  expect(sent.filter(c => c.url.endsWith('/convert') && c.body?.currency === 'NGN').length).toBe(1)
+  expect(sent.some(c => c.url.endsWith('/transfers') && (c.body as { amountUsdc?: number }).amountUsdc === 25)).toBe(true)
+  // The next sweep does not ask Proxim for the naira again.
+  const again = heldProxim({ ngn: 5000, ngnRefused: true })
+  await autoSweepForEvent(DEPOSIT.event, { data: { userId: -777 } })
+  expect(again.some(c => c.url.endsWith('/convert'))).toBe(false)
+})
+
+test('a sweep that did not finish stays queued, and the scheduled run tries it again', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  store.set('proxim:settlehold:-777', '1') // a payment is funding itself: the sweep waits
+  heldProxim({ usd: 25 })
+  await autoSweepForEvent(DEPOSIT.event, DEPOSIT)
+  expect([...((store.get('proxim:sweepq') as Set<string> | undefined) ?? [])]).toEqual(['-777'])
+  store.delete('proxim:settlehold:-777')
+  const sent = heldProxim({ usd: 25 })
+  const run = await drainSweepQueue()
+  expect(run).toEqual({ tried: 1, done: 1 })
+  expect(sent.some(c => c.url.endsWith('/transfers') && (c.body as { toAddress?: string }).toAddress === ME.toLowerCase())).toBe(true)
 })

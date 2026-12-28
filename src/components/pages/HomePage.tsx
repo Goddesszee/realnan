@@ -35,7 +35,6 @@ import { SendAbroadPage } from './SendAbroadPage'
 import { AccountsTabs } from '../home/AccountsTabs'
 import { BankAccountDetail } from '../home/BankAccountDetail'
 import { Sheet } from '../cards/Sheet'
-import { FiatToWalletSheet } from '../home/FiatToWalletSheet'
 import { BankAccountsList } from '../home/BankAccountsList'
 import { BANK_CURRENCIES, useProximAccounts } from '../../hooks/useProximAccounts'
 import { payerAddress } from '../../lib/ramp-fund'
@@ -225,8 +224,6 @@ export function HomePage() {
   const [receiveOpen, setReceiveOpen] = useState(false)
   /** The currency whose account page is open (from the Accounts list). */
   const [acctDetail, setAcctDetail] = useState<string | null>(null)
-  /** True while the sheet that turns held fiat into USDC in the wallet is open. */
-  const [convertOpen, setConvertOpen] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
   const [payLinkOpen, setPayLinkOpen] = useState(false)
@@ -550,7 +547,6 @@ export function HomePage() {
             balanceFailed={prox.balanceFailed}
             balanceError={prox.balanceError}
             onRefresh={() => { prox.reload(); portfolio.refetch() }}
-            onConvert={isBiz ? undefined : () => { setAccountsOpen(false); setConvertOpen(true) }}
             amounts={prox.held}
             other={isBiz ? undefined : { networks: portfolio.nonArcNetworksWithBalance, totalUsd: portfolio.nonArcTotalUsd }}
             onOtherChains={isBiz ? undefined : () => { setAccountsOpen(false); setTokenSheet('USDC') }}
@@ -558,12 +554,6 @@ export function HomePage() {
           />
           </div>
         </CenterCard>
-      )}
-
-      {convertOpen && (
-        <Sheet title="Convert to USDC" onClose={() => setConvertOpen(false)} zIndex={1100}>
-          <FiatToWalletSheet address={proxAddress} held={BANK_CURRENCIES.map(code => ({ code, amount: prox.fiatHeld[code] ?? prox.held[code] ?? 0 })).sort((a, b) => b.amount - a.amount)} perUsd={perUsd} onDone={() => { prox.reload(); portfolio.refetch() }} />
-        </Sheet>
       )}
 
       {acctDetail && (

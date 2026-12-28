@@ -204,11 +204,6 @@ export async function activateBusiness(address: string, pin: string): Promise<st
   return j.arcAddress
 }
 
-/** Turns held money in one currency (or everything held, when no currency is given) into spendable USDC, with the person's PIN. Reuse the attemptId on a retry. */
-export async function convertHeld(address: string, a: { currency?: string; amountMajor?: number; pin: string; attemptId: string }): Promise<Record<string, unknown>> {
-  return callCustomer<Record<string, unknown>>(address, 'convert-held', { ...a })
-}
-
 // ── Nαn wallets hold the money; the partner only runs bank accounts and cards ────────────────────────────────
 // Whatever lands on the partner's side (a bank deposit, a card refund, money from another network) is moved on to the person's own Nαn wallet
 // by itself. The destination is decided by the server, so the app cannot send it anywhere else.
@@ -240,11 +235,6 @@ export async function settleToWallet(address: string, kind: AccountKind, everyMs
 export async function holdSettling(address: string, kind: AccountKind): Promise<void> {
   settleTimes.set(`${address.toLowerCase()}:${kind}`, Date.now() + 9 * 60_000)
   await callCustomer(address, 'settle-hold', { accountKind: kind }).catch(() => undefined)
-}
-
-/** Turns held fiat into USDC in the person's own wallet on Arc, with their PIN. Reuse the attemptId on a retry. */
-export async function convertFiatToWallet(address: string, a: { amountUsdc: number; pin: string; attemptId: string; /** The held currency being converted, and how much of it. Both together convert exactly that money first. */ currency?: string; amountMajor?: number }): Promise<Record<string, unknown>> {
-  return callCustomer<Record<string, unknown>>(address, 'fiat-to-wallet', { ...a })
 }
 
 export const checkNaira = (address: string) => callCustomer<{ report: Record<string, unknown> }>(address, 'naira-check').then(r => r.report)

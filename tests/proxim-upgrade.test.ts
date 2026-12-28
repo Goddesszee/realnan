@@ -232,21 +232,6 @@ test('the changes question needs no call to Proxim', async () => {
   expect(calls.length).toBe(before)
 })
 
-test('convert held: one idempotency key per attempt, the account type named, the PIN passed, and a wrong PIN says so', async () => {
-  const token = await activate()
-  const r = await call({ action: 'convert-held', address: ME, token, currency: 'usd', amountMajor: 25.5, pin: '4829', attemptId: 'g1b2c3d4e5f60718' })
-  expect(r.code).toBe(200)
-  const c = calls.find(x => x.url.endsWith('/wallets/-777/convert'))
-  expect(c?.body).toEqual({ currency: 'USD', amountMajor: 25.5, accountType: 'personal' })
-  expect(c?.headers['Idempotency-Key']).toBe('conv_nan_-777_g1b2c3d4e5f60718')
-  // Converting is free (no markup). An amount without a currency is refused before Proxim is asked.
-  calls = []
-  expect((await call({ action: 'convert-held', address: ME, token, amountMajor: 5, pin: '4829', attemptId: 'g2b2c3d4e5f60718' })).code).toBe(400)
-  respond = url => (url.endsWith('/convert') ? json({ success: false, code: 'invalid_pin', error: 'Invalid PIN' }, 401) : null)
-  const bad = await call({ action: 'convert-held', address: ME, token, currency: 'USD', amountMajor: 5, pin: '000000', attemptId: 'g3b2c3d4e5f60718' })
-  expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
-})
-
 test('fixing a missing detail sends only that detail with PATCH, and resubmit only when asked', async () => {
   const token = await activate()
   const r = await call({ action: 'global-kyc-patch', address: ME, token, idDocument: { expiryDate: '2032-01-10' }, resubmit: true })
@@ -289,51 +274,12 @@ test('the one-time naira transfer sends the USDC to the person\'s own wallet, no
   expect((r.body?.order as { accountNumber: string }).accountNumber).toBe('0123456789')
 })
 
-test('fiat to wallet: one transfer with autoConvert to the signed-in wallet, never an address from the request', async () => {
-  const token = await activate()
-  calls = []
-  const r = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 25, pin: '4829', attemptId: 'h1b2c3d4e5f60718', toAddress: '0x9999999999999999999999999999999999999999' })
-  expect(r.code).toBe(200)
-  const t = calls.find(c => c.url.endsWith('/transfers'))
-  expect(t?.body).toEqual({ fromUserId: -777, toAddress: ME, amountUsdc: 25, autoConvert: true, narration: 'NAN to wallet' })
-  expect(t?.headers['Idempotency-Key']).toBe('f2w_nan_-777_h1b2c3d4e5f60718')
-  calls = []
-  expect((await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 0.1, pin: '4829', attemptId: 'h2b2c3d4e5f60718' })).code).toBe(400)
-  respond = url => (url.endsWith('/transfers') ? json({ success: false, code: 'invalid_pin', error: 'Invalid PIN' }, 401) : null)
-  const bad = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 5, pin: '000000', attemptId: 'h3b2c3d4e5f60718' })
-  expect(bad.code).toBe(401); expect(bad.body?.code).toBe('wrong_pin')
-  respond = url => (url.endsWith('/transfers') ? json({ success: false, code: 'bridge_settling', error: 'x', retryAfterSeconds: 20 }, 202) : null)
-  const wait = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 5, pin: '4829', attemptId: 'h4b2c3d4e5f60718' })
-  expect(wait.code).toBe(202); expect(wait.body?.code).toBe('bridge_settling')
-})
-
 test('a zero naira pocket never hides naira held in the dedicated naira account', async () => {
   balance = { ...balance, nairaVaBalanceNgn: 4900, fiatBalances: [{ currency: 'USD', available: 0, pending: 0, accountType: 'personal', accountRail: 'global' }, { currency: 'NGN', available: 0, pending: 0, accountType: 'personal', accountRail: 'global' }] }
   const token = await activate()
   const r = await call({ action: 'balance', address: ME, token })
   expect((r.body?.byCurrency as Record<string, number>).NGN).toBe(4900)
   expect((r.body?.fiatHeld as Record<string, number>).NGN).toBe(4900)
-})
-
-test('fiat to wallet with a currency converts that pocket first (one key), then sends what it produced, and never an address from the request', async () => {
-  const token = await activate()
-  calls = []
-  respond = url => (url.endsWith('/wallets/-777/convert') ? json({ success: true, converted: true, totalUsd: 24.5 }) : null)
-  const r = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 25, currency: 'USD', amountMajor: 25, pin: '4829', attemptId: 'k1b2c3d4e5f60718' })
-  expect(r.code).toBe(200)
-  const conv = calls.find(c => c.url.endsWith('/wallets/-777/convert'))
-  expect(conv?.body).toMatchObject({ currency: 'USD', amountMajor: 25 })
-  // Only the documented fields: an extra one (a markup) is what Proxim answered with a server error.
-  expect(conv?.body).not.toHaveProperty('markupBps')
-  expect(Object.keys(conv?.body ?? {}).sort()).toEqual(['accountType', 'amountMajor', 'currency'])
-  expect(conv?.headers['Idempotency-Key']).toContain('f2wc_nan_-777_k1b2c3d4e5f60718')
-  // The send is capped at what the conversion produced.
-  expect(calls.find(c => c.url.endsWith('/transfers'))?.body).toMatchObject({ fromUserId: -777, toAddress: ME, amountUsdc: 24.5, autoConvert: true })
-  // The conversion worked but the send failed: the person is told the money is safe, and it is not converted twice.
-  calls = []
-  respond = url => (url.endsWith('/wallets/-777/convert') ? json({ success: true, totalUsd: 10 }) : url.endsWith('/transfers') ? json({ success: false, error: 'down' }, 500) : null)
-  const half = await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 10, currency: 'USD', amountMajor: 10, pin: '4829', attemptId: 'k2b2c3d4e5f60718' })
-  expect(half.body?.code).toBe('converted_not_sent')
 })
 
 test('a send that Proxim refuses for held dollars converts the dollars it names, then sends once more', async () => {
@@ -372,7 +318,7 @@ test('a balance read is served from the saved one until money moves or Proxim re
   await call({ action: 'balance', address: ME, token, fresh: true })
   expect(reads()).toBe(first + 1)
   // Money moving drops the saved balance, so the next read is new.
-  await call({ action: 'fiat-to-wallet', address: ME, token, amountUsdc: 5, pin: '4829', attemptId: 'z1b2c3d4e5f60718' })
+  await call({ action: 'net-withdraw', address: ME, token, chain: 'Arc', destinationAddress: '0x0000000000000000000000000000000000000001', amountUsdc: '5', pin: '4829', attemptId: 'z1b2c3d4e5f60718' })
   await call({ action: 'balance', address: ME, token })
   expect(reads()).toBe(first + 2)
   // A change reported by Proxim also drops it.

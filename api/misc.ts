@@ -19,6 +19,7 @@ import { getRedis, REDIS_NOT_CONFIGURED } from './_redis.js'
 import { scanAndPush } from './_pushscan.js'
 import { handleProximOfframp } from './_proxim-offramp.js'
 import { handleProximWebhook } from './_proxim-webhook.js'
+import { handleSweepCron } from './_proxim-sweep-cron.js'
 import { handleBotWebhook } from './_nan-bot-chat.js'
 import { handleBotScan } from './_nan-bot-scan.js'
 import { handleProximOnramp } from './_proxim-onramp.js'
@@ -56,6 +57,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // NAN BOT: Telegram's calls to the bot, and the scheduled app scan. Both answer before the same-site check; each has its own secret check.
   if (req.query?.route === 'nanbot') return handleBotWebhook(req, res)
   if (req.query?.route === 'nanbot-scan') return handleBotScan(req, res)
+  if (req.query?.route === 'proxim-sweep') return handleSweepCron(req, res)
 
   // No wildcard origin: these routes use the signed-in cookie, so only the app's own pages may call them from a browser.
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')

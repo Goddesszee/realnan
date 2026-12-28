@@ -17,7 +17,7 @@ import { alertError } from './_nan-bot.js'
 import { FIAT_CODES, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
-import { CONVERT_SETTLE_SECONDS, ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest, readConvertReply } from './_proxim.js'
+import { ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest, readConvertReply } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
@@ -546,7 +546,7 @@ export async function linkedUserId(address: string): Promise<{ userId: number | 
 }
 
 /** Actions that move money out of an account. */
-const OUTBOUND = new Set(['naira-payout', 'naira-withdraw', 'convert-held', 'fiat-to-wallet', 'settle', 'net-withdraw', 'bridge', 'move', 'card-issue', 'card-topup', 'card-unload', 'payout-send'])
+const OUTBOUND = new Set(['naira-payout', 'naira-withdraw', 'settle', 'net-withdraw', 'bridge', 'move', 'card-issue', 'card-topup', 'card-unload', 'payout-send'])
 const roKey = (uid: number | string) => `proxim:ro:${uid}`
 /** True while the last balance read for this account said it is a read-only email link. */
 async function readOnlyAccount(uid: number | string): Promise<boolean> {
@@ -591,6 +591,142 @@ async function takeCardFee(kv: FeeKv, a: { address: string; gid: number | string
  */
 const feeAttemptId = (action: string, card: string, amountUsd: number, attempt: string) =>
   `${action}:${card}:${Math.round(amountUsd * 1e6)}:${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : crypto.randomUUID().replace(/-/g, '')}`
+
+// ── Automatic move to the person's own wallet ───────────────────────────────────
+// Nαn wallets hold every dollar and euro coin. Whatever lands on the partner's side (a bank deposit in any currency, a refund) is turned into USDC and
+// moved to the person's OWN wallet by itself, whether or not the app is open: the app asks for it while it is open, and Proxim's deposit webhook asks
+// for it on the server. The destination is never taken from a request. One sweep runs at a time per account, and each step has an Idempotency-Key
+// that repeats inside a five-minute window, so the app and the webhook reaching the same money can never send it twice.
+
+/** Where each of Proxim's customer ids belongs, so a webhook (which only knows the id) can find the wallet the money goes to. */
+const uidKey = (uid: number | string) => `proxim:uid:${proximEnvironment()}:${uid}`
+export async function rememberUid(kv: NonNullable<ReturnType<typeof getRedis>>, uid: unknown, address: string, kind: Kind): Promise<void> {
+  if (typeof uid !== 'number' || !Number.isFinite(uid)) return
+  await kv.set(uidKey(uid), JSON.stringify({ address: address.toLowerCase(), kind }), { nx: true }).catch(() => undefined)
+}
+
+export interface SweepResult { status: number; body: Record<string, unknown> }
+
+/** Turns every held currency into USDC and sends all the USDC to `dest`. `server` marks a sweep the server started itself (not counted against the person's hourly allowance). */
+export async function sweepHeld(kv: NonNullable<ReturnType<typeof getRedis>>, o: { uid: number | string; kind: Kind; dest: string; server?: boolean }): Promise<SweepResult> {
+  const { uid, kind, dest } = o
+  const ok = (body: Record<string, unknown>, status = 200): SweepResult => ({ status, body: { success: true, ...body } })
+  if (!ADDR.test(dest)) return ok({ settled: 0, reason: 'no_wallet' })
+  if (await kv.get(`proxim:settlehold:${uid}`).catch(() => null)) return ok({ settled: 0, reason: 'payment_in_progress' })
+  if (!o.server && !(await allow(`st:${uid}`, 30, 3600))) return ok({ settled: 0, reason: 'rate_limited' })
+  // One sweep at a time per account, so two open screens (or the app and a webhook) can never send the same money twice.
+  const locked = await kv.set(`proxim:settlelock:${uid}`, '1', { nx: true, ex: 90 }).catch(() => null)
+  if (!locked) return ok({ settled: 0, reason: 'busy' })
+  const bucket = Math.floor(Date.now() / 300_000)
+  try {
+    type Held = { arcUsdc?: number; onchainUsdc?: number; fiatBalances?: unknown }
+    const readNow = async () => { const r = await readBalanceWithRetry<Held>(`/wallets/${uid}/balance`); const v = Number(r.arcUsdc ?? r.onchainUsdc); return { usdc: Number.isFinite(v) && v > 0 ? v : 0, fiat: readFiatBalances(r.fiatBalances) } }
+    const first = await readNow()
+    // Each held currency is turned into USDC first (free: NAN's fee is taken when money is sent out). One that cannot be converted is left where it is.
+    const MIN: Record<string, number> = { NGN: 1000, KES: 150, GHS: 15, TZS: 2500, MXN: 20 }
+    const converted: string[] = [], left: string[] = []
+    let converting = false
+    for (const [code, held] of Object.entries(first.fiat)) {
+      const major = Math.floor(held * 100) / 100
+      if (!FIAT_CODES.has(code) || !(major >= (MIN[code] ?? 1))) continue
+      try {
+        // Naira in the dedicated naira account is converted with its own rail; naira in a global pocket without one.
+        let rail: { accountRail?: 'naira_va' } = {}
+        if (code === 'NGN') { const pick = await nairaConvertRail(uid, major); if ('error' in pick) { left.push(code); continue }; rail = pick }
+        const reply = await postConvert<unknown>(uid, { currency: code, amountMajor: major, ...rail, accountType: kind }, `settle_cv_${uid}_${code}_${Math.round(major * 100)}_${bucket}`)
+        converted.push(code)
+        // A naira account conversion settles in about a minute: the USDC is not there yet, so it is moved on the next sweep.
+        if (readConvertReply(reply).converting) converting = true
+      } catch (e) {
+        if (e instanceof ProximError && e.status === 202) return ok({ settled: 0, pending: true, retryAfterSeconds: e.retryAfterSeconds ?? 20 }, 202)
+        left.push(code)
+      }
+    }
+    const now = converted.length ? await readNow() : first
+    const amt = Math.floor(now.usdc * 100) / 100
+    if (amt < 0.5) return ok({ settled: 0, converted, left, ...(converting ? { converting: true } : {}), reason: converted.length ? 'converting' : 'nothing_to_move' })
+    try {
+      await post('/transfers', { fromUserId: uid, toAddress: dest, amountUsdc: amt, narration: 'NAN to wallet' }, `settle_nan_${uid}_${Math.round(amt * 100)}_${bucket}`)
+    } catch (e) {
+      if (e instanceof ProximError && e.status === 202) return ok({ settled: 0, pending: true, converted, retryAfterSeconds: e.retryAfterSeconds ?? 20 }, 202)
+      throw e
+    }
+    return ok({ settled: amt, converted, left, ...(converting ? { converting: true } : {}) })
+  } finally { await kv.del(`proxim:settlelock:${uid}`).catch(() => undefined) }
+}
+
+/**
+ * The same sweep, started by the server for a Proxim customer id (from a deposit webhook or the queue). Finds the person's wallet from the saved id,
+ * and never moves an account that needs a PIN (the owner's own account) or a business with no wallet saved yet.
+ * `done` is true when there is nothing left to retry later; false means try again (a conversion still settling, a busy account, a failure).
+ */
+export async function sweepForProximUser(userId: unknown): Promise<{ done: boolean; reason: string; settled?: number }> {
+  const kv = getRedis()
+  if (!kv || !proximConfigured() || (typeof userId !== 'number' && !/^-?\d{1,20}$/.test(String(userId)))) return { done: true, reason: 'not_applicable' }
+  const id = Number(userId)
+  const raw = await kv.get<unknown>(uidKey(id)).catch(() => null)
+  if (!raw) return { done: true, reason: 'unknown_user' }
+  let at: { address?: string; kind?: Kind }
+  try { at = (typeof raw === 'string' ? JSON.parse(raw) : raw) as { address?: string; kind?: Kind } } catch { return { done: true, reason: 'unknown_user' } }
+  const address = String(at.address ?? ''), kind: Kind = at.kind === 'business' ? 'business' : 'personal'
+  if (!ADDR.test(address)) return { done: true, reason: 'unknown_user' }
+  const c = await load(address, kind)
+  if (!c || c.owner === true || c.externalId === 'owner' || String(c.userId) !== String(id)) return { done: true, reason: 'not_swept' }
+  // A wallet linked to the owner's own Proxim account is spent with that account's PIN.
+  const linkedOwner = (await loadLinkedFor(address, kind).catch(() => null))?.ownerUserId
+  if (linkedOwner !== undefined && String(linkedOwner) !== String(id)) return { done: true, reason: 'needs_pin' }
+  let dest = address
+  if (kind === 'business') {
+    const saved = await kv.get<string>(`bizwallet:${address.toLowerCase()}`).catch(() => null)
+    if (!(typeof saved === 'string' && ADDR.test(saved))) return { done: true, reason: 'no_business_wallet' }
+    dest = saved
+  }
+  try {
+    const out = await sweepHeld(kv, { uid: id, kind, dest, server: true })
+    const r = String(out.body.reason ?? ''), settled = Number(out.body.settled) || 0
+    // Only these mean "nothing more to do". A busy account, a payment in progress, a conversion still settling or a pending bridge is tried again.
+    const done = settled > 0 || r === 'nothing_to_move' || r === 'no_wallet'
+    return { done: done && !out.body.converting && out.status !== 202, reason: r || (settled > 0 ? 'settled' : 'pending'), settled }
+  } catch (e) {
+    console.warn(`[proxim-sweep] ${e instanceof ProximError ? `${e.status} ${e.code}` : 'failed'}`)
+    return { done: false, reason: 'failed' }
+  }
+}
+
+const SWEEP_QUEUE = 'proxim:sweepq'
+/** Accounts whose sweep did not finish (a conversion still settling, a busy account, a failure). The scheduled run and the next deposit try them again. */
+export async function queueSweep(userId: unknown, on: boolean): Promise<void> {
+  const kv = getRedis() as unknown as { sadd?: (k: string, ...m: string[]) => Promise<unknown>; srem?: (k: string, ...m: string[]) => Promise<unknown> } | null
+  const id = String(userId)
+  if (!kv?.sadd || !kv.srem || !/^-?\d{1,20}$/.test(id)) return
+  await (on ? kv.sadd(SWEEP_QUEUE, id) : kv.srem(SWEEP_QUEUE, id)).catch(() => undefined)
+}
+/** The deposit events after which the server moves money to the wallet: a deposit in any currency, and a refund of a failed payout. */
+export const SWEEP_EVENTS = /^(deposit\.completed|payout\.failed)$/
+
+/** Runs the sweep for one webhook event, and keeps the account in the queue until it is done. Never throws. */
+export async function autoSweepForEvent(event: string, payload: unknown): Promise<void> {
+  if (!SWEEP_EVENTS.test(event)) return
+  const data = payload && typeof payload === 'object' ? (payload as { data?: { userId?: unknown } }).data : undefined
+  const id = data?.userId
+  if (id === undefined || id === null) return
+  await queueSweep(id, true)
+  const r = await sweepForProximUser(id).catch(() => ({ done: false, reason: 'failed' }))
+  if (r.done) await queueSweep(id, false)
+}
+
+/** The scheduled run: tries every account in the queue once (about 20, within the time the platform allows). */
+export async function drainSweepQueue(max = 20): Promise<{ tried: number; done: number }> {
+  const kv = getRedis() as unknown as { smembers?: (k: string) => Promise<string[]> } | null
+  if (!kv?.smembers) return { tried: 0, done: 0 }
+  const ids = (await kv.smembers(SWEEP_QUEUE).catch(() => [] as string[])).slice(0, max)
+  let done = 0
+  for (const id of ids) {
+    const r = await sweepForProximUser(id).catch(() => ({ done: false, reason: 'failed' }))
+    if (r.done) { await queueSweep(id, false); done += 1 }
+  }
+  return { tried: ids.length, done }
+}
 
 export async function handleProximCustomer(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
@@ -715,6 +851,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   // A Proxim link belongs to the person's Nαn account (their verified email), not to one wallet: it follows them to every wallet and sign-in method.
   if (kind === 'personal') await syncLinkToAccount(kv, who.uid, address)
   const uid = (await upgradeId(kv, address, c)).userId
+  // So a deposit webhook, which only knows the id, can find this person's wallet.
+  void rememberUid(kv, uid, address, kind)
   // The business owner's wallet sends, pays out and issues cards from the owner's own approved Proxim account (no second verification).
   const gid = (await loadLinkedFor(address, kind))?.ownerUserId ?? uid
   /** The card fee credit of a business is kept apart from the person's. */
@@ -1382,80 +1520,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         return res.status(200).json(moved)
       }
 
-      // deposits from, and withdrawals to, other networks
-      // Turn money held in a currency (USD, EUR, GBP, CAD, AED, NGN) into spendable USDC. With no currency, everything held is converted.
-      case 'convert-held': {
-        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
-        const currency = str(b.currency, 3).toUpperCase()
-        const rawAmt = typeof b.amountMajor === 'number' ? String(b.amountMajor) : str(b.amountMajor, 20)
-        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
-        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
-        if (currency && !['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN', 'KES', 'GHS', 'TZS', 'MXN'].includes(currency)) return fail(res, 400, 'bad_request', 'Choose a currency.')
-        if (rawAmt && (!/^\d{1,9}(\.\d{1,2})?$/.test(rawAmt) || !(Number(rawAmt) > 0))) return fail(res, 400, 'bad_request', 'Enter an amount.')
-        if (rawAmt && !currency) return fail(res, 400, 'bad_request', 'Choose a currency.')
-        if (!(await allow(`cv:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
-        const gate = await pinGate(pin)
-        if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
-        // The same attempt id always maps to the same Idempotency-Key, so a retried tap can never convert twice.
-        // Converting held money to USDC is free: receiving money in another currency and converting it costs nothing. NAN's 3% is taken when the money is sent out (payout-send).
-        let rail: { accountRail?: 'naira_va' } = {}
-        if (currency === 'NGN' && rawAmt) { const pick = await nairaConvertRail(gid, Number(rawAmt)); if ('error' in pick) return fail(res, 400, pick.code ?? 'bad_request', pick.error); rail = pick }
-        const converted = await postConvert(gid, { ...(currency ? { currency } : {}), ...(rawAmt ? { amountMajor: Number(rawAmt) } : {}), ...rail, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `conv_nan_${gid}_${attempt}`)
-        await gate.done()
-        // A naira account conversion is still settling (about 30 to 60 seconds): say so, never present it as done.
-        const info = readConvertReply(converted)
-        return res.status(200).json(info.converting ? { ...(converted as Record<string, unknown>), converting: true, retryAfterSeconds: CONVERT_SETTLE_SECONDS } : converted)
-      }
-
-      // Turn money held in the person's fiat accounts into USDC in their OWN wallet on Arc. One transfer with autoConvert: if the on-chain balance is short,
-      // Proxim converts held fiat first, then sends to the wallet. A 202 bridge_settling means nothing was sent yet: try again with the same attempt.
-      case 'fiat-to-wallet': {
-        const pin = str(b.pin, 12), attempt = str(b.attemptId, 64)
-        const rawAmt = typeof b.amountUsdc === 'number' ? String(b.amountUsdc) : str(b.amountUsdc, 20)
-        if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
-        if (!/^[A-Za-z0-9]{16,64}$/.test(attempt)) return fail(res, 400, 'bad_request', 'Please try again.')
-        if (!/^\d{1,7}(\.\d{1,2})?$/.test(rawAmt) || Number(rawAmt) < 0.5 || Number(rawAmt) > 100_000) return fail(res, 400, 'bad_request', 'The smallest amount is 0.50 USDC.')
-        if (!ADDR.test(address)) return fail(res, 400, 'bad_request', 'Your wallet address is not ready. Please sign in again.')
-        if (!(await allow(`fw:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
-        const gate = await pinGate(pin)
-        if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
-        // The destination is always the signed-in person's own wallet (the business wallet in the business account): it is never taken from the request.
-        const dest = kind === 'business' ? ((await kv.get<string>(`bizwallet:${address.toLowerCase()}`).catch(() => null)) ?? '') : address
-        if (!ADDR.test(dest)) return fail(res, 400, 'no_business_wallet', 'Create your business wallet first, then convert into it.')
-        // When the screen names the currency and the amount, that exact pocket is converted first (Proxim's own documented step).
-        // The same attempt id is one Idempotency-Key for the conversion, so a retry replays it and never converts twice.
-        const cur = str(b.currency, 3).toUpperCase(), major = Number(b.amountMajor)
-        let sendUsdc = Number(rawAmt), converted = false
-        if (cur && ['USD', 'EUR', 'GBP', 'CAD', 'AED', 'NGN', 'KES', 'GHS', 'TZS', 'MXN'].includes(cur) && major > 0 && major <= 1_000_000_000) {
-          // Only the fields Proxim documents for a conversion (currency, amountMajor, accountType, pin). Proxim lists no markup on this call, and the extra field
-          // is what made it answer with a server error, so NAN's fee is not taken on this step.
-          // Naira in the dedicated naira account is converted with its own rail; naira in a global pocket without one.
-          let rail: { accountRail?: 'naira_va' } = {}
-          if (cur === 'NGN') { const pick = await nairaConvertRail(gid, major); if ('error' in pick) return fail(res, 400, pick.code ?? 'bad_request', pick.error); rail = pick }
-          const conv = await postConvert<Record<string, unknown>>(gid, { currency: cur, amountMajor: major, ...rail, accountType: kind, ...(gate.send ? { pin: gate.send } : {}) }, `f2wc_nan_${gid}_${attempt}`)
-          converted = true
-          // From the naira account the conversion settles in about 30 to 60 seconds: the USDC is not there yet, so nothing is sent on now.
-          // It is moved to the person's wallet by itself (settle) once it lands. Say that, and show what was taken and the fee.
-          const progress = readConvertReply(conv)
-          if (progress.converting) {
-            await gate.done()
-            return res.status(200).json({ success: true, converting: true, fundingRail: progress.fundingRail ?? 'naira_va', convertedNgn: progress.convertedNgn ?? null, feeNgn: progress.feeNgn ?? null, expectedUsdc: progress.totalUsd ?? null, retryAfterSeconds: CONVERT_SETTLE_SECONDS })
-          }
-          // What the conversion really produced (after the rate and the fee) caps what is sent on, so the send never asks for more than exists.
-          const got = Number(conv?.totalUsd)
-          if (Number.isFinite(got) && got > 0) sendUsdc = Math.min(sendUsdc, Math.floor(got * 100) / 100)
-        }
-        if (sendUsdc < 0.01) return fail(res, 400, 'bad_request', 'That amount is too small after the conversion fee.')
-        try {
-          const sent = await transferAutoConvert(gid, { fromUserId: gid, toAddress: dest, amountUsdc: sendUsdc, ...(gate.send ? { pin: gate.send } : {}), narration: 'NAN to wallet' }, `f2w_nan_${gid}_${attempt}`, { amountUsdc: sendUsdc, kind, pin: gate.send })
-          await gate.done()
-          return res.status(200).json(sent)
-        } catch (e) {
-          // The money is already USDC on the bank side and safe. Say so, so the person does not convert it a second time.
-          if (converted && !(e instanceof ProximError && e.status === 202)) return fail(res, 502, 'converted_not_sent', 'Your money was converted to USDC and is held safely on the bank side. Open Accounts and tap Move to my wallet to send it.')
-          throw e
-        }
-      }
+      // There is no manual convert: held money is turned into USDC and moved to the person's own wallet by itself (see `settle` and the deposit webhook).
 
       // Nαn wallets hold every dollar and euro coin; the payment partner only runs the bank accounts and the cards. So whatever lands on the partner's side
       // (a bank deposit, a card refund, money from another network) is moved on to the person's OWN Nαn wallet, by itself, with no PIN: the destination is
@@ -1481,45 +1546,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (!ADDR.test(biz)) return res.status(200).json({ success: true, settled: 0, reason: 'no_business_wallet' })
           dest = biz
         }
-        if (!ADDR.test(dest)) return res.status(200).json({ success: true, settled: 0, reason: 'no_wallet' })
-        if (await kv.get(`proxim:settlehold:${uid}`).catch(() => null)) return res.status(200).json({ success: true, settled: 0, reason: 'payment_in_progress' })
-        if (!(await allow(`st:${uid}`, 30, 3600))) return res.status(200).json({ success: true, settled: 0, reason: 'rate_limited' })
-        // One sweep at a time per account, so two open screens can never send the same money twice.
-        const locked = await kv.set(`proxim:settlelock:${uid}`, '1', { nx: true, ex: 90 }).catch(() => null)
-        if (!locked) return res.status(200).json({ success: true, settled: 0, reason: 'busy' })
-        const bucket = Math.floor(Date.now() / 300_000)
-        try {
-          type Held = { arcUsdc?: number; onchainUsdc?: number; fiatBalances?: unknown }
-          const readNow = async () => { const r = await readBalanceWithRetry<Held>(`/wallets/${uid}/balance`); const v = Number(r.arcUsdc ?? r.onchainUsdc); return { usdc: Number.isFinite(v) && v > 0 ? v : 0, fiat: readFiatBalances(r.fiatBalances) } }
-          const first = await readNow()
-          // Each held currency is turned into USDC first (free: NAN's fee is taken when money is sent out). One that cannot be converted is left where it is.
-          const MIN: Record<string, number> = { NGN: 1000, KES: 150, GHS: 15, TZS: 2500, MXN: 20 }
-          const converted: string[] = [], left: string[] = []
-          for (const [code, held] of Object.entries(first.fiat)) {
-            const major = Math.floor(held * 100) / 100
-            if (!FIAT_CODES.has(code) || !(major >= (MIN[code] ?? 1))) continue
-            try {
-              // Naira in the dedicated naira account is converted with its own rail; naira in a global pocket without one.
-              let rail: { accountRail?: 'naira_va' } = {}
-              if (code === 'NGN') { const pick = await nairaConvertRail(uid, major); if ('error' in pick) { left.push(code); continue }; rail = pick }
-              await postConvert(uid, { currency: code, amountMajor: major, ...rail, accountType: kind }, `settle_cv_${uid}_${code}_${Math.round(major * 100)}_${bucket}`)
-              converted.push(code)
-            } catch (e) {
-              if (e instanceof ProximError && e.status === 202) return res.status(202).json({ success: true, settled: 0, pending: true, retryAfterSeconds: e.retryAfterSeconds ?? 20 })
-              left.push(code)
-            }
-          }
-          const now = converted.length ? await readNow() : first
-          const amt = Math.floor(now.usdc * 100) / 100
-          if (amt < 0.5) return res.status(200).json({ success: true, settled: 0, converted, left, reason: converted.length ? 'converting' : 'nothing_to_move' })
-          try {
-            await post('/transfers', { fromUserId: uid, toAddress: dest, amountUsdc: amt, narration: 'NAN to wallet' }, `settle_nan_${uid}_${Math.round(amt * 100)}_${bucket}`)
-          } catch (e) {
-            if (e instanceof ProximError && e.status === 202) return res.status(202).json({ success: true, settled: 0, pending: true, converted, retryAfterSeconds: e.retryAfterSeconds ?? 20 })
-            throw e
-          }
-          return res.status(200).json({ success: true, settled: amt, converted, left })
-        } finally { await kv.del(`proxim:settlelock:${uid}`).catch(() => undefined) }
+        const out = await sweepHeld(kv, { uid, kind, dest })
+        return res.status(out.status).json(out.body)
       }
 
       case 'net-deposit-info': {
@@ -1906,6 +1934,6 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     }
     // A card call for a customer wallet carries no PIN, so a 401 there is never "wrong PIN".
     const cardNoPin = /^card-/.test(action) && !ownerPin && action !== 'card-details'
-    return proximFail(res, e, !cardNoPin && ['card-issue', 'card-topup', 'card-unload', 'card-details', 'payout-send', 'naira-withdraw', 'convert-held', 'fiat-to-wallet', 'move', 'net-withdraw'].includes(action), ownerPin)
+    return proximFail(res, e, !cardNoPin && ['card-issue', 'card-topup', 'card-unload', 'card-details', 'payout-send', 'naira-withdraw', 'move', 'net-withdraw'].includes(action), ownerPin)
   }
 }

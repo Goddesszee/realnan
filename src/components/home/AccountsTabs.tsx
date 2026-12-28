@@ -33,7 +33,6 @@ interface Props {
   /** The server's short reason for the failed read. */
   balanceError?: string
   /** Opens the sheet that turns held fiat into USDC in the person's wallet. */
-  onConvert?: () => void
   /** Reads every balance again. */
   onRefresh?: () => void
   /** The personal wallet's other chains and rewards. The business account has neither, so it leaves them out. */
@@ -68,7 +67,7 @@ const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
 )
 
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
-export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, walletAction, heldAction, nairaBalance, amounts, balanceFailed, onRefresh, onConvert, other, onOtherChains, onRewards }: Props) {
+export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, walletAction, heldAction, nairaBalance, amounts, balanceFailed, onRefresh, other, onOtherChains, onRewards }: Props) {
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
   const desktop = useIsDesktop()
   // A currency counts as active when it has an account, or when money is held in it even without an account listed.
@@ -123,12 +122,6 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
               )
             })}
           </div>
-
-          {onConvert && held.length > 0 && (
-            <button onClick={onConvert} className="nan-home-hit" style={{ width: '100%', minHeight: 52, marginBottom: 20, borderRadius: 26, border: 'none', cursor: 'pointer', background: C.blue, color: '#fff', fontFamily: F, fontSize: 15, fontWeight: 600 }}>
-              Convert to USDC in my wallet
-            </button>
-          )}
 
           <Heading C={C}>{held.length ? 'More currencies' : 'Supported currencies'}</Heading>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
