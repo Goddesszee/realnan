@@ -13,6 +13,7 @@ import { useWalletFunding } from './useWalletFunding'
 import { CardSourcePicker, pickSource, useCardSources, type CardSource } from './CardSource'
 import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
+import { partnerLoadFeeEstimate } from './usePartnerLoadFee'
 import { CARD_FUND_SUGGEST_USD } from './FundFirst'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { walletOpts } from '../../lib/business-wallet'
@@ -104,7 +105,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   /** What the provider takes in all for this card: the load, its creation cost and its load fee. Its own quote when there is one, else Proxim's published price (proximfi.xyz/api/v1/fees): the load plus 0.75% (at least $0.25) and the creation cost. */
   const partnerTotal = (amt: number): number => {
     const quoted = fee ? firstNumber(fee.userTotalUsd, fee.totalDebitUsd) : undefined
-    return quoted ?? Math.round((amt + Math.max(0.25, amt * 0.0075) + creationCost) * 100) / 100
+    return quoted ?? Math.round((amt + partnerLoadFeeEstimate(amt) + creationCost) * 100) / 100
   }
   const providerLoadFee = (amt: number) => Math.max(0, Math.round((partnerTotal(amt) - amt - creationCost) * 100) / 100)
   /** Nαn's own two charges, paid together to the fee wallet before the provider is asked for anything: the 3% and the $0.25 processing fee. */

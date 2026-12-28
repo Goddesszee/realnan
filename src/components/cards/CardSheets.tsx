@@ -11,6 +11,7 @@ import { CardSourcePicker, pickSource, useCardSources, type CardSource } from '.
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { CARD_MIN_USD, WITHDRAW_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
+import { usePartnerTopUpFee } from './usePartnerLoadFee'
 
 interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
 /** The PIN box a card action needs: the owner's four-digit Proxim PIN, or the person's own PIN. */
@@ -63,8 +64,9 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
   const [pin, setPin] = useState('')
   const { busy, error, run } = useRun()
   const attempt = useRef('')
-  // What the top-up costs in all: the amount added plus Nαn's fee, paid from whichever balance the person picks.
-  const needNow = Number(amount) + cardFee(Number(amount))
+  // What the top-up costs in all: the amount added, the card provider's own load charge and Nαn's fee, paid from whichever balance the person picks.
+  const { loadFee } = usePartnerTopUpFee(address, Number(amount))
+  const needNow = Number(amount) + loadFee + cardFee(Number(amount))
   const source = chosen ?? pickSource(sources, needNow)
   const available = source === 'wallet' ? sources.walletUsd : source === 'held' ? sources.heldUsd : 0
   const enough = !!source && available + 0.005 >= needNow
@@ -79,6 +81,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={needNow} />
           <div style={{ marginBottom: 12 }}>
             <Line k="Added to your card" v={money(Number(amount))} />
+            {loadFee > 0 && <Line k="Card load fee" v={money(loadFee)} />}
             <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(amount)))} />
             <Line k="Total you pay" v={money(needNow)} />
           </div>
@@ -95,7 +98,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           if (!held) {
             // The 3% Nαn fee is paid and confirmed on the network FIRST, before any money goes to the card partner; the server refuses the top-up without it.
             await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
-            await ensureFunded(Math.ceil((amt * 1.05 + 0.25) * 100) / 100, setProgress)
+            await ensureFunded(Math.ceil((amt + loadFee) * 100) / 100, setProgress)
           }
           setProgress('Topping up your card…')
           const topUp = () => act(address, card, 'card-topup', { pin, amountUsd: amt, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
