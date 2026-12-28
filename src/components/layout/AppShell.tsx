@@ -8,7 +8,7 @@ import {
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
   FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift, LayoutGrid, ChartColumn, CalendarSync, UserRound,
-  Globe, BadgeCheck, TrendingUp, Plus, Banknote, Landmark, LogOut,
+  Globe, BadgeCheck, TrendingUp, Plus, Banknote, Landmark, LogOut, Briefcase,
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
@@ -21,6 +21,8 @@ import { useEscrowIdentity } from '../../hooks/useEscrowIdentity'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useAccount, useDisconnect, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { useWorkspace } from '../../hooks/useWorkspace'
+import { payerAddress } from '../../lib/ramp-fund'
 import { NotificationBell } from '../ui/NotificationBell'
 import { SupportButton } from '../ui/SupportButton'
 import { usePaymentWatcher } from '../../hooks/usePaymentWatcher'
@@ -160,7 +162,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
   // The agent space is not part of the business account, so the business never offers it.
   const business = useIsBusiness()
   const BUSINESS_HIDDEN = new Set(['agent', 'agent-wallet', 'buy', 'verify', 'referral', 'nan-name', 'contacts'])
-  const pool = business ? ALL_RESULTS.filter(r => !BUSINESS_HIDDEN.has(r.id)) : ALL_RESULTS
+  const pool = business ? ALL_RESULTS.filter(r => !BUSINESS_HIDDEN.has(r.id)) : ALL_RESULTS.filter(r => !BUSINESS_ONLY_VIEWS.has(r.id))
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -443,6 +445,8 @@ const DESKTOP_ONLY_ITEMS = new Set(['add-money', 'accounts', 'send-abroad', 'car
 // Home covers: Send (abroad, to a bank), Add money (receive), Card, recent transactions with View all. The top bar has Support.
 const DESKTOP_SIDEBAR_HIDDEN = new Set(['profile', 'dashboard', 'send', 'add-money', 'onramp', 'naira-in', 'cashout', 'trade', 'nan-name', 'agent', 'accounts', 'rates',
   'send-abroad', 'receive', 'cards', 'verify', 'rewards', 'referral', 'exports', 'settings', 'converter', 'business-account', 'support', 'faq', 'feedback', 'suggestions', 'about'])
+/** Invoices and requests, payroll, contacts and escrow sales are business features: a personal sidebar and search do not offer them. */
+const BUSINESS_ONLY_VIEWS = new Set(['invoices', 'payroll', 'contacts', 'safe-sale'])
 const hiddenOnDesktop = (i: { id: string; label: string }) => DESKTOP_SIDEBAR_HIDDEN.has(i.id) || i.id === 'activity'
 
 export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== 'Help & Info').map(s => ({
@@ -701,6 +705,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navActive = (id: string) => activeView === id
   // The business workspace has no Agent Wallet: Sell safely takes its place.
   const { business } = useEscrowIdentity()
+  // In the business workspace the top-left shows the company, never the person's own photo and name.
+  let ownAddress = ''
+  try { ownAddress = payerAddress({ address }) } catch { /* not signed in */ }
+  const companyName = useWorkspace(ownAddress).info.businessName.trim() || 'Business'
   // The three spaces are separate: the business never opens the agent screens, even from an old link or a switch made while on one.
   useEffect(() => { if (business && (activeView === 'agent' || activeView === 'agent-wallet')) setActiveView('home') }, [business, activeView, setActiveView])
 
@@ -766,9 +774,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, maxWidth: '100%', padding: '5px 12px 5px 5px', borderRadius: 24, border: `1px solid ${activeView === 'profile' ? 'rgba(18,89,245,0.4)' : C.bdr}`, background: activeView === 'profile' ? 'rgba(18,89,245,0.1)' : C.surf, color: activeView === 'profile' ? NAN_BLUE : C.text, cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}
             >
               <span aria-hidden style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, overflow: 'hidden', background: 'rgba(18,89,245,0.12)', color: NAN_BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {profile.avatarUrl ? <img src={profile.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <User size={16} strokeWidth={2} />}
+                {business ? <Briefcase size={16} strokeWidth={2} /> : profile.avatarUrl ? <img src={profile.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <User size={16} strokeWidth={2} />}
               </span>
-              <span style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{profile.displayName.trim() || 'Profile'}</span>
+              <span style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{business ? companyName : profile.displayName.trim() || 'Profile'}</span>
             </button>
           </div>
 
@@ -825,7 +833,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             position: 'fixed', top: TOPBAR_H, left: 0, bottom: 0,
           }}>
             <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 12 }}>
-              {(business ? BUSINESS_SIDEBAR : SIDEBAR_SECTIONS).map(section => ({ ...section, items: section.items.filter(i => !hiddenOnDesktop(i)) })).filter(section => section.items.length > 0).map(section => (
+              {(business ? BUSINESS_SIDEBAR : SIDEBAR_SECTIONS).map(section => ({ ...section, items: section.items.filter(i => !hiddenOnDesktop(i) && (business || !BUSINESS_ONLY_VIEWS.has(i.id))) })).filter(section => section.items.length > 0).map(section => (
                 <div key={section.title} style={{ marginBottom: 4 }}>
                   <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
                   {section.items.map(({ id, label, Icon, desc }) => (

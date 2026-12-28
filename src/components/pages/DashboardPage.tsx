@@ -32,7 +32,7 @@ export interface DashboardData {
   fmtTx: (i: ActivityItem) => string
   equivTx: (i: ActivityItem) => string | null
   /** Set in the business workspace. */
-  business?: { name: string; onMoveMoney?: () => void }
+  business?: { name: string }
   /** Opens Home's own Receive card, so the business receives into its own wallet. */
   onDeposit?: () => void
 }
@@ -70,7 +70,8 @@ function Sparkline({ points, color, height = 80 }: { points: number[]; color: st
 }
 
 // ── donut chart ───────────────────────────────────────────────────────────────
-function Donut({ value, label, color = '#1259F5' }: { value: string; label: string; color?: string }) {
+/** The ring and its centre text follow the page theme: dark text on a light card, light text on a dark one. */
+function Donut({ value, label, color = '#1259F5', track, labelColor, valueColor }: { value: string; label: string; color?: string; track: string; labelColor: string; valueColor: string }) {
   const R = 70
   const cx = 90
   const cy = 90
@@ -78,7 +79,7 @@ function Donut({ value, label, color = '#1259F5' }: { value: string; label: stri
   const circ = 2 * Math.PI * R
   return (
     <svg width={180} height={180}>
-      <circle cx={cx} cy={cy} r={R} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={stroke} />
+      <circle cx={cx} cy={cy} r={R} fill="none" stroke={track} strokeWidth={stroke} />
       <circle
         cx={cx} cy={cy} r={R} fill="none"
         stroke={color} strokeWidth={stroke}
@@ -87,8 +88,8 @@ function Donut({ value, label, color = '#1259F5' }: { value: string; label: stri
         transform={`rotate(-90 ${cx} ${cy})`}
         style={{ transition: 'stroke-dasharray 0.6s ease' }}
       />
-      <text x={cx} y={cy - 8} textAnchor="middle" fill="rgba(255,255,255,0.5)" fontSize="11" fontFamily={F}>{label}</text>
-      <text x={cx} y={cy + 12} textAnchor="middle" fill="#fff" fontSize="18" fontWeight="800" fontFamily={MONO}>{value}</text>
+      <text x={cx} y={cy - 8} textAnchor="middle" fill={labelColor} fontSize="11" fontFamily={F}>{label}</text>
+      <text x={cx} y={cy + 12} textAnchor="middle" fill={valueColor} fontSize="18" fontWeight="800" fontFamily={MONO}>{value}</text>
     </svg>
   )
 }
@@ -193,9 +194,6 @@ export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () =>
           {data?.business && <span style={{ padding: '4px 10px', borderRadius: 20, background: C.blueDim, color: C.blue, fontSize: 12, fontWeight: 600, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Business · {data.business.name}</span>}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-        {data?.business?.onMoveMoney && (
-          <button onClick={data.business.onMoveMoney} style={{ padding: '10px 16px', borderRadius: 50, background: 'transparent', border: `1.5px solid ${C.blue}`, color: C.blue, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, whiteSpace: 'nowrap' }}>Move money</button>
-        )}
         <button
           onClick={() => setActiveView('cards')}
           aria-label="Card. Open your cards"
@@ -322,7 +320,7 @@ export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () =>
         {/* Portfolio Holdings */}
         <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: C.text, alignSelf: 'flex-start', marginBottom: 12 }}>Portfolio Holdings</span>
-          <Donut value={hidden ? '••••' : data ? data.totalText : `$${formatted}`} label="Total" color={C.blue} />
+          <Donut value={hidden ? '••••' : data ? data.totalText : `$${formatted}`} label="Total" color={C.blue} track={C.bdr} labelColor={C.t3} valueColor={C.text} />
           {/* Legend */}
           <div style={{ width: '100%', marginTop: 12 }}>
             {holdings.map(h => (
@@ -390,8 +388,8 @@ export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () =>
         )}
       </div>
 
-      {/* ── Payment Requests summary ── */}
-      {paymentRequests.length > 0 && (() => {
+      {/* ── Payment Requests summary (a business feature: not shown on a personal Home) ── */}
+      {data?.business && paymentRequests.length > 0 && (() => {
         const pending = paymentRequests.filter(r => r.status === 'pending' || r.status === 'viewed')
         const paid    = paymentRequests.filter(r => r.status === 'paid')
         const pendingAmt = pending.reduce((s, r) => s + r.amount, 0)

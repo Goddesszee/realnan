@@ -414,7 +414,7 @@ export function HomePage() {
       ...(otherUsd >= 0.01 ? [{ label: 'Other', color: '#8A94A6', text: asMoney(otherUsd) }] : []),
     ],
     recent, fmtTx, equivTx,
-    ...(isBiz ? { business: { name: ws.label, onMoveMoney: () => setMoveOpen(true) }, onDeposit: () => setReceiveOpen(true) } : {}),
+    ...(isBiz ? { business: { name: ws.label }, onDeposit: () => setReceiveOpen(true) } : {}),
   } : undefined
 
   return (
