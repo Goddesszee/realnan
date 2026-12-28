@@ -12,6 +12,7 @@
  *   (Vercel cannot interpolate :id into query strings, so vercel.json passes
  *   the real id as a separate ?_id= param and uses a simplified route name.)
  */
+import { countCardHolders } from './_card-stats.js'
 import { ProximError, proximRequest } from './_proxim.js'
 import { backfillNairaFees } from './_proxim-offramp.js'
 import { backfillDepositFees } from './_proxim-onramp.js'
@@ -1076,6 +1077,8 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       },
       feedback: { total: fb.length, avgRating: Math.round(rating * 10) / 10, unreviewed: fb.filter(f => !f.reviewed).length, ratingDist },
       suggestions: { total: sug.length, open: sug.filter(s => s.status === 'new' || s.status === 'reviewing').length, planned: sug.filter(s => s.status === 'planned').length, implemented: sug.filter(s => s.status === 'implemented').length },
+      // People with a card (made through NAN), counted from the saved partner records and kept for five minutes.
+      cards: await countCardHolders(kv as never).catch(() => null),
       auditEntries: num(auditCount),
       recentTx: ledger ?? [],
       registryEmpty: users.length === 0,

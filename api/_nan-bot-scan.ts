@@ -5,6 +5,7 @@
  */
 import crypto from 'crypto'
 import { scanAndReport } from './_nan-bot-health.js'
+import { maybeSendDigest, sendDigest } from './_nan-bot-answer.js'
 import { botConfigured } from './_nan-bot.js'
 
 interface Req { method?: string; headers: Record<string, string | string[] | undefined> }
@@ -19,8 +20,9 @@ export async function handleBotScan(req: Req, res: Res): Promise<unknown> {
     if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return res.status(401).json({ ok: false })
   }
   if (!botConfigured()) return res.status(200).json({ ok: true, skipped: 'bot_not_configured' })
-  const checks = await scanAndReport({ always: true })
-  return res.status(200).json({ ok: true, failing: checks.filter(c => !c.ok).length })
+  // The daily run sends the whole update (users, cards, money, support, errors and health), so a silent day still shows NAN BOT is alive.
+  const sent = await sendDigest()
+  return res.status(200).json({ ok: true, sent })
 }
 
 /**
@@ -31,7 +33,10 @@ export function startBotSchedule(everyMs = 15 * 60_000): void {
   if (!botConfigured() || process.env.NAN_BOT_SCAN === 'off') return
   // Only a live server scans by itself (a test sandbox would report its own missing settings); NAN_BOT_SCAN=on forces it.
   if (process.env.NODE_ENV !== 'production' && process.env.NAN_BOT_SCAN !== 'on') return
-  const run = () => { void scanAndReport().catch(e => console.warn('[nan-bot] scan failed:', e instanceof Error ? e.message : e)) }
+  const run = () => {
+    void scanAndReport().catch(e => console.warn('[nan-bot] scan failed:', e instanceof Error ? e.message : e))
+    void maybeSendDigest().catch(e => console.warn('[nan-bot] daily update failed:', e instanceof Error ? e.message : e))
+  }
   setTimeout(run, 60_000).unref?.()
   setInterval(run, everyMs).unref?.()
 }

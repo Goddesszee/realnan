@@ -40,3 +40,9 @@ Only your own Telegram chat gets answers; anyone else who finds the bot gets sil
 
 ## Connect the bot to the live site (once)
 After deploying: `bun run scripts/nanbot-setup.ts https://your-live-site`. Telegram can then deliver your messages to `/api/nanbot`.
+
+## Update (28 Dec 2026): everything at once, and questions in plain words
+- **Daily update:** once a day (Vercel: 07:00 UTC from the cron; Railway or any server that stays up: at `NAN_BOT_DIGEST_HOUR`, UTC, default 7, sent once even with several servers) NAN BOT sends users (total, new, active), people with a card, money moved today and in total, support and feedback, errors and large moves in the last 24 hours, and the health of the app, with anything failing listed.
+- **Ask it anything:** `/summary`, `/users`, `/cards`, `/volume`, `/support`, `/errors`, `/money`, `/network`, `/status`, `/proxim`, `/about`, or just write a question ("how many users have cards?", "did anything fail today?", "how much moved today?"). Questions it can match are answered from NAN's own figures. Anything else goes to the AI assistant when `OPENAI_API_KEY` or `GROQ_API_KEY` is set, which is given only the figures above (no emails, addresses or keys) and says so when the answer is not in them.
+- **Only you:** answers go only to `TELEGRAM_CHAT_ID`. Nothing here can move money or change a setting.
+- **Users with a card:** the admin Overview shows "Users with a card" (with cards in total and the personal and business split). It counts the cards made through NAN from the saved partner records, a person with cards on both accounts counts once, closed cards are removed, and the figure is kept for five minutes.

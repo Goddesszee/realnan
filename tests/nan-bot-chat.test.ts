@@ -71,7 +71,7 @@ test('/errors, /money and /users read what the bot recorded', async () => {
   await new Promise(r => setTimeout(r, 30))
   expect((await answerCommand('/errors'))!.join('\n')).toContain('proxim_timeout')
   expect((await answerCommand('/money'))!.join('\n')).toContain('ALARM large money move')
-  expect((await answerCommand('/users'))!.join('\n')).toMatch(/Today: [1-9]/)
+  expect((await answerCommand('/users'))!.join('\n')).toMatch(/seen by NAN BOT: [1-9][0-9]* today/)
 })
 
 test('unknown commands and plain text get a pointer to /help', async () => {
@@ -85,5 +85,16 @@ test('the scheduled scan needs the cron secret when one is set', async () => {
   expect(a.code).toBe(401)
   const b = res(); await handleBotScan({ method: 'GET', headers: { authorization: 'Bearer abc' } }, b)
   expect(b.code).toBe(200)
-  expect(tg.some(t => t.includes('App scan'))).toBe(true)
+  expect(tg.some(t => t.includes('Daily update'))).toBe(true)
+})
+
+test('a question in plain words is answered, and so are /summary and /cards', async () => {
+  const q = (await answerCommand('how many users have cards?'))!.join('\n')
+  expect(q).toMatch(/card count|hold a card/)
+  const sum = (await answerCommand('/summary'))!.join('\n')
+  expect(sum).toContain('NAN update')
+  expect(sum).toContain('Health:')
+  expect((await answerCommand('/cards'))!.join('\n')).toMatch(/card count|hold a card/)
+  // Nothing in an answer carries a key, an email or a full address.
+  expect(sum).not.toMatch(/0x[0-9a-fA-F]{40}|@[a-z0-9-]+\.[a-z]{2,}/)
 })
