@@ -178,7 +178,7 @@ export function HomeCalm(p: Props) {
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
             <Pill C={C} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />
             <Pill C={C} Icon={Plus} label={p.addLabel === 'Add money' || !p.addLabel ? 'Top up' : p.addLabel} onClick={p.onAddMoney} />
-            {(!p.business || p.business.canExchange) && <Pill C={C} Icon={ArrowLeftRight} label="Exchange" onClick={() => p.go('trade')} />}
+            {(!p.business || p.business.canExchange) && <Pill C={C} Icon={ArrowLeftRight} label="Trade" onClick={() => p.go('trade')} />}
           </div>
         )}
         {p.hideActions && p.bankAction && (

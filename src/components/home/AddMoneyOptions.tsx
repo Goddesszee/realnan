@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { QRCodeSVG } from 'qrcode.react'
-import { ArrowLeftRight, AtSign, Check, ChevronRight, Copy, CreditCard, Landmark, QrCode } from 'lucide-react'
+import { ArrowLeftRight, AtSign, Check, Copy, CreditCard, Landmark, QrCode } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, MONO, ellipsis } from './shared'
 import { Option } from './CenterCard'
@@ -49,27 +49,16 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
 
   const copyName = () => {
     if (!nanHandle) return
-    navigator.clipboard.writeText(`@${nanHandle.replace(/^@/, '')}`).then(() => {
+    navigator.clipboard.writeText(`https://nanarc.xyz/@${nanHandle.replace(/^@/, '')}`).then(() => {
       setNameCopied(true)
       setTimeout(() => setNameCopied(false), 2000)
-    }).catch(() => toast.error('Could not copy the name'))
+    }).catch(() => toast.error('Could not copy the link'))
   }
 
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {/* On a full page the name and the tiles sit together in the middle, not at the top. */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, ...(agent ? {} : { justifyContent: 'center', minHeight: 'calc(100dvh - 240px)' }) }}>
-        {!agent && !business && (nanHandle || onClaim) && (
-          <button onClick={nanHandle ? copyName : onClaim} className="nan-home-hit" aria-label={nanHandle ? 'Copy your Nαn name' : 'Claim your Nαn name'}
-            style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', boxSizing: 'border-box', padding: '12px 14px', border: 'none', borderRadius: 22, background: C.blue, color: '#fff', fontFamily: F, textAlign: 'left', cursor: 'pointer' }}>
-            <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: '#fff', color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><AtSign size={20} strokeWidth={2.2} /></span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>{nanHandle ? 'Your Nαn name' : 'No Nαn name yet'}</span>
-              <span style={{ display: 'block', fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', ...ellipsis }}>{nanHandle ? `@${nanHandle.replace(/^@/, '')}` : 'Claim yours'}</span>
-            </span>
-            {nanHandle ? (nameCopied ? <Check size={18} /> : <Copy size={18} />) : <ChevronRight size={18} />}
-          </button>
-        )}
+      {/* On a full page the tiles sit in the middle, not at the top. */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, ...(agent ? {} : { justifyContent: 'center', minHeight: 'calc(100dvh - 240px)' }) }}>
         {/* Square tiles, two to a row, the same as Send money. */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           {!agent && <Option C={C} Icon={Landmark} label="Bank transfer" onClick={() => (onBank ? onBank() : onGo('naira-in'))} />}
@@ -77,6 +66,9 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
             ? onMove && <Option C={C} Icon={ArrowLeftRight} label="Move from personal" onClick={onMove} />
             : <Option C={C} Icon={CreditCard} label="Buy with card" onClick={() => onGo('onramp')} />)}
           {!agent && <Option C={C} Icon={QrCode} label="Receive crypto" onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
+          {!agent && !business && (nanHandle || onClaim) && (nanHandle
+            ? <Option C={C} Icon={nameCopied ? Check : AtSign} label={`@${nanHandle.replace(/^@/, '')}`} sub={nameCopied ? 'Link copied' : 'Copy your link'} subColor={C.blue} onClick={copyName} />
+            : <Option C={C} Icon={AtSign} label="Nαn name" sub="Claim yours" subColor={C.blue} onClick={() => onClaim?.()} />)}
           {agent && <Option C={C} Icon={QrCode} label="Receive crypto" onClick={() => setReceiveOpen(o => !o)} />}
         </div>
       </div>

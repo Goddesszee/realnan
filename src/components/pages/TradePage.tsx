@@ -36,6 +36,28 @@ function PageLoading() {
   )
 }
 
+/** Desktop: one card with the title, a Swap and Bridge switch right under it, and the form below. The sidebar follows the switch. */
+function DesktopTradeHeader({ tab, c, options }: { tab: Tab; c: ReturnType<typeof useNanTheme>; options: typeof OPTIONS }) {
+  const current = options.find(o => o.key === tab) ?? options[0]
+  const pick = (key: Tab) => { if (key !== tab) useAppStore.setState({ activeView: key === 'bridge' ? 'bridge' : 'trade' }) }
+  return (
+    <header style={{ margin: '0 0 20px' }}>
+      <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, color: c.text }}>Trade</h1>
+      <p style={{ margin: '4px 0 14px', fontSize: 14.5, lineHeight: 1.4, color: c.t2 }}>{current.line}</p>
+      {options.length > 1 && (
+        <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 14, background: c.surf2, border: `1px solid ${c.bdr}` }}>
+          {options.map(({ key, title, Icon }) => (
+            <button key={key} role="tab" aria-selected={key === tab} onClick={() => pick(key)}
+              style={{ flex: 1, height: 42, minHeight: 0, borderRadius: 10, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'var(--nan-font)', fontSize: 14, fontWeight: 600, cursor: 'pointer', background: key === tab ? c.blue : 'transparent', color: key === tab ? '#fff' : c.t2 }}>
+              <Icon size={16} aria-hidden />{title}
+            </button>
+          ))}
+        </div>
+      )}
+    </header>
+  )
+}
+
 /** The page heading: a back arrow, the big title as a drop-down (Swap or Bridge) and one line saying what to do. */
 function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) => void; c: ReturnType<typeof useNanTheme>; options: typeof OPTIONS }) {
   const goBack = useGoBack('trade')
@@ -101,13 +123,14 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   // Business exchanges only through the business wallet: it can swap. Bridging stays personal.
   const { business, wallet: bizWallet, bw } = useBusinessMode()
   const setActiveView = useAppStore(s => s.setActiveView)
+  const desktop = useIsDesktop()
   const [tab, setTab] = useState<Tab>(business ? 'swap' : initialTab)
 
   if (business && !bizWallet) {
     return (
       <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 40px', fontFamily: 'var(--nan-font)' }}>
         <div style={{ background: c.surf, border: `1px solid ${c.bdr}`, borderRadius: 22, padding: 22 }}>
-          <div style={{ fontSize: 17, fontWeight: 600, color: c.text, marginBottom: 6 }}>Exchange from your business wallet</div>
+          <div style={{ fontSize: 17, fontWeight: 600, color: c.text, marginBottom: 6 }}>Trade from your business wallet</div>
           <div style={{ fontSize: 14, color: c.t2, lineHeight: 1.5, marginBottom: 16 }}>
             {bw.canHaveWallet ? 'Create your business wallet first (Home, Accounts, Stablecoins).' : 'Sign in to your Nαn account to create a business wallet.'}
           </div>
@@ -122,7 +145,9 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
 
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 24px', fontFamily: 'var(--nan-font)' }}>
-      <TradeHeader tab={tab} setTab={setTab} c={c} options={options} />
+      {desktop
+        ? <DesktopTradeHeader tab={tab} c={c} options={options} />
+        : <TradeHeader tab={tab} setTab={setTab} c={c} options={options} />}
 
       <ErrorBoundary key={tab}>
         <Suspense fallback={<PageLoading />}>
