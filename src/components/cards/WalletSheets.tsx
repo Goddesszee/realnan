@@ -12,7 +12,7 @@ import { SuccessSplash } from '../ui/SuccessSplash'
 import { useWalletFunding } from './useWalletFunding'
 import { CardSourcePicker, pickSource, useCardSources, type CardSource } from './CardSource'
 import { CARD_MIN_USD } from '../../lib/card-limits'
-import { CARD_CREATE_MARKUP_USD } from '../../lib/fees'
+import { cardCreateMarkup } from '../../lib/fees'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { CARD_FUND_SUGGEST_USD } from './FundFirst'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
@@ -101,7 +101,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
 
   // The card provider's own creation cost is $1.25. It is shown straight away and replaced by the provider's quote when that arrives, so nothing waits on the quote.
   const partnerCreation = fee ? firstNumber(fee.creationFeeUsd, fee.feeUsd) : undefined
-  const creationCost = partnerCreation ?? PARTNER_CREATION_USD
+  const creationCost = partnerCreation ?? (form.type === 'disposable' ? 0 : PARTNER_CREATION_USD)
   /** What the provider takes in all for this card: the load, its creation cost and its load fee. Its own quote when there is one, else Proxim's published price (proximfi.xyz/api/v1/fees): the load plus 0.75% (at least $0.25) and the creation cost. */
   const partnerTotal = (amt: number): number => {
     const quoted = fee ? firstNumber(fee.userTotalUsd, fee.totalDebitUsd) : undefined
@@ -109,7 +109,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   }
   const providerLoadFee = (amt: number) => Math.max(0, Math.round((partnerTotal(amt) - amt - creationCost) * 100) / 100)
   /** Nαn's own two charges, paid together to the fee wallet before the provider is asked for anything: the 3% and the $0.25 processing fee. */
-  const nanFee = (amt: number) => cardFee(amt, true)
+  const nanFee = (amt: number) => cardFee(amt, true, form.type === 'disposable')
 
   // What the card costs in all: the provider's total plus Nαn's two charges. The person pays it from whichever balance they pick.
   const needNow = partnerTotal(Number(form.amount) || 0) + nanFee(Number(form.amount) || 0)
@@ -178,10 +178,10 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
         <>
           <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={needNow} />
           <div style={{ marginBottom: 12 }}>
-            <Line k="Card creation cost" v={money(creationCost)} />
+            {creationCost > 0 && <Line k="Card creation cost" v={money(creationCost)} />}
             <Line k="Loaded on the card" v={money(Number(form.amount))} />
             {providerLoadFee(Number(form.amount)) > 0 && <Line k="Card load fee" v={money(providerLoadFee(Number(form.amount)))} />}
-            <Line k="Processing fee" v={money(CARD_CREATE_MARKUP_USD)} />
+            <Line k={form.type === 'disposable' ? 'Single-use card fee' : 'Processing fee'} v={money(cardCreateMarkup(form.type === 'disposable'))} />
             <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(form.amount)))} />
             <Line k="Total you pay" v={money(needNow)} />
           </div>

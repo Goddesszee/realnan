@@ -49,8 +49,12 @@ export function requiredMicro(amountUsd: number): number {
 /** What Nαn adds to the partner's card creation cost ($0.25), paid with the 3% when any new card is made. */
 export const CARD_CREATE_MARKUP_MICRO = 250_000
 
-/** The Nαn fee for one card load. Any new card being made also pays the creation markup; a top-up does not. */
-export const cardLoadFeeMicro = (amountUsd: number, creation: boolean): number => requiredMicro(amountUsd) + (creation ? CARD_CREATE_MARKUP_MICRO : 0)
+/** What Nαn charges to make a single-use card, which Proxim makes for nothing: $1 instead of the $0.25. */
+export const CARD_CREATE_SINGLE_USE_MICRO = 1_000_000
+
+/** The Nαn fee for one card load. Any new card being made also pays the creation charge ($0.25 reusable, $1 single use); a top-up does not. All of it goes to the fee wallet. */
+export const cardLoadFeeMicro = (amountUsd: number, creation: boolean, singleUse = false): number =>
+  requiredMicro(amountUsd) + (creation ? (singleUse ? CARD_CREATE_SINGLE_USE_MICRO : CARD_CREATE_MARKUP_MICRO) : 0)
 
 const lower = (a: string) => a.toLowerCase()
 /** Fee credit and attempt marks are kept per account: a business has its own, apart from the person's (`scope` is 'business'; personal has none, so older records still work). */

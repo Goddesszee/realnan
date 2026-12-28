@@ -1,5 +1,5 @@
 /**
- * NAN's card fee: 3% of what is loaded on a card (plus $0.25 when a card is made), paid on chain to NAN's fee wallet BEFORE the card is made or topped up.
+ * NAN's card fee: 3% of what is loaded on a card (plus $0.25 when a reusable card is made, $1 for a single-use one), paid on chain to NAN's fee wallet BEFORE the card is made or topped up.
  * The server decides the amount and the wallet, checks the payment on the chain, and refuses the card load without it, so nothing here
  * can be skipped by changing this code. This hook only does the paying.
  */

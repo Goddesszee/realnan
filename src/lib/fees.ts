@@ -69,18 +69,24 @@ export function calcFee(amountUsdc: number, bps: number): number {
 /** What Nαn adds to the partner's card creation cost: every new card (reusable or single use) shows the partner's creation cost plus this $0.25, and the $0.25 goes to Nαn with the 3%. */
 export const CARD_CREATE_MARKUP_USD = 0.25
 
+/** What Nαn charges to make a single-use card (Proxim charges nothing for one). It replaces the $0.25 and goes to the Nαn fee wallet with the percentage. */
+export const CARD_CREATE_SINGLE_USE_USD = 1
+
+/** Nαn's creation charge for a new card: $0.25 for a reusable one, $1 for a single-use one. */
+export const cardCreateMarkup = (singleUse = false): number => (singleUse ? CARD_CREATE_SINGLE_USE_USD : CARD_CREATE_MARKUP_USD)
+
 /** The least and most Nαn takes as the percentage part of a card load, in USDC. Small loads pay $0.10, very large ones stop at $50. */
 export const CARD_FEE_MIN_USD = 0.1
 export const CARD_FEE_MAX_USD = 50
 
 /**
  * Returns the Nαn card fee in USDC for an amount loaded on a card: 3% of the load, never less than $0.10 and never more than $50,
- * plus the $0.25 creation markup when a new card is being made. Top-ups pay only the percentage part.
+ * plus the creation charge when a new card is being made ($0.25 reusable, $1 single use). Top-ups pay only the percentage part.
  */
-export function cardFee(amountUsd: number, creation = false): number {
+export function cardFee(amountUsd: number, creation = false, singleUse = false): number {
   if (!(amountUsd > 0)) return 0
   const share = Math.min(CARD_FEE_MAX_USD, Math.max(CARD_FEE_MIN_USD, calcFee(amountUsd, CARD_FEE_BPS)))
-  return Math.round((share + (creation ? CARD_CREATE_MARKUP_USD : 0)) * 1e6) / 1e6
+  return Math.round((share + (creation ? cardCreateMarkup(singleUse) : 0)) * 1e6) / 1e6
 }
 
 /** Returns the onramp fee amount in USDC (1% of purchase). */

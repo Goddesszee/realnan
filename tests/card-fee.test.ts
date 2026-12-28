@@ -341,15 +341,24 @@ test('moving money on a card needs the wallet PIN: none or a wrong one is refuse
   expect(calls.slice(before).some(c => /\/global\/cards\/(issue|card_mine)/.test(c.url) && c.method !== 'GET')).toBe(false)
 })
 
-test('every new card pays the 3% plus $0.25 for its creation, whether it is reusable or single use; a top-up pays only the 3%', async () => {
+test('a new card pays the 3% plus its creation charge: $0.25 reusable, $1 single use; a top-up pays only the 3%', async () => {
   const token = await activate()
   const quote = async (extra: Record<string, unknown>) => (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 3, ...extra })).body as { requiredMicro: number }
   expect((await quote({ kind: 'issue', cardType: 'virtual' })).requiredMicro).toBe(350_000)
-  expect((await quote({ kind: 'issue', cardType: 'disposable' })).requiredMicro).toBe(350_000)
+  expect((await quote({ kind: 'issue', cardType: 'disposable' })).requiredMicro).toBe(1_100_000)
   expect((await quote({ kind: 'topup', cardId: 'card_mine' })).requiredMicro).toBe(100_000)
-  // paying only the 3% does not make a card
+  // the reusable card's fee does not make a single-use card
   await pay(token, 3, { from: ME, to: NAN_FEE_WALLET, micro: 350_000 }, 61)
   expect(credit()).toBe(350_000)
+  const short = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'disposable', attemptId: 'y'.repeat(20) })
+  expect(short.code).toBe(402)
+  expect(credit()).toBe(350_000)
+  // with the $1 charge paid, the single-use card is made and the whole fee is used
+  const more = (await call({ action: 'card-fee-quote', address: ME, token, amountUsd: 3, kind: 'issue', cardType: 'disposable' })).body as { quoteId: string; payMicro: number }
+  expect(more.payMicro).toBe(750_000)
+  chain.set(hash(62), { from: ME, to: NAN_FEE_WALLET, micro: 750_000 })
+  expect((await call({ action: 'card-fee-claim', address: ME, token, quoteId: more.quoteId, txHash: hash(62) })).code).toBe(200)
+  expect(credit()).toBe(1_100_000)
   const single = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'disposable', attemptId: 'z'.repeat(20) })
   expect(single.code).toBe(200)
   expect(credit()).toBe(0)
