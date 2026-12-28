@@ -102,7 +102,8 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           if (!held) {
             // The 3% Nαn fee is paid and confirmed on the network FIRST, before any money goes to the card partner; the server refuses the top-up without it.
             await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
-            await ensureFunded(Math.ceil((amt + loadFee) * 100) / 100, setProgress)
+            // Proxim takes its own load charge from the card wallet when it loads the card, and its exact figure can differ a little from the quote, so a small safety margin goes with it (the same as before). Anything left over goes back to your wallet by itself.
+            await ensureFunded(Math.ceil(Math.max(amt + loadFee, amt * 1.05 + 0.25) * 100) / 100, setProgress, { label: 'top up your card' })
             moved = true
             // The money is now in the card wallet: keep it there for another ten minutes while the top-up goes through, so it is never sent back too soon.
             await holdSettling(address, getKind(address))
@@ -110,7 +111,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           setProgress('Topping up your card…')
           const topUp = () => act(address, card, 'card-topup', { pin, amountUsd: amt, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) }).catch((e: unknown) => {
             // Say plainly where the money is when the card could not take it: it is safe in the card wallet, and the same attempt can be repeated.
-            if (moved && e instanceof Error) e.message = `${e.message} Your ${money(amt)} reached your card wallet and is safe. Tap Top up again to finish, or it returns to your wallet by itself in about 10 minutes.`
+            if (moved && e instanceof Error) e.message = `${e.message} Your ${money(amt)} left your wallet for your card and is safe. Tap Top up again to finish, or it returns to your wallet by itself in about 10 minutes.`
             throw e
           })
           try { await topUp() } catch (e) {

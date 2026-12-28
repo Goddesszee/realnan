@@ -21,7 +21,8 @@ export function useWalletFunding(address: string, arc: string) {
 
   /** Makes sure the card wallet holds at least `need` dollars. Sends the shortfall from the wallet and waits for it to arrive. */
   /** `extra` means `need` is how much to add on top of what the card wallet already holds, not the total it must hold. */
-  return useCallback(async (need: number, notify: (message: string) => void, opts?: { extra?: boolean }) => {
+  return useCallback(async (need: number, notify: (message: string) => void, opts?: { extra?: boolean; /** What the money is for, in the prompts: "top up your card", "your new card". */ label?: string }) => {
+    const what = opts?.label ?? 'this payment'
     const held = async () => (await callCustomer<{ arcUsdc?: number }>(address, 'balance')).arcUsdc ?? 0
     // The money sent over below is for the payment that follows, so it must not be swept back to the wallet in the meantime.
     await holdSettling(address, getKind(address))
@@ -39,22 +40,22 @@ export function useWalletFunding(address: string, arc: string) {
       }
       if (swapped) await sleep(2000)
     }
-    notify(`Funding your account with $${short.toFixed(2)} from your wallet…`)
+    notify(`Adding $${short.toFixed(2)} from your wallet to ${what}…`)
     await sendUsdcOnArc({
       to: arc, amount: formatUsdc(short), env, notify, viaCircle: business && !!bizWallet,
-      purpose: `moving $${short.toFixed(2)} from your wallet to fund this payment`,
+      purpose: `moving $${short.toFixed(2)} from your wallet to ${what}`,
       sendFromPinWallet: async (to, amt) => {
         const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', ...(business ? walletOpts(bizWallet) : {}) })
         if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
         return hash
       },
     })
-    notify('Funding your account. This takes a few seconds…')
+    notify('Money is on its way. This takes a few seconds…')
     // Checked every 1.5 seconds (the same two minutes in all), so the card moves on as soon as the money has arrived.
     for (let i = 0; i < 80; i++) {
       await sleep(1500)
       if ((await held().catch(() => 0)) >= need - 0.01) return
     }
-    throw new Error('Your money was moved and is still arriving. It is safe and held for you. Wait a minute and try again. You will not be charged twice.')
+    throw new Error(`Your money was sent and is still arriving. It is safe and will go to ${what} when you try again. Wait a minute and try again. You will not be charged twice.`)
   }, [address, arc, env, circleTx, business, bizWallet])
 }
