@@ -2109,6 +2109,19 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       if (mine.owner) cuid = mine.owner
     }
     switch (action) {
+      // Where the money for this card must go. A card made on the owner account ("me") is loaded from THAT account's balance, so a top-up has to be funded there:
+      // sending it to this account's own address would leave the card short ("Insufficient balance") with the money sitting in the wrong place.
+      case 'card-funding': {
+        if (String(cuid) === String(gid)) return res.status(200).json({ success: true, same: true })
+        const [addr, bal] = await Promise.all([
+          get<Record<string, unknown>>(`/wallets/${cuid}/addresses`).catch(() => ({} as Record<string, unknown>)),
+          get<Record<string, unknown>>(`/wallets/${cuid}/balance`).catch(() => null),
+        ])
+        const to = readArc(addr)
+        const have = bal ? Number(bal.arcUsdc ?? bal.onchainUsdc) : NaN
+        if (!to || !ADDR.test(to)) return fail(res, 502, 'funding_address_missing', 'We could not find where to send the money for this card. Nothing was sent.')
+        return res.status(200).json({ success: true, same: false, arc: to, arcUsdc: Number.isFinite(have) ? have : 0 })
+      }
       case 'card-topup': {
         const amount = Number(b.amountUsd), attempt = str(b.attemptId, 64)
         // Moving money on a card needs the PIN, whatever kind of wallet it is: the owner's account sends its own PIN on to Proxim, a customer wallet is checked against NAN's record.

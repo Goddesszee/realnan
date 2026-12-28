@@ -21,9 +21,10 @@ export function useWalletFunding(address: string, arc: string) {
 
   /** Makes sure the card wallet holds at least `need` dollars. Sends the shortfall from the wallet and waits for it to arrive. */
   /** `extra` means `need` is how much to add on top of what the card wallet already holds, not the total it must hold. */
-  return useCallback(async (need: number, notify: (message: string) => void, opts?: { extra?: boolean; /** What the money is for, in the prompts: "top up your card", "your new card". */ label?: string }) => {
+  return useCallback(async (need: number, notify: (message: string) => void, opts?: { extra?: boolean; /** Fund this account instead (the one a card is loaded from), with its own balance reader. */ target?: { arc: string; balance: () => Promise<number> }; /** What the money is for, in the prompts: "top up your card", "your new card". */ label?: string }) => {
     const what = opts?.label ?? 'this payment'
-    const held = async () => (await callCustomer<{ arcUsdc?: number }>(address, 'balance')).arcUsdc ?? 0
+    const toAddress = opts?.target?.arc ?? arc
+    const held = opts?.target ? opts.target.balance : async () => (await callCustomer<{ arcUsdc?: number }>(address, 'balance')).arcUsdc ?? 0
     // The money sent over below is for the payment that follows, so it must not be swept back to the wallet in the meantime.
     await holdSettling(address, getKind(address))
     const have = await held()
@@ -31,7 +32,7 @@ export function useWalletFunding(address: string, arc: string) {
     const short = Math.ceil((need - have) * 100) / 100
     if (short <= 0.005) return
     if (business && !bizWallet) throw new Error('Your business account does not have enough USDC for this. Add USDC to it first, then try again.')
-    if (!arc) throw new Error('Your account is not ready yet. Try again in a moment.')
+    if (!toAddress) throw new Error('Your account is not ready yet. Try again in a moment.')
     // USDC first; when the wallet holds too little of it but enough EURC, the difference is swapped from EURC (personal wallet only).
     if (!business) {
       let swapped = false
@@ -42,7 +43,7 @@ export function useWalletFunding(address: string, arc: string) {
     }
     notify(`Adding $${short.toFixed(2)} from your wallet to ${what}…`)
     await sendUsdcOnArc({
-      to: arc, amount: formatUsdc(short), env, notify, viaCircle: business && !!bizWallet,
+      to: toAddress, amount: formatUsdc(short), env, notify, viaCircle: business && !!bizWallet,
       purpose: `moving $${short.toFixed(2)} from your wallet to ${what}`,
       sendFromPinWallet: async (to, amt) => {
         const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', ...(business ? walletOpts(bizWallet) : {}) })

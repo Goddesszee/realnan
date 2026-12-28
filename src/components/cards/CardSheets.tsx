@@ -104,8 +104,11 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
             // While the network confirms the fee, the card money is already being sent, so the two waits overlap instead of adding up.
             const fee = await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current }, true)
             const feeFailed = fee.confirmed.then(() => null, (e: unknown) => e)
+            // The card is loaded from the account it sits under. Usually that is this account; a card made on the owner account is funded there.
+            const where = await callCustomer<{ same?: boolean; arc?: string }>(address, 'card-funding', { cardId: card.cardId })
+            const target = where.same === false && where.arc ? { arc: where.arc, balance: async () => (await callCustomer<{ arcUsdc?: number }>(address, 'card-funding', { cardId: card.cardId })).arcUsdc ?? 0 } : undefined
             // Proxim takes its own load charge from the card wallet when it loads the card, and its exact figure can differ a little from the quote, so a small safety margin goes with it (the same as before). Anything left over goes back to your wallet by itself.
-            await ensureFunded(Math.ceil(Math.max(amt + loadFee, amt * 1.05 + 0.25) * 100) / 100, setProgress, { label: 'top up your card' })
+            await ensureFunded(Math.ceil(Math.max(amt + loadFee, amt * 1.05 + 0.25) * 100) / 100, setProgress, { label: 'top up your card', ...(target ? { target } : {}) })
             moved = true
             // The money is now in the card wallet: keep it there for another ten minutes while the top-up goes through, so it is never sent back too soon.
             await holdSettling(address, getKind(address))
@@ -115,7 +118,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           setProgress('Topping up your card…')
           const topUp = () => act(address, card, 'card-topup', { pin, amountUsd: amt, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) }).catch((e: unknown) => {
             // Say plainly where the money is when the card could not take it: it is safe in the card wallet, and the same attempt can be repeated.
-            if (moved && e instanceof Error) e.message = `${e.message} Your ${money(amt)} left your wallet for your card and is safe. Tap Top up again to finish, or it returns to your wallet by itself in about 10 minutes.`
+            if (moved && e instanceof Error) e.message = `${e.message} Your ${money(amt)} left your wallet for your card and is safe. ${pinMode === 'owner' ? 'It is in your business account. Tap Top up again to finish.' : 'Tap Top up again to finish, or it returns to your wallet by itself in about 10 minutes.'}`
             throw e
           })
           const job = (async () => {

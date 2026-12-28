@@ -395,3 +395,10 @@ test('a USD account cannot be opened for now: it is refused before any fee is ta
   expect(Number(store.get(acctKey))).toBe(1_000_000)
   expect(calls.some(c => c.url.endsWith('/global/accounts') && c.method === 'POST')).toBe(false)
 })
+
+test('a card that sits under the same account is funded there; the funding answer says so', async () => {
+  const token = await activate()
+  const r = await call({ action: 'card-funding', address: ME, token, cardId: 'card_mine' })
+  expect(r.code).toBe(200)
+  expect(r.body).toMatchObject({ success: true, same: true })
+})
