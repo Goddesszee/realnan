@@ -42,7 +42,7 @@ import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
-import { OPEN_ADD_MONEY_EVENT, takeAddMoneyRequest, takeSendCardRequest } from '../../lib/open-send-card'
+import { OPEN_ADD_MONEY_EVENT, OPEN_SEND_EVENT, takeAddMoneyRequest, takeSendCardRequest } from '../../lib/open-send-card'
 import { TransactionsPage } from '../home/TransactionsPage'
 import { TxDetailSheet } from '../home/TxDetailSheet'
 import { formatAmount } from '../home/TransactionRow'
@@ -232,6 +232,12 @@ export function HomePage() {
   const [payLinkOpen, setPayLinkOpen] = useState(false)
   // Opens on arrival when another screen asked for the Send card (the old "Transfer to" page now hands over to it).
   const [sendOpen, setSendOpen] = useState(() => takeSendCardRequest())
+  // Send asked for from the desktop search while Home is already open.
+  useEffect(() => {
+    const open = () => setSendOpen(true)
+    window.addEventListener(OPEN_SEND_EVENT, open)
+    return () => window.removeEventListener(OPEN_SEND_EVENT, open)
+  }, [])
   const [historyOpen, setHistoryOpen] = useState(false)
   const [selectedTx, setSelectedTx] = useState<ActivityItem | null>(null)
   const [period, setPeriod] = useState<Period>('week')

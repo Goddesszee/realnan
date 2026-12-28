@@ -4,7 +4,11 @@
  */
 const KEY = 'nan_open_send_card'
 
-export function requestSendCard(): void {
+export const OPEN_SEND_EVENT = 'nan-open-send-card'
+
+/** Asks Home to open its Send card. `homeIsOpen` says Home is already showing, so it hears the event instead of reading the request on arrival. */
+export function requestSendCard(homeIsOpen = false): void {
+  if (homeIsOpen) { window.dispatchEvent(new Event(OPEN_SEND_EVENT)); return }
   try { sessionStorage.setItem(KEY, '1') } catch { /* storage blocked: Home still opens */ }
 }
 

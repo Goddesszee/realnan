@@ -23,14 +23,13 @@ import { useAccount, useDisconnect, useSwitchChain } from 'wagmi'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { NotificationBell } from '../ui/NotificationBell'
 import { SupportButton } from '../ui/SupportButton'
-import { NanLogo } from '../NanLogo'
 import { usePaymentWatcher } from '../../hooks/usePaymentWatcher'
 import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 import { HomeHistoryPanel } from '../home/HomeHistoryPanel'
 import { RewardsSheet } from '../pages/RewardsSheet'
-import { requestAddMoney } from '../../lib/open-send-card'
+import { requestAddMoney, requestSendCard } from '../../lib/open-send-card'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
 import { useAgentSession } from '../../lib/agent-session'
 
@@ -48,7 +47,12 @@ const ALL_RESULTS: SearchResult[] = [
   { id:'send',        title:'Send USDC',           subtitle:'Transfer to any wallet',             category:'Payments',    Icon:ArrowRight,     iconColor:NAN_BLUE,      action:'send' },
   { id:'receive',     title:'Receive USDC',         subtitle:'Share your address',                 category:'Payments',    Icon:ArrowRight,     iconColor:'#10B981', action:'receive' },
   { id:'trade',       title:'Trade',                subtitle:'Swap or bridge USDC across chains',  category:'Finance',     Icon:ArrowLeftRight, iconColor:'#F59E0B', action:'trade' },
-  { id:'buy',         title:'Buy USDC',             subtitle:'Purchase with card or bank',         category:'Finance',     Icon:ShoppingBag,    iconColor:NAN_BLUE,      action:'onramp' },
+  { id:'add-money',   title:'Add money',            subtitle:'Bank transfer, card or crypto',      category:'Finance',     Icon:Plus,           iconColor:NAN_BLUE,      action:'add-money' },
+  { id:'buy',         title:'Buy USDC',             subtitle:'Purchase with card or bank',         category:'Finance',     Icon:ShoppingBag,    iconColor:NAN_BLUE,      action:'add-money' },
+  { id:'accounts',    title:'Bank accounts',        subtitle:'Your accounts in every currency',    category:'Finance',     Icon:Landmark,       iconColor:NAN_BLUE,      action:'accounts' },
+  { id:'cashout',     title:'Send naira to a bank', subtitle:'Pay a Nigerian bank account',        category:'Payments',    Icon:Banknote,       iconColor:NAN_BLUE,      action:'cashout' },
+  { id:'nan-name',    title:'Nαn name',             subtitle:'Your pay link',                      category:'Account',     Icon:AtSign,         iconColor:NAN_BLUE,      action:'nan-name' },
+  { id:'contacts',    title:'Contacts',             subtitle:'People you have paid',               category:'Account',     Icon:User,           iconColor:NAN_BLUE,      action:'contacts' },
   { id:'gateway',     title:'Gateway',              subtitle:'Unified cross-chain balance',        category:'Finance',     Icon:Layers,         iconColor:NAN_BLUE,      action:'gateway' },
   { id:'cards',       title:'Cards',                subtitle:'Virtual cards',                      category:'Finance',     Icon:CreditCard,     iconColor:NAN_BLUE,      action:'cards' },
   { id:'send-abroad', title:'Send abroad',          subtitle:'Pay people in other countries',      category:'Payments',    Icon:Globe,          iconColor:NAN_BLUE,      action:'send-abroad' },
@@ -445,7 +449,7 @@ function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTh
 const DESKTOP_ONLY_ITEMS = new Set(['add-money', 'accounts', 'send-abroad', 'cards', 'onramp', 'naira-in', 'cashout', 'rates', 'recurring', 'profile', 'verify', 'nan-name', 'rewards', 'referral'])
 
 /** What Home already offers on desktop (Transfer, Top up, Exchange, Pay link, Nαn AI, My activity, currencies): not repeated in the desktop sidebar. The phone drawer is not affected. */
-const DESKTOP_SIDEBAR_HIDDEN = new Set(['dashboard', 'send', 'add-money', 'onramp', 'naira-in', 'cashout', 'trade', 'nan-name', 'agent', 'accounts', 'rates'])
+const DESKTOP_SIDEBAR_HIDDEN = new Set(['profile', 'dashboard', 'send', 'add-money', 'onramp', 'naira-in', 'cashout', 'trade', 'nan-name', 'agent', 'accounts', 'rates'])
 const hiddenOnDesktop = (i: { id: string; label: string }) => DESKTOP_SIDEBAR_HIDDEN.has(i.id) || (i.id === 'activity' && i.label === 'Activity')
 
 export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== 'Help & Info').map(s => ({
@@ -626,7 +630,7 @@ function WrongChainBanner() {
 // ── Main shell ─────────────────────────────────────────────────────────────────
 export function AppShell({ children }: { children: React.ReactNode }) {
   const C = useNanTheme()
-  const { activeView, setActiveView } = useAppStore()
+  const { activeView, setActiveView, profile } = useAppStore()
   const { address } = useAccount()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [rewardsOpen, setRewardsOpen] = useState(false)
@@ -717,6 +721,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const go = (id: string) => {
     setActiveView(id)
   }
+  // Search opens the same screens the buttons do: Home's own Add money and Send cards, not the older pages behind them.
+  const goFromSearch = (action: string) => {
+    const onHome = activeView === 'home'
+    if (action === 'add-money') { requestAddMoney(onHome); if (!onHome) go('home'); return }
+    if (action === 'send') { requestSendCard(onHome); if (!onHome) go('home'); return }
+    go(action)
+  }
 
   // Alert a seller from any page when a buyer pays them into escrow.
   useEscrowAlerts(useCallback(() => setActiveView('safe-sale'), [setActiveView]))
@@ -733,7 +744,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', background: C.blue, color: '#fff', padding: '7px 18px', borderRadius: 20, fontSize: 12, fontWeight: 600, zIndex: 300, pointerEvents: 'none' }}>Admin unlocked</div>
         )}
 
-        {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onGo={go} />}
+        {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onGo={goFromSearch} />}
 
         {/* Desktop topbar */}
         <header style={{
@@ -755,7 +766,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               WebkitTapHighlightColor: 'transparent',
             }}
           >
-            <NanLogo height={26} />
+            <button
+              onClick={() => { go('profile') }}
+              aria-label="Profile"
+              aria-current={activeView === 'profile' ? 'page' : undefined}
+              style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, maxWidth: '100%', padding: '5px 12px 5px 5px', borderRadius: 24, border: `1px solid ${activeView === 'profile' ? 'rgba(18,89,245,0.4)' : C.bdr}`, background: activeView === 'profile' ? 'rgba(18,89,245,0.1)' : C.surf, color: activeView === 'profile' ? NAN_BLUE : C.text, cursor: 'pointer', fontFamily: F, WebkitTapHighlightColor: 'transparent' }}
+            >
+              <span aria-hidden style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, overflow: 'hidden', background: 'rgba(18,89,245,0.12)', color: NAN_BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {profile.avatarUrl ? <img src={profile.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <User size={16} strokeWidth={2} />}
+              </span>
+              <span style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{profile.displayName.trim() || 'Profile'}</span>
+            </button>
           </div>
 
           {/* Right side: page title + controls */}
@@ -897,7 +918,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', background: C.blue, color: '#fff', padding: '7px 18px', borderRadius: 20, fontSize: 12, fontWeight: 600, zIndex: 300, pointerEvents: 'none' }}>Admin unlocked</div>
       )}
 
-      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onGo={go} />}
+      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onGo={goFromSearch} />}
 
       {/* Wrong-chain banner — only shown on mobile when wagmi wallet is on wrong network */}
       <WrongChainBanner />

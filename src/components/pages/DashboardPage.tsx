@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { onlyActivity } from '../../lib/scope'
 import { useAccount } from 'wagmi'
-import { Eye, EyeOff, ArrowUpRight, ArrowDownLeft, X, Copy, Check, Share2, FileText, Clock, CheckCircle2 } from 'lucide-react'
+import { Eye, EyeOff, ArrowUpRight, ArrowDownLeft, CreditCard, X, Copy, Check, Share2, FileText, Clock, CheckCircle2 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../store/appStore'
@@ -163,7 +163,8 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, gap: 16 }}>
         <h1 style={{ fontSize: 28, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', margin: 0 }}>{onAddMoney ? 'Home' : 'Dashboard'}</h1>
         <button
-          onClick={() => (onAddMoney ? onAddMoney() : setActiveView('onramp'))}
+          onClick={() => setActiveView('cards')}
+          aria-label="Card. Open your cards"
           style={{
             display: 'flex', alignItems: 'center', gap: 7,
             padding: '11px 18px', borderRadius: 50, flexShrink: 0, whiteSpace: 'nowrap',
@@ -173,7 +174,7 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
             letterSpacing: '-0.01em',
           }}
         >
-          <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> Add Money
+          <CreditCard size={17} aria-hidden /> Card
         </button>
       </div>
 
@@ -207,7 +208,7 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
           {/* Deposit / Withdraw */}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
             <button
-              onClick={() => setShowReceive(true)}
+              onClick={() => (onAddMoney ? onAddMoney() : setShowReceive(true))}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '10px 22px', borderRadius: 10,
@@ -216,7 +217,7 @@ export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void;
                 boxShadow: `0 4px 16px ${C.blueDim}`,
               }}
             >
-              <ArrowDownLeft size={15} /> Deposit
+              <ArrowDownLeft size={15} /> Add money
             </button>
             <button
               onClick={() => (onSend ? onSend() : setActiveView('send'))}
