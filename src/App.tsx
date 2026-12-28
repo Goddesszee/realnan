@@ -6,7 +6,6 @@ import { restoreSession } from './lib/session-restore'
 import { RETURNING_FROM_GOOGLE_WALLET } from './lib/google-return'
 import { PaymentRequestPayPage } from './components/pages/PaymentRequestPayPage'
 import { PayByNamePage } from './components/pages/PayByNamePage'
-import { LanguageFab } from './components/LanguageFab'
 import { NairaRampPage } from './components/pages/NairaRampPage'
 import { CardsPage } from './components/cards/CardsPage'
 import { AccountsPage } from './components/cards/AccountsPage'
@@ -324,19 +323,19 @@ export default function App() {
 
   // Public pay-link pages — no auth/shell needed, rendered before the main app
   const safeParams = prParams as { safe?: string; safeOrder?: string; shop?: string } | null
-  if (safeParams?.shop) return <><LanguageFab /><ShopPage shop={safeParams.shop} /></>
-  if (safeParams?.safe || safeParams?.safeOrder) return <><LanguageFab /><SafeCheckoutPage safe={safeParams.safe} order={safeParams.safeOrder} /></>
-  if (prParams?.nanpay) return <><LanguageFab /><PayByNamePage handle={prParams.nanpay} /></>
-  if (prParams?.invoice) return <><LanguageFab /><PayByInvoicePage invoiceId={prParams.invoice} /></>
+  if (safeParams?.shop) return <ShopPage shop={safeParams.shop} />
+  if (safeParams?.safe || safeParams?.safeOrder) return <SafeCheckoutPage safe={safeParams.safe} order={safeParams.safeOrder} />
+  if (prParams?.nanpay) return <PayByNamePage handle={prParams.nanpay} />
+  if (prParams?.invoice) return <PayByInvoicePage invoiceId={prParams.invoice} />
   if (prParams && (prParams.pr || prParams.pay)) {
     // Quick requests (inv- prefix) use the unified invoice pay page with request styling
     if (prParams.pr?.startsWith('inv-')) {
-      return <><LanguageFab /><PayByInvoicePage invoiceId={prParams.pr} isRequest={true} /></>
+      return <PayByInvoicePage invoiceId={prParams.pr} isRequest={true} />
     }
     // Legacy payment requests use the old PR pay page
     return (
       <>
-        <LanguageFab />
+        
         <PaymentRequestPayPage
           requestId={prParams.pr}
           payAddress={prParams.pay}
@@ -350,14 +349,14 @@ export default function App() {
 
   // Public legal pages (nanarc.xyz/terms and /privacy): readable without an account.
   const legalPath = window.location.pathname.replace(/\/+$/, '').toLowerCase()
-  if (legalPath === '/terms' || legalPath === '/privacy') return <><LanguageFab /><PublicLegalPage kind={legalPath === '/terms' ? 'terms' : 'privacy'} /></>
+  if (legalPath === '/terms' || legalPath === '/privacy') return <PublicLegalPage kind={legalPath === '/terms' ? 'terms' : 'privacy'} />
 
   if (!splashDone) return <SplashScreen onDone={() => setSplashDone(true)} />
 
   // Public pages — no shell
-  if (activeView === 'landing') return <><LanguageFab /><LandingPage /></>
+  if (activeView === 'landing') return <LandingPage />
   if (activeView === 'login') return <LoginPage />
-  if (activeView === 'onboarding') return <><LanguageFab /><OnboardingPage /></>
+  if (activeView === 'onboarding') return <OnboardingPage />
   if (activeView === 'name') return <><WelcomeBalloon /><NamePage /></>
   if (activeView === 'admin') return <Suspense fallback={<PageLoading />}><AdminDashboard /></Suspense>
   if (activeView === 'setup') return <MainnetSetupPage />

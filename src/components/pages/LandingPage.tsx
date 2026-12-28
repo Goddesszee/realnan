@@ -1,5 +1,6 @@
 import { askForLoginIntent } from '../../lib/login-intent'
 import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAppStore } from '../../store/appStore'
 import { CardVisual } from '../cards/CardVisual'
 
@@ -123,6 +124,19 @@ export function LandingPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const next = () => go((slide + 1) % SLIDES.length)
+  const prev = () => go((slide - 1 + SLIDES.length) % SLIDES.length)
+  const touchX = useRef<number | null>(null)
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => { touchX.current = e.touches[0].clientX },
+    onTouchEnd: (e: React.TouchEvent) => {
+      if (touchX.current === null) return
+      const dx = e.changedTouches[0].clientX - touchX.current
+      touchX.current = null
+      if (Math.abs(dx) > 50) { if (dx < 0) next(); else prev() }
+    },
+  }
+
   const cur     = SLIDES[slide]
   const gradBot = 'linear-gradient(0deg, rgba(255,255,255,0.25) 0%, transparent 100%)'
 
@@ -162,7 +176,8 @@ export function LandingPage() {
           </h1>
         </div>
 
-        {/* Middle: photo — fills remaining space, no card */}
+        {/* Middle: photo — fills remaining space. Tap Next (or swipe) to see the next one. */}
+        <div {...swipe} style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <div style={{
           position: 'relative', flex: 1, overflow: 'hidden',
           opacity: fading ? 0 : 1, transition: 'opacity 0.25s',
@@ -182,6 +197,15 @@ export function LandingPage() {
               }} />
             </>
           )}
+        </div>
+          {slide > 0 && (
+            <button onClick={prev} aria-label="Previous" style={{ position: 'absolute', left: 16, bottom: 16, width: 48, height: 48, borderRadius: 24, border: 'none', background: 'rgba(255,255,255,0.95)', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 4px 16px rgba(10,20,50,0.14)' }}>
+              <ChevronLeft size={24} strokeWidth={2.4} />
+            </button>
+          )}
+          <button onClick={next} aria-label="Next" style={{ position: 'absolute', right: 16, bottom: 16, height: 48, padding: '0 18px 0 22px', borderRadius: 24, border: 'none', background: BLUE, color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontFamily: F, fontSize: 15, fontWeight: 600, cursor: 'pointer', boxShadow: '0 6px 20px rgba(18,89,245,0.35)' }}>
+            Next <ChevronRight size={20} strokeWidth={2.4} />
+          </button>
         </div>
 
         {/* Bottom: CTAs */}
@@ -247,7 +271,11 @@ export function LandingPage() {
           <span style={{ fontWeight: 600, fontSize: 20, letterSpacing: '-0.04em', color: TEXT }}>nan</span>
         </div>
 
-        <Dots total={SLIDES.length} active={slide} go={go} inactiveBg={DOTS_INACTIVE} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
+          <Dots total={SLIDES.length} active={slide} go={go} inactiveBg={DOTS_INACTIVE} />
+          <button onClick={prev} aria-label="Previous" style={{ width: 34, height: 34, borderRadius: 17, border: `1px solid ${DOTS_INACTIVE}`, background: 'transparent', color: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><ChevronLeft size={18} /></button>
+          <button onClick={next} aria-label="Next" style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: BLUE, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><ChevronRight size={18} /></button>
+        </div>
 
         <h1 style={{
           fontSize: 'clamp(32px,3.2vw,52px)', fontWeight: 600,
