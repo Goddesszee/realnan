@@ -7,6 +7,7 @@
  * Both save as Invoice records (mode: 'quick' | 'full').
  * Payment Requests page is retired; this page replaces it entirely.
  */
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useGoBack } from '../../hooks/useGoBack'
 import { useState, useMemo, useCallback } from 'react'
 import {
@@ -371,6 +372,8 @@ function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupP
 
 export function InvoicePage() {
   const goBackFromInvoices = useGoBack('invoices')
+  // Desktop: the top bar names the page and the sidebar is the way back, so there is no blue header here.
+  const desktop = useIsDesktop()
   const C = useNanTheme()
   // Theme-reactive shorthand locals (replaces module-level static vars)
   const SURF  = C.surf
@@ -655,8 +658,26 @@ export function InvoicePage() {
     </button>
   )
   return (
-    <div style={{ background: pageBg, margin: '-12px -16px -20px', minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
-      {/* Nαn blue header: back, title and what is waiting to be paid */}
+    <div style={{ background: pageBg, margin: desktop ? '0 auto' : '-12px -16px -20px', maxWidth: desktop ? 760 : undefined, minHeight: '100%', fontFamily: F, boxSizing: 'border-box' }}>
+      {desktop && (
+        <div style={{ margin: '0 auto 14px', maxWidth: 760, padding: '16px 20px', background: SURF, ...look, borderRadius: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontSize: 13, color: T2 }}>Waiting to be paid</div>
+            <div style={{ marginTop: 2, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+              <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: TEXT }}>{fmt0(outstanding)}</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: T2 }}>USDC</span>
+            </div>
+          </div>
+          {scoped.length > 0 && (
+            <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 13, color: T2 }}>
+              <span><b style={{ color: TEXT }}>{stats.unpaid}</b> unpaid</span>
+              <span><b style={{ color: TEXT }}>{stats.overdue}</b> overdue</span>
+              <span><b style={{ color: TEXT }}>{fmt0(stats.revenue)}</b> collected</span>
+            </div>
+          )}
+        </div>
+      )}
+      {!desktop && (<>
       <div style={{ position: 'relative', overflow: 'hidden', padding: '12px 16px 52px', color: '#fff', background: '#1259F5' }}>
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative' }}>
@@ -680,8 +701,9 @@ export function InvoicePage() {
           </div>
         </div>
       </div>
+      </>)}
 
-      <div style={{ position: 'relative', marginTop: -28, padding: '18px 16px 24px', background: pageBg, borderRadius: '30px 30px 0 0' }}>
+      <div style={{ position: 'relative', marginTop: desktop ? 0 : -28, padding: desktop ? '0 0 24px' : '18px 16px 24px', background: pageBg, borderRadius: desktop ? 0 : '30px 30px 0 0' }}>
       <div style={{ display: 'flex', gap: 10, marginBottom: 'clamp(14px, 2dvh, 20px)' }}>
         {action(Zap, 'Quick request', 'Amount and a note', startQuick)}
         {action(FileText, 'Full invoice', 'Items, tax, PDF', startFull)}

@@ -9,6 +9,7 @@ import { useAppStore } from '../../store/appStore'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import { getClientKey } from '../../lib/circle-session'
 import { useGoBack } from '../../hooks/useGoBack'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useNanTheme } from '../../hooks/useNanTheme'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
@@ -249,6 +250,8 @@ function useGatewayPrefill(
 
 export function GatewayPage() {
   const goBack = useGoBack('gateway')
+  // Desktop: the top bar names the page and the sidebar is the way back, so there is no blue header here.
+  const desktop = useIsDesktop()
   const themeC = useNanTheme()
   const [tab, setTab] = useState<Tab>(() => useAppStore.getState().gatewayPrefill?.mode ?? 'balance')
   const [infoOpen, setInfoOpen] = useState(false)
@@ -318,9 +321,47 @@ export function GatewayPage() {
     </button>
   )
   return (
-    <div style={{ fontFamily: F, margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg }}>
+    <div style={{ fontFamily: F, margin: desktop ? 0 : '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg }}>
 
-      {/* ── Nαn blue header with the unified balance ── */}
+      {desktop && (
+        <div style={{ maxWidth: 520, margin: '0 auto 14px', padding: '16px 20px', background: SURF, border: '1px solid var(--nan-bdr)', borderRadius: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Gateway balance</div>
+            <button onClick={refetchAll} aria-label="Refresh balance" style={{ width: 36, height: 36, borderRadius: 18, background: SURF2, border: '1px solid var(--nan-bdr)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+              <RefreshCw size={15} color="var(--nan-text)" />
+            </button>
+          </div>
+          {!address ? (
+            <>
+              <div style={{ marginTop: 2, fontSize: 32, fontWeight: 600, lineHeight: 1.1, color: 'var(--nan-text)' }}>-</div>
+              <div style={{ marginTop: 6, fontSize: 13, color: 'var(--nan-text2)' }}>Connect your wallet to view your unified balance</div>
+            </>
+          ) : isLoading ? (
+            <div aria-hidden="true" style={{ margin: '8px 0 0', height: 36, width: 150, borderRadius: 10, background: SURF2, animation: 'nan-shimmer 1.4s ease infinite' }} />
+          ) : (
+            <>
+              <div style={{ marginTop: 2, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: 'var(--nan-text)' }}>{display}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>USDC</span>
+              </div>
+              {hasPending ? (
+                <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#B7791F' }}>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#B7791F' }} />
+                  {pending} USDC pending finalization
+                </div>
+              ) : (
+                <div style={{ marginTop: 4, fontSize: 13, color: 'var(--nan-text2)' }}>
+                  {parseFloat(display) > 0 ? 'Available across all supported chains' : 'Deposit USDC to build your unified balance'}
+                </div>
+              )}
+              <div style={{ marginTop: 8, fontSize: 12, color: 'var(--nan-text3)', fontFamily: MONO }}>{address.slice(0, 8)}…{address.slice(-6)} · Arc</div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ── Nαn blue header with the unified balance (phones) ── */}
+      {!desktop && (
       <div style={{ position: 'relative', overflow: 'hidden', padding: '12px 16px 52px', color: '#fff', background: '#1259F5' }}>
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative', maxWidth: 520, margin: '0 auto' }}>
@@ -367,9 +408,10 @@ export function GatewayPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* ── White sheet ── */}
-      <div style={{ position: 'relative', marginTop: -28, padding: '18px 16px 24px', background: pageBg, borderRadius: '30px 30px 0 0' }}>
+      <div style={{ position: 'relative', marginTop: desktop ? 0 : -28, padding: desktop ? '0 0 24px' : '18px 16px 24px', background: pageBg, borderRadius: desktop ? 0 : '30px 30px 0 0' }}>
       <div style={{ maxWidth: 520, margin: '0 auto' }}>
 
       {/* ── Action buttons ── */}

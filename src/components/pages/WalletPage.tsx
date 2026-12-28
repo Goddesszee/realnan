@@ -260,6 +260,8 @@ type WalletSubView = 'main' | 'send' | 'send_confirm' | 'send_success' | 'receiv
 export function WalletPage({ initialSubView = 'main' }: { initialSubView?: WalletSubView }) {
   const [subView, setSubView] = useState<WalletSubView>(initialSubView)
   const goBackPage = useGoBack('wallet')
+  // Desktop: the top bar names the page and the sidebar is the way back, so the page has no blue header of its own.
+  const desktop = useIsDesktop()
   const { addActivity, activity, auth, setMainWalletBalance, setActiveView, touchContact } = useAppStore()
   // When opened directly as 'send' or 'receive' from another page (e.g. Home),
   // pressing Back should return to the previous page instead of the wallet main view.
@@ -370,8 +372,27 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
   const card = { background: 'var(--nan-surface)', border: '1px solid var(--nan-bdr)', borderRadius: 20 } as const
 
   return (
-    <div style={{ fontFamily: SANS, margin: '-12px -16px -20px', boxSizing: 'border-box', background: 'var(--nan-bg)' }}>
-      {/* Nαn blue header: back, title, balance and the two main actions */}
+    <div style={{ fontFamily: SANS, margin: desktop ? 0 : '-12px -16px -20px', boxSizing: 'border-box', background: 'var(--nan-bg)' }}>
+      {desktop ? (
+        <div style={{ ...card, maxWidth: 520, margin: '0 auto 12px', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Total balance on {chain.name}</div>
+            {isLoading ? (
+              <div style={{ height: 38, width: 150, marginTop: 6, background: 'var(--nan-surface2)', borderRadius: 10 }} />
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.035em', lineHeight: 1.1, color: 'var(--nan-text)' }}><AnimatedNumber value={parseFloat(balance ?? '0')} decimals={2} duration={800} /></span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--nan-text2)' }}>USDC</span>
+              </div>
+            )}
+            <div style={{ marginTop: 4, fontSize: 13, color: 'var(--nan-text2)' }}>{formatUSDC(available)} available</div>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={() => setSubView('send')} style={{ height: 44, padding: '0 20px', borderRadius: 22, border: 'none', background: 'var(--nan-blue)', color: '#fff', fontSize: 14.5, fontWeight: 600, fontFamily: SANS, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><ArrowUpRight size={17} /> Send</button>
+            <button onClick={() => setSubView('receive')} style={{ height: 44, padding: '0 20px', borderRadius: 22, border: '1px solid var(--nan-bdr)', background: 'var(--nan-surface2)', color: 'var(--nan-text)', fontSize: 14.5, fontWeight: 600, fontFamily: SANS, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><ArrowDownLeft size={17} /> Receive</button>
+          </div>
+        </div>
+      ) : (
       <div style={{ position: 'relative', overflow: 'hidden', padding: '12px 16px 52px', color: '#fff', background: '#1259F5' }}>
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <div style={{ position: 'relative', maxWidth: 520, margin: '0 auto' }}>
@@ -404,9 +425,10 @@ export function WalletPage({ initialSubView = 'main' }: { initialSubView?: Walle
           </div>
         </div>
       </div>
+      )}
 
       {/* White sheet */}
-      <div style={{ position: 'relative', marginTop: -28, padding: '18px 16px 28px', background: 'var(--nan-bg)', borderRadius: '30px 30px 0 0' }}>
+      <div style={{ position: 'relative', marginTop: desktop ? 0 : -28, padding: desktop ? '0 0 28px' : '18px 16px 28px', background: 'var(--nan-bg)', borderRadius: desktop ? 0 : '30px 30px 0 0' }}>
         <div style={{ maxWidth: 520, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Wallet address */}
           <div style={{ ...card, padding: '14px 16px' }}>
@@ -1380,6 +1402,7 @@ function SendFlow({
 }
 
 function ReceiveView({ address, onBack }: { address: string; onBack: () => void }) {
+  const desktop = useIsDesktop()
   const [copied, setCopied] = useState(false)
   const qrRef = useRef<HTMLDivElement>(null)
   const shortAddr = `${address.slice(0, 8)}...${address.slice(-6)}`
@@ -1405,11 +1428,12 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
     <div className="nan-fill-wallet" style={{
       display: 'flex', flexDirection: 'column',
       width: '100%',
-      padding: '20px 20px 32px',
+      // Desktop: everything fits on one screen (no scrolling) and there is no header: the top bar already says "Receive".
+      ...(desktop ? { maxWidth: 420, margin: '0 auto', padding: '4px 20px 16px' } : { padding: '20px 20px 32px' }),
       fontFamily: SANS,
     }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 32 }}>
+      {!desktop && <div style={{ display: 'flex', alignItems: 'center', marginBottom: 32 }}>
         <button onClick={onBack} style={{
           background: 'none', border: 'none', cursor: 'pointer',
           padding: 4, WebkitTapHighlightColor: 'transparent',
@@ -1419,15 +1443,15 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
         <h1 style={{ fontSize: 24, fontWeight: 600, color: 'var(--nan-text)', marginLeft: 12, letterSpacing: '-0.03em' }}>
           Receive
         </h1>
-      </div>
+      </div>}
 
       {/* QR code — large, centered */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         <div ref={qrRef} style={{
-          width: 260, height: 260,
+          width: desktop ? 'min(240px, 34dvh)' : 260, height: desktop ? 'min(240px, 34dvh)' : 260,
           background: '#ffffff',
           borderRadius: 24,
-          padding: 20,
+          padding: desktop ? 14 : 20, boxSizing: 'border-box',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           boxShadow: isDark ? '0 8px 40px rgba(0,0,0,0.5)' : '0 4px 24px rgba(0,0,0,0.12)',
         }}>
@@ -1437,11 +1461,12 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
             bgColor="#ffffff"
             fgColor="#111111"
             level="M"
+            style={{ width: '100%', height: '100%' }}
           />
         </div>
 
         {/* Network + address */}
-        <div style={{ marginTop: 28, textAlign: 'center' }}>
+        <div style={{ marginTop: desktop ? 14 : 28, textAlign: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 4 }}>
             <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--nan-text)' }}>Arc</span>
             <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--nan-text3)', display: 'inline-block' }} />
@@ -1452,11 +1477,11 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
       </div>
 
       {/* Bottom buttons */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 32 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: desktop ? 16 : 32 }}>
         <button
           onClick={copyAddress}
           style={{
-            width: '100%', height: 54, borderRadius: 100,
+            width: '100%', height: desktop ? 48 : 54, borderRadius: 100,
             background: copied ? '#10B981' : 'var(--nan-blue)',
             border: 'none', cursor: 'pointer',
             fontSize: 16, fontWeight: 600, color: '#fff',
@@ -1471,7 +1496,7 @@ function ReceiveView({ address, onBack }: { address: string; onBack: () => void 
         <button
           onClick={nativeShare}
           style={{
-            width: '100%', height: 54, borderRadius: 100,
+            width: '100%', height: desktop ? 48 : 54, borderRadius: 100,
             background: 'var(--nan-surface)',
             border: '1px solid var(--nan-bdr)',
             cursor: 'pointer',
