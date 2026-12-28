@@ -12,6 +12,7 @@ import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { CARD_MIN_USD, WITHDRAW_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { recordCardActivity } from './cardActivity'
+import { retryWhenShort } from './retryWhenShort'
 import { usePartnerTopUpFee } from './usePartnerLoadFee'
 
 interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
@@ -100,6 +101,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           const amt = Number(amount)
           const held = source === 'held'
           let moved = false
+          let target: { arc: string; balance: () => Promise<number> } | undefined
           if (!held) {
             // The Nαn fee is paid and confirmed on the network BEFORE the card partner is asked for anything; the server refuses the top-up without it.
             // While the network confirms the fee, the card money is already being sent, so the two waits overlap instead of adding up.
@@ -107,10 +109,9 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
             const feeFailed = fee.confirmed.then(() => null, (e: unknown) => e)
             // The card is loaded from the account it sits under. Usually that is this account; a card made on the owner account is funded there.
             const where = await callCustomer<{ same?: boolean; arc?: string }>(address, 'card-funding', { cardId: card.cardId })
-            const target = where.same === false && where.arc ? { arc: where.arc, balance: async () => (await callCustomer<{ arcUsdc?: number }>(address, 'card-funding', { cardId: card.cardId })).arcUsdc ?? 0 } : undefined
+            target = where.same === false && where.arc ? { arc: where.arc, balance: async () => (await callCustomer<{ arcUsdc?: number }>(address, 'card-funding', { cardId: card.cardId })).arcUsdc ?? 0 } : undefined
             // Proxim takes its own load charge from the card wallet when it loads the card, and its exact figure can differ a little from the quote, so a small safety margin goes with it (the same as before). Anything left over goes back to your wallet by itself.
-            await ensureFunded(Math.ceil(Math.max(amt + loadFee, amt * 1.05 + 0.25) * 100) / 100, setProgress, { label: 'top up your card', ...(target ? { target } : {}) })
-            moved = true
+            moved = await ensureFunded(Math.ceil(Math.max(amt + loadFee, amt * 1.05 + 0.25) * 100) / 100, setProgress, { label: 'top up your card', ...(target ? { target } : {}) })
             // The money is now in the card wallet: keep it there for another ten minutes while the top-up goes through, so it is never sent back too soon.
             await holdSettling(address, getKind(address))
             const failed = await feeFailed
@@ -123,7 +124,9 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
             throw e
           })
           const job = (async () => {
-            try { await topUp() } catch (e) {
+            // The card partner has the last word on what its account can pay: when it says it is short, exactly that much is sent and the same top-up is asked again.
+            const askPartner = () => (held ? topUp() : retryWhenShort(topUp, async short => { await ensureFunded(short, setProgress, { extra: true, noWait: true, label: 'top up your card', ...(target ? { target } : {}) }); moved = true }, { notify: setProgress, fresh: () => { attempt.current = newAttemptId() } }))
+            try { await askPartner() } catch (e) {
               // The held money could not cover Nαn's fee: if the wallet can, the fee is paid from it and the top-up is still paid from the held money.
               if (held && e instanceof CustomerError && e.code === 'fee_not_covered' && sources.walletUsd >= cardFee(amt)) {
                 await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })

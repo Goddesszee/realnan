@@ -15,6 +15,7 @@ import { CARD_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { partnerLoadFeeEstimate } from './usePartnerLoadFee'
 import { recordCardActivity } from './cardActivity'
+import { retryWhenShort } from './retryWhenShort'
 import { CARD_FUND_SUGGEST_USD } from './FundFirst'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { walletOpts } from '../../lib/business-wallet'
@@ -124,6 +125,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
     try {
       const amt = Number(form.amount)
       const held = source === 'held'
+      let target: { arc: string; balance: () => Promise<number> } | undefined
       if (!held) {
         // The card is paid from the card wallet. If it holds less than the card needs, the rest comes from the person's own wallet first.
         // The 3% Nαn fee is paid and confirmed on the network FIRST, before any money goes to the card partner; the server refuses to make the card without it.
@@ -133,7 +135,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
         // Without Proxim's own quote the total is an estimate, so a small margin goes with it; whatever is left over goes back to your wallet by itself.
         // An account with a personal and a business side says exactly where this card's money goes and which side's balance counts.
         const where = await callCustomer<{ same?: boolean; arc?: string }>(address, 'card-fund-target')
-        const target = where.same === false && where.arc ? { arc: where.arc, balance: async () => (await callCustomer<{ arcUsdc?: number }>(address, 'card-fund-target')).arcUsdc ?? 0 } : undefined
+        target = where.same === false && where.arc ? { arc: where.arc, balance: async () => (await callCustomer<{ arcUsdc?: number }>(address, 'card-fund-target')).arcUsdc ?? 0 } : undefined
         await ensureFunded(Math.ceil((partnerTotal(amt) + (fee ? 0 : Math.max(0.5, amt * 0.02))) * 100) / 100, setProgress, { label: 'your new card', ...(target ? { target } : {}) })
         const failed = await feeFailed
         if (failed) throw failed
@@ -141,7 +143,9 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       setProgress('Creating your card…')
       const issue = () => callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
       let r
-      try { r = await issue() } catch (e) {
+      // The card partner has the last word on what its account can pay: when it says it is short, exactly that much is sent and the same request is asked again.
+      const askPartner = () => (held ? issue() : retryWhenShort(issue, async short => { await ensureFunded(short, setProgress, { extra: true, noWait: true, label: 'your new card', ...(target ? { target } : {}) }) }, { notify: setProgress, fresh: () => { attempt.current = newAttemptId() } }))
+      try { r = await askPartner() } catch (e) {
         // The held money could not cover Nαn's fee: if the wallet can, the fee is paid from it and the card is still paid from the held money.
         if (held && e instanceof CustomerError && e.code === 'fee_not_covered' && sources.walletUsd >= nanFee(amt)) {
           await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current, cardType: form.type })

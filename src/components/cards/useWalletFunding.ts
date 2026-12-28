@@ -21,7 +21,7 @@ export function useWalletFunding(address: string, arc: string) {
 
   /** Makes sure the card wallet holds at least `need` dollars. Sends the shortfall from the wallet and waits for it to arrive. */
   /** `extra` means `need` is how much to add on top of what the card wallet already holds, not the total it must hold. */
-  return useCallback(async (need: number, notify: (message: string) => void, opts?: { extra?: boolean; /** Fund this account instead (the one a card is loaded from), with its own balance reader. */ target?: { arc: string; balance: () => Promise<number> }; /** What the money is for, in the prompts: "top up your card", "your new card". */ label?: string }) => {
+  return useCallback(async (need: number, notify: (message: string) => void, opts?: { extra?: boolean; /** Do not wait for our own balance reading to rise after sending (the caller asks the card partner instead). */ noWait?: boolean; /** Fund this account instead (the one a card is loaded from), with its own balance reader. */ target?: { arc: string; balance: () => Promise<number> }; /** What the money is for, in the prompts: "top up your card", "your new card". */ label?: string }): Promise<boolean> => {
     const what = opts?.label ?? 'this payment'
     const toAddress = opts?.target?.arc ?? arc
     const held = opts?.target ? opts.target.balance : async () => (await callCustomer<{ arcUsdc?: number }>(address, 'balance')).arcUsdc ?? 0
@@ -30,7 +30,7 @@ export function useWalletFunding(address: string, arc: string) {
     const have = await held()
     if (opts?.extra) need = have + need
     const short = Math.ceil((need - have) * 100) / 100
-    if (short <= 0.005) return
+    if (short <= 0.005) return false
     if (business && !bizWallet) throw new Error('Your business account does not have enough USDC for this. Add USDC to it first, then try again.')
     if (!toAddress) throw new Error('Your account is not ready yet. Try again in a moment.')
     // USDC first; when the wallet holds too little of it but enough EURC, the difference is swapped from EURC (personal wallet only).
@@ -52,10 +52,11 @@ export function useWalletFunding(address: string, arc: string) {
       },
     })
     notify('Money is on its way. This takes a few seconds…')
+    if (opts?.noWait) return true
     // Checked every second (the same two minutes in all), so the card moves on as soon as the money has arrived.
     for (let i = 0; i < 120; i++) {
       await sleep(1000)
-      if ((await held().catch(() => 0)) >= need - 0.01) return
+      if ((await held().catch(() => 0)) >= need - 0.01) return true
     }
     throw new Error(`Your money was sent and is still arriving. It is safe and will go to ${what} when you try again. Wait a minute and try again. You will not be charged twice.`)
   }, [address, arc, env, circleTx, business, bizWallet])
