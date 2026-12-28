@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
-import { attemptIsOpen, callCustomer, CustomerError, money, newAttemptId, type CardDetails, type CardLogEntry, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
+import { attemptIsOpen, callCustomer, CustomerError, holdSettling, getKind, money, newAttemptId, type CardDetails, type CardLogEntry, type CardTx, type VirtualCard } from '../../lib/proxim-customer'
 import { Btn, Err, F, Line, T2, T3, TEXT, errText, field } from './ui'
 import { Group, Skeleton } from './CardParts'
 import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
@@ -64,6 +64,8 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
   const [pin, setPin] = useState('')
   const { busy, error, run } = useRun()
   const attempt = useRef('')
+  // A frozen or closed card is not topped up: nothing is moved, so no money is left waiting in the card wallet.
+  const blocked = /block|freez|frozen|closed|cancel/i.test(card.status ?? '')
   // What the top-up costs in all: the amount added, the card provider's own load charge and Nαn's fee, paid from whichever balance the person picks.
   const { loadFee } = usePartnerTopUpFee(address, Number(amount))
   const needNow = Number(amount) + loadFee + cardFee(Number(amount))
@@ -73,6 +75,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
   return (
     <div>
       {error && <Err text={error} />}
+      {blocked && <Err text="This card is frozen or closed, so it cannot be topped up. Unfreeze it first. Nothing has been moved." />}
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder={`Amount in USD (minimum $${CARD_MIN_USD})`} aria-label="Amount" style={field} />
       {Number(amount) > 0 && Number(amount) < CARD_MIN_USD && <div role="alert" style={{ fontSize: 12.5, color: '#EF4444', margin: '-6px 0 10px' }}>The smallest top-up is ${CARD_MIN_USD}.</div>}
       {/* Nothing about cost is shown until there is an amount to pay. Then: where it comes from, what it costs in all, and the PIN that approves it. */}
@@ -95,13 +98,21 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           // Top-ups come from the card wallet. If it holds less, the rest is added from the person's own wallet first.
           const amt = Number(amount)
           const held = source === 'held'
+          let moved = false
           if (!held) {
             // The 3% Nαn fee is paid and confirmed on the network FIRST, before any money goes to the card partner; the server refuses the top-up without it.
             await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
             await ensureFunded(Math.ceil((amt + loadFee) * 100) / 100, setProgress)
+            moved = true
+            // The money is now in the card wallet: keep it there for another ten minutes while the top-up goes through, so it is never sent back too soon.
+            await holdSettling(address, getKind(address))
           }
           setProgress('Topping up your card…')
-          const topUp = () => act(address, card, 'card-topup', { pin, amountUsd: amt, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
+          const topUp = () => act(address, card, 'card-topup', { pin, amountUsd: amt, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) }).catch((e: unknown) => {
+            // Say plainly where the money is when the card could not take it: it is safe in the card wallet, and the same attempt can be repeated.
+            if (moved && e instanceof Error) e.message = `${e.message} Your ${money(amt)} reached your card wallet and is safe. Tap Top up again to finish, or it returns to your wallet by itself in about 10 minutes.`
+            throw e
+          })
           try { await topUp() } catch (e) {
             // The held money could not cover Nαn's fee: if the wallet can, the fee is paid from it and the top-up is still paid from the held money.
             if (held && e instanceof CustomerError && e.code === 'fee_not_covered' && sources.walletUsd >= cardFee(amt)) {
@@ -113,7 +124,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           attempt.current = ''
         } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e } finally { setProgress('') }
         toast.success('Card topped up'); onDone()
-      })} disabled={busy || !(Number(amount) >= CARD_MIN_USD) || !pinReady(pinMode, pin) || !enough}>{busy ? 'Topping up…' : 'Top up'}</Btn>
+      })} disabled={busy || blocked || !(Number(amount) >= CARD_MIN_USD) || !pinReady(pinMode, pin) || !enough}>{busy ? 'Topping up…' : 'Top up'}</Btn>
     </div>
   )
 }
