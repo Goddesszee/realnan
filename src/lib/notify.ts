@@ -35,3 +35,39 @@ export function notifyIdentityApproved(address: string): void {
   try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1') } catch { /* private mode: notify anyway */ }
   add('You are verified', 'Your identity check is approved. Open your accounts to get each account number.')
 }
+
+// ── Bank deposits ────────────────────────────────────────────────────────────
+/** One row of a bank account's history, as far as a deposit notice needs. */
+export interface DepositRow { id: string; code: string; kind: 'credit' | 'debit'; amount: number; status: string; from?: string; note?: string }
+
+const money = (code: string, amount: number): string => {
+  try { return new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).format(amount) } catch { return `${amount.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${code}` }
+}
+
+/**
+ * Tells the person about money that reached a bank account (USD, EUR, naira...) since they last looked, once per deposit.
+ * The first time an account is seen, what is already there is only remembered (so old deposits never arrive as a flood of alerts).
+ * A deposit still pending is told when it lands. Each account and workspace keeps its own list. Never throws.
+ */
+export function notifyNewDeposits(address: string, kind: 'personal' | 'business', rows: DepositRow[]): void {
+  try {
+    if (!address) return
+    const key = `nan_dep_seen:${address.toLowerCase()}:${kind}`
+    const credits = rows.filter(r => r.kind === 'credit' && r.amount > 0 && !/pend|process|initiat|queue|await|wait|hold|review|submitted|in[_ ]?progress|fail|declin|reject|cancel|revers|expire/.test(r.status))
+    const raw = localStorage.getItem(key)
+    const seen = new Set<string>(raw ? (JSON.parse(raw) as string[]) : [])
+    const fresh = raw === null ? [] : credits.filter(r => !seen.has(r.id))
+    credits.forEach(r => seen.add(r.id))
+    localStorage.setItem(key, JSON.stringify([...seen].slice(-400)))
+    // A burst is one notice, so a busy day is not a flood.
+    for (const r of fresh.slice(0, 4)) {
+      const where = r.code === 'NGN' ? 'naira account' : `${r.code} account`
+      try {
+        useAppStore.getState().addLocalNotification({ type: 'payment', workspace: kind, title: `You received ${money(r.code, r.amount)}`, body: `Deposit into your ${where}${r.from ? `\nFrom: ${r.from}` : ''}${r.note ? `\nDetails: ${r.note}` : ''}` })
+      } catch { /* a notification must never break the flow */ }
+    }
+    if (fresh.length > 4) {
+      try { useAppStore.getState().addLocalNotification({ type: 'payment', workspace: kind, title: `${fresh.length - 4} more deposits received`, body: 'Open your history to see them.' }) } catch { /* ignore */ }
+    }
+  } catch { /* private mode or a bad saved list: no notice, never a broken screen */ }
+}

@@ -66,7 +66,9 @@ test('balance returns the unified portfolio and never asks for a statement of a 
   expect((p.fiatBalances as Array<Record<string, unknown>>)[1]).toEqual({ currency: 'NGN', available: 250000, pending: 0, accountType: 'personal', accountRail: 'naira_only' })
   expect(r.body?.arcUsdc).toBe(4)
   const statementUrls = calls.filter(c => c.url.includes('/statements')).map(c => c.url)
-  expect(statementUrls.length).toBe(1); expect(statementUrls[0]).toContain('currency=USD')
+  // This month, then five earlier months, so older deposits stay in History. Only the dollar account has one, and never a USC one.
+  expect(statementUrls.length).toBe(6); expect(statementUrls.every(u => u.includes('currency=USD'))).toBe(true)
+  expect(new Set(statementUrls).size).toBe(6)
   expect(calls.some(c => c.url.includes('currency=USC'))).toBe(false)
 })
 

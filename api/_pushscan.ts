@@ -133,6 +133,34 @@ export async function scanAndPush(): Promise<ScanResult> {
   }
 }
 
+/**
+ * Sends one phone alert to every device a wallet has subscribed, once per `dedupeKey`. Used for money that does not move on the chain
+ * (a bank deposit), so it needs no block scan. Returns how many devices were reached. Never throws.
+ */
+export async function pushToWallet(address: string, msg: { title: string; body: string; amount?: number; workspace?: 'personal' | 'business' }, dedupeKey: string): Promise<number> {
+  try {
+    if (!pushConfigured()) return 0
+    const kv = getRedis()
+    if (!kv || !/^0x[0-9a-fA-F]{40}$/.test(address)) return 0
+    const to = address.toLowerCase()
+    const list = (await kv.get<string[]>(`push:${to}`).catch(() => null)) ?? []
+    if (list.length === 0) return 0
+    if ((await kv.set(`pushed:${dedupeKey}:${to}`, 1, { nx: true, ex: SEEN_TTL })) === null) return 0
+    webpush.setVapidDetails(process.env.VAPID_CONTACT || 'https://nanarc.xyz', process.env.VAPID_PUBLIC_KEY as string, process.env.VAPID_PRIVATE_KEY as string)
+    const payload = JSON.stringify({ type: 'payment', title: msg.title, body: msg.body, txHash: dedupeKey, amount: msg.amount ?? '', workspace: msg.workspace })
+    const dead: string[] = []
+    let sent = 0
+    for (const raw of list) {
+      try { await webpush.sendNotification(JSON.parse(raw) as webpush.PushSubscription, payload); sent++ } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode
+        if (status === 404 || status === 410) dead.push(raw)
+      }
+    }
+    if (dead.length > 0) await kv.set(`push:${to}`, list.filter(s => !dead.includes(s)), { ex: 60 * 60 * 24 * 90 }).catch(() => null)
+    return sent
+  } catch { return 0 }
+}
+
 /** Runs a scan but never waits longer than `ms`, so the request that triggered it is not held up. */
 export async function scanSoon(ms = 5000): Promise<void> {
   await Promise.race([scanAndPush().catch(() => null), new Promise(r => setTimeout(r, ms))])

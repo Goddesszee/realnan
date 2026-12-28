@@ -592,6 +592,9 @@ async function takeCardFee(kv: FeeKv, a: { address: string; gid: number | string
 const feeAttemptId = (action: string, card: string, amountUsd: number, attempt: string) =>
   `${action}:${card}:${Math.round(amountUsd * 1e6)}:${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : crypto.randomUUID().replace(/-/g, '')}`
 
+/** How many earlier months of each bank account's statement are read, so older deposits stay in History. */
+const STATEMENT_MONTHS_BACK = 5
+
 // ── Automatic move to the person's own wallet ───────────────────────────────────
 // Nαn wallets hold every dollar and euro coin. Whatever lands on the partner's side (a bank deposit in any currency, a refund) is turned into USDC and
 // moved to the person's OWN wallet by itself, whether or not the app is open: the app asks for it while it is open, and Proxim's deposit webhook asks
@@ -691,6 +694,18 @@ export async function sweepForProximUser(userId: unknown): Promise<{ done: boole
     console.warn(`[proxim-sweep] ${e instanceof ProximError ? `${e.status} ${e.code}` : 'failed'}`)
     return { done: false, reason: 'failed' }
   }
+}
+
+/** Which wallet and workspace a Proxim customer id belongs to (null when this server has not seen that person yet). */
+export async function walletOfProximUser(userId: unknown): Promise<{ address: string; kind: Kind } | null> {
+  const kv = getRedis()
+  if (!kv || (typeof userId !== 'number' && !/^-?\d{1,20}$/.test(String(userId)))) return null
+  const raw = await kv.get<unknown>(uidKey(Number(userId))).catch(() => null)
+  if (!raw) return null
+  try {
+    const at = (typeof raw === 'string' ? JSON.parse(raw) : raw) as { address?: string; kind?: Kind }
+    return ADDR.test(String(at.address)) ? { address: String(at.address), kind: at.kind === 'business' ? 'business' : 'personal' } : null
+  } catch { return null }
 }
 
 const SWEEP_QUEUE = 'proxim:sweepq'
@@ -1004,7 +1019,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const ownerShared = kind === 'personal' && (c.owner === true || linkedWallet)
         const historyRead = get<unknown>(`/wallets/${gid}/transactions?limit=100${ownerShared ? '&accountType=personal' : ''}`).catch(() => null)
         // The dedicated naira account's own history: its deposits are not always in the unified one.
-        const vaHistoryRead = kind === 'business' ? Promise.resolve(null) : get<unknown>(`/naira/virtual-account/${uid}/transactions?limit=50`).catch(() => null)
+        const vaHistoryRead = kind === 'business' ? Promise.resolve(null) : get<unknown>(`/naira/virtual-account/${uid}/transactions?limit=100&size=100`).catch(() => null)
         // The company's accounts on the owner's own account are asked for together with everything else, not after it.
         const ownerBizRead = ownerId0 !== null
           ? Promise.all([get<Bal>(`/wallets/${ownerId0}/balance?accountType=business`).catch(() => null), get<Record<string, unknown>>('/accounts/me').then(normaliseLinked).catch(() => null)])
@@ -1072,12 +1087,29 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           const v = Number(st?.statement?.balances?.closing_balance)
           if (st && Number.isFinite(v)) byCurrency[code] = v / 100
           // The same statement lists every deposit and payment, shown in History and the Financial overview.
-          for (const t of st?.statement?.transactions ?? []) {
-            const at = typeof t.date === 'string' ? t.date : ''
-            const cp = isObj(t.counterparty) ? t.counterparty : {}
-            const from = ['name', 'account_name', 'account_holder', 'sender_name', 'full_name', 'holder_name', 'bank_name'].map(k => cp[k]).find((x): x is string => typeof x === 'string' && x.trim().length > 0) ?? ''
-            if (!at || !Number.isFinite(Number(t.amount))) continue
-            transactions.push({ id: String(t.transaction_id ?? `${code}_${at}`), code, at, kind: String(t.type).toLowerCase() === 'debit' ? 'debit' : 'credit', amount: Number(t.amount) / 100, fee: Number(t.fee ?? 0) / 100, status: String(t.status ?? 'completed').toLowerCase(), note: typeof t.description === 'string' ? t.description.slice(0, 80) : '', from: from.slice(0, 60) })
+          const rowsOf = (list: StTx[]) => {
+            for (const t of list) {
+              const at = typeof t.date === 'string' ? t.date : ''
+              const cp = isObj(t.counterparty) ? t.counterparty : {}
+              const from = ['name', 'account_name', 'account_holder', 'sender_name', 'full_name', 'holder_name', 'bank_name'].map(k => cp[k]).find((x): x is string => typeof x === 'string' && x.trim().length > 0) ?? ''
+              if (!at || !Number.isFinite(Number(t.amount))) continue
+              transactions.push({ id: String(t.transaction_id ?? `${code}_${at}`), code, at, kind: String(t.type).toLowerCase() === 'debit' ? 'debit' : 'credit', amount: Number(t.amount) / 100, fee: Number(t.fee ?? 0) / 100, status: String(t.status ?? 'completed').toLowerCase(), note: typeof t.description === 'string' ? t.description.slice(0, 80) : '', from: from.slice(0, 60) })
+            }
+          }
+          rowsOf(st?.statement?.transactions ?? [])
+          // Earlier months: older deposits stay in History. A finished month never changes, so it is kept for a month and Proxim is asked only once.
+          for (let back = 1; back <= STATEMENT_MONTHS_BACK; back++) {
+            const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - back, 1))
+            const ck = `proxim:stmt:${proximEnvironment()}:${sid}:${code}:${d.getUTCFullYear()}-${d.getUTCMonth() + 1}`
+            let past: StTx[] | null = null
+            const kept = await kv.get<unknown>(ck).catch(() => null)
+            if (kept) { try { past = (typeof kept === 'string' ? JSON.parse(kept) : kept) as StTx[] } catch { past = null } }
+            if (!past) {
+              const old = await get<{ statement?: { transactions?: StTx[] } }>(`/global/accounts/${sid}/statements?currency=${code}&year=${d.getUTCFullYear()}&month=${d.getUTCMonth() + 1}`).catch(() => null)
+              // Only a real answer is kept; a failed read is asked again next time.
+              if (old?.statement) { past = old.statement.transactions ?? []; await kv.set(ck, JSON.stringify(past), { ex: 60 * 60 * 24 * 30 }).catch(() => undefined) }
+            }
+            rowsOf(past ?? [])
           }
         }))
         // Proxim's own history covers what statements do not (the dedicated naira account's deposits, payouts, card spend). Rows already read from a statement are not repeated.

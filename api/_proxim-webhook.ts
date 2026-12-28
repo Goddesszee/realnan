@@ -12,7 +12,8 @@ import { alertProximEvent } from './_nan-bot.js'
 import { proximConfigured, verifyProximWebhook } from './_proxim.js'
 import { reconcileOnramp } from './_proxim-onramp.js'
 import { applyHeldPayoutEvent, reconcilePayout } from './_proxim-offramp.js'
-import { autoSweepForEvent } from './_proxim-customer.js'
+import { autoSweepForEvent, walletOfProximUser } from './_proxim-customer.js'
+import { pushToWallet } from './_pushscan.js'
 
 /** Reads the unparsed request stream, or returns null when the platform already consumed it. */
 async function readStream(req: VercelRequest): Promise<Buffer | null> {
@@ -81,6 +82,28 @@ export async function touchUser(event: string, payload: unknown): Promise<void> 
   if ((typeof id === 'number' || typeof id === 'string') && /^-?\d{1,20}$/.test(String(id))) await kv.set(`proxim:changed:${id}`, String(Date.now()), { ex: 60 * 60 * 24 * 7 })
 }
 
+/** The text of a deposit alert: the amount in its own currency, who sent it, and which account it reached. */
+export function depositAlert(data: Record<string, unknown>, kind: 'personal' | 'business'): { title: string; body: string; amount: number } | null {
+  const amount = Number(data.amount ?? data.grossAmount), code = String(data.currency ?? '').toUpperCase()
+  if (!(amount > 0) || !/^[A-Z]{3}$/.test(code)) return null
+  let shown: string
+  try { shown = new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).format(amount) } catch { shown = `${amount.toFixed(2)} ${code}` }
+  const from = [data.senderName, data.senderBank].filter((x): x is string => typeof x === 'string' && x.trim().length > 0).map(x => x.trim().slice(0, 60))
+  return { title: `${kind === 'business' ? 'Business: ' : ''}You received ${shown}`, body: `Deposit into your ${code === 'NGN' ? 'naira' : code} account${from.length ? `\nFrom ${from.join(', ')}` : ''}`, amount }
+}
+
+/** A bank deposit reaches the person's phone even when the app is closed (the app shows it in Notifications and History when it opens). Never throws. */
+export async function pushDeposit(event: string, payload: unknown, deliveryId: string): Promise<void> {
+  if (event !== 'deposit.completed') return
+  const data = payload && typeof payload === 'object' ? (payload as { data?: Record<string, unknown> }).data : undefined
+  if (!data) return
+  const who = await walletOfProximUser(data.userId).catch(() => null)
+  if (!who) return
+  const msg = depositAlert(data, who.kind)
+  if (!msg) return
+  await pushToWallet(who.address, { ...msg, workspace: who.kind }, `dep:${String(data.reference ?? deliveryId ?? Date.now())}`)
+}
+
 /** A first delivery older than this is not a live event. Retries (attempts 2 to 6, up to ~13 minutes later) and manual replays keep their original time, so they are exempt. */
 export const MAX_AGE_MS = 5 * 60_000
 
@@ -125,7 +148,7 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   // A deposit is also moved on, as USDC, to the person's own wallet (even when their app is closed). That can take a few calls, so it gets a little longer;
   // anything that does not finish stays in a queue and is tried again by the scheduled run, the next deposit, or the app when it opens.
   await Promise.race([
-    (async () => { await reconcile(event, payload); await touchUser(event, payload); await autoSweepForEvent(event, payload) })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
+    (async () => { await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await autoSweepForEvent(event, payload) })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
     new Promise(r => setTimeout(r, 8500)),
   ])
   // Marked as seen only after it was handled, so a delivery that failed halfway is handled again when Proxim retries it.
