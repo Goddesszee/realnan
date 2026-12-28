@@ -9,6 +9,7 @@ import { openCurrencyPicker } from '../../lib/currency-picker'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
 import { PageShell, cardStyle } from '../ui/PageShell'
+import { Flag } from '../ui/Flag'
 
 const F     = "'DM Sans', -apple-system, sans-serif"
 const BDR   = 'var(--nan-bdr)'
@@ -69,7 +70,7 @@ export function CurrencyConverterPage() {
   const chip = (code: string, which: 'from' | 'to') => (
     <button onClick={() => pick(which)} aria-label={which === 'from' ? 'Choose currency to convert from' : 'Choose currency to convert to'}
       style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '0 14px', borderRadius: 24, border: 'none', background: fill, color: TEXT, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>
-      <span aria-hidden style={{ fontSize: 20, lineHeight: 1 }}>{currencyFlag(code)}</span>
+      <span aria-hidden style={{ fontSize: 20, lineHeight: 1 }}><Flag>{currencyFlag(code)}</Flag></span>
       <span style={{ fontSize: 15, fontWeight: 600 }}>{code}</span>
       <ChevronDown size={14} color={T3} />
     </button>
@@ -122,7 +123,7 @@ export function CurrencyConverterPage() {
           <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, padding: '12px 0 6px' }}>{money(value)} {from} in other currencies</div>
           {QUICK.filter(c => c !== from && rateOf(c)).map(c => (
             <button key={c} onClick={() => save(from, c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', background: 'none', border: 'none', borderTop: `1px solid ${BDR}`, color: TEXT, cursor: 'pointer', fontFamily: F, textAlign: 'left' }}>
-              <span aria-hidden style={{ fontSize: 20 }}>{currencyFlag(c)}</span>
+              <span aria-hidden style={{ fontSize: 20 }}><Flag>{currencyFlag(c)}</Flag></span>
               <span style={{ fontSize: 14, fontWeight: 600, width: 40 }}>{c}</span>
               <span style={{ flex: 1, textAlign: 'right', fontSize: 15, fontWeight: 600 }}>{money((value / rFrom!) * rateOf(c)!)}</span>
             </button>

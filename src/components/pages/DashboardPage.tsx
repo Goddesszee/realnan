@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { useAppStore, type ActivityItem } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
+import { Flag } from '../ui/Flag'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 // The flag font comes first so flags are drawn as flags on every computer (it only covers the flag characters).
@@ -234,8 +235,8 @@ export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () =>
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                 {data && (
-                  <span title={`Balance in ${data.code}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${C.bdr}`, background: C.surf2, color: C.text, fontSize: 13, fontWeight: 600 }}>
-                    <span aria-hidden style={{ fontSize: 18, lineHeight: 1 }}>{data.flag}</span>{data.code}
+                  <span role="img" aria-label={`Balance in ${data.code}`} title={`Balance in ${data.code}`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 22, border: `1px solid ${C.bdr}`, background: C.surf2, fontSize: 24, lineHeight: 1 }}>
+                    <Flag>{data.flag}</Flag>
                   </span>
                 )}
                 <div style={{ fontSize: 40, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', fontFamily: MONO, lineHeight: 1 }}>
@@ -252,8 +253,9 @@ export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () =>
                   const on = t.id === data.stripSel
                   return (
                     <button key={t.id} role="tab" aria-selected={on} onClick={() => data.onStrip(t.id)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${on ? C.blue : C.bdr}`, background: on ? C.blueDim : 'transparent', color: on ? C.blue : C.t2, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
-                      {t.flag && <span aria-hidden style={{ fontSize: 15, lineHeight: 1 }}>{t.flag}</span>}{t.label}
+                      aria-label={t.flag ? t.label : undefined} title={t.flag ? t.label : undefined}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: t.flag ? '5px 12px' : '6px 12px', borderRadius: 20, border: `1px solid ${on ? C.blue : C.bdr}`, background: on ? C.blueDim : 'transparent', color: on ? C.blue : C.t2, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>
+                      {t.flag ? <span aria-hidden style={{ fontSize: 20, lineHeight: 1.2 }}><Flag>{t.flag}</Flag></span> : t.label}
                     </button>
                   )
                 })}
@@ -330,7 +332,7 @@ export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () =>
               <div key={h.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '5px 0', borderTop: `1px solid ${C.bdr}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: h.color, display: 'inline-block' }} />
-                  {h.flag && <span aria-hidden style={{ fontSize: 14, lineHeight: 1 }}>{h.flag}</span>}
+                  {h.flag && <span aria-hidden style={{ fontSize: 14, lineHeight: 1 }}><Flag>{h.flag}</Flag></span>}
                   <span style={{ fontSize: 12, color: C.t2 }}>{h.label}</span>
                 </div>
                 <span style={{ fontSize: 12, fontWeight: 600, color: C.text, fontFamily: MONO }}>

@@ -11,6 +11,7 @@ import { ExchangeRates } from './ExchangeRates'
 import { AgentRobot } from '../pages/AgentRobot'
 import { BusinessHome } from './BusinessHome'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
+import { Flag } from '../ui/Flag'
 
 interface Props {
   C: NanTheme
@@ -116,7 +117,7 @@ function DesktopBalance({ p }: { p: Props }) {
           {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 36, borderRadius: 8, background: C.surf2, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
         </div>
         <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open supported currencies" style={{ flexShrink: 0, minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: `1px solid ${C.bdr}`, background: C.surf, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: F, fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>
-          {p.currencyChip && <span aria-hidden style={{ fontSize: 13 }}>{p.currencyChip.flag}</span>}{p.currencyChip?.code ?? p.currencyCode}<ChevronDown size={13} strokeWidth={2.2} />
+          {p.currencyChip && <span aria-hidden style={{ fontSize: 13 }}><Flag>{p.currencyChip.flag}</Flag></span>}{p.currencyChip?.code ?? p.currencyCode}<ChevronDown size={13} strokeWidth={2.2} />
         </button>
       </div>
       {!p.isLoading && !p.hidden && p.subline && <div style={{ marginTop: 4, fontSize: 13, color: C.t2, ...NUM }}>{p.subline}</div>}
@@ -152,7 +153,7 @@ export function HomeCalm(p: Props) {
               </div>
               {p.currencyChip ? (
                 <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open supported currencies" style={{ flexShrink: 0, minHeight: 0, height: 22, padding: 0, borderRadius: 0, border: 'none', background: 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: F, fontSize: 11.5, fontWeight: 600, lineHeight: 1 }}>
-                  <span aria-hidden style={{ fontSize: 11 }}>{p.currencyChip.flag}</span>{p.currencyChip.code}<ChevronDown size={11} strokeWidth={2.4} />
+                  <span aria-hidden style={{ fontSize: 11 }}><Flag>{p.currencyChip.flag}</Flag></span>{p.currencyChip.code}<ChevronDown size={11} strokeWidth={2.4} />
                 </button>
               ) : (
               <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open all accounts" style={{ flexShrink: 0, minHeight: 0, width: 22, height: 22, padding: 0, borderRadius: 11, border: 'none', background: 'rgba(255,255,255,0.28)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

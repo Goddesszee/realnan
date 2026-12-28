@@ -9,6 +9,7 @@ import { BANK_TITLES } from '../../hooks/useProximAccounts'
 import { currencyFlag, useFxRates } from '../../lib/display-currency'
 import { F, MONO, NUM } from './shared'
 import { AccountFeatures } from './AccountFeatures'
+import { Flag } from '../ui/Flag'
 
 const COPY_ROWS = new Set(['Account number', 'Routing number', 'Sort code', 'IBAN', 'SWIFT / BIC'])
 
@@ -48,7 +49,7 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
       )}
       {!hideRest && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-          <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}>{currencyFlag(code)}</span>
+          <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}><Flag>{currencyFlag(code)}</Flag></span>
           <span>
             <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>{BANK_TITLES[code] ?? code}</span>
             <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>

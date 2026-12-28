@@ -8,6 +8,7 @@ import { TokenLogo } from '../ui/TokenLogo'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { currencyFlag } from '../../lib/display-currency'
 import { F, NUM, currencySymbol, ellipsis } from './shared'
+import { Flag } from '../ui/Flag'
 
 export interface StableRow { symbol: string; name: string; amount: string; prefix: string; /** Replaces the default "<name> · Arc network" line. */ sub?: string }
 
@@ -78,7 +79,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
   const mask = (v: string) => (hidden ? '••••' : v)
 
   const flag = (code: string) => (
-    <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>{currencyFlag(code)}</span>
+    <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}><Flag>{currencyFlag(code)}</Flag></span>
   )
   const disc = (Icon: typeof Layers) => (
     <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, color: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={18} strokeWidth={2} /></span>

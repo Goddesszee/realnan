@@ -2,13 +2,14 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import { currencyFlag } from '../../lib/display-currency'
 import { ChevronRight } from 'lucide-react'
 import { F, MONO } from './shared'
+import { Flag } from '../ui/Flag'
 
 function Flags({ C, codes }: { C: NanTheme; codes: string[] }) {
   const ring = C.isDark ? '#1B1D22' : '#F5F6F8'
   return (
     <span aria-hidden style={{ display: 'flex', flexShrink: 0 }}>
       {codes.map((c, i) => (
-        <span key={c} style={{ width: 34, height: 34, borderRadius: 17, marginLeft: i ? -10 : 0, overflow: 'hidden', boxSizing: 'border-box', border: `2px solid ${ring}`, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, lineHeight: 1, fontFamily: MONO }}>{currencyFlag(c)}</span>
+        <span key={c} style={{ width: 34, height: 34, borderRadius: 17, marginLeft: i ? -10 : 0, overflow: 'hidden', boxSizing: 'border-box', border: `2px solid ${ring}`, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, lineHeight: 1, fontFamily: MONO }}><Flag>{currencyFlag(c)}</Flag></span>
       ))}
     </span>
   )

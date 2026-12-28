@@ -3,6 +3,7 @@ import { ConnectKitButton } from 'connectkit'
 import { ChevronDown, Eye, EyeOff, RefreshCw } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { F, NUM, cardBox } from './shared'
+import { Flag } from '../ui/Flag'
 
 interface Props {
   C: NanTheme
@@ -112,7 +113,7 @@ export function BalanceHero({
       </div>
 
         </div>
-        <span role="img" aria-label="Currency flag" style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, marginTop: 6, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, lineHeight: 1, overflow: 'hidden' }}>{flag}</span>
+        <span role="img" aria-label="Currency flag" style={{ width: 44, height: 44, borderRadius: 22, flexShrink: 0, marginTop: 6, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, lineHeight: 1, overflow: 'hidden' }}><Flag>{flag}</Flag></span>
       </div>
 
       {hydrated && !hasWallet && (

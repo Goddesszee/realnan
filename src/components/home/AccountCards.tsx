@@ -5,6 +5,7 @@ import { TokenLogo } from '../ui/TokenLogo'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { currencyFlag } from '../../lib/display-currency'
 import { F, NUM, R, currencySymbol, ellipsis } from './shared'
+import { Flag } from '../ui/Flag'
 
 interface Props {
   C: NanTheme
@@ -87,7 +88,7 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
           label={onLocal ? `Portfolio value in ${local.code}. Open cash out` : `Portfolio value in ${local.code}`}
           icon={
             <span aria-hidden style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf2, border: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>
-              {currencyFlag(local.code)}
+              <Flag>{currencyFlag(local.code)}</Flag>
             </span>
           }
           name={local.code} sub={onLocal ? 'Estimated value · Cash out' : 'Estimated value'}

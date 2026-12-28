@@ -24,6 +24,7 @@ import { GlobalAccounts } from '../cards/GlobalAccounts'
 import { useCustomer } from '../cards/useCustomer'
 import { useWalletFunding } from '../cards/useWalletFunding'
 import { UnlockDevice } from '../cards/UnlockDevice'
+import { Flag } from '../ui/Flag'
 
 type Stage = 'pick' | 'form' | 'review' | 'status'
 const fmt = (n: number, d = 2) => n.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -202,7 +203,7 @@ export function SendAbroadPage() {
               {shown.length === 0 && <div style={{ padding: 16, fontSize: 14, color: T2 }}>No currency matches that search.</div>}
               {shown.map((c, i) => (
                 <button key={c.code} onClick={() => choose(c)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '10px 16px', border: 'none', borderTop: i ? `1px solid ${BDR}` : 'none', background: 'none', textAlign: 'left', fontFamily: F, color: TEXT, cursor: 'pointer' }}>
-                  <span style={{ fontSize: 24, width: 32, textAlign: 'center' }}>{currencyFlag(c.code)}</span>
+                  <span style={{ fontSize: 24, width: 32, textAlign: 'center' }}><Flag>{currencyFlag(c.code)}</Flag></span>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{c.code}</span>
                     <span style={{ display: 'block', fontSize: 13, color: T2 }}>{c.name}</span>
@@ -219,7 +220,7 @@ export function SendAbroadPage() {
         <>
           <Card>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontSize: 24 }}>{currencyFlag(cur.code)}</span>
+              <span style={{ fontSize: 24 }}><Flag>{currencyFlag(cur.code)}</Flag></span>
               <span style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{cur.code} · {cur.name}</span>
               {link('Change', () => { setStage('pick'); setError('') })}
             </div>
@@ -259,7 +260,7 @@ export function SendAbroadPage() {
           <Card>
             <div style={{ textAlign: 'center', padding: '4px 0 12px' }}>
               <div style={{ fontSize: 13, color: T2 }}>Recipient gets</div>
-              <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em' }}>{currencyFlag(cur.code)} {cur.code} {fmt(Number(amount))}</div>
+              <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em' }}><Flag>{currencyFlag(cur.code)}</Flag> {cur.code} {fmt(Number(amount))}</div>
             </div>
             <Line k="Sent to" v={Object.values(values).filter(Boolean).slice(0, 2).join(' · ')} />
             <Line k="Amount" v={`$${fmt(quote.transferAmountUsd)}`} />
