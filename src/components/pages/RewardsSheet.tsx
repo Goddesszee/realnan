@@ -200,7 +200,7 @@ export function RewardsSheet({ onClose }: { onClose: () => void }) {
       <BalloonCanvas visible={showBalloons} />
 
       <div role="dialog" aria-modal="true" aria-label="Rewards" style={{
-        position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000,
+        position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1000,
         background: pageBg, padding: 0, fontFamily: F, overflowY: 'auto', boxSizing: 'border-box',
       }}>
         {/* Blue header: back arrow, title, and what you can claim */}

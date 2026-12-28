@@ -8,6 +8,7 @@ import {
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
   FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift, LayoutGrid, ChartColumn, CalendarSync, UserRound,
+  Globe, BadgeCheck, TrendingUp, Plus, Banknote, Landmark,
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
@@ -28,6 +29,7 @@ import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 import { RewardsSheet } from '../pages/RewardsSheet'
+import { nairaRampVisible } from '../../lib/naira-ramp'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
 import { useAgentSession } from '../../lib/agent-session'
 
@@ -47,6 +49,11 @@ const ALL_RESULTS: SearchResult[] = [
   { id:'trade',       title:'Trade',                subtitle:'Swap or bridge USDC across chains',  category:'Finance',     Icon:ArrowLeftRight, iconColor:'#F59E0B', action:'trade' },
   { id:'buy',         title:'Buy USDC',             subtitle:'Purchase with card or bank',         category:'Finance',     Icon:ShoppingBag,    iconColor:NAN_BLUE,      action:'onramp' },
   { id:'gateway',     title:'Gateway',              subtitle:'Unified cross-chain balance',        category:'Finance',     Icon:Layers,         iconColor:NAN_BLUE,      action:'gateway' },
+  { id:'cards',       title:'Cards',                subtitle:'Virtual cards',                      category:'Finance',     Icon:CreditCard,     iconColor:NAN_BLUE,      action:'cards' },
+  { id:'send-abroad', title:'Send abroad',          subtitle:'Pay people in other countries',      category:'Payments',    Icon:Globe,          iconColor:NAN_BLUE,      action:'send-abroad' },
+  { id:'recurring',   title:'Recurring payments',   subtitle:'Scheduled payments',                 category:'Business',    Icon:CalendarSync,   iconColor:NAN_BLUE,      action:'recurring' },
+  { id:'verify',      title:'Verify identity',      subtitle:'Unlock bank accounts and cards',     category:'Account',     Icon:BadgeCheck,     iconColor:NAN_BLUE,      action:'verify' },
+  { id:'referral',    title:'Refer and earn',       subtitle:'Invite friends',                     category:'Account',     Icon:Users,          iconColor:NAN_BLUE,      action:'referral' },
 
   { id:'invoices',    title:'Invoices & Requests',  subtitle:'Quick requests and full invoices',    category:'Business',    Icon:FileText,       iconColor:NAN_BLUE,      action:'invoices' },
   { id:'safe-sale',   title:'Sell safely',          subtitle:'Get paid with escrow protection',    category:'Business',    Icon:ShieldCheck,    iconColor:NAN_BLUE,      action:'safe-sale' },
@@ -339,6 +346,7 @@ const VIEW_TITLES: Record<string, string> = {
   'agent-wallet': 'Agent Wallet', 'nan-name': 'Nαn Name', 'payment-requests': 'Invoices & Requests', invoices: 'Invoices & Requests',
   trade: 'Trade', 'business-report': 'Reports', 'business-customers': 'Customers', 'business-account': 'Business account',
   'safe-sale': 'Sell safely', payroll: 'Batch Payroll', recurring: 'Recurring payments', exports: 'Statement', more: 'More',
+  accounts: 'Bank accounts', onramp: 'Add money', 'naira-in': 'Naira in', cashout: 'Naira out', verify: 'Verify identity', referral: 'Refer and earn', 'send-abroad': 'Send abroad', rates: 'Exchange rates', converter: 'Currency converter',
 }
 
 // ── Sidebar sections (desktop sidebar only — mobile drawer uses MOBILE_SECTIONS) ──
@@ -350,18 +358,26 @@ const SIDEBAR_SECTIONS = [
   ]},
   { title: 'Payments', items: [
     { id: 'send',              label: 'Send',             Icon: ArrowRight,  desc: 'Send USDC to any wallet' },
+    { id: 'send-abroad',       label: 'Send abroad',      Icon: Globe,       desc: 'Pay people in other countries' },
     { id: 'receive',           label: 'Receive',          Icon: ArrowRight,  desc: 'Share your wallet address' },
     { id: 'invoices',          label: 'Invoices & Requests', Icon: FileText, desc: 'Quick requests and full invoices' },
     { id: 'activity',          label: 'Transactions',     Icon: Activity,    desc: 'Transaction history' },
   ]},
   { title: 'Finance', items: [
+    { id: 'cards',     label: 'Cards',     Icon: CreditCard,     desc: 'Virtual cards' },
+    { id: 'accounts',  label: 'Bank accounts', Icon: Landmark,   desc: 'Your accounts in every currency' },
+    { id: 'onramp',    label: 'Add money', Icon: Plus,           desc: 'Top up with a card or bank' },
+    { id: 'naira-in',  label: 'Naira in',  Icon: Banknote,       desc: 'Add money from a Nigerian bank' },
+    { id: 'cashout',   label: 'Naira out', Icon: Banknote,       desc: 'Send naira to a Nigerian bank' },
     { id: 'trade',     label: 'Trade',     Icon: ArrowLeftRight, desc: 'Swap & bridge USDC' },
     { id: 'gateway',   label: 'Gateway',   Icon: Layers,         desc: 'Unified cross-chain balance' },
     { id: 'converter', label: 'Currency converter', Icon: ArrowLeftRight, desc: 'Live rates, every currency' },
+    { id: 'rates',     label: 'Exchange rates', Icon: TrendingUp, desc: 'Rates for every currency' },
   ]},
   { title: 'Automation', items: [
     { id: 'agent',        label: 'AI Agents',     Icon: Bot,    desc: 'Create and manage agents' },
     { id: 'agent-wallet', label: 'Agent Wallet',  Icon: Wallet, desc: 'Swap, bridge & recurring via agent' },
+    { id: 'recurring',    label: 'Recurring payments', Icon: CalendarSync, desc: 'Scheduled payments' },
   ]},
   { title: 'Business', items: [
     { id: 'payroll',  label: 'Batch Payroll', Icon: Users,    desc: 'Send USDC to multiple recipients' },
@@ -369,6 +385,11 @@ const SIDEBAR_SECTIONS = [
     { id: 'contacts', label: 'Contacts',      Icon: User,     desc: 'People you have paid' },
   ]},
   { title: 'Account', items: [
+    { id: 'profile',   label: 'Profile',     Icon: User,       desc: 'Name, avatar & preferences' },
+    { id: 'verify',    label: 'Verify identity', Icon: BadgeCheck, desc: 'Unlock bank accounts and cards' },
+    { id: 'nan-name',  label: 'Nαn name',    Icon: AtSign,     desc: 'Your pay link' },
+    { id: 'rewards',   label: 'Rewards',     Icon: Gift,       desc: 'Claim your rewards' },
+    { id: 'referral',  label: 'Refer and earn', Icon: Users,   desc: 'Invite friends' },
     { id: 'exports',   label: 'Statement',   Icon: FileDown, desc: 'Download your account statement' },
     { id: 'settings',  label: 'Settings',    Icon: Settings, desc: 'Wallet & app settings' },
     { id: 'favorites', label: 'Saved',       Icon: Bookmark, desc: 'Your bookmarked items' },
@@ -406,6 +427,9 @@ function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTh
   )
 }
 
+/** Entries added to the desktop sidebar so it has everything a phone has. The phone drawer leaves them out: it reaches them from the bottom bar, Home and Profile. */
+const DESKTOP_ONLY_ITEMS = new Set(['accounts', 'send-abroad', 'cards', 'onramp', 'naira-in', 'cashout', 'rates', 'recurring', 'profile', 'verify', 'nan-name', 'rewards', 'referral'])
+
 export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== 'Help & Info').map(s => ({
   ...s,
   items: s.items.filter(i =>
@@ -416,7 +440,9 @@ export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== '
     i.id !== 'contacts' &&
     !(s.title === 'Payments' && i.label === 'Transactions') &&
     !(s.title === 'Payments' && i.id === 'send') &&
-    !(s.title === 'Payments' && i.id === 'receive')
+    !(s.title === 'Payments' && i.id === 'receive') &&
+    // These already have their own place on a phone (bottom bar, Home, Profile): the drawer stays as it was.
+    !DESKTOP_ONLY_ITEMS.has(i.id)
   ),
 })).filter(s => s.items.length > 0)
 
@@ -761,15 +787,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             position: 'fixed', top: TOPBAR_H, left: 0, bottom: 0,
           }}>
             <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 12 }}>
-              {(business ? BUSINESS_SIDEBAR : SIDEBAR_SECTIONS).filter(section => section.items.length > 0).map(section => (
+              {(business ? BUSINESS_SIDEBAR : SIDEBAR_SECTIONS).map(section => ({ ...section, items: section.items.filter(i => nairaRampVisible() || (i.id !== 'naira-in' && i.id !== 'cashout')) })).filter(section => section.items.length > 0).map(section => (
                 <div key={section.title} style={{ marginBottom: 4 }}>
                   <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
                   {section.items.map(({ id, label, Icon, desc }) => (
                     <SideNavBtn
                       key={`${id}-${label}`}
                       _id={id} label={label} Icon={Icon} desc={desc}
-                      isActive={navActive(id)}
-                      onClick={() => go(id)}
+                      isActive={id === 'rewards' ? rewardsOpen : navActive(id)}
+                      onClick={() => { if (id === 'rewards') setRewardsOpen(true); else { setRewardsOpen(false); go(id) } }}
                       C={C}
                       showDesc={false}
                     />
@@ -814,6 +840,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })()}
           </main>
         </div>
+        {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
       </div>
     )
   }
