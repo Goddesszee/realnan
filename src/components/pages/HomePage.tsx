@@ -46,6 +46,8 @@ import { OPEN_ADD_MONEY_EVENT, takeAddMoneyRequest, takeSendCardRequest } from '
 import { TransactionsPage } from '../home/TransactionsPage'
 import { TxDetailSheet } from '../home/TxDetailSheet'
 import { formatAmount } from '../home/TransactionRow'
+import { BusinessVerifyGate } from '../cards/BusinessVerifyGate'
+import { useBusinessVerified } from '../../hooks/useBusinessVerified'
 import { F, currencySymbol } from '../home/shared'
 import '../home/home.css'
 
@@ -151,6 +153,8 @@ export function HomePage() {
   const desktopScreen = useIsDesktop()
   const dashboardHome = desktopScreen && !isBiz
   const prox = useProximAccounts(proxAddress)
+  // In business, bank top ups and payouts open only once the company check is approved.
+  const bizCheck = useBusinessVerified(proxAddress)
   // The business account's own wallet (USDC and EURC, approved with the person's PIN) and its deposit address. Read only while that workspace is open.
   const { bizArc, wallet: bizWallet, bw } = useBusinessMode()
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
@@ -458,7 +462,7 @@ export function HomePage() {
 
       {addMoneyOpen && !addBank && (
         <CenterCard full C={C} title="Add money" subtitle="Choose how to top up" Icon={Plus} onClose={() => setAddMoneyOpen(false)}>
-          <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }} bankAvailable onBank={() => setAddBank(true)} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
+          <AddMoneyOptions C={C} address={isBiz ? bizArc : address} business={isBiz} onMove={() => { setAddMoneyOpen(false); setMoveOpen(true) }} bankAvailable onBank={() => { if (bizCheck === 'unverified' || bizCheck === 'pending') { setAddMoneyOpen(false); setActiveView('business-account') } else setAddBank(true) }} onReceive={() => { setAddMoneyOpen(false); setReceiveOpen(true) }} onGo={view => { setAddMoneyOpen(false); setActiveView(view) }} />
         </CenterCard>
       )}
 
@@ -472,7 +476,7 @@ export function HomePage() {
 
       {abroadOpen && (
         <CenterCard full C={C} title="Send abroad" subtitle="Pay in another currency" Icon={Globe} onClose={() => setAbroadOpen(false)}>
-          <SendAbroadPage />
+          <BusinessVerifyGate><SendAbroadPage /></BusinessVerifyGate>
         </CenterCard>
       )}
 

@@ -8,6 +8,7 @@ import { PaymentRequestPayPage } from './components/pages/PaymentRequestPayPage'
 import { PayByNamePage } from './components/pages/PayByNamePage'
 import { NairaRampPage } from './components/pages/NairaRampPage'
 import { CardsPage } from './components/cards/CardsPage'
+import { BusinessVerifyGate } from './components/cards/BusinessVerifyGate'
 import { AccountsPage } from './components/cards/AccountsPage'
 import { nairaRampVisible } from './lib/naira-ramp'
 import { PayByInvoicePage } from './components/pages/PayByInvoicePage'
@@ -374,7 +375,7 @@ export default function App() {
         {activeView === 'dashboard' && <DashboardPage />}
         {activeView === 'wallet' && <WalletPage />}
         {activeView === 'send' && <WalletPage initialSubView="send" />}
-        {activeView === 'send-abroad' && <SendAbroadPage />}
+        {activeView === 'send-abroad' && <BusinessVerifyGate><SendAbroadPage /></BusinessVerifyGate>}
         {activeView === 'verify' && <VerifyIdentityPage />}
         {activeView === 'receive' && <WalletPage initialSubView="receive" />}
         {activeView === 'agent' && <AgentPage />}
@@ -384,11 +385,11 @@ export default function App() {
         {activeView === 'swap'   && <Suspense fallback={<PageLoading />}><TradePage initialTab="swap" /></Suspense>}
         {activeView === 'onramp' && <OnrampPage />}
         {activeView === 'naira-in' && nairaRampVisible() && <NairaRampPage mode="in" />}
-        {activeView === 'cards' && <CardsPage />}
+        {activeView === 'cards' && <BusinessVerifyGate><CardsPage /></BusinessVerifyGate>}
         {activeView === 'accounts' && <AccountsPage />}
         {activeView === 'converter' && <CurrencyConverterPage />}
         {activeView === 'rates' && <RatesPage />}
-        {activeView === 'cashout' && nairaRampVisible() && <NairaRampPage mode="out" />}
+        {activeView === 'cashout' && nairaRampVisible() && <BusinessVerifyGate><NairaRampPage mode="out" /></BusinessVerifyGate>}
         {activeView === 'faucet' && <FaucetPage />}
         {activeView === 'activity' && <ActivityPage />}
         {activeView === 'settings' && <SettingsPage />}
