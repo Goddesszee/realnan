@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 
 import { useAppStore } from '../../store/appStore'
 import { useEscrowAlerts } from '../../hooks/useEscrowAlerts'
@@ -352,8 +353,9 @@ const NEEDS_BACK = new Set([
 
 function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTheme> }) {
   const goBack = useGoBack(view)
-  // Pages in the blue header frame already have their own back arrow in the header.
-  if (!NEEDS_BACK.has(view) || FRAMED_VIEWS[view]) return null
+  const desktop = useIsDesktop()
+  // Pages in the blue header frame already have their own back arrow in the header. Desktop has the sidebar instead.
+  if (desktop || !NEEDS_BACK.has(view) || FRAMED_VIEWS[view]) return null
   return (
     <div style={{ display: 'flex', alignItems: 'center', minHeight: 52, marginBottom: 4 }}>
       <button
@@ -634,11 +636,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // ── Desktop layout ─────────────────────────────────────────────────────────
   if (isDesktop) {
+    // The sidebar and top bar stay visible: full-page overlays (Agent Wallet, Add money, Accounts) start where the page area starts.
     const SIDEBAR_W = 240
     const TOPBAR_H = 56
 
     return (
-      <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', background: C.bg, fontFamily: F, overflow: 'hidden' }}>
+      <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', background: C.bg, fontFamily: F, overflow: 'hidden', ['--nan-desk-top' as string]: `${TOPBAR_H}px`, ['--nan-desk-left' as string]: `${SIDEBAR_W}px` }}>
         {adminToast && (
           <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', background: C.blue, color: '#fff', padding: '7px 18px', borderRadius: 20, fontSize: 12, fontWeight: 600, zIndex: 300, pointerEvents: 'none' }}>Admin unlocked</div>
         )}

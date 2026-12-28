@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRightLeft, ArrowUpDown, Check, ChevronDown, Landmark, X
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useGoBack } from '../../hooks/useGoBack'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { useAppStore } from '../../store/appStore'
 import { ErrorBoundary } from '../ErrorBoundary'
 
@@ -42,6 +43,7 @@ function PageLoading() {
 /** The page heading: a back arrow, the big title as a drop-down (Swap, Bridge or Convert) and one line saying what to do. */
 function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) => void; c: ReturnType<typeof useNanTheme>; options: typeof OPTIONS }) {
   const goBack = useGoBack('trade')
+  const desktop = useIsDesktop()
   const [open, setOpen] = useState(false)
   useEffect(() => {
     if (!open) return
@@ -54,9 +56,9 @@ function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) =
   return (
     <header style={{ margin: '0 0 18px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, margin: '0 2px 0 -8px', padding: 0, border: 'none', background: 'none', color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+        {!desktop && <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, margin: '0 2px 0 -8px', padding: 0, border: 'none', background: 'none', color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
           <ArrowLeft size={24} strokeWidth={2} />
-        </button>
+        </button>}
         <button onClick={() => canSwitch && setOpen(o => !o)} aria-haspopup={canSwitch ? 'listbox' : undefined} aria-expanded={canSwitch ? open : undefined} aria-label={canSwitch ? `${current.title}. Choose Swap, Bridge or Convert` : current.title}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 4px', border: 'none', background: 'none', color: c.text, fontFamily: 'var(--nan-font)', cursor: canSwitch ? 'pointer' : 'default' }}>
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 }}>{current.title}</h1>

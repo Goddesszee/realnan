@@ -179,7 +179,7 @@ function ManagePolicyModal({ onClose, onSaved, C }: { onClose: () => void; onSav
       role="dialog"
       aria-modal="true"
       aria-label="Spending limits"
-      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 3000, background: C.bg, display: 'flex', justifyContent: 'center', overflowY: 'auto' }}
+      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 3000, background: C.bg, display: 'flex', justifyContent: 'center', overflowY: 'auto' }}
     >
       <div style={{ width: '100%', maxWidth: 520, padding: '12px 20px max(28px, env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, marginBottom: 6 }}>
@@ -294,7 +294,7 @@ function ActionDrawer({ view, onClose, C }: {
       role="dialog"
       aria-modal="true"
       aria-label={DRAWER_TITLES[view]}
-      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1100, background: C.bg ?? 'var(--nan-bg)', display: 'flex', justifyContent: 'center' }}
+      style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, zIndex: 1100, background: C.bg ?? 'var(--nan-bg)', display: 'flex', justifyContent: 'center' }}
     >
       <div style={{
         width: '100%', maxWidth: 560, height: '100%',

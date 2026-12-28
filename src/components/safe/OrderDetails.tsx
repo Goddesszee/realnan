@@ -43,7 +43,7 @@ export function OrderDetails({ C, order, note, role, status, onClose, notices, a
   )
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Order ${orderRef(id)}`} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 1000, background: C.bg, fontFamily: F, overflowY: 'auto' }}>
+    <div role="dialog" aria-modal="true" aria-label={`Order ${orderRef(id)}`} style={{ position: 'fixed', top: 'var(--nan-desk-top, 0px)', left: 'var(--nan-desk-left, 0px)', right: 0, bottom: 0, paddingBottom: 'var(--nan-nav-h, 0px)', boxSizing: 'border-box', zIndex: 1000, background: C.bg, fontFamily: F, overflowY: 'auto' }}>
       <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box', padding: '16px 16px 40px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <button onClick={onClose} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, flexShrink: 0, background: C.surf, border: `1px solid ${C.bdr}`, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><ArrowLeft size={18} /></button>

@@ -7,6 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { InHeaderFrame } from './header-context'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 
 const F = "'DM Sans', -apple-system, sans-serif"
 
@@ -28,7 +29,25 @@ interface PageShellProps {
 
 export function PageShell({ title, onBack, action, hero, noBack, hideInnerTitle, children }: PageShellProps) {
   const C = useNanTheme()
+  const desktop = useIsDesktop()
   const pageBg = C.isDark ? C.bg : '#FFFFFF'
+
+  // Desktop: the top bar already names the page and the sidebar is the way back, so the page has no header of its own.
+  // A page's own action button (for example New) and hero still show, on one line at the right.
+  if (desktop) {
+    return (
+      <div style={{ fontFamily: F, boxSizing: 'border-box' }}>
+        {(action || hero) && (
+          <div style={{ maxWidth: 760, margin: '0 auto 14px', color: C.text }}>
+            {action && <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12 }}>{action}</div>}
+            {hero}
+          </div>
+        )}
+        <InHeaderFrame.Provider value><div className={hideInnerTitle ? 'nan-hide-h1' : undefined} style={{ maxWidth: 760, margin: '0 auto' }}>{children}</div></InHeaderFrame.Provider>
+      </div>
+    )
+  }
+
   return (
     <div style={{ fontFamily: F, margin: '-12px -16px -20px', minHeight: '100%', boxSizing: 'border-box', background: pageBg, transition: 'background-color .25s ease' }}>
       <div style={{ padding: '10px 16px 6px', color: C.text, background: pageBg }}>
