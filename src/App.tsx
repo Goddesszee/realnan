@@ -115,6 +115,10 @@ function PaymentRequestsRedirect() {
 }
 
 export default function App() {
+  // The admin dashboard has its own address (nanarc.xyz/admin). It asks for the admin password, which the server checks, so nothing opens without it.
+  useEffect(() => {
+    if (window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/admin') useAppStore.getState().setActiveView('admin')
+  }, [])
   // Email/Google (Circle) users: the signing session key lives in memory/sessionStorage only, so it is
   // gone after the tab is closed. Restore it silently with the login refreshToken (Circle returns a
   // fresh key), on startup and whenever the tab becomes visible again. If this isn't possible the
