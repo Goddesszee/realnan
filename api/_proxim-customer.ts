@@ -253,6 +253,50 @@ async function nairaConvertRail(gid: string | number, major: number): Promise<{ 
   const most = Math.max(inAccount, inPocket)
   return { error: most > 0 ? `You can convert up to ${fmt(most)} of naira at a time. Enter a smaller amount.` : 'There is no naira to convert.' }
 }
+/**
+ * Turns just enough held money into USDC to cover a NAN fee, for when Proxim will not do it inside the transfer itself
+ * (naira in the naira account is only converted when asked for by name). Dollars held are used first, then naira at Proxim's own rate with a small margin.
+ * Returns false when nothing could be converted, so the caller keeps the original refusal. Never throws.
+ */
+async function convertHeldForFee(gid: number | string, kind: Kind, usd: number, pin: string | undefined, key: string): Promise<boolean> {
+  try {
+    if (!(usd > 0)) return false
+    const r = await readBalanceWithRetry<{ fiatBalances?: unknown; usdToNgnRate?: number }>(`/wallets/${gid}/balance?accountType=${kind}`)
+    const held = readFiatBalances(r.fiatBalances)
+    const need = Math.ceil(usd * 100) / 100
+    if ((held.USD ?? 0) >= need) {
+      await post(`/wallets/${gid}/convert`, { currency: 'USD', amountMajor: need, accountType: kind, ...(pin ? { pin } : {}) }, `${key}_cv`)
+      return true
+    }
+    const rate = Number(r.usdToNgnRate)
+    if (Number.isFinite(rate) && rate > 0) {
+      // The smallest naira conversion is 500, so a cent-sized fee converts that much; the rest is swept to the person's wallet like any held money.
+      const major = Math.max(500, Math.ceil(usd * rate * 1.03))
+      const pick = await nairaConvertRail(gid, major)
+      if ('error' in pick) return false
+      await postConvert(gid, { currency: 'NGN', amountMajor: major, ...pick, accountType: kind, ...(pin ? { pin } : {}) }, `${key}_cv`)
+      return true
+    }
+    return false
+  } catch (e) {
+    console.warn(`[fee-convert] not converted: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`)
+    return false
+  }
+}
+/**
+ * The sender for a NAN fee taken from held money. The transfer asks Proxim to convert held fiat itself (autoConvert). When Proxim says the balance is short
+ * (it will not convert naira on its own), only the fee is converted, and the transfer is tried once more. A fee transfer that fails for any other reason is left as it is.
+ */
+function feeSender(gid: number | string, kind: Kind, pin?: string) {
+  return async (body: Record<string, unknown>, key: string): Promise<unknown> => {
+    try { return await post('/transfers', body, key) } catch (e) {
+      if (!(e instanceof ProximError) || ![400, 402, 422].includes(e.status) || !/insufficient|balance|held|fiat|convert|not enough|fund/i.test(e.message)) throw e
+      console.warn(`[fee-convert] transfer refused (${e.status} ${e.code}); converting held money for the fee`)
+      if (!(await convertHeldForFee(gid, kind, Number(body.amountUsdc), pin, key))) throw e
+      return post('/transfers', body, `${key}_r`)
+    }
+  }
+}
 /** Non-naira accounts carry the $2 opening and $3 monthly fee. The naira account carries none. */
 const feeBearing = (currency: string) => currency.toUpperCase() !== 'NGN'
 /** Fee credit for the opening fee is its own pool, kept apart from the card fee credit (a business keeps its own). */
@@ -600,12 +644,12 @@ async function refundOnRefusal(kv: FeeKv, address: string, attempt: string, e: u
  *    the load does not run.
  * Either way no fee, no card load.
  */
-async function takeCardFee(kv: FeeKv, a: { address: string; gid: number | string; feeAttempt: string; amount: number; held: boolean; pin?: string; scope?: string }): Promise<{ ok: true; how: 'credit' | 'held' } | { ok: false; status: number; code: string; message: string }> {
+async function takeCardFee(kv: FeeKv, a: { address: string; gid: number | string; kind: Kind; feeAttempt: string; amount: number; held: boolean; pin?: string; scope?: string }): Promise<{ ok: true; how: 'credit' | 'held' } | { ok: false; status: number; code: string; message: string }> {
   const fee = await spendFee(kv, a.address, a.feeAttempt, a.amount, a.scope)
   if (fee.ok) return { ok: true, how: 'credit' }
   if (!a.held) return { ok: false, status: 402, code: 'fee_required', message: `The NAN card fee of $${(fee.requiredMicro / 1e6).toFixed(2)} has not been paid yet.` }
   try {
-    await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post('/transfers', body, key), { gid: a.gid, attempt: a.feeAttempt.replace(/[^A-Za-z0-9]/g, '_'), feeMicro: fee.requiredMicro, pin: a.pin || undefined, kind: 'card' })
+    await chargeFeeFirst(kv as unknown as FeeFirstKv, feeSender(a.gid, a.kind, a.pin || undefined), { gid: a.gid, attempt: a.feeAttempt.replace(/[^A-Za-z0-9]/g, '_'), feeMicro: fee.requiredMicro, pin: a.pin || undefined, kind: 'card' })
     return { ok: true, how: 'held' }
   } catch (e) {
     if (e instanceof ProximError && e.status >= 400 && e.status < 500) return { ok: false, status: 402, code: 'fee_not_covered', message: 'Your held balance could not cover the Nαn card fee. Pay the fee from your wallet instead, or add money to your held balance.' }
@@ -1466,7 +1510,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
             const gate = await pinGate(pin)
             if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
             try {
-              await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post('/transfers', body, key), { gid, attempt: feeAttempt, feeMicro: ACCT_OPEN_FEE_MICRO, pin: gate.send || undefined, kind: 'acct' })
+              await chargeFeeFirst(kv as unknown as FeeFirstKv, feeSender(gid, kind, gate.send || undefined), { gid, attempt: feeAttempt, feeMicro: ACCT_OPEN_FEE_MICRO, pin: gate.send || undefined, kind: 'acct' })
               await gate.done()
             } catch (e) {
               if (e instanceof ProximError && e.status >= 400 && e.status < 500) return fail(res, 402, 'fee_not_covered', `Your held balance could not cover the $${ACCT_OPEN_FEE_MICRO / 1e6} opening fee. Pay it from your wallet instead, or add money first.`)
@@ -1865,7 +1909,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           if (c.owner !== true) {
             const feeMicro = intlFeeMicro(quoteAmountUsd(await post<Record<string, unknown>>('/global/payouts/quote', { userId: gid, ...p })))
             if (!(feeMicro > 0)) return fail(res, 502, 'nan_fee_unavailable', FEE_UNAVAILABLE_MESSAGE)
-            await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post(`/transfers`, body, key), { gid, attempt, feeMicro, pin: gate.send || undefined, kind: 'intl', fingerprint: requestFingerprint(p.targetCurrency, p.targetAmountMajor, recipientDetails) })
+            await chargeFeeFirst(kv as unknown as FeeFirstKv, feeSender(gid, kind, gate.send || undefined), { gid, attempt, feeMicro, pin: gate.send || undefined, kind: 'intl', fingerprint: requestFingerprint(p.targetCurrency, p.targetAmountMajor, recipientDetails) })
             feeTaken = true
           }
           try { r = await post<{ reference?: string; payout?: { reference?: string } }>('/global/payouts', payBody, payKey) } catch (e) {
@@ -2026,7 +2070,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The 3% NAN fee comes first: no fee paid, no card.
         const feeAttempt = feeAttemptId('issue', 'new', amount, attempt)
         const fromHeld = str(b.fundFrom, 8) === 'held'
-        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, feeAttempt, amount, held: fromHeld, pin, scope: feeScope })
+        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, kind, feeAttempt, amount, held: fromHeld, pin, scope: feeScope })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
         // One key per attempt (sent by the screen): a retry after a timeout replays the first request instead of making a second card.
         const made = await post<Record<string, unknown>>('/global/cards/issue', { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid, feeScope))
@@ -2064,7 +2108,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const pin = gate.send
         if (!(amount >= CARD_MIN_USD) || amount > 10_000) return fail(res, 400, 'bad_request', `The smallest amount is $${CARD_MIN_USD}.`)
         const feeAttempt = feeAttemptId('topup', cardId, amount, attempt)
-        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, feeAttempt, amount, held: str(b.fundFrom, 8) === 'held', pin, scope: feeScope })
+        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, kind, feeAttempt, amount, held: str(b.fundFrom, 8) === 'held', pin, scope: feeScope })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
         const topped = await post(`/global/cards/${cardId}/topup`, { userId: cuid, ...(pin ? { pin } : {}), amountUsd: amount }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `topup_nan_${gid}_${attempt}` : `topup_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid, feeScope))
         await logCardEntry(kv as unknown as LogKv, gid, cardId, `topup_${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : crypto.randomUUID()}`, 'topup', amount)
