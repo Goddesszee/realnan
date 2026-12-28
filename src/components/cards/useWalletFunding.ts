@@ -51,9 +51,9 @@ export function useWalletFunding(address: string, arc: string) {
       },
     })
     notify('Money is on its way. This takes a few seconds…')
-    // Checked every 1.5 seconds (the same two minutes in all), so the card moves on as soon as the money has arrived.
-    for (let i = 0; i < 80; i++) {
-      await sleep(1500)
+    // Checked every second (the same two minutes in all), so the card moves on as soon as the money has arrived.
+    for (let i = 0; i < 120; i++) {
+      await sleep(1000)
       if ((await held().catch(() => 0)) >= need - 0.01) return
     }
     throw new Error(`Your money was sent and is still arriving. It is safe and will go to ${what} when you try again. Wait a minute and try again. You will not be charged twice.`)

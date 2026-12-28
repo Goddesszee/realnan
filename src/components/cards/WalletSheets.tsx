@@ -126,9 +126,13 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       if (!held) {
         // The card is paid from the card wallet. If it holds less than the card needs, the rest comes from the person's own wallet first.
         // The 3% Nαn fee is paid and confirmed on the network FIRST, before any money goes to the card partner; the server refuses to make the card without it.
-        await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current, cardType: form.type })
+        // The fee is sent and confirmed while the card money is already on its way, so the two waits overlap.
+        const feePaid = await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current, cardType: form.type }, true)
+        const feeFailed = feePaid.confirmed.then(() => null, (e: unknown) => e)
         // Without Proxim's own quote the total is an estimate, so a small margin goes with it; whatever is left over goes back to your wallet by itself.
         await ensureFunded(Math.ceil((partnerTotal(amt) + (fee ? 0 : Math.max(0.5, amt * 0.02))) * 100) / 100, setProgress, { label: 'your new card' })
+        const failed = await feeFailed
+        if (failed) throw failed
       }
       setProgress('Creating your card…')
       const issue = () => callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })

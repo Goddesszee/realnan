@@ -100,13 +100,17 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
           const held = source === 'held'
           let moved = false
           if (!held) {
-            // The 3% Nαn fee is paid and confirmed on the network FIRST, before any money goes to the card partner; the server refuses the top-up without it.
-            await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
+            // The Nαn fee is paid and confirmed on the network BEFORE the card partner is asked for anything; the server refuses the top-up without it.
+            // While the network confirms the fee, the card money is already being sent, so the two waits overlap instead of adding up.
+            const fee = await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current }, true)
+            const feeFailed = fee.confirmed.then(() => null, (e: unknown) => e)
             // Proxim takes its own load charge from the card wallet when it loads the card, and its exact figure can differ a little from the quote, so a small safety margin goes with it (the same as before). Anything left over goes back to your wallet by itself.
             await ensureFunded(Math.ceil(Math.max(amt + loadFee, amt * 1.05 + 0.25) * 100) / 100, setProgress, { label: 'top up your card' })
             moved = true
             // The money is now in the card wallet: keep it there for another ten minutes while the top-up goes through, so it is never sent back too soon.
             await holdSettling(address, getKind(address))
+            const failed = await feeFailed
+            if (failed) throw failed
           }
           setProgress('Topping up your card…')
           const topUp = () => act(address, card, 'card-topup', { pin, amountUsd: amt, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) }).catch((e: unknown) => {
@@ -114,13 +118,23 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
             if (moved && e instanceof Error) e.message = `${e.message} Your ${money(amt)} left your wallet for your card and is safe. Tap Top up again to finish, or it returns to your wallet by itself in about 10 minutes.`
             throw e
           })
-          try { await topUp() } catch (e) {
-            // The held money could not cover Nαn's fee: if the wallet can, the fee is paid from it and the top-up is still paid from the held money.
-            if (held && e instanceof CustomerError && e.code === 'fee_not_covered' && sources.walletUsd >= cardFee(amt)) {
-              await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
-              setProgress('Topping up your card…')
-              await topUp()
-            } else throw e
+          const job = (async () => {
+            try { await topUp() } catch (e) {
+              // The held money could not cover Nαn's fee: if the wallet can, the fee is paid from it and the top-up is still paid from the held money.
+              if (held && e instanceof CustomerError && e.code === 'fee_not_covered' && sources.walletUsd >= cardFee(amt)) {
+                await ensureFeePaid(amt, setProgress, { kind: 'topup', cardId: card.cardId, attemptId: attempt.current })
+                setProgress('Topping up your card…')
+                await topUp()
+              } else throw e
+            }
+          })()
+          // The money has left your wallet and the fee is paid. If the card partner is slow to answer, say so and let the top-up finish in the background, instead of leaving a spinner.
+          const first = await Promise.race([job.then(() => 'done' as const), new Promise<'slow'>(r => setTimeout(() => r('slow'), 9000))])
+          if (first === 'slow') {
+            toast.success('Top-up on its way', { description: 'Your card balance updates in a moment.' })
+            void job.then(() => toast.success('Card topped up')).catch((e: unknown) => toast.error(errText(e)))
+            onDone()
+            return
           }
           attempt.current = ''
         } catch (e) { if (!attemptIsOpen(e)) attempt.current = ''; throw e } finally { setProgress('') }
