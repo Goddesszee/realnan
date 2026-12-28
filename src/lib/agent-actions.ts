@@ -1030,7 +1030,7 @@ async function sendMainWallet(params: { toAddress: string; amount: string; note?
     }
     // triggerCircleSend throws on failure, so we never record a send that did not happen
     const txHash = await ctx.triggerCircleSend({ toAddress, amount, note })
-    store.addActivity({ type: 'sent', description: note ?? 'Agent send', amount: n, sign: '-', status: 'confirmed', counterparty: short, txHash: txHash || undefined })
+    store.addActivity({ type: 'sent', description: note ?? 'Agent send', amount: n, sign: '-', status: 'confirmed', counterparty: short, txHash: txHash || undefined, agentInitiated: true })
     return `Sent ${amount} USDC to ${short}${txHash ? `. Tx: ${txHash.slice(0, 12)}…` : ''}`
   }
 
@@ -1052,7 +1052,7 @@ async function sendMainWallet(params: { toAddress: string; amount: string; note?
     console.error('[agent send_usdc] wagmi write failed', e)
     throw new Error(friendlyWagmiError(e))
   }
-  store.addActivity({ type: 'sent', description: note ?? 'Agent-initiated send', amount: n, sign: '-', status: 'confirmed', counterparty: short, txHash })
+  store.addActivity({ type: 'sent', description: note ?? 'Agent-initiated send', amount: n, sign: '-', status: 'confirmed', counterparty: short, txHash, agentInitiated: true })
   return [
     `**Transaction confirmed**`,
     `• Amount: ${amount} USDC`,

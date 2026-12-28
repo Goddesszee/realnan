@@ -149,7 +149,7 @@ export async function runAgentBridge(
   const store = useAppStore.getState()
   const record = (txHash?: string) => store.addActivity({
     type: 'bridge', description: `Bridge to ${dest.label}`, amount: gross, sign: '-',
-    status: 'confirmed', counterparty: dest.label, txHash: txHash || undefined,
+    status: 'confirmed', counterparty: dest.label, txHash: txHash || undefined, agentInitiated: true,
   })
 
   // Email / Google (Circle user-controlled wallet): server creates challenge, user approves PIN
@@ -252,7 +252,7 @@ export async function runAgentSwap(
   const store = useAppStore.getState()
   const record = (txHash?: string) => store.addActivity({
     type: 'swap', description: `Swap ${tokenIn} → ${tokenOut}`, amount: gross, sign: '-',
-    status: 'confirmed', counterparty: tokenOut, txHash: txHash || undefined,
+    status: 'confirmed', counterparty: tokenOut, txHash: txHash || undefined, agentInitiated: true,
   })
   const done = (outAmount: string | undefined, hash: string, url?: string) =>
     `Swapped ${params.amount} ${tokenIn} to ${outAmount ? `about ${outAmount} ` : ''}${tokenOut}.${hash ? ` [View transaction](${url || ARC_TX_URL + hash})` : ''}`

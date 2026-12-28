@@ -12,6 +12,7 @@ import { useWriteContract, useAccount, } from 'wagmi'
 import { parseUnits } from 'viem'
 
 import { useAppStore } from '../../store/appStore'
+import { useVisibleNotifications } from '../../hooks/useVisibleNotifications'
 import type { } from '../../store/appStore'
 
 import { formatUSDC, formatRelativeTime } from '../../utils/format'
@@ -858,8 +859,10 @@ function ProviderDashboard() {
 // ── Execution Log Tab ─────────────────────────────────────────────────────────
 
 export function ExecutionLogTab() {
-  const { agentExecutionLog, clearExecutionLog, activity } = useAppStore()
+  const { agentExecutionLog, clearExecutionLog, activity, markAllNotificationsRead, markNotificationRead } = useAppStore()
   const agentActivity = activity.filter(a => a.agentInitiated)
+  // The agent's own notifications live here, never in the person's Notifications page.
+  const { agentItems, agentUnread } = useVisibleNotifications()
 
   const statusColor = (s: string) => {
     if (s === 'complete') return SUCCESS
@@ -889,7 +892,25 @@ export function ExecutionLogTab() {
         </div>
       </div>
 
-      {agentExecutionLog.length === 0 && agentActivity.length === 0 ? (
+      {agentItems.length > 0 && (
+        <div style={{ background:SURF, border:`1px solid ${BDR}`, borderRadius:14, padding:'12px 14px' }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:6 }}>
+            <div style={{ fontSize:13, fontWeight:600, color:BLACK }}>Agent notifications{agentUnread > 0 ? ` (${agentUnread} new)` : ''}</div>
+            {agentUnread > 0 && <button onClick={() => markAllNotificationsRead('agent')} style={{ fontSize:11, color:TEXT3, background:'none', border:'none', cursor:'pointer', padding:0, textDecoration:'underline', fontFamily:F }}>Mark all read</button>}
+          </div>
+          {agentItems.slice(0, 30).map(n => (
+            <button key={n.id} onClick={() => { if (!n.read) markNotificationRead(n.id) }} style={{ display:'block', width:'100%', textAlign:'left', background:'none', border:'none', borderTop:`1px solid ${BDR}`, padding:'9px 0', cursor:'pointer', fontFamily:F }}>
+              <div style={{ display:'flex', justifyContent:'space-between', gap:8 }}>
+                <span style={{ fontSize:13, fontWeight:600, color:BLACK }}>{n.title}{!n.read && <span aria-label="Unread" style={{ display:'inline-block', width:7, height:7, borderRadius:'50%', background:BLUE, marginLeft:6 }} />}</span>
+                <span style={{ fontSize:11, color:TEXT3, flexShrink:0 }}>{formatRelativeTime(new Date(n.createdAt))}</span>
+              </div>
+              <div style={{ fontSize:12, color:TEXT2, marginTop:2, whiteSpace:'pre-line', overflowWrap:'anywhere' }}>{n.body}</div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {agentExecutionLog.length === 0 && agentActivity.length === 0 && agentItems.length === 0 ? (
         <div style={{ textAlign:'center', padding:'48px 0', color:TEXT3 }}>
           <Bot size={28} color={TEXT3} style={{ margin:'0 auto 10px' }} />
           <div style={{ fontSize:13 }}>No agent executions yet</div>
