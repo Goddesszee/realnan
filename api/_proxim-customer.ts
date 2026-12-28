@@ -1134,7 +1134,8 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
           // Linked accounts count as verified and are added to the list, without repeating a currency Proxim already gave.
           const have = new Set(list.map(a => String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
           list = [...list, ...lk.global.filter(a => !have.has(String(a.currency)) && !(ownerShared && acctIsBusiness(a)))]
-          if (/^(none|)$/.test(String(norm.status)) && (lk.global.length > 0 || typeof lk.ownerUserId === 'number')) norm = { ...norm, status: 'approved' }
+          // A linked, verified Proxim profile with accounts (or the owner's own account) counts as verified, whatever a half-sent check on this wallet says. Only a refusal stays.
+          if (!/^(approved|verified|active|reject|declin|fail)/i.test(String(norm.status)) && (lk.global.length > 0 || typeof lk.ownerUserId === 'number')) norm = { ...norm, status: 'approved' }
         }
         // The verified owner's business workspace needs no second company check: Proxim already approved the owner's own business account.
         // It lists the company's accounts from that account.

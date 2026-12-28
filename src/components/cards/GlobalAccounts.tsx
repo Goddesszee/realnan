@@ -6,6 +6,7 @@ import { DOC_ACCEPT, docType, isAllowedDoc } from '../../lib/kyc-files'
 import { notifyAccountReady } from '../../lib/notify'
 import { useAccountKind } from '../../hooks/useAccountKind'
 import { BusinessKyb } from './BusinessKyb'
+import { PROXIM_LINKED_EVENT } from './LinkProxim'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
 
 const MAX_BYTES = 3 * 1024 * 1024
@@ -46,6 +47,12 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
     try { setSt(await callCustomer<GlobalStatus>(address, 'global-status')); setError('') } catch (e) { setSt({}); setError(errText(e)) }
   }, [address])
   useEffect(() => { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) }, [load])
+  // Right after a Proxim profile is linked, forget the earlier "needs the full check" and read the status again.
+  useEffect(() => {
+    const again = () => { setNeedsGlobal(false); setError(''); void load() }
+    window.addEventListener(PROXIM_LINKED_EVENT, again)
+    return () => window.removeEventListener(PROXIM_LINKED_EVENT, again)
+  }, [load])
 
   const status = String(st?.kyc?.status ?? 'none').toLowerCase()
   // Having any account already means the identity check passed, even when the status text is not one of the approved words.

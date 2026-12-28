@@ -4,6 +4,9 @@ import { callCustomer } from '../../lib/proxim-customer'
 import { notifyLinked } from '../../lib/notify'
 import { Btn, Err, F, T2, BLUE, errText, field } from './ui'
 
+/** Sent when a Proxim profile was just linked, so open account screens read their status again. */
+export const PROXIM_LINKED_EVENT = 'nan:proxim-linked'
+
 export function LinkProxim({ address, onChanged }: { address: string; onChanged?: () => void }) {
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
@@ -14,7 +17,7 @@ export function LinkProxim({ address, onChanged }: { address: string; onChanged?
   const [done, setDone] = useState(false)
 
   const run = async (fn: () => Promise<void>) => { setBusy(true); setError(''); try { await fn() } catch (e) { setError(errText(e)) } setBusy(false) }
-  const finish = (currencies: string[], naira: boolean) => { setDone(true); notifyLinked(currencies, naira); onChanged?.() }
+  const finish = (currencies: string[], naira: boolean) => { setDone(true); notifyLinked(currencies, naira); onChanged?.(); window.dispatchEvent(new Event(PROXIM_LINKED_EVENT)) }
   const start = () => run(async () => {
     const r = await callCustomer<{ linkSessionId?: string; linked?: boolean; alreadyOwned?: boolean }>(address, 'link-start', { email: email.trim() })
     if (r.linked) { finish([], false); return }

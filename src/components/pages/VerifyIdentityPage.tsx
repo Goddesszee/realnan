@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BadgeCheck, Camera, Check, Loader2 } from 'lucide-react'
 import { callCustomer, CustomerError } from '../../lib/proxim-customer'
-import { LinkProxim } from '../cards/LinkProxim'
+import { LinkProxim, PROXIM_LINKED_EVENT } from '../cards/LinkProxim'
 import { useAppStore } from '../../store/appStore'
 import { BDR, BLUE, Err, F, GREEN, SURF, SURF2, T2, T3, TEXT, errText, field } from '../cards/ui'
 import { Setup } from '../cards/Setup'
@@ -87,6 +87,11 @@ export function VerifyIdentityPage() {
   }, [address])
   useEffect(() => { if (state === 'ready') { const t = setTimeout(() => { void load() }, 0); return () => clearTimeout(t) } }, [state, load])
 
+  useEffect(() => {
+    const again = () => { void load() }
+    window.addEventListener(PROXIM_LINKED_EVENT, again)
+    return () => window.removeEventListener(PROXIM_LINKED_EVENT, again)
+  }, [load])
   // While Proxim is reviewing, check again every 20 seconds so an approval shows up without leaving the page.
   const reviewing = !!st && !/^(none|not_started|)$/.test(String(st.kyc?.status ?? '').toLowerCase()) && !/approved|verified|active|reject|declin|fail/.test(String(st.kyc?.status ?? '').toLowerCase())
   useEffect(() => {
