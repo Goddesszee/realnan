@@ -12,11 +12,12 @@ describe('naira fee', () => {
   test('never passes 1,000 naira', () => {
     expect(nairaFee(10_000_000)).toBe(NAIRA_FEE_CAP_NGN)
     expect(nairaFeeNgn(10_000_000)).toBe(NAIRA_FEE_CAP_NGN)
-    expect(nairaFee(166_667)).toBe(1000)
+    expect(nairaFee(2_500_000)).toBe(15_000)
   })
   test('markup is 60 bps for small amounts and shrinks for big ones so the fee stays at the cap', () => {
     expect(nairaMarkupBps(50_000)).toBe(60)
-    expect(nairaMarkupBps(1_000_000)).toBe(10)
+    expect(nairaMarkupBps(1_000_000)).toBe(60)
+    expect(nairaMarkupBps(5_000_000)).toBe(30)
     expect((nairaMarkupBps(500_000) / 10_000) * 500_000).toBeLessThanOrEqual(NAIRA_FEE_CAP_NGN)
   })
   test('is zero for no amount', () => {

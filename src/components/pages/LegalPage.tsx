@@ -44,7 +44,7 @@ export function TermsPage() {
         • Buying USDC with a card or bank: 1%<br />
         • Loading or topping up a card: 3%<br />
         • Safe payments (marketplace): 1%, taken from the seller's payout<br />
-        • Naira deposits and bank payouts: 0.6%, at most ₦1,000<br />
+        • Naira deposits and bank payouts: 0.6%, at most ₦15,000<br />
         • Receiving money in other currencies and converting it to USDC: free<br />
         • Sending money out in another currency (payouts): 3%, taken when you send<br />
         • Nαn name: 2 USDC for 1 year, 3 USDC for 2 years, 8 USDC for 5 years<br />

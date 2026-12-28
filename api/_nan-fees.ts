@@ -14,7 +14,7 @@ import { ProximError, proximRequest } from './_proxim.js'
 import { getRedis } from './_redis.js'
 
 export const NAIRA_FEE_BPS = 60
-export const NAIRA_FEE_CAP_NGN = 1000
+export const NAIRA_FEE_CAP_NGN = 15_000
 export const INTL_FEE_BPS = 300
 const MAX_BPS = 500
 

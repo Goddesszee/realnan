@@ -1,7 +1,7 @@
 /**
  * api/_card-fee.ts - NAN's card fee, enforced on the server.
  *
- * The fee is 3% of every card load (creation and top-up), never more than $10. The server will not call the card partner until the fee has been paid on chain:
+ * The fee is 3% of every card load (creation and top-up), with no cap. The server will not call the card partner until the fee has been paid on chain:
  *   1. quote    the server says how much to pay and to which wallet (its own numbers, never the browser's)
  *   2. pay      the person sends that USDC on Arc to the fee wallet
  *   3. claim    the server reads the transaction on the chain: a USDC Transfer from the person's wallet to the fee wallet, made after the
@@ -36,19 +36,10 @@ export function cardFeeBps(): number {
 /** The wallet that receives the fee. Only a valid address from the server's own settings, else NAN's wallet. */
 export const feeWalletAddress = (): string => cleanAddress(process.env.FEE_WALLET ?? process.env.VITE_FEE_WALLET) ?? NAN_FEE_WALLET
 
-export const DEFAULT_CARD_FEE_MAX_USD = 10
-
-/** The most one card load can be charged, in micro-USDC: $10 unless FEE_CARD_MAX_USD sets another amount from $0.01 to $1,000. A bad value falls back to $10. */
-export function cardFeeMaxMicro(): number {
-  const raw = Number((process.env.FEE_CARD_MAX_USD ?? process.env.VITE_FEE_CARD_MAX_USD ?? '').toString().trim())
-  const usd = Number.isFinite(raw) && raw >= 0.01 && raw <= 1000 ? raw : DEFAULT_CARD_FEE_MAX_USD
-  return Math.round(usd * 1e6)
-}
-
-/** The fee for loading `amountUsd`, in micro-USDC, rounded up so it is never short, and never above the cap. */
+/** The fee for loading `amountUsd`, in micro-USDC, rounded up so it is never short. There is no cap. */
 export function requiredMicro(amountUsd: number): number {
   const micro = Math.round(amountUsd * 1e6)
-  return Math.min(cardFeeMaxMicro(), Math.max(1, Math.ceil((micro * cardFeeBps()) / 10_000)))
+  return Math.max(1, Math.ceil((micro * cardFeeBps()) / 10_000))
 }
 
 const lower = (a: string) => a.toLowerCase()
@@ -66,8 +57,8 @@ export async function creditMicro(kv: FeeKv, address: string, scope?: string): P
 export interface FeeQuote { quoteId: string; to: string; payMicro: number; requiredMicro: number; creditMicro: number; bps: number }
 
 /** What the person has to pay before this load: the fee, less any credit they already hold. Zero means nothing is due. */
-export async function quoteFee(kv: FeeKv, address: string, amountUsd: number, attempt?: string, scope?: string): Promise<FeeQuote> {
-  const need = requiredMicro(amountUsd)
+export async function quoteFee(kv: FeeKv, address: string, amountUsd: number, attempt?: string, scope?: string, fixedMicro?: number): Promise<FeeQuote> {
+  const need = fixedMicro && fixedMicro > 0 ? fixedMicro : requiredMicro(amountUsd)
   const have = await creditMicro(kv, address, scope)
   // A retry of a load whose fee was already taken owes nothing more, so a dropped answer never makes anyone pay twice.
   const taken = attempt ? await kv.get(attemptKey(address, attempt, scope)) : null
@@ -116,7 +107,7 @@ export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHa
   const won = await kv.set(key, { address: lower(address), micro: paid, at: Date.now() }, { nx: true })
   if (!won) return { ok: true, creditMicro: await creditMicro(kv, address, scope), addedMicro: 0 }
   const total = await kv.incrby(creditKey(address, scope), paid)
-  await recordFee(kv, 'card', paid, txHash)
+  await recordFee(kv, scope && /(^|:)acct$/.test(scope) ? 'acct' : 'card', paid, txHash)
   await kv.del(quoteKey(quoteId))
   return { ok: true, creditMicro: total, addedMicro: paid }
 }
@@ -124,8 +115,8 @@ export async function claimFee(kv: FeeKv, address: string, quoteId: string, txHa
 export type SpendResult = { ok: true; repeat: boolean } | { ok: false; requiredMicro: number; creditMicro: number }
 
 /** Takes the fee for one card load out of the credit. The same attempt never pays twice. */
-export async function spendFee(kv: FeeKv, address: string, attempt: string, amountUsd: number, scope?: string): Promise<SpendResult> {
-  const need = requiredMicro(amountUsd)
+export async function spendFee(kv: FeeKv, address: string, attempt: string, amountUsd: number, scope?: string, fixedMicro?: number): Promise<SpendResult> {
+  const need = fixedMicro && fixedMicro > 0 ? fixedMicro : requiredMicro(amountUsd)
   const mark = attemptKey(address, attempt, scope)
   const first = await kv.set(mark, need, { nx: true, ex: 60 * 60 * 24 * 7 })
   if (!first) return { ok: true, repeat: true }

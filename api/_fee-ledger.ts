@@ -3,8 +3,8 @@
  * Each fee is added to a daily counter (millionths of a dollar and a count) when it is taken. A refunded fee is taken off again.
  * Counting never blocks or fails a payment.
  */
-export type FeeKind = 'naira_first' | 'naira_markup' | 'intl' | 'card' | 'buy'
-export const FEE_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'intl', 'card', 'buy']
+export type FeeKind = 'naira_first' | 'naira_markup' | 'intl' | 'card' | 'buy' | 'acct' | 'receive'
+export const FEE_KINDS: FeeKind[] = ['naira_first', 'naira_markup', 'intl', 'card', 'buy', 'acct', 'receive']
 
 interface LedgerKv {
   incrby: (k: string, n: number) => Promise<number>

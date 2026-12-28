@@ -26,6 +26,7 @@ import { recordFeeOnce } from './_fee-ledger.js'
 import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFingerprint, type FeeFirstKv } from './_nan-fee-first.js'
 import { claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
+import { ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
 import { normStatus, saveContact } from './_contacts.js'
 
 /** The company's registered name inside a company-check reply, wherever Proxim nests it (two levels down at most). */
@@ -250,6 +251,29 @@ async function nairaConvertRail(gid: string | number, major: number): Promise<{ 
   if (inPocket >= major) return {}
   const most = Math.max(inAccount, inPocket)
   return { error: most > 0 ? `You can convert up to ${fmt(most)} of naira at a time. Enter a smaller amount.` : 'There is no naira to convert.' }
+}
+/** Non-naira accounts carry the $2 opening and $3 monthly fee. The naira account carries none. */
+const feeBearing = (currency: string) => currency.toUpperCase() !== 'NGN'
+/** Fee credit for the opening fee is its own pool, kept apart from the card fee credit (a business keeps its own). */
+const acctScope = (kind: Kind) => (kind === 'business' ? 'business:acct' : 'acct')
+/** What a person's account holds in one currency. Null when it could not be read: nothing is then closed or charged on a guess. */
+async function heldIn(gid: number | string, kind: Kind, currency: string): Promise<number | null> {
+  try {
+    const r = await readBalanceWithRetry<{ fiatBalances?: unknown }>(`/wallets/${gid}/balance?accountType=${kind}`)
+    const v = readFiatBalances(r.fiatBalances)[currency.toUpperCase()]
+    return typeof v === 'number' && Number.isFinite(v) ? v : 0
+  } catch { return null }
+}
+/** The fees shown beside a person's non-naira accounts: the prices, their opening-fee credit, and each account's monthly charge. */
+async function acctFeeInfo(kv: NonNullable<ReturnType<typeof getRedis>>, c: Customer, uid: number | string, address: string, kind: Kind) {
+  const lk = await loadLinkedFor(address, kind)
+  const exempt = c.owner === true || typeof lk?.ownerUserId === 'number'
+  const subs = exempt ? [] : await subsFor(kv as unknown as SubKv, uid, kind, ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN'])
+  const credit = Number(await kv.get(`cardfee:credit:${address.toLowerCase()}:${acctScope(kind)}`).catch(() => 0)) || 0
+  return {
+    openFeeUsd: ACCT_OPEN_FEE_MICRO / 1e6, monthlyFeeUsd: ACCT_MONTHLY_FEE_MICRO / 1e6, noticeDays: NOTICE_DAYS, exempt, creditUsd: credit / 1e6,
+    subs: subs.map(s => ({ currency: s.currency, status: s.status, nextChargeAt: s.nextChargeAt, agreedAt: s.agreedAt })),
+  }
 }
 /**
  * Sends USDC from a Proxim wallet with held fiat as the backup. The first try asks Proxim to convert held fiat itself (autoConvert). When Proxim
@@ -694,6 +718,51 @@ export async function sweepForProximUser(userId: unknown): Promise<{ done: boole
     console.warn(`[proxim-sweep] ${e instanceof ProximError ? `${e.status} ${e.code}` : 'failed'}`)
     return { done: false, reason: 'failed' }
   }
+}
+
+/** Units of each currency per US dollar, kept for an hour. Null when it cannot be read: a fee is then never guessed. */
+let fxAt = 0
+let fxRates: Record<string, number> | null = null
+async function unitsPerUsd(code: string): Promise<number | null> {
+  if (code === 'USD' || code === 'USDC') return 1
+  if (!fxRates || Date.now() - fxAt > 3_600_000) {
+    try {
+      const r = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(6000) })
+      const j = await r.json() as { rates?: Record<string, number> }
+      if (j.rates) { fxRates = j.rates; fxAt = Date.now() }
+    } catch { /* the old rates, if any, are used */ }
+  }
+  const n = fxRates?.[code]
+  return typeof n === 'number' && n > 0 ? n : null
+}
+/**
+ * Nαn's 3% on money received in another currency. When a deposit in any currency but naira completes, 3% of its dollar value is taken from the person's
+ * own account (held money is converted to cover it) before the rest is moved on to their wallet. One deposit is one fee: the deposit's reference is the attempt id.
+ * The owner's own accounts pay none. Never throws: a deposit is never held back by its fee.
+ */
+export async function takeReceiveFee(event: string, payload: unknown, deliveryId: string): Promise<void> {
+  try {
+    if (event !== 'deposit.completed') return
+    const data = payload && typeof payload === 'object' ? (payload as { data?: Record<string, unknown> }).data : undefined
+    const kv = getRedis()
+    if (!data || !kv) return
+    const code = String(data.currency ?? '').toUpperCase(), amount = Number(data.amount ?? data.grossAmount)
+    // Naira is charged its own way (0.6%). Anything that is not a plain currency code is left alone.
+    if (!/^[A-Z]{3}$/.test(code) || code === 'NGN' || !(amount > 0)) return
+    const id = data.userId
+    const who = await walletOfProximUser(id)
+    if (!who) return
+    const c = await load(who.address, who.kind)
+    if (!c || c.owner === true || String(c.userId) !== String(id)) return
+    if (typeof (await loadLinkedFor(who.address, who.kind).catch(() => null))?.ownerUserId === 'number') return
+    const rate = await unitsPerUsd(code)
+    if (!rate) { console.warn(`[receive-fee] no rate for ${code}: fee not taken`); return }
+    const feeMicro = intlFeeMicro(amount / rate)
+    if (!(feeMicro > 0)) return
+    const ref = String(data.reference ?? data.id ?? deliveryId ?? '').replace(/[^A-Za-z0-9]/g, '_').slice(0, 80)
+    if (!ref) return
+    await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post('/transfers', body, key), { gid: c.userId, attempt: `recv_${ref}`, feeMicro, kind: 'receive' })
+  } catch (e) { console.warn(`[receive-fee] not taken: ${e instanceof ProximError ? `${e.status} ${e.code}` : 'error'}`) }
 }
 
 /** Which wallet and workspace a Proxim customer id belongs to (null when this server has not seen that person yet). */
@@ -1318,7 +1387,11 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         }
         // Keep the admin's list of who is verified up to date whenever a person opens their identity status.
         if (kind === 'personal') { const st = normStatus(norm.status); if (st !== 'none') await saveContact(address, { status: st }).catch(() => undefined) }
-        return res.status(200).json({ success: true, kyc: norm, accounts: list, ...(kycDown && /^(none|)$/.test(String(norm.status)) && list.length === 0 ? { kycUnavailable: true } : {}) })
+        // Accounts the person closed are not listed. The partner keeps them, but Nαn no longer shows or charges them.
+        const closedNow = new Set((await subsFor(kv as unknown as SubKv, uid, kind, ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN'])).filter(x => x.status === 'closed').map(x => x.currency))
+        if (closedNow.size) list = list.filter(a => !closedNow.has(String((a as { currency?: unknown }).currency ?? '').toUpperCase()))
+        const acctFees = await acctFeeInfo(kv, c, uid, address, kind).catch(() => null)
+        return res.status(200).json({ success: true, kyc: norm, accounts: list, ...(acctFees ? { acctFees } : {}), ...(kycDown && /^(none|)$/.test(String(norm.status)) && list.length === 0 ? { kycUnavailable: true } : {}) })
       }
       case 'global-kyc-submit': {
         const a = (b.address2 && typeof b.address2 === 'object' ? b.address2 : {}) as Record<string, unknown>
@@ -1371,21 +1444,102 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The business owner's wallet opens accounts on the owner's own approved Proxim account, so no second verification is asked.
         // The same goes for the verified owner's business workspace: its accounts are opened on the owner's own business account.
         const ownerBiz = kind === 'business' ? await ownerLedgerId(address) : null
-        if (ownerBiz !== null && (await ownerCompliance()).business) return res.status(200).json(await openAccount({ userId: ownerBiz, currency, accountType: 'business' }))
+        const ownerBizOk = ownerBiz !== null && (await ownerCompliance()).business
         const linked = await loadLinkedFor(address, kind)
+        // A non-naira account costs $2 to open (paid first, in USDC) and $3 a month (agreed now). The naira account and the owner's own accounts pay none.
+        const exempt = !feeBearing(currency) || c.owner === true || ownerBizOk || typeof linked?.ownerUserId === 'number'
+        let undoFee: () => Promise<void> = async () => undefined
+        if (!exempt) {
+          if (b.agree !== true) return fail(res, 400, 'agreement_needed', `Please agree to the account fees first: $${ACCT_OPEN_FEE_MICRO / 1e6} to open and $${ACCT_MONTHLY_FEE_MICRO / 1e6} a month.`)
+          const attemptId = /^[A-Za-z0-9]{16,64}$/.test(str(b.attemptId, 64)) ? str(b.attemptId, 64) : crypto.randomUUID().replace(/-/g, '')
+          const feeAttempt = `open_${currency}_${attemptId}`
+          const scope = acctScope(kind)
+          const spent = await spendFee(kv as unknown as FeeKv, address, feeAttempt, 0, scope, ACCT_OPEN_FEE_MICRO)
+          if (spent.ok) undoFee = () => refundFee(kv as unknown as FeeKv, address, feeAttempt, scope)
+          else if (b.fundFrom === 'held') {
+            // Paid from the money held at the bank side: taken first by a transfer to Nαn's account (held money is converted to cover it).
+            const pin = str(b.pin, 12)
+            if (!PIN.test(pin)) return fail(res, 400, 'bad_pin', 'Enter your PIN.')
+            const gate = await pinGate(pin)
+            if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
+            try {
+              await chargeFeeFirst(kv as unknown as FeeFirstKv, (body, key) => post('/transfers', body, key), { gid, attempt: feeAttempt, feeMicro: ACCT_OPEN_FEE_MICRO, pin: gate.send || undefined, kind: 'acct' })
+              await gate.done()
+            } catch (e) {
+              if (e instanceof ProximError && e.status >= 400 && e.status < 500) return fail(res, 402, 'fee_not_covered', `Your held balance could not cover the $${ACCT_OPEN_FEE_MICRO / 1e6} opening fee. Pay it from your wallet instead, or add money first.`)
+              throw e
+            }
+            undoFee = () => creditFeeBack(kv as unknown as FeeFirstKv, gid, feeAttempt)
+          } else {
+            return fail(res, 402, 'fee_required', `The $${ACCT_OPEN_FEE_MICRO / 1e6} opening fee has not been paid yet.`, { payUsd: (spent.requiredMicro - spent.creditMicro) / 1e6 })
+          }
+        }
+        // The fee is given back when the partner plainly refuses (or is busy and rolls the account back). It is never given back for an unclear failure.
+        const settle = async <T,>(open: () => Promise<T>): Promise<T> => {
+          let out: T
+          try { out = await open() } catch (e) {
+            if (e instanceof ProximError && ((e.status >= 400 && e.status < 500) || e.code === 'partner_busy')) await undoFee().catch(() => undefined)
+            throw e
+          }
+          if (!exempt) {
+            const have = await getSub(kv as unknown as SubKv, uid, currency, kind)
+            if (!have || have.status === 'closed') await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency }))
+          }
+          return out
+        }
+        if (ownerBizOk) return res.status(200).json(await settle(() => openAccount({ userId: ownerBiz, currency, accountType: 'business' })))
         if (linked?.ownerUserId) {
           // The owner's account holds personal and company accounts. Say which one this is, or Proxim opens it as the company's.
-          const out = await openAccount({ userId: linked.ownerUserId, currency, accountType: kind })
+          const out = await settle(() => openAccount({ userId: linked.ownerUserId, currency, accountType: kind }))
           try { await storeLinkedAccounts(kv, address, (await proximRequest<Record<string, unknown>>('/accounts/me')).data, true) } catch { /* the list refreshes next time */ }
           return res.status(200).json(out)
         }
-        try { return res.status(200).json(await openAccount({ userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) })) } catch (e) {
+        try { return res.status(200).json(await settle(() => openAccount({ userId: uid, currency, ...(c.owner ? { accountType: kind } : {}) }))) } catch (e) {
           // Linking with an emailed code is read-only (Proxim): it shows the accounts that already exist but cannot open new ones. Say so, instead of a vague "verify first".
           if (linked && !linked.ownerUserId && !c.owner && e instanceof ProximError && e.status >= 400 && e.status < 500 && e.status !== 429) {
             return fail(res, 403, 'linked_read_only', `Your linked Proxim account only shows the accounts it already has here. To open a ${currency} account, an admin can connect your own Proxim account (Admin, Proxim), or you can finish the full identity check in Verify identity.`)
           }
           throw e
         }
+      }
+
+      // What a non-naira account costs, what the person has paid toward it, and when the next monthly charge is.
+      case 'acct-fee-info': {
+        return res.status(200).json({ success: true, ...(await acctFeeInfo(kv, c, uid, address, kind)) })
+      }
+      // The $2 opening fee, paid in USDC from the wallet (read from the chain, like the card fee) before the account is made.
+      case 'acct-fee-quote': {
+        if (!(await allow(`afq:${gid}`, 30, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
+        const q = await quoteFee(kv as unknown as FeeKv, address, 0, undefined, acctScope(kind), ACCT_OPEN_FEE_MICRO)
+        return res.status(200).json({ success: true, ...q, payUsd: q.payMicro / 1e6, requiredUsd: q.requiredMicro / 1e6, creditUsd: q.creditMicro / 1e6 })
+      }
+      case 'acct-fee-claim': {
+        if (!(await allow(`afc:${gid}`, 60, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
+        const biz = await kv.get<string>(`bizwallet:${address.toLowerCase()}`).catch(() => null)
+        const r = await claimFee(kv as unknown as FeeKv, address, str(b.quoteId, 64), str(b.txHash, 80), undefined, biz ? [biz] : [], acctScope(kind))
+        if (!r.ok) return fail(res, r.status, r.code, r.message)
+        return res.status(200).json({ success: true, creditUsd: r.creditMicro / 1e6, addedUsd: r.addedMicro / 1e6 })
+      }
+      // An account that was open before these fees: the person agrees to the $3 a month, and the first charge is on the next 1st.
+      case 'acct-fee-agree': {
+        const currency = str(b.currency, 3).toUpperCase()
+        if (!feeBearing(currency) || b.agree !== true) return fail(res, 400, 'bad_request', 'Agree to the monthly fee to continue.')
+        if (c.owner === true || typeof (await loadLinkedFor(address, kind))?.ownerUserId === 'number') return res.status(200).json({ success: true, exempt: true })
+        const have = await getSub(kv as unknown as SubKv, uid, currency, kind)
+        if (!have || have.status === 'closed') await saveSub(kv as unknown as SubKv, newSub({ gid: uid, address, kind, currency }))
+        return res.status(200).json({ success: true, ...(await acctFeeInfo(kv, c, uid, address, kind)) })
+      }
+      // Closing an account stops its monthly fee. It must hold no money: the person moves it out first.
+      case 'acct-close': {
+        const currency = str(b.currency, 3).toUpperCase()
+        if (!feeBearing(currency)) return fail(res, 400, 'bad_request', 'The naira account cannot be closed here.')
+        if (!(await allow(`acl:${gid}`, 10, 3600))) return fail(res, 429, 'rate_limited', 'Too many attempts. Please try again later.')
+        const held = await heldIn(uid, kind, currency)
+        if (held === null) return fail(res, 503, 'balance_unavailable', 'We could not read the account balance. Please try again.')
+        if (held > 0) return fail(res, 409, 'account_not_empty', `Your ${currency} account still holds money. Send or convert it first, then close the account.`)
+        const have = await getSub(kv as unknown as SubKv, uid, currency, kind)
+        await closeSub(kv as unknown as SubKv, have ?? newSub({ gid: uid, address, kind, currency }), 'user')
+        return res.status(200).json({ success: true, closed: true })
       }
       // Already verified on Proxim: prove it with an emailed code, then show the account numbers (read-only, no spending).
       case 'link-start': {

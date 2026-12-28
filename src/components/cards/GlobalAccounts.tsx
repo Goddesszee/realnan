@@ -7,6 +7,7 @@ import { notifyAccountReady } from '../../lib/notify'
 import { useAccountKind } from '../../hooks/useAccountKind'
 import { BusinessKyb } from './BusinessKyb'
 import { PROXIM_LINKED_EVENT } from './LinkProxim'
+import { AcctFeePlan, AcctFeeRow, type AcctFees } from './AcctFeePanel'
 import { Btn, Card, Err, F, Line, T2, T3, TEXT, errText, field, label } from './ui'
 
 const MAX_BYTES = 3 * 1024 * 1024
@@ -19,7 +20,7 @@ const FIX_FIELDS: Array<{ test: RegExp; key: 'expiry' | 'phoneNumber' | 'bvn' | 
   { test: /(^|[._])nin($|[._])/i, key: 'nin', label: 'NIN (11 digits)', type: 'text' },
 ]
 
-interface GlobalStatus { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: GlobalAccount[] }
+interface GlobalStatus { kyc?: { status?: string; onboardingProgress?: { missingDocuments?: string[] } }; accounts?: GlobalAccount[]; acctFees?: AcctFees }
 
 const toBase64 = (file: File) => new Promise<string>((resolve, reject) => {
   const r = new FileReader()
@@ -34,6 +35,8 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
   const [busy, setBusy] = useState(false)
   /** The partner refused to open a foreign-currency account: the full identity check (a photo ID) is still needed, whatever the naira (BVN) check says. */
   const [needsGlobal, setNeedsGlobal] = useState(false)
+  /** The currency whose fees are being shown before it is opened. */
+  const [plan, setPlan] = useState<string | null>(null)
   const [extra, setExtra] = useState<Record<string, File | undefined>>({})
   /** The partner bank was busy opening this currency: shown as a calm message with a Retry button (a failed account is rolled back by the partner, so trying again is safe). */
   const [busyCur, setBusyCur] = useState<string | null>(null)
@@ -80,10 +83,14 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
     setBusy(false)
   }
 
-  const openAccount = async (cur: string) => {
+  /** Naira (a business's NGN) costs nothing, and the owner's own accounts pay none: those open at once. Every other account shows its fees first. */
+  const needsFees = (cur: string) => cur !== 'NGN' && !!st?.acctFees && !st.acctFees.exempt
+  const startOpen = (cur: string) => { if (needsFees(cur)) { setPlan(cur); setError('') } else void openAccount(cur) }
+  const openAccount = async (cur: string, agreed = false) => {
     setBusy(true); setError(''); setBusyCur(null)
     try {
-      await callCustomer(address, 'global-account-open', { currency: cur })
+      await callCustomer(address, 'global-account-open', { currency: cur, ...(agreed ? { agree: true, attemptId: crypto.randomUUID().replace(/-/g, '') } : {}) })
+      setPlan(null)
       // Tell the person, with the bank details, once the account is there.
       const fresh = await callCustomer<GlobalStatus>(address, 'global-status').catch(() => null)
       const made = (fresh?.accounts ?? []).find(a => String(a.currency).toUpperCase() === cur)
@@ -158,17 +165,22 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
       )}
       {st === null && <div style={{ fontSize: 13, color: T3 }}>Loading…</div>}
 
-      {approved && wantCur && !hasCur && (
+      {plan && st?.acctFees && (
+        <AcctFeePlan address={address} currency={plan} fees={st.acctFees} busy={busy} onCancel={() => setPlan(null)}
+          onConfirm={async () => { await openAccount(plan, true) }} />
+      )}
+
+      {approved && wantCur && !hasCur && !plan && (
         <>
           <div style={{ fontSize: 14, color: T2, marginBottom: 12, lineHeight: 1.45 }}>You are verified. Open your {wantCur} account to get its bank details.</div>
-          <Btn onClick={() => void openAccount(wantCur)} disabled={busy}>{busy ? 'Opening…' : `Open ${wantCur} account`}</Btn>
+          <Btn onClick={() => startOpen(wantCur)} disabled={busy}>{busy ? 'Opening…' : `Open ${wantCur} account`}</Btn>
         </>
       )}
-      {approved && !wantCur && (
+      {approved && !wantCur && !plan && (
         <div style={{ marginBottom: 6 }}>
           <div style={{ fontSize: 13, color: T3, marginBottom: 8 }}>{(st?.accounts ?? []).length === 0 ? (business ? 'Your business is verified. Open an account:' : 'You are verified. Open an account:') : 'Open another account:'}</div>
           {(business ? ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN', 'NGN'] : ['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']).filter(c => !(st?.accounts ?? []).some(a => String(a.currency).toUpperCase() === c)).map(c => (
-            <div key={c} style={{ marginBottom: 8 }}><Btn ghost onClick={() => void openAccount(c)} disabled={busy}>{busy ? 'Opening…' : `Open ${c} account`}</Btn></div>
+            <div key={c} style={{ marginBottom: 8 }}><Btn ghost onClick={() => startOpen(c)} disabled={busy}>{busy ? 'Opening…' : `Open ${c} account`}</Btn></div>
           ))}
         </div>
       )}
@@ -183,6 +195,7 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
           <Line k="IBAN" v={a.iban} mono copy />
           <Line k="SWIFT / BIC" v={a.swiftCode} mono copy />
           {(a.extra ?? []).map(([k, v]) => <Line key={k} k={k} v={v} copy />)}
+          {st?.acctFees && String(a.currency).toUpperCase() !== 'NGN' && <AcctFeeRow address={address} currency={String(a.currency).toUpperCase()} fees={st.acctFees} onChanged={() => { void load(); onChanged?.() }} />}
         </div>
       ))}
 

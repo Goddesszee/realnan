@@ -34,7 +34,7 @@ let respond: (url: string, init?: RequestInit) => Response | null = () => null
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
 
 beforeEach(() => {
-  store.clear(); calls = []; respond = () => null
+  store.clear(); calls = []; respond = () => null; store.set(`cardfee:credit:${ME.toLowerCase()}:acct`, 10_000_000)
   process.env.PROXIM_API_KEY = KEY
   balance = { success: true, userId: -777, onchainUsdc: 4, totalUsd: 1004, totalNgn: 1_500_000, fiatHoldingUsd: 1000, nairaVaBalanceNgn: 250000, usdToNgnRate: 1500,
     fiatBalances: [{ currency: 'USD', available: 1000, pending: 0, accountType: 'personal', accountRail: 'global' }, { currency: 'NGN', available: 250000, pending: 0, accountType: 'personal', accountRail: 'naira_only' }] }
@@ -155,7 +155,7 @@ test('USDC payout: no customerId, an Idempotency-Key, autoConvert only when aske
 test('a 422 names the missing field and says not to retry; an identity that already exists can be linked by email code', async () => {
   const token = await activate()
   respond = url => (url.endsWith('/global/accounts') ? json({ success: false, code: 'validation_failed', error: 'Missing details', validations: [{ field: 'person.id_expiry_date', message: 'required' }] }, 422) : null)
-  const r = await call({ action: 'global-account-open', address: ME, token, currency: 'AED' })
+  const r = await call({ action: 'global-account-open', address: ME, token, agree: true, currency: 'AED' })
   expect(r.code).toBe(422)
   expect(r.body?.validations).toEqual(['person.id_expiry_date']); expect(r.body?.retry).toBe(false)
   expect(String(r.body?.error)).toContain('person.id_expiry_date')

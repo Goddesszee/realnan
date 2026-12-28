@@ -1,26 +1,45 @@
 # What NAN earns on deposits and payouts (22 Dec 2026)
 
+## Current prices (28 Dec 2026)
+
+| Money | NAN fee |
+|---|---|
+| Naira deposit and naira payout | 0.6%, at most ₦15,000 |
+| Money received in another currency | 3% of its dollar value, taken from the person's account when the deposit completes (`takeReceiveFee`, once per deposit reference) |
+| Payout in another currency | 3% |
+| Card creation and top-up | 3% of every load, no cap |
+| Opening a non-naira account | $2, paid in USDC from the wallet before the account is made (`acct-fee-quote`, `acct-fee-claim`, then `global-account-open` with `agree: true`) |
+| Keeping a non-naira account | $3 a month, charged at 12:00am (Nigerian time) on the 1st from the person's account (held money is converted to cover it) |
+
+- The person sees the opening fee, the monthly fee and the notice period before the account is made, and ticks that they agree to the monthly fee. An account that was open before these fees pays the monthly fee only once the person approves it on the account.
+- Two days before each monthly charge the person gets a phone alert and an email. They can close the account to stop it. An account can be closed only when it holds no money.
+- If a monthly charge cannot be taken and the account holds no money, the account is closed by the monthly run. An account that holds money stays past due and is tried again each day (the person is told on the first miss and then weekly).
+- The naira account, a business's NGN account and the owner's own accounts (owner-linked wallets) pay none of the account fees. The owner's own accounts also pay no receive fee.
+- Closing an account hides it in Nαn and stops its fee. Proxim has no way to delete a bank account, so the account itself stays at the partner.
+- The daily run is `/api/misc?route=acct-fees` (Vercel Cron, 23:00 UTC = 00:00 Nigerian time). It needs `CRON_SECRET` and refuses to run without it. Code: `api/_acct-fees.ts` (rules and the run), `api/_acct-fees-cron.ts` (charging and telling people), `src/components/cards/AcctFeePanel.tsx` (what the person sees).
+
+
 | Money | NAN fee | How it is taken |
 |---|---|---|
-| Naira deposit (add money with a bank transfer) | 0.6%, at most ₦1,000 | `markupBps` on the Proxim order |
-| Naira payout to a bank paid from USDC held at Proxim | 0.6%, at most ₦1,000 | Taken first: a USDC transfer to NAN's account, then the payout is sent with no markup |
-| Naira payout to a bank paid from held naira | 0.6%, at most ₦1,000 | Taken first: a transfer to NAN's account (Proxim converts held fiat to cover it), then the payout is sent with no markup. If the transfer cannot be covered (the naira sits where a transfer cannot reach it), the fee rides on the payout as `markupBps` instead, and the payout stops if Proxim refuses it |
-| Naira payout to a bank paid straight from the wallet | 0.6%, at most ₦1,000 | `markupBps` on the Proxim order (nothing is held at Proxim to take it from first) |
-| Receiving money in another currency, and converting it to USDC | Free | none |
+| Naira deposit (add money with a bank transfer) | 0.6%, at most ₦15,000 | `markupBps` on the Proxim order |
+| Naira payout to a bank paid from USDC held at Proxim | 0.6%, at most ₦15,000 | Taken first: a USDC transfer to NAN's account, then the payout is sent with no markup |
+| Naira payout to a bank paid from held naira | 0.6%, at most ₦15,000 | Taken first: a transfer to NAN's account (Proxim converts held fiat to cover it), then the payout is sent with no markup. If the transfer cannot be covered (the naira sits where a transfer cannot reach it), the fee rides on the payout as `markupBps` instead, and the payout stops if Proxim refuses it |
+| Naira payout to a bank paid straight from the wallet | 0.6%, at most ₦15,000 | `markupBps` on the Proxim order (nothing is held at Proxim to take it from first) |
+| Receiving money in another currency | 3% (see current prices) | Taken from the person's account when the deposit completes |
 | Payout in another currency | 3% of the payout's USD value | Taken first: a USDC transfer from the person's account to NAN's account, then the payout is sent to Proxim with no markup |
 
 - Proxim lets a developer add 0 to 5% to a request (`markupBps`) and settles it into the developer Proxim account. Proxim's own fees are separate: 0% on naira deposits, 0.50% (at most ₦500) on naira payouts.
 - Because Proxim takes a percentage, the ₦1,000 cap is met by lowering the percentage on large amounts (`nairaMarkupBps`).
 - The fee is part of the request NAN sends to Proxim, so it is worked out first and Proxim never receives the request without it. If Proxim refuses the markup field (for example the key may not add a markup), the payment stops with a clear message and nothing is sent. It is never sent again without the fee. The refusal is logged as `FEE NOT APPLIED` and counted in Redis (`nan:fees:markup_refused:<day>`), so the key's markup setting can be fixed in the Proxim portal.
-- Money that other people send straight into a foreign-currency account is credited by Proxim itself, and converting it to USDC is free. NAN's 3% is taken only when the person sends money out in another currency (see below).
-- Card creation and top-ups: Nαn charges 3% of the amount loaded, at most $10 a load (`FEE_CARD_BPS`, `FEE_CARD_MAX_USD`), paid in USDC to the fee wallet before the card is loaded. Proxim's own card fees are separate.
+- Money that other people send straight into a foreign-currency account is credited by Proxim itself. NAN's 3% is taken from the person's account when the deposit completes, and again when they send money out in another currency (see below).
+- Card creation and top-ups: Nαn charges 3% of the amount loaded, with no cap (`FEE_CARD_BPS`), paid in USDC to the fee wallet before the card is loaded. Proxim's own card fees are separate.
 - There is no switch to turn the markups off. `NAN_FEES=off` is ignored.
 - Swap and bridge fees on the server (`FEE_SWAP_BPS`, `FEE_BRIDGE_BPS`) cannot be set to zero: an empty, zero or invalid value uses the default (0.3% and 0.5%).
 - Buying USDC with a card or bank: if the server cannot check whether an earlier fee is unpaid, the new purchase is held back instead of waved through.
 - Code: `api/_nan-fees.ts` (rules and markup), `src/lib/nan-fees.ts` (what the screens show).
 - Payout in another currency, step by step: the server asks Proxim for its own quote, works out 3% (at least one cent, rounded up), transfers it to NAN's account with its own Idempotency-Key, and only then sends the payout. If the transfer fails the payout is never sent. If Proxim then refuses the payout outright, the fee is kept as credit (`nanfee:credit:<account>`) and the person's next payout uses it first. One attempt id is one fee, so a retry never pays twice. The owner's own account pays none. The payout screen shows the Nαn fee line and adds it to "You pay".
 - Swaps and bridges from a browser wallet (not Circle wallets) cannot be forced by a server: the person's own browser builds and signs the transaction. Only a router contract that takes the fee on chain (or a server-built swap) can enforce it.
-- Crypto is free: sending and receiving USDC, in the app or to another wallet, carries no NAN fee. Only fiat is charged: naira deposits and payouts (0.6%) and payouts in another currency (3%). Receiving money in another currency and converting it to USDC are free.
+- Crypto is free: sending and receiving USDC, in the app or to another wallet, carries no NAN fee. Only fiat is charged: naira deposits and payouts (0.6%), money received in another currency (3%), payouts in another currency (3%), and non-naira accounts ($2 to open, $3 a month).
 
 ## Where the fees end up, and how to withdraw (admin, Fees tab)
 

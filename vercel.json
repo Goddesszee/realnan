@@ -69,7 +69,8 @@
   ],
   "crons": [
     { "path": "/api/misc?route=nanbot-scan", "schedule": "0 7 * * *" },
-    { "path": "/api/misc?route=proxim-sweep", "schedule": "30 6 * * *" }
+    { "path": "/api/misc?route=proxim-sweep", "schedule": "30 6 * * *" },
+    { "path": "/api/misc?route=acct-fees", "schedule": "0 23 * * *" }
   ],
   "rewrites": [
     { "source": "/api/auth",                                     "destination": "/api/misc?route=auth" },

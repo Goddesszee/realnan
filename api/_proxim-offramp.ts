@@ -497,7 +497,7 @@ export async function handleProximOfframp(req: VercelRequest, res: VercelRespons
 
     try {
       // No userId: Proxim returns an Arc address to fund, and nothing is debited from anyone's Proxim wallet.
-      // NAN's fee (0.6% of the naira the bank receives, at most N1,000) rides on the order as Proxim's markup.
+      // NAN's fee (0.6% of the naira the bank receives, at most N15,000) rides on the order as Proxim's markup.
       const r = await withMarkup(nairaMarkupBps(estNgn), (markupBps) => proximRequest<{
         orderId?: string; mode?: string; sandbox?: boolean; status?: string
         fundingAddress?: string; fundingChain?: string; fundingAmountUsdc?: number | string; estimatedNgn?: number; rate?: number
@@ -634,7 +634,7 @@ export async function createCustodialPayout(a: CustodialPayoutArgs): Promise<Cus
 
   let feeTaken = false
   try {
-    // NAN's fee (0.6% of the naira the bank receives, at most N1,000) is taken FIRST, by a transfer of USDC from the person's account to NAN's account.
+    // NAN's fee (0.6% of the naira the bank receives, at most N15,000) is taken FIRST, by a transfer of USDC from the person's account to NAN's account.
     // Only then is the payout sent to Proxim, with no markup (so the fee is never taken twice). The developer's own account pays none.
     if (!a.ownerAccount) {
       const feeMicro = nairaFeeMicro(estNgn, rate)
@@ -803,7 +803,7 @@ export async function createAccountWithdrawal(a: AccountWithdrawArgs): Promise<C
     // One smart payout route. The rail is named from where the naira sits, never left on "auto", which could fall through to the person's USDC.
     const preferRail = a.rail ?? (where.known && amountNgn > where.va && amountNgn <= where.global ? 'global_held_fiat' : 'naira_virtual_account')
     const narration = String(a.memo ?? '').replace(/[^\w .,'#-]/g, '').slice(0, 80)
-    // NAN's fee (0.6% of the naira, at most N1,000) is taken FIRST, by a transfer from the person's account to NAN's account (Proxim converts held
+    // NAN's fee (0.6% of the naira, at most N15,000) is taken FIRST, by a transfer from the person's account to NAN's account (Proxim converts held
     // fiat to cover it). Only then is the payout sent, with no markup. If Proxim cannot cover the fee that way (the naira sits where a transfer cannot
     // reach it), the fee rides on the payout as Proxim's markup instead, and the payout stops if Proxim refuses that. The developer's own account pays none.
     let useMarkup = !a.ownerAccount

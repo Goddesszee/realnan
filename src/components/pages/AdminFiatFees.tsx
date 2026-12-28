@@ -28,6 +28,8 @@ const COLLECTED: Array<{ kind: string; label: string; note: string }> = [
   { kind: 'intl', label: 'International payouts', note: 'Collected in USDC' },
   { kind: 'card', label: 'Cards', note: 'Collected in USDC' },
   { kind: 'buy', label: 'Buying USDC with card or bank', note: 'Collected in USDC' },
+  { kind: 'acct', label: 'Non-naira accounts (opening and monthly)', note: 'Collected in USDC' },
+  { kind: 'receive', label: 'Money received in other currencies', note: 'Collected in USDC' },
 ]
 
 export function AdminFiatFees() {

@@ -1,0 +1,104 @@
+/**
+ * The fees of a non-naira account, shown before it is opened and beside it afterwards.
+ *  - AcctFeePlan: what opening costs ($2, paid in USDC from the wallet first) and the monthly fee ($3, 12:00am on the 1st) the person agrees to.
+ *  - AcctFeeRow: for an account that is open: its monthly fee, the next charge, and the way to close it (stopping the fee).
+ */
+import { useState } from 'react'
+import { callCustomer } from '../../lib/proxim-customer'
+import { Btn, Err, F, T2, T3, TEXT, BDR, SURF2, BLUE, errText } from './ui'
+import { useCardFee } from './useCardFee'
+
+export interface AcctFees {
+  openFeeUsd: number; monthlyFeeUsd: number; noticeDays: number; exempt: boolean; creditUsd: number
+  subs: Array<{ currency: string; status: 'active' | 'past_due' | 'closed'; nextChargeAt: number; agreedAt: number }>
+}
+const usd = (n: number) => `$${n.toFixed(2)}`
+/** The date of a charge, in Nigerian time. */
+const chargeDate = (at: number) => new Date(at + 3_600_000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+const Row = ({ k, v }: { k: string; v: string }) => (
+  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', fontSize: 14, fontFamily: F }}>
+    <span style={{ color: T2 }}>{k}</span><span style={{ color: TEXT, fontWeight: 600, textAlign: 'right' }}>{v}</span>
+  </div>
+)
+
+/** Before opening: the prices, the agreement, and the button that pays the opening fee and opens the account. */
+export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel }: { address: string; currency: string; fees: AcctFees; busy: boolean; onConfirm: () => Promise<void>; onCancel: () => void }) {
+  const { ensureOpenFeePaid } = useCardFee(address)
+  const [agree, setAgree] = useState(false)
+  const [working, setWorking] = useState(false)
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const owed = Math.max(0, fees.openFeeUsd - fees.creditUsd)
+  const go = async () => {
+    setWorking(true); setError(''); setNote('')
+    try { await ensureOpenFeePaid(setNote); setNote('Opening your account…'); await onConfirm() } catch (e) { setError(errText(e)) }
+    setWorking(false); setNote('')
+  }
+  return (
+    <div style={{ background: SURF2, borderRadius: 14, padding: '14px 14px 12px', marginBottom: 12, fontFamily: F }}>
+      <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 6 }}>{currency} account fees</div>
+      <Row k="Opening fee (once)" v={usd(fees.openFeeUsd)} />
+      <Row k="Monthly fee" v={usd(fees.monthlyFeeUsd)} />
+      <div style={{ fontSize: 13, color: T2, lineHeight: 1.55, margin: '6px 0 10px' }}>
+        The opening fee is paid in USDC from your wallet before the account is made. The monthly fee is charged at 12:00am on the 1st of every month from your account balance, starting on the next 1st. We tell you {fees.noticeDays} days before each charge, and you can close the account at any time to stop it. Money you receive in this currency costs 3%, taken when it arrives.
+      </div>
+      <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13.5, color: TEXT, lineHeight: 1.45, marginBottom: 12, cursor: 'pointer' }}>
+        <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ marginTop: 3, accentColor: BLUE, minHeight: 0, minWidth: 0 }} />
+        <span>I agree to pay {usd(fees.monthlyFeeUsd)} every month for this account, charged by Nαn.</span>
+      </label>
+      {error && <Err text={error} />}
+      {note && <div role="status" style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{note}</div>}
+      <Btn onClick={() => void go()} disabled={!agree || working || busy}>{working || busy ? 'Please wait…' : owed > 0 ? `Pay ${usd(owed)} and open ${currency} account` : `Open ${currency} account`}</Btn>
+      <button type="button" onClick={onCancel} disabled={working} style={{ width: '100%', border: 'none', background: 'none', color: T3, fontFamily: F, fontSize: 13, padding: '10px 0 0', cursor: 'pointer' }}>Cancel</button>
+    </div>
+  )
+}
+
+/** Beside an open account: its monthly fee, the next charge, and closing it. An account from before the fees asks for the person's agreement. */
+export function AcctFeeRow({ address, currency, fees, onChanged }: { address: string; currency: string; fees: AcctFees; onChanged: () => void }) {
+  const sub = fees.subs.find(s => s.currency === currency && s.status !== 'closed')
+  const [agree, setAgree] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const run = async (action: 'acct-fee-agree' | 'acct-close') => {
+    setBusy(true); setError('')
+    try { await callCustomer(address, action, { currency, agree: true }); setConfirm(false); onChanged() } catch (e) { setError(errText(e)) }
+    setBusy(false)
+  }
+  if (fees.exempt) return null
+  return (
+    <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px dashed ${BDR}`, fontFamily: F }}>
+      {error && <Err text={error} />}
+      {sub ? (
+        <div style={{ fontSize: 13, color: T2, lineHeight: 1.5 }}>
+          {usd(fees.monthlyFeeUsd)} a month · next charge 12:00am, {chargeDate(sub.nextChargeAt)} · money received costs 3%
+          {sub.status === 'past_due' && <span style={{ color: '#EF4444', fontWeight: 600 }}> · last charge not paid. Add money or close the account.</span>}
+        </div>
+      ) : (
+        <div>
+          <div style={{ fontSize: 13, color: T2, lineHeight: 1.5, marginBottom: 8 }}>This account costs {usd(fees.monthlyFeeUsd)} a month, charged at 12:00am on the 1st. Approve it to keep the account open.</div>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: TEXT, marginBottom: 8, cursor: 'pointer' }}>
+            <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ marginTop: 3, accentColor: BLUE, minHeight: 0, minWidth: 0 }} />
+            <span>I agree to pay {usd(fees.monthlyFeeUsd)} every month for this account.</span>
+          </label>
+          <Btn small onClick={() => void run('acct-fee-agree')} disabled={!agree || busy}>{busy ? 'Saving…' : 'Approve monthly fee'}</Btn>
+        </div>
+      )}
+      <div style={{ marginTop: 8 }}>
+        {confirm ? (
+          <div style={{ fontSize: 13, color: TEXT, lineHeight: 1.5 }}>
+            Close your {currency} account? This stops the monthly fee. The account must be empty.
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <Btn small onClick={() => void run('acct-close')} disabled={busy}>{busy ? 'Closing…' : 'Yes, close it'}</Btn>
+              <Btn small ghost onClick={() => setConfirm(false)} disabled={busy}>Keep it</Btn>
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setConfirm(true)} style={{ border: 'none', background: 'none', padding: 0, color: '#EF4444', fontFamily: F, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Close this account</button>
+        )}
+      </div>
+    </div>
+  )
+}

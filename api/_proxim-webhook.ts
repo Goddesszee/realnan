@@ -12,7 +12,7 @@ import { alertProximEvent } from './_nan-bot.js'
 import { proximConfigured, verifyProximWebhook } from './_proxim.js'
 import { reconcileOnramp } from './_proxim-onramp.js'
 import { applyHeldPayoutEvent, reconcilePayout } from './_proxim-offramp.js'
-import { autoSweepForEvent, walletOfProximUser } from './_proxim-customer.js'
+import { autoSweepForEvent, takeReceiveFee, walletOfProximUser } from './_proxim-customer.js'
 import { pushToWallet } from './_pushscan.js'
 
 /** Reads the unparsed request stream, or returns null when the platform already consumed it. */
@@ -148,7 +148,7 @@ export async function handleProximWebhook(req: VercelRequest, res: VercelRespons
   // A deposit is also moved on, as USDC, to the person's own wallet (even when their app is closed). That can take a few calls, so it gets a little longer;
   // anything that does not finish stays in a queue and is tried again by the scheduled run, the next deposit, or the app when it opens.
   await Promise.race([
-    (async () => { await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await autoSweepForEvent(event, payload) })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
+    (async () => { await reconcile(event, payload); await touchUser(event, payload); await pushDeposit(event, payload, deliveryId); await takeReceiveFee(event, payload, deliveryId); await autoSweepForEvent(event, payload) })().catch(e => console.warn('[proxim-webhook] handling failed:', e instanceof Error ? e.message : e)),
     new Promise(r => setTimeout(r, 8500)),
   ])
   // Marked as seen only after it was handled, so a delivery that failed halfway is handled again when Proxim retries it.

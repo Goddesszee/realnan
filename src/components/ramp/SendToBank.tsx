@@ -430,7 +430,7 @@ function SendFlow({ address }: { address: string }) {
           <Row k="To" v={order.accountName} />
           <BankLine name={order.bankName} code={order.institution} last4={order.accountLast4} />
           <div style={{ borderTop: `1px solid ${BDR}`, margin: '8px 0' }} />
-          <Row k="Nαn fee" v={`₦${fmt(nairaFeeNgn(parseFloat(order.naira)), 0)} (0.6%, at most ₦1,000)`} />
+          <Row k="Nαn fee" v={`₦${fmt(nairaFeeNgn(parseFloat(order.naira)), 0)} (0.6%, at most ₦15,000)`} />
           {order.network === 'ngn'
             ? <Row k="You pay" v={`₦${fmt(parseFloat(order.naira), 0)}`} strong />
             : <>

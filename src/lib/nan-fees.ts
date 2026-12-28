@@ -1,6 +1,6 @@
 /** What NAN charges on money coming in and going out. The server applies the same rules (api/_nan-fees.ts); this only shows them. */
 export const NAIRA_FEE_PERCENT = 0.6
-export const NAIRA_FEE_CAP_NGN = 1000
+export const NAIRA_FEE_CAP_NGN = 15_000
 export const INTL_FEE_PERCENT = 3
 
 /** NAN's fee on a naira amount, in naira. */

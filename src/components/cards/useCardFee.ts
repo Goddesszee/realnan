@@ -12,10 +12,10 @@ import { callCustomer, CustomerError } from '../../lib/proxim-customer'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { walletOpts } from '../../lib/business-wallet'
 import { ensureCircleCreds } from '../../lib/circle-session'
-import { CARD_FEE_BPS, CARD_FEE_MAX_USD, cardFee } from '../../lib/fees'
+import { CARD_FEE_BPS, cardFee } from '../../lib/fees'
 
 /** The fee line shown in the sheets, for example "Nαn fee (3%)". */
-export const CARD_FEE_LABEL = `Nαn fee (${CARD_FEE_BPS / 100}%, at most $${CARD_FEE_MAX_USD})`
+export const CARD_FEE_LABEL = `Nαn fee (${CARD_FEE_BPS / 100}%)`
 
 interface Quote { quoteId: string; to: string; payMicro: number; payUsd: number }
 interface Pending { quoteId: string; hash: string }
@@ -37,12 +37,12 @@ export function useCardFee(address: string) {
   const kind = business ? 'business' : 'personal'
 
   /** Asks the server to read the payment on the chain. Waits while the network is still showing it. Throws if it is never confirmed. */
-  const claim = useCallback(async (p: Pending, notify: (m: string) => void) => {
+  const claim = useCallback(async (p: Pending, notify: (m: string) => void, action = 'card-fee-claim', pk = kind) => {
     for (let i = 0; i < 20; i++) {
-      try { await callCustomer(address, 'card-fee-claim', { quoteId: p.quoteId, txHash: p.hash }); clearPending(address, kind); return } catch (e) {
+      try { await callCustomer(address, action, { quoteId: p.quoteId, txHash: p.hash }); clearPending(address, pk); return } catch (e) {
         if (e instanceof CustomerError && e.code === 'fee_pending') { notify('Confirming your fee payment…'); await sleep(3000); continue }
         // A claim the server will never accept (expired, not a payment from this wallet) is dropped so it cannot block the next try.
-        if (e instanceof CustomerError && ['fee_quote_expired', 'fee_not_paid', 'fee_short', 'fee_used'].includes(e.code ?? '')) clearPending(address, kind)
+        if (e instanceof CustomerError && ['fee_quote_expired', 'fee_not_paid', 'fee_short', 'fee_used'].includes(e.code ?? '')) clearPending(address, pk)
         throw e
       }
     }
@@ -77,5 +77,34 @@ export function useCardFee(address: string) {
     await claim(p, notify)
   }, [address, kind, claim, env, circleTx, business, bizWallet])
 
-  return { ensureFeePaid, cardFee }
+  /**
+   * Makes sure the $2 opening fee of a non-naira account has been paid, in USDC from the wallet, before the account is made. The same steps as the card fee:
+   * the server quotes it, the payment is read from the chain, and the account is refused without it. Throws, and nothing is opened, if it could not be paid.
+   */
+  const ensureOpenFeePaid = useCallback(async (notify: (m: string) => void): Promise<void> => {
+    if (business && !bizWallet) throw new Error('Set up your business wallet first, then try again.')
+    const pk = `${kind}:acct`
+    const earlier = readPending(address, pk)
+    if (earlier) await claim(earlier, notify, 'acct-fee-claim', pk)
+    const q = await callCustomer<Quote>(address, 'acct-fee-quote', {})
+    if (!(q.payMicro > 0)) return
+    if (business && bizWallet) {
+      if (bizWallet.session === 'biz') await callCustomer(address, 'register-biz-wallet', {})
+      else { const { userToken } = await ensureCircleCreds(); if (userToken) await callCustomer(address, 'register-biz-wallet', { userToken }) }
+    }
+    notify(`Paying the account opening fee of $${q.payUsd.toFixed(2)}…`)
+    const hash = await sendUsdcOnArc({
+      to: q.to, amount: formatUsdc(q.payMicro / 1e6), env, notify, viaCircle: business && !!bizWallet,
+      sendFromPinWallet: async (to, amt) => {
+        const h = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', ...(business ? walletOpts(bizWallet) : {}) })
+        if (!h) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
+        return h
+      },
+    })
+    const p = { quoteId: q.quoteId, hash }
+    savePending(address, pk, p)
+    await claim(p, notify, 'acct-fee-claim', pk)
+  }, [address, kind, claim, env, circleTx, business, bizWallet])
+
+  return { ensureFeePaid, ensureOpenFeePaid, cardFee }
 }

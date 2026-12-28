@@ -296,15 +296,10 @@ test('a top-up and a withdrawal show up in the card history, once each, newest f
   expect(entries[0].amountUsd).toBe(4.5)
 })
 
-test('the card fee is 3% but never more than $10 a load, and the cap can be changed but never removed', () => {
+test('the card fee is 3% of every load, with no cap', () => {
   expect(requiredMicro(100)).toBe(3_000_000)
-  expect(requiredMicro(333)).toBe(9_990_000)
-  expect(requiredMicro(334)).toBe(10_000_000)
-  expect(requiredMicro(10_000)).toBe(10_000_000)
-  process.env.FEE_CARD_MAX_USD = '5'
-  expect(requiredMicro(10_000)).toBe(5_000_000)
-  for (const bad of ['0', '-1', 'abc', '', '5000']) { process.env.FEE_CARD_MAX_USD = bad; expect(requiredMicro(10_000)).toBe(10_000_000) }
-  delete process.env.FEE_CARD_MAX_USD
+  expect(requiredMicro(334)).toBe(10_020_000)
+  expect(requiredMicro(10_000)).toBe(300_000_000)
 })
 
 test('a card paid from held money still pays the Nαn fee: it is taken first from the held balance, once, and given back if the card is refused', async () => {
