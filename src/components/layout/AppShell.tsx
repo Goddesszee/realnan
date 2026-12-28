@@ -30,6 +30,8 @@ import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 import { RewardsSheet } from '../pages/RewardsSheet'
 import { nairaRampVisible } from '../../lib/naira-ramp'
+import { currencyFlag, useDisplayCurrency } from '../../lib/display-currency'
+import { requestAddMoney } from '../../lib/open-send-card'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
 import { useAgentSession } from '../../lib/agent-session'
 
@@ -327,6 +329,9 @@ const BUSINESS_SIDEBAR = [
     { id: 'safe-sale',          label: 'Sell safely',         Icon: ShieldCheck,  desc: 'Get paid with escrow protection' },
   ]},
   { title: 'Money', items: [
+    { id: 'send',     label: 'Transfer',       Icon: ArrowRight,  desc: 'Send money from the company' },
+    { id: 'add-money', label: 'Add money',     Icon: Plus,        desc: 'Top up the company balance' },
+    { id: 'accounts', label: 'Bank accounts',  Icon: Landmark,    desc: 'Accounts in every currency' },
     { id: 'cards', label: 'Cards', Icon: CreditCard,     desc: 'Company cards' },
     { id: 'trade', label: 'Trade', Icon: ArrowLeftRight, desc: 'Swap and convert' },
   ]},
@@ -341,12 +346,23 @@ const BUSINESS_SIDEBAR = [
   ]},
 ]
 
+/** The display currency with its flag, as on the phone's Home. Opens the list of accounts in every currency. */
+function CurrencyChip({ C, onClick }: { C: ReturnType<typeof useNanTheme>; onClick: () => void }) {
+  const ccy = useDisplayCurrency()
+  return (
+    <button onClick={onClick} aria-label={`Currency ${ccy.code}. Open accounts`} title="Accounts in every currency"
+      style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${C.bdr}`, background: C.surf, color: C.text, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, flexShrink: 0 }}>
+      <span aria-hidden style={{ fontSize: 14, lineHeight: 1 }}>{currencyFlag(ccy.code)}</span>{ccy.code}
+    </button>
+  )
+}
+
 // Names for the top bar, for views whose id is not a good title.
 const VIEW_TITLES: Record<string, string> = {
   'agent-wallet': 'Agent Wallet', 'nan-name': 'Nαn Name', 'payment-requests': 'Invoices & Requests', invoices: 'Invoices & Requests',
   trade: 'Trade', 'business-report': 'Reports', 'business-customers': 'Customers', 'business-account': 'Business account',
   'safe-sale': 'Sell safely', payroll: 'Batch Payroll', recurring: 'Recurring payments', exports: 'Statement', more: 'More',
-  accounts: 'Bank accounts', onramp: 'Add money', 'naira-in': 'Naira in', cashout: 'Naira out', verify: 'Verify identity', referral: 'Refer and earn', 'send-abroad': 'Send abroad', rates: 'Exchange rates', converter: 'Currency converter',
+  accounts: 'Bank accounts', onramp: 'Buy USDC', 'naira-in': 'Naira in', cashout: 'Naira out', verify: 'Verify identity', referral: 'Refer and earn', 'send-abroad': 'Send abroad', rates: 'Exchange rates', converter: 'Currency converter',
 }
 
 // ── Sidebar sections (desktop sidebar only — mobile drawer uses MOBILE_SECTIONS) ──
@@ -366,7 +382,8 @@ const SIDEBAR_SECTIONS = [
   { title: 'Finance', items: [
     { id: 'cards',     label: 'Cards',     Icon: CreditCard,     desc: 'Virtual cards' },
     { id: 'accounts',  label: 'Bank accounts', Icon: Landmark,   desc: 'Your accounts in every currency' },
-    { id: 'onramp',    label: 'Add money', Icon: Plus,           desc: 'Top up with a card or bank' },
+    { id: 'add-money', label: 'Add money', Icon: Plus,           desc: 'Top up with a bank, card or crypto' },
+    { id: 'onramp',    label: 'Buy USDC',  Icon: ShoppingBag,    desc: 'Buy USDC with a card' },
     { id: 'naira-in',  label: 'Naira in',  Icon: Banknote,       desc: 'Add money from a Nigerian bank' },
     { id: 'cashout',   label: 'Naira out', Icon: Banknote,       desc: 'Send naira to a Nigerian bank' },
     { id: 'trade',     label: 'Trade',     Icon: ArrowLeftRight, desc: 'Swap & bridge USDC' },
@@ -428,7 +445,7 @@ function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTh
 }
 
 /** Entries added to the desktop sidebar so it has everything a phone has. The phone drawer leaves them out: it reaches them from the bottom bar, Home and Profile. */
-const DESKTOP_ONLY_ITEMS = new Set(['accounts', 'send-abroad', 'cards', 'onramp', 'naira-in', 'cashout', 'rates', 'recurring', 'profile', 'verify', 'nan-name', 'rewards', 'referral'])
+const DESKTOP_ONLY_ITEMS = new Set(['add-money', 'accounts', 'send-abroad', 'cards', 'onramp', 'naira-in', 'cashout', 'rates', 'recurring', 'profile', 'verify', 'nan-name', 'rewards', 'referral'])
 
 export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== 'Help & Info').map(s => ({
   ...s,
@@ -660,7 +677,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
-  const businessOpen = useIsBusiness()
   const { disconnect } = useDisconnect()
   const logout = useAppStore(s => s.logout)
   // Desktop Log out: ends the session on this device and goes back to the landing page.
@@ -670,9 +686,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     logout()
     setActiveView('landing')
   }
-  useEffect(() => {
-    if (isDesktop && activeView === 'home' && !businessOpen) setActiveView('dashboard')
-  }, [isDesktop, activeView, businessOpen, setActiveView])
 
   const tapCount = useRef(0)
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -758,6 +771,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* Controls */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
               <WorkspaceSwitcher />
+              <CurrencyChip C={C} onClick={() => go('accounts')} />
               <NetworkPill />
               <NanNameBadge onClaim={() => go('nan-name')} C={C} />
               <button
@@ -807,8 +821,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       onClick={() => {
                         if (id === 'rewards') { setRewardsOpen(true); return }
                         setRewardsOpen(false)
-                        // The personal Home entry opens the landing page (the business Home is its own overview and stays).
-                        go(id === 'home' && !business ? 'landing' : id)
+                        if (id === 'add-money') { requestAddMoney(activeView === 'home'); if (activeView !== 'home') go('home'); return }
+                        go(id)
                       }}
                       C={C}
                       showDesc={false}
@@ -834,11 +848,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Full-bleed views (dashboard) get no max-width cap. */}
             {(() => {
               // The dashboard and the agent chat fill the page. Every other feature sits in one card, so each page looks the same.
-              const bare = activeView === 'dashboard' || activeView === 'agent'
+              const bare = activeView === 'dashboard' || activeView === 'agent' || activeView === 'home'
               return (
                 <div style={{
                   padding: activeView === 'dashboard' ? '24px 32px 32px' : activeView === 'agent' ? '0' : '20px 28px 28px',
-                  maxWidth: activeView === 'dashboard' ? 'none' : activeView === 'agent' ? 900 : activeView === 'home' ? 620 : 860,
+                  maxWidth: activeView === 'dashboard' ? 'none' : activeView === 'agent' ? 900 : activeView === 'home' ? 592 : 860,
                   width: '100%',
                   margin: '0 auto',
                   boxSizing: 'border-box',
@@ -847,7 +861,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   flexDirection: activeView === 'agent' ? 'column' : undefined,
                 }}>
                   <ShellBackBar view={activeView} C={C} />
-                  {bare ? children : (
+                  {activeView === 'home' ? (
+                    // The phone's Home on desktop: the same blue header, balance, currency flags and shortcuts, in a rounded frame.
+                    <div style={{ padding: '6px 16px 20px', overflow: 'hidden', borderRadius: 24, boxSizing: 'border-box', background: C.isDark ? C.bg : '#FFFFFF', border: `1px solid ${C.bdr}` }}>{children}</div>
+                  ) : bare ? children : (
                     <section key={activeView} style={{ background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '28px 32px', boxSizing: 'border-box', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04), 0 8px 24px rgba(16,24,40,0.04)' }}>
                       {children}
                     </section>

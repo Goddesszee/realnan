@@ -21,3 +21,25 @@ export function takeSendCardRequest(): boolean {
     return true
   } catch { return false }
 }
+
+/** Home's "Add money" card, asked for from the desktop sidebar. Same idea: one request, read once on arrival, or heard live when Home is already open. */
+const ADD_KEY = 'nan_open_add_money'
+export const OPEN_ADD_MONEY_EVENT = 'nan-open-add-money'
+
+/** Asks Home to open Add money. `homeIsOpen` says Home is already showing, so it hears the event instead of reading the request on arrival. */
+export function requestAddMoney(homeIsOpen: boolean): void {
+  if (homeIsOpen) { window.dispatchEvent(new Event(OPEN_ADD_MONEY_EVENT)); return }
+  try { sessionStorage.setItem(ADD_KEY, '1') } catch { /* storage blocked: Home still opens */ }
+}
+
+let addTakenAt = 0
+/** True when Add money was asked for; used up, but still visible for a few seconds to a second read (development draws twice). */
+export function takeAddMoneyRequest(): boolean {
+  if (Date.now() - addTakenAt < 3000) return true
+  try {
+    if (sessionStorage.getItem(ADD_KEY) !== '1') return false
+    sessionStorage.removeItem(ADD_KEY)
+    addTakenAt = Date.now()
+    return true
+  } catch { return false }
+}

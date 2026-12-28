@@ -40,7 +40,7 @@ import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
-import { takeSendCardRequest } from '../../lib/open-send-card'
+import { OPEN_ADD_MONEY_EVENT, takeAddMoneyRequest, takeSendCardRequest } from '../../lib/open-send-card'
 import { TransactionsPage } from '../home/TransactionsPage'
 import { TxDetailSheet } from '../home/TxDetailSheet'
 import { formatAmount } from '../home/TransactionRow'
@@ -204,7 +204,13 @@ export function HomePage() {
   const [bank, setBank] = useState('wallet')
   // Each workspace has its own bank accounts, so a switch always starts on its unified balance.
   useEffect(() => { const t = setTimeout(() => setBank('wallet'), 0); return () => clearTimeout(t) }, [ws.kind])
-  const [addMoneyOpen, setAddMoneyOpen] = useState(false)
+  const [addMoneyOpen, setAddMoneyOpen] = useState(() => takeAddMoneyRequest())
+  // The desktop sidebar's Add money, while Home is already open.
+  useEffect(() => {
+    const open = () => setAddMoneyOpen(true)
+    window.addEventListener(OPEN_ADD_MONEY_EVENT, open)
+    return () => window.removeEventListener(OPEN_ADD_MONEY_EVENT, open)
+  }, [])
   /** Inside Add money: true while the bank transfer currency list is showing. */
   const [addBank, setAddBank] = useState(false)
   const [abroadOpen, setAbroadOpen] = useState(false)
