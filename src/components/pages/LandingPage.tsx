@@ -1,5 +1,6 @@
 import { askForLoginIntent } from '../../lib/login-intent'
 import { useEffect, useRef, useState } from 'react'
+import { FlagStack } from '../home/SendIcons'
 import { useAppStore } from '../../store/appStore'
 import { CardVisual } from '../cards/CardVisual'
 
@@ -10,11 +11,12 @@ const TEXT = '#1A1A2E'
 const T2   = '#6B7280'
 const DOTS_INACTIVE = '#D0D0E0'
 
-interface Slide { img: string; accent: string; headline: string; sub: string; imgPosition?: string; imgSize?: string; /** Shows the Nαn card instead of a photo. */ card?: boolean }
+interface Slide { /** Shows the currency flags chip over the photo. */ flags?: boolean; img: string; accent: string; headline: string; sub: string; imgPosition?: string; imgSize?: string; /** Shows the Nαn card instead of a photo. */ card?: boolean }
 
 const SLIDES: Slide[] = [
   {
     img:      '/john.jpg',
+    flags:    true,
     accent:   'Your money,',
     headline: ' your agent, your rules.',
     sub:      'Nαn gives your AI agent a real wallet. Funded by you, limited by you, working for you.',
@@ -31,6 +33,7 @@ const SLIDES: Slide[] = [
   },
   {
     img:      '/travel-girl.jpg',
+    flags:    true,
     accent:   'Send money anywhere,',
     headline: ' instantly.',
     sub:      'Whether you\'re crossing borders or sending funds home, Nαn moves your USDC in seconds. No bank, no delays, no excuses.',
@@ -80,6 +83,22 @@ function CardArt({ radius }: { radius: number }) {
         <div aria-hidden style={{ position: 'absolute', left: '3.5%', right: '3.5%', top: -15, height: 70, borderRadius: 18, background: '#8FB0FA' }} />
         <div style={{ position: 'relative' }}><CardVisual /></div>
       </div>
+    </div>
+  )
+}
+
+/* ── A small frosted chip with round currency flags, over the photo ───────────── */
+function FlagChip() {
+  return (
+    <div aria-hidden style={{
+      position: 'absolute', left: 18, bottom: 18, display: 'flex', alignItems: 'center', gap: 10,
+      padding: '8px 14px 8px 10px', borderRadius: 999,
+      background: 'rgba(255,255,255,0.82)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+      boxShadow: '0 6px 20px rgba(10,20,60,0.16)', border: '1px solid rgba(255,255,255,0.7)',
+      pointerEvents: 'none',
+    }}>
+      <FlagStack size={26} />
+      <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: TEXT, whiteSpace: 'nowrap' }}>USD · GBP · EUR · NGN</span>
     </div>
   )
 }
@@ -150,8 +169,18 @@ export function LandingPage() {
       }}>
         <style>{'@keyframes nanStory{from{width:0}to{width:100%}}'}</style>
 
+        {/* Logo first */}
+        <div style={{ padding: '10px 24px 0', flexShrink: 0 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 11, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg viewBox="0 0 324 480" width="17" height="24" fill="none" aria-label="Nαn">
+              <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
+              <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
+            </svg>
+          </div>
+        </div>
+
         {/* Top: one thin bar per slide that fills as the slide plays; tap a bar to jump to that slide */}
-        <div style={{ display: 'flex', gap: 6, padding: '10px 24px 0', flexShrink: 0 }}>
+        <div style={{ display: 'flex', gap: 6, padding: '12px 24px 0', flexShrink: 0 }}>
           {SLIDES.map((_, i) => (
             <button key={i} onClick={() => go(i)} aria-label={`Slide ${i + 1} of ${SLIDES.length}`} aria-current={i === slide ? 'true' : undefined}
               style={{ flex: 1, height: 14, padding: 0, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
@@ -166,14 +195,8 @@ export function LandingPage() {
           ))}
         </div>
 
-        {/* Logo top-left, then the headline */}
+        {/* The headline */}
         <div style={{ padding: '6px 24px 12px', flexShrink: 0 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 11, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-            <svg viewBox="0 0 324 480" width="17" height="24" fill="none" aria-label="Nαn">
-              <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
-              <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
-            </svg>
-          </div>
           <h1 style={{
             fontSize: 'clamp(24px,7vw,32px)', fontWeight: 600,
             lineHeight: 1.1, letterSpacing: '-0.03em',
@@ -198,6 +221,7 @@ export function LandingPage() {
               <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '30%', background: gradBot }} />
             </>
           )}
+          {cur.flags && <FlagChip />}
           <div aria-hidden onClick={prev} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '35%' }} />
           <div aria-hidden onClick={next} style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: '65%' }} />
         </div>
