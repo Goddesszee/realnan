@@ -22,10 +22,10 @@ const ConvertContent = lazy(() =>
 
 type Tab = 'swap' | 'bridge' | 'convert'
 
-const OPTIONS: { key: Tab; title: string; line: string; Icon: typeof ArrowUpDown }[] = [
-  { key: 'swap', title: 'Swap', line: 'Enter the amount you want to swap', Icon: ArrowUpDown },
-  { key: 'bridge', title: 'Bridge', line: 'Enter the amount you want to bridge', Icon: ArrowRightLeft },
-  { key: 'convert', title: 'Convert', line: 'Enter the amount you want to convert', Icon: Landmark },
+const OPTIONS: { key: Tab; title: string; line: string; hint: string; Icon: typeof ArrowUpDown }[] = [
+  { key: 'swap', title: 'Swap', line: 'Enter the amount you want to swap', hint: 'One token for another', Icon: ArrowUpDown },
+  { key: 'bridge', title: 'Bridge', line: 'Enter the amount you want to bridge', hint: 'Move USDC to another network', Icon: ArrowRightLeft },
+  { key: 'convert', title: 'Convert', line: 'Enter the amount you want to convert', hint: 'Bank money into USDC', Icon: Landmark },
 ]
 
 function PageLoading() {
@@ -54,30 +54,33 @@ function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) =
   const current = options.find(o => o.key === tab) ?? options[0]
   const canSwitch = options.length > 1
   return (
-    <header style={{ margin: '0 0 28px' }}>
-      <button onClick={goBack} aria-label="Back" style={{ width: 44, height: 44, margin: '0 0 12px -10px', padding: 0, border: 'none', background: 'none', color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-        <ArrowLeft size={26} strokeWidth={1.8} />
-      </button>
-      <div ref={box} style={{ position: 'relative', display: 'inline-block' }}>
+    <header style={{ position: 'relative', zIndex: 20, margin: '0 0 18px' }}>
+      <div ref={box} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 2 }}>
+        <button onClick={goBack} aria-label="Back" style={{ width: 40, height: 40, margin: '0 2px 0 -8px', padding: 0, border: 'none', background: 'none', color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+          <ArrowLeft size={24} strokeWidth={2} />
+        </button>
         <button onClick={() => canSwitch && setOpen(o => !o)} aria-haspopup={canSwitch ? 'listbox' : undefined} aria-expanded={canSwitch ? open : undefined} aria-label={canSwitch ? `${current.title}. Choose Swap, Bridge or Convert` : current.title}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: 0, border: 'none', background: 'none', color: c.text, fontFamily: 'var(--nan-font)', cursor: canSwitch ? 'pointer' : 'default' }}>
-          <h1 style={{ margin: 0, fontSize: 'clamp(34px, 10vw, 44px)', fontWeight: 600, letterSpacing: '-0.035em', lineHeight: 1.1 }}>{current.title}</h1>
-          {canSwitch && <ChevronDown size={28} strokeWidth={2} aria-hidden style={{ marginTop: 4, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }} />}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 4px', border: 'none', background: 'none', color: c.text, fontFamily: 'var(--nan-font)', cursor: canSwitch ? 'pointer' : 'default' }}>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 }}>{current.title}</h1>
+          {canSwitch && <ChevronDown size={22} strokeWidth={2.4} color={c.blue} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }} />}
         </button>
         {open && (
-          <div role="listbox" aria-label="Choose what to do" style={{ position: 'absolute', left: 0, top: 'calc(100% + 8px)', zIndex: 30, minWidth: 220, padding: 6, borderRadius: 18, background: c.isDark ? c.surf3 : '#fff', border: `1px solid ${c.bdr2}`, boxShadow: '0 12px 32px rgba(0,0,0,0.18)' }}>
-            {options.map(({ key, title, Icon }) => (
+          <div role="listbox" aria-label="Choose what to do" style={{ position: 'absolute', left: 30, top: 'calc(100% + 4px)', zIndex: 40, width: 'min(300px, calc(100vw - 48px))', padding: 6, borderRadius: 16, background: c.isDark ? c.surf3 : '#fff', border: `1px solid ${c.bdr2}`, boxShadow: '0 16px 40px rgba(10,20,50,0.18)' }}>
+            {options.map(({ key, title, hint, Icon }) => (
               <button key={key} role="option" aria-selected={key === tab} onClick={() => { setTab(key); setOpen(false) }}
-                style={{ width: '100%', height: 52, padding: '0 12px', display: 'flex', alignItems: 'center', gap: 12, border: 'none', borderRadius: 12, background: key === tab ? c.blueDim : 'transparent', color: key === tab ? c.blue : c.text, fontFamily: 'var(--nan-font)', fontSize: 17, fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>
-                <Icon size={19} strokeWidth={2} aria-hidden />
-                <span style={{ flex: 1 }}>{title}</span>
-                {key === tab && <Check size={18} aria-hidden />}
+                style={{ width: '100%', minHeight: 56, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 12, border: 'none', borderRadius: 12, background: key === tab ? c.blueDim : 'transparent', color: c.text, fontFamily: 'var(--nan-font)', cursor: 'pointer', textAlign: 'left' }}>
+                <span style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: key === tab ? 'rgba(18,89,245,0.14)' : c.surf2, color: c.blue }}><Icon size={18} strokeWidth={2.2} aria-hidden /></span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 15.5, fontWeight: 600, color: key === tab ? c.blue : c.text }}>{title}</span>
+                  <span style={{ display: 'block', fontSize: 12.5, color: c.t2, marginTop: 1 }}>{hint}</span>
+                </span>
+                {key === tab && <Check size={18} color={c.blue} aria-hidden />}
               </button>
             ))}
           </div>
         )}
       </div>
-      <p style={{ margin: '14px 0 0', fontSize: 19, lineHeight: 1.35, color: c.t2 }}>{current.line}</p>
+      <p style={{ margin: '2px 0 0', fontSize: 14.5, lineHeight: 1.4, color: c.t2 }}>{current.line}</p>
     </header>
   )
 }
@@ -112,7 +115,7 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
   const options = business ? OPTIONS.filter(o => o.key !== 'bridge') : OPTIONS
 
   return (
-    <div style={{ maxWidth: 560, margin: '0 auto', padding: '4px 0 40px', fontFamily: 'var(--nan-font)' }}>
+    <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 24px', fontFamily: 'var(--nan-font)' }}>
       <TradeHeader tab={tab} setTab={setTab} c={c} options={options} />
 
       <ErrorBoundary key={tab}>

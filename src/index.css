@@ -2070,6 +2070,19 @@ input.nan-bare-input:focus {
   min-height: 0 !important;
   border-radius: 0 !important;
 }
+.nan-trade-field input,
+.nan-trade-field input:focus,
+[data-theme="light"] .nan-trade-field input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  border-radius: 0 !important;
+}
+.nan-trade-field { transition: border-color .15s ease, box-shadow .15s ease; }
+.nan-trade-field:focus-within { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 3px rgba(18,89,245,0.12); }
 .nan-bare-wrap { background: var(--nan-surface2) !important; transition: border-color .15s ease, box-shadow .15s ease; }
 .nan-bare-wrap:focus-within { box-shadow: none !important; }
 

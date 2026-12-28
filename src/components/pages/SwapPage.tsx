@@ -16,7 +16,7 @@ import { confirmWithRetry } from '../../lib/poll-confirm'
 import { useAppStore } from '../../store/appStore'
 import { executeWithGuard, primeCircleSdk } from '../../lib/circle-execute'
 import { getPasskeyAdapter } from '../CirclePasskeyLogin'
-import { swapFee, SWAP_FEE_BPS, bpsToPercent } from '../../lib/fees'
+import { swapFee } from '../../lib/fees'
 import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { getClientKey } from '../../lib/circle-session'
@@ -156,6 +156,13 @@ function useTokenBalance(token: Token, address: `0x${string}` | undefined) {
 
 
 // ── Main component ────────────────────────────────────────────────────────────
+/** All fees as one short line: the Nαn fee and the network fees added up per token, e.g. "0.0008 USDC". */
+function feeTotals(token: string, nanFee: number, network: readonly { amount: string | number | null; token: string }[]): string {
+  const sums = new Map<string, number>([[token, nanFee]])
+  for (const f of network) sums.set(f.token, (sums.get(f.token) ?? 0) + (Number(f.amount) || 0))
+  return [...sums].filter(([, v]) => v > 0).map(([t, v]) => `${v < 0.0001 ? v.toPrecision(2) : v.toFixed(4)} ${t}`).join(' + ') || `0 ${token}`
+}
+
 /** Runs `job`, and when Circle says its failure is retryable (rate limit, network, service) asks again after a short wait, up to three times in all. */
 async function withBackoff<T>(job: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
@@ -501,8 +508,7 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
       {/* ── Details: fee, rate, when it arrives ── */}
       {reviewed && phase === 'reviewed' && (
         <TradeDetails rows={[
-          { kind: 'fee', label: `Nαn fee (${bpsToPercent(SWAP_FEE_BPS)})`, value: `${swapFee(parseFloat(reviewed.amountIn) || 0).toFixed(4)} ${reviewed.tokenIn}` },
-          ...(reviewed.estimate.fees ?? []).map(f => ({ kind: 'fee' as const, label: 'Network fee', value: `${f.amount} ${f.token}` })),
+          { kind: 'fee', label: 'Fees', value: feeTotals(reviewed.tokenIn, swapFee(parseFloat(reviewed.amountIn) || 0), reviewed.estimate.fees ?? []) },
           ...(estimatedOut && amountIn && parseFloat(amountIn) > 0 && parseFloat(estimatedOut.amount) > 0
             ? [{ kind: 'rate' as const, label: 'Rate', value: `1 ${tokenIn} ≈ ${(parseFloat(estimatedOut.amount) / parseFloat(amountIn)).toFixed(4)} ${tokenOut}` }] : []),
           { kind: 'time', label: 'Should arrive', value: 'Within seconds' },

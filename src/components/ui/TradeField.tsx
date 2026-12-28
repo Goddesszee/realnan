@@ -5,7 +5,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { ArrowLeftRight, ChevronDown, Equal, Percent, Zap } from 'lucide-react'
 
-export const TF_FONT = "'DM Sans', -apple-system, sans-serif"
+export const TF_FONT = 'var(--nan-font)'
 const BORDER = 'var(--nan-bdr2, #D9DEE8)'
 const TEXT = 'var(--nan-text, #1A1A2E)'
 const T2 = 'var(--nan-text2, #5B6475)'
@@ -26,8 +26,8 @@ export function TradeField({ label, picker, children, balance, hint }: {
 }) {
   return (
     <div style={{ fontFamily: TF_FONT }}>
-      <div style={{ fontSize: 17, color: T2, margin: '0 0 8px' }}>{label}</div>
-      <div className="nan-trade-field" style={{ display: 'flex', alignItems: 'stretch', minHeight: 56, border: `1px solid ${BORDER}`, borderRadius: 12, background: SURF, overflow: 'hidden' }}>
+      <div style={{ fontSize: 14.5, fontWeight: 500, color: T2, margin: '0 0 6px' }}>{label}</div>
+      <div className="nan-trade-field" style={{ display: 'flex', alignItems: 'stretch', minHeight: 54, border: `1px solid ${BORDER}`, borderRadius: 12, background: SURF, overflow: 'hidden' }}>
         <div style={{ flex: '0 0 42%', maxWidth: 190, minWidth: 0, borderRight: `1px solid ${BORDER}`, display: 'flex' }}>{picker}</div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', padding: '0 16px' }}>{children}</div>
       </div>
@@ -56,7 +56,7 @@ export function TradePicker({ icon, label, onClick, ariaLabel, disabled }: { ico
     <button type="button" onClick={onClick} disabled={disabled} aria-label={ariaLabel} aria-haspopup="dialog"
       style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', background: 'none', border: 'none', color: TEXT, fontFamily: TF_FONT, cursor: disabled ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent', textAlign: 'left' }}>
       <span style={{ display: 'inline-flex', flexShrink: 0 }}>{icon}</span>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       <ChevronDown size={18} color={T2} style={{ flexShrink: 0 }} />
     </button>
   )
@@ -65,13 +65,13 @@ export function TradePicker({ icon, label, onClick, ariaLabel, disabled }: { ico
 /** Style for the amount on the right: big, right-aligned, grey until there is a value. */
 export const tradeAmountStyle: CSSProperties = {
   flex: 1, minWidth: 0, width: '100%', textAlign: 'right', background: 'transparent', border: 'none', outline: 'none',
-  color: TEXT, fontFamily: TF_FONT, fontSize: 22, fontWeight: 500, fontVariantNumeric: 'tabular-nums', padding: 0,
+  color: TEXT, fontFamily: TF_FONT, fontSize: 21, fontWeight: 600, fontVariantNumeric: 'tabular-nums', padding: 0,
 }
 
 /** The amount you get: the same place and size as the input, but not typed in. */
 export function TradeOutput({ value, muted }: { value: ReactNode; muted?: boolean }) {
   return (
-    <div aria-live="polite" style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 22, fontWeight: 500, color: muted ? T3 : TEXT, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{value}</div>
+    <div aria-live="polite" style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 21, fontWeight: 600, color: muted ? T3 : TEXT, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{value}</div>
   )
 }
 
@@ -81,9 +81,9 @@ export function TradeButton({ children, onClick, ready, busy, ariaLabel }: { chi
   return (
     <button onClick={onClick} disabled={!on} aria-label={ariaLabel}
       style={{
-        width: '100%', height: 54, borderRadius: 16, border: 'none', cursor: on ? 'pointer' : 'not-allowed',
+        width: '100%', height: 52, borderRadius: 14, border: 'none', cursor: on ? 'pointer' : 'not-allowed',
         background: on ? BLUE : 'var(--nan-surface2, #E4E7EC)', color: on ? '#fff' : T3,
-        fontFamily: TF_FONT, fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em',
+        fontFamily: TF_FONT, fontSize: 16, fontWeight: 700, letterSpacing: '-0.005em',
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         boxShadow: on ? '0 8px 22px rgba(18,89,245,0.28)' : 'none', transition: 'background .15s, box-shadow .15s', WebkitTapHighlightColor: 'transparent',
       }}>
@@ -95,10 +95,10 @@ export function TradeButton({ children, onClick, ready, busy, ariaLabel }: { chi
 /** The round button that flips the two fields. */
 export function TradeFlip({ onClick, label, children }: { onClick: () => void; label: string; children: ReactNode }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 0 2px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0 0' }}>
       <div style={{ flex: 1, height: 1, background: 'var(--nan-bdr, #E6EAF1)' }} />
       <button onClick={onClick} aria-label={label}
-        style={{ width: 36, height: 36, borderRadius: 18, border: 'none', background: 'rgba(18,89,245,0.08)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
+        style={{ width: 34, height: 34, borderRadius: 17, border: 'none', background: 'rgba(18,89,245,0.10)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitTapHighlightColor: 'transparent' }}>
         {children}
       </button>
       <div style={{ flex: 1, height: 1, background: 'var(--nan-bdr, #E6EAF1)' }} />
@@ -112,14 +112,14 @@ const DETAIL_ICON = { fee: Percent, amount: Equal, rate: ArrowLeftRight, time: Z
 export function TradeDetails({ rows }: { rows: { kind: keyof typeof DETAIL_ICON; label: string; value: ReactNode }[] }) {
   if (rows.length === 0) return null
   return (
-    <div role="group" aria-label="Details" style={{ margin: '16px 0 0', padding: '4px 16px', borderRadius: 16, border: '1px solid var(--nan-bdr, #E6EAF1)', fontFamily: TF_FONT }}>
+    <div role="group" aria-label="Details" style={{ margin: '14px 0 0', padding: '2px 14px', borderRadius: 14, border: '1px solid var(--nan-bdr, #E6EAF1)', fontFamily: TF_FONT }}>
       {rows.map((r, i) => {
         const Icon = DETAIL_ICON[r.kind]
         return (
-          <div key={`${r.kind}-${r.label}`} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 50, borderTop: i === 0 ? 'none' : '1px solid var(--nan-bdr, #E6EAF1)' }}>
-            <Icon size={16} color={BLUE} strokeWidth={2.2} aria-hidden style={{ flexShrink: 0 }} />
-            <span style={{ flex: 1, minWidth: 0, fontSize: 15.5, color: T2 }}>{r.label}</span>
-            <span style={{ fontSize: 15.5, color: TEXT, fontWeight: 500, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.value}</span>
+          <div key={`${r.kind}-${r.label}`} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 42, borderTop: i === 0 ? 'none' : '1px solid var(--nan-bdr, #E6EAF1)' }}>
+            <Icon size={15} color={BLUE} strokeWidth={2.2} aria-hidden style={{ flexShrink: 0 }} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: T2 }}>{r.label}</span>
+            <span style={{ fontSize: 14, color: TEXT, fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.value}</span>
           </div>
         )
       })}
