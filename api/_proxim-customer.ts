@@ -24,7 +24,7 @@ import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
 import { FEE_UNAVAILABLE_MESSAGE, nairaFee, nairaMarkupBps, ngnPerUsd, withMarkup } from './_nan-fees.js'
 import { recordFeeOnce } from './_fee-ledger.js'
 import { chargeFeeFirst, creditFeeBack, intlFeeMicro, quoteAmountUsd, requestFingerprint, type FeeFirstKv } from './_nan-fee-first.js'
-import { claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
+import { cardLoadFeeMicro, claimFee, quoteFee, refundFee, spendFee, type FeeKv } from './_card-fee.js'
 import { CARD_MIN_USD } from '../src/lib/card-limits.js'
 import { monthlyFeeMicro, monthlyPrices } from './_acct-prices.js'
 import { ACCT_MONTHLY_FEE_MICRO, ACCT_OPEN_FEE_MICRO, NOTICE_DAYS, closeSub, getSub, newSub, saveSub, subsFor, type SubKv } from './_acct-fees.js'
@@ -644,8 +644,8 @@ async function refundOnRefusal(kv: FeeKv, address: string, attempt: string, e: u
  *    the load does not run.
  * Either way no fee, no card load.
  */
-async function takeCardFee(kv: FeeKv, a: { address: string; gid: number | string; kind: Kind; feeAttempt: string; amount: number; held: boolean; pin?: string; scope?: string }): Promise<{ ok: true; how: 'credit' | 'held' } | { ok: false; status: number; code: string; message: string }> {
-  const fee = await spendFee(kv, a.address, a.feeAttempt, a.amount, a.scope)
+async function takeCardFee(kv: FeeKv, a: { address: string; gid: number | string; kind: Kind; feeAttempt: string; amount: number; held: boolean; pin?: string; scope?: string; creation?: boolean }): Promise<{ ok: true; how: 'credit' | 'held' } | { ok: false; status: number; code: string; message: string }> {
+  const fee = await spendFee(kv, a.address, a.feeAttempt, a.amount, a.scope, cardLoadFeeMicro(a.amount, a.creation === true))
   if (fee.ok) return { ok: true, how: 'credit' }
   if (!a.held) return { ok: false, status: 402, code: 'fee_required', message: `The NAN card fee of $${(fee.requiredMicro / 1e6).toFixed(2)} has not been paid yet.` }
   try {
@@ -2007,7 +2007,9 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!(await allow(`cfq:${gid}`, 30, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
         const forTopup = str(b.kind, 8) === 'topup'
         const goodAttempt = /^[A-Za-z0-9]{16,64}$/.test(str(b.attemptId, 64))
-        const q = await quoteFee(kv as unknown as FeeKv, address, amount, goodAttempt ? feeAttemptId(forTopup ? 'topup' : 'issue', forTopup ? str(b.cardId, 128) : 'new', amount, str(b.attemptId, 64)) : undefined, feeScope)
+        // Making any card, reusable or single use, pays Nαn's $0.25 creation markup with the 3%; a top-up pays only the 3%.
+        const creation = !forTopup
+        const q = await quoteFee(kv as unknown as FeeKv, address, amount, goodAttempt ? feeAttemptId(forTopup ? 'topup' : 'issue', forTopup ? str(b.cardId, 128) : 'new', amount, str(b.attemptId, 64)) : undefined, feeScope, cardLoadFeeMicro(amount, creation))
         return res.status(200).json({ success: true, ...q, payUsd: q.payMicro / 1e6, requiredUsd: q.requiredMicro / 1e6, creditUsd: q.creditMicro / 1e6 })
       }
       case 'card-fee-claim': {
@@ -2071,7 +2073,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const feeAttempt = feeAttemptId('issue', 'new', amount, attempt)
         const fromHeld = str(b.fundFrom, 8) === 'held'
         if (fromHeld) return fail(res, 400, 'wallet_only', 'Cards are paid from your wallet. Move your held money to your wallet first.')
-        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, kind, feeAttempt, amount, held: fromHeld, pin, scope: feeScope })
+        const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, kind, feeAttempt, amount, held: fromHeld, pin, scope: feeScope, creation: true })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
         // One key per attempt (sent by the screen): a retry after a timeout replays the first request instead of making a second card.
         const made = await post<Record<string, unknown>>('/global/cards/issue', { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid, feeScope))

@@ -42,6 +42,12 @@ export function requiredMicro(amountUsd: number): number {
   return Math.max(1, Math.ceil((micro * cardFeeBps()) / 10_000))
 }
 
+/** What Nαn adds to the partner's card creation cost ($0.25), paid with the 3% when any new card is made. */
+export const CARD_CREATE_MARKUP_MICRO = 250_000
+
+/** The Nαn fee for one card load. Any new card being made also pays the creation markup; a top-up does not. */
+export const cardLoadFeeMicro = (amountUsd: number, creation: boolean): number => requiredMicro(amountUsd) + (creation ? CARD_CREATE_MARKUP_MICRO : 0)
+
 const lower = (a: string) => a.toLowerCase()
 /** Fee credit and attempt marks are kept per account: a business has its own, apart from the person's (`scope` is 'business'; personal has none, so older records still work). */
 const scoped = (addr: string, scope?: string) => (scope ? `${lower(addr)}:${scope}` : lower(addr))

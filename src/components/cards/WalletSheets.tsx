@@ -12,6 +12,7 @@ import { SuccessSplash } from '../ui/SuccessSplash'
 import { useWalletFunding } from './useWalletFunding'
 import { CardSourcePicker, pickSource, useCardSources, type CardSource } from './CardSource'
 import { CARD_MIN_USD } from '../../lib/card-limits'
+import { CARD_CREATE_MARKUP_USD } from '../../lib/fees'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 import { CARD_FUND_SUGGEST_USD } from './FundFirst'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
@@ -93,7 +94,11 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   }, [address, form.amount, form.type])
 
   /** What the person pays: the card's load plus its creation cost. Never less than the load, even when the quote leaves a figure out. */
-  const creationCost = fee ? firstNumber(fee.creationFeeUsd, fee.feeUsd) : undefined
+  const partnerCreation = fee ? firstNumber(fee.creationFeeUsd, fee.feeUsd) : undefined
+  // Every new card, reusable or single use, shows the partner's creation cost plus Nαn's $0.25 (that $0.25 is paid to Nαn with the 3%).
+  const creationCost = partnerCreation !== undefined ? Math.round((partnerCreation + CARD_CREATE_MARKUP_USD) * 100) / 100 : undefined
+  /** Nαn's whole fee for a new card: the 3% and the $0.25 that is part of the creation cost shown. */
+  const nanFee = (amt: number) => cardFee(amt, true)
   const totalPay = (amt: number): number | undefined => {
     if (!(amt >= CARD_MIN_USD) || !fee) return undefined
     // Proxim's own total ($4.50 for a $3 reusable card: load, creation cost and load fee). Without one, the load plus the creation cost is the least it can be.
@@ -101,7 +106,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   }
 
   // What the card costs in all: its load and creation cost, plus Nαn's fee. The person pays it from whichever balance they pick.
-  const needNow = (totalPay(Number(form.amount)) ?? Number(form.amount) ?? 0) + cardFee(Number(form.amount))
+  const needNow = (totalPay(Number(form.amount)) ?? Number(form.amount) ?? 0) + nanFee(Number(form.amount))
   const source = chosen ?? pickSource(sources, needNow)
   const available = source === 'wallet' ? sources.walletUsd : source === 'held' ? sources.heldUsd : 0
   const enough = !!source && available + 0.005 >= needNow
@@ -115,7 +120,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       if (!held) {
         // The card is paid from the card wallet. If it holds less than the card needs, the rest comes from the person's own wallet first.
         // The 3% Nαn fee is paid and confirmed on the network FIRST, before any money goes to the card partner; the server refuses to make the card without it.
-        await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current })
+        await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current, cardType: form.type })
         await ensureFunded(totalPay(amt) ?? Math.ceil((amt * 1.05 + 0.5) * 100) / 100, setProgress)
       }
       setProgress('Creating your card…')
@@ -123,8 +128,8 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       let r
       try { r = await issue() } catch (e) {
         // The held money could not cover Nαn's fee: if the wallet can, the fee is paid from it and the card is still paid from the held money.
-        if (held && e instanceof CustomerError && e.code === 'fee_not_covered' && sources.walletUsd >= cardFee(amt)) {
-          await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current })
+        if (held && e instanceof CustomerError && e.code === 'fee_not_covered' && sources.walletUsd >= nanFee(amt)) {
+          await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current, cardType: form.type })
           setProgress('Creating your card…')
           r = await issue()
         } else throw e
@@ -170,7 +175,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
             <Line k="Card creation cost" v={creationCost !== undefined ? money(creationCost) : 'Checking…'} />
             <Line k="Loaded on the card" v={money(Number(form.amount))} />
             <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(form.amount)))} />
-            <Line k="Total you pay" v={totalPay(Number(form.amount)) !== undefined ? money((totalPay(Number(form.amount)) ?? 0) + cardFee(Number(form.amount))) : 'Checking…'} />
+            <Line k="Total you pay" v={totalPay(Number(form.amount)) !== undefined ? money((totalPay(Number(form.amount)) ?? 0) + nanFee(Number(form.amount))) : 'Checking…'} />
           </div>
           <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label={pinMode === 'owner' ? 'Approve with your business account PIN' : 'Approve with your PIN'} length={4} exact={pinMode === 'owner'} />
         </>

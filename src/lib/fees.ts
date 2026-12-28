@@ -66,9 +66,16 @@ export function calcFee(amountUsdc: number, bps: number): number {
   return Math.round(amountUsdc * bps) / 10000
 }
 
-/** Returns the card fee in USDC for an amount loaded on a card (3%, no cap). */
-export function cardFee(amountUsd: number): number {
-  return amountUsd > 0 ? calcFee(amountUsd, CARD_FEE_BPS) : 0
+/** What Nαn adds to the partner's card creation cost: every new card (reusable or single use) shows the partner's creation cost plus this $0.25, and the $0.25 goes to Nαn with the 3%. */
+export const CARD_CREATE_MARKUP_USD = 0.25
+
+/**
+ * Returns the Nαn card fee in USDC for an amount loaded on a card: 3% with no cap, plus the $0.25 creation markup when a new card is being made.
+ * Top-ups only pay the 3%.
+ */
+export function cardFee(amountUsd: number, creation = false): number {
+  if (!(amountUsd > 0)) return 0
+  return Math.round((calcFee(amountUsd, CARD_FEE_BPS) + (creation ? CARD_CREATE_MARKUP_USD : 0)) * 1e6) / 1e6
 }
 
 /** Returns the onramp fee amount in USDC (1% of purchase). */

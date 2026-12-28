@@ -9,7 +9,7 @@ import { PinInput, cardPinLength, type CardPinMode } from './PinInput'
 import { useWalletFunding } from './useWalletFunding'
 import { CardSourcePicker, pickSource, useCardSources, type CardSource } from './CardSource'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
-import { CARD_MIN_USD } from '../../lib/card-limits'
+import { CARD_MIN_USD, WITHDRAW_MIN_USD } from '../../lib/card-limits'
 import { CARD_FEE_LABEL, useCardFee } from './useCardFee'
 
 interface P { address: string; card: VirtualCard; pinMode: CardPinMode }
@@ -147,6 +147,9 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
           </div>
         </div>
       )}
+      {moveOn && card.availableUsd !== undefined && card.availableUsd < WITHDRAW_MIN_USD && (
+        <div role="status" style={{ fontSize: 12.5, color: '#EF4444', margin: '0 0 12px', textAlign: 'center' }}>The smallest withdrawal to your wallet is {money(WITHDRAW_MIN_USD)}. This card holds {money(card.availableUsd)}, so add money to the card first or keep it for spending.</div>
+      )}
       {pinInput(pinMode, pin, setPin)}
       {moveOn && !owner && <PinInput value={movePin} onChange={setMovePin} label="Account PIN" length={4} />}
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
@@ -157,7 +160,7 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
         attempt.current = ''
         const got = Number(taken?.amountUsd ?? taken?.amount)
         const sendAmount = Math.floor(((Number.isFinite(got) && got > 0 ? got : amount) * 100)) / 100
-        if (moveOn && sendAmount >= 0.5) {
+        if (moveOn && sendAmount >= WITHDRAW_MIN_USD) {
           moveAttempt.current = moveAttempt.current || newAttemptId()
           // The dollars can take a moment to show in the card wallet, so a "not enough balance" answer is tried again a few times.
           for (let i = 0; i < 4; i++) {
@@ -177,7 +180,7 @@ export function UnloadSheet({ address, card, pinMode, onDone }: P & { onDone: ()
         }
         setProgress(''); setPin(''); setMovePin('')
         toast.success('Withdrawn to your held money'); onDone()
-      })} disabled={busy || !ready}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
+      })} disabled={busy || !ready || (moveOn && (card.availableUsd ?? 0) < WITHDRAW_MIN_USD)}>{busy ? 'Withdrawing…' : card.availableUsd ? `Withdraw ${money(card.availableUsd)}` : 'Withdraw'}</Btn>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 /**
- * NAN's card fee: 3% of what is loaded on a card, paid on chain to NAN's fee wallet BEFORE the card is made or topped up.
+ * NAN's card fee: 3% of what is loaded on a card (plus $0.25 when a card is made), paid on chain to NAN's fee wallet BEFORE the card is made or topped up.
  * The server decides the amount and the wallet, checks the payment on the chain, and refuses the card load without it, so nothing here
  * can be skipped by changing this code. This hook only does the paying.
  */
@@ -51,13 +51,13 @@ export function useCardFee(address: string) {
   }, [address, kind])
 
   /** Makes sure the fee for loading `loadUsd` has been paid. Throws, and nothing is loaded, if it could not be. */
-  const ensureFeePaid = useCallback(async (loadUsd: number, notify: (m: string) => void, load: { kind: 'issue' | 'topup'; cardId?: string; attemptId: string }): Promise<void> => {
+  const ensureFeePaid = useCallback(async (loadUsd: number, notify: (m: string) => void, load: { kind: 'issue' | 'topup'; cardId?: string; attemptId: string; cardType?: string }): Promise<void> => {
     // A payment an earlier try sent but could not confirm: finish counting it first, so it is never paid twice.
     // The business pays from its own wallet. Without it nothing is paid, so the personal wallet can never cover a business card by mistake.
     if (business && !bizWallet) throw new Error('Set up your business wallet first, then try again.')
     const earlier = readPending(address, kind)
     if (earlier) await claim(earlier, notify)
-    const q = await callCustomer<Quote>(address, 'card-fee-quote', { amountUsd: loadUsd, kind: load.kind, ...(load.cardId ? { cardId: load.cardId } : {}), attemptId: load.attemptId })
+    const q = await callCustomer<Quote>(address, 'card-fee-quote', { amountUsd: loadUsd, kind: load.kind, ...(load.cardId ? { cardId: load.cardId } : {}), ...(load.cardType ? { cardType: load.cardType } : {}), attemptId: load.attemptId })
     if (!(q.payMicro > 0)) return
     if (business && bizWallet) {
       // A wallet under the person's own Circle account is confirmed with that session; the business wallet's separate Circle account is confirmed by the server from its own saved session.
