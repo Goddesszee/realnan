@@ -211,6 +211,22 @@ export function BusinessReportPage() {
   return (
     <PageShell title="Business report" onBack={goBack}>
       <div style={{ fontFamily: F }}>
+        {/* Wide screens only: the report is laid out as the insights view (summary beside the chart, then side by side tables). The phone layout is untouched. */}
+        <style>{`
+          .nan-rep-balance { display: none; }
+          @media (min-width: 769px) {
+            .nan-rep-balance { display: block; margin-bottom: 14px; }
+            .nan-rep-top { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+            .nan-rep-top > section { margin-top: 0 !important; }
+            .nan-rep-top .nan-rep-chart svg { max-height: 300px; }
+            .nan-rep-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; margin-top: 12px; }
+            .nan-rep-two > * { margin-top: 0 !important; }
+          }
+        `}</style>
+        <div className="nan-rep-balance">
+          <div style={{ fontSize: 12.5, color: C.t2 }}>Available balance</div>
+          <div style={{ marginTop: 2, fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em', color: C.text, ...NUM }}>{balanceUsd === null ? '...' : fmt(balanceUsd)}</div>
+        </div>
         <div role="tablist" aria-label="Report period" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
           {TABS.map(t => {
             const on = period === t.key
@@ -220,6 +236,7 @@ export function BusinessReportPage() {
           })}
         </div>
 
+        <div className="nan-rep-top">
         {/* Net cashflow */}
         <section aria-label="Net cashflow" style={{ ...cardStyle(C), marginTop: 14, padding: 16 }}>
           <div style={{ fontSize: 12.5, color: C.t2 }}>Net cashflow · {r.label}</div>
@@ -244,9 +261,11 @@ export function BusinessReportPage() {
         {/* Cashflow chart */}
         <section aria-label="Cashflow" style={{ ...cardStyle(C), marginTop: 12, padding: '16px 14px 14px' }}>
           <div style={{ fontSize: 15, fontWeight: 600, color: C.text, marginBottom: 12 }}>Cashflow</div>
-          <CashflowChart C={C} bars={report.bars} fmt={fmt} />
+          <div className="nan-rep-chart"><CashflowChart C={C} bars={report.bars} fmt={fmt} /></div>
         </section>
+        </div>
 
+        <div className="nan-rep-two">
         <Breakdown
           C={C} title="Money in" sub={r.label} total={fmt(report.inn)} fmt={fmt} bar="#6F9BFA" empty="No money in during this period."
           tabs={[
@@ -261,7 +280,9 @@ export function BusinessReportPage() {
             { key: 'recipients', label: 'Recipient', rows: report.toAll.map(([name, value]) => ({ name, value })) },
           ]}
         />
+        </div>
 
+        <div className="nan-rep-two">
         {/* Invoices */}
         <Section C={C} title="Invoices">
           <Row C={C} label={`Invoiced (${inv.issuedCount})`} value={fmt(inv.issuedTotal)} />
@@ -290,6 +311,7 @@ export function BusinessReportPage() {
           <Row C={C} label="Active recurring payments" value={String(scheduled.count)} />
           <Row C={C} label="Paid each cycle" value={fmt(scheduled.total)} last />
         </Section>
+        </div>
 
         <div style={{ marginTop: 18, display: 'flex', gap: 8 }}>
           <button onClick={downloadPdf} className="nan-home-hit" style={{ flex: 1, height: 46, borderRadius: 23, border: 'none', background: C.blue, color: '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><FileDown size={17} />Download PDF</button>

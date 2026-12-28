@@ -822,3 +822,19 @@ test('opening an account: a busy partner (503) is a calm retry message, a missin
   expect((await call({ action: 'global-kyc-patch', address: ME, token, idDocument: { expiryDate: '2032-01-10' } })).code).toBe(200)
   expect(patched).toEqual([{ method: 'PATCH', body: { userId: -777, idDocument: { expiryDate: '2032-01-10' } } }])
 })
+
+test('converting a naira account the partner refuses ("not in the account holder\'s name") says the naira is safe, in plain words, with no partner wording', async () => {
+  const token = await activate()
+  globalThis.fetch = (async (url: string) => {
+    const u = String(url)
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+    if (u.endsWith('/wallets/-777/balance')) return json({ success: true, nairaVaBalanceNgn: 5000, fiatBalances: [] })
+    if (u.endsWith('/wallets/-777/convert')) return json({ success: false, error: "Proxim virtual account withdrawal failed (400): This bank account isn't in the account holder's name" }, 400)
+    return json({ success: true })
+  }) as unknown as typeof fetch
+  const r = await call({ action: 'fiat-to-wallet', address: ME, token, pin: '4829', attemptId: 'd'.repeat(20), amountUsdc: 1, currency: 'NGN', amountMajor: 1500 })
+  expect(r.code).toBe(400)
+  expect(r.body?.code).toBe('naira_convert_unavailable')
+  expect(String(r.body?.error)).toContain('safe')
+  expect(String(r.body?.error)).not.toMatch(/virtual account|holder|proxim/i)
+})
