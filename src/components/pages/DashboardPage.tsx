@@ -7,6 +7,8 @@ import { toast } from 'sonner'
 import { useAppStore, type ActivityItem } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
+import { AgentRobot } from './AgentRobot'
+import { askAgent } from '../agent-wallet/agent-ask'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
 // The flag font comes first so flags are drawn as flags on every computer (it only covers the flag characters).
@@ -121,6 +123,7 @@ export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () =>
   const [hidden, setHidden] = useState(false)
   const [period, setPeriod] = useState<PerfPeriod>('24H')
   const [showReceive, setShowReceive] = useState(false)
+  const [ask, setAsk] = useState('')
   const [copied, setCopied] = useState(false)
   const ngnRate = useNgnRate()
 
@@ -290,6 +293,22 @@ export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () =>
           </div>
         </div>
       </div>
+
+      {/* ── Nαn AI: on the Home page itself, not behind a menu (personal accounts only; a business has no AI agent) ── */}
+      {onAddMoney && !data?.business && (
+        <section aria-label="Nαn AI" style={{ ...card, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+          <div style={{ flexShrink: 0 }}><AgentRobot size={72} mood="idle" label="Nαn AI robot" /></div>
+          <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+            <div style={{ fontSize: 16, fontWeight: 600, color: C.text, letterSpacing: '-0.02em' }}>Nαn AI</div>
+            <div style={{ fontSize: 13, color: C.t3, margin: '2px 0 10px', lineHeight: 1.45 }}>Ask in plain words: send money, check a balance, swap, or find a payment.</div>
+            <form onSubmit={e => { e.preventDefault(); askAgent(ask.trim(), setActiveView); setAsk('') }} style={{ display: 'flex', gap: 8 }}>
+              <input value={ask} onChange={e => setAsk(e.target.value.slice(0, 500))} placeholder="Ask Nαn AI anything…" aria-label="Ask Nαn AI"
+                style={{ flex: 1, minWidth: 0, minHeight: 44, borderRadius: 12, border: `1px solid ${C.bdr}`, background: C.surf2, color: C.text, padding: '0 14px', fontSize: 14, fontFamily: F, outline: 'none' }} />
+              <button type="submit" style={{ minHeight: 44, padding: '0 20px', borderRadius: 12, border: 'none', background: C.blue, color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}>{ask.trim() ? 'Ask' : 'Open chat'}</button>
+            </form>
+          </div>
+        </section>
+      )}
 
       {/* ── Two column row ── */}
       <div className="nan-dash-cols">
