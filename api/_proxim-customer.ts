@@ -2114,10 +2114,12 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       // Where the money for this card must go. A card made on the owner account ("me") is loaded from THAT account's balance, so a top-up has to be funded there:
       // sending it to this account's own address would leave the card short ("Insufficient balance") with the money sitting in the wrong place.
       case 'card-funding': {
-        if (String(cuid) === String(gid)) return res.status(200).json({ success: true, same: true })
+        // An account that has its own personal and business sides (the owner's) always says exactly where to send, and reads only THIS side's balance
+        // (business money is never counted with personal money, and the other way round).
+        if (String(cuid) === String(gid) && !ownerPin) return res.status(200).json({ success: true, same: true })
         const [addr, bal] = await Promise.all([
           get<Record<string, unknown>>(`/wallets/${cuid}/addresses`).catch(() => ({} as Record<string, unknown>)),
-          get<Record<string, unknown>>(`/wallets/${cuid}/balance`).catch(() => null),
+          get<Record<string, unknown>>(`/wallets/${cuid}/balance${ownerPin ? `?accountType=${kind}` : ''}`).catch(() => null),
         ])
         const to = readArc(addr)
         const have = bal ? Number(bal.arcUsdc ?? bal.onchainUsdc) : NaN
@@ -2137,7 +2139,16 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const feeAttempt = feeAttemptId('topup', cardId, amount, attempt)
         const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, kind, feeAttempt, amount, held: str(b.fundFrom, 8) === 'held', pin, scope: feeScope })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
-        const topped = await post(`/global/cards/${cardId}/topup`, { userId: cuid, ...(pin ? { pin } : {}), amountUsd: amount }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `topup_nan_${gid}_${attempt}` : `topup_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid, feeScope))
+        // The owner's account has a personal side and a business side. Say which one pays, so a business card is never paid from the personal side.
+        // If Proxim does not accept that field for cards, the same top-up is asked once more without it (nothing moved the first time).
+        const topKey = /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `topup_nan_${gid}_${attempt}` : `topup_nan_${gid}_${crypto.randomUUID()}`
+        const topBody = { userId: cuid, ...(pin ? { pin } : {}), amountUsd: amount }
+        const topped = await (ownerPin
+          ? post(`/global/cards/${cardId}/topup`, { ...topBody, accountType: kind }, topKey).catch(e => {
+              if (e instanceof ProximError && (e.status === 400 || e.status === 422) && /accountType|account_type|unknown|unrecognized|not allowed|additional/i.test(`${e.message} ${(e.fields ?? []).join(' ')}`)) return post(`/global/cards/${cardId}/topup`, topBody, `${topKey}_n`)
+              throw e
+            })
+          : post(`/global/cards/${cardId}/topup`, topBody, topKey)).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid, feeScope))
         await logCardEntry(kv as unknown as LogKv, gid, cardId, `topup_${/^[A-Za-z0-9]{16,64}$/.test(attempt) ? attempt : crypto.randomUUID()}`, 'topup', amount)
         await gate.done()
         return res.status(200).json(topped)
