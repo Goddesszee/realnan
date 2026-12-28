@@ -281,27 +281,28 @@ async function loadCase(kv: RedisClient, orderId: string): Promise<EscrowCase | 
 
 /** Where Nαn's earnings sit: the partner account that fiat fees settle into, and the fee wallet on Arc that card and buy-USDC fees are paid to. */
 const developerId = partnerId
+/** Waits at most `ms` for a slow outside call, then gives `fallback`, so one slow service never keeps a whole admin page loading. */
+const within = <T,>(p: Promise<T>, ms: number, fallback: T): Promise<T> =>
+  Promise.race([p.catch(() => fallback), new Promise<T>(r => setTimeout(() => r(fallback), ms))])
 async function feeEarnings(kv: RedisClient) {
   const wallet = feeWalletAddress()
   let walletUsdc: number | null = null
   try {
-    const hex = await arcRpc('eth_call', [{ to: USDC_ARC, data: `0x70a08231${wallet.slice(2).toLowerCase().padStart(64, '0')}` }, 'latest']) as string
-    walletUsdc = Number(BigInt(hex)) / 1e6
+    const hex = await within(arcRpc('eth_call', [{ to: USDC_ARC, data: `0x70a08231${wallet.slice(2).toLowerCase().padStart(64, '0')}` }, 'latest']) as Promise<string>, 6000, '')
+    walletUsdc = hex ? Number(BigInt(hex)) / 1e6 : null
   } catch { /* shown as unavailable */ }
   let partnerUsdc: number | null = null
   let partnerHeld: Record<string, number> = {}
   let nairaVa = 0
-  const id = await developerId()
+  const id = await within(developerId(), 6000, null)
   if (id !== null) {
-    try {
-      const b = await partnerBalance(id)
-      partnerUsdc = b.usdc; partnerHeld = b.held; nairaVa = b.nairaVa
-    } catch { /* shown as unavailable */ }
+    const b = await within(partnerBalance(id), 8000, null)
+    if (b) { partnerUsdc = b.usdc; partnerHeld = b.held; nairaVa = b.nairaVa }
   }
   // Fees are kept apart from everything else the partner account holds. The fees are what the tally says arrived there, less what was withdrawn;
   // the rest (its own USDC, other currencies, anything else) is shown as "other money" and is never moved by Withdraw or the nightly run.
   const fees = await partnerFeesUsd(kv as unknown as Parameters<typeof partnerFeesUsd>[0])
-  const rate = (await ngnPerUsd()) || 0
+  const rate = (await within(ngnPerUsd(), 4000, null)) || 0
   let totalUsd: number | null = null
   if (partnerUsdc !== null) {
     totalUsd = partnerUsdc + (partnerHeld.USD ?? 0) + (rate > 0 ? ((partnerHeld.NGN ?? 0) + nairaVa) / rate : 0)
@@ -322,10 +323,13 @@ async function feeEarnings(kv: RedisClient) {
 async function acctBilling(kv: RedisClient) {
   const subs = (await allSubs(kv as unknown as SubKv).catch(() => [])).filter(s => s.status !== 'closed')
   const rows = new Map<string, { currency: string; accounts: number; proximUsd: number; nanUsd: number }>()
+  // The partner's monthly price is looked up once for each currency, all at the same time.
+  const prices = new Map<string, number>()
+  await Promise.all([...new Set(subs.filter(x => x.proximMicro === undefined).map(x => x.currency))].map(async c => { prices.set(c, (await within(monthlyFeeMicro(c), 5000, { proximMicro: 0 } as Awaited<ReturnType<typeof monthlyFeeMicro>>)).proximMicro) }))
   for (const s of subs) {
     const r = rows.get(s.currency) ?? { currency: s.currency, accounts: 0, proximUsd: 0, nanUsd: 0 }
     r.accounts += 1
-    r.proximUsd += (s.proximMicro ?? (await monthlyFeeMicro(s.currency)).proximMicro) / 1e6
+    r.proximUsd += (s.proximMicro ?? prices.get(s.currency) ?? 0) / 1e6
     r.nanUsd += (s.monthlyMicro ?? ACCT_MONTHLY_FEE_MICRO) / 1e6
     rows.set(s.currency, r)
   }
@@ -335,7 +339,7 @@ async function acctBilling(kv: RedisClient) {
   try {
     const id = await partnerId()
     if (id !== null) {
-      const t = (await proximRequest<{ transactions?: Array<Record<string, unknown>> }>(`/wallets/${id}/transactions?limit=100`)).data.transactions ?? []
+      const t = (await within(proximRequest<{ transactions?: Array<Record<string, unknown>> }>(`/wallets/${id}/transactions?limit=100`), 8000, null))?.data.transactions ?? []
       recent = t.filter(x => /maint|monthly|virtual account|billing|account fee/i.test(`${x.type ?? ''} ${x.narration ?? ''} ${x.description ?? ''}`))
         .slice(0, 10).map(x => ({ at: String(x.createdAt ?? ''), text: String(x.narration ?? x.description ?? x.type ?? 'Account fee').slice(0, 80), amount: Number(x.amountUsdc ?? x.amount ?? 0) || 0 }))
     }
@@ -485,7 +489,7 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
       kv.get(`nan:fees:markup_refused:${dayKey2}`).catch(() => 0),
       readFeeTotals(kv as unknown as Parameters<typeof readFeeTotals>[0]),
       readFeeLog(kv as unknown as Parameters<typeof readFeeLog>[0]),
-      ngnPerUsd(),
+      within(ngnPerUsd(), 4000, null),
     ])
     const refused = Number(refusedRaw) || 0
     return res.status(200).json({

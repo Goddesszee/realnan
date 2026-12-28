@@ -66,6 +66,8 @@ export function FundSheet({ arc, onDone }: { arc: string; onDone: () => void }) 
 
 /** What Proxim's card quote says. `creationFeeUsd` is $1.25 for a reusable card and $0 for a single-use one; `userTotalUsd` is everything the person pays. */
 interface CardQuote { creationFeeUsd?: number; feeUsd?: number; userTotalUsd?: number; totalDebitUsd?: number }
+/** What the card provider charges to make a reusable card. Shown at once, then replaced by the provider's own quote when it arrives. */
+const PARTNER_CREATION_USD = 1.25
 const firstNumber = (...v: Array<number | string | undefined>): number | undefined => { for (const x of v) { if (x !== undefined && x !== null && x !== '' && Number.isFinite(Number(x))) return Number(x) } return undefined }
 
 interface IssuedCard { cardId?: string; last4?: string; cardName?: string }
@@ -79,34 +81,38 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
   const [progress, setProgress] = useState('')
   const [form, setForm] = useState({ amount: '', name: '', pin: '', type: 'virtual' as 'virtual' | 'disposable' })
   const [fee, setFee] = useState<CardQuote | null>(null)
+  const [feeErr, setFeeErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [made, setMade] = useState<{ cardId?: string; last4?: string; name: string; loaded: number; single: boolean } | null>(null)
 
   useEffect(() => {
     const amt = Number(form.amount)
+    let live = true
     const t = setTimeout(() => {
-      if (!(amt >= CARD_MIN_USD)) { setFee(null); return }
+      if (!(amt >= CARD_MIN_USD)) { setFee(null); setFeeErr(''); return }
+      setFeeErr('')
       callCustomer<{ quote?: CardQuote }>(address, 'card-quote', { amountUsd: amt, kind: 'issue', cardType: form.type })
-        .then(r => setFee(r.quote ?? null)).catch(() => setFee(null))
+        .then(r => { if (live) { if (r.quote) setFee(r.quote); else { setFee(null); setFeeErr('The card cost could not be read.') } } })
+        .catch(e => { if (live) { setFee(null); setFeeErr(errText(e)) } })
     }, 400)
-    return () => clearTimeout(t)
+    return () => { live = false; clearTimeout(t) }
   }, [address, form.amount, form.type])
 
-  /** What the person pays: the card's load plus its creation cost. Never less than the load, even when the quote leaves a figure out. */
+  // The card provider's own creation cost is $1.25. It is shown straight away and replaced by the provider's quote when that arrives, so nothing waits on the quote.
   const partnerCreation = fee ? firstNumber(fee.creationFeeUsd, fee.feeUsd) : undefined
-  // Every new card, reusable or single use, shows the partner's creation cost plus Nαn's $0.25 (that $0.25 is paid to Nαn with the 3%).
-  const creationCost = partnerCreation !== undefined ? Math.round((partnerCreation + CARD_CREATE_MARKUP_USD) * 100) / 100 : undefined
-  /** Nαn's whole fee for a new card: the 3% and the $0.25 that is part of the creation cost shown. */
-  const nanFee = (amt: number) => cardFee(amt, true)
-  const totalPay = (amt: number): number | undefined => {
-    if (!(amt >= CARD_MIN_USD) || !fee) return undefined
-    // Proxim's own total ($4.50 for a $3 reusable card: load, creation cost and load fee). Without one, the load plus the creation cost is the least it can be.
-    return firstNumber(fee.userTotalUsd, fee.totalDebitUsd) ?? Math.round((amt + (creationCost ?? 0)) * 100) / 100
+  const creationCost = partnerCreation ?? PARTNER_CREATION_USD
+  /** What the provider takes in all for this card: the load, its creation cost and its load fee. Its own quote when there is one, else the load plus 10% and the creation cost ($4.55 for a $3 card). */
+  const partnerTotal = (amt: number): number => {
+    const quoted = fee ? firstNumber(fee.userTotalUsd, fee.totalDebitUsd) : undefined
+    return quoted ?? Math.round((amt * 1.1 + creationCost) * 100) / 100
   }
+  const providerLoadFee = (amt: number) => Math.max(0, Math.round((partnerTotal(amt) - amt - creationCost) * 100) / 100)
+  /** Nαn's own two charges, paid together to the fee wallet before the provider is asked for anything: the 3% and the $0.25 processing fee. */
+  const nanFee = (amt: number) => cardFee(amt, true)
 
-  // What the card costs in all: its load and creation cost, plus Nαn's fee. The person pays it from whichever balance they pick.
-  const needNow = (totalPay(Number(form.amount)) ?? Number(form.amount) ?? 0) + nanFee(Number(form.amount))
+  // What the card costs in all: the provider's total plus Nαn's two charges. The person pays it from whichever balance they pick.
+  const needNow = partnerTotal(Number(form.amount) || 0) + nanFee(Number(form.amount) || 0)
   const source = chosen ?? pickSource(sources, needNow)
   const available = source === 'wallet' ? sources.walletUsd : source === 'held' ? sources.heldUsd : 0
   const enough = !!source && available + 0.005 >= needNow
@@ -121,7 +127,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
         // The card is paid from the card wallet. If it holds less than the card needs, the rest comes from the person's own wallet first.
         // The 3% Nαn fee is paid and confirmed on the network FIRST, before any money goes to the card partner; the server refuses to make the card without it.
         await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current, cardType: form.type })
-        await ensureFunded(totalPay(amt) ?? Math.ceil((amt * 1.05 + 0.5) * 100) / 100, setProgress)
+        await ensureFunded(partnerTotal(amt), setProgress)
       }
       setProgress('Creating your card…')
       const issue = () => callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
@@ -172,11 +178,14 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
         <>
           <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={needNow} />
           <div style={{ marginBottom: 12 }}>
-            <Line k="Card creation cost" v={creationCost !== undefined ? money(creationCost) : 'Checking…'} />
+            <Line k="Card creation cost" v={money(creationCost)} />
             <Line k="Loaded on the card" v={money(Number(form.amount))} />
+            {providerLoadFee(Number(form.amount)) > 0 && <Line k="Card load fee" v={money(providerLoadFee(Number(form.amount)))} />}
+            <Line k="Processing fee" v={money(CARD_CREATE_MARKUP_USD)} />
             <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(form.amount)))} />
-            <Line k="Total you pay" v={totalPay(Number(form.amount)) !== undefined ? money((totalPay(Number(form.amount)) ?? 0) + nanFee(Number(form.amount))) : 'Checking…'} />
+            <Line k="Total you pay" v={money(needNow)} />
           </div>
+          {!fee && <div style={{ fontSize: 12, color: T2, margin: '-4px 0 12px' }}>{feeErr ? 'This is an estimate. The card provider confirms the exact cost when the card is made.' : 'Confirming the exact cost with the card provider…'}</div>}
           <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label={pinMode === 'owner' ? 'Approve with your business account PIN' : 'Approve with your PIN'} length={4} exact={pinMode === 'owner'} />
         </>
       )}

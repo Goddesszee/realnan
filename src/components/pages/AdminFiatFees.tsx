@@ -50,12 +50,14 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
   const [cpin, setCpin] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
-  const load = () => adminFetch('/api/admin/fees').then(r => r.json()).then((j: Data & { success?: boolean; error?: string }) => {
-    if (j.success === false) setErr(j.error ?? 'Could not load the fees.'); else setD(j)
-  }).catch(() => setErr('Could not load the fees.'))
-  const loadWallets = () => adminFetch('/api/admin/fees/wallets').then(r => r.json()).then((j: Wallets & { success?: boolean; error?: string }) => {
-    if (j.success === false) setWErr(j.error ?? 'Could not load the balances.'); else { setW(j); setWErr('') }
-  }).catch(() => setWErr('Could not load the balances.'))
+  /** Asks for a page of numbers, and gives up with a clear message after 25 seconds instead of showing "Loading…" forever. */
+  const fetchJson = async <T,>(url: string, fail: string): Promise<(T & { success?: boolean; error?: string }) | { success: false; error: string }> => {
+    const ctl = new AbortController()
+    const timer = setTimeout(() => ctl.abort(), 25_000)
+    try { return await (await adminFetch(url, { signal: ctl.signal })).json() as T & { success?: boolean; error?: string } } catch { return { success: false, error: fail } } finally { clearTimeout(timer) }
+  }
+  const load = () => fetchJson<Data>('/api/admin/fees', 'The fees did not load. Tap Try again.').then(j => { if (j.success === false) setErr(j.error ?? 'Could not load the fees.'); else setD(j) })
+  const loadWallets = () => fetchJson<Wallets>('/api/admin/fees/wallets', 'The balances did not load. Tap Try again.').then(j => { if (j.success === false) setWErr(j.error ?? 'Could not load the balances.'); else setW(j) })
   useEffect(() => { void load() }, [])
   // The balances are slower to read, so they load only when the withdraw or details view is opened.
   // eslint-disable-next-line react/set-state-in-effect
@@ -103,7 +105,7 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
       <div style={{ fontSize: 12, color: 'var(--nan-text2)', marginBottom: 14, lineHeight: 1.5 }}>
         {view === 'summary' ? 'What Nαn has earned on naira, other currencies, cards and international payouts.' : view === 'withdraw' ? 'Fees are kept apart from any other money the partner account holds. Only fees can be withdrawn.' : 'The rate for each fee, every fee as it was taken, and what the partner bills each month.'}
       </div>
-      {err && <div style={{ color: '#ef4444', fontSize: 13, marginBottom: 12 }}>{err}</div>}
+      {err && <div style={{ color: '#ef4444', fontSize: 13, marginBottom: 12 }}>{err} <button onClick={() => { setErr(''); void load() }} style={{ border: 'none', background: 'none', color: 'var(--nan-blue)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>Try again</button></div>}
       {!d && !err && <div style={{ fontSize: 13, color: 'var(--nan-text2)' }}>Loading…</div>}
       {d && (
         <>
@@ -142,7 +144,7 @@ export function AdminFiatFees({ view, onTotal }: { view: FeesView; onTotal?: (us
           )}
           {view === 'withdraw' && (
             <>
-              {wErr && <div style={{ color: '#ef4444', fontSize: 13, marginBottom: 12 }}>{wErr}</div>}
+              {wErr && <div style={{ color: '#ef4444', fontSize: 13, marginBottom: 12 }}>{wErr} <button onClick={() => { setWErr(''); void loadWallets() }} style={{ border: 'none', background: 'none', color: 'var(--nan-blue)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>Try again</button></div>}
               {!w && !wErr && <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 12 }}>Loading balances…</div>}
           {w?.earnings && (
             <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px', marginBottom: 14 }}>
