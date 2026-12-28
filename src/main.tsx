@@ -14,6 +14,12 @@ import './tracing'
 import './console-capture'
 import './lib/circle-theme'
 
+// A tab left open across a deploy asks for files that no longer exist. Reload once to pick up the new version (never in a loop).
+window.addEventListener('vite:preloadError', () => {
+  try { if (sessionStorage.getItem('preload-reloaded') === '1') return; sessionStorage.setItem('preload-reloaded', '1') } catch { /* reload anyway */ }
+  window.location.reload()
+})
+
 // Apply persisted theme before first render — no flash
 ;(function () {
   try {

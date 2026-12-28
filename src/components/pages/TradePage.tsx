@@ -1,7 +1,8 @@
 /**
  * TradePage: one clean page for Swap and Bridge. The big title is a drop-down that switches between them.
  */
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import { lazyWithReload } from '../../lib/lazy-reload'
 import { ArrowLeft, ArrowRightLeft, ArrowUpDown, Check, ChevronDown, X } from 'lucide-react'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
 import { useNanTheme } from '../../hooks/useNanTheme'
@@ -11,10 +12,10 @@ import { useAppStore } from '../../store/appStore'
 import { ErrorBoundary } from '../ErrorBoundary'
 
 // Lazy-load the heavy sub-pages so the page mounts instantly.
-const SwapContent = lazy(() =>
+const SwapContent = lazyWithReload('swapContent', () =>
   import('./SwapPage').then(m => ({ default: m.SwapPage }))
 )
-const BridgeContent = lazy(() =>
+const BridgeContent = lazyWithReload('bridgeContent', () =>
   import('./BridgePage').then(m => ({ default: m.BridgePage }))
 )
 

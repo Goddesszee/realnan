@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, useMemo, useEffect, type ComponentType } from 'react'
+import { Suspense, useState, useMemo, useEffect } from 'react'
+import { lazyWithReload } from './lib/lazy-reload'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useAppStore } from './store/appStore'
 import { getCircleCreds, fetchPrimaryWallet } from './lib/circle-session'
@@ -35,31 +36,6 @@ import { usePresence } from './hooks/usePresence'
 // Lazy-load Circle App Kit pages — they import @circle-fin/app-kit which
 // initialises sub-kit module-level code. Loading them lazily ensures React's
 // internal dispatcher is fully set up before any kit code runs.
-// If a lazy chunk fails (stale tab after a deploy — old hash no longer exists on CDN),
-// reload ONCE per chunk to pick up the new bundle. Each chunk gets its own key so a
-// Bridge reload doesn't consume the Swap reload budget.
-function lazyWithReload<T extends ComponentType<Record<string, unknown>>>(chunkName: string, factory: () => Promise<{ default: T }>) {
-  return lazy(async () => {
-    const KEY = `chunk-reload-${chunkName}`
-    try {
-      const mod = await factory()
-      try { sessionStorage.removeItem(KEY) } catch { /* ignore */ }
-      return mod
-    } catch (err) {
-      // Only reload for fetch/network errors (stale CDN hash) — not for JS runtime errors.
-      const msg = err instanceof Error ? err.message : String(err)
-      const isChunkLoadError = /failed to fetch|loading chunk|load module|dynamically imported|unexpected token/i.test(msg)
-      let alreadyReloaded = false
-      try { alreadyReloaded = sessionStorage.getItem(KEY) === '1'; sessionStorage.setItem(KEY, '1') } catch { /* ignore */ }
-      if (isChunkLoadError && !alreadyReloaded) {
-        window.location.reload()
-        return new Promise<{ default: T }>(() => { /* page is reloading */ })
-      }
-      throw err // not a chunk error, or already reloaded — let ErrorBoundary handle it
-    }
-  })
-}
-
 // TradePage wraps both Swap and Bridge in a unified card with tab switching
 const TradePage  = lazyWithReload('trade', () => import('./components/pages/TradePage').then(m => ({ default: m.TradePage })))
 

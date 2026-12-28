@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { isChunkLoadError } from '../lib/lazy-reload'
 
 interface Props { children: ReactNode }
 interface State { error: Error | null }
@@ -32,7 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
             {this.state.error.stack?.split('\n')[1]?.trim() ?? ''}
           </p>
           <button
-            onClick={() => this.setState({ error: null })}
+            onClick={() => { if (isChunkLoadError(this.state.error)) window.location.reload(); else this.setState({ error: null }) }}
             style={{ padding: '10px 22px', background: 'var(--nan-blue)', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
           >
             Try again
