@@ -125,3 +125,8 @@ test('patchTargetFor picks the check to patch from the missing fields', async ()
   expect(patchTargetFor(['business.registration_number'])).toBe('kyb')
   expect(patchTargetFor([])).toBeNull()
 })
+
+test('a 200 saying bridge_settling is a retry-later answer, not a generic failure', async () => {
+  mockFetch(200, { success: false, code: 'bridge_settling', error: 'Converting' })
+  await expect(proximRequest('/payouts/naira', { method: 'POST', body: {} })).rejects.toMatchObject({ status: 202, code: 'bridge_settling', retryAfterSeconds: 20 })
+})

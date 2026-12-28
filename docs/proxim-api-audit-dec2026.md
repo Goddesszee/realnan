@@ -30,5 +30,5 @@ Because Proxim no longer promises to check a customer PIN, a PIN typed in NAN ma
 
 ## Deploy checklist
 - Vercel environment (Production): `PROXIM_API_KEY`, the Redis variables, and `PROXIM_VA_WITHDRAW` (leave off until the wrong-PIN test).
-- Webhook address at Proxim: `https://<your-domain>/api/proxim-webhook`. Live events only reach a `prx_live_` key.
+- Webhook address at Proxim: `https://<your-domain>/api/proxim/webhook`. Live events only reach a `prx_live_` key.
 - After deploying, send one `developer.ping` (Admin > Proxim > Customers and webhooks) and check the event appears in the events list.

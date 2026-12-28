@@ -11,7 +11,7 @@
  */
 import express from 'express'
 import type { Request, Response, NextFunction } from 'express'
-import { reconcile } from '../api/_proxim-webhook.js'
+import { MAX_AGE_MS, reconcile, touchUser } from '../api/_proxim-webhook.js'
 import {
   ProximError, proximConfigured, proximEnvironment, proximRequest, verifyProximWebhook,
   IDEMPOTENCY_RE,
@@ -128,9 +128,16 @@ export function proximWebhook(req: Request, res: Response) {
     return
   }
 
-  const deliveryId = req.header('x-proxim-delivery') ?? ''
-  const event = req.header('x-proxim-event') ?? 'unknown'
+  const env = payload && typeof payload === 'object' ? (payload as { id?: unknown; event?: unknown; timestamp?: unknown }) : {}
+  const deliveryId = req.header('x-proxim-delivery') ?? (typeof env.id === 'string' ? env.id : '')
+  const event = req.header('x-proxim-event') ?? (typeof env.event === 'string' ? env.event : 'unknown')
   const attempt = Number(req.header('x-proxim-attempt')) || 1
+  // The envelope timestamp is inside the signed body: a stale FIRST delivery is a captured one sent again. Retries and manual replays keep their original time, so they are exempt.
+  const when = typeof env.timestamp === 'string' ? Date.parse(env.timestamp) : NaN
+  if (attempt === 1 && req.header('x-proxim-replay') !== 'true' && Number.isFinite(when) && Math.abs(Date.now() - when) > MAX_AGE_MS) {
+    res.status(400).json({ success: false, code: 'stale_timestamp', error: 'Webhook is older than 5 minutes.' })
+    return
+  }
 
   if (deliveryId && seen.has(deliveryId)) { res.json({ received: true, duplicate: true }); return }
   if (deliveryId) {
@@ -144,7 +151,9 @@ export function proximWebhook(req: Request, res: Response) {
 
   // Acknowledge inside Proxim's 10s window; do real work after replying.
   res.json({ received: true })
+  // Same as the Vercel receiver: re-read the matching order, then mark the account as changed so the person's screens refresh.
   void reconcile(event, payload).catch(err => console.warn('[proxim] reconcile failed:', err instanceof Error ? err.message : err))
+  void touchUser(event, payload).catch(err => console.warn('[proxim] touchUser failed:', err instanceof Error ? err.message : err))
   for (const fn of [...(handlers.get(event) ?? []), ...(handlers.get('*') ?? [])]) {
     Promise.resolve().then(() => fn(evt)).catch(err => console.warn(`[proxim] handler for ${event} failed:`, err))
   }

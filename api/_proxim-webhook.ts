@@ -79,7 +79,7 @@ export async function touchUser(event: string, payload: unknown): Promise<void> 
 }
 
 /** A first delivery older than this is not a live event. Retries (attempts 2 to 6, up to ~13 minutes later) and manual replays keep their original time, so they are exempt. */
-const MAX_AGE_MS = 5 * 60_000
+export const MAX_AGE_MS = 5 * 60_000
 
 export async function handleProximWebhook(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ success: false, code: 'method_not_allowed', error: 'POST only' })

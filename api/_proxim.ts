@@ -197,7 +197,8 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
   }
   // Every Proxim answer carries `success`. On a money-moving POST, a 2xx that says `success: false` did not do what was asked: it is a failure, never shown as done. (Reads keep their own handling.)
   if (isMoneyMoving(method, path) && parsed && typeof parsed === 'object' && (parsed as { success?: unknown }).success === false) {
-    throw toError(r.status >= 400 ? r.status : 502, parsed, undefined)
+    const settling = (parsed as { code?: unknown }).code === 'bridge_settling'
+    throw toError(r.status >= 400 ? r.status : settling ? 202 : 502, parsed, settling ? 20 : undefined)
   }
   return { status: r.status, data: parsed as T, replayed, rateLimit }
 }

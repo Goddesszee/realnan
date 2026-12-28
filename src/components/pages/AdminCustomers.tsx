@@ -62,7 +62,7 @@ export function AdminCustomers() {
       ))}
       <div style={{ ...h, marginTop: 14 }}>Webhook address</div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-        <input style={input} value={hook} onChange={e => setHook(e.target.value)} placeholder="https://your-site/api/proxim-webhook (empty clears it)" aria-label="Webhook address" />
+        <input style={input} value={hook} onChange={e => setHook(e.target.value)} placeholder="https://your-site/api/proxim/webhook (empty clears it)" aria-label="Webhook address" />
         <button style={btn} disabled={busy === 'hook'} onClick={() => void simple('hook', 'webhook-config', { webhookUrl: hook.trim() }, hook.trim() ? 'Webhook address saved.' : 'Webhook address cleared.')}>Save</button>
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
