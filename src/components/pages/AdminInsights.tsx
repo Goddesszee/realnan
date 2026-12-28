@@ -25,6 +25,8 @@ interface Overview {
   generatedAt: string; registryEmpty: boolean; auditEntries: number
   users: { total: number; wallets: number; agentWallets: number; active24h: number; active7d: number; new7d: number; byLogin: Record<string, number>; recent: UserRow[]; top: { key: string; email: string; mainWallet: string; volume: number; txCount: number }[] }
   volume: { total: number; main: number; agent: number; txCount: number }
+  /** People with a card made through NAN. Missing when it could not be counted. */
+  cards?: { holders: number; personalHolders: number; businessHolders: number; cards: number; customers: number; businessAccounts: number } | null
   fees?: { swap: { volume: number; count: number; fees: number }; bridge: { volume: number; count: number; fees: number }; names: { count: number; revenue: number }; total: number }
   series: { date: string; volume: number; txCount: number; newUsers: number; activeUsers: number }[]
   support: { total: number; open: number; inProgress: number; resolved: number; unread: number }
@@ -121,6 +123,8 @@ export function AdminOverviewPanel({ goTo }: { goTo: (tab: string) => void }) {
         <Stat title="Total users" value={String(d.users.total)} sub={`${d.users.new7d} new this week`} />
         <Stat title="Wallets" value={String(d.users.wallets)} sub={`${d.users.agentWallets} agent wallets`} />
         <Stat title="Active 24h" value={String(d.users.active24h)} sub={`${d.users.active7d} in 7 days`} />
+        <Stat title="Users with a card" value={d.cards ? String(d.cards.holders) : 'N/A'}
+          sub={d.cards ? `${d.cards.cards} cards · ${d.cards.personalHolders} personal, ${d.cards.businessHolders} business` : 'Could not be counted'} accent="#1259F5" />
         <Stat title="Login types" value={String(Object.keys(d.users.byLogin).length)}
           sub={Object.entries(d.users.byLogin).map(([k, v]) => `${v} ${k}`).join(' · ') || 'No logins yet'} />
       </Grid>

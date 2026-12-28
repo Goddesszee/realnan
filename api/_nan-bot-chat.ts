@@ -7,7 +7,8 @@
  * Commands only read. Nothing here can move money, change a setting or show a key, a PIN or a full address.
  */
 import crypto from 'crypto'
-import { botConfigured, botReply, recentAlerts, signupCounts } from './_nan-bot.js'
+import { botConfigured, botReply, recentAlerts } from './_nan-bot.js'
+import { ABOUT, HELP, answerQuestion } from './_nan-bot-answer.js'
 import { formatScan, networkChecks, scanApp } from './_nan-bot-health.js'
 import { proximConfigured, proximEnvironment, proximRequest } from './_proxim.js'
 
@@ -23,26 +24,6 @@ export function secretMatches(header: string | undefined): boolean {
 }
 
 const when = (t: number) => { const m = Math.round((Date.now() - t) / 60_000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago` }
-
-const HELP = [
-  'NAN BOT commands:',
-  '/status  scan the whole app now: what works, what does not',
-  '/network  network and partner speed and health',
-  '/errors  the latest errors and alerts',
-  '/money  the latest large money moves',
-  '/users  signups today, this week and in total',
-  '/proxim  payment partner account and mode',
-  '/about  what NAN is and what it can do',
-  '/help  this list',
-]
-
-const ABOUT = [
-  'NAN (nanarc.xyz) is a mobile-first payments app on Arc, Circle\'s chain where USDC pays the fees.',
-  'People sign in with email, Google, a passkey or a browser wallet, and get their own wallet.',
-  'They can send and receive USDC and EURC, pay by @name, make invoices and payment links, send payroll and recurring payments, swap and bridge, and use escrow.',
-  'Through the payment partner they get a naira account, bank payouts, accounts in other currencies and virtual USD cards.',
-  'Your USDC and EURC stay in the person\'s own NAN wallet. The partner only runs bank accounts and cards.',
-]
 
 /** What NAN BOT says to one message. Returns null for a message that is not for it. */
 export async function answerCommand(text: string): Promise<string[] | null> {
@@ -63,10 +44,11 @@ export async function answerCommand(text: string): Promise<string[] | null> {
       const list = await recentAlerts(10, /ALARM/i)
       return list.length ? ['Latest large money moves:', '', ...list.flatMap(a => [`${when(a.at)}: ${a.title}`, ...a.lines.map(l => `  ${l}`)])] : ['No large money moves recorded yet.']
     }
-    case '/users': {
-      const c = await signupCounts()
-      return ['Signups:', `Today: ${c.today}`, `Last 7 days: ${c.week}`, `Total since NAN BOT started counting: ${c.total}`]
-    }
+    case '/summary': case '/report': case '/update': return answerQuestion('summary')
+    case '/users': return answerQuestion('users')
+    case '/cards': return answerQuestion('cards')
+    case '/volume': return answerQuestion('volume')
+    case '/support': return answerQuestion('support')
     case '/proxim': {
       if (!proximConfigured()) return ['The payment partner key is not set on this server.']
       try {
@@ -74,7 +56,8 @@ export async function answerCommand(text: string): Promise<string[] | null> {
         return ['Payment partner:', `Mode: ${me.data.environment ?? proximEnvironment()}`, `Compliance tier: ${me.data.compliance?.tier ?? 'not reported'}`]
       } catch (e) { return [`The payment partner did not answer properly: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`] }
     }
-    default: return cmd.startsWith('/') ? ['I do not know that command. Send /help to see what I can do.'] : ['Send /help to see what I can tell you about NAN.']
+    // A message that is not a command is a question in plain words.
+    default: return cmd.startsWith('/') ? ['I do not know that command. Send /help to see what I can do.'] : answerQuestion(text)
   }
 }
 

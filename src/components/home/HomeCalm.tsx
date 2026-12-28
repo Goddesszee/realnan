@@ -10,6 +10,7 @@ import { TransactionsPreview } from './TransactionsPreview'
 import { ExchangeRates } from './ExchangeRates'
 import { AgentRobot } from '../pages/AgentRobot'
 import { BusinessHome } from './BusinessHome'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 
 interface Props {
   C: NanTheme
@@ -97,13 +98,47 @@ function Tile({ C, Icon, art, label, onClick }: { C: NanTheme; Icon?: ElementTyp
   )
 }
 
+
+/**
+ * Desktop only: the balance on its own, with no blue header. The name, support and notification buttons and the workspace switcher
+ * are in the top bar already, so they are not repeated here. The phone keeps the blue header.
+ */
+function DesktopBalance({ p }: { p: Props }) {
+  const { C } = p
+  return (
+    <section aria-label="Balance" style={{ padding: '22px 20px 6px', fontFamily: F }}>
+      <div style={{ fontSize: 13, color: C.t2, display: 'flex', alignItems: 'center', gap: 8 }}>
+        {p.balanceLabel ?? (p.business ? 'Available balance' : 'Unified balance')}
+        {p.business && p.business.verified && <span style={{ fontSize: 11, fontWeight: 600, color: C.blue, background: C.blueDim, borderRadius: 10, padding: '2px 8px' }}>Verified</span>}
+      </div>
+      <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div key={p.currencyCode} className="nan-fade-in" aria-live="polite" style={{ minWidth: 0, fontSize: 38, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.1, color: C.text, overflowWrap: 'anywhere', ...NUM }}>
+          {p.isLoading ? <span style={{ display: 'inline-block', width: 150, height: 36, borderRadius: 8, background: C.surf2, verticalAlign: 'middle' }} /> : p.hidden ? '••••••' : `${p.symbol}${p.headline}`}
+        </div>
+        <button onClick={p.onOpenAccounts} className="nan-home-hit" aria-haspopup="dialog" aria-label="Open supported currencies" style={{ flexShrink: 0, minHeight: 0, height: 28, padding: '0 10px', borderRadius: 14, border: `1px solid ${C.bdr}`, background: C.surf, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: F, fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>
+          {p.currencyChip && <span aria-hidden style={{ fontSize: 13 }}>{p.currencyChip.flag}</span>}{p.currencyChip?.code ?? p.currencyCode}<ChevronDown size={13} strokeWidth={2.2} />
+        </button>
+      </div>
+      {!p.isLoading && !p.hidden && p.subline && <div style={{ marginTop: 4, fontSize: 13, color: C.t2, ...NUM }}>{p.subline}</div>}
+      {p.hydrated && !p.hasWallet && (
+        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+          <div style={{ fontSize: 12, color: C.t2, marginBottom: 8 }}>Connect a wallet to see your balance</div>
+          <ConnectKitButton />
+        </div>
+      )}
+    </section>
+  )
+}
+
 /** Home: a blue header with the balance, a white sheet with three black actions, four shortcuts and recent activity. */
 export function HomeCalm(p: Props) {
   const { C } = p
   const sheet = C.isDark ? C.bg : '#FFFFFF'
+  const desktop = useIsDesktop()
   return (
     <div style={{ background: sheet, margin: '-6px -16px -20px', display: 'flex', flexDirection: 'column', fontFamily: F, boxSizing: 'border-box' }}>
-      {/* Blue header: hello, balance */}
+      {/* Blue header on the phone: hello, balance. On desktop the balance stands alone. */}
+      {desktop ? <DesktopBalance p={p} /> : (
       <div style={{ position: 'relative', overflow: 'hidden', padding: p.business ? '10px 16px 44px' : '12px 16px clamp(48px, 7dvh, 60px)', background: '#1259F5', color: '#fff' }}>
         <span aria-hidden style={{ position: 'absolute', top: -90, right: -70, width: 300, height: 300, background: 'rgba(255,255,255,0.05)', transform: 'rotate(45deg)', borderRadius: 24 }} />
         <span aria-hidden style={{ position: 'absolute', top: 60, left: -150, width: 300, height: 300, background: 'rgba(255,255,255,0.04)', transform: 'rotate(45deg)', borderRadius: 24 }} />
@@ -135,9 +170,10 @@ export function HomeCalm(p: Props) {
           </section>
         </div>
       </div>
+      )}
 
       {/* White sheet */}
-      <div style={{ position: 'relative', flex: 1, marginTop: -26, background: sheet, borderRadius: '30px 30px 0 0', padding: '14px 16px 16px' }}>
+      <div style={{ position: 'relative', flex: 1, marginTop: desktop ? 0 : -26, background: sheet, borderRadius: desktop ? 0 : '30px 30px 0 0', padding: '14px 16px 16px' }}>
         {!p.hideActions && (
           <div role="group" aria-label="Quick actions" style={{ display: 'flex', gap: 8 }}>
             <Pill C={C} Icon={ArrowRight} label="Transfer" onClick={p.onSend} />

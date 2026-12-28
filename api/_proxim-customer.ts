@@ -115,6 +115,12 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
     console.warn(`[proxim-customer] 401 ${err.code}: ${err.message}`)
     return fail(res, 503, err.code, 'This feature is temporarily unavailable. Please try again later.')
   }
+  // Converting naira held in the naira account: the partner pays that account's money out only to a bank account in the holder's own name, and its own
+  // conversion step can be refused for it. Nothing has moved, so say so plainly, and tell the owner, who has to take it up with the partner.
+  if (err.status === 400 && /holder'?s name|account holder|own name|your name/i.test(err.message)) {
+    alertError('proxim-customer', 'naira_convert_refused', err.message.slice(0, 160))
+    return fail(res, 400, 'naira_convert_unavailable', "Converting your naira account to USDC isn't available right now. Your naira is safe and nothing was taken. Please try again later, or contact support.")
+  }
   // The partner bank is busy (HTTP 503 on opening an account). Proxim rolls a failed account back by itself, so trying again is safe.
   if (err.status === 503 && err.code === 'partner_busy') {
     return fail(res, 503, 'partner_busy', 'Partner bank temporarily busy, try again shortly.', { retryable: true })

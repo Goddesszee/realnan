@@ -13,6 +13,8 @@ import { useDisplayCurrency, useFxRate, currencyFlag } from '../../lib/display-c
 import { TokenNetworkSheet } from './TokenNetworkSheet'
 import { RewardsSheet } from './RewardsSheet'
 import { HomeCalm } from '../home/HomeCalm'
+import { DashboardPage } from './DashboardPage'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { WorkspaceSheet } from '../home/WorkspaceSheet'
 import { MoveMoney } from '../cards/MoveMoney'
 import { BusinessSendCard } from '../home/BusinessSendCard'
@@ -146,6 +148,8 @@ export function HomePage() {
   // Home follows the workspace that is open: the personal wallet, or the business account (switched from the profile at the top).
   const ws = useWorkspace(proxAddress)
   const isBiz = ws.kind === 'business'
+  const desktopScreen = useIsDesktop()
+  const dashboardHome = desktopScreen && !isBiz
   const prox = useProximAccounts(proxAddress)
   // The business account's own wallet (USDC and EURC, approved with the person's PIN) and its deposit address. Read only while that workspace is open.
   const { bizArc, wallet: bizWallet, bw } = useBusinessMode()
@@ -374,7 +378,11 @@ export function HomePage() {
   ]
 
   return (
-    <div className="nan-home" style={{ fontFamily: F }}>
+    <div className={dashboardHome ? undefined : 'nan-home'} style={{ fontFamily: F }}>
+      {dashboardHome ? (
+        // Desktop, personal account: Home is the Dashboard layout. Add Money and Send open Home's own cards, which are below.
+        <DashboardPage onAddMoney={addMoney} onSend={() => setSendOpen(true)} />
+      ) : (
       <HomeCalm
         C={C}
         name={name}
@@ -416,6 +424,7 @@ export function HomePage() {
         onSeeAll={() => setHistoryOpen(true)}
         onSelectTx={setSelectedTx}
       />
+      )}
 
       {scanOpen && !isBiz && (
         <TopCard C={C} title="Scan to pay" onClose={() => setScanOpen(false)}>
