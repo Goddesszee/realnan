@@ -469,18 +469,30 @@ async function routeHandler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ success: true, amountUsdc: amount, to })
   }
 
+  // The slower half of the fees page: where the money is (the partner account and the fee wallet) and the partner's monthly billing. Loaded when it is opened.
+  if (route === 'admin/fees/wallets' && req.method === 'GET') {
+    const [earnings, billing] = await Promise.all([feeEarnings(kv), acctBilling(kv)])
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(200).json({ success: true, earnings, acctBilling: billing })
+  }
+
   // The fees NAN earns on fiat, cards and international payouts: the rates in force and what has been collected.
   if (route === 'admin/fees' && req.method === 'GET') {
     const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`
     const dayKey2 = new Date().toISOString().slice(0, 10)
-    const refused = Number(await kv.get(`nan:fees:markup_refused:${dayKey2}`).catch(() => 0)) || 0
+    // Everything here is quick and read at the same time. The partner account and wallet balances are slower and load separately (admin/fees/wallets).
+    const [refusedRaw, totals, log, rate] = await Promise.all([
+      kv.get(`nan:fees:markup_refused:${dayKey2}`).catch(() => 0),
+      readFeeTotals(kv as unknown as Parameters<typeof readFeeTotals>[0]),
+      readFeeLog(kv as unknown as Parameters<typeof readFeeLog>[0]),
+      ngnPerUsd(),
+    ])
+    const refused = Number(refusedRaw) || 0
     return res.status(200).json({
       success: true,
-      totals: await readFeeTotals(kv as unknown as Parameters<typeof readFeeTotals>[0]),
-      log: await readFeeLog(kv as unknown as Parameters<typeof readFeeLog>[0]),
-      ngnPerUsd: await ngnPerUsd(),
-      earnings: await feeEarnings(kv),
-      acctBilling: await acctBilling(kv),
+      totals,
+      log,
+      ngnPerUsd: rate,
       markupRefusedToday: refused,
       schedule: [
         { id: 'naira_deposit', group: 'Fiat', label: 'Naira deposit (bank transfer to USDC)', rate: `${pct(NAIRA_FEE_BPS)}, at most ₦${NAIRA_FEE_CAP_NGN.toLocaleString('en')}`, how: 'Markup on the Proxim order. Proxim settles it into the developer account.' },

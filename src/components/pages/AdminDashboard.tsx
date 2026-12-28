@@ -7,7 +7,7 @@ import { AdminEscrowPanel } from './AdminEscrowPanel'
 import { AdminKycPanel } from './AdminKycPanel'
 import { AdminProxim } from './AdminProxim'
 import { FEE_WALLET } from '../../lib/fees'
-import { AdminFiatFees } from './AdminFiatFees'
+import { AdminFiatFees, type FeesView } from './AdminFiatFees'
 import { Shield, ArrowLeft, Send, Save, ChevronRight, ChevronLeft } from 'lucide-react'
 
 // ── Admin Password Gate ────────────────────────────────────────────────────────
@@ -925,6 +925,8 @@ function AdminFeesPanel() {
   const nameRegistry = '0x7b839c3bE9394b2a6baC286776f37042609f83b2'
   const explorerBase = 'https://explorer.arc.io/address'
   const [report, setReport] = useState<{ totalVolume: number; byType: Record<string, { count: number; volume: number }> } | null>(null)
+  const [view, setView] = useState<FeesView>('summary')
+  const [fiatTotal, setFiatTotal] = useState(0)
 
   useEffect(() => {
     adminFetch('/api/admin/tx-report')
@@ -945,10 +947,25 @@ function AdminFeesPanel() {
   return (
     <div>
       <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 4 }}>Fees & Revenue</div>
-      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 20 }}>Everything Nαn earns: fiat, cards, international payouts, swaps, bridges and names</div>
+      <div style={{ fontSize: 13, color: 'var(--nan-text2)', marginBottom: 14 }}>Everything Nαn earns, and how to take it out</div>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 18 }}>
+        {([['summary', 'Earned'], ['withdraw', 'Withdraw'], ['details', 'Details']] as const).map(([id, label]) => (
+          <button key={id} onClick={() => setView(id)} style={{ flex: 1, minHeight: 40, borderRadius: 20, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: `1px solid ${view === id ? 'var(--nan-blue)' : B}`, background: view === id ? 'var(--nan-blue)' : S, color: view === id ? '#fff' : 'var(--nan-text2)' }}>{label}</button>
+        ))}
+      </div>
 
-      <AdminFiatFees />
+      {view === 'summary' && (
+        <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Total earned · all fees</div>
+          <div style={{ fontSize: 30, fontWeight: 600, color: 'var(--nan-blue)', letterSpacing: '-0.03em' }}>${(fiatTotal + totalEst).toFixed(2)}</div>
+          <div style={{ fontSize: 11, color: 'var(--nan-text2)', marginTop: 4, lineHeight: 1.5 }}>Fiat, card and international fees ${fiatTotal.toFixed(2)} + swaps, bridges and names ${totalEst.toFixed(2)} (an estimate).</div>
+        </div>
+      )}
 
+      <AdminFiatFees view={view} onTotal={setFiatTotal} />
+
+      {view === 'summary' && (
+        <>
       {/* Estimated totals */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 24 }}>
         {[
@@ -964,14 +981,11 @@ function AdminFeesPanel() {
         ))}
       </div>
 
-      <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nan-text)', marginBottom: 2 }}>Total estimated revenue</div>
-          <div style={{ fontSize: 11, color: 'var(--nan-text2)' }}>Swap + bridge fees + name registrations</div>
-        </div>
-        <div style={{ fontSize: 28, fontWeight: 600, color: 'var(--nan-blue)', letterSpacing: '-0.03em' }}>${totalEst.toFixed(2)}</div>
-      </div>
+        </>
+      )}
 
+      {view === 'details' && (
+        <>
       {/* Fee wallet */}
       <div style={{ background: S, border: `1px solid ${B}`, borderRadius: 14, padding: '16px 18px', marginBottom: 16 }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Platform fee wallet (all fees)</div>
@@ -1013,6 +1027,8 @@ function AdminFeesPanel() {
           </a>
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 }

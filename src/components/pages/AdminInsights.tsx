@@ -275,6 +275,7 @@ export function AdminUsersPanel() {
   const [selLoading, setSelLoading] = useState(false)
   const [counts, setCounts] = useState<UserCounts | null>(null)
   const [filter, setFilter] = useState<UserFilter>('all')
+  const [login, setLogin] = useState<'all' | 'wallet' | 'email' | 'passkey'>('all')
   const [syncing, setSyncing] = useState('')
 
   const load = useCallback(async () => {
@@ -317,11 +318,12 @@ export function AdminUsersPanel() {
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
     return users
+      .filter(u => login === 'all' || u.loginType === login)
       .filter(u => filter === 'all' || (filter === 'noemail' ? !u.email : (u.verification ?? 'none') === filter))
       .filter(u => !t || [u.email, u.phone, u.fullName, u.key, u.mainWallet, u.circleWallet, u.agentWallet].some(v => (v ?? '').toLowerCase().includes(t)))
       .sort((a, b) => sort === 'volume' ? b.volume - a.volume : sort === 'txCount' ? b.txCount - a.txCount
         : new Date(b[sort]).getTime() - new Date(a[sort]).getTime())
-  }, [users, q, sort, filter])
+  }, [users, q, sort, filter, login])
 
   const exportCsv = () => {
     const head = ['email', 'phone', 'fullName', 'verification', 'key', 'loginType', 'mainWallet', 'circleWallet', 'agentWallet', 'firstSeen', 'lastSeen', 'sessions', 'txCount', 'volume']
@@ -404,6 +406,13 @@ export function AdminUsersPanel() {
           </Grid>
         </div>
       )}
+      {/* How each person signs in: with a wallet, an email, or a passkey. */}
+      <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--nan-text3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginRight: 2 }}>Signs in with</span>
+        {([['all', 'Everyone'], ['wallet', 'Wallet'], ['email', 'Email'], ['passkey', 'Passkey']] as const).map(([id, label]) => (
+          <button key={id} onClick={() => setLogin(id)} style={{ ...btn, background: login === id ? 'var(--nan-blue)' : S, color: login === id ? '#fff' : 'var(--nan-text2)', borderColor: login === id ? 'var(--nan-blue)' : B }}>{label} {id === 'all' ? users.length : users.filter(u => u.loginType === id).length}</button>
+        ))}
+      </div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
         {([['all', 'All'], ['pending', 'Waiting'], ['verified', 'Verified'], ['none', 'Not verified'], ['rejected', 'Rejected'], ['noemail', 'No email']] as const).map(([id, label]) => (
           <button key={id} onClick={() => setFilter(id)} style={{ ...btn, background: filter === id ? 'var(--nan-blue)' : S, color: filter === id ? '#fff' : 'var(--nan-text2)', borderColor: filter === id ? 'var(--nan-blue)' : B }}>{label}</button>
@@ -435,7 +444,7 @@ export function AdminUsersPanel() {
                 </div>
                 <div style={{ textAlign: 'right', fontSize: 12 }}>
                   <div style={{ fontWeight: 600 }}>{usd(u.volume)} <span style={{ color: 'var(--nan-text3)', fontWeight: 500 }}>· {u.txCount} tx</span></div>
-                  <div style={{ color: 'var(--nan-text3)' }}>{u.loginType} · {when(u.lastSeen)}</div>
+                  <div style={{ color: 'var(--nan-text3)' }}><b style={{ textTransform: 'capitalize', color: 'var(--nan-blue)' }}>{u.loginType === 'unknown' ? 'Other' : u.loginType}</b> · {when(u.lastSeen)}</div>
                   <div style={{ fontWeight: 600, color: VERIFY_COLOR[u.verification ?? 'none'] }}>{VERIFY_LABEL[u.verification ?? 'none']}</div>
                 </div>
               </div>
