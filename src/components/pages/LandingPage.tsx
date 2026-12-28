@@ -151,7 +151,7 @@ export function LandingPage() {
         <style>{'@keyframes nanStory{from{width:0}to{width:100%}}'}</style>
 
         {/* Top: one thin bar per slide that fills as the slide plays; tap a bar to jump to that slide */}
-        <div style={{ display: 'flex', gap: 6, padding: 'calc(env(safe-area-inset-top,0px) + 16px) 24px 0', flexShrink: 0 }}>
+        <div style={{ display: 'flex', gap: 6, padding: 'calc(env(safe-area-inset-top,0px) + 10px) 24px 0', flexShrink: 0 }}>
           {SLIDES.map((_, i) => (
             <button key={i} onClick={() => go(i)} aria-label={`Slide ${i + 1} of ${SLIDES.length}`} aria-current={i === slide ? 'true' : undefined}
               style={{ flex: 1, height: 18, padding: 0, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
@@ -166,9 +166,9 @@ export function LandingPage() {
           ))}
         </div>
 
-        {/* Logo, then the headline */}
-        <div style={{ padding: '10px 24px 14px', flexShrink: 0 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 11, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+        {/* Logo top-left, then the headline */}
+        <div style={{ padding: '8px 24px 12px', flexShrink: 0 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 11, background: BLUE, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
             <svg viewBox="0 0 324 480" width="17" height="24" fill="none" aria-label="Nαn">
               <path d="M255,0 L84,167 L71,163 L0,97 L0,378 L246,132 L255,110 Z" fill="#fff"/>
               <path d="M69,480 L240,313 L253,317 L324,383 L324,102 L78,348 L69,370 Z" fill="#fff"/>
@@ -185,8 +185,8 @@ export function LandingPage() {
           </h1>
         </div>
 
-        {/* Picture in a rounded card. Tap the right side for the next one, the left for the one before. Swiping works too. */}
-        <div {...swipe} style={{ position: 'relative', flex: 1, minHeight: 0, margin: '0 24px', borderRadius: 26, overflow: 'hidden', opacity: fading ? 0 : 1, transition: 'opacity 0.25s' }}>
+        {/* Picture, full width with rounded top corners. Tap the right side for the next one, the left for the one before. Swiping works too. */}
+        <div {...swipe} style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', borderTopLeftRadius: 28, borderTopRightRadius: 28, opacity: fading ? 0 : 1, transition: 'opacity 0.25s' }}>
           {cur.card ? <CardArt radius={0} /> : (
             <>
               <div style={{
@@ -205,8 +205,8 @@ export function LandingPage() {
         {/* Bottom: CTAs */}
         <div style={{
           background: BG, flexShrink: 0,
-          padding: `18px 24px calc(env(safe-area-inset-bottom,0px) + 18px)`,
-          display: 'flex', flexDirection: 'column', gap: 12,
+          padding: `16px 24px calc(env(safe-area-inset-bottom,0px) + 16px)`,
+          display: 'flex', flexDirection: 'column', gap: 4,
         }}>
           <button
             onClick={() => { askForLoginIntent('signup'); setActiveView('login') }}
@@ -222,15 +222,18 @@ export function LandingPage() {
           >
             Sign up
           </button>
-          <div style={{ textAlign: 'center', fontSize: 15, color: T2 }}>
-            Already have an account?{' '}
-            <button
-              onClick={() => { askForLoginIntent('login'); setActiveView('login') }}
-              style={{ background: 'none', border: 'none', padding: 0, color: BLUE, fontSize: 15, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer', fontFamily: F }}
-            >
-              Log in
-            </button>
-          </div>
+          <button
+            onClick={() => { askForLoginIntent('login'); setActiveView('login') }}
+            style={{
+              width: '100%', height: 44,
+              background: 'transparent', color: BLUE,
+              border: 'none', borderRadius: 16,
+              fontSize: 15, fontWeight: 600,
+              cursor: 'pointer', fontFamily: F,
+            }}
+          >
+            Log in
+          </button>
         </div>
       </div>
     )
