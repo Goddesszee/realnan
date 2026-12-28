@@ -12,6 +12,7 @@ import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { SuccessSplash } from '../ui/SuccessSplash'
 import { TokenLogo } from '../ui/TokenLogo'
 import { currencyFlag } from '../../lib/display-currency'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { CustomerError, attemptIsOpen, convertFiatToWallet, newAttemptId } from '../../lib/proxim-customer'
 import { currencySymbol } from './shared'
 
@@ -30,6 +31,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
   const [error, setError] = useState('')
   const [sent, setSent] = useState<{ usdc: number; paid: number; code: string; converting?: boolean; feeNgn?: number | null } | null>(null)
   const attempt = useRef(newAttemptId())
+  const desktop = useIsDesktop()
 
   const row = held.find(h => h.code === code) ?? held[0]
   const rate = row ? perUsd[row.code] : undefined            // units of this currency per $1
@@ -106,7 +108,7 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
 
       <TradeField
         label="You get"
-        picker={<TradePicker icon={<TokenLogo symbol="USDC" size={28} radius={14} />} label="USDC" onClick={() => undefined} ariaLabel="USDC in your wallet on Arc" disabled />}
+        picker={<TradePicker icon={<TokenLogo symbol="USDC" size={28} radius={14} flag={desktop} />} label="USDC" onClick={() => undefined} ariaLabel="USDC in your wallet on Arc" disabled />}
         balance={<span>Sent to your wallet on Arc</span>}
       >
         <TradeOutput muted={usdc <= 0} value={usdc > 0 ? fmt(usdc) : '0.00'} />

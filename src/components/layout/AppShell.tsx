@@ -30,7 +30,6 @@ import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 import { HomeHistoryPanel } from '../home/HomeHistoryPanel'
 import { RewardsSheet } from '../pages/RewardsSheet'
-import { currencyFlag, useDisplayCurrency } from '../../lib/display-currency'
 import { requestAddMoney } from '../../lib/open-send-card'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
 import { useAgentSession } from '../../lib/agent-session'
@@ -65,7 +64,6 @@ const ALL_RESULTS: SearchResult[] = [
   { id:'agent-wallet', title:'Agent Wallet',         subtitle:'Swap, bridge & recurring via agent', category:'Agents',      Icon:Wallet,         iconColor:NAN_BLUE,      action:'agent-wallet' },
   { id:'activity',    title:'Activity',             subtitle:'Transaction history',                category:'Account',     Icon:Clock,          iconColor:NAN_BLUE,      action:'activity' },
   { id:'exports',     title:'Exports & Accounting', subtitle:'Download CSV/JSON transaction records', category:'Account',     Icon:FileDown,       iconColor:NAN_BLUE,      action:'exports' },
-  { id:'dashboard',   title:'Dashboard',            subtitle:'Portfolio & performance',            category:'Account',     Icon:LayoutDashboard,iconColor:NAN_BLUE,      action:'dashboard' },
   { id:'profile',     title:'Profile',              subtitle:'Name, avatar & preferences',         category:'Account',     Icon:User,           iconColor:NAN_BLUE,      action:'profile' },
   { id:'settings',    title:'Settings',             subtitle:'Wallet & app settings',              category:'Account',     Icon:Settings,       iconColor:NAN_BLUE,      action:'settings' },
   { id:'favorites',   title:'Saved Items',          subtitle:'Your bookmarked content',            category:'Account',     Icon:Bookmark,       iconColor:NAN_BLUE,      action:'favorites' },
@@ -346,13 +344,12 @@ const BUSINESS_SIDEBAR = [
   ]},
 ]
 
-/** The display currency with its flag, as on the phone's Home. Opens the list of accounts in every currency. */
-function CurrencyChip({ C, onClick }: { C: ReturnType<typeof useNanTheme>; onClick: () => void }) {
-  const ccy = useDisplayCurrency()
+/** Opens the cards page from the desktop top bar. */
+function CardButton({ C, active, onClick }: { C: ReturnType<typeof useNanTheme>; active: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} aria-label={`Currency ${ccy.code}. Open accounts`} title="Accounts in every currency"
-      style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${C.bdr}`, background: C.surf, color: C.text, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, flexShrink: 0 }}>
-      <span aria-hidden style={{ fontSize: 14, lineHeight: 1 }}>{currencyFlag(ccy.code)}</span>{ccy.code}
+    <button onClick={onClick} aria-label="Card. Open your cards" title="Your cards"
+      style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${active ? 'rgba(18,89,245,0.4)' : C.bdr}`, background: active ? 'rgba(18,89,245,0.1)' : C.surf, color: active ? NAN_BLUE : C.text, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, flexShrink: 0 }}>
+      <CreditCard size={14} aria-hidden />Card
     </button>
   )
 }
@@ -448,7 +445,7 @@ function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTh
 const DESKTOP_ONLY_ITEMS = new Set(['add-money', 'accounts', 'send-abroad', 'cards', 'onramp', 'naira-in', 'cashout', 'rates', 'recurring', 'profile', 'verify', 'nan-name', 'rewards', 'referral'])
 
 /** What Home already offers on desktop (Transfer, Top up, Exchange, Pay link, Nαn AI, My activity, currencies): not repeated in the desktop sidebar. The phone drawer is not affected. */
-const DESKTOP_SIDEBAR_HIDDEN = new Set(['send', 'add-money', 'onramp', 'naira-in', 'cashout', 'trade', 'nan-name', 'agent', 'accounts', 'rates'])
+const DESKTOP_SIDEBAR_HIDDEN = new Set(['dashboard', 'send', 'add-money', 'onramp', 'naira-in', 'cashout', 'trade', 'nan-name', 'agent', 'accounts', 'rates'])
 const hiddenOnDesktop = (i: { id: string; label: string }) => DESKTOP_SIDEBAR_HIDDEN.has(i.id) || (i.id === 'activity' && i.label === 'Activity')
 
 export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== 'Help & Info').map(s => ({
@@ -775,7 +772,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* Controls */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
               <WorkspaceSwitcher />
-              <CurrencyChip C={C} onClick={() => go('accounts')} />
+              <CardButton C={C} active={activeView === 'cards'} onClick={() => go('cards')} />
               <NetworkPill />
               <NanNameBadge onClaim={() => go('nan-name')} C={C} />
               <button

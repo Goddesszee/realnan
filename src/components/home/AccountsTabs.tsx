@@ -5,6 +5,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 import type { Acct } from '../cards/accounts-model'
 import { BANK_CURRENCIES, BANK_TITLES } from '../../hooks/useProximAccounts'
 import { TokenLogo } from '../ui/TokenLogo'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { currencyFlag } from '../../lib/display-currency'
 import { F, NUM, currencySymbol, ellipsis } from './shared'
 
@@ -69,6 +70,7 @@ const Heading = ({ C, children }: { C: NanTheme; children: ReactNode }) => (
 /** Accounts split into Fiat and Stablecoin, with each wallet as its own card. */
 export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAccount, stables, walletAction, heldAction, nairaBalance, amounts, balanceFailed, onRefresh, onConvert, other, onOtherChains, onRewards }: Props) {
   const [tab, setTab] = useState<'fiat' | 'stable'>('fiat')
+  const desktop = useIsDesktop()
   // A currency counts as active when it has an account, or when money is held in it even without an account listed.
   const isHeld = (c: string) => !!byCode[c] || (amounts?.[c] ?? 0) > 0
   // Currencies with money in them come first, in their usual order after that.
@@ -157,7 +159,7 @@ export function AccountsTabs({ C, hidden, isLoading, byCode, verified, onOpenAcc
           <Heading C={C}>Active wallets</Heading>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {stables.map(s => (
-              <Row key={`${s.symbol}-${s.name}`} C={C} icon={<TokenLogo symbol={s.symbol} size={40} radius={20} />} title={s.symbol} sub={s.sub ?? `${s.name} · Arc network`}
+              <Row key={`${s.symbol}-${s.name}`} C={C} icon={<TokenLogo symbol={s.symbol} size={40} radius={20} flag={desktop} />} title={s.symbol} sub={s.sub ?? `${s.name} · Arc network`}
                 right={isLoading ? '…' : mask(`${s.prefix}${s.amount}`)} />
             ))}
             {other && onOtherChains && <Row C={C} icon={disc(Layers)} title="Other chains" sub={`${other.networks} ${other.networks === 1 ? 'network' : 'networks'}`} onClick={onOtherChains}

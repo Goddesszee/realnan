@@ -42,7 +42,23 @@ function EurcLogo({ size, radius }: { size: number; radius: number }) {
   )
 }
 
-export function TokenLogo({ symbol, size = 32, radius }: { symbol: string; size?: number; radius?: number }) {
+/** The country or region behind a stablecoin: USDC is the US dollar, EURC the euro. */
+const STABLE_FLAG: Record<string, string> = { USDC: '\u{1F1FA}\u{1F1F8}', NATIVE: '\u{1F1FA}\u{1F1F8}', EURC: '\u{1F1EA}\u{1F1FA}' }
+
+/** The logo with a small country flag on its corner (desktop screens ask for it). Tokens with no country show the plain logo. */
+export function TokenLogo({ symbol, size = 32, radius, flag }: { symbol: string; size?: number; radius?: number; flag?: boolean }) {
+  const emoji = flag ? STABLE_FLAG[symbol.toUpperCase()] : undefined
+  if (!emoji) return <TokenLogoBase symbol={symbol} size={size} radius={radius} />
+  const badge = Math.max(12, Math.round(size * 0.46))
+  return (
+    <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0, width: size, height: size }}>
+      <TokenLogoBase symbol={symbol} size={size} radius={radius} />
+      <span aria-hidden style={{ position: 'absolute', right: -Math.round(badge * 0.25), bottom: -Math.round(badge * 0.25), width: badge, height: badge, borderRadius: '50%', background: '#fff', border: '1.5px solid #fff', boxShadow: '0 0 0 1px rgba(15,23,42,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.round(badge * 0.78), lineHeight: 1 }}>{emoji}</span>
+    </span>
+  )
+}
+
+function TokenLogoBase({ symbol, size = 32, radius }: { symbol: string; size?: number; radius?: number }) {
   const key = symbol.toUpperCase()
   const Icon = ICONS[key]
   const r = radius ?? size / 2

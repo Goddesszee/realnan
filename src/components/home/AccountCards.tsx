@@ -2,6 +2,7 @@ import type { ElementType, ReactNode } from 'react'
 import { ChevronRight, Gift, Layers } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import { TokenLogo } from '../ui/TokenLogo'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 import { currencyFlag } from '../../lib/display-currency'
 import { F, NUM, R, currencySymbol, ellipsis } from './shared'
 
@@ -60,6 +61,7 @@ function Disc({ C, Icon }: { C: NanTheme; Icon: ElementType }) {
 }
 
 export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal, other, onOtherChains, onRewards, bare }: Props) {
+  const desktop = useIsDesktop()
   return (
     <section
       aria-label="Accounts"
@@ -69,13 +71,13 @@ export function AccountCards({ C, hidden, isLoading, usdc, eurc, local, onLocal,
 
       <Row
         C={C} divider={false} label="USDC balance on Arc"
-        icon={<TokenLogo symbol="USDC" size={40} radius={20} />} name="USDC" sub="Arc network"
+        icon={<TokenLogo symbol="USDC" size={40} radius={20} flag={desktop} />} name="USDC" sub="Arc network"
         right={<Amount C={C} loading={isLoading} hidden={hidden}>{`$${usdc}`}</Amount>}
       />
 
       <Row
         C={C} divider label="EURC balance on Arc"
-        icon={<TokenLogo symbol="EURC" size={40} radius={20} />} name="EURC" sub="Arc network"
+        icon={<TokenLogo symbol="EURC" size={40} radius={20} flag={desktop} />} name="EURC" sub="Arc network"
         right={<Amount C={C} loading={isLoading} hidden={hidden}>{`€${eurc}`}</Amount>}
       />
 
