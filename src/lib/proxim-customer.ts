@@ -8,6 +8,8 @@ export class CustomerError extends Error {
   retryAfterSeconds?: number
   /** Fields Proxim says are missing (a 422), for example person.id_expiry_date. */
   validations?: string[]
+  /** Which identity check to patch with just the missing fields (never post the check again). */
+  patchWith?: 'kyc' | 'kyb'
   /** The person already has a Proxim identity and can link it with an email code. */
   canLinkWithOtp?: boolean
 }
@@ -89,12 +91,13 @@ export async function callCustomer<T = Record<string, unknown>>(address: string,
     // accountKind is the account that is open on this screen; a call can name the other one on purpose.
     body: JSON.stringify({ action, address, token: getToken(address), accountKind: getKind(address), ...params }),
   }, 60_000)
-  const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number; validations?: string[]; canLinkWithOtp?: boolean }
+  const j = await r.json().catch(() => ({})) as T & { success?: boolean; error?: string; code?: string; retryAfterSeconds?: number; validations?: string[]; patchWith?: 'kyc' | 'kyb'; canLinkWithOtp?: boolean }
   if (!r.ok || j.success === false) {
     const e = new CustomerError(cleanMessage(j.error ?? `Request failed (${r.status})`))
     e.code = j.code
     e.retryAfterSeconds = j.retryAfterSeconds
     if (Array.isArray(j.validations)) e.validations = j.validations
+    if (j.patchWith === 'kyc' || j.patchWith === 'kyb') e.patchWith = j.patchWith
     if (j.canLinkWithOtp === true) e.canLinkWithOtp = true
     throw e
   }

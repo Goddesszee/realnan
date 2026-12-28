@@ -1,0 +1,52 @@
+/**
+ * stable-sources.ts - NAN wallets hold the USDC and EURC; the payment partner only runs bank accounts and cards.
+ * When a payment needs USDC and the wallet holds too little of it but enough EURC, the shortfall is swapped from EURC
+ * first (Circle swap on Arc), so the person only says how much to spend and NAN works out where it comes from.
+ */
+import { createPublicClient, defineChain, erc20Abi } from 'viem'
+import { arcTransport } from './arc-rpc'
+import type { Notify, WagmiEnv } from './agent-exec'
+
+/** The same addresses the rest of the app uses (ramp-fund ARC_USDC, business-wallet ARC_EURC), kept here so this file stays light and testable. */
+const ARC_USDC = '0x3600000000000000000000000000000000000000'
+const ARC_EURC = '0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1'
+
+const ARC = defineChain({ id: 5042, name: 'Arc', nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 }, rpcUrls: { default: { http: ['https://rpc.mainnet.arc.io'] } } })
+/** The price move allowed on the swap (3%, same as the Swap page), plus a cent so rounding never leaves the payment short. */
+const BUFFER = 1.03
+
+export interface ArcStables { usdc: number; eurc: number }
+
+/** The wallet's own USDC and EURC (ERC-20 view, 6 decimals each). Throws when the chain cannot be read, so nothing is guessed. */
+export async function readArcStables(wallet: string): Promise<ArcStables> {
+  const client = createPublicClient({ chain: ARC, transport: arcTransport() })
+  const [u, e] = await Promise.all([
+    client.readContract({ address: ARC_USDC as `0x${string}`, abi: erc20Abi, functionName: 'balanceOf', args: [wallet as `0x${string}`] }),
+    client.readContract({ address: ARC_EURC as `0x${string}`, abi: erc20Abi, functionName: 'balanceOf', args: [wallet as `0x${string}`] }),
+  ])
+  return { usdc: Number(u) / 1e6, eurc: Number(e) / 1e6 }
+}
+
+/** How much EURC to swap so the wallet ends up with `needUsdc` of USDC, or null when USDC already covers it or EURC cannot. Pure, so it can be tested. */
+export function eurcToSwap(needUsdc: number, have: ArcStables): number | null {
+  const short = needUsdc - have.usdc
+  if (!(short > 0.005)) return null
+  const amount = Math.ceil((short * BUFFER + 0.01) * 100) / 100
+  if (amount > Math.floor(have.eurc * 100) / 100) return null
+  return amount
+}
+
+/**
+ * Makes sure the wallet holds `needUsdc` of USDC, swapping from EURC when USDC is short and EURC covers the rest.
+ * Returns true when a swap was made. Never swaps more than the shortfall needs, and does nothing when USDC already covers it.
+ */
+export async function ensureWalletUsdc(wallet: string, needUsdc: number, env: WagmiEnv, notify: Notify): Promise<boolean> {
+  let have: ArcStables
+  try { have = await readArcStables(wallet) } catch { return false } // cannot read: the normal USDC payment path decides
+  const amount = eurcToSwap(needUsdc, have)
+  if (amount === null) return false
+  notify(`Using ${amount.toFixed(2)} EURC from your wallet, converting to USDC…`)
+  const { runAgentSwap } = await import('./agent-exec')
+  await runAgentSwap({ fromToken: 'EURC', toToken: 'USDC', amount: amount.toFixed(2) }, env, notify)
+  return true
+}

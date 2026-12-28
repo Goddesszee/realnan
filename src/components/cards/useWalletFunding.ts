@@ -1,7 +1,8 @@
 /** Tops up the card wallet from the person's own wallet when a card needs more money than it holds. */
 import { useCallback, useMemo } from 'react'
 import { useAccount, useSwitchChain } from 'wagmi'
-import { ARC_USDC, formatUsdc, sendUsdcOnArc } from '../../lib/ramp-fund'
+import { ARC_USDC, formatUsdc, payerAddress, sendUsdcOnArc } from '../../lib/ramp-fund'
+import { ensureWalletUsdc } from '../../lib/stable-sources'
 import { useCircleTransaction } from '../../hooks/useCircleTransaction'
 import type { WagmiEnv } from '../../lib/agent-exec'
 import { callCustomer, getKind, holdSettling } from '../../lib/proxim-customer'
@@ -30,6 +31,14 @@ export function useWalletFunding(address: string, arc: string) {
     if (short <= 0.005) return
     if (business && !bizWallet) throw new Error('Your business account does not have enough USDC for this. Add USDC to it first, then try again.')
     if (!arc) throw new Error('Your account is not ready yet. Try again in a moment.')
+    // USDC first; when the wallet holds too little of it but enough EURC, the difference is swapped from EURC (personal wallet only).
+    if (!business) {
+      let swapped = false
+      try { swapped = await ensureWalletUsdc(payerAddress(env), short, env, notify) } catch (e) {
+        throw new Error(e instanceof Error ? e.message : 'We could not convert your EURC to USDC. Nothing was spent.')
+      }
+      if (swapped) await sleep(2000)
+    }
     notify(`Adding $${short.toFixed(2)} from your wallet…`)
     await sendUsdcOnArc({
       to: arc, amount: formatUsdc(short), env, notify, viaCircle: business && !!bizWallet,

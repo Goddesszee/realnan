@@ -92,3 +92,36 @@ test('vercel webhook: raw stream, pre-parsed body, and bad signature', async () 
   res = fakeRes(); await handleProximWebhook(fakeReq(raw, {}, false), res as never)
   expect(res.code).toBe(401)
 })
+
+test('offramp bank-transfer never sends customerId', async () => {
+  mockFetch(200, { success: true, orderId: 'ord_12345678' })
+  await proximRequest('/offramp/bank-transfer', { method: 'POST', body: { userId: -5, customerId: 'x', amountUsdc: 5 } })
+  const sent = JSON.parse(String(calls[0].init.body))
+  expect('customerId' in sent).toBe(false)
+  expect(sent.userId).toBe(-5)
+})
+
+test('a USC statement is never requested', async () => {
+  mockFetch(200, { success: true })
+  await expect(proximRequest('/global/accounts/-5/statements?currency=USC&year=2026&month=12')).rejects.toMatchObject({ code: 'invalid_currency' })
+  expect(calls.length).toBe(0)
+  await proximRequest('/global/accounts/-5/statements?currency=USD&year=2026&month=12')
+  expect(calls.length).toBe(1)
+})
+
+test('a money-moving 200 with success:false is a failure, never shown as done', async () => {
+  mockFetch(200, { success: false, code: 'payout_rejected', error: 'Rejected' })
+  await expect(proximRequest('/payouts/naira', { method: 'POST', body: { userId: -5 } })).rejects.toBeInstanceOf(ProximError)
+})
+
+test('202 bridge_settling is a retry-later answer with the stated wait', async () => {
+  mockFetch(202, { success: false, code: 'bridge_settling', error: 'Converting', retryAfterSeconds: 20 })
+  await expect(proximRequest('/transfers', { method: 'POST', body: {} })).rejects.toMatchObject({ status: 202, code: 'bridge_settling', retryAfterSeconds: 20 })
+})
+
+test('patchTargetFor picks the check to patch from the missing fields', async () => {
+  const { patchTargetFor } = await import('../api/_proxim')
+  expect(patchTargetFor(['person.id_expiry_date'])).toBe('kyc')
+  expect(patchTargetFor(['business.registration_number'])).toBe('kyb')
+  expect(patchTargetFor([])).toBeNull()
+})

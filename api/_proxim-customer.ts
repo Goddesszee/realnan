@@ -16,7 +16,7 @@ import { getRedis } from './_redis.js'
 import { FIAT_CODES, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
-import { ProximError, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
+import { ProximError, patchTargetFor, proximEnvironment, proximConfigured, proximRequest } from './_proxim.js'
 import { readBalance, readGlobalAccount } from './_proxim-global.js'
 import { accountWithdrawEnabled, createAccountWithdrawal, createCustodialPayout } from './_proxim-offramp.js'
 import { createAccountOnramp, readAccountOnramp } from './_proxim-onramp.js'
@@ -98,7 +98,9 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
   // A 422 names the missing field (for example person.id_expiry_date). Show it as it is, and never retry by itself.
   if (err.status === 422) {
     const need = err.fields?.length ? ` Missing: ${err.fields.join(', ')}.` : ''
-    return fail(res, 422, err.code, `${err.message.replace(/\s*\([^)]*\)\s*$/, '')}${need}`.trim(), { validations: err.fields ?? [], retry: false })
+    // `patchWith` tells the screen which check to patch (only the missing fields are sent, the check is never posted again).
+    const patchWith = patchTargetFor(err.fields)
+    return fail(res, 422, err.code, `${err.message.replace(/\s*\([^)]*\)\s*$/, '')}${need}`.trim(), { validations: err.fields ?? [], retry: false, ...(patchWith ? { patchWith } : {}) })
   }
   // A person who already has a Proxim identity can prove it with an email code instead of starting over.
   if (err.status === 409 && (err.code === 'identity_already_exists' || err.canLinkWithOtp)) {
@@ -110,6 +112,9 @@ function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLin
     if (pinAction) return fail(res, 401, 'wrong_pin', ownerLinked ? OWNER_PIN_MESSAGE : CUSTOMER_PIN_MESSAGE)
     console.warn(`[proxim-customer] 401 ${err.code}: ${err.message}`)
     return fail(res, 503, err.code, 'This feature is temporarily unavailable. Please try again later.')
+  }
+  if (err.status === 403 && err.code === 'account_frozen') {
+    return fail(res, 403, 'account_frozen', 'This account is paused, so nothing can be sent from it right now. Please contact support.')
   }
   if (err.status === 403) {
     console.warn(`[proxim-customer] 403 ${err.code}: ${err.message}`)

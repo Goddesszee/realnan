@@ -140,9 +140,19 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
   }
   const method = opts.method ?? 'GET'
   if (!path.startsWith('/')) path = `/${path}`
+  // Statements exist only for bank-account currencies. USC (the on-chain dollar coin) is never asked for: Proxim has no statement for it.
+  if (/\/statements(\?|$)/.test(path) && /[?&]currency=usc\b/i.test(path)) {
+    throw new ProximError(400, 'invalid_currency', 'Statements are only available for bank-account currencies.')
+  }
+  // /offramp/bank-transfer is always spent from the account named by `userId`: Proxim rejects a `customerId` there, so it is never sent.
+  let body = opts.body
+  if (method === 'POST' && /^\/offramp\/bank-transfer(\?|$)/.test(path) && body && typeof body === 'object' && !Array.isArray(body) && 'customerId' in body) {
+    const { customerId: _dropped, ...rest } = body as Record<string, unknown>
+    body = rest
+  }
 
   const headers: Record<string, string> = { Authorization: `Bearer ${key}`, Accept: 'application/json' }
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (isMoneyMoving(method, path)) {
     const idem = opts.idempotencyKey ?? newIdempotencyKey()
     if (!IDEMPOTENCY_RE.test(idem)) {
@@ -158,7 +168,7 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
     r = await fetch(`${PROXIM_BASE_URL()}${path}`, {
       method,
       headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: ctrl.signal,
     })
   } catch (e) {
@@ -185,7 +195,22 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
     const p = parsed as { error?: unknown; retryAfterSeconds?: unknown }
     throw new ProximError(202, 'bridge_settling', typeof p.error === 'string' && p.error ? p.error : 'Your funds are still being converted.', num(r.headers.get('retry-after')) ?? (Number(p.retryAfterSeconds) > 0 ? Number(p.retryAfterSeconds) : 20))
   }
+  // Every Proxim answer carries `success`. On a money-moving POST, a 2xx that says `success: false` did not do what was asked: it is a failure, never shown as done. (Reads keep their own handling.)
+  if (isMoneyMoving(method, path) && parsed && typeof parsed === 'object' && (parsed as { success?: unknown }).success === false) {
+    throw toError(r.status >= 400 ? r.status : 502, parsed, undefined)
+  }
   return { status: r.status, data: parsed as T, replayed, rateLimit }
+}
+
+/**
+ * A 422 that names missing identity fields is fixed with a PATCH of just those fields, never by posting the whole check again:
+ * `person.*` fields go to PATCH /global/kyc, `business.*`, `company.*` and `entity.*` fields to PATCH /global/kyb. Returns null when no PATCH applies.
+ */
+export function patchTargetFor(fields: string[] | undefined): 'kyc' | 'kyb' | null {
+  if (!fields?.length) return null
+  if (fields.some(f => /^(business|company|entity|director|owner)[._]/i.test(f))) return 'kyb'
+  if (fields.some(f => /^(person|idDocument|id_|address|bvn|nin|dob|date_of_birth)/i.test(f))) return 'kyc'
+  return null
 }
 
 // ── webhooks ─────────────────────────────────────────────────────────────────

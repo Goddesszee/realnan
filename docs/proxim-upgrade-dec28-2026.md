@@ -1,0 +1,26 @@
+# Proxim upgrade (28 Dec 2026)
+
+Checked against full.md, llms.txt, webhooks.md and openapi.json.
+
+## Money model
+- Nαn wallets hold every USDC and EURC. Proxim only runs bank accounts (naira, USD, EUR, GBP and others) and cards.
+- Held fiat is converted with `POST /wallets/:id/convert` and swept to the person's own wallet (`settle`). Proxim is only given USDC just before a card, payout or network send, and `settle-hold` stops it being swept back first.
+- EURC is never sent to Proxim. When a payment needs USDC and the wallet holds too little of it but enough EURC, the shortfall is swapped from EURC first (`src/lib/stable-sources.ts`, used by `useWalletFunding`). Personal wallets only; the business wallet keeps its own USDC-first rule.
+
+## PIN rule
+Proxim verifies any `pin` it receives and answers 401 on a wrong one. Customer wallets are checked against Nαn's own PIN record, and the customer PIN is not forwarded: a wallet made without a PIN, or whose PIN was later changed in Nαn, has a different PIN at Proxim, so forwarding it would reject the right PIN. The business owner's own Proxim account (`me`) always sends its Proxim PIN, which Proxim verifies.
+
+## Changes in this upgrade
+- `/offramp/bank-transfer` never carries `customerId` (stripped before sending).
+- Statements are never requested for `currency=USC`.
+- A money-moving POST answered 2xx with `success: false` is a failure, never shown as done.
+- A 422 naming missing identity fields now says which check to patch (`patchWith`: `kyc` or `kyb`), and the fix is a PATCH of just those fields.
+- `403 account_frozen` on the customer screens gets a clear message instead of "not switched on yet".
+- `202 bridge_settling` stays a retry-later answer (about 20s, same Idempotency-Key); `409 identity_already_exists` still offers the email-code link.
+- `PROXIM_VA_WITHDRAW` is on by default (set `off` to disable): the PIN guarantee removed the reason it was off.
+
+## Already in place and kept
+Smart naira payouts through `POST /payouts/naira` (`preferRail` by where the naira sits), `/global/payouts` for other currencies, hybrid balances read from `/wallets/:id/balance`, Idempotency-Key on every money-moving POST, raw-body HMAC verification (`whsec_` or SHA-256 of the key), delivery-id dedupe, first-attempt freshness check, and all 24 webhook events marking the account as changed.
+
+## Not possible
+Proxim has no EURC. EUR exists only as held fiat, which converts to USDC. A single bundled signature for swap plus payment is not possible with the current wallet types (each signs one action), so a swap-first payment asks for one extra approval.

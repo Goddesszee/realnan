@@ -14,7 +14,7 @@ Checked against the live docs: `llms.txt`, `developer/docs/full.md` (all.md), `w
 | `usdToNgnRate`, `byAccount`, `baseUsdc`, `gatewayUsdc`, `sourceCurrency`/`sourceAmount`, `linkedIdentity`, `bridge_settling`, 422 `validations[]` | Not in the docs read | Read defensively: used when present, left out when absent, never invented. |
 | Customer wallets need no PIN | Documented: customer wallets (userId < 0) are spent server-to-server with no PIN; only the developer's own account needs one | NAN still sends the PIN the person typed. See the security note. |
 
-## Security note
+## Security note (superseded 28 Dec 2026: see docs/proxim-upgrade-dec28-2026.md)
 Because Proxim no longer promises to check a customer PIN, a PIN typed in NAN may not be verified by anyone for the new held-naira routes. Those routes (`naira-withdraw`) therefore stay OFF until `PROXIM_VA_WITHDRAW=on`, which should be set only after a wrong-PIN test on a small amount, or once NAN checks PINs itself.
 
 ## What changed
