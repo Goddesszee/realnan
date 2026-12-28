@@ -131,7 +131,10 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
         const feePaid = await ensureFeePaid(amt, setProgress, { kind: 'issue', attemptId: attempt.current, cardType: form.type }, true)
         const feeFailed = feePaid.confirmed.then(() => null, (e: unknown) => e)
         // Without Proxim's own quote the total is an estimate, so a small margin goes with it; whatever is left over goes back to your wallet by itself.
-        await ensureFunded(Math.ceil((partnerTotal(amt) + (fee ? 0 : Math.max(0.5, amt * 0.02))) * 100) / 100, setProgress, { label: 'your new card' })
+        // An account with a personal and a business side says exactly where this card's money goes and which side's balance counts.
+        const where = await callCustomer<{ same?: boolean; arc?: string }>(address, 'card-fund-target')
+        const target = where.same === false && where.arc ? { arc: where.arc, balance: async () => (await callCustomer<{ arcUsdc?: number }>(address, 'card-fund-target')).arcUsdc ?? 0 } : undefined
+        await ensureFunded(Math.ceil((partnerTotal(amt) + (fee ? 0 : Math.max(0.5, amt * 0.02))) * 100) / 100, setProgress, { label: 'your new card', ...(target ? { target } : {}) })
         const failed = await feeFailed
         if (failed) throw failed
       }

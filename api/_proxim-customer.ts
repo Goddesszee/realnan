@@ -2062,6 +2062,18 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         await kv.set(bizKey, bizAddr)
         return res.status(200).json({ success: true, address: found.address })
       }
+      // Where the money for a NEW card must go (no card yet). An account with its own personal and business sides names its address and reads only this side's balance.
+      case 'card-fund-target': {
+        if (!ownerPin) return res.status(200).json({ success: true, same: true })
+        const [addr, bal] = await Promise.all([
+          get<Record<string, unknown>>(`/wallets/${gid}/addresses`).catch(() => ({} as Record<string, unknown>)),
+          get<Record<string, unknown>>(`/wallets/${gid}/balance?accountType=${kind}`).catch(() => null),
+        ])
+        const to = readArc(addr)
+        const have = bal ? Number(bal.arcUsdc ?? bal.onchainUsdc) : NaN
+        if (!to || !ADDR.test(to)) return fail(res, 502, 'funding_address_missing', 'We could not find where to send the money for this card. Nothing was sent.')
+        return res.status(200).json({ success: true, same: false, arc: to, arcUsdc: Number.isFinite(have) ? have : 0 })
+      }
       case 'card-quote': {
         const act = str(b.kind, 8) === 'topup' ? 'topup' : 'issue'
         const amount = Number(b.amountUsd)
@@ -2086,7 +2098,16 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, kind, feeAttempt, amount, held: fromHeld, pin, scope: feeScope, creation: true, singleUse: str(b.cardType, 12) === 'disposable' })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
         // One key per attempt (sent by the screen): a retry after a timeout replays the first request instead of making a second card.
-        const made = await post<Record<string, unknown>>('/global/cards/issue', { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }, /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid, feeScope))
+        const issueKey = /^[A-Za-z0-9]{16,64}$/.test(attempt) ? `card_nan_${gid}_${attempt}` : `card_nan_${gid}_${crypto.randomUUID()}`
+        const issueBody = { userId: gid, ...(pin ? { pin } : {}), cardType: str(b.cardType, 12) === 'disposable' ? 'disposable' : 'virtual', loadAmountUsd: amount, ...(cardName ? { cardName } : {}) }
+        // The owner's account has a personal and a business side: say which one pays, so a business card is never paid from the personal side.
+        // If Proxim does not accept that field for cards, the same request is asked once more without it (nothing was made the first time).
+        const made = await (ownerPin
+          ? post<Record<string, unknown>>('/global/cards/issue', { ...issueBody, accountType: kind }, issueKey).catch(e => {
+              if (e instanceof ProximError && (e.status === 400 || e.status === 422) && /accountType|account_type|unknown|unrecognized|not allowed|additional/i.test(`${e.message} ${(e.fields ?? []).join(' ')}`)) return post<Record<string, unknown>>('/global/cards/issue', issueBody, `${issueKey}_n`)
+              throw e
+            })
+          : post<Record<string, unknown>>('/global/cards/issue', issueBody, issueKey)).catch(e => refundOnRefusal(kv as unknown as FeeKv, address, feeAttempt, e, feeTaken.how, gid, feeScope))
         // Keep the new card's id, so it still shows if Proxim's list leaves it out.
         const madeId = findCardId(made)
         if (!madeId) console.warn(`[proxim-customer] card issued but no card id in the reply; fields: ${isObj(made) ? Object.keys(made).join(',').slice(0, 160) : typeof made}`)

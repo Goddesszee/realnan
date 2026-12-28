@@ -402,3 +402,10 @@ test('a card that sits under the same account is funded there; the funding answe
   expect(r.code).toBe(200)
   expect(r.body).toMatchObject({ success: true, same: true })
 })
+
+test('a new card on an ordinary account is funded the usual way; the funding target says so', async () => {
+  const token = await activate()
+  const r = await call({ action: 'card-fund-target', address: ME, token })
+  expect(r.code).toBe(200)
+  expect(r.body).toMatchObject({ success: true, same: true })
+})
