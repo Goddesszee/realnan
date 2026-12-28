@@ -5,8 +5,8 @@
 import { useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Err, F, T2, T3, TEXT } from '../cards/ui'
-import { BalanceLine, TradeButton, TradeField, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
+import { Err, F, T2, T3 } from '../cards/ui'
+import { BalanceLine, TradeButton, TradeDetails, TradeField, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
 import { openCurrencyPicker } from '../../lib/currency-picker'
 import { PinInput, PIN_LENGTH } from '../cards/PinInput'
 import { SuccessSplash } from '../ui/SuccessSplash'
@@ -100,12 +100,14 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
         <TradeOutput muted={usdc <= 0} value={usdc > 0 ? fmt(usdc) : '0.00'} />
       </TradeField>
 
-      {/* Rate and fee */}
-      <div style={{ margin: '10px 2px 2px', fontSize: 13, color: T2 }}>
-        <Line k="Rate" v={rate ? `$1 = ${sym}${fmt(rate, rate > 100 ? 0 : 2)}` : 'Not available'} />
-        <Line k="Fee" v={row.code === 'NGN' ? '₦15 from your naira account' : 'Shown before you confirm'} />
-        <Line k="You receive" v={usdc > 0 ? `about $${fmt(usdc)} USDC` : '-'} strong />
-      </div>
+      {n > 0 && !tooMuch && usdc >= 0.5 && (
+        <TradeDetails rows={[
+          ...(row.code === 'NGN' ? [{ kind: 'fee' as const, label: 'Fee', value: '₦15' }] : []),
+          { kind: 'amount', label: 'You receive', value: `about $${fmt(usdc)} USDC` },
+          { kind: 'rate', label: 'Rate', value: rate ? `$1 = ${sym}${fmt(rate, rate > 100 ? 0 : 2)}` : 'Not available' },
+          { kind: 'time', label: 'Should arrive', value: 'Within a minute' },
+        ]} />
+      )}
       {n > 0 && tooMuch && <div style={{ fontSize: 13, color: '#EF4444', margin: '4px 2px' }}>More than you can convert. The most is {sym}{fmt(maxIn)}.</div>}
       {n > 0 && !tooMuch && usdc < 0.5 && !!rate && <div style={{ fontSize: 13, color: '#EF4444', margin: '4px 2px' }}>The smallest conversion is 0.50 USDC.</div>}
 
@@ -115,8 +117,4 @@ export function FiatToWalletSheet({ address, held, perUsd, onDone }: { address: 
       <div style={{ marginTop: 10 }}><TradeButton onClick={() => void go()} ready={valid && pin.length >= PIN_LENGTH} busy={busy}>{busy ? 'Converting…' : 'Continue'}</TradeButton></div>
     </div>
   )
-}
-
-function Line({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
-  return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '2px 0' }}><span>{k}</span><span style={{ color: TEXT, fontWeight: strong ? 700 : 500, textAlign: 'right' }}>{v}</span></div>
 }

@@ -1,21 +1,15 @@
 /**
- * TradePage — unified Swap + Bridge card (compact premium redesign).
- *
- * Key changes vs. previous version:
- * - Page heading collapsed into card header (single compact row)
- * - Card top padding trimmed, bottom breathing room kept
- * - RecentActivity rows tighter with a real empty state
- * - Tab icons replaced with cleaner ArrowUpDown / ArrowRightLeft
+ * TradePage: one clean page for Swap, Bridge and Convert. The big title is a drop-down that switches between them.
  */
-import { onlyActivity } from '../../lib/scope'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRightLeft, ArrowUpDown, Check, ChevronDown, Landmark } from 'lucide-react'
 import { useBusinessMode } from '../../hooks/useBusinessMode'
-import { Suspense, lazy, useState } from 'react'
-import { ArrowRightLeft, ArrowUpDown, Landmark } from 'lucide-react'
 import { useNanTheme } from '../../hooks/useNanTheme'
+import { useGoBack } from '../../hooks/useGoBack'
 import { useAppStore } from '../../store/appStore'
 import { ErrorBoundary } from '../ErrorBoundary'
 
-// Lazy-load the heavy sub-pages so the card mounts instantly.
+// Lazy-load the heavy sub-pages so the page mounts instantly.
 const SwapContent = lazy(() =>
   import('./SwapPage').then(m => ({ default: m.SwapPage }))
 )
@@ -28,6 +22,12 @@ const ConvertContent = lazy(() =>
 
 type Tab = 'swap' | 'bridge' | 'convert'
 
+const OPTIONS: { key: Tab; title: string; line: string; Icon: typeof ArrowUpDown }[] = [
+  { key: 'swap', title: 'Swap', line: 'Enter the amount you want to swap', Icon: ArrowUpDown },
+  { key: 'bridge', title: 'Bridge', line: 'Enter the amount you want to bridge', Icon: ArrowRightLeft },
+  { key: 'convert', title: 'Convert', line: 'Enter the amount you want to convert', Icon: Landmark },
+]
+
 function PageLoading() {
   return (
     <div style={{
@@ -39,121 +39,46 @@ function PageLoading() {
   )
 }
 
-/** Two big pills to switch between Swap and Bridge, like the rest of the app's simple pages. */
-function TradeTabs({ tab, setTab, c, swapOnly }: {
-  tab: Tab
-  setTab: (t: Tab) => void
-  c: ReturnType<typeof useNanTheme>
-  /** Business: swap and convert, both made into and from the business wallet (no bridge). */
-  swapOnly?: boolean
-}) {
-  const tabs = (['swap', 'bridge', 'convert'] as Tab[]).filter(t => swapOnly ? t !== 'bridge' : true)
-  if (tabs.length < 2) return null
+/** The page heading: a back arrow, the big title as a drop-down (Swap, Bridge or Convert) and one line saying what to do. */
+function TradeHeader({ tab, setTab, c, options }: { tab: Tab; setTab: (t: Tab) => void; c: ReturnType<typeof useNanTheme>; options: typeof OPTIONS }) {
+  const goBack = useGoBack('trade')
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', away); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc) }
+  }, [open])
+  const current = options.find(o => o.key === tab) ?? options[0]
+  const canSwitch = options.length > 1
   return (
-    <div role="tablist" aria-label="Trade" style={{ display: 'flex', gap: 6, padding: 3, borderRadius: 14, marginBottom: 14, background: c.isDark ? c.surf2 : 'rgba(18,89,245,0.06)' }}>
-      {tabs.map(t => (
-        <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-          style={{
-            flex: 1, minHeight: 38, borderRadius: 11, border: 'none', cursor: 'pointer',
-            background: tab === t ? c.surf : 'transparent', color: tab === t ? c.text : c.t2,
-            fontSize: 14.5, fontWeight: tab === t ? 700 : 500, fontFamily: 'var(--nan-font)',
-            boxShadow: tab === t ? '0 1px 6px rgba(0,0,0,0.10)' : 'none', transition: 'all 0.15s',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, WebkitTapHighlightColor: 'transparent',
-          }}>
-          {t === 'swap' ? <ArrowUpDown size={15} strokeWidth={2.4} /> : t === 'bridge' ? <ArrowRightLeft size={15} strokeWidth={2.4} /> : <Landmark size={15} strokeWidth={2.4} />}
-          {t === 'swap' ? 'Swap' : t === 'bridge' ? 'Bridge' : 'Convert'}
+    <header style={{ margin: '0 0 28px' }}>
+      <button onClick={goBack} aria-label="Back" style={{ width: 44, height: 44, margin: '0 0 12px -10px', padding: 0, border: 'none', background: 'none', color: c.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+        <ArrowLeft size={26} strokeWidth={1.8} />
+      </button>
+      <div ref={box} style={{ position: 'relative', display: 'inline-block' }}>
+        <button onClick={() => canSwitch && setOpen(o => !o)} aria-haspopup={canSwitch ? 'listbox' : undefined} aria-expanded={canSwitch ? open : undefined} aria-label={canSwitch ? `${current.title}. Choose Swap, Bridge or Convert` : current.title}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: 0, border: 'none', background: 'none', color: c.text, fontFamily: 'var(--nan-font)', cursor: canSwitch ? 'pointer' : 'default' }}>
+          <h1 style={{ margin: 0, fontSize: 'clamp(34px, 10vw, 44px)', fontWeight: 600, letterSpacing: '-0.035em', lineHeight: 1.1 }}>{current.title}</h1>
+          {canSwitch && <ChevronDown size={28} strokeWidth={2} aria-hidden style={{ marginTop: 4, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }} />}
         </button>
-      ))}
-    </div>
-  )
-}
-
-/** Compact recent-activity strip — last 4 swap/bridge entries */
-function RecentActivity({ c }: { c: ReturnType<typeof useNanTheme> }) {
-  const activity = useAppStore(s => s.activity)
-  const setActiveView = useAppStore(s => s.setActiveView)
-
-  const recent = onlyActivity(activity, 'personal')
-    .filter(a => a.type === 'swap' || a.type === 'bridge')
-    .slice(0, 4)
-
-  const statusColor = (s: string) =>
-    s === 'confirmed' ? c.green : s === 'failed' ? c.red : c.gold
-
-  return (
-    <div style={{ marginTop: 20 }}>
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        marginBottom: 10,
-      }}>
-        <span style={{ fontSize: 10, fontWeight: 600, color: c.t3, textTransform: 'uppercase' as const, letterSpacing: '0.07em' }}>
-          Recent
-        </span>
-        <button
-          onClick={() => setActiveView('activity')}
-          style={{ fontSize: 11, color: c.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--nan-font)', fontWeight: 600, padding: 0 }}
-        >
-          View all →
-        </button>
+        {open && (
+          <div role="listbox" aria-label="Choose what to do" style={{ position: 'absolute', left: 0, top: 'calc(100% + 8px)', zIndex: 30, minWidth: 220, padding: 6, borderRadius: 18, background: c.isDark ? c.surf3 : '#fff', border: `1px solid ${c.bdr2}`, boxShadow: '0 12px 32px rgba(0,0,0,0.18)' }}>
+            {options.map(({ key, title, Icon }) => (
+              <button key={key} role="option" aria-selected={key === tab} onClick={() => { setTab(key); setOpen(false) }}
+                style={{ width: '100%', height: 52, padding: '0 12px', display: 'flex', alignItems: 'center', gap: 12, border: 'none', borderRadius: 12, background: key === tab ? c.blueDim : 'transparent', color: key === tab ? c.blue : c.text, fontFamily: 'var(--nan-font)', fontSize: 17, fontWeight: 500, cursor: 'pointer', textAlign: 'left' }}>
+                <Icon size={19} strokeWidth={2} aria-hidden />
+                <span style={{ flex: 1 }}>{title}</span>
+                {key === tab && <Check size={18} aria-hidden />}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-
-      {recent.length === 0 ? (
-        <div style={{
-          padding: '14px 0',
-          textAlign: 'center' as const,
-          fontSize: 12,
-          color: c.t3,
-        }}>
-          No swap or bridge activity yet.
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 8 }}>
-          {recent.map((a, i) => (
-            <div key={i} style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '12px 14px',
-              background: c.surf,
-              border: `1px solid ${c.bdr}`,
-              borderRadius: 16,
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{
-                  width: 26, height: 26, borderRadius: 7, flexShrink: 0,
-                  background: a.type === 'swap' ? `rgba(18,89,245,0.10)` : `rgba(16,185,129,0.10)`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
-                  {a.type === 'swap'
-                    ? <ArrowUpDown size={11} color={c.blue} strokeWidth={2.5} />
-                    : <ArrowRightLeft size={11} color={c.green} strokeWidth={2.5} />}
-                </div>
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: c.text, lineHeight: 1.2 }}>
-                    {a.description ?? (a.type === 'swap' ? 'Swap' : 'Bridge')}
-                  </div>
-                  <div style={{ fontSize: 10, color: c.t3, marginTop: 1 }}>
-                    {a.timestamp instanceof Date
-                      ? a.timestamp.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-                      : ''}
-                  </div>
-                </div>
-              </div>
-              <div style={{ textAlign: 'right' as const }}>
-                <div style={{ fontSize: 12, fontWeight: 600, color: c.text }}>
-                  {a.sign === '-' ? '-' : '+'}{a.amount?.toFixed(2) ?? '-'}
-                </div>
-                <div style={{
-                  fontSize: 10, fontWeight: 600, marginTop: 1,
-                  textTransform: 'capitalize' as const,
-                  color: statusColor(a.status ?? ''),
-                }}>
-                  {a.status ?? 'pending'}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+      <p style={{ margin: '14px 0 0', fontSize: 19, lineHeight: 1.35, color: c.t2 }}>{current.line}</p>
+    </header>
   )
 }
 
@@ -183,19 +108,18 @@ export function TradePage({ initialTab = 'swap' }: TradePageProps) {
     )
   }
 
-  return (
-    <div style={{ maxWidth: 560, margin: '0 auto', padding: '0 0 40px', fontFamily: 'var(--nan-font)' }}>
-      <TradeTabs tab={tab} setTab={setTab} c={c} swapOnly={business} />
+  // Business swaps and converts through its own wallet; bridging stays personal.
+  const options = business ? OPTIONS.filter(o => o.key !== 'bridge') : OPTIONS
 
-      {/* No card: the fields sit straight on the page */}
+  return (
+    <div style={{ maxWidth: 560, margin: '0 auto', padding: '4px 0 40px', fontFamily: 'var(--nan-font)' }}>
+      <TradeHeader tab={tab} setTab={setTab} c={c} options={options} />
+
       <ErrorBoundary key={tab}>
         <Suspense fallback={<PageLoading />}>
           {tab === 'swap' ? <SwapInCard /> : tab === 'bridge' ? <BridgeInCard /> : <ConvertContent />}
         </Suspense>
       </ErrorBoundary>
-
-      {/* Recent activity: the personal wallet's, so not shown in business */}
-      {!business && <RecentActivity c={c} />}
     </div>
   )
 }

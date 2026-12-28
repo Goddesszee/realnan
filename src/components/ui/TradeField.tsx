@@ -3,7 +3,7 @@
  * the "Your balance is" line, the page heading and the big action button.
  */
 import type { CSSProperties, ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ArrowLeftRight, ChevronDown, Equal, Percent, Zap } from 'lucide-react'
 
 export const TF_FONT = "'DM Sans', -apple-system, sans-serif"
 const BORDER = 'var(--nan-bdr2, #D9DEE8)'
@@ -26,8 +26,8 @@ export function TradeField({ label, picker, children, balance, hint }: {
 }) {
   return (
     <div style={{ fontFamily: TF_FONT }}>
-      <div style={{ fontSize: 15, color: T2, margin: '0 0 6px' }}>{label}</div>
-      <div className="nan-trade-field" style={{ display: 'flex', alignItems: 'stretch', minHeight: 52, border: `1px solid ${BORDER}`, borderRadius: 14, background: SURF, overflow: 'hidden' }}>
+      <div style={{ fontSize: 17, color: T2, margin: '0 0 8px' }}>{label}</div>
+      <div className="nan-trade-field" style={{ display: 'flex', alignItems: 'stretch', minHeight: 56, border: `1px solid ${BORDER}`, borderRadius: 12, background: SURF, overflow: 'hidden' }}>
         <div style={{ flex: '0 0 42%', maxWidth: 190, minWidth: 0, borderRight: `1px solid ${BORDER}`, display: 'flex' }}>{picker}</div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', padding: '0 16px' }}>{children}</div>
       </div>
@@ -102,6 +102,27 @@ export function TradeFlip({ onClick, label, children }: { onClick: () => void; l
         {children}
       </button>
       <div style={{ flex: 1, height: 1, background: 'var(--nan-bdr, #E6EAF1)' }} />
+    </div>
+  )
+}
+
+const DETAIL_ICON = { fee: Percent, amount: Equal, rate: ArrowLeftRight, time: Zap } as const
+
+/** The small card under the fields: fee, what is converted, the rate and when it arrives, each with a small icon. */
+export function TradeDetails({ rows }: { rows: { kind: keyof typeof DETAIL_ICON; label: string; value: ReactNode }[] }) {
+  if (rows.length === 0) return null
+  return (
+    <div role="group" aria-label="Details" style={{ margin: '16px 0 0', padding: '4px 16px', borderRadius: 16, border: '1px solid var(--nan-bdr, #E6EAF1)', fontFamily: TF_FONT }}>
+      {rows.map((r, i) => {
+        const Icon = DETAIL_ICON[r.kind]
+        return (
+          <div key={`${r.kind}-${r.label}`} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 50, borderTop: i === 0 ? 'none' : '1px solid var(--nan-bdr, #E6EAF1)' }}>
+            <Icon size={16} color={BLUE} strokeWidth={2.2} aria-hidden style={{ flexShrink: 0 }} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 15.5, color: T2 }}>{r.label}</span>
+            <span style={{ fontSize: 15.5, color: TEXT, fontWeight: 500, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.value}</span>
+          </div>
+        )
+      })}
     </div>
   )
 }

@@ -21,7 +21,7 @@ import { W3SSdk } from '@circle-fin/w3s-pw-web-sdk'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { getClientKey } from '../../lib/circle-session'
 import { TokenLogo } from '../ui/TokenLogo'
-import { BalanceLine, TradeButton, TradeField, TradeFlip, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
+import { BalanceLine, TradeButton, TradeDetails, TradeField, TradeFlip, TradeOutput, TradePicker, tradeAmountStyle } from '../ui/TradeField'
 
 const CHAIN_ID  = 5042
 const CHAIN_KEY = 'Arc'
@@ -154,19 +154,6 @@ function useTokenBalance(token: Token, address: `0x${string}` | undefined) {
   return '-'
 }
 
-// ── Inline summary row ────────────────────────────────────────────────────────
-function SummaryRow({ label, value, c, last = false }: { label: string; value: string; c: ReturnType<typeof useNanTheme>; last?: boolean }) {
-  return (
-    <div style={{
-      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-      padding: '6px 0',
-      borderBottom: last ? 'none' : `1px solid ${c.bdr}`,
-    }}>
-      <span style={{ fontSize: 11, color: c.t3 }}>{label}</span>
-      <span style={{ fontSize: 11, fontWeight: 600, color: c.text }}>{value}</span>
-    </div>
-  )
-}
 
 // ── Main component ────────────────────────────────────────────────────────────
 /** Runs `job`, and when Circle says its failure is retryable (rate limit, network, service) asks again after a short wait, up to three times in all. */
@@ -511,27 +498,15 @@ export function SwapPage({ inCard = false }: { inCard?: boolean }) {
         </div>
       )}
 
-      {/* ── Fee summary (compact, always shown when there's an amount) ── */}
+      {/* ── Details: fee, rate, when it arrives ── */}
       {reviewed && phase === 'reviewed' && (
-        <div style={{
-          background: c.surf2, border: `1px solid ${c.bdr}`, borderRadius: 12,
-          padding: '10px 13px',
-          margin: inCard ? '12px 0 0' : '12px 0 0',
-        }}>
-          {/* Rate row */}
-          {estimatedOut && amountIn && parseFloat(amountIn) > 0 && parseFloat(estimatedOut.amount) > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8, marginBottom: 8, borderBottom: `1px solid ${c.bdr}` }}>
-              <span style={{ fontSize: 11, color: c.t3 }}>Rate</span>
-              <span style={{ fontSize: 11, fontWeight: 600, color: c.t2, fontFamily: MONO }}>
-                1 {tokenIn} ≈ {(parseFloat(estimatedOut.amount) / parseFloat(amountIn)).toFixed(6)} {tokenOut}
-              </span>
-            </div>
-          )}
-          <SummaryRow label={`Nαn fee (${bpsToPercent(SWAP_FEE_BPS)})`} value={`${swapFee(parseFloat(reviewed.amountIn) || 0).toFixed(4)} ${reviewed.tokenIn}`} c={c} />
-          {(reviewed.estimate.fees ?? []).map((f, i, arr) => (
-            <SummaryRow key={f.type} label={`Network fee`} value={`${f.amount} ${f.token}`} c={c} last={i === arr.length - 1} />
-          ))}
-        </div>
+        <TradeDetails rows={[
+          { kind: 'fee', label: `Nαn fee (${bpsToPercent(SWAP_FEE_BPS)})`, value: `${swapFee(parseFloat(reviewed.amountIn) || 0).toFixed(4)} ${reviewed.tokenIn}` },
+          ...(reviewed.estimate.fees ?? []).map(f => ({ kind: 'fee' as const, label: 'Network fee', value: `${f.amount} ${f.token}` })),
+          ...(estimatedOut && amountIn && parseFloat(amountIn) > 0 && parseFloat(estimatedOut.amount) > 0
+            ? [{ kind: 'rate' as const, label: 'Rate', value: `1 ${tokenIn} ≈ ${(parseFloat(estimatedOut.amount) / parseFloat(amountIn)).toFixed(4)} ${tokenOut}` }] : []),
+          { kind: 'time', label: 'Should arrive', value: 'Within seconds' },
+        ]} />
       )}
 
       {/* ── Error state ── */}

@@ -346,7 +346,7 @@ const SIDEBAR_SECTIONS = [
 
 // Pages that don't draw their own back arrow get one from the shell.
 const NEEDS_BACK = new Set([
-  'dashboard', 'trade', 'bridge', 'swap', 'settings', 'help',
+  'dashboard', 'settings', 'help',
   'notifications', 'favorites', 'activity', 'search', 'exports',
 ])
 
