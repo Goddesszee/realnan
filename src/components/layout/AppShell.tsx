@@ -3,7 +3,7 @@ import { useIsBusiness } from '../../hooks/useIsBusiness'
 import { BUSINESS_TOOL_VIEWS } from '../home/BusinessTools'
 import {
   Home, Activity, X, LayoutDashboard,
-  ArrowLeftRight, Settings, ChevronRight,
+  ArrowLeftRight, ArrowDownLeft, ArrowUpRight, Settings, ChevronRight,
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
@@ -43,8 +43,8 @@ interface SearchResult {
 }
 const NAN_BLUE = '#1259F5'
 const ALL_RESULTS: SearchResult[] = [
-  { id:'send',        title:'Send USDC',           subtitle:'Transfer to any wallet',             category:'Payments',    Icon:ArrowRight,     iconColor:NAN_BLUE,      action:'send' },
-  { id:'receive',     title:'Receive USDC',         subtitle:'Share your address',                 category:'Payments',    Icon:ArrowRight,     iconColor:'#10B981', action:'receive' },
+  { id:'send',        title:'Send USDC',           subtitle:'Transfer to any wallet',             category:'Payments',    Icon:ArrowUpRight,    iconColor:NAN_BLUE,      action:'send' },
+  { id:'receive',     title:'Receive USDC',         subtitle:'Share your address',                 category:'Payments',    Icon:ArrowDownLeft,    iconColor:'#10B981', action:'receive' },
   { id:'trade',       title:'Trade',                subtitle:'Swap or bridge USDC across chains',  category:'Finance',     Icon:ArrowLeftRight, iconColor:'#F59E0B', action:'trade' },
   { id:'add-money',   title:'Add money',            subtitle:'Bank transfer, card or crypto',      category:'Finance',     Icon:Plus,           iconColor:NAN_BLUE,      action:'add-money' },
   { id:'buy',         title:'Buy USDC',             subtitle:'Purchase with card or bank',         category:'Finance',     Icon:ShoppingBag,    iconColor:NAN_BLUE,      action:'add-money' },
@@ -159,7 +159,8 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
   const { recentSearches, addSearch, clearSearches } = useAppStore()
   // The agent space is not part of the business account, so the business never offers it.
   const business = useIsBusiness()
-  const pool = business ? ALL_RESULTS.filter(r => r.id !== 'agent' && r.id !== 'agent-wallet') : ALL_RESULTS
+  const BUSINESS_HIDDEN = new Set(['agent', 'agent-wallet', 'buy', 'verify', 'referral', 'nan-name', 'contacts'])
+  const pool = business ? ALL_RESULTS.filter(r => !BUSINESS_HIDDEN.has(r.id)) : ALL_RESULTS
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -173,7 +174,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
         r.subtitle.toLowerCase().includes(query.toLowerCase()) ||
         r.category.toLowerCase().includes(query.toLowerCase())
       )
-    : pool.slice(0, 10)
+    : pool
 
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { setCursor(0) }, [query])
@@ -207,7 +208,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
       />
       {/* Palette */}
       <div style={{
-        position: 'fixed', top: '12%', left: '50%', transform: 'translateX(-50%)',
+        position: 'fixed', top: '8%', left: '50%', transform: 'translateX(-50%)',
         width: 'min(580px, calc(100vw - 32px))',
         zIndex: 510,
         background: C.surf,
@@ -216,7 +217,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
         boxShadow: C.isDark ? '0 24px 64px rgba(0,0,0,0.7)' : '0 24px 64px rgba(0,0,0,0.18)',
         overflow: 'hidden',
         display: 'flex', flexDirection: 'column',
-        maxHeight: 'min(520px, 70vh)',
+        maxHeight: 'min(680px, 84vh)',
       }}>
         {/* Search input row */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: `1px solid ${C.bdr}`, flexShrink: 0 }}>
@@ -239,7 +240,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
         </div>
 
         {/* Results */}
-        <div ref={listRef} style={{ overflowY: 'auto', flex: 1, padding: '8px 8px', scrollbarWidth: 'none' }}>
+        <div ref={listRef} style={{ overflowY: 'auto', flex: 1, minHeight: 0, padding: '8px 8px', scrollbarWidth: 'thin', scrollbarColor: `${C.bdr2} transparent` }}>
           {/* Recent searches strip */}
           {!query && recentSearches.length > 0 && (
             <div style={{ marginBottom: 8 }}>
@@ -347,16 +348,6 @@ const BUSINESS_SIDEBAR = [
   ]},
 ]
 
-/** Opens the cards page from the desktop top bar. */
-function CardButton({ C, active, onClick }: { C: ReturnType<typeof useNanTheme>; active: boolean; onClick: () => void }) {
-  return (
-    <button onClick={onClick} aria-label="Card. Open your cards" title="Your cards"
-      style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20, border: `1px solid ${active ? 'rgba(18,89,245,0.4)' : C.bdr}`, background: active ? 'rgba(18,89,245,0.1)' : C.surf, color: active ? NAN_BLUE : C.text, cursor: 'pointer', fontFamily: F, fontSize: 13, fontWeight: 600, flexShrink: 0 }}>
-      <CreditCard size={14} aria-hidden />Card
-    </button>
-  )
-}
-
 // Names for the top bar, for views whose id is not a good title.
 const VIEW_TITLES: Record<string, string> = {
   'agent-wallet': 'Agent Wallet', 'nan-name': 'Nαn Name', 'payment-requests': 'Invoices & Requests', invoices: 'Invoices & Requests',
@@ -448,8 +439,11 @@ function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTh
 const DESKTOP_ONLY_ITEMS = new Set(['add-money', 'accounts', 'send-abroad', 'cards', 'onramp', 'naira-in', 'cashout', 'rates', 'recurring', 'profile', 'verify', 'nan-name', 'rewards', 'referral'])
 
 /** What Home already offers on desktop (Transfer, Top up, Exchange, Pay link, Nαn AI, My activity, currencies): not repeated in the desktop sidebar. The phone drawer is not affected. */
-const DESKTOP_SIDEBAR_HIDDEN = new Set(['profile', 'dashboard', 'send', 'add-money', 'onramp', 'naira-in', 'cashout', 'trade', 'nan-name', 'agent', 'accounts', 'rates'])
-const hiddenOnDesktop = (i: { id: string; label: string }) => DESKTOP_SIDEBAR_HIDDEN.has(i.id) || (i.id === 'activity' && i.label === 'Activity')
+// Profile covers: verify identity, rewards and referral, statements, settings, currency converter, business account, help, FAQ, feedback, suggestions, about.
+// Home covers: Send (abroad, to a bank), Add money (receive), Card, recent transactions with View all. The top bar has Support.
+const DESKTOP_SIDEBAR_HIDDEN = new Set(['profile', 'dashboard', 'send', 'add-money', 'onramp', 'naira-in', 'cashout', 'trade', 'nan-name', 'agent', 'accounts', 'rates',
+  'send-abroad', 'receive', 'cards', 'verify', 'rewards', 'referral', 'exports', 'settings', 'converter', 'business-account', 'support', 'faq', 'feedback', 'suggestions', 'about'])
+const hiddenOnDesktop = (i: { id: string; label: string }) => DESKTOP_SIDEBAR_HIDDEN.has(i.id) || i.id === 'activity'
 
 export const MOBILE_DRAWER_SECTIONS = SIDEBAR_SECTIONS.filter(s => s.title !== 'Help & Info').map(s => ({
   ...s,
@@ -792,7 +786,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* Controls */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
               <WorkspaceSwitcher />
-              <CardButton C={C} active={activeView === 'cards'} onClick={() => go('cards')} />
               <NetworkPill />
               <NanNameBadge onClaim={() => go('nan-name')} C={C} />
               <button
