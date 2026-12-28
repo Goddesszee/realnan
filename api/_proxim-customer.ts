@@ -383,6 +383,24 @@ async function ownerLedgerId(address: string): Promise<number | string | null> {
   if (p?.owner) return p.userId
   return (await loadLinked(address))?.ownerUserId ?? null
 }
+const akey = (uid: string) => `proxim:linkedu:${proximEnvironment()}:${uid}`
+/**
+ * Keeps one Proxim link per Nαn account. A link made on one wallet is copied to the account, and an account that is linked hands it to a wallet that has none,
+ * so signing in with the same email on another wallet or device is verified at once, with no second link.
+ */
+async function syncLinkToAccount(kv: NonNullable<ReturnType<typeof getRedis>>, uid: string, address: string): Promise<void> {
+  try {
+    const [acct, wal] = await Promise.all([kv.get<unknown>(akey(uid)), kv.get<unknown>(lkey(address))])
+    const text = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v))
+    if (acct && !wal) await kv.set(lkey(address), text(acct))
+    else if (wal && !acct) await kv.set(akey(uid), text(wal))
+    else if (wal && acct && text(wal) !== text(acct)) {
+      // Both exist: keep the newer one on both sides.
+      const t = (v: unknown) => { try { return Number((typeof v === 'string' ? JSON.parse(v) : v as { at?: number })?.at) || 0 } catch { return 0 } }
+      if (t(wal) >= t(acct)) await kv.set(akey(uid), text(wal)); else await kv.set(lkey(address), text(acct))
+    }
+  } catch { /* the link still works on this wallet */ }
+}
 async function loadLinked(address: string): Promise<LinkedAccounts | null> {
   const kv = getRedis(); if (!kv) return null
   const raw = await kv.get<unknown>(lkey(address))
@@ -597,6 +615,16 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
     if (!(await allow(`ipc:${ip(req)}`, 900, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
   } else if (!(await allow(`ip:${ip(req)}`, 400, 600))) return fail(res, 429, 'rate_limited', 'Too many requests. Please slow down.')
 
+  // Whether this signed-in person's Nαn account is linked to a verified Proxim profile. Needs only the sign-in (no device code), so a wallet that is
+  // not set up yet, on another sign-in method with the same email, shows the same verified status straight away.
+  if (action === 'linked-status') {
+    const who = await getCaller(kv as never, req as never).catch(() => null)
+    if (!who || !owns(who, address)) return fail(res, 401, 'not_signed_in', 'Please sign in again.')
+    await syncLinkToAccount(kv, who.uid, address)
+    const lk = await loadLinked(address)
+    return res.status(200).json({ success: true, linked: !!lk, verified: !!lk && (lk.global.length > 0 || !!lk.naira || typeof lk.ownerUserId === 'number'), currencies: (lk?.global ?? []).map(a => a.currency) })
+  }
+
   // ── first-time setup: create the Proxim wallet and hand back the device token once ──
   if (action === 'activate') {
     const pin = str(b.pin, 12)
@@ -682,10 +710,10 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
   }
   // The device token alone is not enough: the person must also be signed in and own this wallet. A token copied off a phone, without the
   // signed-in session, opens nothing (and the business account, which shares the personal token, is covered the same way).
-  {
-    const who = await getCaller(kv as never, req as never).catch(() => null)
-    if (!who || !owns(who, address)) return fail(res, 401, 'not_signed_in', 'Please sign in again.')
-  }
+  const who = await getCaller(kv as never, req as never).catch(() => null)
+  if (!who || !owns(who, address)) return fail(res, 401, 'not_signed_in', 'Please sign in again.')
+  // A Proxim link belongs to the person's Nαn account (their verified email), not to one wallet: it follows them to every wallet and sign-in method.
+  if (kind === 'personal') await syncLinkToAccount(kv, who.uid, address)
   const uid = (await upgradeId(kv, address, c)).userId
   // The business owner's wallet sends, pays out and issues cards from the owner's own approved Proxim account (no second verification).
   const gid = (await loadLinkedFor(address, kind))?.ownerUserId ?? uid
@@ -1225,6 +1253,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
       case 'link-remove': {
         await proximRequest(`/kyc/link/${uid}`, { method: 'DELETE' }).catch(() => null)
         await kv.del(lkey(address))
+        await kv.del(akey(who.uid)).catch(() => undefined)
         return res.status(200).json({ success: true })
       }
       case 'global-kyc-doc': {

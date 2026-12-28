@@ -19,6 +19,9 @@ const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 type Reply = { kyc?: { status?: string }; accounts?: unknown[]; kycUnavailable?: boolean }
 /** The person's own status: always the personal check, even while a business is open (that one is a company check). */
 const readStatus = async (address: string): Promise<IdentityStatus> => {
+  // A Proxim profile linked to this Nαn account (the same email) counts on every wallet and sign-in, even one not set up yet.
+  const linked = await callCustomer<{ verified?: boolean }>(address, 'linked-status', { accountKind: 'personal' }).catch(() => null)
+  if (linked?.verified) return 'verified'
   const r = await callCustomer<Reply>(address, 'global-status', { accountKind: 'personal' })
   if (r.kycUnavailable) return 'unknown'
   const s = String(r.kyc?.status ?? 'none').toLowerCase()
