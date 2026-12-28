@@ -39,20 +39,21 @@ export function useWalletFunding(address: string, arc: string) {
       }
       if (swapped) await sleep(2000)
     }
-    notify(`Adding $${short.toFixed(2)} from your wallet…`)
+    notify(`Funding your account with $${short.toFixed(2)} from your wallet…`)
     await sendUsdcOnArc({
       to: arc, amount: formatUsdc(short), env, notify, viaCircle: business && !!bizWallet,
+      purpose: `moving $${short.toFixed(2)} from your wallet to fund this payment`,
       sendFromPinWallet: async (to, amt) => {
         const hash = await circleTx.sendTransfer({ destinationAddress: to, amount: amt, tokenAddress: ARC_USDC, blockchain: 'ARC', ...(business ? walletOpts(bizWallet) : {}) })
         if (!hash) throw new Error(circleTx.getLastError() ?? 'The payment did not go through.')
         return hash
       },
     })
-    notify('Waiting for it to arrive…')
+    notify('Funding your account. This takes a few seconds…')
     for (let i = 0; i < 40; i++) {
       await sleep(3000)
       if ((await held().catch(() => 0)) >= need - 0.01) return
     }
-    throw new Error('Your USDC was sent and is still arriving. Wait a minute and try again. You will not be charged twice.')
+    throw new Error('Your money was moved and is still arriving. It is safe and held for you. Wait a minute and try again. You will not be charged twice.')
   }, [address, arc, env, circleTx, business, bizWallet])
 }

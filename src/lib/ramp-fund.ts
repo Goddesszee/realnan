@@ -79,11 +79,14 @@ export interface SendArgs {
   sendFromPinWallet: (to: string, amount: string) => Promise<string>
   /** Always send through `sendFromPinWallet`, whatever wallet the person signed in with (the business wallet is a Circle wallet for every sign-in). */
   viaCircle?: boolean
+  /** What the approval is for, shown in the prompt ("moving $5 from your wallet to fund your card"). Defaults to "the payment". */
+  purpose?: string
 }
 
 /** Sends `amount` USDC on Arc to `to`. Returns the transaction hash when the wallet reports one. */
 export async function sendUsdcOnArc(args: SendArgs): Promise<string> {
-  const { to, amount, env, notify, source = 'main', sendFromPinWallet, viaCircle } = args
+  const { to, amount, env, notify, source = 'main', sendFromPinWallet, viaCircle, purpose } = args
+  const what = purpose ?? 'the payment'
   if (!ADDR.test(to) || isBurnAddress(to)) throw new Error('The payment partner sent an invalid deposit address. Nothing was sent.')
   if (!(Number(amount) > 0)) throw new Error('Invalid amount. Nothing was sent.')
 
@@ -93,7 +96,7 @@ export async function sendUsdcOnArc(args: SendArgs): Promise<string> {
     if (!aw.provisioned || !aw.userToken || !aw.walletId || !aw.encryptionKey) {
       throw new Error('Your Agent Wallet session has expired. Open the Agent Wallet tab, sign in again, and retry.')
     }
-    notify('Approve the payment with your Agent Wallet PIN.')
+    notify(`Approve ${what} with your Agent Wallet PIN.`)
     const r = await fetch('/api/agent-wallet', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-token': aw.userToken },
       body: JSON.stringify({ action: 'send', userToken: aw.userToken, to, amount, walletId: aw.walletId }),
@@ -106,7 +109,7 @@ export async function sendUsdcOnArc(args: SendArgs): Promise<string> {
 
   const kind = kindOf(env)
   if (kind === 'ucw' || viaCircle) {
-    notify('Approve the payment with your PIN.')
+    notify(`Approve ${what} with your PIN.`)
     return sendFromPinWallet(to, amount)
   }
 
@@ -116,7 +119,7 @@ export async function sendUsdcOnArc(args: SendArgs): Promise<string> {
   if (kind === 'passkey') {
     const clientKey = getClientKey()
     if (!clientKey) throw new Error('Passkey wallet is not configured (VITE_CLIENT_KEY missing).')
-    notify('Approve the payment with your passkey.')
+    notify(`Approve ${what} with your passkey.`)
     return sendFromPasskeyWallet({ clientKey, to: to as `0x${string}`, amount: raw })
   }
 
@@ -128,7 +131,7 @@ export async function sendUsdcOnArc(args: SendArgs): Promise<string> {
   }
   const provider = (await env.connector.getProvider()) as EIP1193Provider
   const wallet = createWalletClient({ account: env.address as `0x${string}`, chain: ARC_CHAIN, transport: custom(provider) })
-  notify('Confirm the payment in your wallet.')
+  notify(`Confirm ${what} in your wallet.`)
   try {
     return await wallet.writeContract({ address: ARC_USDC, abi: erc20Abi, functionName: 'transfer', args: [to as `0x${string}`, raw] })
   } catch (e) {
