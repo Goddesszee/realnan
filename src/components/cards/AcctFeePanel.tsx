@@ -12,8 +12,8 @@ import { PinInput } from './PinInput'
 
 export interface AcctFees {
   openFeeUsd: number; monthlyFeeUsd: number; noticeDays: number; exempt: boolean; creditUsd: number
-  /** Each currency's monthly price: what the partner bills for that account (`proximUsd`) plus Nαn's $0.50. */
-  monthly?: Record<string, { usd: number; proximUsd: number }>
+  /** Each currency's monthly price in dollars. */
+  monthly?: Record<string, { usd: number }>
   subs: Array<{ currency: string; status: 'active' | 'past_due' | 'closed'; nextChargeAt: number; agreedAt: number; monthlyUsd?: number }>
 }
 const usd = (n: number) => `$${n.toFixed(2)}`
@@ -54,7 +54,6 @@ export function AcctFeePlan({ address, currency, fees, busy, onConfirm, onCancel
       <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, marginBottom: 6 }}>{currency} account fees</div>
       <Row k="Opening fee (once)" v={usd(fees.openFeeUsd)} />
       <Row k="Monthly fee" v={usd(priceOf(fees, currency))} />
-      {fees.monthly?.[currency] && <div style={{ fontSize: 12, color: T3, margin: '-2px 0 4px' }}>{usd(fees.monthly[currency].proximUsd)} from our banking partner plus {usd(priceOf(fees, currency) - fees.monthly[currency].proximUsd)} for Nαn</div>}
       <div style={{ fontSize: 13, color: T2, lineHeight: 1.55, margin: '6px 0 10px' }}>
         The opening fee is paid in USDC from your wallet before the account is made. The monthly fee is charged at 12:00am on the 1st of every month from your account balance, starting on the next 1st. We tell you {fees.noticeDays} days before each charge, and you can close the account at any time to stop it. Money you receive in this currency costs 3%, taken when it arrives.
       </div>

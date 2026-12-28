@@ -273,8 +273,8 @@ async function acctFeeInfo(kv: NonNullable<ReturnType<typeof getRedis>>, c: Cust
   const credit = Number(await kv.get(`cardfee:credit:${address.toLowerCase()}:${acctScope(kind)}`).catch(() => 0)) || 0
   return {
     openFeeUsd: ACCT_OPEN_FEE_MICRO / 1e6, monthlyFeeUsd: ACCT_MONTHLY_FEE_MICRO / 1e6, noticeDays: NOTICE_DAYS, exempt, creditUsd: credit / 1e6,
-    // Each currency's monthly price: what Proxim bills Nαn for that account plus Nαn's $0.50.
-    monthly: await monthlyPrices(['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN']),
+    // Each currency's monthly price in dollars. How it is made up stays internal: people only see what they pay.
+    monthly: Object.fromEntries(Object.entries(await monthlyPrices(['USD', 'GBP', 'EUR', 'CAD', 'AED', 'KES', 'GHS', 'TZS', 'MXN'])).map(([k, v]) => [k, { usd: v.usd }])),
     subs: subs.map(s => ({ currency: s.currency, status: s.status, nextChargeAt: s.nextChargeAt, agreedAt: s.agreedAt, monthlyUsd: (s.monthlyMicro ?? ACCT_MONTHLY_FEE_MICRO) / 1e6 })),
   }
 }
