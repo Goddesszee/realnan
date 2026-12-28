@@ -423,11 +423,15 @@ const NEEDS_BACK = new Set([
   'notifications', 'favorites', 'activity', 'search', 'exports',
 ])
 
+/** Main pages and full-screen ones that draw their own header: no Back button from the desktop shell. */
+const DESKTOP_NO_BACK = new Set(['home', 'dashboard', 'agent', 'agent-wallet', 'landing', 'login', 'onboarding'])
+
 function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTheme> }) {
   const goBack = useGoBack(view)
   const desktop = useIsDesktop()
   // Pages in the blue header frame already have their own back arrow in the header. Desktop also gets a back button, except on its main page.
-  if (!NEEDS_BACK.has(view) || FRAMED_VIEWS[view] || (desktop && view === 'dashboard')) return null
+  // Desktop: every page except the main ones gets a Back button (its page header has none). Phone: only the pages with no header of their own.
+  if (desktop ? DESKTOP_NO_BACK.has(view) : (!NEEDS_BACK.has(view) || FRAMED_VIEWS[view])) return null
   return (
     <div style={{ display: 'flex', alignItems: 'center', minHeight: 52, marginBottom: 4 }}>
       <button
