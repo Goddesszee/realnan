@@ -159,15 +159,22 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
       </div>
       <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value.slice(0, 40) }))} placeholder="Card name (optional)" aria-label="Card name" style={field} />
       <input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value.replace(/[^0-9.]/g, '') }))} inputMode="decimal" placeholder={`Amount to load in USD (minimum $${CARD_MIN_USD})`} aria-label="Amount" style={field} />
-      <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label={pinMode === 'owner' ? 'Business account PIN' : 'Enter your PIN'} length={4} exact={pinMode === 'owner'} />
-      <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={needNow} />
-      <div style={{ marginBottom: 12 }}>
-        <Line k="Card creation cost" v={creationCost !== undefined ? money(creationCost) : '-'} />
-        <Line k="Loaded on the card" v={Number(form.amount) >= CARD_MIN_USD ? money(Number(form.amount)) : '-'} />
-        <Line k={CARD_FEE_LABEL} v={Number(form.amount) >= CARD_MIN_USD ? money(cardFee(Number(form.amount))) : '-'} />
-        <Line k="Total you pay" v={totalPay(Number(form.amount)) !== undefined ? money((totalPay(Number(form.amount)) ?? 0) + cardFee(Number(form.amount))) : '-'} />
-        {!fee && <div style={{ fontSize: 12.5, color: Number(form.amount) > 0 && Number(form.amount) < CARD_MIN_USD ? '#EF4444' : T2, marginTop: 4 }}>{Number(form.amount) > 0 && Number(form.amount) < CARD_MIN_USD ? `The smallest amount is $${CARD_MIN_USD}.` : `Enter at least $${CARD_MIN_USD} to see the cost.`}</div>}
-      </div>
+      {!(Number(form.amount) >= CARD_MIN_USD) && (
+        <div role="status" style={{ fontSize: 12.5, color: Number(form.amount) > 0 ? '#EF4444' : T2, margin: '-2px 0 12px' }}>{Number(form.amount) > 0 ? `The smallest amount is $${CARD_MIN_USD}.` : `Enter at least $${CARD_MIN_USD} to continue.`}</div>
+      )}
+      {/* Nothing about cost is shown until there is an amount to pay. Then: where it comes from, what it costs in all, and the PIN that approves it. */}
+      {Number(form.amount) >= CARD_MIN_USD && (
+        <>
+          <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={needNow} />
+          <div style={{ marginBottom: 12 }}>
+            <Line k="Card creation cost" v={creationCost !== undefined ? money(creationCost) : 'Checking…'} />
+            <Line k="Loaded on the card" v={money(Number(form.amount))} />
+            <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(form.amount)))} />
+            <Line k="Total you pay" v={totalPay(Number(form.amount)) !== undefined ? money((totalPay(Number(form.amount)) ?? 0) + cardFee(Number(form.amount))) : 'Checking…'} />
+          </div>
+          <PinInput value={form.pin} onChange={v => setForm(f => ({ ...f, pin: v }))} label={pinMode === 'owner' ? 'Approve with your business account PIN' : 'Approve with your PIN'} length={4} exact={pinMode === 'owner'} />
+        </>
+      )}
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void go()} disabled={busy || !(Number(form.amount) >= CARD_MIN_USD) || form.pin.length < cardPinLength(pinMode) || !enough}>{busy ? 'Creating…' : 'Create card'}</Btn>
     </div>

@@ -10,7 +10,6 @@ import { F } from './shared'
 import { shareLink } from '../../lib/share-sheet'
 import { NgFlag } from '../ramp/NgFlag'
 import { FlagStack, PhoneScanIcon } from './SendIcons'
-import { INTL_FEE_PERCENT } from '../../lib/nan-fees'
 import { TokenPills, type SendCoin } from './TokenPills'
 import { AddMoneyPage } from './AddMoneyPage'
 import { useNearby } from '../../hooks/useNearby'
@@ -107,7 +106,7 @@ export function SendMoneyCard({ C, address, onClose, onGo, onScan }: { C: NanThe
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         <Option C={C} Icon={PhoneScanIcon} label="Scan to pay" sub="Use your camera" subColor={C.blue} onClick={onScan} />
         {address && <Option C={C} Icon={MapPin} label="Nearby" sub="People close by" subColor={C.blue} onClick={() => setNearbyOpen(true)} />}
-        <Option C={C} Icon={Globe} label="Send abroad" sub={`${INTL_FEE_PERCENT}% fee`} subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
+        <Option C={C} Icon={Globe} label="Send abroad" sub="To a bank in another country" subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
         {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>
       {nearbyOpen && address && <NearbyCard C={C} address={address} onClose={() => setNearbyOpen(false)} onGo={onGo} />}

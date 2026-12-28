@@ -309,7 +309,7 @@ test('a card paid from held money still pays the Nαn fee: it is taken first fro
   const sent = calls.filter(c => c.url.endsWith('/transfers'))
   expect(sent).toHaveLength(1)
   const body = sent[0].body as Record<string, unknown>
-  expect(body.toUserId).toBe('me'); expect(body.fromUserId).toBe(-777); expect(body.autoConvert).toBe(true)
+  expect(body.toAddress).toBe('0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2'); expect(body.fromUserId).toBe(-777); expect(body.autoConvert).toBe(true)
   expect(Number(body.amountUsdc)).toBeCloseTo(0.09, 6)
   // the fee went before the card
   expect(calls.findIndex(c => c.url.endsWith('/transfers'))).toBeLessThan(calls.findIndex(c => c.url.endsWith('/global/cards/issue')))

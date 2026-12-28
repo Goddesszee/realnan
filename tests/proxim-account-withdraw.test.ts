@@ -109,7 +109,7 @@ test('NAN takes its 0.6% first by a transfer, then pays from the naira with no m
   const order = calls.filter(c => /\/(transfers|payouts\/naira)$/.test(c.url)).map(c => c.url.split('/api/v1')[1])
   expect(order).toEqual(['/transfers', '/payouts/naira'])
   // 0.6% of N15,000 is N90, which is $0.06 at N1,500 to the dollar
-  expect(JSON.parse(String(calls.find(c => c.url.endsWith('/transfers'))!.init.body))).toMatchObject({ fromUserId: -104281, toUserId: 'me', amountUsdc: 0.06 })
+  expect(JSON.parse(String(calls.find(c => c.url.endsWith('/transfers'))!.init.body))).toMatchObject({ fromUserId: -104281, toAddress: '0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2', amountUsdc: 0.06 })
   expect(JSON.parse(String(calls.find(c => c.url.endsWith('/payouts/naira'))!.init.body))).not.toHaveProperty('markupBps')
 })
 

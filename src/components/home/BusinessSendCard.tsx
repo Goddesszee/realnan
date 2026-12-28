@@ -5,7 +5,6 @@
  */
 import { NgFlag } from '../ramp/NgFlag'
 import { FlagStack } from './SendIcons'
-import { INTL_FEE_PERCENT } from '../../lib/nan-fees'
 import { useRef, useState } from 'react'
 import { ArrowRight, AtSign, Check, Globe, Landmark, Loader2, Send } from 'lucide-react'
 import { isAddress } from 'viem'
@@ -133,7 +132,7 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet, ba
       </div>
       {/* The same tile size as on the personal Send screen: two to a row, however many show. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-        <Option C={C} Icon={Globe} label="Send abroad" sub={`${INTL_FEE_PERCENT}% fee`} subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
+        <Option C={C} Icon={Globe} label="Send abroad" sub="To a bank in another country" subColor={C.blue} extra={<FlagStack />} onClick={() => onGo('send-abroad')} />
         {nairaRampVisible() && <Option C={C} Icon={Landmark} label="Send to bank" flag={<NgFlag size={20} />} sub="NGN" onClick={() => onGo('cashout')} />}
       </div>
     </CenterCard>

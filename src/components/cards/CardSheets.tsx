@@ -59,13 +59,17 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
       {error && <Err text={error} />}
       <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder={`Amount in USD (minimum $${CARD_MIN_USD})`} aria-label="Amount" style={field} />
       {Number(amount) > 0 && Number(amount) < CARD_MIN_USD && <div role="alert" style={{ fontSize: 12.5, color: '#EF4444', margin: '-6px 0 10px' }}>The smallest top-up is ${CARD_MIN_USD}.</div>}
-      {pinInput(pinMode, pin, setPin)}
-      <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={needNow} />
+      {/* Nothing about cost is shown until there is an amount to pay. Then: where it comes from, what it costs in all, and the PIN that approves it. */}
       {Number(amount) >= CARD_MIN_USD && (
-        <div style={{ marginBottom: 12 }}>
-          <Line k="Added to your card" v={money(Number(amount))} />
-          <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(amount)))} />
-        </div>
+        <>
+          <CardSourcePicker sources={sources} value={source} onChange={setChosen} need={needNow} />
+          <div style={{ marginBottom: 12 }}>
+            <Line k="Added to your card" v={money(Number(amount))} />
+            <Line k={CARD_FEE_LABEL} v={money(cardFee(Number(amount)))} />
+            <Line k="Total you pay" v={money(needNow)} />
+          </div>
+          {pinInput(pinMode, pin, setPin)}
+        </>
       )}
       {progress && <div style={{ fontSize: 13, color: T2, marginBottom: 10 }}>{progress}</div>}
       <Btn onClick={() => void run(async () => {

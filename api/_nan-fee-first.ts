@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto'
 import { recordFee, type FeeKind } from './_fee-ledger.js'
 import { INTL_FEE_BPS, nairaFee } from './_nan-fees.js'
 import { ProximError } from './_proxim.js'
+import { feeWallet } from './_fee-config.js'
 
 /** The slice of Redis this needs. */
 export interface FeeFirstKv {
@@ -100,7 +101,18 @@ export async function chargeFeeFirst(kv: FeeFirstKv, send: FeeSender, a: { gid: 
   const pay = mark.fee - mark.credit
   if (pay > 0) {
     try {
-      await send({ fromUserId: a.gid, toUserId: 'me', amountUsdc: pay / 1e6, autoConvert: true, ...(a.pin ? { pin: a.pin } : {}), narration: 'NAN fee' }, `nanfee_${a.gid}_${a.attempt}`)
+      const base = { fromUserId: a.gid, amountUsdc: pay / 1e6, autoConvert: true, ...(a.pin ? { pin: a.pin } : {}), narration: 'NAN fee' }
+      const idem = `nanfee_${a.gid}_${a.attempt}`
+      try {
+        // The fee goes straight to Nαn's fee wallet on Arc.
+        await send({ ...base, toAddress: feeWallet() }, idem)
+      } catch (e) {
+        // If Proxim will not make an external transfer of this size, it goes to Nαn's partner account instead and the nightly sweep moves it to the fee wallet.
+        // A shortfall, a wrong PIN or a server error is never retried this way: those must stay what they are.
+        const refusedForRoute = e instanceof ProximError && [400, 422].includes(e.status) && !/insufficient|balance|pin|fund|held/i.test(e.message)
+        if (!refusedForRoute) throw e
+        await send({ ...base, toUserId: 'me' }, `${idem}_me`)
+      }
     } catch (e) {
       // Refused outright: nothing was taken, so the attempt is released and any credit returns. Anything else stays pending and a retry finishes it.
       if (refusedByProxim(e)) {

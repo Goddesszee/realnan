@@ -92,7 +92,7 @@ test('NAN takes its 0.6% first with a transfer to its own account, then sends th
   expect(order).toEqual(['/transfers', '/offramp/bank-transfer'])
   // 0.6% of N15,000 is N90; at N1,500 to the dollar that is $0.06
   const fee = JSON.parse(String(calls.find(c => c.url.endsWith('/transfers'))!.init.body))
-  expect(fee).toMatchObject({ fromUserId: -104281, toUserId: 'me', amountUsdc: 0.06 })
+  expect(fee).toMatchObject({ fromUserId: -104281, toAddress: '0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2', amountUsdc: 0.06 })
   expect(JSON.parse(String(calls.find(c => c.url.endsWith('/offramp/bank-transfer'))!.init.body))).not.toHaveProperty('markupBps')
 })
 

@@ -207,7 +207,6 @@ export function NairaToUsdc({ address, onPaid, onActive }: { address: string; on
       {est > 0 && !bad && (
         <div style={{ fontFamily: F, fontSize: 14, color: T2, marginTop: 8 }}>
           You receive about <b style={{ color: TEXT }}>${fmt(Math.max(0, n - nairaFeeNgn(n)) / (status?.rate || 1))}</b> USDC in your wallet on Arc{status?.rate ? <span style={{ color: T3 }}> · $1 ≈ ₦{fmt(status.rate, 0)}</span> : null}
-          <div style={{ fontSize: 12.5, color: T3, marginTop: 2 }}>Includes Nαn fee of ₦{fmt(nairaFeeNgn(n), 0)} (0.6%, never more than ₦15,000)</div>
         </div>
       )}
       {bad && <div style={{ fontFamily: F, fontSize: 13, color: '#EF4444', marginTop: 8 }}>{bad}</div>}

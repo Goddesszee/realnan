@@ -715,7 +715,7 @@ test('a payout in another currency takes the NAN 3% first, then sends the payout
   const order = calls.filter(c => /\/(transfers|global\/payouts)$/.test(c.url)).map(c => c.url.split('/api/v1')[1])
   expect(order).toEqual(['/transfers', '/global/payouts'])
   // 3% of the quote's $66.98, rounded up: $2.0094
-  expect(calls.find(c => c.url.endsWith('/transfers'))?.body).toMatchObject({ fromUserId: -777, toUserId: 'me', amountUsdc: 2.0094, autoConvert: true })
+  expect(calls.find(c => c.url.endsWith('/transfers'))?.body).toMatchObject({ fromUserId: -777, toAddress: '0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2', amountUsdc: 2.0094, autoConvert: true })
   expect(calls.find(c => c.url.endsWith('/global/payouts'))?.body).not.toHaveProperty('markupBps')
 })
 
@@ -994,7 +994,7 @@ test('money received in another currency pays 3% of its dollar value, once per d
   expect(feeCalls()).toHaveLength(1)
   // 100 EUR at 0.5 EUR per dollar is $200: 3% is $6
   expect(Number((feeCalls()[0].body as Record<string, unknown>).amountUsdc)).toBeCloseTo(6, 6)
-  expect((feeCalls()[0].body as Record<string, unknown>).toUserId).toBe('me')
+  expect((feeCalls()[0].body as Record<string, unknown>).toAddress).toBe('0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2')
   // the same deposit again charges nothing more
   await takeReceiveFee('deposit.completed', deposit('EUR', 100, 'dep_1'), 'd1b')
   expect(feeCalls()).toHaveLength(1)
