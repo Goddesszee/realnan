@@ -95,16 +95,6 @@ export function BusinessSendCard({ C, address, onClose, onGo, onSent, wallet, ba
         </div>
       ) : (
         <>
-          <div style={{ padding: '14px 16px', borderRadius: 20, background: C.isDark ? C.surf2 : '#F5F6F8', marginBottom: 14 }}>
-            <div style={{ fontSize: 12.5, color: C.t2 }}>Available to send · {wallet ? 'business wallet' : 'business account'}</div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4, fontFamily: F }}>
-              <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em', color: C.text, fontVariantNumeric: 'tabular-nums' }}>{balance === null ? '…' : fmt(balance)}</span>
-              <span style={{ fontSize: 14, fontWeight: 600, color: C.t2 }}>{unit}</span>
-            </div>
-            {wallet && balances.usdc !== null && balances.eurc !== null && (
-              <div style={{ fontSize: 12.5, color: C.t3, marginTop: 4 }}>USDC {fmt(balances.usdc)} · EURC {fmt(balances.eurc)}</div>
-            )}
-          </div>
           <label htmlFor="biz-to" style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Nαn name or wallet address</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 52, padding: '0 16px', borderRadius: 26, background: C.isDark ? C.surf2 : '#F5F6F8', marginBottom: 10 }}>
             <AtSign size={18} color={C.t3} aria-hidden style={{ flexShrink: 0 }} />

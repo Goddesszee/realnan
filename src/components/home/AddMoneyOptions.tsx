@@ -44,14 +44,14 @@ export function AddMoneyOptions({ C, address, onGo, onBank, onReceive, agent, bu
 
   return (
     <div style={{ fontFamily: F, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {/* Square tiles, two to a row, the same as Send money. */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-        {!agent && <Option C={C} Icon={Landmark} label="Bank transfer" sub={onBank ? 'Naira or other currencies' : 'From a Nigerian bank'} subColor={C.blue} onClick={() => (onBank ? onBank() : onGo('naira-in'))} />}
+      {/* Square tiles, two to a row, the same as Send money. On a full page they sit in the middle, not at the top. */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, ...(agent ? {} : { alignContent: 'center', minHeight: 'calc(100dvh - 240px)' }) }}>
+        {!agent && <Option C={C} Icon={Landmark} label="Bank transfer" onClick={() => (onBank ? onBank() : onGo('naira-in'))} />}
         {!agent && (business
-          ? onMove && <Option C={C} Icon={ArrowLeftRight} label="Move from personal" sub="Your personal account" subColor={C.blue} onClick={onMove} />
-          : <Option C={C} Icon={CreditCard} label="Buy with card" sub="Powered by Circle" subColor={C.blue} onClick={() => onGo('onramp')} />)}
-        {!agent && <Option C={C} Icon={QrCode} label="Receive crypto" sub="Address and QR code" subColor={C.blue} onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
-        {agent && <Option C={C} Icon={QrCode} label="Receive crypto" sub="Agent Wallet address" subColor={C.blue} onClick={() => setReceiveOpen(o => !o)} />}
+          ? onMove && <Option C={C} Icon={ArrowLeftRight} label="Move from personal" onClick={onMove} />
+          : <Option C={C} Icon={CreditCard} label="Buy with card" onClick={() => onGo('onramp')} />)}
+        {!agent && <Option C={C} Icon={QrCode} label="Receive crypto" onClick={() => (onReceive ? onReceive() : onGo('receive'))} />}
+        {agent && <Option C={C} Icon={QrCode} label="Receive crypto" onClick={() => setReceiveOpen(o => !o)} />}
       </div>
 
       {receiveOpen && (

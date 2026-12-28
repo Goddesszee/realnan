@@ -46,13 +46,13 @@ export function BankAccountDetail({ C, code, acct, onChanged, address, held }: P
           {acct && !hideRest && <div style={{ fontSize: 13, fontWeight: 600, color: C.t2, margin: '18px 2px 8px' }}>Or use your naira account number (held as naira)</div>}
         </>
       )}
-      {(acct || (held ?? 0) > 0) && !hideRest && (
+      {!hideRest && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
           <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: C.surf2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}>{currencyFlag(code)}</span>
           <span>
             <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.text }}>{BANK_TITLES[code] ?? code}</span>
             <span style={{ display: 'block', fontSize: 13, color: C.t2, ...NUM }}>
-              {acct?.pending ? 'Being set up by the bank' : (acct?.balance ?? held) === undefined ? 'Account ready' : `Balance ${code} ${(acct?.balance ?? held ?? 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {!acct && !(held ?? 0) ? 'Not opened yet' : acct?.pending ? 'Being set up by the bank' : (acct?.balance ?? held) === undefined ? 'Account ready' : `Balance ${code} ${(acct?.balance ?? held ?? 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </span>
           </span>
         </div>

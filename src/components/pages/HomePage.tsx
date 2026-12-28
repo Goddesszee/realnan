@@ -530,7 +530,7 @@ export function HomePage() {
         </CenterCard>
       )}
 
-      {receiveOpen && <ReceiveCryptoCard C={C} business={isBiz} address={(isBiz ? bizArc : (proxAddress || address)) ?? ''} onClose={() => setReceiveOpen(false)} />}
+      {receiveOpen && <ReceiveCryptoCard C={C} business={isBiz} nanHandle={nanHandle} address={(isBiz ? bizArc : (proxAddress || address)) ?? ''} onClose={() => setReceiveOpen(false)} />}
 
       {accountsOpen && (
         <CenterCard sky C={C} title="Accounts" onClose={() => setAccountsOpen(false)}>

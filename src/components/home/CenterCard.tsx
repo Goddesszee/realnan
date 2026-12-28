@@ -163,7 +163,7 @@ export function NearbyCard({ C, address, onClose, onGo }: { C: NanTheme; address
 }
 
 /** Receive crypto: the wallet address as a QR code, with a copy button. */
-export function ReceiveCryptoCard({ C, address, onClose, business }: { C: NanTheme; address: string; onClose: () => void; business?: boolean }) {
+export function ReceiveCryptoCard({ C, address, onClose, business, nanHandle }: { C: NanTheme; address: string; onClose: () => void; business?: boolean; /** The person's Nαn name, shown above the address when they have one. */ nanHandle?: string }) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -183,6 +183,12 @@ export function ReceiveCryptoCard({ C, address, onClose, business }: { C: NanThe
               <QRCodeSVG value={address} size={150} level="M" role="img" aria-label="Wallet address QR code" />
             </div>
           </div>
+          {nanHandle && (
+            <>
+              <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Nαn name</div>
+              <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 18, padding: '12px 14px', marginBottom: 14, fontSize: 15, fontWeight: 600, color: C.text, overflowWrap: 'anywhere' }}>@{nanHandle.replace(/^@/, '')}</div>
+            </>
+          )}
           <div style={{ fontSize: 12.5, fontWeight: 500, color: C.t2, marginBottom: 8 }}>Wallet address</div>
           <div style={{ background: C.isDark ? C.surf2 : '#F5F6F8', borderRadius: 18, padding: '12px 14px', fontFamily: 'var(--nan-mono)', fontSize: 12.5, lineHeight: 1.55, color: C.text, overflowWrap: 'anywhere' }}>{address}</div>
           <button onClick={copy} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 12, borderRadius: 24, border: 'none', background: copied ? C.green : C.blue, color: copied ? '#fff' : '#fff', fontFamily: F, fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
@@ -192,8 +198,7 @@ export function ReceiveCryptoCard({ C, address, onClose, business }: { C: NanThe
           <button onClick={() => { void shareLink({ title: 'Pay me on Nαn', text: 'Send me money on Nαn:', url: `${window.location.origin}/?pay=${address}` }) }} className="nan-home-hit" style={{ width: '100%', height: 48, marginTop: 10, borderRadius: 24, border: `1px solid ${C.bdr}`, background: 'transparent', color: C.text, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer', fontFamily: F }}>
             <Share2 size={17} />Share with someone nearby
           </button>
-          <p style={{ margin: '14px 2px 0', fontSize: 12.5, lineHeight: 1.5, color: C.t3 }}>Send only USDC or EURC on Arc.</p>
-        </>
+                  </>
       ) : (
         <div style={{ fontSize: 13.5, color: C.t2, lineHeight: 1.5, padding: '8px 0' }}>{business ? 'Create your business wallet first. It gives you the address to receive on.' : 'Connect a wallet to receive.'}</div>
       )}
