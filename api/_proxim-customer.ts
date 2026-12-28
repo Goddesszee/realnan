@@ -783,10 +783,23 @@ async function unitsPerUsd(code: string): Promise<number | null> {
   const n = fxRates?.[code]
   return typeof n === 'number' && n > 0 ? n : null
 }
+/** Words in a deposit event that say the money arrived from a network (a wallet, USDC or EURC sent to the account's Arc address), not from a bank. */
+const ONCHAIN_WORDS = /chain|crypto|usdc|eurc|arc\b|wallet|stablecoin|network|blockchain/i
 /**
- * Nαn's 3% on money received in another currency. When a deposit in any currency but naira completes, 3% of its dollar value is taken from the person's
+ * True when a deposit event is money sent on a network (for example a person moving USDC from their own wallet to fund a card), not a bank deposit in another currency.
+ * That money is the person's own and is not "received": taking 3% from it left the card account short of what the card needed.
+ */
+export function isOnchainDeposit(data: Record<string, unknown>): boolean {
+  if (['txHash', 'transactionHash', 'txId', 'blockchainTxHash', 'hash', 'network', 'chain', 'blockchain', 'fromAddress', 'sourceAddress', 'walletAddress'].some(k => data[k] !== undefined && data[k] !== null && data[k] !== '')) return true
+  return ['rail', 'method', 'channel', 'source', 'type', 'kind', 'asset', 'token', 'depositType'].some(k => typeof data[k] === 'string' && ONCHAIN_WORDS.test(String(data[k])))
+}
+
+/**
+ * Nαn's 3% on money received in another currency. When a bank deposit in any currency but naira completes, 3% of its dollar value is taken from the person's
  * own account (held money is converted to cover it) before the rest is moved on to their wallet. One deposit is one fee: the deposit's reference is the attempt id.
  * The owner's own accounts pay none. Never throws: a deposit is never held back by its fee.
+ * Money the person sent themselves from their own wallet (funding a card, a payout or a network send) is never charged: it is recognised by the deposit's own
+ * network details, and by the short hold the app sets on that account while it funds something (the same hold that stops the money being swept back).
  */
 export async function takeReceiveFee(event: string, payload: unknown, deliveryId: string): Promise<void> {
   try {
@@ -797,12 +810,15 @@ export async function takeReceiveFee(event: string, payload: unknown, deliveryId
     const code = String(data.currency ?? '').toUpperCase(), amount = Number(data.amount ?? data.grossAmount)
     // Naira is charged its own way (0.6%). Anything that is not a plain currency code is left alone.
     if (!/^[A-Z]{3}$/.test(code) || code === 'NGN' || !(amount > 0)) return
+    if (isOnchainDeposit(data)) return
     const id = data.userId
     const who = await walletOfProximUser(id)
     if (!who) return
     const c = await load(who.address, who.kind)
     if (!c || c.owner === true || String(c.userId) !== String(id)) return
     if (typeof (await loadLinkedFor(who.address, who.kind).catch(() => null))?.ownerUserId === 'number') return
+    // The app is funding a card, payout or network send from this person's wallet right now: dollars and euros arriving in that window are their own money.
+    if ((code === 'USD' || code === 'EUR') && await kv.get(`proxim:settlehold:${c.userId}`).catch(() => null)) return
     const rate = await unitsPerUsd(code)
     if (!rate) { console.warn(`[receive-fee] no rate for ${code}: fee not taken`); return }
     const feeMicro = intlFeeMicro(amount / rate)

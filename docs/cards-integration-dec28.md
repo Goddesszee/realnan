@@ -21,7 +21,12 @@ Same order: Nan fee paid and confirmed, card money sent to the account the card 
 ## Where Nan's fees go
 Every Nan card fee goes to the Nan fee wallet before Proxim is called. Proxim's own charges (creation $1.25 and the load fee) are separate and are paid by the person from the same top-up, not collected by Nan.
 
+## What broke cards after the new fees (28 Dec 2026)
+The "3% on money received in another currency" fee runs on every Proxim `deposit.completed` event. USDC the person sends from their own wallet to the card account (to create or top up a card) arrives as a deposit too, so 3% was taken straight back out of it. The card account was then short of what the card needed: creation and top-ups failed with "Insufficient balance. Needed X, available Y", or the screen waited two minutes for the money to "arrive".
+Fix: the received-money fee is not taken on a deposit that names a network or transaction, nor on dollars or euros arriving while the app has the account on hold for a card, payout or network send. The Nαn card fee itself is unchanged (3%, $0.10 to $50, plus $0.25 / $1 on creation, paid to the fee wallet first).
+
 ## Not confirmed (needs a live check)
+- Whether Proxim's deposit event for money sent on a network carries a transaction or network field. The hold covers it either way, but a bank deposit of dollars in the ten minutes after a card is funded is not charged.
 - Proxim's docs do not list the body of the top-up request; the code sends `userId`, `amountUsd` (and the owner PIN).
 - Whether Proxim accepts `accountType` on card requests. The fallback covers a refusal.
 - Which side (personal or business) of an owner account an on-chain deposit lands on. If it lands on the personal side, a business card cannot be paid from it; Proxim would need to confirm.

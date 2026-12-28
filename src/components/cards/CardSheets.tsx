@@ -115,7 +115,7 @@ export function TopUpSheet({ address, arc, card, pinMode, onDone }: P & { arc: s
             // The money is now in the card wallet: keep it there for another ten minutes while the top-up goes through, so it is never sent back too soon.
             await holdSettling(address, getKind(address))
             const failed = await feeFailed
-            if (failed) throw failed
+            if (failed) throw failed instanceof Error ? failed : new Error('Your fee payment could not be confirmed. Try again in a minute. You will not be charged twice.')
           }
           setProgress('Topping up your card…')
           const topUp = () => act(address, card, 'card-topup', { pin, amountUsd: amt, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) }).catch((e: unknown) => {

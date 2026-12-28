@@ -1004,3 +1004,22 @@ test('money received in another currency pays 3% of its dollar value, once per d
   expect(feeCalls()).toHaveLength(1)
   globalThis.fetch = was
 })
+
+test('money the person sends from their own wallet to fund a card is never charged the 3% received fee', async () => {
+  const token = await activate()
+  await call({ action: 'cards', address: ME, token })
+  const { takeReceiveFee, isOnchainDeposit } = await import('../api/_proxim-customer')
+  const feeCalls = () => calls.filter(c => c.url.endsWith('/transfers') && (c.body as Record<string, unknown>)?.narration === 'NAN fee')
+  const before = feeCalls().length
+  // a deposit that names a network or a transaction is money sent from a wallet, not a bank deposit
+  expect(isOnchainDeposit({ currency: 'USD', amount: 5, txHash: '0x' + 'a'.repeat(64) })).toBe(true)
+  expect(isOnchainDeposit({ currency: 'USD', amount: 5, network: 'Arc' })).toBe(true)
+  expect(isOnchainDeposit({ currency: 'USD', amount: 5, rail: 'onchain_usdc' })).toBe(true)
+  expect(isOnchainDeposit({ currency: 'EUR', amount: 5, senderName: 'A Person', senderBank: 'Some Bank' })).toBe(false)
+  await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, currency: 'USD', amount: 50, reference: 'chain_1', txHash: '0x' + 'b'.repeat(64) } }, 'c1')
+  expect(feeCalls()).toHaveLength(before)
+  // while the app is funding a card the account is on hold, and dollars arriving then are the person's own money
+  await call({ action: 'settle-hold', address: ME, token })
+  await takeReceiveFee('deposit.completed', { event: 'deposit.completed', data: { userId: -777, currency: 'USD', amount: 50, reference: 'held_1' } }, 'c2')
+  expect(feeCalls()).toHaveLength(before)
+})

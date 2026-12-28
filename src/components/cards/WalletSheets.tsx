@@ -138,7 +138,7 @@ export function NewCardSheet({ address, arc, pinMode, onDone }: { address: strin
         target = where.same === false && where.arc ? { arc: where.arc, balance: async () => (await callCustomer<{ arcUsdc?: number }>(address, 'card-fund-target')).arcUsdc ?? 0 } : undefined
         await ensureFunded(Math.ceil((partnerTotal(amt) + (fee ? 0 : Math.max(0.5, amt * 0.02))) * 100) / 100, setProgress, { label: 'your new card', ...(target ? { target } : {}) })
         const failed = await feeFailed
-        if (failed) throw failed
+        if (failed) throw failed instanceof Error ? failed : new Error('Your fee payment could not be confirmed. Try again in a minute. You will not be charged twice.')
       }
       setProgress('Creating your card…')
       const issue = () => callCustomer<{ card?: IssuedCard; cardId?: string; last4?: string }>(address, 'card-issue', { amountUsd: Number(form.amount), cardName: form.name, cardType: form.type, pin: form.pin, attemptId: attempt.current, ...(held ? { fundFrom: 'held' } : {}) })
