@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { F, T2, TEXT } from './ui'
 
-export function Sheet({ title, onClose, children, zIndex = 300 }: { title: string; onClose: () => void; children: ReactNode; /** Raise above full-screen pages (they sit at 1000). */ zIndex?: number }) {
+export function Sheet({ title, onClose, children, zIndex = 1100 }: { title: string; onClose: () => void; children: ReactNode; /** Above the full-screen pages (1000) and the bottom bar (1001), so the buttons in a sheet are never hidden behind the bar. */ zIndex?: number }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)

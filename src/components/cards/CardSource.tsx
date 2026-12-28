@@ -1,8 +1,7 @@
 /**
- * Where a card load is paid from. The person picks from what they actually hold, and a choice with nothing in it is not shown:
- *  - Wallet: the USDC in their Nαn wallet (the business wallet while business is open).
- *  - Held money: what the payment partner holds for them (USDC, dollars, and naira, including the naira account). The partner converts it as needed.
- * Nαn's card fee is taken whichever is chosen: paid on chain from the wallet, or taken first from the held money.
+ * Where a card load is paid from: the USDC in the person's Nαn wallet (the business wallet while business is open), and nothing else.
+ * Held money (what the payment partner holds, such as naira) cannot create or top up a card: it goes to the wallet first.
+ * Nαn's card fee is paid on chain from the wallet, together with the load.
  */
 import { useMemo } from 'react'
 import { erc20Abi } from 'viem'
@@ -55,22 +54,18 @@ export function useCardSources(address: string): CardSources {
   }, [rawUsdc, prox.balanceUsd, prox.fiatHeld, prox.portfolio, rates.NGN])
 }
 
-/** The best choice for a payment of `need` dollars: the wallet if it covers it, else held money if that does, else whichever holds more. */
-export function pickSource(s: CardSources, need: number): CardSource | null {
-  if (s.walletUsd >= 0.01 && s.walletUsd >= need) return 'wallet'
-  if (s.heldUsd >= 0.01 && s.heldUsd >= need) return 'held'
-  if (s.walletUsd < 0.01 && s.heldUsd < 0.01) return null
-  return s.walletUsd >= s.heldUsd ? 'wallet' : 'held'
+/** Cards are paid from the wallet only. */
+export function pickSource(s: CardSources, _need: number): CardSource | null {
+  return s.walletUsd >= 0.01 ? 'wallet' : null
 }
 
 export function CardSourcePicker({ sources, value, onChange, need }: { sources: CardSources; value: CardSource | null; onChange: (v: CardSource) => void; need: number }) {
   const options: Array<{ id: CardSource; title: string; sub: string; usd: number }> = [
     ...(sources.walletUsd >= 0.01 ? [{ id: 'wallet' as const, title: 'My wallet', sub: 'USDC', usd: sources.walletUsd }] : []),
-    ...(sources.heldUsd >= 0.01 ? [{ id: 'held' as const, title: 'Held money', sub: sources.heldParts.join(' · '), usd: sources.heldUsd }] : []),
   ]
   if (!sources.ready) return <div style={{ fontSize: 13, color: T2, marginBottom: 12 }}>Checking what you can pay with…</div>
   if (options.length === 0) {
-    return <div role="alert" style={{ fontSize: 13, color: '#EF4444', marginBottom: 12, lineHeight: 1.45 }}>There is no money to pay with yet. Add money to your wallet or your naira account first.</div>
+    return <div role="alert" style={{ fontSize: 13, color: '#EF4444', marginBottom: 12, lineHeight: 1.45 }}>There is no USDC in your wallet yet. Add money to your wallet first, then create or top up your card.</div>
   }
   return (
     <div style={{ marginBottom: 14 }}>

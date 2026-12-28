@@ -2070,6 +2070,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         // The 3% NAN fee comes first: no fee paid, no card.
         const feeAttempt = feeAttemptId('issue', 'new', amount, attempt)
         const fromHeld = str(b.fundFrom, 8) === 'held'
+        if (fromHeld) return fail(res, 400, 'wallet_only', 'Cards are paid from your wallet. Move your held money to your wallet first.')
         const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, kind, feeAttempt, amount, held: fromHeld, pin, scope: feeScope })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)
         // One key per attempt (sent by the screen): a retry after a timeout replays the first request instead of making a second card.
@@ -2107,6 +2108,7 @@ export async function handleProximCustomer(req: VercelRequest, res: VercelRespon
         if (!gate.ok) return pinLocked ? fail(res, 429, 'pin_locked', PIN_LOCKED_MESSAGE) : fail(res, 401, 'wrong_pin', CUSTOMER_PIN_MESSAGE)
         const pin = gate.send
         if (!(amount >= CARD_MIN_USD) || amount > 10_000) return fail(res, 400, 'bad_request', `The smallest amount is $${CARD_MIN_USD}.`)
+        if (str(b.fundFrom, 8) === 'held') return fail(res, 400, 'wallet_only', 'Cards are paid from your wallet. Move your held money to your wallet first.')
         const feeAttempt = feeAttemptId('topup', cardId, amount, attempt)
         const feeTaken = await takeCardFee(kv as unknown as FeeKv, { address, gid, kind, feeAttempt, amount, held: str(b.fundFrom, 8) === 'held', pin, scope: feeScope })
         if (!feeTaken.ok) return fail(res, feeTaken.status, feeTaken.code, feeTaken.message)

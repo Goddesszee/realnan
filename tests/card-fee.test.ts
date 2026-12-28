@@ -302,38 +302,18 @@ test('the card fee is 3% of every load, with no cap', () => {
   expect(requiredMicro(10_000)).toBe(300_000_000)
 })
 
-test('a card paid from held money still pays the Nαn fee: it is taken first from the held balance, once, and given back if the card is refused', async () => {
+test('a card cannot be created or topped up from held money: it is paid from the wallet only, and nothing is charged or loaded', async () => {
   const token = await activate()
   const a = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
-  expect(a.code).toBe(200)
-  const sent = calls.filter(c => c.url.endsWith('/transfers'))
-  expect(sent).toHaveLength(1)
-  const body = sent[0].body as Record<string, unknown>
-  expect(body.toAddress).toBe('0xCF81a5B4D6b205B6Ba805b418388e388513eF9C2'); expect(body.fromUserId).toBe(-777); expect(body.autoConvert).toBe(true)
-  expect(Number(body.amountUsdc)).toBeCloseTo(0.09, 6)
-  // the fee went before the card
-  expect(calls.findIndex(c => c.url.endsWith('/transfers'))).toBeLessThan(calls.findIndex(c => c.url.endsWith('/global/cards/issue')))
-  // the same attempt again does not take the fee twice
-  await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'h'.repeat(20), fundFrom: 'held' })
-  expect(calls.filter(c => c.url.endsWith('/transfers'))).toHaveLength(1)
-  // a card the partner refuses outright gives the fee back as credit
-  calls = []; issueStatus = 422
-  const refused = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'i'.repeat(20), fundFrom: 'held' })
-  expect(refused.code).toBeGreaterThanOrEqual(400)
-  expect(Number(store.get('nanfee:credit:-777') ?? 0)).toBe(90_000)
-})
-
-test('held money that cannot cover the Nαn fee does not load the card at all', async () => {
-  const token = await activate()
-  transferStatus = 402
-  const r = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'j'.repeat(20), fundFrom: 'held' })
-  expect(r.code).toBe(402)
-  expect(r.body?.code).toBe('fee_not_covered')
-  expect(issues()).toBe(0)
+  expect(a.code).toBe(400)
+  expect(a.body?.code).toBe('wallet_only')
   const t = await call({ action: 'card-topup', address: ME, token, pin: '4829', cardId: 'card_mine', amountUsd: 5, attemptId: 'k'.repeat(20), fundFrom: 'held' })
-  expect(t.body?.code).toBe('fee_not_covered')
+  expect(t.code).toBe(400)
+  expect(t.body?.code).toBe('wallet_only')
+  expect(calls.some(c => c.url.endsWith('/transfers'))).toBe(false)
+  expect(issues()).toBe(0)
   expect(calls.some(c => c.url.endsWith('/topup'))).toBe(false)
-  // asking for held money never skips the fee when nothing was paid and nothing is held
+  // a plain wallet load with no fee paid is still refused
   const plain = await call({ action: 'card-issue', address: ME, token, pin: '4829', amountUsd: 3, cardType: 'virtual', attemptId: 'l'.repeat(20) })
   expect(plain.body?.code).toBe('fee_required')
 })
