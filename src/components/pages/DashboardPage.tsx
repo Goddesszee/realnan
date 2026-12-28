@@ -83,7 +83,8 @@ function useNgnRate() {
   return rate
 }
 
-export function DashboardPage() {
+/** `onAddMoney` and `onSend` let Home open its own Add money and Send cards from the same buttons. */
+export function DashboardPage({ onAddMoney, onSend }: { onAddMoney?: () => void; onSend?: () => void } = {}) {
   const C = useNanTheme()
   const { address: wagmiAddress } = useAccount()
   const { setActiveView, activity, auth, paymentRequests } = useAppStore()
@@ -160,9 +161,9 @@ export function DashboardPage() {
 
       {/* ── Header row ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, gap: 16 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', margin: 0 }}>Dashboard</h1>
+        <h1 style={{ fontSize: 28, fontWeight: 600, color: C.text, letterSpacing: '-0.04em', margin: 0 }}>{onAddMoney ? 'Home' : 'Dashboard'}</h1>
         <button
-          onClick={() => setActiveView('onramp')}
+          onClick={() => (onAddMoney ? onAddMoney() : setActiveView('onramp'))}
           style={{
             display: 'flex', alignItems: 'center', gap: 7,
             padding: '11px 18px', borderRadius: 50, flexShrink: 0, whiteSpace: 'nowrap',
@@ -218,7 +219,7 @@ export function DashboardPage() {
               <ArrowDownLeft size={15} /> Deposit
             </button>
             <button
-              onClick={() => setActiveView('send')}
+              onClick={() => (onSend ? onSend() : setActiveView('send'))}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '10px 22px', borderRadius: 10,
@@ -227,7 +228,7 @@ export function DashboardPage() {
                 color: C.blue, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F,
               }}
             >
-              <ArrowUpRight size={15} /> Withdraw
+              <ArrowUpRight size={15} /> {onSend ? 'Send' : 'Withdraw'}
             </button>
           </div>
         </div>

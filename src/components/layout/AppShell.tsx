@@ -429,8 +429,8 @@ const NEEDS_BACK = new Set([
 function ShellBackBar({ view, C }: { view: string; C: ReturnType<typeof useNanTheme> }) {
   const goBack = useGoBack(view)
   const desktop = useIsDesktop()
-  // Pages in the blue header frame already have their own back arrow in the header. Desktop has the sidebar instead.
-  if (desktop || !NEEDS_BACK.has(view) || FRAMED_VIEWS[view]) return null
+  // Pages in the blue header frame already have their own back arrow in the header. Desktop also gets a back button, except on its main page.
+  if (!NEEDS_BACK.has(view) || FRAMED_VIEWS[view] || (desktop && view === 'dashboard')) return null
   return (
     <div style={{ display: 'flex', alignItems: 'center', minHeight: 52, marginBottom: 4 }}>
       <button
@@ -852,11 +852,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Full-bleed views (dashboard) get no max-width cap. */}
             {(() => {
               // The dashboard and the agent chat fill the page. Every other feature sits in one card, so each page looks the same.
-              const bare = activeView === 'dashboard' || activeView === 'agent' || activeView === 'home'
+              const dashLike = activeView === 'dashboard' || (activeView === 'home' && !business)
+              const bare = dashLike || activeView === 'agent' || activeView === 'home'
               return (
                 <div style={{
-                  padding: activeView === 'dashboard' ? '24px 32px 32px' : activeView === 'agent' ? '0' : '20px 28px 28px',
-                  maxWidth: activeView === 'dashboard' ? 'none' : activeView === 'agent' ? 900 : activeView === 'home' ? 1140 : activeView === 'business-report' ? 1100 : 860,
+                  padding: dashLike ? '24px 32px 32px' : activeView === 'agent' ? '0' : '20px 28px 28px',
+                  maxWidth: dashLike ? 'none' : activeView === 'agent' ? 900 : activeView === 'home' ? 1140 : activeView === 'business-report' ? 1100 : 860,
                   width: '100%',
                   margin: '0 auto',
                   boxSizing: 'border-box',
@@ -865,7 +866,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   flexDirection: activeView === 'agent' ? 'column' : undefined,
                 }}>
                   <ShellBackBar view={activeView} C={C} />
-                  {activeView === 'home' ? (
+                  {activeView === 'home' && business ? (
                     // The phone's Home on desktop: the same blue header, balance, currency flags and shortcuts, in a rounded frame.
                     <div className="nan-home-split">
                       <style>{`
