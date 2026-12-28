@@ -8,6 +8,7 @@
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
+import { alertProximEvent } from './_nan-bot.js'
 import { proximConfigured, verifyProximWebhook } from './_proxim.js'
 import { reconcileOnramp } from './_proxim-onramp.js'
 import { applyHeldPayoutEvent, reconcilePayout } from './_proxim-offramp.js'
@@ -62,6 +63,7 @@ const TOUCHING = /^(deposit|withdrawal|payout|offramp|kyc|kyb|account|card|check
  */
 export async function reconcile(event: string, payload: unknown) {
   const data = payload && typeof payload === 'object' && 'data' in payload ? (payload as { data?: unknown }).data : undefined
+  alertProximEvent(event, data)
   if (/^(payout|withdrawal|offramp)\./.test(event)) await applyHeldPayoutEvent(event, data).catch(() => false)
   if (!/^(deposit|payout|checkout|offramp|withdrawal|invoice)\./.test(event)) return
   for (const id of candidateIds(payload)) {

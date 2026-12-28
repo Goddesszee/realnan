@@ -24,6 +24,8 @@ import { handleNearby } from '../api/_nearby.js'
 import { getRedis } from '../api/_redis.js'
 import { getCaller, owns } from '../api/_caller.js'
 import { supportAi } from '../api/_support-ai.js'
+import { handleBotWebhook } from '../api/_nan-bot-chat.js'
+import { startBotSchedule } from '../api/_nan-bot-scan.js'
 
 // ── Persistence helpers ───────────────────────────────────────────────────────
 // Stores are persisted to DATA_DIR as JSON files so they survive Railway restarts.
@@ -64,6 +66,8 @@ app.use(cors({ origin: allowedOrigin === '*' ? false : allowedOrigin, credential
 // Proxim webhooks are signed over the exact raw bytes, so this route must see the body before express.json().
 app.post('/api/proxim/webhook', express.raw({ type: '*/*', limit: '1mb' }), proximWebhook)
 app.use(express.json({ limit: '5mb' }))
+// NAN BOT: Telegram calls this with each message sent to the bot (secret header + owner chat checked inside).
+app.post('/api/nanbot', (req, res) => { void handleBotWebhook(req, res) })
 // The same baseline headers the Vercel deployment sends.
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -2965,4 +2969,5 @@ app.listen(PORT, () => {
   if (!process.env.CIRCLE_DEVELOPER_CONTROLLED_API_KEY) console.log('  ⚠  CIRCLE_DEVELOPER_CONTROLLED_API_KEY not set — using mock wallets')
   if (!process.env.SMTP_USER) console.log('  ⚠  SMTP not configured — OTP codes printed to console')
   startChainWatcher()
+  startBotSchedule()
 })

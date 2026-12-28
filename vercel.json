@@ -67,6 +67,9 @@
       ]
     }
   ],
+  "crons": [
+    { "path": "/api/misc?route=nanbot-scan", "schedule": "0 7 * * *" }
+  ],
   "rewrites": [
     { "source": "/api/auth",                                     "destination": "/api/misc?route=auth" },
     { "source": "/api/file",                                     "destination": "/api/misc?route=file" },
@@ -148,6 +151,7 @@
     { "source": "/api/invoice-claim",                             "destination": "/api/payments-data?type=invoice-claim" },
     { "source": "/api/translate",                                   "destination": "/api/misc?route=translate" },
     { "source": "/api/proxim/webhook",                               "destination": "/api/misc?route=proxim-webhook" },
+    { "source": "/api/nanbot",                                       "destination": "/api/misc?route=nanbot" },
     { "source": "/api/proxim-customer",                              "destination": "/api/misc?route=proxim-customer" },
     { "source": "/api/proxim-onramp",                                "destination": "/api/misc?route=proxim-onramp" },
     { "source": "/api/naira-ramp",                                  "destination": "/api/misc?route=naira-ramp" },

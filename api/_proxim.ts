@@ -12,6 +12,7 @@
  *   - customer wallets (userId < 0) are spent server-to-server without a customer PIN; the developer's own account ("me") always needs its PIN
  */
 import crypto from 'crypto'
+import { alertError, alertLargeMove } from './_nan-bot.js'
 
 const clean = (v: string | undefined) => (v ?? '').trim().replace(/^["']|["']$/g, '').trim()
 
@@ -133,6 +134,9 @@ export function fieldNames(v: unknown): string[] {
   return out
 }
 
+/** A path with its ids and query removed, so one problem is one alert ("/wallets/:id/convert"). */
+const watchPath = (p: string) => p.split('?')[0].replace(/\/-?\d+(?=\/|$)/g, '/:id')
+
 export async function proximRequest<T = unknown>(path: string, opts: ProximOptions = {}): Promise<ProximResponse<T>> {
   const key = proximKey()
   if (!key) {
@@ -173,6 +177,7 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
     })
   } catch (e) {
     const timedOut = e instanceof Error && e.name === 'AbortError'
+    alertError(`proxim ${method} ${watchPath(path)}`, timedOut ? 'proxim_timeout' : 'proxim_unreachable')
     throw new ProximError(0, timedOut ? 'proxim_timeout' : 'proxim_unreachable', timedOut ? 'The payment service took too long to answer.' : 'Could not reach the payment service.')
   } finally {
     clearTimeout(timer)
@@ -189,12 +194,19 @@ export async function proximRequest<T = unknown>(path: string, opts: ProximOptio
   let parsed: unknown = {}
   try { parsed = text ? JSON.parse(text) : {} } catch { /* non-JSON body */ }
 
-  if (!r.ok) throw toError(r.status, parsed, num(r.headers.get('retry-after')))
+  if (!r.ok) {
+    const err = toError(r.status, parsed, num(r.headers.get('retry-after')))
+    // Tell the owner about faults that are ours or the partner's (a server error, our key refused, our account not approved), never about a person's wrong PIN or input.
+    if (r.status >= 500 || (r.status === 401 && /api_key|unauthor/i.test(err.code)) || (r.status === 403 && /^developer_/i.test(err.code))) alertError(`proxim ${method} ${watchPath(path)}`, `${r.status} ${err.code}`, err.message)
+    throw err
+  }
   // With autoConvert, held fiat is still converting to USDC: Proxim answers 202 `bridge_settling`. Nothing was sent yet, so it is a "try again shortly", not a failure.
   if (r.status === 202 && parsed && typeof parsed === 'object' && (parsed as { code?: unknown }).code === 'bridge_settling') {
     const p = parsed as { error?: unknown; retryAfterSeconds?: unknown }
     throw new ProximError(202, 'bridge_settling', typeof p.error === 'string' && p.error ? p.error : 'Your funds are still being converted.', num(r.headers.get('retry-after')) ?? (Number(p.retryAfterSeconds) > 0 ? Number(p.retryAfterSeconds) : 20))
   }
+  // A large money move raises the alarm once it has gone through (reads and small moves stay quiet).
+  if (isMoneyMoving(method, path) && r.status < 300) alertLargeMove(`${method} ${watchPath(path)}`, body)
   // Every Proxim answer carries `success`. On a money-moving POST, a 2xx that says `success: false` did not do what was asked: it is a failure, never shown as done. (Reads keep their own handling.)
   if (isMoneyMoving(method, path) && parsed && typeof parsed === 'object' && (parsed as { success?: unknown }).success === false) {
     const settling = (parsed as { code?: unknown }).code === 'bridge_settling'

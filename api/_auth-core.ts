@@ -8,6 +8,7 @@
  *  - Circle tokens kept for a person are sealed (AES-256-GCM) before they reach Redis.
  *  - A user id is tied to one verified email (and the email can belong to only one user id).
  */
+import { alertSignup } from './_nan-bot.js'
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
@@ -189,6 +190,7 @@ export async function createUser(kv: Kv, o: { email?: string; method: string; go
   if (o.googleSub) await kv.set(`auth:google:${o.googleSub}`, uid)
   const rec: UserRec = { uid, email, legacy: !email, createdAt: Date.now(), wallets: o.wallet ? [o.wallet.toLowerCase()] : [], methods: [o.method], ...(o.googleSub ? { googleSub: o.googleSub } : {}) }
   await kv.set(uKey(uid), rec)
+  alertSignup(o.method, email, o.wallet)
   return rec
 }
 

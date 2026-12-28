@@ -13,6 +13,7 @@ import { getCaller, owns } from './_caller.js'
 import crypto from 'crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getRedis } from './_redis.js'
+import { alertError } from './_nan-bot.js'
 import { FIAT_CODES, scopePockets, cardsFromHistory, findCardId, readCardSecrets, readHolderName, type CardRow, readCards, readFiatBalances, readFiatPockets, readNairaVaTransactions, readWalletTransactions, plain } from './_proxim-balance.js'
 export { readFiatBalances, readFiatPockets }
 import { MAX_DEVICES, deviceFor, deviceMessage, devicesOf, sha as shaOf, verifyOwnership, type Device } from './_proxim-device.js'
@@ -86,6 +87,7 @@ const OWNER_PIN_MESSAGE = 'That PIN is not right. This wallet is paid from your 
 
 /** Customer-safe reply for a Proxim failure. 401 / 403 about OUR key or its scopes are logged, not shown as-is. */
 function proximFail(res: VercelResponse, e: unknown, pinAction = false, ownerLinked = false) {
+  if (!(e instanceof ProximError)) alertError('proxim-customer', 'internal_error', e instanceof Error ? e.message : String(e))
   const err = e instanceof ProximError ? e : new ProximError(500, 'internal_error', 'Unexpected error.')
   if (err.status === 429) {
     res.setHeader('Retry-After', String(err.retryAfterSeconds ?? 1))

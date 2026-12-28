@@ -1,0 +1,42 @@
+# NAN BOT (Telegram alerts)
+
+Sends the owner a Telegram message when something needs attention. Off until both variables are set.
+
+## Set up
+1. Telegram: message @BotFather, send /newbot, copy the token.
+2. Message your new bot once (or add it to a group), then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `chat.id`.
+3. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `.env` and in the host's environment (Vercel or Railway), then redeploy or restart.
+
+Optional: `NAN_BOT_BIG_USD` (default 1000) and `NAN_BOT_BIG_NGN` (default 1500000) set what counts as a large move. `NAN_BOT=off` switches it off.
+
+## What it reports
+- New signup (method, masked email, shortened wallet).
+- ALARM: a large money move sent through the payment partner (payouts, transfers, card top-ups, conversions), and a large deposit.
+- ALERT: server errors (partner down or timing out, our key refused, unexpected errors) and partner failure events (payout failed, check rejected, card declined).
+
+The same problem is reported once every 10 minutes, and no more than 40 messages an hour leave one server. Messages never carry PINs, tokens, card numbers, account numbers or full wallet addresses.
+
+## Not covered
+Plain wallet-to-wallet USDC or EURC sends are signed in the person's browser and never reach the server, so they cannot raise the alarm.
+
+## Ask the bot (commands)
+Only your own Telegram chat gets answers; anyone else who finds the bot gets silence. Commands only read: they cannot move money or show keys, PINs or full addresses.
+
+| Command | Answer |
+|---|---|
+| `/status` | Scans the whole app now: website, Arc network, Circle, the payment partner and its key, storage, partner webhooks, and the keys NAN needs (wallets, email, AI, push). Failures first. |
+| `/network` | Network and partner health with response times. |
+| `/errors` | The latest errors and alerts. |
+| `/money` | The latest large money moves. |
+| `/users` | Signups today, this week and in total (counted since NAN BOT started). |
+| `/proxim` | Payment partner mode and compliance tier. |
+| `/about` | What NAN is and what it can do. |
+
+## Automatic scans
+- On a server that stays running (Railway): every 15 minutes in production. It is silent while all is well, reports a new failure once, and says when it recovers. `NAN_BOT_SCAN=off` turns it off.
+- On Vercel: once a day, a full report (`vercel.json` cron). Faster schedules need a paid Vercel plan.
+- Set `CRON_SECRET` on Vercel so only Vercel's cron can start the daily scan.
+- `NAN_SITE_URL` (default `https://nanarc.xyz`) is the address the website check opens.
+
+## Connect the bot to the live site (once)
+After deploying: `bun run scripts/nanbot-setup.ts https://your-live-site`. Telegram can then deliver your messages to `/api/nanbot`.
