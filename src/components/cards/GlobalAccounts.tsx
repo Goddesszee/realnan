@@ -179,6 +179,12 @@ export function GlobalAccounts({ address, currency, onChanged }: { address: stri
         </div>
       ))}
 
+      {st !== null && (needsGlobal || (waiting && !approved && uploadable.length === 0)) && !approved && (
+        <div style={{ marginBottom: 12 }}>
+          <Btn onClick={() => { try { sessionStorage.setItem('nan_verify_form', '1') } catch { /* private mode */ } useAppStore.getState().setActiveView('verify') }}>Complete the full verification</Btn>
+        </div>
+      )}
+
       {st !== null && waiting && !approved && (
         <div>
           <div style={{ fontSize: 14, color: T2, marginBottom: uploadable.length ? 12 : 0 }}>We are checking your details.{missing.length > 0 ? ` Still needed: ${missing.join(', ').replace(/_/g, ' ')}.` : ''}</div>

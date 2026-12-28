@@ -67,6 +67,8 @@ export function VerifyIdentityPage() {
   const [error, setError] = useState('')
   /** Proxim says this identity already exists: it can be linked with an email code instead of being submitted again. */
   const [canLink, setCanLink] = useState(false)
+  /** The person (or an admin) chose to fill in the whole check, even though Proxim already shows a record. A record made by the naira (BVN) check alone would otherwise leave them waiting with no form. */
+  const [forceForm, setForceForm] = useState(() => { try { return sessionStorage.getItem('nan_verify_form') === '1' } catch { return false } })
   const [f, setF] = useState({ firstName: '', lastName: '', email: useAppStore.getState().auth?.email ?? '', phoneNumber: '', dateOfBirth: '', countryCode: 'NG', line1: '', city: '', state: '', postalCode: '', idType: 'passport', idNumber: '', idExpiry: '', bvn: '', nin: '', gender: '' })
   const [idFile, setIdFile] = useState<File | null>(null)
   const [idBack, setIdBack] = useState<File | null>(null)
@@ -74,6 +76,7 @@ export function VerifyIdentityPage() {
   const [extra, setExtra] = useState<Record<string, File | null>>({})
   /** True once any saved answers have been put back, so an empty form never overwrites a saved one. */
   const [restored, setRestored] = useState(false)
+  useEffect(() => { try { sessionStorage.removeItem('nan_verify_form') } catch { /* private mode */ } }, [])
   const pickId = (file: File | null) => { setIdFile(file); if (address) void saveDraftFile(address, 'id', file) }
   const pickBack = (file: File | null) => { setIdBack(file); if (address) void saveDraftFile(address, 'idback', file) }
   const pickProof = (file: File | null) => { setProofFile(file); if (address) void saveDraftFile(address, 'proof', file) }
@@ -113,7 +116,7 @@ export function VerifyIdentityPage() {
   const rejected = /reject|declin|fail/.test(status)
   useEffect(() => { if (approved && address) notifyIdentityApproved(address) }, [approved, address])
   // Any status other than "none", approved or rejected means Proxim already has this person's check, so never register them again.
-  const waiting = !/^(none|not_started|)$/.test(status) && !approved && !rejected
+  const waiting = !/^(none|not_started|)$/.test(status) && !approved && !rejected && !forceForm
   const missing = (st?.kyc?.onboardingProgress?.missingDocuments ?? []).map(m => ({ name: m, key: m.toLowerCase().replace(/[\s-]+/g, '_') }))
   const listed = missing.filter(m => m.key === 'identity' || m.key === 'proof_of_address')
   // Proxim has the person but has not said which documents it still needs and is not reviewing yet: offer both so nothing gets stuck.
@@ -200,6 +203,9 @@ export function VerifyIdentityPage() {
       {error && <Err text={error} />}
       {canLink && <LinkProxim address={address} onChanged={() => { setCanLink(false); setError('') }} />}
       <Banner>We are <Hi>CHECKING</Hi> your details. This usually does not take long, and you can leave this page.</Banner>
+      <button onClick={() => setForceForm(true)} style={{ width: '100%', marginBottom: 12, minHeight: 0, padding: '8px 0', border: 'none', background: 'transparent', color: BLUE, fontFamily: F, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+        Did you only do the BVN check? Fill in the full check with your photo ID
+      </button>
       {missing.length > 0 && <Banner>Still needed: <Hi>{missing.map(m => m.name.replace(/_/g, ' ')).join(', ').toUpperCase()}</Hi></Banner>}
       {uploadable.map(m => (
         <Block key={m.key} title={m.key === 'proof_of_address' ? 'Upload proof of address' : 'Upload photo of your ID'} required>
