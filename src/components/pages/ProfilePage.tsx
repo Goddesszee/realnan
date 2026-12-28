@@ -4,8 +4,8 @@
  */
 import React, { useEffect, useRef, useState } from 'react'
 import { CONTACT_EMAIL, CONTACT_MAILTO, X_HANDLE, X_URL } from '../../lib/contact'
-import { ArrowLeftRight, ExternalLink, Mail, RotateCcw, ChevronDown, ChevronRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, Trash2, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
-import { useAccount, useDisconnect } from 'wagmi'
+import { ArrowLeftRight, ExternalLink, Mail, RotateCcw, ChevronDown, ChevronRight, Briefcase, Gift, AtSign, BadgeCheck, Camera, Trash2, FileDown, Globe, Headphones, HelpCircle, Info, Lightbulb, Moon, Settings, ShieldAlert, ShieldCheck, Shield, Star, Wallet } from 'lucide-react'
+import { useAccount } from 'wagmi'
 import { useAppStore } from '../../store/appStore'
 import { useNanTheme } from '../../hooks/useNanTheme'
 import { useNanName } from '../../hooks/useNanName'
@@ -30,8 +30,7 @@ type RowOpts = { key: string; icon: React.ReactElement<{ size?: number; color?: 
 export function ProfilePage() {
   const C = useNanTheme()
   const { address } = useAccount()
-  const { disconnect } = useDisconnect()
-  const { auth, profile, setProfile, setActiveView, setOnboarding, theme, setTheme, nanHandle, setNanHandle, logout } = useAppStore()
+  const { auth, profile, setProfile, setActiveView, setOnboarding, theme, setTheme, nanHandle, setNanHandle } = useAppStore()
   const { resolveName, registrySet } = useNanName()
   const ccy = useDisplayCurrency()
   const [avatarUploading, setAvatarUploading] = useState(false)
@@ -108,13 +107,6 @@ export function ProfilePage() {
 
   const isDark = theme === 'dark' || (theme !== 'light' && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches)
 
-  const handleLogout = () => {
-    if (!window.confirm('Log out and clear your session data?')) return
-    disconnect()
-    logout()
-    setActiveView('landing')
-  }
-
   const [rewardsOpen, setRewardsOpen] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [pinInfo, setPinInfo] = useState<{ hasPin: boolean; owner: boolean } | null>(null)
@@ -183,7 +175,6 @@ export function ProfilePage() {
     { key: 'about', icon: <Info />, label: 'About Nαn', onClick: () => setActiveView('about') },
     { key: 'legal', icon: <ShieldCheck />, label: 'Legal', onClick: () => setActiveView('terms') },
     ...(isAdmin ? [{ key: 'admin', icon: <Shield />, label: 'Admin dashboard', onClick: () => setActiveView('admin') } as RowOpts] : []),
-    { key: 'logout', icon: <LogOut />, label: 'Logout', onClick: handleLogout, chevron: false, danger: true },
   ]
 
   type Tab = 'account' | 'preferences' | 'support'
@@ -195,7 +186,6 @@ export function ProfilePage() {
   const [tab, setTab] = useState<Tab>('account')
   const [details, setDetails] = useState(false)
   const items = (tabs.find(t => t.id === tab)?.keys ?? []).map(k => rows.find(r => r.key === k)).filter((r): r is RowOpts => !!r)
-  const logoutRow = rows.find(r => r.key === 'logout')
 
   const detailLines: [string, string][] = biz
     ? [['Company', ws.info.businessName || 'Not added yet'], ['Business @name', bizHandle ? `@${bizHandle.replace(/^@/, '')}` : 'Not set'], ...(bizAddr ? [['Wallet', `${bizAddr.slice(0, 6)}…${bizAddr.slice(-4)}`] as [string, string]] : [])]
@@ -308,12 +298,6 @@ export function ProfilePage() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>{items.map(row)}</div>
 
-      {logoutRow && (
-        <button onClick={logoutRow.onClick}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 'auto 4px 0', padding: '4px 6px', minHeight: 36, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontSize: 14, fontWeight: 500, color: '#EF4444', WebkitTapHighlightColor: 'transparent' }}>
-          <LogOut size={18} /> Log out
-        </button>
-      )}
 
       {rewardsOpen && <RewardsSheet onClose={() => setRewardsOpen(false)} />}
 
