@@ -11,7 +11,6 @@ const TEXT = 'var(--nan-text, #1A1A2E)'
 const T2 = 'var(--nan-text2, #5B6475)'
 const T3 = 'var(--nan-text3, #8A92A3)'
 const BLUE = 'var(--nan-blue, #1259F5)'
-const SURF = 'var(--nan-surface, #FFFFFF)'
 
 /** A label above a bordered row: the picker (flag, token or network) on the left, a divider, then the amount on the right. */
 export function TradeField({ label, picker, children, balance, hint }: {
@@ -27,7 +26,7 @@ export function TradeField({ label, picker, children, balance, hint }: {
   return (
     <div style={{ fontFamily: TF_FONT }}>
       <div style={{ fontSize: 14.5, fontWeight: 500, color: T2, margin: '0 0 6px' }}>{label}</div>
-      <div className="nan-trade-field" style={{ display: 'flex', alignItems: 'stretch', minHeight: 54, border: `1px solid ${BORDER}`, borderRadius: 12, background: SURF, overflow: 'hidden' }}>
+      <div className="nan-trade-field" style={{ display: 'flex', alignItems: 'stretch', minHeight: 54, border: `1px solid ${BORDER}`, borderRadius: 12, background: 'transparent', overflow: 'hidden' }}>
         <div style={{ flex: '0 0 42%', maxWidth: 190, minWidth: 0, borderRight: `1px solid ${BORDER}`, display: 'flex' }}>{picker}</div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', padding: '0 16px' }}>{children}</div>
       </div>

@@ -2082,7 +2082,8 @@ input.nan-bare-input:focus {
   border-radius: 0 !important;
 }
 .nan-trade-field { transition: border-color .15s ease, box-shadow .15s ease; }
-.nan-trade-field:focus-within { border-color: var(--nan-blue) !important; box-shadow: 0 0 0 3px rgba(18,89,245,0.12); }
+.nan-trade-field button, .nan-trade-field button:focus, .nan-trade-field button:focus-visible { outline: none !important; box-shadow: none !important; }
+.nan-trade-field:focus-within { border-color: var(--nan-bdr2, #D9DEE8) !important; box-shadow: none !important; }
 .nan-bare-wrap { background: var(--nan-surface2) !important; transition: border-color .15s ease, box-shadow .15s ease; }
 .nan-bare-wrap:focus-within { box-shadow: none !important; }
 
