@@ -7,11 +7,12 @@ import {
   Layers, Bot, Wallet,
   MessageSquare, HelpCircle, Info, User, Users, Search, Bookmark,
   Star, Lightbulb, ArrowRight, Clock, ShoppingBag, FileDown,
-  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift, LayoutGrid, ChartColumn,
+  FileText, AtSign, Sparkles, AlertTriangle, CreditCard, ShieldCheck, ArrowLeft, Gift, LayoutGrid, ChartColumn, CalendarSync, UserRound,
 } from 'lucide-react'
 import '../home/home.css'
 import { FRAMED_VIEWS } from './FramedView'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
+import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 
 import { useAppStore } from '../../store/appStore'
 import { useEscrowAlerts } from '../../hooks/useEscrowAlerts'
@@ -302,6 +303,42 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
       </div>
     </>
   )
+}
+
+// ── The business workspace's own sidebar: company tools only, no personal wallet, agent or gateway pages ──
+const BUSINESS_SIDEBAR = [
+  { title: 'Main', items: [
+    { id: 'home',            label: 'Home',      Icon: Home,        desc: 'Overview' },
+    { id: 'activity',        label: 'Activity',  Icon: Activity,    desc: 'Transaction history' },
+    { id: 'business-report', label: 'Reports',   Icon: ChartColumn, desc: 'Cashflow and insights' },
+  ]},
+  { title: 'Manage business', items: [
+    { id: 'invoices',           label: 'Invoices & Requests', Icon: FileText,     desc: 'Quick requests and full invoices' },
+    { id: 'payroll',            label: 'Batch Payroll',       Icon: Users,        desc: 'Pay several people at once' },
+    { id: 'recurring',          label: 'Recurring payments',  Icon: CalendarSync, desc: 'Scheduled payments' },
+    { id: 'business-customers', label: 'Customers',           Icon: UserRound,    desc: 'Customers and saved payees' },
+    { id: 'safe-sale',          label: 'Sell safely',         Icon: ShieldCheck,  desc: 'Get paid with escrow protection' },
+  ]},
+  { title: 'Money', items: [
+    { id: 'cards', label: 'Cards', Icon: CreditCard,     desc: 'Company cards' },
+    { id: 'trade', label: 'Trade', Icon: ArrowLeftRight, desc: 'Swap and convert' },
+  ]},
+  { title: 'Account', items: [
+    { id: 'exports',          label: 'Statement',        Icon: FileDown, desc: 'Download your account statement' },
+    { id: 'business-account', label: 'Business account', Icon: Wallet,   desc: 'Company details and bank accounts' },
+    { id: 'settings',         label: 'Settings',         Icon: Settings, desc: 'Wallet & app settings' },
+  ]},
+  { title: 'Help & Info', items: [
+    { id: 'support', label: 'Support', Icon: MessageSquare, desc: 'Get help' },
+    { id: 'faq',     label: 'FAQ',     Icon: HelpCircle,    desc: 'Common questions' },
+  ]},
+]
+
+// Names for the top bar, for views whose id is not a good title.
+const VIEW_TITLES: Record<string, string> = {
+  'agent-wallet': 'Agent Wallet', 'nan-name': 'Nαn Name', 'payment-requests': 'Invoices & Requests', invoices: 'Invoices & Requests',
+  trade: 'Trade', 'business-report': 'Reports', 'business-customers': 'Customers', 'business-account': 'Business account',
+  'safe-sale': 'Sell safely', payroll: 'Batch Payroll', recurring: 'Recurring payments', exports: 'Statement', more: 'More',
 }
 
 // ── Sidebar sections (desktop sidebar only — mobile drawer uses MOBILE_SECTIONS) ──
@@ -597,9 +634,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
+  const businessOpen = useIsBusiness()
   useEffect(() => {
-    if (isDesktop && activeView === 'home') setActiveView('dashboard')
-  }, [isDesktop, activeView, setActiveView])
+    if (isDesktop && activeView === 'home' && !businessOpen) setActiveView('dashboard')
+  }, [isDesktop, activeView, businessOpen, setActiveView])
 
   const tapCount = useRef(0)
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -679,15 +717,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               letterSpacing: '-0.01em',
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
-              {activeView === 'agent-wallet' ? 'Agent Wallet'
-                : activeView === 'nan-name' ? 'Nαn Name'
-                : activeView === 'payment-requests' ? 'Invoices & Requests'
-                : activeView === 'trade' ? 'Trade'
-                : activeView.charAt(0).toUpperCase() + activeView.slice(1)}
+              {VIEW_TITLES[activeView] ?? activeView.charAt(0).toUpperCase() + activeView.slice(1).replace(/-/g, ' ')}
             </div>
 
             {/* Controls */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+              <WorkspaceSwitcher />
               <NetworkPill />
               <NanNameBadge onClaim={() => go('nan-name')} C={C} />
               <button
@@ -726,7 +761,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             position: 'fixed', top: TOPBAR_H, left: 0, bottom: 0,
           }}>
             <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 8px', scrollbarWidth: 'none', paddingTop: 12 }}>
-              {SIDEBAR_SECTIONS.map(section => ({ ...section, items: business ? section.items.filter(i => i.id !== 'agent-wallet' && i.id !== 'agent') : section.items })).filter(section => section.items.length > 0).map(section => (
+              {(business ? BUSINESS_SIDEBAR : SIDEBAR_SECTIONS).filter(section => section.items.length > 0).map(section => (
                 <div key={section.title} style={{ marginBottom: 4 }}>
                   <div style={{ fontSize: 10, fontWeight: 600, color: C.t3, textTransform: 'uppercase', letterSpacing: '0.09em', padding: '10px 10px 4px' }}>{section.title}</div>
                   {section.items.map(({ id, label, Icon, desc }) => (
@@ -754,23 +789,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }}>
             {/* Content wrapper: consistent horizontal padding + max-width constraint.
                 Full-bleed views (dashboard) get no max-width cap. */}
-            <div style={{
-              padding: activeView === 'dashboard'
-                ? '28px 32px 48px'
-                : activeView === 'agent'
-                  ? '0'
-                  : '24px 28px 48px',
-              maxWidth: activeView === 'dashboard' ? 'none' : 900,
-              width: '100%',
-              margin: '0 auto',
-              boxSizing: 'border-box',
-              height: activeView === 'agent' ? '100%' : undefined,
-              display: activeView === 'agent' ? 'flex' : 'block',
-              flexDirection: activeView === 'agent' ? 'column' : undefined,
-            }}>
-              <ShellBackBar view={activeView} C={C} />
-              {children}
-            </div>
+            {(() => {
+              // The dashboard and the agent chat fill the page. Every other feature sits in one card, so each page looks the same.
+              const bare = activeView === 'dashboard' || activeView === 'agent'
+              return (
+                <div style={{
+                  padding: activeView === 'dashboard' ? '24px 32px 32px' : activeView === 'agent' ? '0' : '20px 28px 28px',
+                  maxWidth: activeView === 'dashboard' ? 'none' : activeView === 'agent' ? 900 : activeView === 'home' ? 620 : 860,
+                  width: '100%',
+                  margin: '0 auto',
+                  boxSizing: 'border-box',
+                  height: activeView === 'agent' ? '100%' : undefined,
+                  display: activeView === 'agent' ? 'flex' : 'block',
+                  flexDirection: activeView === 'agent' ? 'column' : undefined,
+                }}>
+                  <ShellBackBar view={activeView} C={C} />
+                  {bare ? children : (
+                    <section key={activeView} style={{ background: C.isDark ? C.surf : '#FFFFFF', border: `1px solid ${C.bdr}`, borderRadius: 22, padding: '28px 32px', boxSizing: 'border-box', boxShadow: C.isDark ? 'none' : '0 1px 2px rgba(16,24,40,0.04), 0 8px 24px rgba(16,24,40,0.04)' }}>
+                      {children}
+                    </section>
+                  )}
+                </div>
+              )
+            })()}
           </main>
         </div>
       </div>

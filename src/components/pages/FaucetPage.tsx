@@ -21,7 +21,7 @@ export function FaucetPage() {
   const setActiveView = useAppStore(s => s.setActiveView)
 
   return (
-    <div style={{ minHeight: '100dvh', background: PW_BG, fontFamily: SANS }}>
+    <div className="nan-fill-faucet" style={{ background: PW_BG, fontFamily: SANS }}>
       {/* Header */}
       <div className="nan-page-title" style={{
         position: 'sticky', top: 0, zIndex: 10,

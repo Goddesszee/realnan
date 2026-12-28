@@ -161,7 +161,7 @@ export function SupportPage() {
   )
 
   return (
-    <div style={{ fontFamily: SANS, display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 134px)', minHeight: 360 }}>
+    <div className="nan-fill-support" style={{ fontFamily: SANS, display: 'flex', flexDirection: 'column', minHeight: 360 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8, gap: 8 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13.5, color: 'var(--nan-text2)' }}>
           <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: '#10B981' }} />

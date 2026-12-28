@@ -2105,3 +2105,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
   box-shadow: none !important;
   outline: none !important;
 }
+
+/* Pages that used to size themselves to the whole phone screen. On a phone they still fill it; on desktop they sit in the card
+   under the top bar and only grow as tall as their content, so the page does not scroll for no reason. */
+.nan-fill-wallet  { min-height: calc(100dvh - 60px); }
+.nan-fill-faucet  { min-height: 100dvh; }
+.nan-fill-support { height: calc(100dvh - 134px); }
+@media (min-width: 769px) {
+  .nan-fill-wallet, .nan-fill-faucet { min-height: 0; }
+  .nan-fill-support { height: calc(100dvh - 200px); }
+}
