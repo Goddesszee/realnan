@@ -9,7 +9,8 @@ import { useNanTheme } from '../../hooks/useNanTheme'
 import { usePortfolioBalances } from '../../hooks/usePortfolioBalances'
 
 const F    = "'DM Sans', -apple-system, sans-serif"
-const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
+// The flag font comes first so flags are drawn as flags on every computer (it only covers the flag characters).
+const MONO = "'Twemoji Country Flags', 'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 type PerfPeriod = '24H' | '7D' | '1M' | '3M' | '1Y'
 
@@ -35,6 +36,8 @@ export interface DashboardData {
   business?: { name: string }
   /** Opens Home's own Receive card, so the business receives into its own wallet. */
   onDeposit?: () => void
+  /** Opens Home's History, the same screen a phone shows. */
+  onSeeAll?: () => void
 }
 
 // ── tiny sparkline SVG ────────────────────────────────────────────────────────
@@ -344,7 +347,7 @@ export function DashboardPage({ onAddMoney, onSend, data }: { onAddMoney?: () =>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Recent Transactions</span>
           <button
-            onClick={() => setActiveView('activity')}
+            onClick={() => (data?.onSeeAll ? data.onSeeAll() : setActiveView('activity'))}
             style={{ fontSize: 12, color: C.blue, background: 'none', border: 'none', cursor: 'pointer', fontFamily: F, fontWeight: 600 }}
           >
             View all →

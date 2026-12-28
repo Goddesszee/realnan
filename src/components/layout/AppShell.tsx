@@ -30,7 +30,7 @@ import { usePushNotifications } from '../../hooks/usePushNotifications'
 import { useBackendSync, useChatSync } from '../../hooks/useBackendSync'
 import { useNanName } from '../../hooks/useNanName'
 import { RewardsSheet } from '../pages/RewardsSheet'
-import { requestAddMoney, requestSendCard } from '../../lib/open-send-card'
+import { requestAddMoney, requestHistory, requestSendCard } from '../../lib/open-send-card'
 import { NAV_TAP_EVENT } from '../../hooks/useCloseOnNav'
 import { useAgentSession } from '../../lib/agent-session'
 
@@ -56,6 +56,7 @@ const ALL_RESULTS: SearchResult[] = [
   { id:'contacts',    title:'Contacts',             subtitle:'People you have paid',               category:'Account',     Icon:User,           iconColor:NAN_BLUE,      action:'contacts' },
   { id:'gateway',     title:'Gateway',              subtitle:'Unified cross-chain balance',        category:'Finance',     Icon:Layers,         iconColor:NAN_BLUE,      action:'gateway' },
   { id:'cards',       title:'Cards',                subtitle:'Virtual cards',                      category:'Finance',     Icon:CreditCard,     iconColor:NAN_BLUE,      action:'cards' },
+  { id:'split-bill',  title:'Split bill',           subtitle:'Share the cost with friends',        category:'Payments',    Icon:Users,          iconColor:NAN_BLUE,      action:'split-bill' },
   { id:'send-abroad', title:'Send abroad',          subtitle:'Pay people in other countries',      category:'Payments',    Icon:Globe,          iconColor:NAN_BLUE,      action:'send-abroad' },
   { id:'recurring',   title:'Recurring payments',   subtitle:'Scheduled payments',                 category:'Business',    Icon:CalendarSync,   iconColor:NAN_BLUE,      action:'recurring' },
   { id:'verify',      title:'Verify identity',      subtitle:'Unlock bank accounts and cards',     category:'Account',     Icon:BadgeCheck,     iconColor:NAN_BLUE,      action:'verify' },
@@ -161,7 +162,7 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
   const { recentSearches, addSearch, clearSearches } = useAppStore()
   // The agent space is not part of the business account, so the business never offers it.
   const business = useIsBusiness()
-  const BUSINESS_HIDDEN = new Set(['agent', 'agent-wallet', 'buy', 'verify', 'referral', 'nan-name', 'contacts'])
+  const BUSINESS_HIDDEN = new Set(['split-bill', 'agent', 'agent-wallet', 'buy', 'verify', 'referral', 'nan-name', 'contacts'])
   const pool = business ? ALL_RESULTS.filter(r => !BUSINESS_HIDDEN.has(r.id)) : ALL_RESULTS.filter(r => !BUSINESS_ONLY_VIEWS.has(r.id))
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
@@ -206,13 +207,13 @@ function CommandPalette({ onClose, onGo }: { onClose: () => void; onGo: (action:
       {/* Backdrop */}
       <div
         onClick={onClose}
-        style={{ position: 'fixed', inset: 0, zIndex: 500, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
+        style={{ position: 'fixed', inset: 0, zIndex: 3200, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
       />
       {/* Palette */}
       <div style={{
         position: 'fixed', top: '8%', left: '50%', transform: 'translateX(-50%)',
         width: 'min(580px, calc(100vw - 32px))',
-        zIndex: 510,
+        zIndex: 3210,
         background: C.surf,
         border: `1px solid ${C.bdr}`,
         borderRadius: 16,
@@ -366,6 +367,7 @@ const SIDEBAR_SECTIONS = [
     { id: 'activity',  label: 'Activity',  Icon: Activity,         desc: 'Transaction history' },
   ]},
   { title: 'Payments', items: [
+    { id: 'split-bill',         label: 'Split bill',       Icon: Users,       desc: 'Share the cost with friends' },
     { id: 'send',              label: 'Send',             Icon: ArrowRight,  desc: 'Send USDC to any wallet' },
     { id: 'send-abroad',       label: 'Send abroad',      Icon: Globe,       desc: 'Pay people in other countries' },
     { id: 'receive',           label: 'Receive',          Icon: ArrowRight,  desc: 'Share your wallet address' },
@@ -722,6 +724,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const go = (id: string) => {
     setActiveView(id)
   }
+  // The business has no Split bill (it is a personal feature).
+  useEffect(() => { if (business && activeView === 'split-bill') setActiveView('home') }, [business, activeView, setActiveView])
+  // On a computer, History is the same screen a phone shows (Home's History), never the older Activity page.
+  useEffect(() => { if (isDesktop && activeView === 'activity') { requestHistory(false); setActiveView('home') } }, [isDesktop, activeView, setActiveView])
   // Search opens the same screens the buttons do: Home's own Add money and Send cards, not the older pages behind them.
   const goFromSearch = (action: string) => {
     const onHome = activeView === 'home'
@@ -752,7 +758,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           height: TOPBAR_H, flexShrink: 0, display: 'flex', alignItems: 'center',
           background: C.isDark ? '#08090B' : '#FFFFFF',
           borderBottom: `1px solid ${C.bdr}`,
-          zIndex: 200,
+          // Above the full-page screens (Agent Wallet sits at 3000), so the top bar and what it opens stay clickable.
+          position: 'relative', zIndex: 3100,
         }}>
           {/* Logo zone — same width as sidebar so content area starts flush */}
           <div

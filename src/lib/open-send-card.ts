@@ -47,3 +47,25 @@ export function takeAddMoneyRequest(): boolean {
     return true
   } catch { return false }
 }
+
+/** Home's History (the same screen a phone shows): asked for from anywhere that used to open the older Activity page. */
+const HISTORY_KEY = 'nan_open_history'
+export const OPEN_HISTORY_EVENT = 'nan-open-history'
+
+/** Asks Home to open its History. `homeIsOpen` says Home is already showing, so it hears the event instead of reading the request on arrival. */
+export function requestHistory(homeIsOpen: boolean): void {
+  if (homeIsOpen) { window.dispatchEvent(new Event(OPEN_HISTORY_EVENT)); return }
+  try { sessionStorage.setItem(HISTORY_KEY, '1') } catch { /* storage blocked: Home still opens */ }
+}
+
+let historyTakenAt = 0
+/** True when History was asked for; used up, but still visible for a few seconds to a second read (development draws twice). */
+export function takeHistoryRequest(): boolean {
+  if (Date.now() - historyTakenAt < 3000) return true
+  try {
+    if (sessionStorage.getItem(HISTORY_KEY) !== '1') return false
+    sessionStorage.removeItem(HISTORY_KEY)
+    historyTakenAt = Date.now()
+    return true
+  } catch { return false }
+}

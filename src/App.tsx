@@ -74,6 +74,7 @@ const AgentPage = lazyWithReload('agentPage', () => import('./components/pages/A
 const ActivityPage = lazyWithReload('activityPage', () => import('./components/pages/ActivityPage').then(m => ({ default: m.ActivityPage })))
 const SettingsPage = lazyWithReload('settingsPage', () => import('./components/pages/SettingsPage').then(m => ({ default: m.SettingsPage })))
 const OnrampPage = lazyWithReload('onrampPage', () => import('./components/pages/OnrampPage').then(m => ({ default: m.OnrampPage })))
+const SplitBillPage = lazyWithReload('splitBillPage', () => import('./components/pages/SplitBillPage').then(m => ({ default: m.SplitBillPage })))
 const SendAbroadPage = lazyWithReload('sendAbroadPage', () => import('./components/pages/SendAbroadPage').then(m => ({ default: m.SendAbroadPage })))
 const VerifyIdentityPage = lazyWithReload('verifyIdentityPage', () => import('./components/pages/VerifyIdentityPage').then(m => ({ default: m.VerifyIdentityPage })))
 const FaucetPage = lazyWithReload('faucetPage', () => import('./components/pages/FaucetPage').then(m => ({ default: m.FaucetPage })))
@@ -379,6 +380,7 @@ export default function App() {
         {activeView === 'dashboard' && <DashboardPage />}
         {activeView === 'wallet' && <WalletPage />}
         {activeView === 'send' && <WalletPage initialSubView="send" />}
+        {activeView === 'split-bill' && <SplitBillPage />}
         {activeView === 'send-abroad' && <BusinessVerifyGate><SendAbroadPage /></BusinessVerifyGate>}
         {activeView === 'verify' && <VerifyIdentityPage />}
         {activeView === 'receive' && <WalletPage initialSubView="receive" />}

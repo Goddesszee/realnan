@@ -3,7 +3,7 @@ import type { NanTheme } from '../../hooks/useNanTheme'
 
 /** Typography shared by every home dashboard section. DM Sans is loaded in index.html. */
 export const F = "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-export const MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
+export const MONO = "'Twemoji Country Flags', 'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
 /** Financial figures always use tabular numerals so digits line up. */
 export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' }

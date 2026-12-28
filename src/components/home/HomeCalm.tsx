@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, Plus } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, AtSign, ChevronDown, Plus, Users } from 'lucide-react'
 import type { NanTheme } from '../../hooks/useNanTheme'
 import type { ActivityItem } from '../../store/appStore'
 import { F, NUM } from './shared'
@@ -191,6 +191,7 @@ export function HomeCalm(p: Props) {
           <>
             <div role="group" aria-label="Shortcuts" style={{ marginTop: 16, display: 'flex', gap: 8 }}>
               <Tile C={C} Icon={AtSign} label="Pay link" onClick={p.onNanName} />
+              <Tile C={C} Icon={Users} label="Split bill" onClick={() => p.go('split-bill')} />
               <Tile C={C} art={<AgentRobot size={46} mood="idle" label="Nαn AI robot" />} label="Nαn AI" onClick={() => p.go('agent')} />
             </div>
 

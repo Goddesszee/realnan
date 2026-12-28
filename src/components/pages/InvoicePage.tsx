@@ -12,15 +12,14 @@ import { useGoBack } from '../../hooks/useGoBack'
 import { useState, useMemo, useCallback } from 'react'
 import {
   FileText, Plus, Download, Share2, Printer, Copy,
-  Trash2, X, Check, AlertCircle, Users,
+  Trash2, X, Check, AlertCircle,
   ArrowRight, CheckCircle2, Clock, ExternalLink,
   ChevronDown, Eye, Zap, MessageCircle, RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAppStore, type Invoice, type InvoiceLineItem, type InvoiceStatus, type RecurringTask, type GroupPaymentRequest, type GroupPaymentSplit } from '../../store/appStore'
+import { useAppStore, type Invoice, type InvoiceLineItem, type InvoiceStatus, type RecurringTask } from '../../store/appStore'
 import { downloadInvoicePdf, shareInvoice, printInvoice, invoicePaymentLink } from '../../lib/invoice-pdf'
 import { NanDatePicker } from '../ui/NanSelect'
-import { syncGprCreate } from '../../hooks/useBackendSync'
 import { useDisplayCurrency } from '../../lib/display-currency'
 import { showIncomeStatement } from '../../lib/income-statement'
 import { shareOnWhatsApp, invoiceChaseText, isInvoiceOverdue } from '../../lib/whatsapp'
@@ -225,151 +224,6 @@ function emptyForm(defaultAddress = '', who: SenderDefaults = { businessName: ''
 // ── Native-friendly date input (works on all Android/iOS browsers) ────────────
 // NativeDateInput replaced by NanDatePicker (mobile-friendly bottom sheet)
 
-// ── Split Bill form (embedded in InvoicePage) ─────────────────────────────────
-function InvoiceSplitForm({ walletAddress, groupPaymentRequests: _gpr, addGroupPaymentRequest, onBack, C }: {
-  walletAddress: string
-  groupPaymentRequests: GroupPaymentRequest[]
-  addGroupPaymentRequest: (g: Omit<GroupPaymentRequest, 'id' | 'createdAt' | 'refNumber' | 'status' | 'totalAmount'>) => GroupPaymentRequest
-  onBack: () => void
-  C: { SURF: string; SURF2: string; BDR: string; TEXT: string; T2: string; T3: string; BLUE: string; GREEN: string; RED: string; DARK: boolean }
-}) {
-  const [title, setTitle]       = useState('')
-  const [currency, setCurrency] = useState('USDC')
-  const [dueDate, setDueDate]   = useState('')
-  const [splits, setSplits]     = useState([
-    { id: '1', name: '', email: '', amount: '' },
-    { id: '2', name: '', email: '', amount: '' },
-  ])
-  const [created, setCreated]   = useState<GroupPaymentRequest | null>(null)
-
-  const addSplit    = () => setSplits(s => [...s, { id: Date.now().toString(), name: '', email: '', amount: '' }])
-  const removeSplit = (id: string) => setSplits(s => s.filter(sp => sp.id !== id))
-  const updateSplit = (id: string, patch: Partial<typeof splits[0]>) =>
-    setSplits(s => s.map(sp => sp.id === id ? { ...sp, ...patch } : sp))
-
-  const total = splits.reduce((s, sp) => s + (parseFloat(sp.amount) || 0), 0)
-
-  const buildPayLink = (sp: { id: string; amount: string }, token: string) =>
-    `${window.location.origin}?split=${token}&to=${encodeURIComponent(walletAddress)}&amount=${sp.amount}&note=${encodeURIComponent(title)}`
-
-  const handleCreate = () => {
-    if (!title.trim()) { toast.error('Add a title'); return }
-    const valid = splits.filter(sp => sp.name.trim() && parseFloat(sp.amount) > 0)
-    if (valid.length < 2) { toast.error('Add at least 2 people with amounts'); return }
-    const g = addGroupPaymentRequest({
-      title: title.trim(), currency, dueDate,
-      creatorAddress: walletAddress,
-      splits: valid.map(sp => ({
-        id: sp.id, name: sp.name.trim(), email: sp.email.trim() || undefined,
-        amount: parseFloat(sp.amount), status: 'pending' as GroupPaymentSplit['status'],
-        uniqueToken: `${sp.id}-${Date.now()}`,
-      })),
-    })
-    setCreated(g)
-    void syncGprCreate(walletAddress, g)
-    toast.success('Split bill created!')
-  }
-
-  const copyAll = () => {
-    if (!created) return
-    const text = created.splits.map(s => `${s.name}: ${buildPayLink({ id: s.id, amount: String(s.amount) }, s.uniqueToken)}`).join('\n')
-    void navigator.clipboard.writeText(text).then(() => toast.success('All links copied')).catch(() => toast.error('Could not copy the links'))
-  }
-
-  const look = cardLook(C.DARK, C.BDR)
-  const fill = fieldFill(C.DARK, C.SURF2)
-  const fieldStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box', minHeight: 48, padding: '0 14px', border: '1px solid transparent', borderRadius: 14, fontFamily: F, fontSize: 15, color: C.TEXT, background: fill, outline: 'none' }
-  const caption: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 500, color: C.T2, marginBottom: 8 }
-  const header = (text: string) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0 4px', marginBottom: 18 }}>
-      <RoundBack onClick={onBack} bg={C.SURF} border={`1px solid ${C.BDR}`} color={C.TEXT} />
-      <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: C.TEXT, letterSpacing: '-0.03em' }}>{text}</h1>
-    </div>
-  )
-
-  if (created) return (
-    <div style={{ fontFamily: F, paddingBottom: 16 }}>
-      {header('Split created')}
-      <div role="status" style={{ background: C.SURF, ...look, padding: 20, marginBottom: 14, textAlign: 'center' }}>
-        <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: 26, margin: '0 auto 10px', background: C.DARK ? 'rgba(16,185,129,0.14)' : 'rgba(18,161,80,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <CheckCircle2 size={26} color={C.GREEN} />
-        </div>
-        <div style={{ fontSize: 17, fontWeight: 600, color: C.TEXT }}>{created.title}</div>
-        <div style={{ fontSize: 13.5, color: C.T2, marginTop: 4 }}>{created.splits.length} people · {total.toFixed(2)} {currency}</div>
-      </div>
-      <div style={{ background: C.SURF, ...look, padding: '4px 16px', marginBottom: 16 }}>
-        {created.splits.map((s2, i) => (
-          <div key={s2.id} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, borderTop: i === 0 ? 'none' : `1px solid ${C.BDR}` }}>
-            <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 19, background: 'rgba(18,89,245,0.10)', color: C.BLUE, fontWeight: 600, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{(s2.name[0] ?? '?').toUpperCase()}</span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: C.TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s2.name}</div>
-              <div style={{ fontSize: 13, color: C.T2, fontVariantNumeric: 'tabular-nums' }}>{s2.amount.toFixed(2)} {currency}</div>
-            </div>
-            <button onClick={() => { void navigator.clipboard.writeText(buildPayLink({ id: s2.id, amount: String(s2.amount) }, s2.uniqueToken)).then(() => toast.success(`${s2.name}'s link copied`)).catch(() => toast.error('Could not copy the link')) }}
-              style={{ height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(18,89,245,0.10)', border: 'none', fontSize: 13, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
-              Copy link
-            </button>
-          </div>
-        ))}
-      </div>
-      <button onClick={copyAll} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
-        Copy all links
-      </button>
-    </div>
-  )
-
-  return (
-    <div style={{ fontFamily: F, paddingBottom: 16 }}>
-      {header('Split bill')}
-
-      <div style={{ background: C.SURF, ...look, padding: 18, marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div>
-          <label htmlFor="split-title" style={caption}>What's it for?</label>
-          <input id="split-title" value={title} onChange={e => setTitle(e.target.value)} placeholder="Dinner, trip, rent..." style={fieldStyle} />
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <div>
-            <span style={caption}>Currency</span>
-            <CurrencyPicker value={currency} onChange={setCurrency} />
-          </div>
-          <div>
-            <span style={caption}>Due date</span>
-            <NanDatePicker value={dueDate} onChange={setDueDate} placeholder="Optional" />
-          </div>
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 4px 10px' }}>
-        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: C.TEXT }}>People <span style={{ color: C.T3, fontWeight: 500 }}>{splits.length}</span></h2>
-        <button onClick={addSplit} style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 18, background: 'rgba(18,89,245,0.10)', border: 'none', fontSize: 13.5, fontWeight: 600, color: C.BLUE, cursor: 'pointer', fontFamily: F }}>
-          <Plus size={14} /> Add person
-        </button>
-      </div>
-      {splits.map((sp, idx) => (
-        <div key={sp.id} style={{ background: C.SURF, ...look, padding: 16, marginBottom: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: C.T2 }}>Person {idx + 1}</span>
-            {splits.length > 2 && <button onClick={() => removeSplit(sp.id)} aria-label={`Remove person ${idx + 1}`} style={{ width: 32, height: 32, borderRadius: 16, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={16} color={C.T3} /></button>}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 104px', gap: 10 }}>
-            <input value={sp.name} onChange={e => updateSplit(sp.id, { name: e.target.value })} placeholder="Name" aria-label={`Name of person ${idx + 1}`} style={fieldStyle} />
-            <input value={sp.amount} onChange={e => updateSplit(sp.id, { amount: e.target.value })} placeholder="0.00" type="number" inputMode="decimal" min="0" aria-label={`Amount for person ${idx + 1}`} style={{ ...fieldStyle, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }} />
-          </div>
-        </div>
-      ))}
-
-      <div style={{ background: C.SURF, ...look, padding: '14px 18px', margin: '4px 0 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span style={{ fontSize: 14, color: C.T2 }}>Total</span>
-        <span style={{ fontSize: 20, fontWeight: 600, color: C.TEXT, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{total.toFixed(2)} <span style={{ fontSize: 13, fontWeight: 600, color: C.T2 }}>{currency}</span></span>
-      </div>
-
-      <button onClick={handleCreate} style={{ width: '100%', height: 52, borderRadius: 26, background: C.BLUE, color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F, boxShadow: '0 8px 20px rgba(18,89,245,0.28)' }}>
-        Create split bill
-      </button>
-    </div>
-  )
-}
-
 export function InvoicePage() {
   const goBackFromInvoices = useGoBack('invoices')
   // Desktop: the top bar names the page and the sidebar is the way back, so there is no blue header here.
@@ -410,7 +264,7 @@ export function InvoicePage() {
 
   const localCcy = useDisplayCurrency()
   const { address: wagmiAddress } = useAccount()
-  const { auth, profile, invoices, addInvoice, updateInvoice, removeInvoice, addContact, recurringTasks, addRecurringTask, updateRecurringTask, groupPaymentRequests, addGroupPaymentRequest } = useAppStore()
+  const { auth, profile, invoices, addInvoice, updateInvoice, removeInvoice, addContact, recurringTasks, addRecurringTask, updateRecurringTask } = useAppStore()
   const personalWallet = wagmiAddress ?? auth?.circleWalletAddress ?? auth?.walletAddress ?? ''
   // In the business workspace an invoice is paid into the business account's own Arc address and is listed only there.
   const { business, bizArc } = useBusinessMode()
@@ -421,7 +275,7 @@ export function InvoicePage() {
   // The address an invoice pays to: the business address in business, otherwise what was typed or the wallet.
   const payTo = (typed: string): string | undefined => business ? (bizArc || undefined) : (typed.trim() || undefined)
 
-  type View = 'list' | 'new' | 'detail' | 'edit' | 'split'
+  type View = 'list' | 'new' | 'detail' | 'edit'
   type NewMode = 'quick' | 'full'
 
   const [view,        setView]        = useState<View>('list')
@@ -624,16 +478,6 @@ export function InvoicePage() {
   // ═══════════════════════════════════════════════════════════════════════════
   // VIEW: LIST
   // ═══════════════════════════════════════════════════════════════════════════
-  if (view === 'split') return (
-    <InvoiceSplitForm
-      walletAddress={walletAddress}
-      groupPaymentRequests={groupPaymentRequests}
-      addGroupPaymentRequest={(g) => addGroupPaymentRequest(g)}
-      onBack={() => setView('list')}
-      C={{ SURF, SURF2, BDR, TEXT, T2, T3, BLUE, GREEN, RED, DARK: C.isDark }}
-    />
-  )
-
   if (view === 'list') {
   const openStatuses = ['sent', 'viewed', 'partially_paid', 'overdue']
   const outstanding = scoped.filter(i => openStatuses.includes(i.status)).reduce((sum, i) => sum + i.amountDue, 0)
@@ -707,7 +551,6 @@ export function InvoicePage() {
       <div style={{ display: 'flex', gap: 10, marginBottom: 'clamp(14px, 2dvh, 20px)' }}>
         {action(Zap, 'Quick request', 'Amount and a note', startQuick)}
         {action(FileText, 'Full invoice', 'Items, tax, PDF', startFull)}
-        {action(Users, 'Split bill', 'Share the cost', () => setView('split'))}
       </div>
 
       {scoped.length > 0 && (

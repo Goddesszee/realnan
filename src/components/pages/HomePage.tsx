@@ -42,7 +42,7 @@ import { payerAddress } from '../../lib/ramp-fund'
 import { AddMoneyOptions } from '../home/AddMoneyOptions'
 import type { Insight, Period } from '../home/InsightCards'
 import { activityToken } from '../../lib/activity-token'
-import { OPEN_ADD_MONEY_EVENT, OPEN_SEND_EVENT, takeAddMoneyRequest, takeSendCardRequest } from '../../lib/open-send-card'
+import { OPEN_ADD_MONEY_EVENT, OPEN_HISTORY_EVENT, OPEN_SEND_EVENT, takeAddMoneyRequest, takeHistoryRequest, takeSendCardRequest } from '../../lib/open-send-card'
 import { TransactionsPage } from '../home/TransactionsPage'
 import { TxDetailSheet } from '../home/TxDetailSheet'
 import { formatAmount } from '../home/TransactionRow'
@@ -238,7 +238,13 @@ export function HomePage() {
     window.addEventListener(OPEN_SEND_EVENT, open)
     return () => window.removeEventListener(OPEN_SEND_EVENT, open)
   }, [])
-  const [historyOpen, setHistoryOpen] = useState(false)
+  // History opens on arrival when another screen asked for it (the older Activity page hands over to it), and live when Home is already open.
+  const [historyOpen, setHistoryOpen] = useState(() => takeHistoryRequest())
+  useEffect(() => {
+    const open = () => setHistoryOpen(true)
+    window.addEventListener(OPEN_HISTORY_EVENT, open)
+    return () => window.removeEventListener(OPEN_HISTORY_EVENT, open)
+  }, [])
   const [selectedTx, setSelectedTx] = useState<ActivityItem | null>(null)
   const [period, setPeriod] = useState<Period>('week')
 
@@ -414,6 +420,7 @@ export function HomePage() {
       ...(otherUsd >= 0.01 ? [{ label: 'Other', color: '#8A94A6', text: asMoney(otherUsd) }] : []),
     ],
     recent, fmtTx, equivTx,
+    onSeeAll: () => setHistoryOpen(true),
     ...(isBiz ? { business: { name: ws.label }, onDeposit: () => setReceiveOpen(true) } : {}),
   } : undefined
 
